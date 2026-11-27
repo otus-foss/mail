@@ -7,9 +7,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.folders.components.AddRuleChip
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_archive
+import com.otusfoss.core.designsystem.resources.symbol_delete
+import com.otusfoss.core.designsystem.resources.symbol_draft
+import com.otusfoss.core.designsystem.resources.symbol_folder
+import com.otusfoss.core.designsystem.resources.symbol_inbox
+import com.otusfoss.core.designsystem.resources.symbol_report
+import com.otusfoss.core.designsystem.resources.symbol_schedule_send
+import com.otusfoss.core.designsystem.resources.symbol_send
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.mailbox.AccountFolders
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.folderTree
 import com.otusfoss.mail.core.mailbox.pathText
 import com.otusfoss.mail.feature.folders.domain.MailRule
@@ -17,6 +27,7 @@ import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
 import com.otusfoss.mail.feature.folders.presentation.chipLine
 import com.otusfoss.mail.feature.folders.presentation.summary
+import org.jetbrains.compose.resources.DrawableResource
 
 /** The rule the editor has open: its account and draft. */
 class OpenRule(
@@ -29,7 +40,23 @@ fun AccountFolders?.folderChoices(): List<FolderChoice> =
     this
         ?.let { folderTree(it.folders, it.readLaterId) }
         .orEmpty()
-        .map { FolderChoice(it.folder.id, it.path.pathText()) }
+        .map { node ->
+            FolderChoice(node.folder.id, node.folder.role?.title ?: node.path.pathText(), node.folder.role.icon)
+        }
+
+/** The icon a folder shows in choices: its role's, or a plain folder. */
+private val MailboxRole?.icon: DrawableResource
+    get() =
+        when (this) {
+            MailboxRole.Inbox -> Res.drawable.symbol_inbox
+            MailboxRole.Drafts -> Res.drawable.symbol_draft
+            MailboxRole.Sent -> Res.drawable.symbol_send
+            MailboxRole.Scheduled -> Res.drawable.symbol_schedule_send
+            MailboxRole.Archive -> Res.drawable.symbol_archive
+            MailboxRole.Junk -> Res.drawable.symbol_report
+            MailboxRole.Trash -> Res.drawable.symbol_delete
+            else -> Res.drawable.symbol_folder
+        }
 
 /**
  * [rules] as rows, the actions as the title and the conditions below, then Add rule, which opens

@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.folders.presentation
 
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_attach_file
+import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_code
 import com.otusfoss.core.designsystem.resources.symbol_draft
 import com.otusfoss.core.designsystem.resources.symbol_folder
@@ -9,9 +10,12 @@ import com.otusfoss.core.designsystem.resources.symbol_group
 import com.otusfoss.core.designsystem.resources.symbol_newspaper
 import com.otusfoss.core.designsystem.resources.symbol_notes
 import com.otusfoss.core.designsystem.resources.symbol_person
+import com.otusfoss.core.designsystem.resources.symbol_search
 import com.otusfoss.core.designsystem.resources.symbol_send
 import com.otusfoss.core.designsystem.resources.symbol_short_text
+import com.otusfoss.core.designsystem.resources.symbol_star
 import com.otusfoss.core.designsystem.resources.symbol_straighten
+import com.otusfoss.core.designsystem.resources.symbol_terminal
 import com.otusfoss.mail.feature.folders.domain.AddressField
 import com.otusfoss.mail.feature.folders.domain.AddressMatch
 import com.otusfoss.mail.feature.folders.domain.Condition
@@ -64,6 +68,17 @@ enum class ConditionKind(
     /** Kinds whose value is text matched by one of [MatchKind]. */
     val matchesText: Boolean get() = this in TEXT_KINDS
 }
+
+/** The icon on each way of matching text. */
+val MatchKind.icon: DrawableResource
+    get() =
+        when (this) {
+            MatchKind.Is -> Res.drawable.symbol_check
+            MatchKind.Contains -> Res.drawable.symbol_search
+            MatchKind.StartsWith -> Res.drawable.symbol_short_text
+            MatchKind.Wildcard -> Res.drawable.symbol_star
+            MatchKind.Regex -> Res.drawable.symbol_terminal
+        }
 
 /** What each way of matching text does, for the help tip. */
 val MatchKind.help: String

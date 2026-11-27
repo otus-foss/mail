@@ -11,13 +11,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_bolt
 import com.otusfoss.core.designsystem.resources.symbol_content_copy
 import com.otusfoss.core.designsystem.resources.symbol_drive_file_move
 import com.otusfoss.core.designsystem.resources.symbol_flag
 import com.otusfoss.core.designsystem.resources.symbol_forward
 import com.otusfoss.core.designsystem.resources.symbol_label
 import com.otusfoss.core.designsystem.resources.symbol_mark_email_read
+import com.otusfoss.core.designsystem.resources.symbol_nightlight
 import com.otusfoss.core.designsystem.resources.symbol_notifications
+import com.otusfoss.core.designsystem.resources.symbol_notifications_off
 import com.otusfoss.core.designsystem.resources.symbol_report
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
@@ -120,11 +123,14 @@ internal fun ActionSheet(
             HelpLine(kind.label, listOf(kind.help))
             when (kind.needs) {
                 ActionInput.Folder -> {
-                    ChipRow(folders, folders.firstOrNull { it.id == folderId }, { it.path }) { folderId = it.id }
+                    ChipRow(folders, folders.firstOrNull { it.id == folderId }, { it.path }, { it.icon }) {
+                        folderId =
+                            it.id
+                    }
                 }
 
                 ActionInput.Level -> {
-                    ChipRow(NotifyLevel.entries, level, { it.label }) { level = it }
+                    ChipRow(NotifyLevel.entries, level, { it.label }, { it.icon }) { level = it }
                 }
 
                 ActionInput.Text -> {
@@ -179,3 +185,12 @@ private val RuleAction.folderId: String?
 
 private val RuleAction.text: String?
     get() = (this as? RuleAction.Label)?.keyword ?: (this as? RuleAction.Forward)?.address
+
+private val NotifyLevel.icon: DrawableResource
+    get() =
+        when (this) {
+            NotifyLevel.Normal -> Res.drawable.symbol_notifications
+            NotifyLevel.Quiet -> Res.drawable.symbol_nightlight
+            NotifyLevel.Off -> Res.drawable.symbol_notifications_off
+            NotifyLevel.Priority -> Res.drawable.symbol_bolt
+        }

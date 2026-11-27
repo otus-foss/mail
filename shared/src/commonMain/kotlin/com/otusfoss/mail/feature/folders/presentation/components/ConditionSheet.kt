@@ -14,6 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_expand_less
+import com.otusfoss.core.designsystem.resources.symbol_expand_more
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
@@ -35,6 +38,7 @@ import com.otusfoss.mail.feature.folders.domain.MatchKind
 import com.otusfoss.mail.feature.folders.presentation.ConditionForm
 import com.otusfoss.mail.feature.folders.presentation.ConditionKind
 import com.otusfoss.mail.feature.folders.presentation.help
+import com.otusfoss.mail.feature.folders.presentation.icon
 import com.otusfoss.mail.feature.folders.presentation.label
 import org.jetbrains.compose.resources.DrawableResource
 
@@ -42,6 +46,7 @@ import org.jetbrains.compose.resources.DrawableResource
 data class FolderChoice(
     val id: String,
     val path: String,
+    val icon: DrawableResource,
 )
 
 /**
@@ -107,12 +112,17 @@ private fun ConditionFields(
         }
 
         ConditionKind.Size -> {
-            ChipRow(listOf(true, false), form.over, { if (it) "Over" else "Under" }) { onChange(form.copy(over = it)) }
+            ChipRow(
+                listOf(true, false),
+                form.over,
+                { if (it) "Over" else "Under" },
+                { if (it) Res.drawable.symbol_expand_less else Res.drawable.symbol_expand_more },
+            ) { onChange(form.copy(over = it)) }
             InputField("Size in KB", form.value, { onChange(form.copy(value = it)) }, placeholder = "500")
         }
 
         ConditionKind.InFolder -> {
-            ChipRow(folders, folders.firstOrNull { it.id == form.folderId }, { it.path }) {
+            ChipRow(folders, folders.firstOrNull { it.id == form.folderId }, { it.path }, { it.icon }) {
                 onChange(form.copy(folderId = it.id))
             }
         }
@@ -131,7 +141,7 @@ private fun TextFields(
     if (form.kind == ConditionKind.Header) {
         InputField("Header name", form.header, { onChange(form.copy(header = it)) }, placeholder = "X-GitHub-Reason")
     }
-    ChipRow(MatchKind.entries, form.match, { it.label }) { onChange(form.copy(match = it)) }
+    ChipRow(MatchKind.entries, form.match, { it.label }, { it.icon }) { onChange(form.copy(match = it)) }
     InputField(
         "Text",
         form.value,
