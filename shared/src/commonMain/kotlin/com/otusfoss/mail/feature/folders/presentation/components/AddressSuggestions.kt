@@ -20,26 +20,37 @@ import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import kotlinx.coroutines.delay
 
 /**
- * The people [suggest] finds for [typed], with the same rows Write suggests recipients in, asked
- * once typing pauses. A domain (`@example.org`) or a name at any domain (`billing@`) asks nobody.
+ * The people [suggest] finds for [typed] while it is an address condition's text, asked once
+ * typing pauses. A domain (`@example.org`) or a name at any domain (`billing@`) asks nobody.
  */
 @Composable
-internal fun AddressSuggestions(
+internal fun rememberAddressSuggestions(
     typed: String,
+    active: Boolean,
     suggest: suspend (String) -> List<MailSender>,
-    onChoose: (String) -> Unit,
-) {
+): List<MailSender> {
     var people by remember { mutableStateOf(emptyList<MailSender>()) }
     val query = typed.trim()
-    LaunchedEffect(query) {
+    LaunchedEffect(query, active) {
         people = emptyList()
-        if (query.length < MIN_QUERY || query.startsWith("@") || query.endsWith("@")) return@LaunchedEffect
+        if (!active || query.length < MIN_QUERY || query.startsWith("@") || query.endsWith("@")) return@LaunchedEffect
         delay(TYPING_PAUSE_MILLIS)
-        people = suggest(query).filterNot { it.address.equals(query, ignoreCase = true) }
+        people = suggest(query).filterNot { it.address.equals(query, ignoreCase = true) }.take(MAX_SHOWN)
     }
-    if (people.isEmpty()) return
+    return people
+}
+
+/**
+ * [people] in Write's suggestion rows, best match last, so it sits right above the field. They
+ * show in place of the kind chips, since the sheet stays behind the keyboard.
+ */
+@Composable
+internal fun AddressSuggestionRows(
+    people: List<MailSender>,
+    onChoose: (String) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(SheetTokens.rowPadding)) {
-        people.forEach { person ->
+        people.asReversed().forEach { person ->
             PersonPickRow(
                 person.shownName,
                 person.address.takeIf { person.shownName != it },
@@ -51,4 +62,5 @@ internal fun AddressSuggestions(
 }
 
 private const val MIN_QUERY = 2
+private const val MAX_SHOWN = 4
 private const val TYPING_PAUSE_MILLIS = 250L

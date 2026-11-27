@@ -85,15 +85,20 @@ internal fun ConditionSheet(
                 .sheetBodyInset(),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            ChipRow(ConditionKind.entries, form.kind, { it.label }, { chipSymbol(it.icon) }) {
-                form =
-                    form.copy(kind = it)
+            val people = rememberAddressSuggestions(form.value, form.kind.isAddress, suggest)
+            if (people.isEmpty()) {
+                ChipRow(ConditionKind.entries, form.kind, { it.label }, { chipSymbol(it.icon) }) {
+                    form =
+                        form.copy(kind = it)
+                }
+                HelpLine(
+                    form.kind.label,
+                    listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
+                )
+            } else {
+                AddressSuggestionRows(people) { form = form.copy(value = it) }
             }
-            HelpLine(
-                form.kind.label,
-                listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
-            )
-            ConditionFields(form, folders, suggest) { form = it }
+            ConditionFields(form, folders) { form = it }
             SettingToggleRow("Doesn't match", form.negated, { form = form.copy(negated = it) })
         }
     }
@@ -103,7 +108,6 @@ internal fun ConditionSheet(
 private fun ConditionFields(
     form: ConditionForm,
     folders: List<FolderChoice>,
-    suggest: suspend (String) -> List<MailSender>,
     onChange: (ConditionForm) -> Unit,
 ) {
     when (form.kind) {
@@ -115,7 +119,6 @@ private fun ConditionFields(
                 placeholder = "name@example.org, @example.org, or billing@",
                 kind = InputKind.Email,
             )
-            AddressSuggestions(form.value, suggest) { onChange(form.copy(value = it)) }
         }
 
         ConditionKind.MailingList -> {
@@ -197,3 +200,6 @@ internal fun HelpLine(
         InfoTip(InfoText(title, paragraphs))
     }
 }
+
+private val ConditionKind.isAddress: Boolean
+    get() = this == ConditionKind.From || this == ConditionKind.To || this == ConditionKind.Cc
