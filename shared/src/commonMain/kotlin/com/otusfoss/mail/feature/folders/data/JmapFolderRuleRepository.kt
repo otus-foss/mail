@@ -11,16 +11,21 @@ import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mailbox.MailFolder
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.feature.folders.domain.AccountFolderRules
 import com.otusfoss.mail.feature.folders.domain.FolderRule
 import com.otusfoss.mail.feature.folders.domain.FolderRuleRepository
+import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
 import com.otusfoss.mail.feature.folders.domain.RuleFailure
 import com.otusfoss.mail.feature.folders.domain.RuleOutcome
+import com.otusfoss.mail.feature.folders.domain.RulePhase
 import com.otusfoss.mail.feature.folders.domain.RuleScriptFacts
 import com.otusfoss.mail.feature.folders.domain.RuleSupport
+import com.otusfoss.mail.feature.folders.domain.folderRules
+import com.otusfoss.mail.feature.folders.domain.withFolderRules
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -77,7 +82,8 @@ class JmapFolderRuleRepository(
             accountId = account.login.id,
             accountName = account.login.name,
             availability = availability,
-            rules = plan.rules.inFolderOrder(read.folders).associate { it.id to it.rules },
+            rules = plan.mailRules(read.folders).folderRules(),
+            mailRules = plan.mailRules(read.folders),
             script =
                 RuleScriptFacts(
                     scriptId = plan.target?.id,
@@ -94,11 +100,22 @@ class JmapFolderRuleRepository(
     override suspend fun save(
         account: AccountFolderRules,
         rules: Map<String, List<FolderRule>>,
+    ): RuleOutcome = change(account) { it.withFolderRules(rules) }
+
+    override suspend fun saveRules(
+        account: AccountFolderRules,
+        rules: List<MailRule>,
+    ): RuleOutcome = change(account) { rules }
+
+    /** Reads the script again and saves the rules [edit] makes from its current rules. */
+    private suspend fun change(
+        account: AccountFolderRules,
+        edit: (List<MailRule>) -> List<MailRule>,
     ): RuleOutcome {
         val support = account.support ?: return RuleOutcome.Failed(RuleFailure.Mail(MailFailure.NotPermitted))
         return try {
             folderStorage { connections.mailAccount(account.accountId) }
-                ?.let { write(it, support, account.script?.state, rules) }
+                ?.let { write(it, support, account.script?.state, edit) }
                 ?: RuleOutcome.Failed(RuleFailure.NotFound)
         } catch (error: JmapException) {
             RuleOutcome.Failed(error.toRuleFailure())
@@ -109,16 +126,28 @@ class JmapFolderRuleRepository(
         account: MailAccount,
         support: RuleSupport,
         state: String?,
-        rules: Map<String, List<FolderRule>>,
+        edit: (List<MailRule>) -> List<MailRule>,
     ): RuleOutcome {
         val read = read(account, support)
-        val plan = read.plan
-        val block = RuleBlock(rules.inFolderOrder(read.folders), zone())
-        val bytes = plan?.withBlock(encodeBlock(block, support), encodeRequire(block, support))?.encodeToByteArray()
+        val plan = read.plan ?: return RuleOutcome.Failed(RuleFailure.VacationActive)
+        val current = plan.storedRules(read.folders)
+        if (plan.newer || current.readOnly || current.rules.any { it.rule == null && it.phase != RulePhase.Phone }) {
+            return RuleOutcome.Failed(RuleFailure.NewerVersion)
+        }
+        val next = current.edited(edit(current.rules.mapNotNull { it.rule }), today())
+        val junk = read.folders.firstOrNull { it.role == MailboxRole.Junk }?.id
+        val sieve =
+            arrivalSieve(
+                next.rules.mapNotNull { it.rule },
+                ArrivalTarget(mailboxPaths(read.folders), junk),
+                support,
+                zone(),
+            )
+        val block = encodeRulesBlock(next.copy(zone = zone()), sieve.lines)
+        val bytes = plan.withBlock(block, requireLine(sieve.extensions)).encodeToByteArray()
         return when {
-            plan == null || bytes == null -> RuleOutcome.Failed(RuleFailure.VacationActive)
-            plan.newer -> RuleOutcome.Failed(RuleFailure.NewerVersion)
             state != null && read.state != state -> RuleOutcome.Failed(RuleFailure.ChangedElsewhere)
+            sieve.unwritable.isNotEmpty() -> RuleOutcome.Failed(RuleFailure.Unwritable)
             support.maxScriptBytes?.let { bytes.size > it } == true -> RuleOutcome.Failed(RuleFailure.TooLarge)
             else -> store(account, plan.target, bytes, read.state)
         }

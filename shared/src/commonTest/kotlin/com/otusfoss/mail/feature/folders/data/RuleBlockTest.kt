@@ -168,7 +168,7 @@ class RuleBlockTest {
     fun aBlockANewerVersionWroteIsMarkedNewer() {
         val text = encodeBlock(block, support)
         val newer = ReadBlock(RuleBlock(emptyList()), changedElsewhere = false, newer = true)
-        assertEquals(newer, decodeBlock(text.replace("# otus-rules-v2 {", "# otus-rules-v3 {"), support))
+        assertEquals(newer, decodeBlock(text.replace("# otus-rules-v2 {", "# otus-rules-v4 {"), support))
         assertTrue(
             decodeBlock(text.replace("# otus-rules-v2 {", "# otus-rules-v99999999999999999999 {"), support).newer,
         )

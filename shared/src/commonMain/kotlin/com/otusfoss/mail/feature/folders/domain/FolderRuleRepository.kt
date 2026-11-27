@@ -80,6 +80,8 @@ data class AccountFolderRules(
     val availability: RuleAvailability,
     val rules: Map<String, List<FolderRule>> = emptyMap(),
     val script: RuleScriptFacts? = null,
+    /** Every v3 rule of the account, in order; [rules] shows the folder page's part of them. */
+    val mailRules: List<MailRule> = emptyList(),
 ) {
     val support: RuleSupport?
         get() = (availability as? RuleAvailability.Available)?.support
@@ -115,6 +117,9 @@ sealed interface RuleFailure {
      */
     data object NewerVersion : RuleFailure
 
+    /** The server lacks an extension a rule needs, or a pattern cannot be written for it. */
+    data object Unwritable : RuleFailure
+
     data class Mail(
         val failure: MailFailure,
     ) : RuleFailure
@@ -138,7 +143,13 @@ sealed interface RuleOutcome {
 interface FolderRuleRepository {
     suspend fun accounts(): List<AccountFolderRules>
 
-    /** Replaces [account]'s whole block with [rules], keyed by folder id. */
+    /** Saves every v3 rule of [account] at once, as the Rules page edits them. */
+    suspend fun saveRules(
+        account: AccountFolderRules,
+        rules: List<MailRule>,
+    ): RuleOutcome
+
+    /** Replaces each folder's own rule with [rules], keyed by folder id; other rules stay. */
     suspend fun save(
         account: AccountFolderRules,
         rules: Map<String, List<FolderRule>>,

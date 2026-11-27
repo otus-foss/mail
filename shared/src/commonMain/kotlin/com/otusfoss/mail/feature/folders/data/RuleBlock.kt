@@ -23,6 +23,9 @@ internal const val BLOCK_BEGIN = "# BEGIN otus-rules"
 internal const val BLOCK_END = "# END otus-rules"
 internal const val NOTE = "# Otus Mail writes this block. Change these rules in Otus Mail; edits here are replaced."
 private const val BLOCK_VERSION = 2L
+
+/** The newest block this version reads; v3 blocks go to [decodeRulesBlock] before this reader sees them. */
+private const val LATEST_VERSION = 3L
 private const val METADATA_PREFIX = "# otus-rules-v$BLOCK_VERSION "
 private val VERSION_LINE = Regex("""^# otus-rules-v(\d+) """)
 internal const val CRLF = "\r\n"
@@ -51,10 +54,7 @@ internal fun encodeBlock(
 internal fun encodeRequire(
     block: RuleBlock,
     support: RuleSupport,
-): String? =
-    blockExtensions(block.folders, support)
-        .takeIf { it.isNotEmpty() }
-        ?.let { "require ${sieveList(it)}; $REQUIRE_MARK$CRLF" }
+): String? = requireLine(blockExtensions(block.folders, support))
 
 /**
  * Reads the rules from a block's text. The Sieve is regenerated from its JSON and compared, so an
@@ -68,7 +68,7 @@ internal fun decodeBlock(
     support: RuleSupport,
 ): ReadBlock {
     if (blockVersion(text) >
-        BLOCK_VERSION
+        LATEST_VERSION
     ) {
         return ReadBlock(RuleBlock(emptyList()), changedElsewhere = false, newer = true)
     }

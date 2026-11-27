@@ -17,6 +17,8 @@ internal data class ScriptPlan(
     val migrated: Boolean = false,
     /** A newer Otus Mail wrote the block; this version must not replace it. */
     val newer: Boolean = false,
+    /** The v3 rules when the block holds them; null for a v2 block or old script, whose [rules] migrate. */
+    val stored: StoredRules? = null,
 ) {
     /** The new script: [block] at its end and [require] at its top, everything else as it was. */
     fun withBlock(
@@ -85,7 +87,19 @@ private fun blockPlan(
     text: String,
     support: RuleSupport,
 ): ScriptPlan {
-    val read = decodeBlock(blockText(text).orEmpty(), support)
+    val block = blockText(text).orEmpty()
+    if (RULES_PREFIX in block) {
+        val v3 = decodeRulesBlock(block)
+        return ScriptPlan(
+            script,
+            text,
+            emptyMap(),
+            hasBlock = true,
+            changedElsewhere = v3?.changedElsewhere ?: true,
+            stored = v3?.rules ?: StoredRules(emptyList()),
+        )
+    }
+    val read = decodeBlock(block, support)
     val rules = read.block.folders.associate { it.id to it.rules }
     return ScriptPlan(
         script,

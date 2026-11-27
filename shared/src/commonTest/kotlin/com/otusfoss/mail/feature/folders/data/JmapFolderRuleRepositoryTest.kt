@@ -205,7 +205,7 @@ class JmapFolderRuleRepositoryTest {
     fun rulesANewerVersionSavedAreNeverReplaced() =
         runTest {
             val block = encodeBlock(RuleBlock(listOf(BlockFolder("P", "x", listOf(fromJana)))), support)
-            val stored = handWritten + block.replace("# otus-rules-v2 {", "# otus-rules-v3 {")
+            val stored = handWritten + block.replace("# otus-rules-v2 {", "# otus-rules-v4 {")
             val scripts = """[{"id": "S1", "name": "Mine", "blobId": "B1", "isActive": true}]"""
             val repository = repository(scripts = scripts, stored = stored)
             val account = repository.accounts().single()

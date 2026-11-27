@@ -12,6 +12,7 @@ import com.otusfoss.mail.feature.folders.domain.AddressField
 import com.otusfoss.mail.feature.folders.domain.AddressMatch
 import com.otusfoss.mail.feature.folders.domain.FolderRule
 import com.otusfoss.mail.feature.folders.domain.FolderRuleRepository
+import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
 import com.otusfoss.mail.feature.folders.domain.RuleCondition
 import com.otusfoss.mail.feature.folders.domain.RuleFailure
@@ -20,6 +21,7 @@ import com.otusfoss.mail.feature.folders.domain.RuleScriptFacts
 import com.otusfoss.mail.feature.folders.domain.RuleSupport
 import com.otusfoss.mail.feature.folders.domain.TextField
 import com.otusfoss.mail.feature.folders.domain.TextOperator
+import com.otusfoss.mail.feature.folders.domain.folderRules
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -53,6 +55,11 @@ class FolderRulesStateTest {
                 RuleScriptFacts("S1", "Mine", true, block != null, read?.changedElsewhere == true, false, "s$state")
             return listOf(AccountFolderRules("a", "Ada", RuleAvailability.Available(support), rules, facts))
         }
+
+        override suspend fun saveRules(
+            account: AccountFolderRules,
+            rules: List<MailRule>,
+        ): RuleOutcome = save(account, rules.folderRules())
 
         override suspend fun save(
             account: AccountFolderRules,

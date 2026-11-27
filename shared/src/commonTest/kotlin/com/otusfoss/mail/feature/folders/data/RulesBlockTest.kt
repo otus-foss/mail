@@ -69,14 +69,14 @@ class RulesBlockTest {
         assertEquals(
             listOf(
                 MailRule(
-                    "v2-C",
+                    "folder-C",
                     rev = 1,
                     order = "000000",
                     condition = Condition.AnyOf(listOf(janaV3, Condition.AllOf(listOf(janaV3, notAcme)))),
                     actions = listOf(RuleAction.FileInto("C")),
                 ),
                 MailRule(
-                    "v2-P",
+                    "folder-P",
                     rev = 1,
                     order = "000001",
                     condition = janaV3,

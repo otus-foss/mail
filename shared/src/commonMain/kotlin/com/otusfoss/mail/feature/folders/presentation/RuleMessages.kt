@@ -12,6 +12,7 @@ fun RuleFailure.message(detail: String? = null): String =
         RuleFailure.TooMany -> "The server can't store another script for this account."
         RuleFailure.NotFound -> "That account is no longer connected."
         RuleFailure.VacationActive -> VACATION_NOTICE
+        RuleFailure.Unwritable -> "This server can't run one of these rules. Nothing was changed."
         RuleFailure.NewerVersion -> "A newer Otus Mail saved these rules. Update Otus Mail to see and change them."
         is RuleFailure.Mail -> failure.ruleMessage()
     }
