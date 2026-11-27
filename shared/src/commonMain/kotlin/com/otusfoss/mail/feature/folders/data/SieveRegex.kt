@@ -1,6 +1,8 @@
 package com.otusfoss.mail.feature.folders.data
 
 import com.otusfoss.mail.feature.folders.domain.RulePattern
+import com.otusfoss.mail.feature.folders.domain.SPACES
+import com.otusfoss.mail.feature.folders.domain.foldCase
 
 /**
  * Writes [pattern] for the Sieve `regex` extension so that POSIX extended regex servers and
@@ -20,7 +22,7 @@ internal fun sieveRegex(
     ignoreCase: Boolean,
 ): String? =
     try {
-        SieveRegexWriter(ignoreCase).write(pattern)
+        SieveRegexWriter.write(if (ignoreCase) pattern.foldCase() else pattern)
     } catch (_: NotPortable) {
         null
     }
@@ -29,9 +31,7 @@ private object NotPortable : Exception() {
     private fun readResolve(): Any = NotPortable
 }
 
-private class SieveRegexWriter(
-    private val ignoreCase: Boolean,
-) {
+private object SieveRegexWriter {
     fun write(pattern: RulePattern): String =
         when (pattern) {
             is RulePattern.Literal -> literal(pattern.char)
@@ -45,9 +45,10 @@ private class SieveRegexWriter(
             is RulePattern.Repeat -> repeated(pattern)
         }
 
+    /** A Sieve string cannot carry most control characters, so a pattern holding one is not portable. */
     private fun literal(char: Char): String =
         when {
-            ignoreCase && char.isAsciiLetter() -> "[${char.lowercaseChar()}${char.uppercaseChar()}]"
+            char < ' ' && char != '\t' -> throw NotPortable
             char in META -> "\\$char"
             else -> char.toString()
         }
@@ -71,13 +72,22 @@ private class SieveRegexWriter(
         return atom + quantifier
     }
 
+    /**
+     * `\s` becomes `[:space:]`, which POSIX and Rust both read as ASCII white space, since its line
+     * break and other control characters cannot travel in a Sieve string.
+     */
     private fun charSet(set: RulePattern.CharSet): String {
-        val ranges = merged(if (ignoreCase) set.ranges.flatMap { it.withOtherCase() } else set.ranges)
+        val spaces = SPACE_CHARS.all { space -> set.ranges.any { space in it } }
+        val ranges = merged(set.ranges).flatMap { it.withoutControls(spaces) }
         val plain = ranges.mapNotNull { it.withoutSpecialEnds() }
         val special = ranges.flatMap { it.specialEnds() }.distinct()
         if (set.negated && special.isNotEmpty()) throw NotPortable
         val prefix = if (set.negated) "^" else ""
-        val bracket = plain.takeIf { it.isNotEmpty() }?.joinToString("", "[$prefix", "]") { it.written() }
+        val classes = if (spaces) "[:space:]" else ""
+        val bracket =
+            (plain.joinToString("") { it.written() } + classes)
+                .takeIf { it.isNotEmpty() }
+                ?.let { "[$prefix$it]" }
         val choices = listOfNotNull(bracket) + special.map { literal(it) }
         return choices.singleOrNull() ?: choices.joinToString("|", "(", ")")
     }
@@ -95,6 +105,18 @@ private fun CharRange.withoutSpecialEnds(): CharRange? {
 private fun CharRange.specialEnds(): List<Char> =
     takeWhile { it in CLASS_SPECIAL } + reversed().takeWhile { it in CLASS_SPECIAL }
 
+/**
+ * The range without control characters. White space ones are dropped when [spaces] writes them
+ * as `[:space:]`; any other control character makes the pattern not portable.
+ */
+private fun CharRange.withoutControls(spaces: Boolean): List<CharRange> {
+    val controls = filter { it < ' ' && it != '\t' }
+    if (controls.any { !spaces || it !in SPACE_CONTROLS }) throw NotPortable
+    return if (controls.isEmpty()) listOf(this) else filterNot { it in SPACE_CONTROLS }.map { it..it }.merge()
+}
+
+private fun List<CharRange>.merge(): List<CharRange> = merged(this)
+
 /** Sorted ranges with overlapping and touching ones joined. */
 private fun merged(ranges: List<CharRange>): List<CharRange> =
     ranges
@@ -108,19 +130,10 @@ private fun merged(ranges: List<CharRange>): List<CharRange> =
             }
         }
 
-/** The range plus the other case of the ASCII letters in it. */
-private fun CharRange.withOtherCase(): List<CharRange> =
-    listOf(this) +
-        listOf('a'..'z', 'A'..'Z')
-            .mapNotNull { letters ->
-                val first = maxOf(first, letters.first)
-                val last = minOf(last, letters.last)
-                if (first > last) null else first.swapCase()..last.swapCase()
-            }
+private val SPACE_CONTROLS = '\n'..'\r'
 
-private fun Char.swapCase(): Char = if (isLowerCase()) uppercaseChar() else lowercaseChar()
-
-private fun Char.isAsciiLetter(): Boolean = this in 'a'..'z' || this in 'A'..'Z'
+/** The characters `\s` holds; a set with all of them is written with `[:space:]`. */
+private val SPACE_CHARS = SPACES.flatMap { it.toList() }
 
 private const val META = "\\.^$|?*+()[{"
 

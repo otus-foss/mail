@@ -48,6 +48,16 @@ class MailRuleTest {
     }
 
     @Test
+    fun emptyPartsTwoDestinationsAndBadLabelsAreRefused() {
+        assertEquals(listOf(RuleProblem.EmptyCondition), rule(Condition.AllOf(emptyList()), RuleAction.Flag).problems)
+        assertEquals(listOf(RuleProblem.EmptyCondition), rule(Condition.Attachment(), RuleAction.Flag).problems)
+        val twice = rule(fromGithub, RuleAction.FileInto("A"), RuleAction.Spam)
+        assertEquals(listOf(RuleProblem.TwoDestinations), twice.problems)
+        val labels = rule(fromGithub, RuleAction.Label("to do"), RuleAction.Label("\\Deleted"), RuleAction.Label("ci"))
+        assertEquals(listOf(RuleProblem.BadKeyword("to do"), RuleProblem.BadKeyword("\\Deleted")), labels.problems)
+    }
+
+    @Test
     fun arrivalRulesCannotStopAndTreesStayShallow() {
         assertEquals(listOf(RuleProblem.StopOnArrival), rule(fromGithub, RuleAction.MarkRead, stop = true).problems)
         val deep = (1..4).fold<Int, Condition>(fromGithub) { inner, _ -> Condition.Not(inner) }

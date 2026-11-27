@@ -16,11 +16,11 @@ import com.otusfoss.mail.feature.folders.domain.parseRulePattern
 internal fun Condition.sieveTest(zone: String): String? =
     when (this) {
         is Condition.AllOf -> {
-            conditions.map { it.sieveTest(zone) ?: return null }.let(::allOf)
+            conditions.ifEmpty { return null }.map { it.sieveTest(zone) ?: return null }.let(::allOf)
         }
 
         is Condition.AnyOf -> {
-            conditions.map { it.sieveTest(zone) ?: return null }.let(::anyOf)
+            conditions.ifEmpty { return null }.map { it.sieveTest(zone) ?: return null }.let(::anyOf)
         }
 
         is Condition.Not -> {
@@ -98,6 +98,9 @@ internal fun Condition.Leaf.sieveExtensions(support: RuleSupport): List<String> 
 
 /** One test per attachment part (RFC 5703, section 4): its media type, its file name, or both. */
 private fun Condition.Attachment.attachmentTest(): String? {
+    // Two `:anychild` tests could each match a different part, so a type and a name together would
+    // match more mail than the rule says. They wait for `foreverypart`.
+    if (type != null && name != null) return null
     val typeTest = type?.let { mimeTest(":contenttype", "content-type", it) ?: return null }
     val nameTest = name?.let { mimeTest(":param \"filename\"", "content-disposition", it) ?: return null }
     val tests = listOfNotNull(typeTest, nameTest)
@@ -134,7 +137,7 @@ private fun TextMatch.sieve(): Pair<String, String>? {
         }
 
         MatchKind.Regex -> {
-            (parseRulePattern(text) as? ParsedPattern.Valid)
+            (parseRulePattern(value) as? ParsedPattern.Valid)
                 ?.let { sieveRegex(it.pattern, ignoreCase = true) }
                 ?.let { ":regex" to it }
         }

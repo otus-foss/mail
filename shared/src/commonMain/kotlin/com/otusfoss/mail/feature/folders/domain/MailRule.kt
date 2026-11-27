@@ -51,6 +51,16 @@ data class MailRule(
                     }
                 }
                 if (condition.depth > MAX_CONDITION_DEPTH) add(RuleProblem.TooDeep)
+                if (condition.hasEmptyPart()) add(RuleProblem.EmptyCondition)
+                if (actions.count { it is RuleAction.FileInto || it == RuleAction.Spam } >
+                    1
+                ) {
+                    add(RuleProblem.TwoDestinations)
+                }
+                actions
+                    .filterIsInstance<RuleAction.Label>()
+                    .filterNot { KEYWORD.matches(it.keyword) }
+                    .forEach { add(RuleProblem.BadKeyword(it.keyword)) }
                 if (stop && phase == RulePhase.Arrival) add(RuleProblem.StopOnArrival)
             }
 }
@@ -70,4 +80,27 @@ sealed interface RuleProblem {
     data object TooDeep : RuleProblem
 
     data object StopOnArrival : RuleProblem
+
+    /** A group without conditions, or an attachment test without a type or name. */
+    data object EmptyCondition : RuleProblem
+
+    /** More than one folder, or a folder and Spam; only the first could ever run. */
+    data object TwoDestinations : RuleProblem
+
+    /** A label that is not one IMAP keyword (RFC 9051, section 9), such as one with a space. */
+    data class BadKeyword(
+        val keyword: String,
+    ) : RuleProblem
 }
+
+private fun Condition.hasEmptyPart(): Boolean =
+    when (this) {
+        is Condition.AllOf -> conditions.isEmpty() || conditions.any { it.hasEmptyPart() }
+        is Condition.AnyOf -> conditions.isEmpty() || conditions.any { it.hasEmptyPart() }
+        is Condition.Not -> condition.hasEmptyPart()
+        is Condition.Attachment -> type == null && name == null
+        else -> false
+    }
+
+/** IMAP atom characters, without a leading backslash, so a label never sets a system flag. */
+private val KEYWORD = Regex("^[A-Za-z0-9\$_.+-][A-Za-z0-9\$_.+-]*$")

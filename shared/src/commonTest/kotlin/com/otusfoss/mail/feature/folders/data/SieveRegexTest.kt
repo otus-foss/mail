@@ -22,7 +22,8 @@ class SieveRegexTest {
 
     @Test
     fun caseIsSpelledOutBecauseStalwartIgnoresTheComparator() {
-        assertEquals("[fF][aA][iI][lL]", sieve("fail", ignoreCase = true))
+        assertEquals("[Ff][Aa][Ii][Ll]", sieve("fail", ignoreCase = true))
+        assertEquals("[^Aa]", sieve("[^a]", ignoreCase = true), "Negated sets refuse both cases")
         assertEquals("[A-Za-z]+", sieve("[a-z]+", ignoreCase = true))
         assertEquals("[0-9]", sieve("\\d", ignoreCase = true))
     }
@@ -33,6 +34,14 @@ class SieveRegexTest {
         assertEquals("(failed|passed)", sieve("failed|passed"))
         assertEquals("(ab)+c{2,}d?", sieve("(ab)+c{2,}d?"))
         assertEquals("(ab){3}", sieve("(ab){3}"))
+    }
+
+    @Test
+    fun controlCharactersNeverReachTheScript() {
+        assertEquals("[\t [:space:]]+", sieve("\\s+"))
+        assertEquals("[\t ,[:space:]]", sieve("[\\s,]"))
+        assertNull(sieve("a\\nb"), "A line break cannot travel in a Sieve string")
+        assertNull(sieve("[^\\n]"))
     }
 
     @Test

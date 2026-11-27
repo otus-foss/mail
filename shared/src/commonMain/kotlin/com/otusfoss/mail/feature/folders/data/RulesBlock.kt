@@ -22,9 +22,9 @@ internal fun encodeRulesBlock(
 
 /** The rules in a v3 block and whether its Sieve was edited elsewhere; null without a readable v3 line. */
 internal fun decodeRulesBlock(text: String): ReadRules? {
-    val lines = text.lineSequence().map { it.trimEnd('\r') }.toList()
+    val lines = text.lineSequence().map { it.trimEnd() }.toList()
     val rules = lines.firstOrNull { it.startsWith(RULES_PREFIX) }?.removePrefix(RULES_PREFIX)?.let(::parseRulesJson)
-    val sieve = lines.filterNot { it in BLOCK_LINES || it.startsWith(RULES_PREFIX) || it.startsWith("$REQUIRE ") }
+    val sieve = lines.filterNot { it in BLOCK_LINES || it.startsWith(RULES_PREFIX) }
     return rules?.let { ReadRules(it, changedElsewhere = it.sieveHash != sieveHash(sieve)) }
 }
 

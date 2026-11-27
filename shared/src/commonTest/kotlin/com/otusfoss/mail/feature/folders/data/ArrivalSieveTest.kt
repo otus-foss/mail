@@ -27,7 +27,7 @@ class ArrivalSieveTest {
     ) = MailRule(order, rev = 1, order = order, condition = condition, actions = actions.toList(), enabled = enabled)
 
     @Test
-    fun marksComeFirstThenCopiesThenTheFirstFilingRule() {
+    fun marksComeFirstThenEveryOtherActionInOrder() {
         val rules =
             listOf(
                 rule("c", list, RuleAction.Spam),
@@ -43,12 +43,12 @@ class ArrivalSieveTest {
                 "if $fromGithub {",
                 "    addflag [\"\\\\Seen\"];",
                 "}",
-                "if header :regex \"Subject\" \"[bB][uU][iI][lL][dD] [0-9]+\" {",
-                "    fileinto :copy :mailboxid \"AR\" \"Archive\";",
-                "}",
                 "if $fromGithub {",
                 "    fileinto :mailboxid \"CI\" \"CI\";",
                 "    stop;",
+                "}",
+                "if header :regex \"Subject\" \"[Bb][Uu][Ii][Ll][Dd] [0-9]+\" {",
+                "    fileinto :copy :mailboxid \"AR\" \"Archive\";",
                 "}",
                 "if header :contains \"list-id\" \"<deals.example>\" {",
                 "    addflag \"\$junk\";",
@@ -70,6 +70,14 @@ class ArrivalSieveTest {
         val sieve = arrivalSieve(listOf(body, notPortable, noJunk), target.copy(junkFolderId = null), support, UTC)
         assertEquals(listOf("a", "b", "c"), sieve.unwritable)
         assertEquals(emptyList(), sieve.lines)
+    }
+
+    @Test
+    fun aRuleForADeletedFolderDoesNotStopLaterRules() {
+        val gone = rule("a", github, RuleAction.FileInto("gone"))
+        val archive = rule("b", github, RuleAction.FileInto("AR"))
+        val lines = arrivalSieve(listOf(gone, archive), target, support, UTC).lines
+        assertEquals(1, lines.count { it.trim() == "stop;" }, lines.joinToString("\n"))
     }
 
     @Test

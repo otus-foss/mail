@@ -8,7 +8,6 @@ package com.otusfoss.mail.feature.folders.domain
 class PatternMatcher private constructor(
     private val program: List<Op>,
     private val groupNames: List<String?>,
-    private val ignoreCase: Boolean,
 ) {
     /** Whether the pattern occurs anywhere in [text]; null for text too long to check. */
     fun matches(text: String): Boolean? = if (text.length > MAX_INPUT) null else run(text) != null
@@ -29,7 +28,7 @@ class PatternMatcher private constructor(
         var found: IntArray? = null
         for (at in 0..text.length) {
             if (found == null) follow(current, Thread(0, IntArray(2 * groupNames.size) { -1 }), at, text.length)
-            if (current.threads.isEmpty()) break
+            if (found != null && current.threads.isEmpty()) break
             val next = Step(program.size)
             for (thread in current.threads) {
                 val op = program[thread.pc]
@@ -37,7 +36,7 @@ class PatternMatcher private constructor(
                     found = thread.slots
                     break
                 }
-                if (op is Op.Chars && at < text.length && op.accepts(text[at])) {
+                if (op is Op.Chars && at < text.length && op.test(text[at])) {
                     follow(next, thread.at(thread.pc + 1), at + 1, text.length)
                 }
             }
@@ -98,9 +97,6 @@ class PatternMatcher private constructor(
         val visited = BooleanArray(size)
     }
 
-    private fun Op.Chars.accepts(char: Char): Boolean =
-        test(char) || (ignoreCase && char.isAsciiLetter() && test(char.swapAsciiCase()))
-
     private class Thread(
         val pc: Int,
         val slots: IntArray,
@@ -118,8 +114,8 @@ class PatternMatcher private constructor(
             ignoreCase: Boolean = false,
         ): PatternMatcher {
             val names = mutableListOf<String?>()
-            val program = buildList { emit(pattern, names) }
-            return PatternMatcher(program + Op.Match, names, ignoreCase)
+            val program = buildList { emit(if (ignoreCase) pattern.foldCase() else pattern, names) }
+            return PatternMatcher(program + Op.Match, names)
         }
     }
 }
@@ -233,8 +229,8 @@ private fun MutableList<Op>.repeat(
     }
 }
 
-/** How many instructions [PatternMatcher] compiles this pattern to. */
-internal val RulePattern.programSize: Int
+/** How many instructions [PatternMatcher] compiles this pattern to, stopping above [MAX_PROGRAM]. */
+internal val RulePattern.programSize: Long
     get() =
         when (this) {
             is RulePattern.Sequence -> {
@@ -255,15 +251,9 @@ internal val RulePattern.programSize: Int
             }
 
             else -> {
-                1
+                1L
             }
-        }
+        }.coerceAtMost(MAX_PROGRAM + 1)
 
 /** Patterns larger than this are refused, so a match stays fast and small. */
-internal const val MAX_PROGRAM = 10_000
-
-private fun Char.isAsciiLetter(): Boolean = this in 'a'..'z' || this in 'A'..'Z'
-
-private fun Char.swapAsciiCase(): Char = if (this in 'a'..'z') this - CASE_GAP else this + CASE_GAP
-
-private const val CASE_GAP = 'a' - 'A'
+internal const val MAX_PROGRAM = 10_000L

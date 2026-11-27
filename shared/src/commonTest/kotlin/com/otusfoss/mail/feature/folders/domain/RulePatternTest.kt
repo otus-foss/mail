@@ -45,6 +45,23 @@ class RulePatternTest {
     }
 
     @Test
+    fun classesInsideSetsParse() {
+        assertEquals(RulePattern.CharSet(WORD_CHARS + listOf('.'..'.', '-'..'-')), pattern("[\\w.-]"))
+        assertEquals(Reason.BadRange, refused("[\\d-z]"))
+        assertEquals(true, matcher("^[\\w.-]+@").matches("jana.k-1@x"))
+    }
+
+    @Test
+    fun repeatBoundsAreStrict() {
+        assertEquals(Reason.Unsupported, refused("a{2}?"))
+        assertEquals(Reason.BadRepeat, refused("a{2}*"))
+        assertEquals(Reason.BadRepeat, refused("a{-1}"))
+        assertEquals(Reason.BadRepeat, refused("a{+2}"))
+        assertEquals(Reason.Unbalanced, refused("[a-"))
+        assertEquals(Reason.TooLarge, refused("((((a{100}){100}){100}){100}){25}"))
+    }
+
+    @Test
     fun brokenPatternsSayWhy() {
         assertEquals(Reason.Empty, refused("a|"))
         assertEquals(Reason.Empty, refused(""))
@@ -70,6 +87,8 @@ class RulePatternTest {
         assertEquals(true, matcher("FAILED", ignoreCase = true).matches("build failed"))
         assertEquals(false, matcher("FAILED").matches("build failed"))
         assertEquals(false, matcher("É", ignoreCase = true).matches("é"))
+        assertEquals(false, matcher("[^a]", ignoreCase = true).matches("A"))
+        assertEquals(true, matcher("$").matches("abc"), "An end anchor alone matches at the end")
     }
 
     @Test

@@ -142,7 +142,8 @@ internal fun JsonObjectBuilder.path(path: CategoryPath) {
     path.subgroup?.let { put("subgroup", it) }
 }
 
-internal fun JsonObject.path(): CategoryPath? = text("group")?.let { CategoryPath(it, text("subgroup")) }
+internal fun JsonObject.path(): CategoryPath? =
+    text("group")?.takeIf { typed("subgroup", JsonObject::text) }?.let { CategoryPath(it, text("subgroup")) }
 
 private fun JsonObjectBuilder.kind(name: String) = put("kind", name)
 
@@ -188,6 +189,7 @@ private fun JsonObject.relevance(): Condition.HasRelevance? =
         ?.let { Condition.HasRelevance(it) }
 
 private fun JsonObject.attachment(): Condition.Attachment? {
+    if (!typed("type", JsonObject::obj) || !typed("name", JsonObject::obj)) return null
     val type = obj("type")?.let { it.toTextMatch() ?: return null }
     val name = obj("name")?.let { it.toTextMatch() ?: return null }
     return if (type == null && name == null) null else Condition.Attachment(type, name)
@@ -199,6 +201,8 @@ private fun JsonObject.size(): Condition.Size? {
 }
 
 private fun JsonObject.toWhen(): Condition.When? {
+    if (!typed("start", JsonObject::text) || !typed("end", JsonObject::text)) return null
+    if (!typed("outside", JsonObject::bool)) return null
     val days =
         (this["days"] as? JsonArray)?.map { day ->
             (day as? JsonPrimitive)?.longOrNull?.let { DayOfWeek.entries.getOrNull(it.toInt() - 1) }
@@ -218,6 +222,12 @@ private fun JsonObject.list(key: String): List<Condition>? =
 /** This object when it has no keys but `kind` and [keys]; null otherwise. */
 internal fun JsonObject.only(vararg keys: String): JsonObject? =
     takeIf { json -> json.keys.all { it == "kind" || it in keys } }
+
+/** Whether [key] is missing or holds what [read] reads, so a wrong type never reads as a default. */
+internal fun JsonObject.typed(
+    key: String,
+    read: JsonObject.(String) -> Any?,
+): Boolean = key !in this || read(key) != null
 
 internal fun JsonObject.text(key: String): String? =
     (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull

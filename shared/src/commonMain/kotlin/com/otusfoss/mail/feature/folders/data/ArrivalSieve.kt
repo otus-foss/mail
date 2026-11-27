@@ -20,13 +20,12 @@ internal data class ArrivalSieve(
 )
 
 /**
- * Compiles [rules]' arrival rules in three passes, as Core decision 0021 describes:
+ * Compiles [rules]' arrival rules in two passes, as Core decision 0021 describes:
  *
  * 1. Marks, flags, and labels, with `addflag`. Under RFC 5232 they change the flags that a later
  *    `fileinto` and the implicit `keep` store, so they apply wherever the mail lands.
- * 2. Copies and forwards, with `fileinto :copy` and `redirect :copy` (RFC 3894), which never end
- *    the script.
- * 3. Filing and Spam, in order, each ending with `stop`, so the first match wins.
+ * 2. Every other action, in order. Copies and forwards (`:copy`, RFC 3894) go on; filing and Spam
+ *    end with `stop`, so the first match wins and the rules after it do nothing more.
  *
  * A rule whose Sieve the server cannot run, for a missing extension or a pattern that is not
  * portable, is left out and listed in [ArrivalSieve.unwritable]; the caller refuses to save it.
@@ -45,8 +44,9 @@ internal fun arrivalSieve(
     val written = arrival.filter { tests[it] != null }
     val lines =
         written.flatMap { rule -> block(tests.getValue(rule)!!, rule.flagCommands()) } +
-            written.flatMap { rule -> block(tests.getValue(rule)!!, rule.copyCommands(target, support)) } +
-            written.flatMap { rule -> block(tests.getValue(rule)!!, rule.filingCommands(target, support)) }
+            written.flatMap { rule ->
+                block(tests.getValue(rule)!!, rule.copyCommands(target, support) + rule.filingCommands(target, support))
+            }
     return ArrivalSieve(
         lines = lines,
         extensions =
@@ -101,7 +101,7 @@ private fun MailRule.filingCommands(
         }
 
         folder != null -> {
-            listOfNotNull(fileIntoCommand(folder, target, support), "stop")
+            fileIntoCommand(folder, target, support)?.let { listOf(it, "stop") }.orEmpty()
         }
 
         else -> {
