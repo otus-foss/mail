@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.folders.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_expand_less
 import com.otusfoss.core.designsystem.resources.symbol_expand_more
@@ -86,17 +89,25 @@ internal fun ConditionSheet(
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
             val people = rememberAddressSuggestions(form.value, form.kind.isAddress, suggest)
-            if (people.isEmpty()) {
-                ChipRow(ConditionKind.entries, form.kind, { it.label }, { chipSymbol(it.icon) }) {
-                    form =
-                        form.copy(kind = it)
+            // The chips keep their place while suggestions cover them, so the field never moves.
+            Box {
+                Column(
+                    Modifier.alpha(if (people.isEmpty()) 1f else 0f),
+                    verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
+                ) {
+                    ChipRow(ConditionKind.entries, form.kind, { it.label }, { chipSymbol(it.icon) }) {
+                        if (people.isEmpty()) form = form.copy(kind = it)
+                    }
+                    HelpLine(
+                        form.kind.label,
+                        listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
+                    )
                 }
-                HelpLine(
-                    form.kind.label,
-                    listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
-                )
-            } else {
-                AddressSuggestionRows(people) { form = form.copy(value = it) }
+                if (people.isNotEmpty()) {
+                    Box(Modifier.matchParentSize().clipToBounds(), contentAlignment = Alignment.BottomCenter) {
+                        AddressSuggestionRows(people) { form = form.copy(value = it) }
+                    }
+                }
             }
             ConditionFields(form, folders) { form = it }
             SettingToggleRow("Doesn't match", form.negated, { form = form.copy(negated = it) })
