@@ -53,22 +53,12 @@ enum class ConditionKind(
         Res.drawable.symbol_attach_file,
         "An attachment's file name, such as invoice*.pdf with Pattern.",
     ),
-    AttachmentType(
-        "File type",
-        Res.drawable.symbol_draft,
-        "An attachment's type, such as application/pdf, or image/* with Pattern.",
-    ),
     Size("Size", Res.drawable.symbol_straighten, "Mail over or under a size, attachments included."),
     KnownSender(
         "Someone I know",
         Res.drawable.symbol_contacts,
         "A sender in any of your address books on the server. Only mail rules can check it, and only on " +
             "servers that look up contacts in rules, such as a recent Stalwart. Others refuse the save.",
-    ),
-    InFolder(
-        "In folder",
-        Res.drawable.symbol_folder,
-        "Mail in a folder after mail rules filed it. Only phone rules can check it, so use it to quiet a folder.",
     ),
     ;
 
@@ -143,7 +133,6 @@ data class ConditionForm(
     val match: MatchKind = MatchKind.Contains,
     val negated: Boolean = false,
     val over: Boolean = true,
-    val folderId: String? = null,
     val sizeUnit: SizeUnit = SizeUnit.KB,
 ) {
     val condition: Condition?
@@ -198,20 +187,12 @@ data class ConditionForm(
                 textMatch?.let { Condition.Attachment(name = it) }
             }
 
-            ConditionKind.AttachmentType -> {
-                textMatch?.let { Condition.Attachment(type = it) }
-            }
-
             ConditionKind.Size -> {
                 text
                     .replace(',', '.')
                     .toDoubleOrNull()
                     ?.takeIf { it > 0 }
                     ?.let { Condition.Size(over, (it * sizeUnit.bytes).toLong()) }
-            }
-
-            ConditionKind.InFolder -> {
-                folderId?.let { Condition.InFolder(it) }
             }
 
             ConditionKind.KnownSender -> {
@@ -263,10 +244,6 @@ data class ConditionForm(
                     }
                 }
 
-                is Condition.InFolder -> {
-                    ConditionForm(ConditionKind.InFolder, folderId = condition.folderId)
-                }
-
                 Condition.KnownSender -> {
                     ConditionForm(ConditionKind.KnownSender)
                 }
@@ -276,15 +253,9 @@ data class ConditionForm(
                 }
             }
 
-        private fun attachment(condition: Condition.Attachment): ConditionForm {
-            val name = condition.name
-            val type = condition.type
-            return when {
-                name != null -> ConditionForm(ConditionKind.AttachmentName, name.value, match = name.kind)
-                type != null -> ConditionForm(ConditionKind.AttachmentType, type.value, match = type.kind)
-                else -> ConditionForm(ConditionKind.AttachmentName)
-            }
-        }
+        private fun attachment(condition: Condition.Attachment): ConditionForm =
+            condition.name?.let { ConditionForm(ConditionKind.AttachmentName, it.value, match = it.kind) }
+                ?: ConditionForm(ConditionKind.AttachmentName)
     }
 }
 
@@ -336,7 +307,6 @@ private val TEXT_KINDS =
         ConditionKind.Header,
         ConditionKind.Body,
         ConditionKind.AttachmentName,
-        ConditionKind.AttachmentType,
     )
 
 private const val BYTES_PER_KB = 1024L

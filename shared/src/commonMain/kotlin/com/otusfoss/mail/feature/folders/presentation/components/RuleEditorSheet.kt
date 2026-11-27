@@ -57,7 +57,6 @@ internal fun RuleEditorSheet(
         is RulePart.Condition -> {
             ConditionSheet(
                 draft.conditions.getOrNull(editing.index),
-                folders,
                 suggest,
                 onSave = { condition ->
                     draft = draft.copy(conditions = draft.conditions.replacedAt(editing.index, condition))

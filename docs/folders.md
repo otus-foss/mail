@@ -502,8 +502,9 @@ load. Each folder's rules on the folder page are one v3 rule, `folder-<id>`, tha
 folder; the folder page still shows and edits it as chips.
 
 - **Settings › Rules** lists each account's rules in one list; with several accounts, each has
-  its own section. The user never picks where a rule runs. Mail actions (File into, Also file into,
-  Mark read, Flag, Label, Forward, Spam) run in Sieve on the server; Notify runs on this phone. One
+  its own section. The user never picks where a rule runs. The editor offers mail actions (File into,
+  Also file into, Mark read, Flag, Label, Forward), which run in Sieve on the server. Alerts are
+  set per folder with its Notifications row, a phone rule the list shows too. One
   rule can hold both, such as "File into CI, Notify: Never". Each row ends with where it runs: On
   server, On this phone, or Server and phone.
 - When a rule's alert depends on a test the phone cannot check, such as the body or Someone I
@@ -513,7 +514,7 @@ folder; the folder page still shows and edits it as chips.
   phone: mail would show in the Inbox and jump once the phone syncs. The editor says "Your server
   can't check In folder. Pick another condition." instead.
 - **Add rule** opens the rule sheet: conditions (From, To, Cc, Subject, any header, mailing list,
-  body, file name or type, size, in folder, someone I know), each with Doesn't match, and All
+  body, file name, size, someone I know), each with Doesn't match, and All
   match or Any matches; then the actions. Text matches as contains, is, starts with, a `*`
   pattern, or a regex in the portable subset. A rule mixing server and phone actions, or using a
   test the phase cannot run, says why and does not save.

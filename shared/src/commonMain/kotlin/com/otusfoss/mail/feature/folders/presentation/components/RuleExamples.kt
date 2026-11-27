@@ -65,13 +65,6 @@ internal val ConditionKind.examples: List<InfoExample>
                 )
             }
 
-            ConditionKind.AttachmentType -> {
-                listOf(
-                    InfoExample("application/pdf", "Is: PDF files"),
-                    InfoExample("image/*", "Pattern: any image"),
-                )
-            }
-
             ConditionKind.Size -> {
                 listOf(
                     InfoExample("Over 10 MB", "Mail with large attachments"),
@@ -83,13 +76,6 @@ internal val ConditionKind.examples: List<InfoExample>
                 listOf(
                     InfoExample("Someone I know", "Mail from anyone in your contacts"),
                     InfoExample("Doesn't match", "Mail from people you don't know yet"),
-                )
-            }
-
-            ConditionKind.InFolder -> {
-                listOf(
-                    InfoExample("CI", "Mail a rule filed into CI, to quiet its alerts"),
-                    InfoExample("Inbox", "Mail still in the Inbox"),
                 )
             }
         }
@@ -120,17 +106,5 @@ internal val ActionKind.examples: List<InfoExample>
 
             ActionKind.Forward -> {
                 listOf(InfoExample("me@personal.example", "A copy goes to your own address"))
-            }
-
-            ActionKind.Spam -> {
-                listOf(InfoExample("Spam", "Mail from a sender you never want to see"))
-            }
-
-            ActionKind.Notify -> {
-                listOf(
-                    InfoExample("Quietly", "The alert shows without sound"),
-                    InfoExample("Never", "No alert at all"),
-                    InfoExample("With priority", "The alert pops up on screen"),
-                )
             }
         }

@@ -63,7 +63,6 @@ data class FolderChoice(
 @Composable
 internal fun ConditionSheet(
     start: Condition?,
-    folders: List<FolderChoice>,
     suggest: PeopleLookup,
     onSave: (Condition) -> Unit,
     onDelete: (() -> Unit)?,
@@ -96,7 +95,7 @@ internal fun ConditionSheet(
                 listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
                 form.kind.examples,
             )
-            ConditionFields(form, folders, suggest) { form = it }
+            ConditionFields(form, suggest) { form = it }
             SettingToggleRow("Doesn't match", form.negated, { form = form.copy(negated = it) })
         }
     }
@@ -105,7 +104,6 @@ internal fun ConditionSheet(
 @Composable
 private fun ConditionFields(
     form: ConditionForm,
-    folders: List<FolderChoice>,
     suggest: PeopleLookup,
     onChange: (ConditionForm) -> Unit,
 ) {
@@ -135,12 +133,6 @@ private fun ConditionFields(
                 { onChange(form.copy(sizeUnit = it)) },
                 placeholder = "500",
             )
-        }
-
-        ConditionKind.InFolder -> {
-            ChipRow(folders, folders.firstOrNull { it.id == form.folderId }, { it.path }, { folderGlyph(it) }) {
-                onChange(form.copy(folderId = it.id))
-            }
         }
 
         ConditionKind.KnownSender -> {}

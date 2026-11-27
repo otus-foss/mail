@@ -11,17 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_bolt
 import com.otusfoss.core.designsystem.resources.symbol_content_copy
 import com.otusfoss.core.designsystem.resources.symbol_drive_file_move
 import com.otusfoss.core.designsystem.resources.symbol_flag
 import com.otusfoss.core.designsystem.resources.symbol_forward
 import com.otusfoss.core.designsystem.resources.symbol_label
 import com.otusfoss.core.designsystem.resources.symbol_mark_email_read
-import com.otusfoss.core.designsystem.resources.symbol_nightlight
-import com.otusfoss.core.designsystem.resources.symbol_notifications
-import com.otusfoss.core.designsystem.resources.symbol_notifications_off
-import com.otusfoss.core.designsystem.resources.symbol_report
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.input.elements.InputKind
@@ -29,7 +24,6 @@ import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetHeaderAction
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
-import com.otusfoss.mail.feature.folders.domain.NotifyLevel
 import com.otusfoss.mail.feature.folders.domain.RuleAction
 import com.otusfoss.mail.feature.folders.presentation.label
 import org.jetbrains.compose.resources.DrawableResource
@@ -72,22 +66,9 @@ internal enum class ActionKind(
         Res.drawable.symbol_forward,
         "Sends a copy to another address and keeps the mail.",
     ),
-    Spam(
-        "Spam",
-        ActionInput.Nothing,
-        Res.drawable.symbol_report,
-        "Moves the mail to Spam, which also teaches the server's spam filter.",
-    ),
-    Notify(
-        "Notify",
-        ActionInput.Level,
-        Res.drawable.symbol_notifications,
-        "How this phone alerts for the mail: as usual, quietly without sound, never, or with priority. " +
-            "Your other devices keep their own alerts.",
-    ),
 }
 
-internal enum class ActionInput { Nothing, Folder, Text, Level }
+internal enum class ActionInput { Nothing, Folder, Text }
 
 /** Picks or edits one action. [onDelete] is null for a new action. */
 @Composable
@@ -101,8 +82,7 @@ internal fun ActionSheet(
     var kind by remember { mutableStateOf(start?.kind ?: ActionKind.FileInto) }
     var folderId by remember { mutableStateOf(start?.folderId) }
     var text by remember { mutableStateOf(start?.text.orEmpty()) }
-    var level by remember { mutableStateOf((start as? RuleAction.Notify)?.level ?: NotifyLevel.Quiet) }
-    val action = action(kind, folderId, text.trim(), level)
+    val action = action(kind, folderId, text.trim())
     SheetFrame(
         if (start == null) "Add action" else "Action",
         onDismiss,
@@ -129,10 +109,6 @@ internal fun ActionSheet(
                     }
                 }
 
-                ActionInput.Level -> {
-                    ChipRow(NotifyLevel.entries, level, { it.label }, { chipSymbol(it.icon) }) { level = it }
-                }
-
                 ActionInput.Text -> {
                     InputField(
                         if (kind == ActionKind.Label) "Label" else "Address",
@@ -153,7 +129,6 @@ private fun action(
     kind: ActionKind,
     folderId: String?,
     text: String,
-    level: NotifyLevel,
 ): RuleAction? =
     when (kind) {
         ActionKind.FileInto -> folderId?.let { RuleAction.FileInto(it) }
@@ -162,8 +137,6 @@ private fun action(
         ActionKind.Flag -> RuleAction.Flag
         ActionKind.Label -> text.ifEmpty { null }?.let { RuleAction.Label(it) }
         ActionKind.Forward -> text.takeIf { '@' in it }?.let { RuleAction.Forward(it) }
-        ActionKind.Spam -> RuleAction.Spam
-        ActionKind.Notify -> RuleAction.Notify(level)
     }
 
 private val RuleAction.kind: ActionKind?
@@ -175,8 +148,6 @@ private val RuleAction.kind: ActionKind?
             RuleAction.Flag -> ActionKind.Flag
             is RuleAction.Label -> ActionKind.Label
             is RuleAction.Forward -> ActionKind.Forward
-            RuleAction.Spam -> ActionKind.Spam
-            is RuleAction.Notify -> ActionKind.Notify
             else -> null
         }
 
@@ -185,12 +156,3 @@ private val RuleAction.folderId: String?
 
 private val RuleAction.text: String?
     get() = (this as? RuleAction.Label)?.keyword ?: (this as? RuleAction.Forward)?.address
-
-private val NotifyLevel.icon: DrawableResource
-    get() =
-        when (this) {
-            NotifyLevel.Normal -> Res.drawable.symbol_notifications
-            NotifyLevel.Quiet -> Res.drawable.symbol_nightlight
-            NotifyLevel.Off -> Res.drawable.symbol_notifications_off
-            NotifyLevel.Priority -> Res.drawable.symbol_bolt
-        }
