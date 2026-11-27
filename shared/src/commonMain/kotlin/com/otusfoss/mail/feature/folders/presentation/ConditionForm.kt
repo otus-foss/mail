@@ -1,5 +1,17 @@
 package com.otusfoss.mail.feature.folders.presentation
 
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_attach_file
+import com.otusfoss.core.designsystem.resources.symbol_code
+import com.otusfoss.core.designsystem.resources.symbol_draft
+import com.otusfoss.core.designsystem.resources.symbol_folder
+import com.otusfoss.core.designsystem.resources.symbol_group
+import com.otusfoss.core.designsystem.resources.symbol_newspaper
+import com.otusfoss.core.designsystem.resources.symbol_notes
+import com.otusfoss.core.designsystem.resources.symbol_person
+import com.otusfoss.core.designsystem.resources.symbol_send
+import com.otusfoss.core.designsystem.resources.symbol_short_text
+import com.otusfoss.core.designsystem.resources.symbol_straighten
 import com.otusfoss.mail.feature.folders.domain.AddressField
 import com.otusfoss.mail.feature.folders.domain.AddressMatch
 import com.otusfoss.mail.feature.folders.domain.Condition
@@ -8,28 +20,79 @@ import com.otusfoss.mail.feature.folders.domain.ParsedPattern
 import com.otusfoss.mail.feature.folders.domain.PatternProblem
 import com.otusfoss.mail.feature.folders.domain.TextMatch
 import com.otusfoss.mail.feature.folders.domain.parseRulePattern
+import org.jetbrains.compose.resources.DrawableResource
 
-/** What a condition checks, as the condition sheet's chips offer it. */
+/** What a condition checks, as the condition sheet's chips offer it, with its icon and help. */
 enum class ConditionKind(
     val label: String,
+    val icon: DrawableResource,
+    val help: String,
 ) {
-    From("From"),
-    To("To"),
-    Cc("Cc"),
-    Subject("Subject"),
-    Header("Header"),
-    MailingList("Mailing list"),
-    Body("Body"),
-    AttachmentName("File name"),
-    AttachmentType("File type"),
-    Size("Size"),
-    InFolder("In folder"),
-    KnownSender("Someone I know"),
+    From("From", Res.drawable.symbol_person, "The sender. $ADDRESS_HELP"),
+    To("To", Res.drawable.symbol_send, "An address in To. $ADDRESS_HELP"),
+    Cc("Cc", Res.drawable.symbol_group, "An address in Cc. $ADDRESS_HELP"),
+    Subject("Subject", Res.drawable.symbol_short_text, "The subject line."),
+    Header("Header", Res.drawable.symbol_code, "Any header by its name, such as X-GitHub-Reason or Precedence."),
+    MailingList(
+        "Mailing list",
+        Res.drawable.symbol_newspaper,
+        "Mail from one list, by the ID in its List-Id header, such as releases.github.com.",
+    ),
+    Body(
+        "Body",
+        Res.drawable.symbol_notes,
+        "The message text. Only mail rules can check it, since the phone often has no body yet.",
+    ),
+    AttachmentName(
+        "File name",
+        Res.drawable.symbol_attach_file,
+        "An attachment's file name, such as invoice*.pdf with Pattern.",
+    ),
+    AttachmentType(
+        "File type",
+        Res.drawable.symbol_draft,
+        "An attachment's type, such as application/pdf, or image/* with Pattern.",
+    ),
+    Size("Size", Res.drawable.symbol_straighten, "Mail over or under a size, in KB."),
+    InFolder(
+        "In folder",
+        Res.drawable.symbol_folder,
+        "Mail in a folder after mail rules filed it. Only phone rules can check it, so use it to quiet a folder.",
+    ),
     ;
 
     /** Kinds whose value is text matched by one of [MatchKind]. */
     val matchesText: Boolean get() = this in TEXT_KINDS
 }
+
+/** What each way of matching text does, for the help tip. */
+val MatchKind.help: String
+    get() =
+        when (this) {
+            MatchKind.Contains -> {
+                "Contains: the text appears anywhere. Case doesn't matter."
+            }
+
+            MatchKind.Is -> {
+                "Is: the whole value is exactly this text."
+            }
+
+            MatchKind.StartsWith -> {
+                "Starts with: the value begins with this text."
+            }
+
+            MatchKind.Wildcard -> {
+                "Pattern: * stands for any text and ? for one character, across the whole value."
+            }
+
+            MatchKind.Regex -> {
+                "Regex: a regular expression found anywhere in the value. Works: . [abc] [a-z] \\d \\s \\w * + ? " +
+                    "{2,5} | ( ) ^ \$. Not supported: lazy repeats, lookaround, backreferences, and \\b."
+            }
+        }
+
+private const val ADDRESS_HELP =
+    "Type a full address, @example.org for everyone at a domain, or billing@ for that name at any domain."
 
 /** The condition sheet's fields; [condition] is what they say, or null while incomplete. */
 data class ConditionForm(
@@ -104,10 +167,6 @@ data class ConditionForm(
             ConditionKind.InFolder -> {
                 folderId?.let { Condition.InFolder(it) }
             }
-
-            ConditionKind.KnownSender -> {
-                Condition.KnownSender
-            }
         }
     }
 
@@ -149,10 +208,6 @@ data class ConditionForm(
 
                 is Condition.InFolder -> {
                     ConditionForm(ConditionKind.InFolder, folderId = condition.folderId)
-                }
-
-                Condition.KnownSender -> {
-                    ConditionForm(ConditionKind.KnownSender)
                 }
 
                 else -> {

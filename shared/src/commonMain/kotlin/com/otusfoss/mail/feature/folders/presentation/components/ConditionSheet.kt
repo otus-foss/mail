@@ -3,16 +3,22 @@ package com.otusfoss.mail.feature.folders.presentation.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
+import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
+import com.otusfoss.core.designsystem.shared.feedback.components.InfoText
+import com.otusfoss.core.designsystem.shared.feedback.components.InfoTip
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.input.elements.InputKind
 import com.otusfoss.core.designsystem.shared.input.elements.InputNote
@@ -20,13 +26,17 @@ import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetHeaderAction
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
+import com.otusfoss.core.designsystem.theme.colors.OtusColors
+import com.otusfoss.core.designsystem.theme.tokens.controls.ControlTokens
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.MatchKind
 import com.otusfoss.mail.feature.folders.presentation.ConditionForm
 import com.otusfoss.mail.feature.folders.presentation.ConditionKind
+import com.otusfoss.mail.feature.folders.presentation.help
 import com.otusfoss.mail.feature.folders.presentation.label
+import org.jetbrains.compose.resources.DrawableResource
 
 /** A folder a condition or action can name: its id and the path the user sees. */
 data class FolderChoice(
@@ -64,7 +74,11 @@ internal fun ConditionSheet(
                 .sheetBodyInset(),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            ChipRow(ConditionKind.entries, form.kind, { it.label }) { form = form.copy(kind = it) }
+            ChipRow(ConditionKind.entries, form.kind, { it.label }, { it.icon }) { form = form.copy(kind = it) }
+            HelpLine(
+                form.kind.label,
+                listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
+            )
             ConditionFields(form, folders) { form = it }
             SettingToggleRow("Doesn't match", form.negated, { form = form.copy(negated = it) })
         }
@@ -103,8 +117,6 @@ private fun ConditionFields(
             }
         }
 
-        ConditionKind.KnownSender -> {}
-
         else -> {
             TextFields(form, onChange)
         }
@@ -135,9 +147,28 @@ internal fun <T> ChipRow(
     options: List<T>,
     selected: T?,
     label: (T) -> String,
+    icon: (T) -> DrawableResource? = { null },
     onChoose: (T) -> Unit,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap)) {
-        options.forEach { option -> Chip(label(option), { onChoose(option) }, selected = option == selected) }
+        options.forEach { option ->
+            val leading =
+                icon(option)?.let { resource ->
+                    @Composable { Symbol(resource, size = ControlTokens.chipIconSize) }
+                }
+            Chip(label(option), { onChoose(option) }, selected = option == selected, leading = leading)
+        }
+    }
+}
+
+/** The selected choice's name with a help tip that explains it in [paragraphs]. */
+@Composable
+internal fun HelpLine(
+    title: String,
+    paragraphs: List<String>,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), color = OtusColors.text2)
+        InfoTip(InfoText(title, paragraphs))
     }
 }

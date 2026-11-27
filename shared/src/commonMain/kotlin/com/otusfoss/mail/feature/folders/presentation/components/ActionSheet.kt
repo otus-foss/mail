@@ -10,6 +10,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_content_copy
+import com.otusfoss.core.designsystem.resources.symbol_drive_file_move
+import com.otusfoss.core.designsystem.resources.symbol_flag
+import com.otusfoss.core.designsystem.resources.symbol_forward
+import com.otusfoss.core.designsystem.resources.symbol_label
+import com.otusfoss.core.designsystem.resources.symbol_mark_email_read
+import com.otusfoss.core.designsystem.resources.symbol_notifications
+import com.otusfoss.core.designsystem.resources.symbol_report
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.input.elements.InputKind
@@ -20,20 +29,59 @@ import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.feature.folders.domain.NotifyLevel
 import com.otusfoss.mail.feature.folders.domain.RuleAction
 import com.otusfoss.mail.feature.folders.presentation.label
+import org.jetbrains.compose.resources.DrawableResource
 
-/** The actions the Rules page offers; each needs [needs] filled before it can be added. */
+/** The actions the Rules page offers, with icon and help; each needs [needs] filled before it can be added. */
 internal enum class ActionKind(
     val label: String,
     val needs: ActionInput,
+    val icon: DrawableResource,
+    val help: String,
 ) {
-    FileInto("File into", ActionInput.Folder),
-    AlsoFile("Also file into", ActionInput.Folder),
-    MarkRead("Mark read", ActionInput.Nothing),
-    Flag("Flag", ActionInput.Nothing),
-    Label("Label", ActionInput.Text),
-    Forward("Forward", ActionInput.Text),
-    Spam("Spam", ActionInput.Nothing),
-    Notify("Notify", ActionInput.Level),
+    FileInto(
+        "File into",
+        ActionInput.Folder,
+        Res.drawable.symbol_drive_file_move,
+        "Moves the mail into a folder. The first filing rule that matches wins.",
+    ),
+    AlsoFile(
+        "Also file into",
+        ActionInput.Folder,
+        Res.drawable.symbol_content_copy,
+        "Puts the mail in a folder too and keeps it in the inbox.",
+    ),
+    MarkRead(
+        "Mark read",
+        ActionInput.Nothing,
+        Res.drawable.symbol_mark_email_read,
+        "Marks the mail as read when it arrives.",
+    ),
+    Flag("Flag", ActionInput.Nothing, Res.drawable.symbol_flag, "Flags the mail when it arrives."),
+    Label(
+        "Label",
+        ActionInput.Text,
+        Res.drawable.symbol_label,
+        "Adds a keyword that other mail apps may show as a tag. One word, no spaces.",
+    ),
+    Forward(
+        "Forward",
+        ActionInput.Text,
+        Res.drawable.symbol_forward,
+        "Sends a copy to another address and keeps the mail.",
+    ),
+    Spam(
+        "Spam",
+        ActionInput.Nothing,
+        Res.drawable.symbol_report,
+        "Moves the mail to Spam, which also teaches the server's spam filter.",
+    ),
+    Notify(
+        "Notify",
+        ActionInput.Level,
+        Res.drawable.symbol_notifications,
+        "How this phone alerts for the mail: as usual, quietly without sound, never, or with priority. " +
+            "It runs on this phone, so it can't share a rule with mail actions.",
+    ),
 }
 
 internal enum class ActionInput { Nothing, Folder, Text, Level }
@@ -68,7 +116,8 @@ internal fun ActionSheet(
                 .sheetBodyInset(),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            ChipRow(ActionKind.entries, kind, { it.label }) { kind = it }
+            ChipRow(ActionKind.entries, kind, { it.label }, { it.icon }) { kind = it }
+            HelpLine(kind.label, listOf(kind.help))
             when (kind.needs) {
                 ActionInput.Folder -> {
                     ChipRow(folders, folders.firstOrNull { it.id == folderId }, { it.path }) { folderId = it.id }
