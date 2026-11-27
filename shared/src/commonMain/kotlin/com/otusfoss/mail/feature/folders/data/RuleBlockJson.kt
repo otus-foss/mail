@@ -185,7 +185,7 @@ private fun ConditionDto.When.toWhen(): RuleCondition.When? {
     return if (unreadable) null else RuleCondition.When(dayValues.filterNotNull().toSet(), range, outside)
 }
 
-private fun addressMatch(
+internal fun addressMatch(
     kind: String,
     value: String,
 ): AddressMatch? =
@@ -196,7 +196,7 @@ private fun addressMatch(
         else -> null
     }
 
-private val AddressMatch.wire: String
+internal val AddressMatch.wire: String
     get() =
         when (this) {
             is AddressMatch.Exact -> "exact"
@@ -204,10 +204,10 @@ private val AddressMatch.wire: String
             is AddressMatch.LocalPart -> "local"
         }
 
-private val Enum<*>.wire: String
+internal val Enum<*>.wire: String
     get() = name.replaceFirstChar { it.lowercase() }
 
-private fun <E : Enum<E>> List<E>.wired(value: String): E? = firstOrNull { it.wire == value }
+internal fun <E : Enum<E>> List<E>.wired(value: String): E? = firstOrNull { it.wire == value }
 
 /** The zone a block without one uses. */
 internal const val UTC = "+0000"
