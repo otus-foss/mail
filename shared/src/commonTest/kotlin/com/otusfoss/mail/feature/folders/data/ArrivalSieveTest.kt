@@ -81,6 +81,18 @@ class ArrivalSieveTest {
     }
 
     @Test
+    fun someoneIKnowChecksEveryAddressBookOnTheServer() {
+        val withLists = RuleSupport(support.extensions + "extlists")
+        val sieve = arrivalSieve(listOf(rule("a", Condition.KnownSender, RuleAction.Flag)), target, withLists, UTC)
+        assertEquals("if address :list \"from\" \"urn:ietf:params:sieve:addrbook:default\" {", sieve.lines.first())
+        assertEquals(true, "extlists" in sieve.extensions)
+        assertEquals(
+            listOf("a"),
+            arrivalSieve(listOf(rule("a", Condition.KnownSender, RuleAction.Flag)), target, support, UTC).unwritable,
+        )
+    }
+
+    @Test
     fun withoutMailboxIdRulesFileByPath() {
         val byPath = RuleSupport(setOf("fileinto"))
         val sieve = arrivalSieve(listOf(rule("a", github, RuleAction.FileInto("AR"))), target, byPath, UTC)

@@ -31,7 +31,7 @@ fun Condition.chipLine(folders: FolderNames): RuleChipLine =
         is Condition.When -> RuleChipLine("Arrives", words(lit(whenText())))
         is Condition.SpamScore -> RuleChipLine("Spam score", words(faint("from "), lit("$minScore")))
         is Condition.InFolder -> RuleChipLine("In folder", words(lit(folders(folderId) ?: "A deleted folder")))
-        Condition.KnownSender -> RuleChipLine("From", words(lit("someone I know")))
+        Condition.KnownSender -> RuleChipLine("From", words(lit("someone in my contacts")))
         is Condition.InCategory -> RuleChipLine("Category", words(lit(path.text)))
         is Condition.HasRelevance -> RuleChipLine("Needs me", words(lit(relevance.name)))
     }

@@ -4,6 +4,7 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_attach_file
 import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_code
+import com.otusfoss.core.designsystem.resources.symbol_contacts
 import com.otusfoss.core.designsystem.resources.symbol_draft
 import com.otusfoss.core.designsystem.resources.symbol_folder
 import com.otusfoss.core.designsystem.resources.symbol_group
@@ -58,6 +59,12 @@ enum class ConditionKind(
         "An attachment's type, such as application/pdf, or image/* with Pattern.",
     ),
     Size("Size", Res.drawable.symbol_straighten, "Mail over or under a size, in KB."),
+    KnownSender(
+        "Someone I know",
+        Res.drawable.symbol_contacts,
+        "A sender in any of your address books on the server. Only mail rules can check it, and only on " +
+            "servers that look up contacts in rules, such as a recent Stalwart. Others refuse the save.",
+    ),
     InFolder(
         "In folder",
         Res.drawable.symbol_folder,
@@ -182,6 +189,10 @@ data class ConditionForm(
             ConditionKind.InFolder -> {
                 folderId?.let { Condition.InFolder(it) }
             }
+
+            ConditionKind.KnownSender -> {
+                Condition.KnownSender
+            }
         }
     }
 
@@ -223,6 +234,10 @@ data class ConditionForm(
 
                 is Condition.InFolder -> {
                     ConditionForm(ConditionKind.InFolder, folderId = condition.folderId)
+                }
+
+                Condition.KnownSender -> {
+                    ConditionForm(ConditionKind.KnownSender)
                 }
 
                 else -> {

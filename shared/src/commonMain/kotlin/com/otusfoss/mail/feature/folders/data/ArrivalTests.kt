@@ -55,11 +55,15 @@ internal fun Condition.sieveTest(zone: String): String? =
             RuleCondition.When(days, range, outside).test(zone)
         }
 
+        Condition.KnownSender -> {
+            "address :list \"from\" ${sieveString(ALL_CONTACTS)}"
+        }
+
         is Condition.SpamScore -> {
             RuleCondition.Spam(minScore).test(zone)
         }
 
-        is Condition.InFolder, Condition.KnownSender, is Condition.InCategory, is Condition.HasRelevance -> {
+        is Condition.InFolder, is Condition.InCategory, is Condition.HasRelevance -> {
             null
         }
     }
@@ -77,6 +81,10 @@ internal fun Condition.Leaf.sieveExtensions(support: RuleSupport): List<String> 
 
         is Condition.Attachment -> {
             listOf("mime") + listOfNotNull(type, name).flatMap { it.extensions() }
+        }
+
+        Condition.KnownSender -> {
+            listOf("extlists")
         }
 
         is Condition.When -> {
@@ -145,3 +153,6 @@ private fun TextMatch.sieve(): Pair<String, String>? {
 }
 
 private fun TextMatch.extensions(): List<String> = listOfNotNull("regex".takeIf { kind == MatchKind.Regex })
+
+/** Stalwart's name for every address book of the account (RFC 6134 lists, `:addrbook:default`). */
+private const val ALL_CONTACTS = "urn:ietf:params:sieve:addrbook:default"

@@ -43,8 +43,13 @@ class MailRuleTest {
         val body = Condition.Body(TextMatch(MatchKind.Contains, "build failed"))
         val onPhone = rule(Condition.AnyOf(listOf(fromGithub, body)), RuleAction.Notify(NotifyLevel.Off))
         assertEquals(listOf(RuleProblem.NotIn(body, RulePhase.Phone)), onPhone.problems)
-        val known = rule(Condition.KnownSender, RuleAction.FileInto("People"))
-        assertEquals(listOf(RuleProblem.NotIn(Condition.KnownSender, RulePhase.Arrival)), known.problems)
+        val inFolder = Condition.InFolder("CI")
+        assertEquals(
+            listOf(RuleProblem.NotIn(inFolder, RulePhase.Arrival)),
+            rule(inFolder, RuleAction.FileInto("People")).problems,
+        )
+        val known = rule(Condition.KnownSender, RuleAction.Notify(NotifyLevel.Off))
+        assertEquals(listOf(RuleProblem.NotIn(Condition.KnownSender, RulePhase.Phone)), known.problems)
     }
 
     @Test

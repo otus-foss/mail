@@ -509,6 +509,11 @@ folder; the folder page still shows and edits it as chips.
   match or Any matches; then the actions. Text matches as contains, is, starts with, a `*`
   pattern, or a regex in the portable subset. A rule mixing server and phone actions, or using a
   test the phase cannot run, says why and does not save.
+- **Someone I know** is a mail rule condition: `address :list "from" "urn:ietf:params:sieve:addrbook:default"`
+  with `extlists` (RFC 6134). Stalwart answers it from every JMAP address book of the account, so
+  it matches a sender who is a card in any of them. A server without `extlists` refuses the save.
+  Named address books are not offered: Stalwart matches them by the address book's DAV path,
+  which JMAP does not give the app.
 - A folder's own rule opens its folder page from the Rules page. A rule with nested groups shows
   but does not open.
 - The server rules compile in two passes: marks, flags, and labels first, then everything else in

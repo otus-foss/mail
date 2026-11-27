@@ -95,9 +95,12 @@ sealed interface Condition {
         override val phases: Set<RulePhase> get() = PHONE
     }
 
-    /** A sender who is a contact or someone the user has written to. */
+    /**
+     * A sender in any of the user's address books on the server. Sieve checks it with `extlists`
+     * (RFC 6134), which Stalwart answers from the JMAP address books.
+     */
     data object KnownSender : Leaf {
-        override val phases: Set<RulePhase> get() = PHONE
+        override val phases: Set<RulePhase> get() = ARRIVAL
     }
 
     data class InCategory(

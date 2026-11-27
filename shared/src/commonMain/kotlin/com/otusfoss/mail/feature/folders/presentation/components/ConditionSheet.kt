@@ -130,6 +130,8 @@ private fun ConditionFields(
             }
         }
 
+        ConditionKind.KnownSender -> {}
+
         else -> {
             TextFields(form, onChange)
         }

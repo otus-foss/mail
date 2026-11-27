@@ -37,6 +37,7 @@ class RuleSetJsonTest {
                         Condition.AnyOf(
                             listOf(
                                 Condition.MailingList("ci.example.org"),
+                                Condition.KnownSender,
                                 Condition.Body(TextMatch(MatchKind.Contains, "build")),
                                 Condition.Attachment(type = TextMatch(MatchKind.StartsWith, "image/")),
                                 Condition.Size(over = true, bytes = 1_048_576),
@@ -66,7 +67,6 @@ class RuleSetJsonTest {
                 Condition.AnyOf(
                     listOf(
                         Condition.InFolder("M7"),
-                        Condition.KnownSender,
                         Condition.InCategory(CategoryPath("transactions", "subscription")),
                         Condition.HasRelevance(Relevance.Expected),
                     ),
