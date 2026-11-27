@@ -82,7 +82,7 @@ internal fun mailSettingsIndex(
             FOLDERS_TITLE,
             open(MailPage.Folders),
             Res.drawable.symbol_folder,
-            summary = "Nest folders and file arriving mail",
+            summary = "Nest, rename, and color folders",
         ) { keywords("Filters", "Labels") }
         page(
             "Rules",

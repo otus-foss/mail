@@ -54,7 +54,7 @@ class RulesBlockTest {
     }
 
     @Test
-    fun v2RulesBecomeOneFilingRulePerFolderInFolderOrder() {
+    fun eachV2ChipBecomesOneFilingRuleInFolderOrder() {
         val subject = RuleCondition.Text(TextField.Subject, TextOperator.StartsWith, "[Acme]", negated = true)
         val v2 =
             RuleBlock(
@@ -66,22 +66,18 @@ class RulesBlockTest {
             )
         val janaV3 = Condition.Address(AddressField.From, AddressMatch.Exact("jana@agency.example"))
         val notAcme = Condition.Not(Condition.Header("subject", TextMatch(MatchKind.StartsWith, "[Acme]")))
+        val file = { folder: String -> listOf(RuleAction.FileInto(folder)) }
         assertEquals(
             listOf(
+                MailRule("folder-C-0", rev = 1, order = "000000", condition = janaV3, actions = file("C")),
                 MailRule(
-                    "folder-C",
-                    rev = 1,
-                    order = "000000",
-                    condition = Condition.AnyOf(listOf(janaV3, Condition.AllOf(listOf(janaV3, notAcme)))),
-                    actions = listOf(RuleAction.FileInto("C")),
-                ),
-                MailRule(
-                    "folder-P",
+                    "folder-C-1",
                     rev = 1,
                     order = "000001",
-                    condition = janaV3,
-                    actions = listOf(RuleAction.FileInto("P")),
+                    condition = Condition.AllOf(listOf(janaV3, notAcme)),
+                    actions = file("C"),
                 ),
+                MailRule("folder-P-0", rev = 1, order = "000002", condition = janaV3, actions = file("P")),
             ),
             v2.toMailRules(),
         )

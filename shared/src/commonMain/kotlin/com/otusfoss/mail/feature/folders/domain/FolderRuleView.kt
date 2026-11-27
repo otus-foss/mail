@@ -1,66 +1,82 @@
 package com.otusfoss.mail.feature.folders.domain
 
+import kotlin.random.Random
+
 /**
- * The folder page shows and edits one v3 rule per folder: the rule [folderRuleId] names, which
- * only files into that folder and whose condition the folder page's chips can show. Rules made on
- * the Rules page are left alone here, and so is a folder's rule once it no longer fits the chips.
+ * Each of a folder's chips is one v3 rule that only files into that folder, its condition one test
+ * or "all of" several. The Move sheet and Block sender edit these through [withFolderRules].
  */
-fun folderRuleId(folderId: String): String = "folder-$folderId"
-
-/** Each folder's rules as the folder page shows them. */
 fun List<MailRule>.folderRules(): Map<String, List<FolderRule>> =
-    mapNotNull { rule -> rule.folderView()?.let { rule.folderId() to it } }
-        .filter { (folderId, _) -> folderId != null }
-        .associate { (folderId, rules) -> folderId!! to rules }
+    mapNotNull { it.folderChip() }.groupBy({ it.first }, { it.second })
 
 /**
- * These rules with the folder page's [byFolder] in place of each folder's own rule. A folder
- * whose rule the page cannot show keeps it. A new folder rule goes after every other rule, and
- * one left without chips is removed.
+ * These rules with each folder of [byFolder] given exactly those chips. A chip keeps the id and
+ * place of the one it replaces; a new one goes after every other rule.
  */
 fun List<MailRule>.withFolderRules(byFolder: Map<String, List<FolderRule>>): List<MailRule> {
-    val shown = folderRules()
-    val touched = byFolder.keys.filter { it in shown || none { rule -> rule.id == folderRuleId(it) } }
-    val kept = filterNot { rule -> touched.any { rule.id == folderRuleId(it) } }
     val next = generateSequence(nextOrder()) { it + 1 }.iterator()
     val written =
-        touched.mapNotNull { folderId ->
-            val rules = byFolder.getValue(folderId).filter { it.conditions.isNotEmpty() }
-            val old = firstOrNull { it.id == folderRuleId(folderId) }
-            rules.takeIf { it.isNotEmpty() }?.let {
-                MailRule(
-                    id = folderRuleId(folderId),
-                    rev = (old?.rev ?: 0) + 1,
-                    order = old?.order ?: orderKey(next.next()),
-                    condition = it.toCondition(),
-                    actions = listOf(RuleAction.FileInto(folderId)),
-                    enabled = old?.enabled ?: true,
-                )
-            }
+        byFolder.flatMap { (folderId, chips) ->
+            val old = filter { it.folderChip()?.first == folderId }
+            chips
+                .filter { it.conditions.isNotEmpty() }
+                .mapIndexed { index, chip ->
+                    MailRule(
+                        id = old.getOrNull(index)?.id ?: newRuleId(),
+                        rev = (old.getOrNull(index)?.rev ?: 0) + 1,
+                        order = old.getOrNull(index)?.order ?: orderKey(next.next()),
+                        condition = chip.toCondition(),
+                        actions = listOf(RuleAction.FileInto(folderId)),
+                    )
+                }
         }
-    return (kept + written).sortedBy { it.order }
+    val replaced = byFolder.keys
+    return (filterNot { it.folderChip()?.first in replaced } + written).sortedBy { it.order }
 }
 
-/** A folder's v2-shaped rules as one condition: any of them, each all of its conditions. */
-fun List<FolderRule>.toCondition(): Condition =
-    map { rule -> rule.conditions.map { it.toCondition() }.let { it.singleOrNull() ?: Condition.AllOf(it) } }
-        .let { it.singleOrNull() ?: Condition.AnyOf(it) }
+/**
+ * Rules whose condition is "any of" groups, as earlier versions saved a folder's chips, split
+ * into one rule per group. They file the same mail, and each can open in the rule editor.
+ */
+fun MailRule.splitGroups(): List<MailRule> {
+    val parts = (condition as? Condition.AnyOf)?.conditions?.takeIf { parts -> parts.any { it is Condition.AllOf } }
+    return parts?.mapIndexed { index, part ->
+        copy(
+            id =
+                if (index ==
+                    0
+                ) {
+                    id
+                } else {
+                    "$id-$index"
+                },
+            order = if (index == 0) order else "$order-$index",
+            condition = part,
+        )
+    } ?: listOf(this)
+}
+
+/** One chip's conditions as one condition: the test itself, or all of them. */
+fun FolderRule.toCondition(): Condition =
+    conditions.map { it.toCondition() }.let {
+        it.singleOrNull()
+            ?: Condition.AllOf(it)
+    }
+
+/** A fresh rule id, unique enough that two devices never pick the same one. */
+fun newRuleId(): String = "rule-" + Random.nextLong().toULong().toString(ID_RADIX)
 
 /** Order keys are numbers written with [ORDER_DIGITS] digits, so they sort as text. */
 fun orderKey(number: Long): String = number.toString().padStart(ORDER_DIGITS, '0')
 
 fun List<MailRule>.nextOrder(): Long = (mapNotNull { it.order.toLongOrNull() }.maxOrNull() ?: -1) + 1
 
-private fun MailRule.folderId(): String? =
-    (actions.singleOrNull() as? RuleAction.FileInto)?.folderId?.takeIf { id == folderRuleId(it) }
-
-private fun MailRule.folderView(): List<FolderRule>? {
-    if (folderId() == null || builtIn != null || stop) return null
-    val anyOf = (condition as? Condition.AnyOf)?.conditions ?: listOf(condition)
-    return anyOf.map { part ->
-        val allOf = (part as? Condition.AllOf)?.conditions ?: listOf(part)
-        FolderRule(allOf.map { it.toRuleCondition() ?: return null })
-    }
+/** The folder and chip this rule is on the folder page, or null when it is not a chip. */
+private fun MailRule.folderChip(): Pair<String, FolderRule>? {
+    val folderId = (actions.singleOrNull() as? RuleAction.FileInto)?.folderId ?: return null
+    if (builtIn != null || stop || !enabled) return null
+    val parts = (condition as? Condition.AllOf)?.conditions ?: listOf(condition)
+    return folderId to FolderRule(parts.map { it.toRuleCondition() ?: return null })
 }
 
 private fun RuleCondition.toCondition(): Condition {
@@ -149,6 +165,7 @@ private val HeaderOperator.kind: MatchKind
 
 private const val SUBJECT = "subject"
 private const val ORDER_DIGITS = 6
+private const val ID_RADIX = 36
 
 /** The phone rule behind a folder's notification level on the folder page. */
 fun folderNotifyId(folderId: String): String = "notify-$folderId"

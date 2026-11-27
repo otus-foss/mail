@@ -13,7 +13,6 @@ import com.otusfoss.mail.feature.folders.presentation.screens.FolderDetailStates
 internal fun FolderDetailPage(
     page: MailPage.FolderDetail,
     states: MailStates,
-    navigation: MailNavigation,
     back: () -> Unit,
 ) {
     val folder = states.folders.all.folder(page.accountId, page.folderId, page.sharedIn)
@@ -26,7 +25,6 @@ internal fun FolderDetailPage(
         folder,
         detail,
         known,
-        onOpenFolder = { navigation.go(MailPage.FolderDetail(it.accountId, it.id, it.sharedIn)) },
         onBack = back,
     )
 }

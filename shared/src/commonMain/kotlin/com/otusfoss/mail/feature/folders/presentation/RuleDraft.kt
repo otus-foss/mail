@@ -5,9 +5,9 @@ import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.domain.RuleAction
 import com.otusfoss.mail.feature.folders.domain.RulePhase
 import com.otusfoss.mail.feature.folders.domain.RuleProblem
+import com.otusfoss.mail.feature.folders.domain.newRuleId
 import com.otusfoss.mail.feature.folders.domain.nextOrder
 import com.otusfoss.mail.feature.folders.domain.orderKey
-import kotlin.random.Random
 
 /**
  * A rule as the Rules page edits it: one level of conditions, all or any of them, each possibly
@@ -115,7 +115,3 @@ private fun RuleProblem.text(): String =
             "A label can't have spaces or start with a backslash."
         }
     }
-
-private fun newRuleId(): String = "rule-" + Random.nextLong().toULong().toString(ID_RADIX)
-
-private const val ID_RADIX = 36

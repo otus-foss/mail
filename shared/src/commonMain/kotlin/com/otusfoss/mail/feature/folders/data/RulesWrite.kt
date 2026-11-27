@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.folders.data
 
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.feature.folders.domain.MailRule
+import com.otusfoss.mail.feature.folders.domain.splitGroups
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -11,7 +12,16 @@ import kotlin.time.Clock
 
 /** The v3 rules the plan holds, or the v2 block's or old script's rules turned into them. */
 internal fun ScriptPlan.storedRules(folders: List<MailFolder>): StoredRules =
-    stored ?: StoredRules(RuleBlock(rules.inFolderOrder(folders)).toMailRules().map { it.toStored() })
+    (stored ?: StoredRules(RuleBlock(rules.inFolderOrder(folders)).toMailRules().map { it.toStored() }))
+        .let { set ->
+            set.copy(
+                rules =
+                    set.rules.flatMap { stored ->
+                        stored.rule?.splitGroups()?.map { it.toStored() }
+                            ?: listOf(stored)
+                    },
+            )
+        }
 
 internal fun ScriptPlan.mailRules(folders: List<MailFolder>): List<MailRule> =
     storedRules(folders).rules.mapNotNull { it.rule }

@@ -187,4 +187,4 @@ private const val ACCOUNT_KEY = "account:"
 private val KeysSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
 
 /** The page's title, which the settings home and search also show. */
-const val FOLDERS_TITLE = "Folders & rules"
+const val FOLDERS_TITLE = "Folders"
