@@ -58,7 +58,7 @@ enum class ConditionKind(
         Res.drawable.symbol_draft,
         "An attachment's type, such as application/pdf, or image/* with Pattern.",
     ),
-    Size("Size", Res.drawable.symbol_straighten, "Mail over or under a size, in KB."),
+    Size("Size", Res.drawable.symbol_straighten, "Mail over or under a size, attachments included."),
     KnownSender(
         "Someone I know",
         Res.drawable.symbol_contacts,
@@ -74,6 +74,25 @@ enum class ConditionKind(
 
     /** Kinds whose value is text matched by one of [MatchKind]. */
     val matchesText: Boolean get() = this in TEXT_KINDS
+}
+
+/** The units a size condition is typed in. */
+enum class SizeUnit(
+    val label: String,
+    val bytes: Long,
+) {
+    KB("KB", BYTES_PER_KB),
+    MB("MB", BYTES_PER_KB * BYTES_PER_KB),
+    GB("GB", BYTES_PER_KB * BYTES_PER_KB * BYTES_PER_KB),
+    ;
+
+    /** [bytes] in this unit, without a trailing ".0". */
+    fun amount(bytes: Long): String = (bytes.toDouble() / this.bytes).toString().removeSuffix(".0")
+
+    companion object {
+        /** The largest unit that holds [bytes] as a whole number, so 1048576 reads as 1 MB. */
+        fun fitting(bytes: Long): SizeUnit = entries.lastOrNull { bytes >= it.bytes && bytes % it.bytes == 0L } ?: KB
+    }
 }
 
 /** The icon on each way of matching text. */
@@ -125,6 +144,7 @@ data class ConditionForm(
     val negated: Boolean = false,
     val over: Boolean = true,
     val folderId: String? = null,
+    val sizeUnit: SizeUnit = SizeUnit.KB,
 ) {
     val condition: Condition?
         get() = positive()?.let { if (negated) Condition.Not(it) else it }
@@ -183,7 +203,11 @@ data class ConditionForm(
             }
 
             ConditionKind.Size -> {
-                text.toLongOrNull()?.takeIf { it > 0 }?.let { Condition.Size(over, it * KB) }
+                text
+                    .replace(',', '.')
+                    .toDoubleOrNull()
+                    ?.takeIf { it > 0 }
+                    ?.let { Condition.Size(over, (it * sizeUnit.bytes).toLong()) }
             }
 
             ConditionKind.InFolder -> {
@@ -229,7 +253,14 @@ data class ConditionForm(
                 }
 
                 is Condition.Size -> {
-                    ConditionForm(ConditionKind.Size, (condition.bytes / KB).toString(), over = condition.over)
+                    SizeUnit.fitting(condition.bytes).let { unit ->
+                        ConditionForm(
+                            ConditionKind.Size,
+                            unit.amount(condition.bytes),
+                            over = condition.over,
+                            sizeUnit = unit,
+                        )
+                    }
                 }
 
                 is Condition.InFolder -> {
@@ -308,4 +339,4 @@ private val TEXT_KINDS =
         ConditionKind.AttachmentType,
     )
 
-private const val KB = 1024L
+private const val BYTES_PER_KB = 1024L

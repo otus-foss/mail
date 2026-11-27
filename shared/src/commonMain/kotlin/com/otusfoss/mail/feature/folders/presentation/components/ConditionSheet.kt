@@ -23,6 +23,7 @@ import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoText
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoTip
 import com.otusfoss.core.designsystem.shared.folders.elements.FolderGlyph
+import com.otusfoss.core.designsystem.shared.input.components.AmountField
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.input.elements.InputKind
 import com.otusfoss.core.designsystem.shared.input.elements.InputNote
@@ -39,6 +40,7 @@ import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.MatchKind
 import com.otusfoss.mail.feature.folders.presentation.ConditionForm
 import com.otusfoss.mail.feature.folders.presentation.ConditionKind
+import com.otusfoss.mail.feature.folders.presentation.SizeUnit
 import com.otusfoss.mail.feature.folders.presentation.help
 import com.otusfoss.mail.feature.folders.presentation.icon
 import com.otusfoss.mail.feature.folders.presentation.label
@@ -121,7 +123,16 @@ private fun ConditionFields(
                 { if (it) "Over" else "Under" },
                 { chipSymbol(if (it) Res.drawable.symbol_expand_less else Res.drawable.symbol_expand_more) },
             ) { onChange(form.copy(over = it)) }
-            InputField("Size in KB", form.value, { onChange(form.copy(value = it)) }, placeholder = "500")
+            AmountField(
+                "Size",
+                form.value,
+                { onChange(form.copy(value = it)) },
+                form.sizeUnit,
+                SizeUnit.entries,
+                { it.label },
+                { onChange(form.copy(sizeUnit = it)) },
+                placeholder = "500",
+            )
         }
 
         ConditionKind.InFolder -> {
