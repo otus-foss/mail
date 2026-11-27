@@ -36,6 +36,7 @@ internal fun SettingsPageContent(
         MailPage.FilterPanelSettings -> FilterPanelSettingsScreen(states.behavior, onBack = back)
         MailPage.MailListSettings -> MailListSettingsPage(states, dateFormatter, back)
         MailPage.Folders -> FoldersPage(states, navigation, back)
+        MailPage.Rules -> RulesPage(states, navigation, back)
         is MailPage.FolderDetail -> FolderDetailPage(page, states, navigation, back)
     }
 }
