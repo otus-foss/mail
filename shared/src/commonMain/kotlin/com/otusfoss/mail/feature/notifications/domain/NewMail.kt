@@ -32,6 +32,8 @@ data class NewMail(
     val canSend: Boolean = false,
     /** The one-time code its subject or preview gives, which the alert offers to copy. */
     val code: String? = null,
+    /** How the alert interrupts, as the user's phone rules decided. */
+    val level: AlertLevel = AlertLevel.Normal,
 ) {
     /** This alert as one line of JSON. */
     fun encoded(): String = Json.encodeToString(this)

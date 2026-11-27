@@ -143,6 +143,12 @@ sealed interface RuleOutcome {
 interface FolderRuleRepository {
     suspend fun accounts(): List<AccountFolderRules>
 
+    /**
+     * The rules kept on this device for the login [loginId], as the last load saw them, without
+     * asking the server. The new-mail check runs the phone rules from these.
+     */
+    suspend fun keptRules(loginId: String): List<MailRule> = emptyList()
+
     /** Saves every v3 rule of [account] at once, as the Rules page edits them. */
     suspend fun saveRules(
         account: AccountFolderRules,

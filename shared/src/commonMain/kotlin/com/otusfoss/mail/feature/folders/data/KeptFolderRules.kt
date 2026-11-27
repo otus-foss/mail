@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.feature.folders.domain.AccountFolderRules
+import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
 import com.otusfoss.mail.feature.folders.domain.RuleFailure
 import com.otusfoss.mail.feature.folders.domain.RuleScriptFacts
@@ -68,18 +69,32 @@ internal class KeptFolderRules(
         }
     }
 
+    /** The rules kept for [loginId], without asking the server; empty when none are kept. */
+    suspend fun rules(loginId: String): List<MailRule> =
+        cache
+            .withAccount(loginId) { held ->
+                read(held, loginId)?.mailRules?.let(::parseRulesJson)?.rules?.mapNotNull {
+                    it.rule
+                }
+            }.orEmpty()
+
+    private suspend fun read(
+        held: MailCache,
+        loginId: String,
+    ): Kept? =
+        try {
+            held.value(loginId, RULES_VALUE)?.let { JmapJson.decodeFromString(Kept.serializer(), it) }
+        } catch (expected: CacheStorageException) {
+            null
+        } catch (expected: SerializationException) {
+            null
+        }
+
     private suspend fun kept(
         held: MailCache,
         account: AccountFolderRules,
     ): AccountFolderRules? {
-        val kept =
-            try {
-                held.value(account.accountId, RULES_VALUE)?.let { JmapJson.decodeFromString(Kept.serializer(), it) }
-            } catch (expected: CacheStorageException) {
-                null
-            } catch (expected: SerializationException) {
-                null
-            }
+        val kept = read(held, account.accountId)
         val block = kept?.let { parseBlockJson(it.rules) }
         return block?.let {
             account.copy(

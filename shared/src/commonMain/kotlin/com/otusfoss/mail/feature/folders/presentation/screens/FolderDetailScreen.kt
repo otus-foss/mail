@@ -31,6 +31,7 @@ import com.otusfoss.mail.feature.folders.presentation.components.DeleteFolderRow
 import com.otusfoss.mail.feature.folders.presentation.components.FolderColorRow
 import com.otusfoss.mail.feature.folders.presentation.components.FolderDialogs
 import com.otusfoss.mail.feature.folders.presentation.components.FolderNameRow
+import com.otusfoss.mail.feature.folders.presentation.components.FolderNotifyRow
 import com.otusfoss.mail.feature.folders.presentation.components.FolderParentRow
 import com.otusfoss.mail.feature.folders.presentation.components.FolderRulesSection
 import com.otusfoss.mail.feature.folders.presentation.components.RulesReplaceDialog
@@ -97,6 +98,7 @@ fun FolderDetailScreen(
         if (own && colors.colorable(folder)) {
             FolderColorRow(colors.colors.of(folder)) { dialog = FolderDialog.Color(id, folder.id) }
         }
+        if (folder.sharedIn == null) FolderNotifyRow(folder, rules)
         if (own) {
             FolderRules(folder, folders, rules, onOpenFolder) { popup = it }
         }

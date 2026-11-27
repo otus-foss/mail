@@ -494,6 +494,29 @@ filter (the part before the @, "starts with", wildcards, header "is", When, Spam
 can't be read, or when nothing matches. The move sheet's **Also sort future mail** offers the same
 move for older mail after it saves its rule.
 
+## Rules page and v3 rules
+
+Core decision 0021 replaces the per-folder model with one rule list per account. Since v3, the
+block's JSON line is `# otus-rules-v3 {...}`, and a v2 block or old script turns into v3 rules on
+load. Each folder's rules on the folder page are one v3 rule, `folder-<id>`, that files into the
+folder; the folder page still shows and edits it as chips.
+
+- **Settings › Rules** lists each account's rules in two sections. **When mail arrives** holds the
+  rules the server runs in Sieve: File into, Also file into, Mark read, Flag, Label, Forward, and
+  Spam. **On this phone** holds the rules the new-mail check runs: Notify, at a level.
+- **Add rule** opens the rule sheet: conditions (From, To, Cc, Subject, any header, mailing list,
+  body, file name or type, size, in folder, someone I know), each with Doesn't match, and All
+  match or Any matches; then the actions. Text matches as contains, is, starts with, a `*`
+  pattern, or a regex in the portable subset. A rule mixing server and phone actions, or using a
+  test the phase cannot run, says why and does not save.
+- A folder's own rule opens its folder page from the Rules page. A rule with nested groups shows
+  but does not open.
+- The server rules compile in two passes: marks, flags, and labels first, then everything else in
+  order, where filing and Spam stop. A rule the server cannot run refuses the save.
+- **Notifications** on a folder's page sets that folder's level: Default, Normal, Quietly, Never,
+  or With priority. It saves the phone rule `notify-<id>`, "In folder → Notify". See
+  [notifications](notifications.md).
+
 ## Stalwart notes
 
 Checked in Stalwart's source (`main`, October 2026), not yet against a live server:

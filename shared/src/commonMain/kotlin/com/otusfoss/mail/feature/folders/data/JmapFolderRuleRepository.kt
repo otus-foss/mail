@@ -102,6 +102,8 @@ class JmapFolderRuleRepository(
         rules: Map<String, List<FolderRule>>,
     ): RuleOutcome = change(account) { it.withFolderRules(rules) }
 
+    override suspend fun keptRules(loginId: String): List<MailRule> = kept.rules(loginId)
+
     override suspend fun saveRules(
         account: AccountFolderRules,
         rules: List<MailRule>,

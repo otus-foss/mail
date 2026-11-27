@@ -24,6 +24,7 @@ import com.otusfoss.mail.core.mail.isMuted
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.feature.notifications.domain.AlertRules
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.feature.notifications.domain.NewMail
@@ -46,6 +47,8 @@ class JmapNewMailChecker(
     private val connections: JmapConnections,
     private val mailboxes: Mailboxes,
     private val states: DeviceStore<String, String>,
+    /** The user's phone rules for alerts; without them, only inbox mail alerts. */
+    private val alertRules: AlertRules = AlertRules.InboxOnly,
 ) : NewMailChecker {
     override suspend fun check(alerts: MailAlerts) {
         val logins =
@@ -158,10 +161,11 @@ class JmapNewMailChecker(
                     call(GetMethod(EmailType, account.id, JmapIds.Of(ids), ALERTED_PROPERTIES))
             }
         val inboxes = inboxIds(folders)
+        val alertable = alertableIds(folders)
         val waiting =
             response[emails]
                 .list
-                .filter { it.waitsIn(inboxes) }
+                .filter { it.waitsIn(alertable) && alertRules.level(it.alertFacts(account.login.id, inboxes)) != null }
                 .map { it.id }
                 .toSet()
         return ids
@@ -199,11 +203,16 @@ class JmapNewMailChecker(
                 account.session.accounts[account.id]
                     ?.capabilities
                     .orEmpty()
+        val alertable = alertableIds(folders)
         return response[emails]
             .list
-            .filter { it.waitsIn(inboxes) }
+            .filter { it.waitsIn(alertable) }
             .filterNot { it.threadId in muted }
-            .map { it.toNewMail(account).copy(mailboxRoles = roles, canSend = canSend) }
+            .mapNotNull { email ->
+                alertRules
+                    .level(email.alertFacts(account.login.id, inboxes))
+                    ?.let { email.toNewMail(account).copy(mailboxRoles = roles, canSend = canSend, level = it) }
+            }
     }
 
     /**
@@ -267,6 +276,7 @@ class JmapNewMailChecker(
                 LIST_ID_PROPERTY,
             )
         val MEMBER_PROPERTIES = listOf("id", "threadId", "keywords", "receivedAt")
-        val ALERTED_PROPERTIES = listOf("id", "mailboxIds", "keywords", "receivedAt")
+        val ALERTED_PROPERTIES =
+            listOf("id", "mailboxIds", "keywords", "receivedAt", "from", "to", "cc", "subject", LIST_ID_PROPERTY)
     }
 }
