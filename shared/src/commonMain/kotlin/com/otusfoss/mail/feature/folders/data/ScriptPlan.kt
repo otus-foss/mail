@@ -15,6 +15,8 @@ internal data class ScriptPlan(
     val hasBlock: Boolean,
     val changedElsewhere: Boolean = false,
     val migrated: Boolean = false,
+    /** A newer Otus Mail wrote the block; this version must not replace it. */
+    val newer: Boolean = false,
 ) {
     /** The new script: [block] at its end and [require] at its top, everything else as it was. */
     fun withBlock(
@@ -85,7 +87,14 @@ private fun blockPlan(
 ): ScriptPlan {
     val read = decodeBlock(blockText(text).orEmpty(), support)
     val rules = read.block.folders.associate { it.id to it.rules }
-    return ScriptPlan(script, text, rules, hasBlock = true, changedElsewhere = read.changedElsewhere)
+    return ScriptPlan(
+        script,
+        text,
+        rules,
+        hasBlock = true,
+        changedElsewhere = read.changedElsewhere,
+        newer = read.newer,
+    )
 }
 
 /** Stalwart turns its vacation reply into a script with this name. */

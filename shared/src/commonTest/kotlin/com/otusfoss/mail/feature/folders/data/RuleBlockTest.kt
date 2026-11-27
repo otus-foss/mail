@@ -165,6 +165,17 @@ class RuleBlockTest {
     }
 
     @Test
+    fun aBlockANewerVersionWroteIsMarkedNewer() {
+        val text = encodeBlock(block, support)
+        val newer = ReadBlock(RuleBlock(emptyList()), changedElsewhere = false, newer = true)
+        assertEquals(newer, decodeBlock(text.replace("# otus-rules-v2 {", "# otus-rules-v3 {"), support))
+        assertTrue(
+            decodeBlock(text.replace("# otus-rules-v2 {", "# otus-rules-v99999999999999999999 {"), support).newer,
+        )
+        assertFalse(decodeBlock(text, support).newer)
+    }
+
+    @Test
     fun controlCharactersAndQuotesAreEscapedButKeptInTheJson() {
         val odd = FolderRule(RuleCondition.Text(TextField.Subject, TextOperator.Contains, "a\"b\\c\u0007\nd"))
         val text = encodeBlock(RuleBlock(listOf(BlockFolder("F", "F", listOf(odd)))), support)

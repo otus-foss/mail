@@ -109,6 +109,12 @@ sealed interface RuleFailure {
      */
     data object VacationActive : RuleFailure
 
+    /**
+     * A newer Otus Mail saved the rules in a format this version cannot read. Saving would drop
+     * them, so this version only says to update.
+     */
+    data object NewerVersion : RuleFailure
+
     data class Mail(
         val failure: MailFailure,
     ) : RuleFailure

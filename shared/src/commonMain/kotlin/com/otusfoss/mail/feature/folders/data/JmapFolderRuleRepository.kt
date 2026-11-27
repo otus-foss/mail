@@ -67,11 +67,11 @@ class JmapFolderRuleRepository(
     ): AccountFolderRules {
         val read = read(account, availability.support)
         val plan =
-            read.plan
+            read.plan?.takeUnless { it.newer }
                 ?: return AccountFolderRules(
                     account.login.id,
                     account.login.name,
-                    RuleAvailability.Failed(RuleFailure.VacationActive),
+                    RuleAvailability.Failed(read.plan?.let { RuleFailure.NewerVersion } ?: RuleFailure.VacationActive),
                 )
         return AccountFolderRules(
             accountId = account.login.id,
@@ -117,6 +117,7 @@ class JmapFolderRuleRepository(
         val bytes = plan?.withBlock(encodeBlock(block, support), encodeRequire(block, support))?.encodeToByteArray()
         return when {
             plan == null || bytes == null -> RuleOutcome.Failed(RuleFailure.VacationActive)
+            plan.newer -> RuleOutcome.Failed(RuleFailure.NewerVersion)
             state != null && read.state != state -> RuleOutcome.Failed(RuleFailure.ChangedElsewhere)
             support.maxScriptBytes?.let { bytes.size > it } == true -> RuleOutcome.Failed(RuleFailure.TooLarge)
             else -> store(account, plan.target, bytes, read.state)

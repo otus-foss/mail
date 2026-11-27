@@ -415,6 +415,10 @@ if address :is "from" "jana@website-agency.example" {
 - A difference means someone edited the block in another app. The folder page then asks
   "Replace edits made elsewhere?" before any change saves. A block without a readable JSON line
   counts as edited too.
+- A block whose JSON line says `otus-rules-v3` or later comes from a newer Otus Mail. This
+  version cannot read it and would drop its rules by saving, so the folder page says "A newer Otus
+  Mail saved these rules. Update Otus Mail to see and change them." and nothing saves, even from a
+  cached copy of the rules. See Core decision 0021.
 - The move sheet's **Also sort future mail** never replaces such edits. It reports that the rules
   changed elsewhere and asks the user to change them on the folder's page.
 

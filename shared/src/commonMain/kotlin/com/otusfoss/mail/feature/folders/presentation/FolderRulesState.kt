@@ -8,6 +8,7 @@ import com.otusfoss.mail.feature.folders.domain.AccountFolderRules
 import com.otusfoss.mail.feature.folders.domain.FolderRule
 import com.otusfoss.mail.feature.folders.domain.FolderRuleRepository
 import com.otusfoss.mail.feature.folders.domain.FolderStorageException
+import com.otusfoss.mail.feature.folders.domain.RuleAvailability
 import com.otusfoss.mail.feature.folders.domain.RuleFailure
 import com.otusfoss.mail.feature.folders.domain.RuleOutcome
 import kotlinx.coroutines.CoroutineScope
@@ -98,7 +99,7 @@ class FolderRulesState(
         val refusal =
             when {
                 busy -> BUSY_NOTICE
-                account?.support == null -> RuleFailure.NotFound.message()
+                account?.support == null -> account.unavailable().message()
                 account.changedElsewhere && !replacing && onFailed != null -> EDITED_ELSEWHERE_NOTICE
                 else -> null
             }
@@ -174,3 +175,7 @@ private const val BUSY_NOTICE = "Rules are still saving. Try again."
 private const val EDITED_ELSEWHERE_NOTICE =
     "These rules were edited in another app. Change them on the folder's page first."
 private const val MOVE_FAILED_NOTICE = "The rule is saved, but moving the mail already here failed. Try again."
+
+/** Why this account's rules cannot change: the reason they failed to load, or that it is gone. */
+private fun AccountFolderRules?.unavailable(): RuleFailure =
+    (this?.availability as? RuleAvailability.Failed)?.reason ?: RuleFailure.NotFound

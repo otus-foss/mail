@@ -8,16 +8,23 @@ internal data class RuleBlock(
     val zone: String = UTC,
 )
 
-/** The rules read from a block. [changedElsewhere] when its Sieve no longer matches its JSON line. */
+/**
+ * The rules read from a block. [changedElsewhere] when its Sieve no longer matches its JSON line.
+ * [newer] when a newer Otus Mail wrote it in a format this version cannot read; it must not be
+ * replaced, since this version would drop every rule it does not understand.
+ */
 internal data class ReadBlock(
     val block: RuleBlock,
     val changedElsewhere: Boolean,
+    val newer: Boolean = false,
 )
 
 internal const val BLOCK_BEGIN = "# BEGIN otus-rules"
 internal const val BLOCK_END = "# END otus-rules"
 private const val NOTE = "# Otus Mail writes this block. Change these rules in Otus Mail; edits here are replaced."
-private const val METADATA_PREFIX = "# otus-rules-v2 "
+private const val BLOCK_VERSION = 2L
+private const val METADATA_PREFIX = "# otus-rules-v$BLOCK_VERSION "
+private val VERSION_LINE = Regex("""^# otus-rules-v(\d+) """)
 internal const val CRLF = "\r\n"
 
 /** Ends the `require` line the app writes, so it can find that line again. */
@@ -53,12 +60,18 @@ internal fun encodeRequire(
  * Reads the rules from a block's text. The Sieve is regenerated from its JSON and compared, so an
  * edit made in another app is reported instead of being silently replaced. A block without a
  * readable JSON line yields no rules and counts as changed elsewhere. A block written before the
- * `require` moved out of it still holds one; that line is left out of the comparison.
+ * `require` moved out of it still holds one; that line is left out of the comparison. A block a
+ * newer version wrote yields no rules and is marked [ReadBlock.newer].
  */
 internal fun decodeBlock(
     text: String,
     support: RuleSupport,
 ): ReadBlock {
+    if (blockVersion(text) >
+        BLOCK_VERSION
+    ) {
+        return ReadBlock(RuleBlock(emptyList()), changedElsewhere = false, newer = true)
+    }
     val block =
         text
             .lineSequence()
@@ -68,6 +81,14 @@ internal fun decodeBlock(
             ?: return ReadBlock(RuleBlock(emptyList()), changedElsewhere = true)
     return ReadBlock(block, normalized(encodeBlock(block, support)) != normalized(text))
 }
+
+/** The version on the block's JSON line; 0 without one. A number too long to read counts as newer. */
+private fun blockVersion(text: String): Long =
+    text
+        .lineSequence()
+        .firstNotNullOfOrNull { VERSION_LINE.find(it.trimEnd('\r')) }
+        ?.let { it.groupValues[1].toLongOrNull() ?: Long.MAX_VALUE }
+        ?: 0L
 
 /** Servers may store other line ends or trailing spaces; neither is an edit. */
 private fun normalized(text: String): String =
