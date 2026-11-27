@@ -1,0 +1,82 @@
+package com.otusfoss.mail.feature.folders.data
+
+import com.otusfoss.mail.feature.folders.domain.AddressField
+import com.otusfoss.mail.feature.folders.domain.AddressMatch
+import com.otusfoss.mail.feature.folders.domain.Condition
+import com.otusfoss.mail.feature.folders.domain.MailRule
+import com.otusfoss.mail.feature.folders.domain.MatchKind
+import com.otusfoss.mail.feature.folders.domain.NotifyLevel
+import com.otusfoss.mail.feature.folders.domain.RuleAction
+import com.otusfoss.mail.feature.folders.domain.RuleSupport
+import com.otusfoss.mail.feature.folders.domain.TextMatch
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class ArrivalSieveTest {
+    private val support = RuleSupport(setOf("fileinto", "mailboxid", "mailbox", "imap4flags", "copy", "regex"))
+    private val target = ArrivalTarget(mapOf("CI" to "CI", "AR" to "Archive", "J" to "Junk Mail"), junkFolderId = "J")
+    private val github = Condition.Address(AddressField.From, AddressMatch.Domain("github.com"))
+    private val build = Condition.Header("Subject", TextMatch(MatchKind.Regex, "build \\d+"))
+    private val list = Condition.MailingList("deals.example")
+
+    private fun rule(
+        order: String,
+        condition: Condition,
+        vararg actions: RuleAction,
+        enabled: Boolean = true,
+    ) = MailRule(order, rev = 1, order = order, condition = condition, actions = actions.toList(), enabled = enabled)
+
+    @Test
+    fun marksComeFirstThenCopiesThenTheFirstFilingRule() {
+        val rules =
+            listOf(
+                rule("c", list, RuleAction.Spam),
+                rule("a", github, RuleAction.FileInto("CI"), RuleAction.MarkRead),
+                rule("b", build, RuleAction.AlsoFile("AR")),
+                rule("d", github, RuleAction.Notify(NotifyLevel.Off)),
+                rule("e", github, RuleAction.Flag, enabled = false),
+            )
+        val sieve = arrivalSieve(rules, target, support, UTC)
+        val fromGithub = "address :domain :is \"from\" \"github.com\""
+        assertEquals(
+            listOf(
+                "if $fromGithub {",
+                "    addflag [\"\\\\Seen\"];",
+                "}",
+                "if header :regex \"Subject\" \"[bB][uU][iI][lL][dD] [0-9]+\" {",
+                "    fileinto :copy :mailboxid \"AR\" \"Archive\";",
+                "}",
+                "if $fromGithub {",
+                "    fileinto :mailboxid \"CI\" \"CI\";",
+                "    stop;",
+                "}",
+                "if header :contains \"list-id\" \"<deals.example>\" {",
+                "    addflag \"\$junk\";",
+                "    fileinto :mailboxid \"J\" \"Junk Mail\";",
+                "    stop;",
+                "}",
+            ),
+            sieve.lines,
+        )
+        assertEquals(listOf("copy", "fileinto", "imap4flags", "mailbox", "mailboxid", "regex"), sieve.extensions)
+        assertEquals(emptyList(), sieve.unwritable)
+    }
+
+    @Test
+    fun aRuleTheServerCannotRunIsLeftOutAndNamed() {
+        val body = rule("a", Condition.Body(TextMatch(MatchKind.Contains, "invoice")), RuleAction.FileInto("CI"))
+        val notPortable = rule("b", Condition.Header("Subject", TextMatch(MatchKind.Regex, "[^-]")), RuleAction.Flag)
+        val noJunk = rule("c", list, RuleAction.Spam)
+        val sieve = arrivalSieve(listOf(body, notPortable, noJunk), target.copy(junkFolderId = null), support, UTC)
+        assertEquals(listOf("a", "b", "c"), sieve.unwritable)
+        assertEquals(emptyList(), sieve.lines)
+    }
+
+    @Test
+    fun withoutMailboxIdRulesFileByPath() {
+        val byPath = RuleSupport(setOf("fileinto"))
+        val sieve = arrivalSieve(listOf(rule("a", github, RuleAction.FileInto("AR"))), target, byPath, UTC)
+        assertEquals("    fileinto \"Archive\";", sieve.lines[1])
+        assertEquals(listOf("fileinto"), sieve.extensions)
+    }
+}

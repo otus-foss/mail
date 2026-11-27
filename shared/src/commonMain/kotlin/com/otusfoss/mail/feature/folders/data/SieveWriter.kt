@@ -71,7 +71,7 @@ internal fun anyOf(tests: List<String>) = tests.joinToString(", ", "anyof (", ")
 
 internal fun allOf(tests: List<String>) = tests.joinToString(", ", "allof (", ")")
 
-private fun RuleCondition.test(zone: String): String {
+internal fun RuleCondition.test(zone: String): String {
     val positive =
         when (this) {
             is RuleCondition.Address -> addressTest()
