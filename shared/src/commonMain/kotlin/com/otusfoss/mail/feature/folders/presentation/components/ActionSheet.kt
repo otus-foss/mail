@@ -119,18 +119,18 @@ internal fun ActionSheet(
                 .sheetBodyInset(),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            ChipRow(ActionKind.entries, kind, { it.label }, { it.icon }) { kind = it }
+            ChipRow(ActionKind.entries, kind, { it.label }, { chipSymbol(it.icon) }) { kind = it }
             HelpLine(kind.label, listOf(kind.help))
             when (kind.needs) {
                 ActionInput.Folder -> {
-                    ChipRow(folders, folders.firstOrNull { it.id == folderId }, { it.path }, { it.icon }) {
+                    ChipRow(folders, folders.firstOrNull { it.id == folderId }, { it.path }, { folderGlyph(it) }) {
                         folderId =
                             it.id
                     }
                 }
 
                 ActionInput.Level -> {
-                    ChipRow(NotifyLevel.entries, level, { it.label }, { it.icon }) { level = it }
+                    ChipRow(NotifyLevel.entries, level, { it.label }, { chipSymbol(it.icon) }) { level = it }
                 }
 
                 ActionInput.Text -> {

@@ -22,6 +22,7 @@ import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoText
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoTip
+import com.otusfoss.core.designsystem.shared.folders.elements.FolderGlyph
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.input.elements.InputKind
 import com.otusfoss.core.designsystem.shared.input.elements.InputNote
@@ -29,6 +30,7 @@ import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetHeaderAction
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
+import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.controls.ControlTokens
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
@@ -47,6 +49,8 @@ data class FolderChoice(
     val id: String,
     val path: String,
     val icon: DrawableResource,
+    /** The folder's color name, as the user set it; null for none or while colors are hidden. */
+    val color: String? = null,
 )
 
 /**
@@ -79,7 +83,10 @@ internal fun ConditionSheet(
                 .sheetBodyInset(),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            ChipRow(ConditionKind.entries, form.kind, { it.label }, { it.icon }) { form = form.copy(kind = it) }
+            ChipRow(ConditionKind.entries, form.kind, { it.label }, { chipSymbol(it.icon) }) {
+                form =
+                    form.copy(kind = it)
+            }
             HelpLine(
                 form.kind.label,
                 listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
@@ -116,13 +123,13 @@ private fun ConditionFields(
                 listOf(true, false),
                 form.over,
                 { if (it) "Over" else "Under" },
-                { if (it) Res.drawable.symbol_expand_less else Res.drawable.symbol_expand_more },
+                { chipSymbol(if (it) Res.drawable.symbol_expand_less else Res.drawable.symbol_expand_more) },
             ) { onChange(form.copy(over = it)) }
             InputField("Size in KB", form.value, { onChange(form.copy(value = it)) }, placeholder = "500")
         }
 
         ConditionKind.InFolder -> {
-            ChipRow(folders, folders.firstOrNull { it.id == form.folderId }, { it.path }, { it.icon }) {
+            ChipRow(folders, folders.firstOrNull { it.id == form.folderId }, { it.path }, { folderGlyph(it) }) {
                 onChange(form.copy(folderId = it.id))
             }
         }
@@ -141,7 +148,7 @@ private fun TextFields(
     if (form.kind == ConditionKind.Header) {
         InputField("Header name", form.header, { onChange(form.copy(header = it)) }, placeholder = "X-GitHub-Reason")
     }
-    ChipRow(MatchKind.entries, form.match, { it.label }, { it.icon }) { onChange(form.copy(match = it)) }
+    ChipRow(MatchKind.entries, form.match, { it.label }, { chipSymbol(it.icon) }) { onChange(form.copy(match = it)) }
     InputField(
         "Text",
         form.value,
@@ -157,19 +164,23 @@ internal fun <T> ChipRow(
     options: List<T>,
     selected: T?,
     label: (T) -> String,
-    icon: (T) -> DrawableResource? = { null },
+    leading: (T) -> (@Composable () -> Unit)? = { null },
     onChoose: (T) -> Unit,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap)) {
         options.forEach { option ->
-            val leading =
-                icon(option)?.let { resource ->
-                    @Composable { Symbol(resource, size = ControlTokens.chipIconSize) }
-                }
-            Chip(label(option), { onChoose(option) }, selected = option == selected, leading = leading)
+            Chip(label(option), { onChoose(option) }, selected = option == selected, leading = leading(option))
         }
     }
 }
+
+/** [resource] as a chip's leading icon. */
+internal fun chipSymbol(resource: DrawableResource): @Composable () -> Unit =
+    { Symbol(resource, size = ControlTokens.chipIconSize) }
+
+/** A folder's chip icon in its color, as folder chips show it elsewhere. */
+internal fun folderGlyph(folder: FolderChoice): @Composable () -> Unit =
+    { FolderGlyph(FolderColor.named(folder.color), icon = folder.icon, size = ControlTokens.chipIconSize) }
 
 /** The selected choice's name with a help tip that explains it in [paragraphs]. */
 @Composable

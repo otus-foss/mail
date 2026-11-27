@@ -19,6 +19,7 @@ import com.otusfoss.core.designsystem.resources.symbol_send
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.mailbox.AccountFolders
+import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.folderTree
 import com.otusfoss.mail.core.mailbox.pathText
@@ -35,13 +36,18 @@ class OpenRule(
     val draft: RuleDraft,
 )
 
-/** Every folder of the account by its path, for the editor's folder choices. */
-fun AccountFolders?.folderChoices(): List<FolderChoice> =
+/** Every folder of the account by its path, with its role's icon and [colorOf]'s color, for the editor's choices. */
+fun AccountFolders?.folderChoices(colorOf: (MailFolder) -> String?): List<FolderChoice> =
     this
         ?.let { folderTree(it.folders, it.readLaterId) }
         .orEmpty()
         .map { node ->
-            FolderChoice(node.folder.id, node.folder.role?.title ?: node.path.pathText(), node.folder.role.icon)
+            FolderChoice(
+                node.folder.id,
+                node.folder.role?.title ?: node.path.pathText(),
+                node.folder.role.icon,
+                colorOf(node.folder),
+            )
         }
 
 /** The icon a folder shows in choices: its role's, or a plain folder. */

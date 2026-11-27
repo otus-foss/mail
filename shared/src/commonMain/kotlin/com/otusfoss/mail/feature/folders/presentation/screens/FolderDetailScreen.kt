@@ -88,12 +88,12 @@ fun FolderDetailScreen(
         }
         if (folder.sharedIn == null) FolderNotifyRow(folder, rules)
         if (own) {
-            FolderRules(folder, folders, rules) { openRule = OpenRule(folder.accountId, it) }
+            FolderRules(folder, folders, colors, rules) { openRule = OpenRule(folder.accountId, it) }
         }
         DeleteFolderRow({ dialog = FolderDialog.Delete(id, folder.id) }.takeIf { folder.deletable(subfolders) })
     }
     FolderDetailDialogs(folder, states, known, dialog) { dialog = it }
-    openRule?.let { RuleEditorHost(it, rules, folders.account(id).folderChoices()) { openRule = null } }
+    openRule?.let { RuleEditorHost(it, rules, folders.account(id).folderChoices(colors::colorOf)) { openRule = null } }
 }
 
 /** The rules that file into [folder], from Settings › Rules too, and Add rule with File into it set. */
@@ -101,6 +101,7 @@ fun FolderDetailScreen(
 private fun FolderRules(
     folder: MailFolder,
     folders: FoldersState,
+    colors: FolderColorsState,
     rules: FolderRulesState,
     onOpen: (RuleDraft) -> Unit,
 ) {
@@ -115,7 +116,7 @@ private fun FolderRules(
             )
             RuleList(
                 account.mailRules.filter { rule -> rule.actions.any { it.filesInto(folder.id) } },
-                folders.account(folder.accountId).folderChoices(),
+                folders.account(folder.accountId).folderChoices(colors::colorOf),
                 RuleDraft(actions = listOf(RuleAction.FileInto(folder.id))),
                 onOpen,
             )

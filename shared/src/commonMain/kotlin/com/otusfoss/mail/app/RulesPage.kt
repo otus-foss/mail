@@ -17,7 +17,7 @@ internal fun RulesPage(
         folders = { accountId ->
             states.folders.all.accounts
                 .firstOrNull { it.accountId == accountId }
-                .folderChoices()
+                .folderChoices(states.folders.colors::colorOf)
         },
         onBack = back,
     )
