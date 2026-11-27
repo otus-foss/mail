@@ -91,7 +91,7 @@ internal sealed interface MailPage {
     }
 
     data object Rules : Fixed, SettingsPage {
-        override val parent = Settings
+        override val parent = Folders
     }
 
     data object Signatures : Fixed {

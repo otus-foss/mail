@@ -6,7 +6,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_alternate_email
-import com.otusfoss.core.designsystem.resources.symbol_auto_filter
 import com.otusfoss.core.designsystem.resources.symbol_folder
 import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_palette
@@ -82,14 +81,8 @@ internal fun mailSettingsIndex(
             FOLDERS_TITLE,
             open(MailPage.Folders),
             Res.drawable.symbol_folder,
-            summary = "Nest, rename, and color folders",
-        ) { keywords("Filters", "Labels") }
-        page(
-            "Rules",
-            open(MailPage.Rules),
-            Res.drawable.symbol_auto_filter,
-            summary = "Sort, mark, and quiet new mail",
-        ) { keywords("Filters", "Sieve", "Regex", "Notifications") }
+            summary = "Folders and the rules that sort new mail",
+        ) { keywords("Filters", "Labels", "Rules", "Sieve", "Regex") }
     }
 }
 
