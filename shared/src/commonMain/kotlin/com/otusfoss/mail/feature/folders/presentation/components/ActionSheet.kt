@@ -88,9 +88,7 @@ internal fun ActionSheet(
                     )
                 }
 
-                ActionInput.Nothing -> {
-                    Unit
-                }
+                ActionInput.Nothing -> {}
             }
         }
     }

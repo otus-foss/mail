@@ -103,9 +103,7 @@ private fun ConditionFields(
             }
         }
 
-        ConditionKind.KnownSender -> {
-            Unit
-        }
+        ConditionKind.KnownSender -> {}
 
         else -> {
             TextFields(form, onChange)
