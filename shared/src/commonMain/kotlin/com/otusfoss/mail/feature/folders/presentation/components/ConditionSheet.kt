@@ -35,7 +35,6 @@ import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.controls.ControlTokens
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
-import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.MatchKind
 import com.otusfoss.mail.feature.folders.presentation.ConditionForm
@@ -62,7 +61,7 @@ data class FolderChoice(
 internal fun ConditionSheet(
     start: Condition?,
     folders: List<FolderChoice>,
-    suggest: suspend (String) -> List<MailSender>,
+    suggest: PeopleLookup,
     onSave: (Condition) -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
@@ -103,7 +102,7 @@ internal fun ConditionSheet(
 private fun ConditionFields(
     form: ConditionForm,
     folders: List<FolderChoice>,
-    suggest: suspend (String) -> List<MailSender>,
+    suggest: PeopleLookup,
     onChange: (ConditionForm) -> Unit,
 ) {
     when (form.kind) {

@@ -114,7 +114,10 @@ internal fun RuleEditorHost(
         open.draft,
         others,
         folders,
-        suggest = { query -> addressBook.suggestions(open.accountId, query) },
+        suggest = { query, show ->
+            val found = addressBook.suggestions(open.accountId, query).also(show)
+            show(addressBook.withAvatars(found))
+        },
         onSave = { rule ->
             rules.submitRules(open.accountId, onSaved = { onClose() }) { list ->
                 list.filterNot { it.id == rule.id } +

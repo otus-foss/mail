@@ -3,19 +3,17 @@ package com.otusfoss.mail.core.messages.data
 import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.core.avatar.AvatarRequest
 import com.otusfoss.core.avatar.AvatarService
-import com.otusfoss.core.avatar.ResolvedAvatar
 import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.isUsableAddress
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The people [book] suggests, each with the avatar the inbox would show them: a contact photo or
- * website icon from [avatars] with the user's [options], or their initials. A device copy comes at
- * once; a network one gets [WAIT_MILLIS] before the initials stand in, so typing never waits long.
+ * The people [book] suggests, each with the avatar the inbox would show them, from [avatars] with
+ * the user's [options]. [suggestions] gives only what the device has, so typing never waits;
+ * [withAvatars] then looks up contact photos and website icons.
  */
 internal class AvatarAddressBook(
     private val book: AddressBook,
@@ -26,25 +24,21 @@ internal class AvatarAddressBook(
         accountId: String,
         query: String,
     ): List<MailSender> =
-        coroutineScope {
-            book
-                .suggestions(accountId, query)
-                .map { person -> async { person.copy(avatar = avatarOf(accountId, person)) } }
-                .awaitAll()
+        book.suggestions(accountId, query).map { person ->
+            person.copy(avatar = person.request(accountId)?.let { avatars.cached(it, options()) })
         }
 
-    private suspend fun avatarOf(
-        accountId: String,
-        person: MailSender,
-    ): ResolvedAvatar? {
-        if (!person.address.isUsableAddress()) return null
-        val request =
-            AvatarRequest(person.accountKey.ifEmpty { accountId }, person.address, person.name, person.brandDomain)
-        return avatars.cached(request, options())?.takeIf { it.image != null }
-            ?: withTimeoutOrNull(WAIT_MILLIS) { avatars.resolve(request, options()) }
-    }
+    override suspend fun withAvatars(people: List<MailSender>): List<MailSender> =
+        coroutineScope {
+            people
+                .map { person ->
+                    async {
+                        val request = person.request(person.accountKey) ?: return@async person
+                        person.copy(avatar = avatars.resolve(request, options()))
+                    }
+                }.awaitAll()
+        }
 
-    private companion object {
-        const val WAIT_MILLIS = 800L
-    }
+    private fun MailSender.request(accountId: String): AvatarRequest? =
+        AvatarRequest(accountKey.ifEmpty { accountId }, address, name, brandDomain).takeIf { address.isUsableAddress() }
 }

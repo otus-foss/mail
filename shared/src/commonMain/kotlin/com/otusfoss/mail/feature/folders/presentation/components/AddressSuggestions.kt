@@ -28,6 +28,12 @@ import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import kotlinx.coroutines.delay
 
 /**
+ * Finds people for a typed address and hands them over twice: first with the avatars the device
+ * has, then with the ones the network gives.
+ */
+typealias PeopleLookup = suspend (query: String, show: (List<MailSender>) -> Unit) -> Unit
+
+/**
  * An address condition's field, with the people [suggest] finds for its text in the box Write's
  * dropdown uses. The box is pinned right above the field, inside the sheet, so the keyboard below
  * never hides it and it never covers the field; it takes no room, so nothing moves. It shows
@@ -36,7 +42,7 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun AddressField(
     value: String,
-    suggest: suspend (String) -> List<MailSender>,
+    suggest: PeopleLookup,
     onChange: (String) -> Unit,
 ) {
     val query = value.trim()
@@ -50,7 +56,10 @@ internal fun AddressField(
             return@LaunchedEffect
         }
         delay(TYPING_PAUSE_MILLIS)
-        people = suggest(query).filterNot { it.address.equals(query, ignoreCase = true) }.take(MAX_SHOWN)
+        suggest(query) { found ->
+            people =
+                found.filterNot { it.address.equals(query, ignoreCase = true) }.take(MAX_SHOWN)
+        }
     }
     val gap = PanelTokens.cutoutGap
     Box {
