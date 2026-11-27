@@ -3,11 +3,29 @@ package com.otusfoss.mail.feature.folders.presentation
 import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.domain.RuleAction
-import com.otusfoss.mail.feature.folders.domain.RulePhase
 import com.otusfoss.mail.feature.folders.domain.RuleProblem
 import com.otusfoss.mail.feature.folders.domain.newRuleId
 import com.otusfoss.mail.feature.folders.domain.nextOrder
 import com.otusfoss.mail.feature.folders.domain.orderKey
+
+/** Where a rule runs, for its tag in the list. */
+enum class RuleSite(
+    val label: String,
+) {
+    Server("On server"),
+    Phone("On this phone"),
+    Both("Server and phone"),
+}
+
+/** Where this rule runs: the server for mail actions and markers, the phone for alerts. */
+val MailRule.site: RuleSite?
+    get() =
+        when {
+            hasServerPart && hasPhoneActions -> RuleSite.Both
+            hasServerPart -> RuleSite.Server
+            hasPhoneActions -> RuleSite.Phone
+            else -> null
+        }
 
 /**
  * A rule as the Rules page edits it: one level of conditions, all or any of them, each possibly
@@ -18,7 +36,6 @@ data class RuleDraft(
     val actions: List<RuleAction> = emptyList(),
     val any: Boolean = false,
     val enabled: Boolean = true,
-    val stop: Boolean = false,
     val base: MailRule? = null,
 ) {
     val condition: Condition?
@@ -30,8 +47,8 @@ data class RuleDraft(
                 else -> Condition.AllOf(conditions)
             }
 
-    /** The phase the actions choose; null while there are none or they mix. */
-    val phase: RulePhase? get() = actions.map { it.phase }.distinct().singleOrNull()
+    /** Where the rule runs, for the tag the list shows; null while it has no action. */
+    val runsOn: RuleSite? get() = condition?.let { MailRule("draft", 0, "0", it, actions).site }
 
     /** The rule to save after [others], or null while the draft is incomplete or has problems. */
     fun toRule(others: List<MailRule>): MailRule? {
@@ -44,14 +61,13 @@ data class RuleDraft(
                 condition = condition,
                 actions = actions,
                 enabled = enabled,
-                stop = stop && phase == RulePhase.Phone,
             )
         return rule.takeIf { it.problems.isEmpty() }
     }
 
     /** Why the draft cannot be saved yet, worded for the user; null when it can. */
     fun problem(): String? {
-        val rule = condition?.let { MailRule("draft", 0, "0", it, actions, stop = stop && phase == RulePhase.Phone) }
+        val rule = condition?.let { MailRule("draft", 0, "0", it, actions) }
         return when {
             conditions.isEmpty() -> "Add a condition."
             actions.isEmpty() -> "Add an action."
@@ -72,7 +88,7 @@ data class RuleDraft(
                     else -> false to listOf(condition)
                 }
             val flat = parts.all { it is Condition.Leaf || (it is Condition.Not && it.condition is Condition.Leaf) }
-            return if (flat) RuleDraft(parts, rule.actions, any, rule.enabled, rule.stop, rule) else null
+            return if (flat) RuleDraft(parts, rule.actions, any, rule.enabled, rule) else null
         }
     }
 }
@@ -83,16 +99,8 @@ private fun RuleProblem.text(): String =
             "Add an action."
         }
 
-        RuleProblem.MixedPhases -> {
-            "Mail actions and phone actions need separate rules."
-        }
-
         is RuleProblem.NotIn -> {
-            if (phase == RulePhase.Phone) {
-                "Phone rules can't check this. Use a mail action instead."
-            } else {
-                "The server can't check this. Use a phone action instead."
-            }
+            "Your server can't check ${ConditionForm.of(leaf).kind.label}. Pick another condition."
         }
 
         RuleProblem.TooDeep -> {
@@ -100,7 +108,7 @@ private fun RuleProblem.text(): String =
         }
 
         RuleProblem.StopOnArrival -> {
-            "Only phone rules can stop the rules after them."
+            "A rule the server runs can't stop the rules after it."
         }
 
         RuleProblem.EmptyCondition -> {

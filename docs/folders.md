@@ -501,9 +501,17 @@ block's JSON line is `# otus-rules-v3 {...}`, and a v2 block or old script turns
 load. Each folder's rules on the folder page are one v3 rule, `folder-<id>`, that files into the
 folder; the folder page still shows and edits it as chips.
 
-- **Settings › Rules** lists each account's rules in two sections. **When mail arrives** holds the
-  rules the server runs in Sieve: File into, Also file into, Mark read, Flag, Label, Forward, and
-  Spam. **On this phone** holds the rules the new-mail check runs: Notify, at a level.
+- **Settings › Rules** lists each account's rules in one list; with several accounts, each has
+  its own section. The user never picks where a rule runs. Mail actions (File into, Also file into,
+  Mark read, Flag, Label, Forward, Spam) run in Sieve on the server; Notify runs on this phone. One
+  rule can hold both, such as "File into CI, Notify: Never". Each row ends with where it runs: On
+  server, On this phone, or Server and phone.
+- When a rule's alert depends on a test the phone cannot check, such as the body or Someone I
+  know, the server adds the keyword `$otus-<rule id>` to matching mail, and the phone alerts by
+  that keyword. Other mail apps may show the keyword as a tag.
+- A mail action whose test the server cannot run, such as In folder, does not fall back to the
+  phone: mail would show in the Inbox and jump once the phone syncs. The editor says "Your server
+  can't check In folder. Pick another condition." instead.
 - **Add rule** opens the rule sheet: conditions (From, To, Cc, Subject, any header, mailing list,
   body, file name or type, size, in folder, someone I know), each with Doesn't match, and All
   match or Any matches; then the actions. Text matches as contains, is, starts with, a `*`

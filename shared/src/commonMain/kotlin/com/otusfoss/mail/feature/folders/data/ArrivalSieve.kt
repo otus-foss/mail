@@ -73,7 +73,7 @@ private fun MailRule.flagCommands(): List<String> {
                 is RuleAction.Label -> action.keyword
                 else -> null
             }
-        }
+        } + listOfNotNull(marker.takeIf { phoneUsesMarker })
     return if (flags.isEmpty()) emptyList() else listOf("addflag ${sieveList(flags)}")
 }
 
@@ -145,7 +145,8 @@ private fun MailRule.extensions(support: RuleSupport): Set<String> =
                 is RuleAction.Forward -> listOf("copy")
                 else -> emptyList()
             }
-        }
+        } +
+        listOfNotNull("imap4flags".takeIf { phoneUsesMarker })
 
 /** Filing by id needs `mailboxid`, and Stalwart refuses `:mailboxid` unless `mailbox` is declared too. */
 private fun Set<String>.withFilingIds(support: RuleSupport): Set<String> =

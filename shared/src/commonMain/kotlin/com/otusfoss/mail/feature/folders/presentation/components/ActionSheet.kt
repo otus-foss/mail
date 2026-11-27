@@ -83,7 +83,7 @@ internal enum class ActionKind(
         ActionInput.Level,
         Res.drawable.symbol_notifications,
         "How this phone alerts for the mail: as usual, quietly without sound, never, or with priority. " +
-            "It runs on this phone, so it can't share a rule with mail actions.",
+            "Your other devices keep their own alerts.",
     ),
 }
 

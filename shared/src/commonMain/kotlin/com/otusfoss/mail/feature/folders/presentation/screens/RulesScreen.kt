@@ -10,10 +10,7 @@ import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.settings.components.SettingsSection
 import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.feature.folders.domain.AccountFolderRules
-import com.otusfoss.mail.feature.folders.domain.NotifyLevel
-import com.otusfoss.mail.feature.folders.domain.RuleAction
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
-import com.otusfoss.mail.feature.folders.domain.RulePhase
 import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
 import com.otusfoss.mail.feature.folders.presentation.components.FolderChoice
@@ -24,8 +21,8 @@ import com.otusfoss.mail.feature.folders.presentation.components.RulesReplaceDia
 import com.otusfoss.mail.feature.folders.presentation.message
 
 /**
- * Settings › Rules: each account's rules in two sections, the ones its server runs when mail
- * arrives and the ones this phone runs before mail shows.
+ * Settings › Rules: each account's rules in one list. Each rule runs where its parts can: the
+ * server files and marks mail as it arrives, and this phone decides its alerts; a tag says which.
  */
 @Composable
 fun RulesScreen(
@@ -64,31 +61,11 @@ private fun AccountRules(
         }
 
         is RuleAvailability.Available -> {
-            RulePhase.entries.forEach { phase ->
-                SettingsSection(if (several) "${phase.title} · ${account.accountName}" else phase.title) {
-                    RuleList(
-                        account.mailRules.filter { it.phase == phase },
-                        folders,
-                        RuleDraft(actions = phase.firstActions),
-                        onOpen,
-                    )
-                }
+            if (several) {
+                SettingsSection(account.accountName) { RuleList(account.mailRules, folders, RuleDraft(), onOpen) }
+            } else {
+                RuleList(account.mailRules, folders, RuleDraft(), onOpen)
             }
         }
     }
 }
-
-private val RulePhase.title: String
-    get() =
-        when (this) {
-            RulePhase.Arrival -> "When mail arrives"
-            RulePhase.Phone -> "On this phone"
-        }
-
-/** A new phone rule starts as a quiet notification, so the editor opens in the right phase. */
-private val RulePhase.firstActions: List<RuleAction>
-    get() =
-        when (this) {
-            RulePhase.Arrival -> emptyList()
-            RulePhase.Phone -> listOf(RuleAction.Notify(NotifyLevel.Quiet))
-        }

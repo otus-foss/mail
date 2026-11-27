@@ -16,6 +16,7 @@ data class AlertFacts(
     val subject: String,
     /** Its `List-Id` header, or null. */
     val listId: String?,
+    val keywords: Set<String> = emptySet(),
 )
 
 /**

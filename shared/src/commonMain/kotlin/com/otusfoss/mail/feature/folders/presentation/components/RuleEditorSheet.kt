@@ -22,7 +22,6 @@ import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRo
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.feature.folders.domain.MailRule
-import com.otusfoss.mail.feature.folders.domain.RulePhase
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
 import com.otusfoss.mail.feature.folders.presentation.chipLine
 
@@ -143,9 +142,7 @@ private fun EditorBody(
         Text(it, color = OtusColors.text2)
     }
     SettingToggleRow("On", draft.enabled, { onChange(draft.copy(enabled = it)) })
-    if (draft.phase == RulePhase.Phone) {
-        SettingToggleRow("Skip the phone rules after this", draft.stop, { onChange(draft.copy(stop = it)) })
-    }
+    draft.runsOn?.let { Text(it.label, color = OtusColors.text2) }
 }
 
 /** The list with [item] at [index], or added at the end for -1. */

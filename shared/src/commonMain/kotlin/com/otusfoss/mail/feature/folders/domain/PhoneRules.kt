@@ -8,6 +8,8 @@ data class MailFacts(
     val cc: List<String>,
     val subject: String,
     val listId: String?,
+    /** Its keywords, which hold the markers the server adds for rules the phone cannot check itself. */
+    val keywords: Set<String> = emptySet(),
 )
 
 /**
@@ -15,8 +17,9 @@ data class MailFacts(
  * when none does. A rule whose result is unknown does not act, and `stop` ends the phone rules.
  */
 fun List<MailRule>.notifyLevel(facts: MailFacts): NotifyLevel? {
-    for (rule in filter { it.enabled && it.phase == RulePhase.Phone }.sortedBy { it.order }) {
-        if (rule.condition.matches(facts) != true) continue
+    for (rule in filter { it.enabled && it.hasPhoneActions }.sortedBy { it.order }) {
+        val matched = if (rule.phoneUsesMarker) rule.marker in facts.keywords else rule.condition.matches(facts) == true
+        if (!matched) continue
         rule.actions
             .filterIsInstance<RuleAction.Notify>()
             .firstOrNull()

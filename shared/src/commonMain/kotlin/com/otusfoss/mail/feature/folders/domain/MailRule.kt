@@ -22,33 +22,46 @@ data class MailRule(
     /** Ends the phone rules after this one. Sieve's `stop` ends the whole script, so arrival rules have none. */
     val stop: Boolean = false,
 ) {
-    /** The phase the actions share; null when they mix phases or there are none. */
+    /** Whether a mail action, such as filing, makes the server run part of this rule. */
+    val hasMailActions: Boolean get() = actions.any { it.phase == RulePhase.Arrival }
+
+    /** Whether a phone action, such as Notify, makes this phone run part of this rule. */
+    val hasPhoneActions: Boolean get() = actions.any { it.phase == RulePhase.Phone }
+
+    /**
+     * The phone part cannot check a condition itself, such as the body, so the server marks
+     * matching mail with [marker] and the phone looks for that keyword instead.
+     */
+    val phoneUsesMarker: Boolean
+        get() = hasPhoneActions && condition.leaves.any { RulePhase.Phone !in it.phases }
+
+    /** Whether the server runs part of this rule: its mail actions, or the marker for its phone part. */
+    val hasServerPart: Boolean get() = hasMailActions || phoneUsesMarker
+
+    /** The keyword the server adds to mail this rule matches, for its phone part. */
+    val marker: String get() = "\$otus-" + id.filter { it.isLetterOrDigit() || it == '-' }.take(MARKER_LENGTH)
+
+    /**
+     * Where the rule is stored as running: [RulePhase.Arrival] when the server runs any part of it,
+     * so an older reader keeps its Sieve, else [RulePhase.Phone]; null without actions.
+     */
     val phase: RulePhase?
         get() =
-            actions
-                .map { it.phase }
-                .distinct()
-                .singleOrNull()
+            when {
+                hasServerPart -> RulePhase.Arrival
+                hasPhoneActions -> RulePhase.Phone
+                else -> null
+            }
 
     /** Why this rule cannot be saved; empty when it can. */
     val problems: List<RuleProblem>
         get() =
             buildList {
-                val phase = phase
-                when {
-                    actions.isEmpty() -> {
-                        add(RuleProblem.NoActions)
-                    }
-
-                    phase == null -> {
-                        add(RuleProblem.MixedPhases)
-                    }
-
-                    else -> {
-                        condition.leaves
-                            .filterNot { phase in it.phases }
-                            .forEach { add(RuleProblem.NotIn(it, phase)) }
-                    }
+                if (actions.isEmpty()) add(RuleProblem.NoActions)
+                if (hasServerPart) {
+                    condition.leaves
+                        .filterNot { RulePhase.Arrival in it.phases }
+                        .forEach { add(RuleProblem.NotIn(it, RulePhase.Arrival)) }
                 }
                 if (condition.depth > MAX_CONDITION_DEPTH) add(RuleProblem.TooDeep)
                 if (condition.hasEmptyPart()) add(RuleProblem.EmptyCondition)
@@ -61,17 +74,14 @@ data class MailRule(
                     .filterIsInstance<RuleAction.Label>()
                     .filterNot { KEYWORD.matches(it.keyword) }
                     .forEach { add(RuleProblem.BadKeyword(it.keyword)) }
-                if (stop && phase == RulePhase.Arrival) add(RuleProblem.StopOnArrival)
+                if (stop && hasServerPart) add(RuleProblem.StopOnArrival)
             }
 }
 
 sealed interface RuleProblem {
     data object NoActions : RuleProblem
 
-    /** Arrival and phone actions in one rule; each rule runs in one phase. */
-    data object MixedPhases : RuleProblem
-
-    /** A test that cannot run in the rule's phase, such as the body on the phone. */
+    /** A test the server cannot run, though the rule needs the server for it, such as In folder. */
     data class NotIn(
         val leaf: Condition.Leaf,
         val phase: RulePhase,
@@ -103,4 +113,6 @@ private fun Condition.hasEmptyPart(): Boolean =
     }
 
 /** IMAP atom characters, without a leading backslash, so a label never sets a system flag. */
+private const val MARKER_LENGTH = 40
+
 private val KEYWORD = Regex("^[A-Za-z0-9\$_.+-][A-Za-z0-9\$_.+-]*$")

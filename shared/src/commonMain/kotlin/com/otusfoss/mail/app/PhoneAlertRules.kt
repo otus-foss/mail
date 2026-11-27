@@ -16,7 +16,17 @@ internal fun phoneAlertRules(rules: FolderRuleRepository): AlertRules =
         val level =
             rules
                 .keptRules(facts.loginId)
-                .notifyLevel(MailFacts(facts.mailboxIds, facts.from, facts.to, facts.cc, facts.subject, facts.listId))
+                .notifyLevel(
+                    MailFacts(
+                        facts.mailboxIds,
+                        facts.from,
+                        facts.to,
+                        facts.cc,
+                        facts.subject,
+                        facts.listId,
+                        facts.keywords,
+                    ),
+                )
         when (level) {
             null -> AlertRules.InboxOnly.level(facts)
             NotifyLevel.Off -> null

@@ -28,6 +28,7 @@ import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
 import com.otusfoss.mail.feature.folders.presentation.chipLine
+import com.otusfoss.mail.feature.folders.presentation.site
 import com.otusfoss.mail.feature.folders.presentation.summary
 import org.jetbrains.compose.resources.DrawableResource
 
@@ -83,7 +84,12 @@ internal fun RuleList(
         SettingRow(
             rule.actions.map { it.chipLine(names) }.summary(),
             onClick = draft?.let { { onOpen(it) } },
-            description = if (rule.enabled) conditions else "Paused. $conditions",
+            description =
+                listOfNotNull(
+                    "Paused".takeUnless { rule.enabled },
+                    conditions,
+                    rule.site?.label,
+                ).joinToString(" · "),
         )
     }
     Column(

@@ -47,6 +47,7 @@ internal fun EmailObject.alertFacts(
         cc = cc.orEmpty().map { it.email },
         subject = subject.orEmpty(),
         listId = listId,
+        keywords = keywords.filterValues { it }.keys,
     )
 
 private val QUIET_ROLES =

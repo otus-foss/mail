@@ -93,6 +93,19 @@ class ArrivalSieveTest {
     }
 
     @Test
+    fun theServerMarksMailForAnAlertThePhoneCannotCheck() {
+        val body = Condition.Body(TextMatch(MatchKind.Contains, "build failed"))
+        val withBody = RuleSupport(support.extensions + "body")
+        val sieve = arrivalSieve(listOf(rule("r1", body, RuleAction.Notify(NotifyLevel.Off))), target, withBody, UTC)
+        assertEquals("    addflag [\"\$otus-r1\"];", sieve.lines[1])
+        assertEquals(listOf("body", "imap4flags"), sieve.extensions)
+        assertEquals(
+            emptyList(),
+            arrivalSieve(listOf(rule("r2", github, RuleAction.Notify(NotifyLevel.Off))), target, support, UTC).lines,
+        )
+    }
+
+    @Test
     fun withoutMailboxIdRulesFileByPath() {
         val byPath = RuleSupport(setOf("fileinto"))
         val sieve = arrivalSieve(listOf(rule("a", github, RuleAction.FileInto("AR"))), target, byPath, UTC)
