@@ -35,6 +35,7 @@ import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.controls.ControlTokens
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.MatchKind
 import com.otusfoss.mail.feature.folders.presentation.ConditionForm
@@ -61,6 +62,7 @@ data class FolderChoice(
 internal fun ConditionSheet(
     start: Condition?,
     folders: List<FolderChoice>,
+    suggest: suspend (String) -> List<MailSender>,
     onSave: (Condition) -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
@@ -91,7 +93,7 @@ internal fun ConditionSheet(
                 form.kind.label,
                 listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
             )
-            ConditionFields(form, folders) { form = it }
+            ConditionFields(form, folders, suggest) { form = it }
             SettingToggleRow("Doesn't match", form.negated, { form = form.copy(negated = it) })
         }
     }
@@ -101,6 +103,7 @@ internal fun ConditionSheet(
 private fun ConditionFields(
     form: ConditionForm,
     folders: List<FolderChoice>,
+    suggest: suspend (String) -> List<MailSender>,
     onChange: (ConditionForm) -> Unit,
 ) {
     when (form.kind) {
@@ -112,6 +115,7 @@ private fun ConditionFields(
                 placeholder = "name@example.org, @example.org, or billing@",
                 kind = InputKind.Email,
             )
+            AddressSuggestions(form.value, suggest) { onChange(form.copy(value = it)) }
         }
 
         ConditionKind.MailingList -> {

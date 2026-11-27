@@ -21,6 +21,7 @@ import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.domain.RulePhase
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
@@ -46,6 +47,7 @@ internal fun RuleEditorSheet(
     start: RuleDraft,
     others: List<MailRule>,
     folders: List<FolderChoice>,
+    suggest: suspend (String) -> List<MailSender>,
     onSave: (MailRule) -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
@@ -58,6 +60,7 @@ internal fun RuleEditorSheet(
             ConditionSheet(
                 draft.conditions.getOrNull(editing.index),
                 folders,
+                suggest,
                 onSave = { condition ->
                     draft = draft.copy(conditions = draft.conditions.replacedAt(editing.index, condition))
                     part = null

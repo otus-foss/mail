@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.settings.components.SettingsSection
+import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.feature.folders.domain.AccountFolderRules
 import com.otusfoss.mail.feature.folders.domain.NotifyLevel
 import com.otusfoss.mail.feature.folders.domain.RuleAction
@@ -30,6 +31,7 @@ import com.otusfoss.mail.feature.folders.presentation.message
 fun RulesScreen(
     rules: FolderRulesState,
     folders: (accountId: String) -> List<FolderChoice>,
+    addressBook: AddressBook,
     onBack: () -> Unit,
 ) {
     var open by remember { mutableStateOf<OpenRule?>(null) }
@@ -41,7 +43,7 @@ fun RulesScreen(
             AccountRules(account, several, folders(account.accountId)) { open = OpenRule(account.accountId, it) }
         }
     }
-    open?.let { RuleEditorHost(it, rules, folders(it.accountId)) { open = null } }
+    open?.let { RuleEditorHost(it, rules, folders(it.accountId), addressBook) { open = null } }
     RulesReplaceDialog(rules)
 }
 

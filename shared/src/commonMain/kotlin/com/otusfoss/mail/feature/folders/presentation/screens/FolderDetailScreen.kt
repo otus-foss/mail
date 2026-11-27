@@ -12,6 +12,7 @@ import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.mail.core.mailbox.MailFolder
+import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.feature.folders.domain.RuleAction
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
 import com.otusfoss.mail.feature.folders.domain.scopeOf
@@ -45,6 +46,8 @@ class FolderDetailStates(
     val folders: FoldersState,
     val colors: FolderColorsState,
     val rules: FolderRulesState,
+    /** The people search the rule sheet suggests addresses from. */
+    val addressBook: AddressBook,
 )
 
 /**
@@ -93,7 +96,12 @@ fun FolderDetailScreen(
         DeleteFolderRow({ dialog = FolderDialog.Delete(id, folder.id) }.takeIf { folder.deletable(subfolders) })
     }
     FolderDetailDialogs(folder, states, known, dialog) { dialog = it }
-    openRule?.let { RuleEditorHost(it, rules, folders.account(id).folderChoices(colors::colorOf)) { openRule = null } }
+    openRule?.let {
+        RuleEditorHost(it, rules, folders.account(id).folderChoices(colors::colorOf), states.addressBook) {
+            openRule =
+                null
+        }
+    }
 }
 
 /** The rules that file into [folder], from Settings › Rules too, and Add rule with File into it set. */

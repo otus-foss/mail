@@ -23,6 +23,7 @@ import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.folderTree
 import com.otusfoss.mail.core.mailbox.pathText
+import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
@@ -99,6 +100,7 @@ internal fun RuleEditorHost(
     open: OpenRule,
     rules: FolderRulesState,
     folders: List<FolderChoice>,
+    addressBook: AddressBook,
     onClose: () -> Unit,
 ) {
     val base = open.draft.base
@@ -112,6 +114,7 @@ internal fun RuleEditorHost(
         open.draft,
         others,
         folders,
+        suggest = { query -> addressBook.suggestions(open.accountId, query) },
         onSave = { rule ->
             rules.submitRules(open.accountId, onSaved = { onClose() }) { list ->
                 list.filterNot { it.id == rule.id } +

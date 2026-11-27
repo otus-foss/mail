@@ -19,6 +19,7 @@ internal fun RulesPage(
                 .firstOrNull { it.accountId == accountId }
                 .folderChoices(states.folders.colors::colorOf)
         },
+        addressBook = states.addressBook,
         onBack = back,
     )
 }

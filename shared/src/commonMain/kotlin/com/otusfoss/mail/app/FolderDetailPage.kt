@@ -19,7 +19,9 @@ internal fun FolderDetailPage(
     LeaveWhenGone(states.folders.all, gone = folder == null, page.accountId, back)
     if (folder == null) return Subpage("", back) {}
     val detail =
-        remember(states) { FolderDetailStates(states.folders.all, states.folders.colors, states.folders.rules) }
+        remember(states) {
+            FolderDetailStates(states.folders.all, states.folders.colors, states.folders.rules, states.addressBook)
+        }
     val known = remember(states.list.feed.messages, page.accountId) { states.knownAddresses(page.accountId) }
     FolderDetailScreen(
         folder,
