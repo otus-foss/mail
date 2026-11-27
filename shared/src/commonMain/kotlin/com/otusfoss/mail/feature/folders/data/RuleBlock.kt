@@ -21,7 +21,7 @@ internal data class ReadBlock(
 
 internal const val BLOCK_BEGIN = "# BEGIN otus-rules"
 internal const val BLOCK_END = "# END otus-rules"
-private const val NOTE = "# Otus Mail writes this block. Change these rules in Otus Mail; edits here are replaced."
+internal const val NOTE = "# Otus Mail writes this block. Change these rules in Otus Mail; edits here are replaced."
 private const val BLOCK_VERSION = 2L
 private const val METADATA_PREFIX = "# otus-rules-v$BLOCK_VERSION "
 private val VERSION_LINE = Regex("""^# otus-rules-v(\d+) """)
