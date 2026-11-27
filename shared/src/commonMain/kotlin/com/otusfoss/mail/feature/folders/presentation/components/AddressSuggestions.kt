@@ -7,13 +7,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.zIndex
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.input.elements.InputKind
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
-import com.otusfoss.core.designsystem.shared.selection.components.Dropdown
+import com.otusfoss.core.designsystem.shared.selection.components.DropdownPanel
 import com.otusfoss.core.designsystem.shared.selection.components.PersonPickRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
+import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
 import com.otusfoss.core.designsystem.theme.tokens.people.AvatarTokens
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.shownName
@@ -21,9 +28,10 @@ import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import kotlinx.coroutines.delay
 
 /**
- * An address condition's field, with the people [suggest] finds for its text in the same dropdown
- * Write suggests recipients in. The dropdown sits above the field when the keyboard leaves no room
- * below. While a new search runs, the last results stay, so the list does not flash.
+ * An address condition's field, with the people [suggest] finds for its text in the box Write's
+ * dropdown uses. The box is pinned right above the field, inside the sheet, so the keyboard below
+ * never hides it and it never covers the field; it takes no room, so nothing moves. It shows
+ * while the field has focus. While a new search runs, the last results stay, so it does not flash.
  */
 @Composable
 internal fun AddressField(
@@ -34,27 +42,28 @@ internal fun AddressField(
     val query = value.trim()
     val searchable = query.length >= MIN_QUERY && !query.startsWith("@") && !query.endsWith("@")
     var people by remember { mutableStateOf(emptyList<MailSender>()) }
-    var dismissed by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
     var chosen by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(query) {
-        dismissed = false
         if (!searchable) {
             people = emptyList()
             return@LaunchedEffect
         }
         delay(TYPING_PAUSE_MILLIS)
-        people = suggest(query).filterNot { it.address.equals(query, ignoreCase = true) }
+        people = suggest(query).filterNot { it.address.equals(query, ignoreCase = true) }.take(MAX_SHOWN)
     }
+    val gap = PanelTokens.cutoutGap
     Box {
         InputField(
             "Address",
             value,
             onChange,
+            Modifier.onFocusChanged { focused = it.hasFocus },
             placeholder = "name@example.org, @example.org, or billing@",
             kind = InputKind.Email,
         )
-        if (searchable && people.isNotEmpty() && !dismissed && query != chosen) {
-            Dropdown({ dismissed = true }, focusable = false) {
+        if (focused && searchable && people.isNotEmpty() && query != chosen) {
+            DropdownPanel(Modifier.zIndex(1f).pinnedAbove(gap)) {
                 people.forEach { person ->
                     PersonPickRow(
                         person.shownName,
@@ -71,5 +80,15 @@ internal fun AddressField(
     }
 }
 
+/** Lays the box out at its own height with its bottom [gap] above this spot, taking no room. */
+private fun Modifier.pinnedAbove(gap: Dp): Modifier =
+    layout { measurable, constraints ->
+        val box = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+        layout(constraints.maxWidth, 0) { box.place(0, -box.height - gap.roundToPx()) }
+    }
+
 private const val MIN_QUERY = 2
+
+/** As many people as fit in the space above the field, where the kind chips are. */
+private const val MAX_SHOWN = 4
 private const val TYPING_PAUSE_MILLIS = 250L
