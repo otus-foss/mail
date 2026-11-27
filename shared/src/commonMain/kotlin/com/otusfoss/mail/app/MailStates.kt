@@ -7,6 +7,7 @@ import com.otusfoss.core.avatar.avatarOptions
 import com.otusfoss.core.avatar.ui.presentation.OwnAvatarsState
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.mail.core.mail.EmailAddressKey
+import com.otusfoss.mail.core.messages.data.AvatarAddressBook
 import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -38,8 +39,10 @@ internal class MailStates(
     /** Work that outlives a screen, such as a toast's Retry. */
     val work: CoroutineScope get() = services.work
 
-    /** The people search Write suggests recipients from, for the rule sheets too. */
-    val addressBook: AddressBook get() = services.addressBook
+    /** The people search Write and the rule sheets suggest from, with each person's avatar. */
+    val addressBook: AddressBook by lazy {
+        AvatarAddressBook(services.addressBook, services.avatars, behavior::avatarOptions)
+    }
 
     /** Whose mail the pages show. A removed account's choice falls back to every account. */
     val mailScope: MailScopeChoice
