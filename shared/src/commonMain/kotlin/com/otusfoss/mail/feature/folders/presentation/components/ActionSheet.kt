@@ -120,7 +120,7 @@ internal fun ActionSheet(
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
             ChipRow(ActionKind.entries, kind, { it.label }, { chipSymbol(it.icon) }) { kind = it }
-            HelpLine(kind.label, listOf(kind.help))
+            HelpLine(kind.label, listOf(kind.help), kind.examples)
             when (kind.needs) {
                 ActionInput.Folder -> {
                     ChipRow(folders, folders.firstOrNull { it.id == folderId }, { it.path }, { folderGlyph(it) }) {

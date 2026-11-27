@@ -20,6 +20,7 @@ import com.otusfoss.core.designsystem.resources.symbol_expand_more
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
+import com.otusfoss.core.designsystem.shared.feedback.components.InfoExample
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoText
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoTip
 import com.otusfoss.core.designsystem.shared.folders.elements.FolderGlyph
@@ -93,6 +94,7 @@ internal fun ConditionSheet(
             HelpLine(
                 form.kind.label,
                 listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
+                form.kind.examples,
             )
             ConditionFields(form, folders, suggest) { form = it }
             SettingToggleRow("Doesn't match", form.negated, { form = form.copy(negated = it) })
@@ -196,9 +198,10 @@ internal fun folderGlyph(folder: FolderChoice): @Composable () -> Unit =
 internal fun HelpLine(
     title: String,
     paragraphs: List<String>,
+    examples: List<InfoExample>,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), color = OtusColors.text2)
-        InfoTip(InfoText(title, paragraphs))
+        InfoTip(InfoText(title, paragraphs, examples))
     }
 }
