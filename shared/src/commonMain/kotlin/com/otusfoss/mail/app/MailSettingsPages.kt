@@ -1,11 +1,13 @@
 package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.otusfoss.core.accounts.presentation.screens.AccountSetupScreen
 import com.otusfoss.core.avatar.ui.presentation.components.OwnAvatarEditor
 import com.otusfoss.core.settings.presentation.components.SettingSpecRow
 import com.otusfoss.core.settings.presentation.screens.SettingsScreen
+import com.otusfoss.mail.feature.compose.presentation.components.SenderNameRows
 import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButtonsRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.updateToastRow
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.FilterPanelSettingsScreen
@@ -56,6 +58,8 @@ private fun EmailAccountsPage(
     back: () -> Unit,
 ) {
     val avatars = remember(states.ownAvatars) { MailAccountAvatars(states.ownAvatars) }
+    val names = states.compose.senderNames
+    LaunchedEffect(states.accounts.accounts) { names.load() }
     AccountSetupScreen(
         states.accounts,
         avatars,
@@ -63,7 +67,7 @@ private fun EmailAccountsPage(
         EMAIL_ACCOUNTS_TITLE,
         MailAccountService,
         onBack = back,
-    )
+    ) { SenderNameRows(names.identities(it.id), names::save) }
 }
 
 /** Notifications and its page of account and address previews; neither shows where pushes are unavailable. */

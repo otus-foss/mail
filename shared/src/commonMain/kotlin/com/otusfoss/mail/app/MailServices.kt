@@ -44,14 +44,13 @@ import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.feature.compose.data.JmapAttachmentUploads
 import com.otusfoss.mail.feature.compose.data.JmapComposeMail
+import com.otusfoss.mail.feature.compose.data.JmapIdentities
 import com.otusfoss.mail.feature.compose.data.JmapSendChecker
-import com.otusfoss.mail.feature.compose.data.JmapSignatures
 import com.otusfoss.mail.feature.compose.data.JmapThreadHistory
 import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
 import com.otusfoss.mail.feature.compose.domain.MailOutbox
 import com.otusfoss.mail.feature.compose.domain.OutboxServer
 import com.otusfoss.mail.feature.compose.domain.SavedDrafts
-import com.otusfoss.mail.feature.compose.domain.SignatureRepository
 import com.otusfoss.mail.feature.compose.domain.ThreadHistory
 import com.otusfoss.mail.feature.contacts.data.JmapContactRepository
 import com.otusfoss.mail.feature.contacts.data.JmapMailTraces
@@ -202,7 +201,7 @@ class MailServices(
             drafts = compose.drafts.outbox,
         )
     }
-    internal val signatures: SignatureRepository by lazy { JmapSignatures(connections) }
+    internal val identities: JmapIdentities by lazy { JmapIdentities(connections) }
     internal val threads: ThreadHistory by lazy { JmapThreadHistory(connections) }
     internal val uploads: AttachmentUploads by lazy { JmapAttachmentUploads(connections) }
     internal val addressBook: AddressBook by lazy { JmapAddressBook(connections) }
