@@ -75,6 +75,28 @@ data class RuleDraft(
         }
     }
 
+    /**
+     * A warning when [others] and this draft forward more often than the server forwards one
+     * mail, [maxForwards] times; null when every forward can run.
+     */
+    fun forwardNote(
+        others: List<MailRule>,
+        maxForwards: Int?,
+    ): String? {
+        val own = if (enabled) actions.count { it is RuleAction.Forward } else 0
+        val forwards =
+            own + others.filter { it.enabled }.sumOf { rule -> rule.actions.count { it is RuleAction.Forward } }
+        return when {
+            maxForwards == null || own == 0 || forwards <= maxForwards -> null
+
+            maxForwards == 0 -> "Your server doesn't forward mail."
+
+            else -> "Your server forwards a mail ${times(
+                maxForwards,
+            )} at most. When more forwards match, the rest are skipped."
+        }
+    }
+
     companion object {
         /**
          * The draft for [rule], or null when the page cannot edit it: nested groups, or a group
@@ -92,6 +114,8 @@ data class RuleDraft(
         }
     }
 }
+
+private fun times(count: Int): String = if (count == 1) "once" else "$count times"
 
 private fun RuleProblem.text(): String =
     when (this) {

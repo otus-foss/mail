@@ -35,12 +35,15 @@ sealed interface Condition {
         override val phases: Set<RulePhase> get() = BOTH
     }
 
-    /** The subject, or any other header by [name], such as `X-GitHub-Reason`. */
+    /**
+     * The subject, or any other header by [name], such as `X-GitHub-Reason`. The phone reads only
+     * the subject, so other headers run in Sieve.
+     */
     data class Header(
         val name: String,
         val match: TextMatch,
     ) : Leaf {
-        override val phases: Set<RulePhase> get() = BOTH
+        override val phases: Set<RulePhase> get() = if (name.equals("subject", ignoreCase = true)) BOTH else ARRIVAL
     }
 
     /** Mail from one mailing list, by the id in its `List-Id` header (RFC 2919). */
@@ -57,19 +60,22 @@ sealed interface Condition {
         override val phases: Set<RulePhase> get() = ARRIVAL
     }
 
-    /** An attachment whose media type or file name matches. */
+    /**
+     * An attachment whose media type or file name matches. Like [Size] and [When], it runs in
+     * Sieve: the phone's new-mail check does not fetch what it needs.
+     */
     data class Attachment(
         val type: TextMatch? = null,
         val name: TextMatch? = null,
     ) : Leaf {
-        override val phases: Set<RulePhase> get() = BOTH
+        override val phases: Set<RulePhase> get() = ARRIVAL
     }
 
     data class Size(
         val over: Boolean,
         val bytes: Long,
     ) : Leaf {
-        override val phases: Set<RulePhase> get() = BOTH
+        override val phases: Set<RulePhase> get() = ARRIVAL
     }
 
     /** Arrival on [days] (every day when empty), within [range], or [outside] it. */
@@ -78,7 +84,7 @@ sealed interface Condition {
         val range: TimeRange? = null,
         val outside: Boolean = false,
     ) : Leaf {
-        override val phases: Set<RulePhase> get() = BOTH
+        override val phases: Set<RulePhase> get() = ARRIVAL
     }
 
     /** The server's spam score, from [minScore] on its 0 to 10 scale (RFC 5235). */

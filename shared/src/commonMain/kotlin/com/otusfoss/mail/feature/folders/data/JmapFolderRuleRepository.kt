@@ -139,11 +139,13 @@ class JmapFolderRuleRepository(
         val next = current.edited(edit(current.rules.mapNotNull { it.rule }), today())
         val junk = read.folders.firstOrNull { it.role == MailboxRole.Junk }?.id
         val sieve =
-            arrivalSieve(
-                next.rules.mapNotNull { it.rule },
-                ArrivalTarget(mailboxPaths(read.folders), junk),
-                support,
-                zone(),
+            plan.withManaged(
+                arrivalSieve(
+                    next.rules.mapNotNull { it.rule },
+                    ArrivalTarget(mailboxPaths(read.folders), junk),
+                    support,
+                    zone(),
+                ),
             )
         val block = encodeRulesBlock(next.copy(zone = zone()), sieve.lines)
         val bytes = plan.withBlock(block, requireLine(sieve.extensions)).encodeToByteArray()
@@ -225,7 +227,12 @@ private fun availability(account: MailAccount): RuleAvailability {
     val capability =
         account.capability(JmapCapability.SIEVE, SieveCapability.serializer())
             ?: return RuleAvailability.RulesUnavailable
-    val support = RuleSupport(capability.sieveExtensions.toSet(), capability.maxSizeScript)
+    val support =
+        RuleSupport(
+            capability.sieveExtensions.toSet(),
+            capability.maxSizeScript,
+            capability.maxNumberRedirects?.coerceIn(0, Int.MAX_VALUE.toLong())?.toInt(),
+        )
     return if ("fileinto" in support.extensions) {
         RuleAvailability.Available(support)
     } else {

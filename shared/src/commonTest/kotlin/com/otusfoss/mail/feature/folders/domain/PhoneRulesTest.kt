@@ -40,6 +40,15 @@ class PhoneRulesTest {
     }
 
     @Test
+    fun aHeaderThePhoneDoesNotReadAlertsByTheMarker() {
+        val reason = Condition.Header("X-GitHub-Reason", TextMatch(MatchKind.Is, "ci_activity"))
+        val quiet = rule("folder-M7-0", "1", reason, RuleAction.Notify(NotifyLevel.Quiet))
+        assertNull(listOf(quiet).notifyLevel(facts("ci@github.com")))
+        val marked = facts("ci@github.com", setOf(quiet.marker.lowercase()))
+        assertEquals(NotifyLevel.Quiet, listOf(quiet).notifyLevel(marked), "The server returns the marker in lowercase")
+    }
+
+    @Test
     fun aFolderRuleSeesWhereTheServerFiledTheMail() {
         val quietCi = rule("n", "1", Condition.InFolder("CI"), RuleAction.Notify(NotifyLevel.Off))
         assertEquals(NotifyLevel.Off, listOf(quietCi).notifyLevel(facts("x@y.org", folders = setOf("CI"))))

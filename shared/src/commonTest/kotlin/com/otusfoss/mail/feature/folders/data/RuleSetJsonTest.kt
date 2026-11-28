@@ -105,7 +105,7 @@ class RuleSetJsonTest {
     @Test
     fun aRuleWithAnythingUnknownIsKeptUnchangedButNotRead() {
         val text = line(phone)
-        val unknownField = text.replace("\"kind\":\"knownSender\"", "\"kind\":\"knownSender\",\"since\":2020")
+        val unknownField = text.replace("\"kind\":\"inFolder\"", "\"kind\":\"inFolder\",\"since\":2020")
         val unknownKind = text.replace("\"kind\":\"muteThread\"", "\"kind\":\"snooze\"")
         listOf(unknownField, unknownKind).forEach { changed ->
             val read = parseRulesJson(changed)!!
@@ -121,6 +121,19 @@ class RuleSetJsonTest {
     fun aRuleThatCouldNotBeSavedIsNotRead() {
         val wrongPhase = line(arrival).replace("\"phase\":\"arrival\"", "\"phase\":\"phone\"")
         assertNull(parseRulesJson(wrongPhase)!!.rules.single().rule)
+    }
+
+    @Test
+    fun aPhoneRuleWhoseTestMovedToTheServerStillReads() {
+        val quiet =
+            MailRule("q", 1, "a", Condition.Size(over = true, bytes = 1024), listOf(RuleAction.Notify(NotifyLevel.Off)))
+        val saved = line(quiet).replace("\"phase\":\"arrival\"", "\"phase\":\"phone\"")
+        assertEquals(quiet, parseRulesJson(saved)!!.rules.single().rule, "Its next save writes the marker")
+        val stopped = line(quiet.copy(stop = true)).replace("\"phase\":\"arrival\"", "\"phase\":\"phone\"")
+        assertEquals(quiet, parseRulesJson(stopped)!!.rules.single().rule, "Its stop goes")
+        val filing = arrival.copy(actions = listOf(RuleAction.FileInto("CI")))
+        val wrong = line(filing).replace("\"phase\":\"arrival\"", "\"phase\":\"phone\"")
+        assertNull(parseRulesJson(wrong)!!.rules.single().rule, "A filing rule was never a phone rule")
     }
 
     @Test

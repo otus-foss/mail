@@ -11,6 +11,7 @@ import com.otusfoss.mail.feature.folders.domain.RuleSupport
 import com.otusfoss.mail.feature.folders.domain.TextMatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ArrivalSieveTest {
     private val support = RuleSupport(setOf("fileinto", "mailboxid", "mailbox", "imap4flags", "copy", "regex"))
@@ -111,5 +112,16 @@ class ArrivalSieveTest {
         val sieve = arrivalSieve(listOf(rule("a", github, RuleAction.FileInto("AR"))), target, byPath, UTC)
         assertEquals("    fileinto \"Archive\";", sieve.lines[1])
         assertEquals(listOf("fileinto"), sieve.extensions)
+    }
+
+    @Test
+    fun theMarkerIsWrittenInLowercase() {
+        val quiet = MailRule("folder-M7-0", 1, "a", list, listOf(RuleAction.Notify(NotifyLevel.Off)))
+        val reason = quiet.copy(condition = Condition.Header("X-GitHub-Reason", TextMatch(MatchKind.Is, "ci_activity")))
+        assertEquals(emptyList(), arrivalSieve(listOf(quiet), target, support, UTC).lines, "The phone checks the list")
+        val sieve = arrivalSieve(listOf(reason), target, support, UTC)
+        assertEquals("    addflag [\"${reason.marker}\"];", sieve.lines[1])
+        assertTrue(reason.marker.startsWith("\$otus-folder-m7-0-"), reason.marker)
+        assertEquals(listOf("imap4flags"), sieve.extensions)
     }
 }

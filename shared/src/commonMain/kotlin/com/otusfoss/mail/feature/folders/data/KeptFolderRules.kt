@@ -52,6 +52,7 @@ internal class KeptFolderRules(
                 Kept(
                     support.extensions,
                     support.maxScriptBytes,
+                    support.maxForwards,
                     blockJson(RuleBlock(account.rules.map { (id, rules) -> BlockFolder(id, "", rules) })),
                     StoredRules(account.mailRules.map { it.toStored() }).toJsonLine(),
                     script =
@@ -98,7 +99,10 @@ internal class KeptFolderRules(
         val block = kept?.let { parseBlockJson(it.rules) }
         return block?.let {
             account.copy(
-                availability = RuleAvailability.Available(RuleSupport(kept.extensions, kept.maxScriptBytes)),
+                availability =
+                    RuleAvailability.Available(
+                        RuleSupport(kept.extensions, kept.maxScriptBytes, kept.maxForwards),
+                    ),
                 rules = block.folders.associate { it.id to it.rules },
                 mailRules =
                     kept.mailRules
@@ -125,6 +129,7 @@ internal class KeptFolderRules(
 private class Kept(
     val extensions: Set<String>,
     val maxScriptBytes: Long? = null,
+    val maxForwards: Int? = null,
     /** The rules by folder, as the JSON line of the script's block holds them. */
     val rules: String,
     /** Every v3 rule, as the block's `otus-rules-v3` line holds them; null in copies kept before v3. */

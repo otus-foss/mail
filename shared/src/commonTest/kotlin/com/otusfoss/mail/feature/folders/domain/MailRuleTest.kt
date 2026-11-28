@@ -2,7 +2,9 @@ package com.otusfoss.mail.feature.folders.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class MailRuleTest {
     private val fromGithub = Condition.Address(AddressField.From, AddressMatch.Domain("github.com"))
@@ -41,6 +43,33 @@ class MailRuleTest {
         assertEquals(true, byBody.phoneUsesMarker)
         assertEquals("\$otus-r1", byBody.marker)
         assertEquals(true, rule(Condition.KnownSender, RuleAction.Notify(NotifyLevel.Off)).phoneUsesMarker)
+    }
+
+    @Test
+    fun markersAreLowercaseAsServersReturnKeywordsAndNeverShared() {
+        val quiet = rule(fromGithub, RuleAction.Notify(NotifyLevel.Off))
+
+        fun marker(id: String) = quiet.copy(id = id).marker
+        assertEquals("\$otus-rule-k3x9", marker("rule-k3x9"))
+        val migrated = marker("folder-M7-0")
+        assertTrue(migrated.startsWith("\$otus-folder-m7-0-"), migrated)
+        assertEquals(migrated.lowercase(), migrated)
+        assertNotEquals(marker("folder-m7-0"), migrated, "Folder ids differ by case on some servers")
+        val long = "folder-" + "4f1c2b9e-0d3a-4c55-9a7e-2b8d1f6c3e10"
+        assertNotEquals(marker("$long-0"), marker("$long-1"), "A long id is not cut down to the same marker")
+        assertTrue(marker("$long-1").length <= 46)
+    }
+
+    @Test
+    fun onlyTheSubjectAndAddressesAreCheckedOnThePhone() {
+        val onPhone = listOf(failed, fromGithub, Condition.MailingList("ci.example.org"))
+        onPhone.forEach { assertEquals(false, rule(it, RuleAction.Notify(NotifyLevel.Off)).phoneUsesMarker, "$it") }
+        listOf(
+            Condition.Header("X-GitHub-Reason", TextMatch(MatchKind.Is, "ci_activity")),
+            Condition.Attachment(name = TextMatch(MatchKind.Wildcard, "*.pdf")),
+            Condition.Size(over = true, bytes = 1024),
+            Condition.When(emptySet()),
+        ).forEach { assertEquals(true, rule(it, RuleAction.Notify(NotifyLevel.Off)).phoneUsesMarker, "$it") }
     }
 
     @Test

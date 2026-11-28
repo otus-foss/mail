@@ -125,7 +125,19 @@ private fun JsonObject.toRule(): MailRule? {
             builtIn = builtIn,
             stop = known.bool("stop") ?: false,
         )
-    return rule.takeIf { it.problems.isEmpty() && it.phase?.wire == known.text("phase") }
+    return rule.storedAs(known.text("phase"))
+}
+
+/**
+ * The rule when it can be saved and was stored in the [phase] it runs in. A phone rule saved
+ * before its size, time, attachment, or header test moved to Sieve now runs by the server's
+ * marker, which its next save writes. It always notifies, which ends the phone rules anyway, so
+ * its `stop` goes.
+ */
+private fun MailRule.storedAs(phase: String?): MailRule? {
+    val marked = phase == RulePhase.Phone.wire && !hasMailActions && phoneUsesMarker
+    val read = if (marked) copy(stop = false) else this
+    return read.takeIf { it.problems.isEmpty() && (marked || it.phase?.wire == phase) }
 }
 
 private fun JsonObject.toTombstone(): Tombstone? {

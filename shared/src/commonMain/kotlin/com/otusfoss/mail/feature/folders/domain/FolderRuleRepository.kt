@@ -7,10 +7,19 @@ data class RuleSupport(
     val extensions: Set<String>,
     /** The largest script the server stores, in octets; null when unlimited. */
     val maxScriptBytes: Long? = null,
+    /**
+     * How many times one mail may be forwarded (RFC 9661, `maxNumberRedirects`); null when
+     * unlimited. Stalwart skips any forward past it without an error.
+     */
+    val maxForwards: Int? = null,
 ) {
     /** Filing by folder id (RFC 9042) keeps rules working after a folder is renamed or moved. */
     val filesById: Boolean
         get() = MAILBOX_ID in extensions
+
+    /** Running another script with `include` (RFC 6609), which keeps Stalwart's `managed` script on. */
+    val canInclude: Boolean
+        get() = "include" in extensions
 
     val canMatchBody: Boolean
         get() = "body" in extensions
@@ -106,8 +115,9 @@ sealed interface RuleFailure {
     data object NotFound : RuleFailure
 
     /**
-     * Stalwart's vacation reply is the active script. It is reserved and cannot be edited over
-     * JMAP, so rules need the vacation reply turned off first.
+     * Stalwart's vacation reply is the active script, and the server cannot run it from the
+     * rules' script with `include`. It is reserved and cannot be edited over JMAP, so rules need
+     * the vacation reply turned off first.
      */
     data object VacationActive : RuleFailure
 

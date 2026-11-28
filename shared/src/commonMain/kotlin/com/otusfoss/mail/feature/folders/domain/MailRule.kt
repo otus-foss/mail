@@ -38,8 +38,19 @@ data class MailRule(
     /** Whether the server runs part of this rule: its mail actions, or the marker for its phone part. */
     val hasServerPart: Boolean get() = hasMailActions || phoneUsesMarker
 
-    /** The keyword the server adds to mail this rule matches, for its phone part. */
-    val marker: String get() = "\$otus-" + id.filter { it.isLetterOrDigit() || it == '-' }.take(MARKER_LENGTH)
+    /**
+     * The keyword the server adds to mail this rule matches, for its phone part. Lowercase, since
+     * JMAP servers return every keyword in lowercase (RFC 8621, section 4.1.1).
+     */
+    val marker: String
+        get() =
+            "\$otus-" +
+                if (id.isMarkerSafe()) {
+                    id
+                } else {
+                    id.lowercase().filter { it.isMarkerChar() }.take(MARKER_KEEP) + "-" +
+                        id.markerHash()
+                }
 
     /**
      * Where the rule is stored as running: [RulePhase.Arrival] when the server runs any part of it,
@@ -112,7 +123,26 @@ private fun Condition.hasEmptyPart(): Boolean =
         else -> false
     }
 
-/** IMAP atom characters, without a leading backslash, so a label never sets a system flag. */
-private const val MARKER_LENGTH = 40
+/**
+ * Ids such as `rule-k3x9` are markers as they are. Others, such as `folder-M7-0` or one that a
+ * long folder id would cut short, keep a readable start and add a hash of the whole id, so two
+ * rules never share a marker.
+ */
+private fun String.isMarkerSafe(): Boolean = length <= MARKER_LENGTH && all { it.isMarkerChar() }
 
+private fun Char.isMarkerChar(): Boolean = this in 'a'..'z' || this in '0'..'9' || this == '-'
+
+/** FNV-1a, 64 bits, in base 36: stable on every platform and short enough for a keyword. */
+private fun String.markerHash(): String =
+    encodeToByteArray()
+        .fold(FNV_OFFSET) { hash, byte -> (hash xor (byte.toULong() and 0xFFu)) * FNV_PRIME }
+        .toString(MARKER_RADIX)
+
+private const val MARKER_LENGTH = 40
+private const val MARKER_KEEP = 24
+private const val MARKER_RADIX = 36
+private const val FNV_OFFSET = 14695981039346656037uL
+private const val FNV_PRIME = 1099511628211uL
+
+/** IMAP atom characters, without a leading backslash, so a label never sets a system flag. */
 private val KEYWORD = Regex("^[A-Za-z0-9\$_.+-][A-Za-z0-9\$_.+-]*$")

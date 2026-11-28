@@ -36,14 +36,18 @@ private sealed interface RulePart {
     ) : RulePart
 }
 
-/**
- * Creates or edits one rule. [others] are the account's other rules, for a new rule's place at
- * the end. [onDelete] is null for a new rule.
- */
+/** The account's other rules, for a new rule's place at the end, and how often its server forwards one mail. */
+internal data class OtherRules(
+    val rules: List<MailRule>,
+    /** Null when the server sets no limit. */
+    val maxForwards: Int? = null,
+)
+
+/** Creates or edits one rule. [onDelete] is null for a new rule. */
 @Composable
 internal fun RuleEditorSheet(
     start: RuleDraft,
-    others: List<MailRule>,
+    others: OtherRules,
     folders: List<FolderChoice>,
     suggest: PeopleLookup,
     onSave: (MailRule) -> Unit,
@@ -53,62 +57,71 @@ internal fun RuleEditorSheet(
     var draft by remember { mutableStateOf(start) }
     var part by remember { mutableStateOf<RulePart?>(null) }
     val names = { id: String -> folders.firstOrNull { it.id == id }?.path }
-    when (val editing = part) {
+    part?.let { editing ->
+        PartSheet(editing, draft, folders, suggest, onChange = { draft = it }, onClose = { part = null })
+        return
+    }
+    val rule = draft.toRule(others.rules)
+    SheetFrame(
+        if (start.base == null) "New rule" else "Rule",
+        onDismiss,
+        done = UiAction("Save", enabled = rule != null) { rule?.let(onSave) },
+        leadingAction =
+            onDelete?.let { delete ->
+                { done -> SheetHeaderAction("Delete", { delete().also { done() } }) }
+            },
+    ) {
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .sheetBodyInset(),
+            verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
+        ) {
+            val note = draft.forwardNote(others.rules, others.maxForwards)
+            EditorBody(draft, names, note, { draft = it }, { part = it })
+        }
+    }
+}
+
+/** The nested sheet that edits [editing] in [draft], or adds it at index -1. */
+@Composable
+private fun PartSheet(
+    editing: RulePart,
+    draft: RuleDraft,
+    folders: List<FolderChoice>,
+    suggest: PeopleLookup,
+    onChange: (RuleDraft) -> Unit,
+    onClose: () -> Unit,
+) {
+    when (editing) {
         is RulePart.Condition -> {
+            val at = editing.index
             ConditionSheet(
-                draft.conditions.getOrNull(editing.index),
+                draft.conditions.getOrNull(at),
                 suggest,
-                onSave = { condition ->
-                    draft = draft.copy(conditions = draft.conditions.replacedAt(editing.index, condition))
-                    part = null
-                },
+                onSave = { onChange(draft.copy(conditions = draft.conditions.replacedAt(at, it))).also { onClose() } },
                 onDelete =
-                    { draft = draft.copy(conditions = draft.conditions.removedAt(editing.index)) }.takeIf {
-                        editing.index >=
-                            0
+                    if (at >=
+                        0
+                    ) {
+                        ({ onChange(draft.copy(conditions = draft.conditions.removedAt(at))) })
+                    } else {
+                        null
                     },
-                onDismiss = { part = null },
+                onDismiss = onClose,
             )
         }
 
         is RulePart.Action -> {
+            val at = editing.index
             ActionSheet(
-                draft.actions.getOrNull(editing.index),
+                draft.actions.getOrNull(at),
                 folders,
-                onSave = { action ->
-                    draft = draft.copy(actions = draft.actions.replacedAt(editing.index, action))
-                    part = null
-                },
-                onDelete =
-                    { draft = draft.copy(actions = draft.actions.removedAt(editing.index)) }.takeIf {
-                        editing.index >=
-                            0
-                    },
-                onDismiss = { part = null },
+                onSave = { onChange(draft.copy(actions = draft.actions.replacedAt(at, it))).also { onClose() } },
+                onDelete = if (at >= 0) ({ onChange(draft.copy(actions = draft.actions.removedAt(at))) }) else null,
+                onDismiss = onClose,
             )
-        }
-
-        null -> {
-            val rule = draft.toRule(others)
-            SheetFrame(
-                if (start.base == null) "New rule" else "Rule",
-                onDismiss,
-                done = UiAction("Save", enabled = rule != null) { rule?.let(onSave) },
-                leadingAction =
-                    onDelete?.let { delete ->
-                        { done -> SheetHeaderAction("Delete", { delete().also { done() } }) }
-                    },
-            ) {
-                Column(
-                    Modifier
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState())
-                        .sheetBodyInset(),
-                    verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
-                ) {
-                    EditorBody(draft, names, onChange = { draft = it }, onOpen = { part = it })
-                }
-            }
         }
     }
 }
@@ -117,6 +130,7 @@ internal fun RuleEditorSheet(
 private fun EditorBody(
     draft: RuleDraft,
     names: (String) -> String?,
+    forwardNote: String?,
     onChange: (RuleDraft) -> Unit,
     onOpen: (RulePart) -> Unit,
 ) {
@@ -140,6 +154,7 @@ private fun EditorBody(
     draft.problem()?.takeIf { draft.conditions.isNotEmpty() && draft.actions.isNotEmpty() }?.let {
         Text(it, color = OtusColors.text2)
     }
+    forwardNote?.let { Text(it, color = OtusColors.text2) }
     SettingToggleRow("On", draft.enabled, { onChange(draft.copy(enabled = it)) })
     draft.runsOn?.let { Text(it.label, color = OtusColors.text2) }
 }

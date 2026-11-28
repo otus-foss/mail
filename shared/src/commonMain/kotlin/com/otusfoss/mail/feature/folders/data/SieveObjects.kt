@@ -33,6 +33,7 @@ internal data class SieveScriptObject(
 internal data class SieveCapability(
     val sieveExtensions: List<String> = emptyList(),
     val maxSizeScript: Long? = null,
+    val maxNumberRedirects: Long? = null,
 )
 
 /**
