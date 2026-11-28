@@ -132,17 +132,20 @@ internal class HeldEditTest : OutgoingMailFixture() {
         }
 
     @Test
-    fun editKeepsTheMessageOpenAndSendNowTakesItAway() {
+    fun editKeepsTheMessageOpenAndSendNowAndCancelSendTakeItAway() {
         val ran = mutableListOf<String>()
-        val actions = ScheduledActions(edit = { ran += "edit" }, sendNow = { ran += "now" })
+        val actions =
+            ScheduledActions(edit = { ran += "edit" }, sendNow = { ran += "now" }, cancel = { ran += "cancel" })
         val page = PageSubject(offerMessage("1"), MailboxRole.Scheduled, onCompose = {}, scheduled = actions)
         val edit = assertNotNull(page.offerScheduled(MailAction.EditScheduled))
         val now = assertNotNull(page.offerScheduled(MailAction.SendNow))
+        val cancel = assertNotNull(page.offerScheduled(MailAction.CancelSend))
         assertFalse(edit.leaves, "Write opens over the message, in one slide")
-        assertTrue(now.leaves)
+        assertTrue(now.leaves && cancel.leaves)
         edit.run()
         now.run()
-        assertEquals(listOf("edit", "now"), ran)
+        cancel.run()
+        assertEquals(listOf("edit", "now", "cancel"), ran)
         assertNull(PageSubject(offerMessage("1"), MailboxRole.Inbox, {}, actions).offerScheduled(MailAction.SendNow))
     }
 

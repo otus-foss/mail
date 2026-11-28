@@ -116,7 +116,7 @@ private fun ActionSubject.offer(action: MailAction): OfferedAction? =
             draft?.offer(action)
         }
 
-        MailAction.EditScheduled, MailAction.SendNow -> {
+        MailAction.EditScheduled, MailAction.SendNow, MailAction.CancelSend -> {
             page?.offerScheduled(action)
         }
 

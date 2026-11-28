@@ -5,6 +5,7 @@ import com.otusfoss.core.designsystem.resources.symbol_archive
 import com.otusfoss.core.designsystem.resources.symbol_attach_file
 import com.otusfoss.core.designsystem.resources.symbol_auto_filter
 import com.otusfoss.core.designsystem.resources.symbol_bookmark
+import com.otusfoss.core.designsystem.resources.symbol_close
 import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.resources.symbol_drive_file_move
 import com.otusfoss.core.designsystem.resources.symbol_edit
@@ -61,6 +62,7 @@ internal val BarButton.label: String
             MailAction.Discard -> "Discard"
             MailAction.EditScheduled -> "Edit"
             MailAction.SendNow -> "Send now"
+            MailAction.CancelSend -> "Cancel send"
             MailAction.AllActions -> "All actions"
         }
 
@@ -116,6 +118,7 @@ internal val BarButton.symbol: DrawableResource
             MailAction.EditScheduled -> Res.drawable.symbol_edit
             MailAction.Attach -> Res.drawable.symbol_attach_file
             MailAction.Discard -> Res.drawable.symbol_delete
+            MailAction.CancelSend -> Res.drawable.symbol_close
             MailAction.AllActions -> Res.drawable.symbol_more_horiz
         }
 
