@@ -28,6 +28,7 @@ import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.JmapEmailByIdWriter
 import com.otusfoss.mail.core.messages.data.JmapEmailWriter
 import com.otusfoss.mail.core.messages.data.ServerSites
+import com.otusfoss.mail.core.messages.data.ServerStateCheck
 import com.otusfoss.mail.core.messages.data.WaitingMail
 import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
@@ -121,11 +122,12 @@ class MailServices(
     internal val devicePrivacy: DevicePrivacy get() = host.devicePrivacy
     internal val network: NetworkCost get() = host.network
 
-    /** Pushed changes, which reload the open inbox and folders while Mail is in [visibility]. */
+    /** Pushed or polled changes, which reload the open inbox and folders while Mail is in [visibility]. */
     val serverChanges = ServerChanges()
 
     /** Whether Mail is on screen; the platform reports it. */
     val visibility = MailVisibility()
+    internal val serverStates by lazy { ServerStateCheck(connections) }
 
     /** The device's copy of each login's mail; see docs/storage.md. */
     private val accountCache = AccountMailCache(RecoveringMailCache(stores.cache))
@@ -269,8 +271,7 @@ class MailServices(
     /**
      * Sends the messages the outbox kept that are due, the marks and moves that wait, the drafts
      * written offline, and the folder changes that wait, as from a background job after the app
-     * closed. True when some still
-     * wait for the network, so the job should run again.
+     * closed. True when some still wait for the network, so the job should run again.
      */
     suspend fun resumeOutbox(): Boolean {
         outbox.resume()

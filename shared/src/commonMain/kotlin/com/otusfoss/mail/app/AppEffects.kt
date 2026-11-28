@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 /** Everything the app loads and follows while it runs, for the page [current] shows, which [show] changes. */
 @Composable
@@ -67,7 +68,8 @@ private fun PageRequestEffects(
 }
 
 /**
- * Shows mail that arrives or changes elsewhere without a pull: each push reloads the folders, the
+ * Shows mail that arrives or changes elsewhere without a pull: each push, and each change a check
+ * every [SERVER_CHECK_INTERVAL] finds while Mail is on screen, reloads the folders, the
  * open list pages, and the inbox while [inboxShown]; the inbox reloads anyway when shown. While
  * Mail is off screen, pushes wait, and one reload follows when it comes back. A push often follows
  * the user's own action, so the lists keep a notice about that action's failure.
@@ -86,7 +88,16 @@ private fun ServerChangeEffects(
             if (inboxShown()) states.list.feed.refresh(keepReport = true)
         }
     }
+    // Push may not be set up or may not reach the device, so the open lists also look for changes.
+    LaunchedEffect(services) {
+        checkWhileShown(services.visibility.shown, SERVER_CHECK_INTERVAL) {
+            if (services.serverStates.changed()) services.serverChanges.changed()
+        }
+    }
 }
+
+/** How often Mail on screen asks the server whether mail changed. */
+private val SERVER_CHECK_INTERVAL = 30.seconds
 
 /** Keeps sender avatars in step with the avatar settings and the contacts' photos. */
 @Composable
