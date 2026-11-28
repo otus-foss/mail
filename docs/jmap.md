@@ -123,6 +123,10 @@ Drafts (`JmapComposeMail`, RFC 8621 sections 2, 4.6, and 6) live in the mail acc
 - Sender addresses come from `Identity/get`, only when the mail account and the session advertise
   `urn:ietf:params:jmap:submission`. Without it, or when the call fails, the list is empty.
   Sending (`EmailSubmission/set`) is not implemented.
+- An opened mail in Sent reads its submissions' `deliveryStatus` once, with `EmailSubmission/query`
+  by `emailIds` and `EmailSubmission/get`, and names each recipient marked `delivered: "no"`. A
+  server without `urn:ietf:params:jmap:submission`, or one that no longer keeps the submission,
+  shows nothing.
 
 Mail passes its own storage names to the library's login stores: `otus_accounts` and
 `otus.account.credentials` on Android, `otus.accounts` and `otus.mail.account` on iOS. Changing them

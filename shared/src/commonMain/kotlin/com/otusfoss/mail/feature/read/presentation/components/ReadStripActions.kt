@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailingList
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
 import com.otusfoss.mail.core.messages.presentation.drawable
+import com.otusfoss.mail.feature.read.domain.FailedDelivery
 import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
 import com.otusfoss.mail.feature.read.presentation.AttachmentTransfers
 import com.otusfoss.mail.feature.read.presentation.NewsletterStep
@@ -82,6 +83,12 @@ internal class ReadStripActions(
         get() =
             read.services.files.network
                 .let { if (it.metered || it.dataSaver) METERED_THUMBNAIL_MAX_BYTES else THUMBNAIL_MAX_BYTES }
+
+    /** The recipients sent [message] did not reach; none when the server cannot say. */
+    suspend fun failedDeliveries(message: MailMessage): List<FailedDelivery> =
+        read.services.deliveries
+            ?.failed(message)
+            .orEmpty()
 
     /** Where [message]'s newsletter strip stands. */
     fun step(message: MailMessage): NewsletterStep = newsletters.of(message)

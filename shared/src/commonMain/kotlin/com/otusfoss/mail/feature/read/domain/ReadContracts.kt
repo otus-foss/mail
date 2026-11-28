@@ -97,3 +97,18 @@ fun interface SenderMails {
         const val SHOWN: Int = 3
     }
 }
+
+/** A recipient a sent mail did not reach, at [address], with the receiving server's [reply], if any. */
+data class FailedDelivery(
+    val address: String,
+    val reply: String?,
+)
+
+/** What the server knows about delivering the user's sent mail (RFC 8621, section 7). */
+fun interface Deliveries {
+    /**
+     * The recipients [message] did not reach, by its submissions' `deliveryStatus`. Empty when all
+     * went, when the server keeps no submission for it or has no submissions, or is out of reach.
+     */
+    suspend fun failed(message: MailMessage): List<FailedDelivery>
+}

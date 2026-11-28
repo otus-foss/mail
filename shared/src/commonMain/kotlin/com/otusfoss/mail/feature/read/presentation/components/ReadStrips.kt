@@ -9,6 +9,7 @@ import com.otusfoss.core.designsystem.resources.symbol_archive
 import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_content_copy
 import com.otusfoss.core.designsystem.resources.symbol_delete
+import com.otusfoss.core.designsystem.resources.symbol_error
 import com.otusfoss.core.designsystem.resources.symbol_key
 import com.otusfoss.core.designsystem.resources.symbol_newspaper
 import com.otusfoss.core.designsystem.resources.symbol_unsubscribe
@@ -74,4 +75,23 @@ internal fun ReadCodeStrip(
         val copy = UiAction("Copy", Res.drawable.symbol_content_copy, onClick = onCopy)
         InfoStrip(Res.drawable.symbol_key, code.shown, ONE_TIME_CODE, copy, modifier)
     }
+}
+
+/**
+ * The recipients a sent mail did not reach, by [names]: "Not delivered to Anna Berg", or "Not
+ * delivered to Anna Berg and 2 others", over the receiving server's [reply] when it gave one.
+ */
+@Composable
+internal fun ReadDeliveryStrip(
+    names: List<String>,
+    reply: String?,
+    modifier: Modifier = Modifier,
+) {
+    val others =
+        when (val count = names.size - 1) {
+            0 -> ""
+            1 -> " and 1 other"
+            else -> " and $count others"
+        }
+    InfoStrip(Res.drawable.symbol_error, "Not delivered to ${names.first()}$others", reply, null, modifier)
 }

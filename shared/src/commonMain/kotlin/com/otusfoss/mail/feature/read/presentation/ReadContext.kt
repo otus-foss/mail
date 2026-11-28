@@ -16,6 +16,7 @@ import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.presentation.actions.ScheduledActions
 import com.otusfoss.mail.core.messages.presentation.empty
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.Deliveries
 import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.MessagePrinter
@@ -117,7 +118,8 @@ class ReadFiles(
  * The services behind the newsletter strip and the ⋯ menu, including the [edits] the view makes,
  * [person], what tapping a person or the menu's contact entries open, and the Inbox's
  * [categories]; each is null where none is wired, and without [person] the pills stay plain.
- * [files] handles attachments and printing, and [sender] acts on the message's sender.
+ * [files] handles attachments and printing, [sender] acts on the message's sender, and
+ * [deliveries] says which recipients a sent mail did not reach.
  */
 class ReadServices(
     val newsletters: Newsletters?,
@@ -127,6 +129,7 @@ class ReadServices(
     val files: ReadFiles,
     val categories: ReadCategories?,
     val sender: ReadSender,
+    val deliveries: Deliveries? = null,
 )
 
 /**
