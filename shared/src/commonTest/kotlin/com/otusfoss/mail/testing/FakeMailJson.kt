@@ -94,3 +94,12 @@ internal val JsonObject.boxes: Set<String> get() = (get("mailboxIds") as? JsonOb
 
 /** A list's filter and sort, which name the results a query state stands for. */
 internal val JsonObject.listKey: String get() = "${get("filter")}|${get("sort")}"
+
+/** A `/get` response with [state] and [list]. */
+internal fun listResult(
+    state: String,
+    list: List<JsonElement>,
+) = buildJsonObject {
+    put("state", JsonPrimitive(state))
+    put("list", JsonArray(list))
+}
