@@ -18,11 +18,14 @@ internal fun EmailObject.toMessageHtml(): MessageHtml? {
             if (part.isHtml) {
                 value.value
             } else {
-                "<div style=\"white-space:pre-wrap\">${value.value.escapeHtml()}</div>"
+                "<div $PLAIN_PART>${value.value.escapeHtml()}</div>"
             }
         }
     return MessageHtml(html, REMOTE_RESOURCE.containsMatchIn(html), values.any { it.second.isTruncated })
 }
+
+/** A plain part keeps its line breaks, and each of its paragraphs takes the direction of its first letter. */
+private const val PLAIN_PART = "dir=\"auto\" style=\"white-space:pre-wrap;unicode-bidi:plaintext\""
 
 /**
  * An address on another server that the page would load: an image, video poster, embedded object,
