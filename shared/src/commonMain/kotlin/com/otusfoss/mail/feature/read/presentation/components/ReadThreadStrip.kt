@@ -26,15 +26,17 @@ import com.otusfoss.mail.core.messages.domain.ShownFolders
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import com.otusfoss.mail.core.messages.presentation.positionDetail
+import com.otusfoss.mail.core.messages.presentation.threadNumber
 
 /**
- * The thread strip, newest first: "Latest" on the newest page, else the sender, with the position
- * and date of each page that [pageAt] gives, [current] on screen of [count]. It keeps still while
- * [slide] turns the pages: the dot of the page a drag heads to swells, and the strip shows that
- * page once letting go would turn to it. A drag on the strip turns the pages too.
+ * The thread strip, newest first: "Latest" on the newest page, else the sender, with the date and
+ * the position counted from the oldest message, "6/6" on the newest, of each page that [pageAt]
+ * gives, [current] on screen of [count]. It keeps still while [slide] turns the pages: the dot of
+ * the page a drag heads to swells, and the strip shows that page once letting go would turn to it.
+ * A drag on the strip turns the pages too.
  * Its end names the conversation's other [folders], and a flag when it is [flagged] and the list
  * gave no folder context. Screen readers hear the sender, the position, the date, and the folders,
- * such as "Grace Hopper, message 1 of 6, 12 Oct, also in Invoices".
+ * such as "Grace Hopper, message 6 of 6, 12 Oct, also in Invoices".
  */
 @Composable
 internal fun ReadThreadStrip(
@@ -73,7 +75,7 @@ private fun spokenPosition(
     flagged: Boolean,
 ): String =
     buildList {
-        add("$sender, message ${position.current + 1} of ${position.count}, ${position.date}")
+        add("$sender, message ${threadNumber(position.current, position.count)} of ${position.count}, ${position.date}")
         if (folders.folders.isNotEmpty()) {
             val names = folders.folders.joinToString { it.name }
             add(if (folders.also) "also in $names" else "in $names")
