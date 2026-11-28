@@ -1,5 +1,9 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentActions
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
@@ -21,7 +25,8 @@ import kotlinx.coroutines.withContext
  * What the strips below a page do with its files and its mailing list. Downloads and requests run
  * in the process's scope, so they finish after the page closes, and say how they went in a toast.
  * A file is downloaded to the device once, for its thumbnail, Open, and Save alike; see
- * [AttachmentTransfers]. [openLink] opens a web page outside the app.
+ * [AttachmentTransfers]. [openLink] opens a web page outside the app. Show [Sheet] once beside
+ * the strips.
  */
 internal class ReadStripActions(
     private val read: ReadContext,
@@ -31,6 +36,9 @@ internal class ReadStripActions(
     private val newsletters get() = read.effects.newsletters
     private val transfers =
         AttachmentTransfers(read.services.files.downloads, read.services.files.saved, toasts, read.effects.launch)
+
+    /** The unsubscribe page waiting for the user to open it, if any. */
+    private var webPage by mutableStateOf<String?>(null)
 
     /** Opening, saving, and saving every one of [files] of [message]. */
     fun files(
@@ -107,13 +115,23 @@ internal class ReadStripActions(
         toasts.show(ToastMessage("Unsubscribed", undo, onClose = send))
     }
 
-    /** The list took no request, so the user is subscribed until they finish on its page. */
+    /**
+     * The list took no request, so the user is subscribed until they finish on its page, which
+     * opens only once they agree.
+     */
     private fun finishOnTheWeb(
         message: MailMessage,
         url: String,
     ) {
         newsletters.set(message, NewsletterStep.Subscribed)
-        openLink(url)
+        webPage = url
+    }
+
+    /** Asks whether to open the unsubscribe page that [finishOnTheWeb] left. */
+    @Composable
+    fun Sheet() {
+        val url = webPage ?: return
+        UnsubscribeWebSheet(onOpen = { openLink(url) }, onDismiss = { webPage = null })
     }
 
     private fun failed(message: MailMessage) {

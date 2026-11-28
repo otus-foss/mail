@@ -247,6 +247,7 @@ private fun ReadLayout(
             headerHeight,
         )
     }
+    strips.Sheet()
 }
 
 /** The dots of the page at [current] while a drag of [swipes] is turning the page; nothing otherwise. */
