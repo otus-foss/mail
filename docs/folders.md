@@ -438,9 +438,17 @@ if address :is "from" "jana@website-agency.example" {
 
 ### The vacation reply
 
-Stalwart builds its vacation reply into a reserved script named `vacation`, which
-`SieveScript/set` cannot edit. While that script is the active one, the folder page says "Your
-vacation reply is on. Turn it off to use rules" and saves nothing.
+Stalwart 1.2 and later build the vacation reply and their own `x:MailRule`s into a reserved,
+read-only script named `managed`, which becomes the active one when the reply is turned on.
+`SieveScript/set` cannot edit it. On a server with `include` (RFC 6609), a save then writes the
+block into "Otus Mail" and activates it. The block's first line is
+`include :personal :once :optional "managed";`, so the vacation reply runs before the rules.
+Stalwart treats an included `managed` script as running: the reply stays on, and turning it off
+and on again does not take the active slot back. Later saves keep the include. Without
+`include`, the Rules page says "Your vacation reply is on. Turn it off to use rules" and saves
+nothing.
+
+Older Stalwart versions name the script `vacation` and always get that message.
 
 ### Migration from the old Rules page
 
