@@ -120,7 +120,7 @@ fun MessageScreen(
     SideEffect { state.shownId = page.id }
     val look = rememberPageLook(parts)
     val zen = ZenSwitch(read.display.zen(), parts::toggleZen)
-    val readActions = rememberReadActions(message, page, read.replies, actions, moveChoice, zen)
+    val readActions = rememberReadActions(parts, page, zen)
     val confirmation = rememberConfirmation()
     val menu =
         rememberReadMenu(parts, look, readActions, page, index) { action ->

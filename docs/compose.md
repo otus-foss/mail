@@ -35,7 +35,10 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
   lists each address once. A reply to mail the account sent goes to that mail's recipients.
 - **Forward** gets "Fwd: " unless the subject already starts with "Fwd:" or "Fw:". The quote
   holds a "Forwarded message" block with From, Date, Subject, To, and Cc when present, then the
-  original text, which ends with the same note when only its start was loaded.
+  original text, which ends with the same note when only its start was loaded. The original's
+  files, without the images its HTML shows inline, attach as chips that ✕ removes. The draft
+  names their existing blobs, so nothing downloads or uploads again (RFC 8621, section 4.6). A
+  forward moved to another account cannot carry them, as with a reopened draft's files.
 
 ### Sending from
 

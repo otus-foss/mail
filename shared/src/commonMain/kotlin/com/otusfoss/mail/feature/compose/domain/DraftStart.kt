@@ -1,8 +1,11 @@
 package com.otusfoss.mail.feature.compose.domain
 
 import com.otusfoss.mail.core.mail.EmailAddressKey
+import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
+import com.otusfoss.mail.core.messages.domain.DraftAttachment
+import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.OriginalMessage
 import com.otusfoss.mail.core.messages.domain.accountId
@@ -24,7 +27,7 @@ fun ComposeRequest.startDraft(
         is ComposeRequest.New -> Draft(accountId, to = to, cc = cc, bcc = bcc, subject = subject, body = body)
         is ComposeRequest.Reply -> original.reply(accountId, all, ownAddresses.map { EmailAddressKey(it) }.toSet())
         is ComposeRequest.FollowUp -> original.followUp(accountId, ownAddresses)
-        is ComposeRequest.Forward -> original.forward(accountId)
+        is ComposeRequest.Forward -> original.forward(accountId, files)
         is ComposeRequest.Resume -> draft
     }
 
@@ -33,8 +36,30 @@ private fun OriginalMessage.followUp(
     ownAddresses: Collection<String>,
 ): Draft = reply(accountId, all = true, ownAddresses.map { EmailAddressKey(it) }.toSet(), fromSelf = true)
 
-private fun OriginalMessage.forward(accountId: String): Draft =
-    Draft(accountId, subject = subject.prefixed(FORWARD_PREFIX, forwardPattern), quote = forwardBody())
+/**
+ * A forward that carries the original and its [files]. JMAP lets a new message use blobs the
+ * account already holds, so the files attach without a download or upload.
+ */
+private fun OriginalMessage.forward(
+    accountId: String,
+    files: List<MailAttachment>,
+): Draft =
+    Draft(
+        accountId,
+        subject = subject.prefixed(FORWARD_PREFIX, forwardPattern),
+        quote = forwardBody(),
+        attachments =
+            files.mapIndexed { index, file ->
+                DraftAttachment(
+                    // Stable ids, so the draft as it starts compares equal to itself and counts as unedited.
+                    "forwarded-$index",
+                    file.name,
+                    file.type,
+                    file.size,
+                    AttachmentBlob(this.accountId, file.blobId),
+                )
+            },
+    )
 
 /**
  * The identity to send from, among every account's [identities]. A reply or forward comes from the
