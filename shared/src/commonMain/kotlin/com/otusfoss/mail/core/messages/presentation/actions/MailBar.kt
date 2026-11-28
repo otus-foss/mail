@@ -58,12 +58,26 @@ private fun ActionBarLayout.following(reply: MailAction): ActionBarLayout {
     return copy(primary = reply, secondary = secondary.map { if (it == reply) old else it })
 }
 
-/** The swipe that runs [action] on what [subject] holds; null when there is none or it cannot take it. */
-internal fun ActionSubject.swipe(action: MailAction?): SwipeAction? =
+/**
+ * The swipe that runs [action] on what this subject holds, then [onDone] unless the action asks
+ * first; null when there is none or it cannot take it.
+ */
+internal fun ActionSubject.swipe(
+    action: MailAction?,
+    onDone: () -> Unit = {},
+): SwipeAction? =
     action
         ?.takeIf { it.swipeable }
         ?.let(::offer)
-        ?.let { SwipeAction(UiAction(it.label, it.symbol, onClick = it.run), dismisses = it.leaves) }
+        ?.let { offered ->
+            SwipeAction(UiAction(offered.label, offered.symbol) { offered.runThen(onDone) }, offered.leaves)
+        }
+
+/** Runs this action, then [onDone] unless it opens a choice first, as the selection bar does. */
+private fun OfferedAction.runThen(onDone: () -> Unit) {
+    run()
+    if (!asks) onDone()
+}
 
 /** Whether [place]'s bar on a page of [role] folders has Suggested move, which asks the server for its folder. */
 internal fun ActionBehavior.showsSuggestedMove(
