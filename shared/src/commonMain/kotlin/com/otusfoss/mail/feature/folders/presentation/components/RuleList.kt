@@ -86,7 +86,6 @@ internal fun RuleList(
             onClick = draft?.let { { onOpen(it) } },
             description =
                 listOfNotNull(
-                    "Paused".takeUnless { rule.enabled },
                     conditions,
                     rule.site?.label,
                 ).joinToString(" · "),

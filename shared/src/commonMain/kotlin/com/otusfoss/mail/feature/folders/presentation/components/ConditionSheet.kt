@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
@@ -30,7 +31,8 @@ import com.otusfoss.core.designsystem.shared.input.elements.InputKind
 import com.otusfoss.core.designsystem.shared.input.elements.InputNote
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetHeaderAction
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
@@ -83,20 +85,27 @@ internal fun ConditionSheet(
             Modifier
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
-                .sheetBodyInset(),
+                .padding(bottom = SheetTokens.inset),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            ChipRow(ConditionKind.entries, form.kind, { it.label }, { chipSymbol(it.icon) }) {
-                form =
-                    form.copy(kind = it)
+            Column(Modifier.sheetInset(), verticalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
+                ChipRow(ConditionKind.entries, form.kind, { it.label }, { chipSymbol(it.icon) }) {
+                    form =
+                        form.copy(kind = it)
+                }
+                HelpLine(
+                    form.kind.label,
+                    listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
+                    form.kind.examples,
+                )
+                ConditionFields(form, suggest) { form = it }
             }
-            HelpLine(
-                form.kind.label,
-                listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
-                form.kind.examples,
+            SettingToggleRow(
+                "Doesn't match",
+                form.negated,
+                { form = form.copy(negated = it) },
+                Modifier.sheetRowInset(),
             )
-            ConditionFields(form, suggest) { form = it }
-            SettingToggleRow("Doesn't match", form.negated, { form = form.copy(negated = it) })
         }
     }
 }

@@ -35,7 +35,6 @@ data class RuleDraft(
     val conditions: List<Condition> = emptyList(),
     val actions: List<RuleAction> = emptyList(),
     val any: Boolean = false,
-    val enabled: Boolean = true,
     val base: MailRule? = null,
 ) {
     val condition: Condition?
@@ -60,7 +59,6 @@ data class RuleDraft(
                 order = base?.order ?: orderKey(others.nextOrder()),
                 condition = condition,
                 actions = actions,
-                enabled = enabled,
             )
         return rule.takeIf { it.problems.isEmpty() }
     }
@@ -83,9 +81,8 @@ data class RuleDraft(
         others: List<MailRule>,
         maxForwards: Int?,
     ): String? {
-        val own = if (enabled) actions.count { it is RuleAction.Forward } else 0
-        val forwards =
-            own + others.filter { it.enabled }.sumOf { rule -> rule.actions.count { it is RuleAction.Forward } }
+        val own = actions.count { it is RuleAction.Forward }
+        val forwards = own + others.sumOf { rule -> rule.actions.count { it is RuleAction.Forward } }
         return when {
             maxForwards == null || own == 0 || forwards <= maxForwards -> null
 
@@ -110,7 +107,7 @@ data class RuleDraft(
                     else -> false to listOf(condition)
                 }
             val flat = parts.all { it is Condition.Leaf || (it is Condition.Not && it.condition is Condition.Leaf) }
-            return if (flat) RuleDraft(parts, rule.actions, any, rule.enabled, rule) else null
+            return if (flat) RuleDraft(parts, rule.actions, any, rule) else null
         }
     }
 }

@@ -14,8 +14,7 @@ class RuleDraftTest {
     private val forward = RuleAction.Forward("me@example.org")
     private val draft = RuleDraft(listOf(fromJana), listOf(forward))
 
-    private fun forwarding(enabled: Boolean = true) =
-        MailRule("other", 1, "a", fromJana, listOf(RuleAction.Forward("boss@example.org")), enabled)
+    private fun forwarding() = MailRule("other", 1, "a", fromJana, listOf(RuleAction.Forward("boss@example.org")))
 
     @Test
     fun aSecondForwardPastTheServersLimitIsFlagged() {
@@ -31,8 +30,7 @@ class RuleDraftTest {
     }
 
     @Test
-    fun offRulesNoLimitAndRulesWithoutForwardsNeedNoNote() {
-        assertNull(draft.forwardNote(listOf(forwarding(enabled = false)), maxForwards = 1))
+    fun noLimitAndRulesWithoutForwardsNeedNoNote() {
         assertNull(draft.forwardNote(listOf(forwarding(), forwarding()), maxForwards = null))
         assertNull(draft.copy(actions = listOf(RuleAction.Flag)).forwardNote(listOf(forwarding(), forwarding()), 1))
         assertEquals("Your server doesn't forward mail.", draft.forwardNote(emptyList(), maxForwards = 0))

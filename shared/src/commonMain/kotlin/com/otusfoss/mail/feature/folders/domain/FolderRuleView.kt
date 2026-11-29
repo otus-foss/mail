@@ -74,7 +74,7 @@ fun List<MailRule>.nextOrder(): Long = (mapNotNull { it.order.toLongOrNull() }.m
 /** The folder and chip this rule is on the folder page, or null when it is not a chip. */
 private fun MailRule.folderChip(): Pair<String, FolderRule>? {
     val folderId = (actions.singleOrNull() as? RuleAction.FileInto)?.folderId ?: return null
-    if (builtIn != null || stop || !enabled) return null
+    if (builtIn != null || stop) return null
     val parts = (condition as? Condition.AllOf)?.conditions ?: listOf(condition)
     return folderId to FolderRule(parts.map { it.toRuleCondition() ?: return null })
 }

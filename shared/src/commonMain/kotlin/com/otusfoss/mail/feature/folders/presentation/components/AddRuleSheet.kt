@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.folders.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -14,7 +15,8 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetHeaderAction
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.core.text.TYPING_PAUSE_MILLIS
@@ -76,17 +78,19 @@ fun AddRuleSheet(
             Modifier
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
-                .sheetBodyInset(),
+                .padding(bottom = SheetTokens.inset),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            RuleKindChips(kind) {
-                kind = it
-                picked = null
+            Column(Modifier.sheetInset(), verticalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
+                RuleKindChips(kind) {
+                    kind = it
+                    picked = null
+                }
+                PickerSearch(query, { query = it }, kind.placeholder)
+                RuleSuggestionList(suggestions, chosen) { picked = it }
+                chosen?.let { RulePreview(folderName, it) }
             }
-            PickerSearch(query, { query = it }, kind.placeholder)
-            RuleSuggestionList(suggestions, chosen) { picked = it }
-            chosen?.let { RulePreview(folderName, it) }
-            MoveExistingSwitch(existing, moveExisting) { moveExisting = it }
+            MoveExistingSwitch(existing, moveExisting, Modifier.sheetRowInset()) { moveExisting = it }
         }
     }
 }

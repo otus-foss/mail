@@ -24,8 +24,7 @@ class ArrivalSieveTest {
         order: String,
         condition: Condition,
         vararg actions: RuleAction,
-        enabled: Boolean = true,
-    ) = MailRule(order, rev = 1, order = order, condition = condition, actions = actions.toList(), enabled = enabled)
+    ) = MailRule(order, rev = 1, order = order, condition = condition, actions = actions.toList())
 
     @Test
     fun marksComeFirstThenEveryOtherActionInOrder() {
@@ -35,7 +34,6 @@ class ArrivalSieveTest {
                 rule("a", github, RuleAction.FileInto("CI"), RuleAction.MarkRead),
                 rule("b", build, RuleAction.AlsoFile("AR")),
                 rule("d", github, RuleAction.Notify(NotifyLevel.Off)),
-                rule("e", github, RuleAction.Flag, enabled = false),
             )
         val sieve = arrivalSieve(rules, target, support, UTC)
         val fromGithub = "address :domain :is \"from\" \"github.com\""

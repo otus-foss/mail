@@ -4,6 +4,13 @@ import com.otusfoss.core.designsystem.mail.folders.components.RuleChipLine
 import com.otusfoss.core.designsystem.mail.folders.components.RuleChipValue
 import com.otusfoss.core.designsystem.mail.folders.components.RuleSegment
 import com.otusfoss.core.designsystem.mail.folders.components.RuleSegmentStyle
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_all_inbox
+import com.otusfoss.core.designsystem.resources.symbol_filter_alt
+import com.otusfoss.core.designsystem.resources.symbol_notifications
+import com.otusfoss.core.designsystem.resources.symbol_notifications_off
+import com.otusfoss.core.designsystem.resources.symbol_report
+import com.otusfoss.core.designsystem.resources.symbol_schedule
 import com.otusfoss.mail.feature.folders.domain.AddressField
 import com.otusfoss.mail.feature.folders.domain.AddressMatch
 import com.otusfoss.mail.feature.folders.domain.CategoryPath
@@ -12,6 +19,8 @@ import com.otusfoss.mail.feature.folders.domain.MatchKind
 import com.otusfoss.mail.feature.folders.domain.NotifyLevel
 import com.otusfoss.mail.feature.folders.domain.RuleAction
 import com.otusfoss.mail.feature.folders.domain.TextMatch
+import com.otusfoss.mail.feature.folders.presentation.components.kind
+import org.jetbrains.compose.resources.DrawableResource
 
 /** Names the user sees for folders, by id; null for a folder the account no longer has. */
 typealias FolderNames = (String) -> String?
@@ -41,9 +50,9 @@ fun RuleAction.chipLine(folders: FolderNames): RuleChipLine =
     when (this) {
         is RuleAction.FileInto -> RuleChipLine("File into", words(lit(folders(folderId) ?: "A deleted folder")))
         is RuleAction.AlsoFile -> RuleChipLine("Also file into", words(lit(folders(folderId) ?: "A deleted folder")))
-        RuleAction.Spam -> RuleChipLine("Move to", words(lit("Spam")))
-        RuleAction.MarkRead -> RuleChipLine("Mark", words(lit("read")))
-        RuleAction.Flag -> RuleChipLine("Mark", words(lit("flagged")))
+        RuleAction.Spam -> RuleChipLine("Move to Spam", words())
+        RuleAction.MarkRead -> RuleChipLine("Mark read", words())
+        RuleAction.Flag -> RuleChipLine("Flag", words())
         is RuleAction.Label -> RuleChipLine("Label", words(lit(keyword)))
         is RuleAction.Forward -> RuleChipLine("Forward to", words(lit(address)))
         is RuleAction.Notify -> RuleChipLine("Notify", words(lit(level.label)))
@@ -51,8 +60,20 @@ fun RuleAction.chipLine(folders: FolderNames): RuleChipLine =
         is RuleAction.RelevantFor.Lasting -> RuleChipLine("Needs me for", words(lit(duration.toString())))
         is RuleAction.RelevantFor.UntilField -> RuleChipLine("Needs me until", words(lit(field)))
         is RuleAction.Extract -> RuleChipLine("Show only", words(lit(pattern)))
-        RuleAction.MuteThread -> RuleChipLine("Mute", words(lit("conversation")))
-    }
+        RuleAction.MuteThread -> RuleChipLine("Mute conversation", words())
+    }.copy(icon = icon)
+
+/** The icon an action's chip shows in place of its label. */
+private val RuleAction.icon: DrawableResource
+    get() =
+        kind?.icon ?: when (this) {
+            RuleAction.Spam -> Res.drawable.symbol_report
+            is RuleAction.Notify -> Res.drawable.symbol_notifications
+            is RuleAction.PutInCategory -> Res.drawable.symbol_all_inbox
+            is RuleAction.RelevantFor -> Res.drawable.symbol_schedule
+            is RuleAction.Extract -> Res.drawable.symbol_filter_alt
+            else -> Res.drawable.symbol_notifications_off
+        }
 
 /** A condition in one line, such as `From anyone at @github.com and Subject "failed"`. */
 fun Condition.summary(folders: FolderNames): String =

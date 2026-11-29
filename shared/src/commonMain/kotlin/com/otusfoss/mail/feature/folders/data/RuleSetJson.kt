@@ -100,7 +100,6 @@ private fun MailRule.toJson(): JsonObject =
         put("rev", rev)
         put("order", order)
         phase?.let { put("phase", it.wire) }
-        if (!enabled) put("enabled", false)
         builtIn?.let { put("builtIn", it.wire) }
         if (stop) put("stop", true)
         put("when", condition.toJson())
@@ -110,8 +109,8 @@ private fun MailRule.toJson(): JsonObject =
 /** Null for anything unknown, and for a rule this version could not save, such as mixed phases. */
 private fun JsonObject.toRule(): MailRule? {
     val known = takeIf { json -> json.keys.all { it in RULE_KEYS } } ?: return null
-    if (!known.typed("enabled", JsonObject::bool) || !known.typed("stop", JsonObject::bool)) return null
-    if (!known.typed("builtIn", JsonObject::text) || !known.typed("phase", JsonObject::text)) return null
+    if (!known.typed("stop", JsonObject::bool) || !known.typed("builtIn", JsonObject::text)) return null
+    if (!known.typed("phase", JsonObject::text)) return null
     val actions = (known["then"] as? JsonArray)?.map { (it as? JsonObject)?.toAction() ?: return null } ?: return null
     val builtIn = known.text("builtIn")?.let { BuiltInSlot.entries.wired(it) ?: return null }
     val rule =
@@ -121,7 +120,6 @@ private fun JsonObject.toRule(): MailRule? {
             order = known.text("order") ?: return null,
             condition = known.obj("when")?.toCondition() ?: return null,
             actions = actions,
-            enabled = known.bool("enabled") ?: true,
             builtIn = builtIn,
             stop = known.bool("stop") ?: false,
         )
@@ -230,6 +228,6 @@ private fun JsonObject.toAction(): RuleAction? =
 private fun JsonObject.notifyLevel(): NotifyLevel? =
     text("level")?.let { level -> NotifyLevel.entries.firstOrNull { it.storageValue == level } }
 
-private val RULE_KEYS = setOf("id", "rev", "order", "phase", "enabled", "builtIn", "stop", "when", "then")
+private val RULE_KEYS = setOf("id", "rev", "order", "phase", "builtIn", "stop", "when", "then")
 
 private val ROOT_KEYS = setOf("zone", "sieve", "rules", "deleted")

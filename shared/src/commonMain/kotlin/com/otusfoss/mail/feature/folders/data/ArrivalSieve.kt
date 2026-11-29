@@ -36,7 +36,7 @@ internal fun arrivalSieve(
     support: RuleSupport,
     zone: String,
 ): ArrivalSieve {
-    val arrival = rules.filter { it.enabled && it.phase == RulePhase.Arrival }.sortedBy { it.order }
+    val arrival = rules.filter { it.phase == RulePhase.Arrival }.sortedBy { it.order }
     val tests =
         arrival.associateWith { rule ->
             rule.condition.sieveTest(zone)?.takeIf { rule.runsOn(support, target) }

@@ -139,7 +139,8 @@ private fun action(
         ActionKind.Forward -> text.takeIf { '@' in it }?.let { RuleAction.Forward(it) }
     }
 
-private val RuleAction.kind: ActionKind?
+/** The editor's kind for this action, or null for one the editor cannot add. */
+internal val RuleAction.kind: ActionKind?
     get() =
         when (this) {
             is RuleAction.FileInto -> ActionKind.FileInto

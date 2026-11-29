@@ -17,7 +17,7 @@ data class MailFacts(
  * when none does. A rule whose result is unknown does not act, and `stop` ends the phone rules.
  */
 fun List<MailRule>.notifyLevel(facts: MailFacts): NotifyLevel? {
-    for (rule in filter { it.enabled && it.hasPhoneActions }.sortedBy { it.order }) {
+    for (rule in filter { it.hasPhoneActions }.sortedBy { it.order }) {
         val matched = if (rule.phoneUsesMarker) rule.marker in facts.keywords else rule.condition.matches(facts) == true
         if (!matched) continue
         rule.actions

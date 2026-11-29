@@ -18,7 +18,6 @@ import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetHeaderAction
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
-import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.feature.folders.domain.MailRule
@@ -148,14 +147,13 @@ private fun EditorBody(
     AddRuleChip("Add condition", { onOpen(RulePart.Condition(-1)) }, Modifier.fillMaxWidth())
     Text("Then", color = OtusColors.text2)
     draft.actions.forEachIndexed { index, action ->
-        RuleChip(action.chipLine(names), Modifier.fillMaxWidth()) { onOpen(RulePart.Action(index)) }
+        RuleChip(action.chipLine(names), Modifier.fillMaxWidth(), labelIcon = true) { onOpen(RulePart.Action(index)) }
     }
     AddRuleChip("Add action", { onOpen(RulePart.Action(-1)) }, Modifier.fillMaxWidth())
     draft.problem()?.takeIf { draft.conditions.isNotEmpty() && draft.actions.isNotEmpty() }?.let {
         Text(it, color = OtusColors.text2)
     }
     forwardNote?.let { Text(it, color = OtusColors.text2) }
-    SettingToggleRow("On", draft.enabled, { onChange(draft.copy(enabled = it)) })
     draft.runsOn?.let { Text(it.label, color = OtusColors.text2) }
 }
 

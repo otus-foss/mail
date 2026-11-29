@@ -17,7 +17,6 @@ data class MailRule(
     val order: String,
     val condition: Condition,
     val actions: List<RuleAction>,
-    val enabled: Boolean = true,
     val builtIn: BuiltInSlot? = null,
     /** Ends the phone rules after this one. Sieve's `stop` ends the whole script, so arrival rules have none. */
     val stop: Boolean = false,

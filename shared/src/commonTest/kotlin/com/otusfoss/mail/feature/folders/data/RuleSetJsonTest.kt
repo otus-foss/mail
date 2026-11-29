@@ -79,7 +79,6 @@ class RuleSetJsonTest {
                     RuleAction.Extract("(?<hash>[0-9a-f]{7})"),
                     RuleAction.MuteThread,
                 ),
-            enabled = false,
             builtIn = BuiltInSlot.Last,
             stop = true,
         )
