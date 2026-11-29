@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.work.ForegroundInfo
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.settings.domain.NOTIFICATION_ACTION_LIMIT
+import com.otusfoss.mail.feature.notifications.domain.AlertLevel
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.feature.notifications.domain.NewMail
@@ -48,6 +49,14 @@ class MailNotifications(
                 NotificationChannelCompat
                     .Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT)
                     .setName(context.getString(R.string.notification_channel_new_mail))
+                    .build(),
+                NotificationChannelCompat
+                    .Builder(QUIET_CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW)
+                    .setName(context.getString(R.string.notification_channel_quiet_mail))
+                    .build(),
+                NotificationChannelCompat
+                    .Builder(PRIORITY_CHANNEL, NotificationManagerCompat.IMPORTANCE_HIGH)
+                    .setName(context.getString(R.string.notification_channel_priority_mail))
                     .build(),
                 NotificationChannelCompat
                     .Builder(BACKGROUND_CHANNEL, NotificationManagerCompat.IMPORTANCE_MIN)
@@ -166,6 +175,17 @@ private class Buttons(
 )
 
 private const val CHANNEL = "new_mail"
+private const val QUIET_CHANNEL = "new_mail_quiet"
+private const val PRIORITY_CHANNEL = "new_mail_priority"
+
+/** Each level has its own channel, so the user sets its sound and importance in system settings. */
+private val NewMail.channel: String
+    get() =
+        when (level) {
+            AlertLevel.Normal -> CHANNEL
+            AlertLevel.Quiet -> QUIET_CHANNEL
+            AlertLevel.Priority -> PRIORITY_CHANNEL
+        }
 
 private fun Context.detailedMessage(
     mail: NewMail,
@@ -207,7 +227,7 @@ private fun NotificationCompat.Builder.addButtons(
 /** The parts every alert about [mail] shares: its channel, icon, and account group. */
 private fun Context.mailAlert(mail: NewMail) =
     NotificationCompat
-        .Builder(this, CHANNEL)
+        .Builder(this, mail.channel)
         .setSmallIcon(DesignR.drawable.otus_mail_status_icon)
         .setCategory(NotificationCompat.CATEGORY_EMAIL)
         .setGroup("mail/${mail.loginId}")

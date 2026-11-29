@@ -118,6 +118,7 @@ class ComposeRecipients(
                             text,
                         ).filterNot { EmailAddressKey(it.address) in taken }
                 suggestions = Suggestions(field, found)
+                suggestions = Suggestions(field, addressBook.withAvatars(found))
             }
     }
 

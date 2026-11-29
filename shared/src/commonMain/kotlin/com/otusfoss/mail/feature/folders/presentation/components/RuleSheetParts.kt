@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.folders.components.RuleChip
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
@@ -82,8 +83,15 @@ internal fun RulePreview(
 internal fun MoveExistingSwitch(
     count: Int?,
     on: Boolean,
+    modifier: Modifier = Modifier,
     onChange: (Boolean) -> Unit,
 ) {
     if (count == null || count <= 0) return
-    SettingToggleRow("Move the $count that are already here", on, onChange, description = "From Inbox and Archive")
+    SettingToggleRow(
+        "Move the $count that are already here",
+        on,
+        onChange,
+        modifier,
+        description = "From Inbox and Archive",
+    )
 }

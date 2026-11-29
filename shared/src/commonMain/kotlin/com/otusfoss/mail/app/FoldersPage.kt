@@ -32,5 +32,6 @@ internal fun FoldersPage(
             }
         },
         onBack = back,
+        onOpenRules = { navigation.go(MailPage.Rules) },
     ) { navigation.go(MailPage.FolderDetail(it.accountId, it.id, it.sharedIn)) }
 }

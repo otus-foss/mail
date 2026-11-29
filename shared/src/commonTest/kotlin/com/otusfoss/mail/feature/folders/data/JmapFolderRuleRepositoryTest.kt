@@ -201,6 +201,21 @@ class JmapFolderRuleRepositoryTest {
             assertNull(account.script)
         }
 
+    @Test
+    fun rulesANewerVersionSavedAreNeverReplaced() =
+        runTest {
+            val block = encodeBlock(RuleBlock(listOf(BlockFolder("P", "x", listOf(fromJana)))), support)
+            val stored = handWritten + block.replace("# otus-rules-v2 {", "# otus-rules-v4 {")
+            val scripts = """[{"id": "S1", "name": "Mine", "blobId": "B1", "isActive": true}]"""
+            val repository = repository(scripts = scripts, stored = stored)
+            val account = repository.accounts().single()
+            assertEquals(RuleAvailability.Failed(RuleFailure.NewerVersion), account.availability)
+            val cached = account.copy(availability = RuleAvailability.Available(support))
+            val outcome = repository.save(cached, mapOf("P" to listOf(fromJana)))
+            assertEquals(RuleOutcome.Failed(RuleFailure.NewerVersion), outcome, "A cached copy cannot save either")
+            assertFalse(calls.any { "SieveScript/set" in it })
+        }
+
     private fun repositoryAnswering(setReply: String): JmapFolderRuleRepository {
         val json = headersOf(HttpHeaders.ContentType, "application/json")
         val engine =

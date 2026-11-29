@@ -15,10 +15,12 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.folders.components.RuleChipLine
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_add
+import com.otusfoss.core.designsystem.resources.symbol_auto_filter
 import com.otusfoss.core.designsystem.shared.actionbar.elements.BarIconButton
 import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.rows.components.TrailingIcons
+import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.feature.folders.domain.canCreateIn
@@ -59,6 +61,7 @@ fun FoldersScreen(
     known: (accountId: String) -> List<KnownAddress>,
     rulesOf: (MailFolder) -> List<RuleChipLine>,
     onBack: () -> Unit,
+    onOpenRules: () -> Unit,
     onOpenFolder: (MailFolder) -> Unit,
 ) {
     var dialog by rememberSaveable(stateSaver = FolderDialog.Saver) { mutableStateOf<FolderDialog?>(null) }
@@ -80,6 +83,7 @@ fun FoldersScreen(
         chips = { if (accounts.size > 1) FolderAccountPicker(accounts, one) { chosen = it } },
     ) {
         listOfNotNull(state.notice, rules.notice).forEach { PageNote(it) }
+        RulesRow(rules.accounts.sumOf { it.mailRules.size }, onOpenRules)
         if (accounts.isEmpty()) {
             PageNote(if (state.loading) "Loading folders…" else "Connect an account in Settings.")
         }
@@ -188,3 +192,24 @@ private val KeysSaver = listSaver<Set<String>, String>(save = { it.toList() }, r
 
 /** The page's title, which the settings home and search also show. */
 const val FOLDERS_TITLE = "Folders & rules"
+
+/** The row that opens Settings › Rules, with how many rules there are. */
+@Composable
+private fun RulesRow(
+    count: Int,
+    onOpen: () -> Unit,
+) {
+    SettingRow(
+        "Rules",
+        onOpen,
+        description =
+            if (count ==
+                0
+            ) {
+                "Sort, mark, and quiet new mail"
+            } else {
+                "$count ${if (count == 1) "rule" else "rules"}"
+            },
+        icon = Res.drawable.symbol_auto_filter,
+    )
+}

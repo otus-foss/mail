@@ -50,8 +50,28 @@ class FolderColorsState(
     /** Forgets [folder]'s color once the server has deleted it. */
     fun forget(folder: MailFolder) = update { it.without(folder) }
 
-    /** The color a new folder starts with: the next one no folder has, or null while colors are hidden. */
-    fun newFolderColor(): String? = if (shown()) nextFolderColor(colors.names.values).name else null
+    /** The color name of [folder]'s parent, or null at the top level or when the parent has none. */
+    fun parentColorOf(folder: MailFolder): String? =
+        folder.parentId?.let { parentOf(folder.accountId, it) }?.let(colors::of)
+
+    /**
+     * The color a new folder under [parentId] starts with, or null while colors are hidden: the step
+     * after a colored parent's color, or its last step again, else the color fewest folders have.
+     */
+    fun newFolderColor(
+        accountId: String,
+        parentId: String?,
+    ): String? {
+        if (!shown()) return null
+        val parent = FolderColor.named(parentId?.let { parentOf(accountId, it) }?.let(colors::of))
+        return if (parent ==
+            FolderColor.Default
+        ) {
+            nextFolderColor(colors.names.values).name
+        } else {
+            (parent.next ?: parent).name
+        }
+    }
 
     /** Reads the store again, as after an account is removed. */
     fun reload() {
@@ -60,6 +80,11 @@ class FolderColorsState(
 
     private fun accountOf(folder: MailFolder): AccountFolders? =
         accounts().firstOrNull { it.accountId == folder.accountId }
+
+    private fun parentOf(
+        accountId: String,
+        parentId: String,
+    ): MailFolder? = accounts().firstOrNull { it.accountId == accountId }?.folder(parentId)
 
     /** Starts from the stored colors, so it never writes back an account removed since the last read. */
     private fun update(change: (FolderColors) -> FolderColors) {

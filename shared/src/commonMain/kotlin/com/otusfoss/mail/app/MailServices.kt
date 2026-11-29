@@ -249,7 +249,8 @@ class MailServices(
     }
 
     /** Finds mail that arrived since the last check, for notifications, on a platform that keeps their state. */
-    fun newMail(): NewMailChecker = JmapNewMailChecker(connections, mailboxes, checkNotNull(stores.alerts.mailStates))
+    fun newMail(): NewMailChecker =
+        JmapNewMailChecker(connections, mailboxes, checkNotNull(stores.alerts.mailStates), phoneAlertRules(rules))
 
     /** Create one per process. */
     override fun pushSubscriptions(

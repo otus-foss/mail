@@ -81,8 +81,8 @@ internal fun mailSettingsIndex(
             FOLDERS_TITLE,
             open(MailPage.Folders),
             Res.drawable.symbol_folder,
-            summary = "Nest folders and file arriving mail",
-        ) { keywords("Filters", "Labels") }
+            summary = "Folders and the rules that sort new mail",
+        ) { keywords("Filters", "Labels", "Rules", "Sieve", "Regex") }
     }
 }
 

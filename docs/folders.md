@@ -415,6 +415,10 @@ if address :is "from" "jana@website-agency.example" {
 - A difference means someone edited the block in another app. The folder page then asks
   "Replace edits made elsewhere?" before any change saves. A block without a readable JSON line
   counts as edited too.
+- A block whose JSON line says `otus-rules-v3` or later comes from a newer Otus Mail. This
+  version cannot read it and would drop its rules by saving, so the folder page says "A newer Otus
+  Mail saved these rules. Update Otus Mail to see and change them." and nothing saves, even from a
+  cached copy of the rules. See Core decision 0021.
 - The move sheet's **Also sort future mail** never replaces such edits. It reports that the rules
   changed elsewhere and asks the user to change them on the folder's page.
 
@@ -434,9 +438,17 @@ if address :is "from" "jana@website-agency.example" {
 
 ### The vacation reply
 
-Stalwart builds its vacation reply into a reserved script named `vacation`, which
-`SieveScript/set` cannot edit. While that script is the active one, the folder page says "Your
-vacation reply is on. Turn it off to use rules" and saves nothing.
+Stalwart 1.2 and later build the vacation reply and their own `x:MailRule`s into a reserved,
+read-only script named `managed`, which becomes the active one when the reply is turned on.
+`SieveScript/set` cannot edit it. On a server with `include` (RFC 6609), a save then writes the
+block into "Otus Mail" and activates it. The block's first line is
+`include :personal :once :optional "managed";`, so the vacation reply runs before the rules.
+Stalwart treats an included `managed` script as running: the reply stays on, and turning it off
+and on again does not take the active slot back. Later saves keep the include. Without
+`include`, the Rules page says "Your vacation reply is on. Turn it off to use rules" and saves
+nothing.
+
+Older Stalwart versions name the script `vacation` and always get that message.
 
 ### Migration from the old Rules page
 
@@ -489,6 +501,43 @@ lists to `header`, sizes to `minSize` and `maxSize`, and negation to `NOT`. JMAP
 filter (the part before the @, "starts with", wildcards, header "is", When, Spam), when the server
 can't be read, or when nothing matches. The move sheet's **Also sort future mail** offers the same
 move for older mail after it saves its rule.
+
+## Rules page and v3 rules
+
+Core decision 0021 replaces the per-folder model with one rule list per account. Since v3, the
+block's JSON line is `# otus-rules-v3 {...}`, and a v2 block or old script turns into v3 rules on
+load. Each folder's rules on the folder page are one v3 rule, `folder-<id>`, that files into the
+folder; the folder page still shows and edits it as chips.
+
+- **Settings › Rules** lists each account's rules in one list; with several accounts, each has
+  its own section. The user never picks where a rule runs. The editor offers mail actions (File into,
+  Also file into, Mark read, Flag, Label, Forward), which run in Sieve on the server. Alerts are
+  set per folder with its Notifications row, a phone rule the list shows too. One
+  rule can hold both, such as "File into CI, Notify: Never". Each row ends with where it runs: On
+  server, On this phone, or Server and phone.
+- When a rule's alert depends on a test the phone cannot check, such as the body or Someone I
+  know, the server adds the keyword `$otus-<rule id>` to matching mail, and the phone alerts by
+  that keyword. Other mail apps may show the keyword as a tag.
+- A mail action whose test the server cannot run, such as In folder, does not fall back to the
+  phone: mail would show in the Inbox and jump once the phone syncs. The editor says "Your server
+  can't check In folder. Pick another condition." instead.
+- **Add rule** opens the rule sheet: conditions (From, To, Cc, Subject, any header, mailing list,
+  body, file name, size, someone I know), each with Doesn't match, and All
+  match or Any matches; then the actions. Text matches as contains, is, starts with, a `*`
+  pattern, or a regex in the portable subset. A rule mixing server and phone actions, or using a
+  test the phase cannot run, says why and does not save.
+- **Someone I know** is a mail rule condition: `address :list "from" "urn:ietf:params:sieve:addrbook:default"`
+  with `extlists` (RFC 6134). Stalwart answers it from every JMAP address book of the account, so
+  it matches a sender who is a card in any of them. A server without `extlists` refuses the save.
+  Named address books are not offered: Stalwart matches them by the address book's DAV path,
+  which JMAP does not give the app.
+- A folder's own rule opens its folder page from the Rules page. A rule with nested groups shows
+  but does not open.
+- The server rules compile in two passes: marks, flags, and labels first, then everything else in
+  order, where filing and Spam stop. A rule the server cannot run refuses the save.
+- **Notifications** on a folder's page sets that folder's level: Default, Normal, Quietly, Never,
+  or With priority. It saves the phone rule `notify-<id>`, "In folder → Notify". See
+  [notifications](notifications.md).
 
 ## Stalwart notes
 

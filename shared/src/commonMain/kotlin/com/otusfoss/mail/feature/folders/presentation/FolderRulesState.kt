@@ -8,6 +8,8 @@ import com.otusfoss.mail.feature.folders.domain.AccountFolderRules
 import com.otusfoss.mail.feature.folders.domain.FolderRule
 import com.otusfoss.mail.feature.folders.domain.FolderRuleRepository
 import com.otusfoss.mail.feature.folders.domain.FolderStorageException
+import com.otusfoss.mail.feature.folders.domain.MailRule
+import com.otusfoss.mail.feature.folders.domain.RuleAvailability
 import com.otusfoss.mail.feature.folders.domain.RuleFailure
 import com.otusfoss.mail.feature.folders.domain.RuleOutcome
 import kotlinx.coroutines.CoroutineScope
@@ -93,12 +95,28 @@ class FolderRulesState(
         replacing: Boolean = false,
         onFailed: ((String) -> Unit)? = null,
         build: (Map<String, List<FolderRule>>) -> Map<String, List<FolderRule>>,
+    ) = change(accountId, onSaved, replacing, onFailed) { repository.save(it, build(it.rules)) }
+
+    /** Saves the whole rule list [build] makes from [accountId]'s rules, as the Rules page edits it. */
+    fun submitRules(
+        accountId: String,
+        onSaved: suspend () -> Unit = {},
+        replacing: Boolean = false,
+        build: (List<MailRule>) -> List<MailRule>,
+    ) = change(accountId, onSaved, replacing, onFailed = null) { repository.saveRules(it, build(it.mailRules)) }
+
+    private fun change(
+        accountId: String,
+        onSaved: suspend () -> Unit,
+        replacing: Boolean,
+        onFailed: ((String) -> Unit)?,
+        write: suspend (AccountFolderRules) -> RuleOutcome,
     ) {
         val account = account(accountId)
         val refusal =
             when {
                 busy -> BUSY_NOTICE
-                account?.support == null -> RuleFailure.NotFound.message()
+                account?.support == null -> account.unavailable().message()
                 account.changedElsewhere && !replacing && onFailed != null -> EDITED_ELSEWHERE_NOTICE
                 else -> null
             }
@@ -111,11 +129,11 @@ class FolderRulesState(
             return
         }
         if (account.changedElsewhere && !replacing) {
-            replaceRequest = ReplaceRequest(replace = { submit(accountId, onSaved, replacing = true, build = build) })
+            replaceRequest = ReplaceRequest(replace = { change(accountId, onSaved, replacing = true, onFailed, write) })
             return
         }
         replaceRequest = null
-        save(account, build(account.rules), onSaved, onFailed)
+        save(account, onSaved, onFailed, write)
     }
 
     fun dismissReplace() {
@@ -124,15 +142,15 @@ class FolderRulesState(
 
     private fun save(
         account: AccountFolderRules,
-        rules: Map<String, List<FolderRule>>,
         onSaved: suspend () -> Unit,
         onFailed: ((String) -> Unit)?,
+        write: suspend (AccountFolderRules) -> RuleOutcome,
     ) {
         busy = true
         notice = null
         scope.launch {
             try {
-                val outcome = repository.save(account, rules)
+                val outcome = write(account)
                 if (outcome is RuleOutcome.Failed) {
                     val reason = outcome.reason.message(outcome.detail)
                     notice = reason
@@ -174,3 +192,7 @@ private const val BUSY_NOTICE = "Rules are still saving. Try again."
 private const val EDITED_ELSEWHERE_NOTICE =
     "These rules were edited in another app. Change them on the folder's page first."
 private const val MOVE_FAILED_NOTICE = "The rule is saved, but moving the mail already here failed. Try again."
+
+/** Why this account's rules cannot change: the reason they failed to load, or that it is gone. */
+private fun AccountFolderRules?.unavailable(): RuleFailure =
+    (this?.availability as? RuleAvailability.Failed)?.reason ?: RuleFailure.NotFound

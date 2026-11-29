@@ -71,6 +71,11 @@ Each run calls `JmapNewMailChecker`:
 - Later runs read `Email/changes` since the saved state (RFC 8620, section 5.2), every page of
   100 changes, and fetch at most the 50 newest created messages. A login more than 100 pages
   behind starts again from now, like one whose state the server forgot.
+- Phone rules (Settings › Rules › On this phone) decide each unread message's alert first: the
+  first matching Notify rule sets its level, Never drops it, and Quietly and With priority post
+  on the `new_mail_quiet` and `new_mail_priority` channels. Mail in Sent, Drafts, Scheduled,
+  Spam, and Trash never alerts. The rules come from the device's kept copy, so the check needs no
+  extra request. Without a matching rule, the inbox rule below applies.
 - A message notifies when it is in a mailbox with the `inbox` role and has neither `$seen` nor
   `$draft`.
 - A message whose notification is still showing and that `Email/changes` lists as updated or

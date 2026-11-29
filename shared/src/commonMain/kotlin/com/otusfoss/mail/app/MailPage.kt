@@ -90,6 +90,10 @@ internal sealed interface MailPage {
         override val parent = Settings
     }
 
+    data object Rules : Fixed, SettingsPage {
+        override val parent = Folders
+    }
+
     data object Signatures : Fixed {
         override val parent = Behavior
     }
@@ -177,6 +181,7 @@ internal sealed interface MailPage {
                 Privacy,
                 AllowedSenders,
                 Folders,
+                Rules,
                 Signatures,
                 ReadLater,
                 Conversations,

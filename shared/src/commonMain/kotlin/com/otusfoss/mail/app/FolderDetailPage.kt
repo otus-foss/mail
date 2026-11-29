@@ -13,20 +13,20 @@ import com.otusfoss.mail.feature.folders.presentation.screens.FolderDetailStates
 internal fun FolderDetailPage(
     page: MailPage.FolderDetail,
     states: MailStates,
-    navigation: MailNavigation,
     back: () -> Unit,
 ) {
     val folder = states.folders.all.folder(page.accountId, page.folderId, page.sharedIn)
     LeaveWhenGone(states.folders.all, gone = folder == null, page.accountId, back)
     if (folder == null) return Subpage("", back) {}
     val detail =
-        remember(states) { FolderDetailStates(states.folders.all, states.folders.colors, states.folders.rules) }
+        remember(states) {
+            FolderDetailStates(states.folders.all, states.folders.colors, states.folders.rules, states.addressBook)
+        }
     val known = remember(states.list.feed.messages, page.accountId) { states.knownAddresses(page.accountId) }
     FolderDetailScreen(
         folder,
         detail,
         known,
-        onOpenFolder = { navigation.go(MailPage.FolderDetail(it.accountId, it.id, it.sharedIn)) },
         onBack = back,
     )
 }
