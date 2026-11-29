@@ -77,38 +77,38 @@ class ReadViewTest {
     @Test
     fun aThreadOpensOnItsNewestPageAndTheListJumpsToAnOlderOne() {
         showThread()
-        strip("Grace Hopper, message 1 of 6").assertIsDisplayed()
+        strip("Grace Hopper, message 6 of 6").assertIsDisplayed()
         compose.screenshot("read/thread_newest")
-        strip("Grace Hopper, message 1 of 6").performClick()
+        strip("Grace Hopper, message 6 of 6").performClick()
         compose.onNodeWithText("6 messages").assertIsDisplayed()
         assertTrue(exists("You"))
         compose.screenshot("read/thread_list")
         compose.onNode(hasText("Margaret Knuth", substring = true) and isSelectable()).performClick()
-        strip("Margaret Knuth, message 5 of 6").assertIsDisplayed()
+        strip("Margaret Knuth, message 2 of 6").assertIsDisplayed()
         compose.onNodeWithContentDescription("From Margaret Knuth. Show details").assertIsDisplayed()
     }
 
     @Test
     fun swipingLeftGoesBackInTime() {
         showThread()
-        strip("Grace Hopper, message 1 of 6")
+        strip("Grace Hopper, message 6 of 6")
         compose.onNodeWithText("Let's lock it in", substring = true).performTouchInput { swipeLeft() }
-        strip("Alex Doe, message 2 of 6").assertIsDisplayed()
+        strip("Alex Doe, message 5 of 6").assertIsDisplayed()
     }
 
     @Test
     fun swipingTheThreadStripTurnsThePagesToo() {
         showThread()
-        strip("Grace Hopper, message 1 of 6").performTouchInput { swipeLeft() }
-        strip("Alex Doe, message 2 of 6").assertIsDisplayed()
-        strip("Alex Doe, message 2 of 6").performTouchInput { swipeRight() }
-        strip("Grace Hopper, message 1 of 6").assertIsDisplayed()
+        strip("Grace Hopper, message 6 of 6").performTouchInput { swipeLeft() }
+        strip("Alex Doe, message 5 of 6").assertIsDisplayed()
+        strip("Alex Doe, message 5 of 6").performTouchInput { swipeRight() }
+        strip("Grace Hopper, message 6 of 6").assertIsDisplayed()
     }
 
     @Test
     fun theThreadStripNamesTheNextMessageOnceLettingGoWouldTurn() {
         showThread()
-        val first = strip("Grace Hopper, message 1 of 6")
+        val first = strip("Grace Hopper, message 6 of 6")
         val bounds = first.getBoundsInRoot()
         val start = first.fetchSemanticsNode().boundsInRoot.center
         val root = compose.onRoot()
@@ -119,7 +119,7 @@ class ReadViewTest {
         }
         first.assertIsDisplayed()
         root.performTouchInput { repeat(DRAG_STEPS) { moveBy(Offset(-width / 4f / DRAG_STEPS, 0f)) } }
-        val next = strip("Alex Doe, message 2 of 6")
+        val next = strip("Alex Doe, message 5 of 6")
         assertEquals("The card stays put while a drag turns the page", bounds, next.getBoundsInRoot())
         root.performTouchInput { up() }
         next.assertIsDisplayed()
@@ -134,14 +134,14 @@ class ReadViewTest {
             val end = Offset(-250f, -500f)
             swipe({ t -> center + if (t < 30) turn * (t / 30f) else turn + (end - turn) * ((t - 30) / 120f) }, 150)
         }
-        strip("Grace Hopper, message 1 of 6").assertIsDisplayed()
+        strip("Grace Hopper, message 6 of 6").assertIsDisplayed()
     }
 
     @Test
     fun manyMessagesKeepTheDotsShortAndThePositionExact() {
         val pages = List(24) { i -> fixtures.thread[i % fixtures.thread.size].copy(id = "p$i", emailId = "p$i") }
         show(fixtures.threadRow, pages)
-        strip("Grace Hopper, message 1 of 24").assertIsDisplayed()
+        strip("Grace Hopper, message 24 of 24").assertIsDisplayed()
         compose.screenshot("read/thread_many")
     }
 
@@ -191,7 +191,7 @@ class ReadViewTest {
     @Test
     fun theMenuActsOnThePageThenTheSenderThenTheConversation() {
         showThread()
-        strip("Grace Hopper, message 1 of 6")
+        strip("Grace Hopper, message 6 of 6")
         openMenu()
         listOf(
             "Reply",
@@ -254,7 +254,7 @@ class ReadViewTest {
     @Test
     fun aReplyInAThreadLeavesOutWhatItQuotes() {
         showThread()
-        strip("Grace Hopper, message 1 of 6").performClick()
+        strip("Grace Hopper, message 6 of 6").performClick()
         compose.onNode(hasText("Katherine Johnson", substring = true) and isSelectable()).performClick()
         strip("Katherine Johnson, message").assertIsDisplayed()
         compose.onNodeWithText("Show quoted text").assertDoesNotExist()
@@ -263,7 +263,7 @@ class ReadViewTest {
     @Test
     fun aQuotedReplyFoldsItsQuoteWhenQuotesAreShown() {
         show(fixtures.threadRow, fixtures.thread, cameFrom = setOf("in"), showQuotes = true)
-        strip("Grace Hopper, message 1 of 6").performClick()
+        strip("Grace Hopper, message 6 of 6").performClick()
         compose.onNode(hasText("Katherine Johnson", substring = true) and isSelectable()).performClick()
         compose.onNodeWithText("Show quoted text").assertIsDisplayed()
         compose.screenshot("read/quoted")
