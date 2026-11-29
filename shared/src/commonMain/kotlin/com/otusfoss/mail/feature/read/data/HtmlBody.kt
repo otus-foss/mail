@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.read.data
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.isHtml
 import com.otusfoss.mail.core.messages.domain.MessageHtml
+import com.otusfoss.mail.core.text.escapeHtml
 
 /**
  * The [EmailObject.htmlBody] parts as one HTML document, or null when none of them is HTML, since
@@ -22,9 +23,6 @@ internal fun EmailObject.toMessageHtml(): MessageHtml? {
         }
     return MessageHtml(html, REMOTE_RESOURCE.containsMatchIn(html), values.any { it.second.isTruncated })
 }
-
-private fun String.escapeHtml(): String =
-    replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
 /**
  * An address on another server that the page would load: an image, video poster, embedded object,

@@ -1,14 +1,6 @@
 package com.otusfoss.mail.feature.contacts.presentation.screens
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.ProvideTextStyle
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,23 +12,13 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.avatar.ContactAvatar
-import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_close
-import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
-import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
-import com.otusfoss.core.designsystem.shared.controls.elements.IconButtonLook
-import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.input.elements.isKeyboardUp
-import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
-import com.otusfoss.core.designsystem.shared.pages.components.pageSideInset
 import com.otusfoss.core.designsystem.shared.panels.components.ChipPlacement
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanel
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigation
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigationIcon
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelTitle
-import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
-import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.ContactBook
 import com.otusfoss.mail.feature.contacts.domain.ContactCard
@@ -47,6 +29,7 @@ import com.otusfoss.mail.feature.contacts.presentation.components.ContactAvatarS
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactEditorBar
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactForm
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactLabels
+import com.otusfoss.mail.feature.contacts.presentation.components.ContactPageFrame
 import com.otusfoss.mail.feature.contacts.presentation.components.editorBarContext
 import com.otusfoss.mail.feature.contacts.presentation.current
 import com.otusfoss.mail.feature.contacts.presentation.deleteLabel
@@ -85,42 +68,31 @@ internal fun ContactEditorScreen(
     }
     var editingAvatar by remember { mutableStateOf(false) }
     if (editingAvatar) AvatarSheet(draft, state, { draft = draft.withAvatar(it) }) { editingAvatar = false }
-    ProvideTextStyle(panelTextStyle()) {
-        ActionBarHost(
-            bar =
-                if (isKeyboardUp()) {
-                    null
-                } else {
-                    {
-                        ContactEditorBar(
-                            draft,
-                            editorBarContext(draft, state.targetBooks(existing), book) { book = it },
-                            isNew = existing == null,
-                            onSave = save,
-                            onImport = { state.pickImport() }.takeIf { state.canTransfer },
-                            onDiscard = onClose,
-                        )
-                    }
-                },
-            Modifier.fillMaxSize().belowControlPanel(),
-        ) { barPadding ->
-            Column(Modifier.fillMaxSize()) {
-                EditorPanel(isNew = existing == null, onClose)
-                ContactForm(
-                    draft,
-                    { draft = it },
-                    ContactLabels(state.customLabels, { state.withLabel(it).size }, state::deleteLabel),
-                    onEditAvatar = { editingAvatar = true },
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .pageSideInset()
-                            .verticalScroll(rememberScrollState())
-                            .padding(barPadding)
-                            .padding(vertical = PageTokens.contentInset),
-                )
-            }
-        }
+    ContactPageFrame(
+        bar =
+            if (isKeyboardUp()) {
+                null
+            } else {
+                {
+                    ContactEditorBar(
+                        draft,
+                        editorBarContext(draft, state.targetBooks(existing), book) { book = it },
+                        isNew = existing == null,
+                        onSave = save,
+                        onImport = { state.pickImport() }.takeIf { state.canTransfer },
+                        onDiscard = onClose,
+                    )
+                }
+            },
+        panel = { EditorPanel(isNew = existing == null, onClose) },
+    ) { scrolling ->
+        ContactForm(
+            draft,
+            { draft = it },
+            ContactLabels(state.customLabels, { state.withLabel(it).size }, state::deleteLabel),
+            onEditAvatar = { editingAvatar = true },
+            modifier = scrolling,
+        )
     }
 }
 

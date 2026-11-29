@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.feature.folders.domain.folderNameProblem
 import com.otusfoss.mail.feature.folders.presentation.FolderDialog
+import com.otusfoss.mail.feature.folders.presentation.FolderEdit
 import com.otusfoss.mail.feature.folders.presentation.message
 
 /** Shows [dialog]. A folder that disappeared after a reload closes it. */
@@ -19,18 +20,18 @@ fun FolderDialogs(
     onDialog: (FolderDialog?) -> Unit,
 ) {
     val close = { onDialog(null) }
-    val folder = account?.let { folderOf(dialog, it) }
+    val folder = (dialog as? FolderDialog.Edit)?.let { account?.folder(it.folderId) }
     when {
         account == null -> LaunchedEffect(dialog) { close() }
         dialog is FolderDialog.Create -> NewFolderSheet(account, dialog.parentId, actions, close)
-        folder == null -> LaunchedEffect(dialog) { close() }
+        dialog !is FolderDialog.Edit || folder == null -> LaunchedEffect(dialog) { close() }
         else -> FolderChangeDialog(dialog, folder, account, actions, onDialog)
     }
 }
 
 @Composable
 private fun FolderChangeDialog(
-    dialog: FolderDialog,
+    dialog: FolderDialog.Edit,
     folder: MailFolder,
     account: AccountFolders,
     actions: FolderActions,
@@ -38,12 +39,11 @@ private fun FolderChangeDialog(
 ) {
     val close = { onDialog(null) }
     // FolderDialogs handles creation before looking up an existing folder.
-    when (dialog) {
-        is FolderDialog.Rename -> RenameFolder(folder, account, actions, close)
-        is FolderDialog.Delete -> DeleteFolder(folder, actions, close)
-        is FolderDialog.Move -> FolderParentSheet(folder, account, { actions.onMove(folder, it) }, close)
-        is FolderDialog.Color -> ChangeFolderColor(dialog, folder, actions, close)
-        is FolderDialog.Create -> Unit
+    when (dialog.edit) {
+        FolderEdit.Rename -> RenameFolder(folder, account, actions, close)
+        FolderEdit.Delete -> DeleteFolder(folder, actions, close)
+        FolderEdit.Move -> FolderParentSheet(folder, account, { actions.onMove(folder, it) }, close)
+        FolderEdit.Color -> ChangeFolderColor(dialog, folder, actions, close)
     }
 }
 
@@ -82,7 +82,7 @@ private fun DeleteFolder(
 
 @Composable
 private fun ChangeFolderColor(
-    dialog: FolderDialog.Color,
+    dialog: FolderDialog.Edit,
     folder: MailFolder,
     actions: FolderActions,
     onDismiss: () -> Unit,
@@ -94,15 +94,3 @@ private fun ChangeFolderColor(
         FolderColorSheet(color.current, color.onPick, onDismiss = onDismiss)
     }
 }
-
-private fun folderOf(
-    dialog: FolderDialog,
-    account: AccountFolders,
-): MailFolder? =
-    when (dialog) {
-        is FolderDialog.Rename -> account.folder(dialog.folderId)
-        is FolderDialog.Delete -> account.folder(dialog.folderId)
-        is FolderDialog.Color -> account.folder(dialog.folderId)
-        is FolderDialog.Move -> account.folder(dialog.folderId)
-        is FolderDialog.Create -> null
-    }

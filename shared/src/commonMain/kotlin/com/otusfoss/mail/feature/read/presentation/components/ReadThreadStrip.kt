@@ -25,6 +25,7 @@ import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.core.messages.domain.ShownFolders
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
+import com.otusfoss.mail.core.messages.presentation.positionDetail
 
 /**
  * The thread strip, newest first: "Latest" on the newest page, else the sender, with the position
@@ -56,7 +57,7 @@ internal fun ReadThreadStrip(
             val sender = page.sender.shownName
             PositionPage(
                 NamedAvatar(if (position.current == 0) "Latest" else sender, page.sender.chipAvatar),
-                "${position.current + 1}/${position.count} · ${position.date}",
+                positionDetail(position.current, position.count, position.date),
                 spokenPosition(sender, position, folders, flag),
             )
         },

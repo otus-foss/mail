@@ -6,8 +6,6 @@ import com.otusfoss.mail.core.messages.domain.FolderRef
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.ListNudge
 import com.otusfoss.mail.core.messages.presentation.components.MailScopeSwitch
-import com.otusfoss.mail.core.messages.presentation.empty
-import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.core.settings.presentation.FolderPillOption
 import com.otusfoss.mail.core.settings.presentation.InboxPills
 import com.otusfoss.mail.core.settings.presentation.title

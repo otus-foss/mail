@@ -137,58 +137,27 @@ private fun ActionSubject.offer(action: MailAction): OfferedAction? =
 /** The actions on [ActionSubject.messages], which [offer] routes here. */
 private fun ActionSubject.offerOnMessages(action: MailAction): OfferedAction? =
     when (action) {
-        MailAction.Read -> {
-            marks?.offer(messages, MessageFlag.Read)
-        }
-
-        MailAction.Flag -> {
-            marks?.offer(messages, MessageFlag.Flagged)
-        }
-
-        MailAction.ReadLater -> {
-            actions?.offerReadLater(messages)
-        }
-
-        MailAction.Archive, MailAction.Trash, MailAction.Spam -> {
-            actions?.offerFiling(messages, filingRole(action), action)
-        }
-
-        MailAction.NotSpam -> {
-            actions?.offerNotSpam(messages)
-        }
-
-        MailAction.Restore -> {
-            actions?.offerRestore(messages)
-        }
-
-        MailAction.DeleteForever -> {
-            actions?.offerDeleteForever(messages)
-        }
-
-        MailAction.Move -> {
-            actions?.offerMove(messages, moves.choose)
-        }
-
-        MailAction.SuggestedMove -> {
-            moves.suggestion?.let { actions?.offerFolder(messages, it) }
-        }
-
-        MailAction.RuleForSender -> {
-            actions?.offerRule(messages)
-        }
-
-        else -> {
-            null
-        }
+        MailAction.Read -> marks?.offer(messages, MessageFlag.Read)
+        MailAction.Flag -> marks?.offer(messages, MessageFlag.Flagged)
+        MailAction.ReadLater -> actions?.offerReadLater(messages)
+        MailAction.Archive, MailAction.Trash, MailAction.Spam -> actions?.offerFiling(messages, action.shortcut, action)
+        MailAction.NotSpam -> actions?.offerNotSpam(messages)
+        MailAction.Restore -> actions?.offerRestore(messages)
+        MailAction.DeleteForever -> actions?.offerDeleteForever(messages)
+        MailAction.Move -> actions?.offerMove(messages, moves.choose)
+        MailAction.SuggestedMove -> moves.suggestion?.let { actions?.offerFolder(messages, it) }
+        MailAction.RuleForSender -> actions?.offerRule(messages)
+        else -> null
     }
 
 /** The folder Archive, Trash, and Spam file into. */
-private fun filingRole(action: MailAction): MailboxRole =
-    when (action) {
-        MailAction.Trash -> MailboxRole.Trash
-        MailAction.Spam -> MailboxRole.Junk
-        else -> MailboxRole.Archive
-    }
+private val MailAction.shortcut: MailboxRole
+    get() =
+        when (this) {
+            MailAction.Trash -> MailboxRole.Trash
+            MailAction.Spam -> MailboxRole.Junk
+            else -> MailboxRole.Archive
+        }
 
 /** Replies and forwards of the open page, which [offer] routes here. */
 private fun PageSubject.offer(action: MailAction): OfferedAction? {
@@ -219,23 +188,17 @@ private fun ActionSubject.offerOnList(
 /** The draft's actions, which [offer] routes here. */
 private fun DraftSubject.offer(action: MailAction): OfferedAction? =
     when (action) {
-        MailAction.Send -> {
-            val symbol = if (scheduled) Res.drawable.symbol_schedule_send else action.symbol
-            onSend?.let { draftOffer(action, it, symbol) }
-        }
-
-        MailAction.Attach -> {
-            onAttach?.let { draftOffer(action, it) }
-        }
-
-        MailAction.Discard -> {
-            draftOffer(action, onDiscard)
-        }
-
-        else -> {
-            null
-        }
+        MailAction.Send -> offerSend(action)
+        MailAction.Attach -> onAttach?.let { draftOffer(action, it) }
+        MailAction.Discard -> draftOffer(action, onDiscard)
+        else -> null
     }
+
+/** Send, with the schedule-send symbol while the draft is [DraftSubject.scheduled]. */
+private fun DraftSubject.offerSend(action: MailAction): OfferedAction? {
+    val symbol = if (scheduled) Res.drawable.symbol_schedule_send else action.symbol
+    return onSend?.let { draftOffer(action, it, symbol) }
+}
 
 /** New mail from the open message's account, or the list's; a list of all accounts lets compose pick. */
 private fun ActionSubject.newMail(button: BarButton): OfferedAction? =

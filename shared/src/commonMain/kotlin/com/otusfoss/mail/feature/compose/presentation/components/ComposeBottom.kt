@@ -15,11 +15,22 @@ import com.otusfoss.core.designsystem.resources.symbol_attach_file
 import com.otusfoss.core.designsystem.resources.symbol_schedule
 import com.otusfoss.core.designsystem.resources.symbol_schedule_send
 import com.otusfoss.core.designsystem.resources.symbol_send
+import com.otusfoss.core.designsystem.shared.actionbar.components.BarContext
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarMorph
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarNotice
+import com.otusfoss.core.designsystem.shared.actionbar.components.BarToken
 import com.otusfoss.core.designsystem.theme.tokens.overlays.ActionBarTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import com.otusfoss.mail.core.messages.domain.ActionBarPlace
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.shownName
+import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
+import com.otusfoss.mail.core.messages.presentation.actions.DraftSubject
+import com.otusfoss.mail.core.messages.presentation.actions.barFor
+import com.otusfoss.mail.core.messages.presentation.actions.offer
+import com.otusfoss.mail.core.messages.presentation.components.MailActionBar
+import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
+import com.otusfoss.mail.core.messages.presentation.components.groupContext
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
 import com.otusfoss.mail.feature.compose.presentation.recipients
@@ -88,27 +99,9 @@ private fun Bottom(
         when (bar) {
             BottomBar.Image -> ComposeImageBar(state)
             BottomBar.Formatting -> FormattingRow(state, onSend, at, onLink)
-            BottomBar.Actions -> DraftActions(state, actions, onSend, onDiscard, scheduled = at != null)
+            BottomBar.Actions -> ComposeBar(state, actions, onSend, onDiscard, scheduled = at != null)
         }
     }
-}
-
-@Composable
-private fun DraftActions(
-    state: ComposeState,
-    actions: ActionBehavior,
-    onSend: (() -> Unit)?,
-    onDiscard: () -> Unit,
-    scheduled: Boolean,
-) {
-    ComposeBar(
-        actions,
-        state.draft,
-        onSend = onSend,
-        onAttach = state.attachments::attach.takeIf { state.attachments.canAttach },
-        onDiscard = onDiscard,
-        scheduled = scheduled,
-    )
 }
 
 /** Which bar the compose page shows: the image's while one is selected, the formatting row while typing. */
@@ -154,4 +147,38 @@ private fun sendDescription(
     val send = at?.let { "Send $it," } ?: "Send"
     val first = people.firstOrNull() ?: return send
     return if (people.size == 1) "$send to ${first.shownName}" else "$send to ${people.size} people"
+}
+
+/**
+ * The compose page's bar as [actions] lays it out. Send runs [onSend], and stays disabled while that is null;
+ * Attach picks files, disabled where the platform cannot pick them, and actions for messages, which Fixed mode may
+ * place here, do not apply. The main button reads Send to, or Sends to with the schedule-send
+ * symbol while [scheduled], and names the draft's recipients once it has any.
+ */
+@Composable
+private fun ComposeBar(
+    state: ComposeState,
+    actions: ActionBehavior,
+    onSend: (() -> Unit)?,
+    onDiscard: () -> Unit,
+    scheduled: Boolean,
+) {
+    val onAttach = state.attachments::attach.takeIf { state.attachments.canAttach }
+    val subject = ActionSubject(actions = null, draft = DraftSubject(onSend, onAttach, onDiscard, scheduled))
+    MailActionBar(
+        actions.barFor(ActionBarPlace.Compose, role = null, subject::offer),
+        onAction = { it.run() },
+        context = state.draft.recipients.barContext(if (scheduled) "Sends to" else "Send to"),
+    )
+}
+
+/** [lead], "Send to" or "Sends to", above "Grace" with her avatar; the first two avatars and a count for several. */
+private fun List<MailSender>.barContext(lead: String): BarContext? {
+    val first = firstOrNull() ?: return null
+    val name = first.shownName
+    return if (size == 1) {
+        BarContext(name.substringBefore(' '), BarToken.Person(first.chipAvatar), "to $name", lead = lead)
+    } else {
+        groupContext(this, lead)
+    }
 }

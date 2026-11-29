@@ -5,6 +5,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.dateformat.currentLocalDate
+import com.otusfoss.core.dateformat.formatRelative
+import com.otusfoss.core.dateformat.formatRelativeRange
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_alternate_email
 import com.otusfoss.core.designsystem.resources.symbol_calendar_add_on
@@ -16,6 +19,9 @@ import com.otusfoss.mail.core.messages.presentation.label
 import com.otusfoss.mail.core.settings.presentation.label
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.presentation.InboxContext
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import org.jetbrains.compose.resources.DrawableResource
 
 @Composable
@@ -41,20 +47,12 @@ fun SearchFilterChip(
         AccountsFilterChip(selection.accounts, mailboxes, onClick)
         return
     }
+    val mailboxesChanged = context.allowsMailboxSelection && search.mailboxes != context.defaultSearch.mailboxes
     val selected =
         when (filter) {
-            InboxFilter.People -> {
-                search.senders.isNotEmpty()
-            }
-
-            InboxFilter.Date -> {
-                search.dateStart != null
-            }
-
-            InboxFilter.Accounts -> {
-                search.accounts.isNotEmpty() ||
-                    (context.allowsMailboxSelection && search.mailboxes != context.defaultSearch.mailboxes)
-            }
+            InboxFilter.People -> search.senders.isNotEmpty()
+            InboxFilter.Date -> search.dateStart != null
+            InboxFilter.Accounts -> search.accounts.isNotEmpty() || mailboxesChanged
         }
     val label = filterLabel(filter, search, selected, dateFormatter)
     Chip(
@@ -85,15 +83,29 @@ private fun filterLabel(
     dateFormatter: DateFormatter,
 ): String =
     when (filter) {
-        InboxFilter.People -> {
-            if (selected) "From · ${search.senders.size}" else filter.title
-        }
-
-        InboxFilter.Date -> {
-            dateFilterLabel(search, dateFormatter)
-        }
-
-        InboxFilter.Accounts -> {
-            if (search.accounts.isNotEmpty()) "Accounts · ${search.accounts.size}" else "All accounts"
-        }
+        InboxFilter.People -> if (selected) "From · ${search.senders.size}" else filter.title
+        InboxFilter.Date -> dateFilterLabel(search, dateFormatter)
+        InboxFilter.Accounts -> accountsLabel(search.accounts.size)
     }
+
+private fun accountsLabel(picked: Int): String = if (picked > 0) "Accounts · $picked" else "All accounts"
+
+/** Presets keep short labels; custom dates follow the user's date format. */
+internal fun dateFilterLabel(
+    search: InboxSearch,
+    dateFormatter: DateFormatter,
+    today: LocalDate = currentLocalDate(),
+): String {
+    val start = search.dateStart ?: return InboxFilter.Date.title
+    val first = LocalDate.parse(start)
+    val last = LocalDate.parse(search.dateEnd ?: start)
+    return when {
+        first == today.minus(WEEK_RANGE_OFFSET, DateTimeUnit.DAY) && last == today -> "This week"
+        first == today.minus(MONTH_RANGE_OFFSET, DateTimeUnit.DAY) && last == today -> "This month"
+        first == last -> dateFormatter.formatRelative(first, today)
+        else -> dateFormatter.formatRelativeRange(first, last, today, separator = "–")
+    }
+}
+
+private const val WEEK_RANGE_OFFSET = 6
+private const val MONTH_RANGE_OFFSET = 29

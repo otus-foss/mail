@@ -50,6 +50,7 @@ internal fun FilterSections(
 ) {
     val area = remember { PeopleCardArea() }
     val focus = LocalFocusManager.current
+    val cardTracking = Modifier.onGloballyPositioned { area.card = it }
     Column(
         Modifier
             .onGloballyPositioned { area.page = it }
@@ -60,8 +61,8 @@ internal fun FilterSections(
         options.sections.forEach { section ->
             when (section) {
                 FilterSection.Status -> StatusSection(draft, onEdit)
-                FilterSection.Quick -> QuickSection(draft, options, onEdit)
-                FilterSection.People -> PeopleCard(draft, options, people, onEdit, area)
+                FilterSection.Quick -> QuickGroup.entries.forEach { QuickFilterGroup(it, draft, options, onEdit) }
+                FilterSection.People -> PeopleSection(draft, options, people, onEdit, cardTracking)
                 FilterSection.Rows -> MetadataRows(draft, options, dateFormatter, onEdit, defaultFolders)
                 FilterSection.Sort -> SortSection(draft, onEdit)
             }
@@ -77,17 +78,6 @@ private fun StatusSection(
     SegmentSection("Status", ReadStatus.entries, draft.status, { it.label }) { status ->
         onEdit { it.copy(status = status) }
     }
-}
-
-@Composable
-private fun PeopleCard(
-    draft: InboxFilters,
-    options: FilterOptions,
-    people: PeopleSearches,
-    onEdit: FilterEdit,
-    area: PeopleCardArea,
-) {
-    PeopleSection(draft, options, people, onEdit, Modifier.onGloballyPositioned { area.card = it })
 }
 
 @Composable
@@ -133,17 +123,10 @@ private fun <T> SegmentSection(
     }
 }
 
-@Composable
-private fun QuickSection(
-    draft: InboxFilters,
-    options: FilterOptions,
-    onEdit: FilterEdit,
-) {
-    // Each group keeps the user's order; a group whose chips are all hidden leaves no caption.
-    // The mail types close the Mail group.
-    QuickGroup.entries.forEach { group -> QuickFilterGroup(group, draft, options, onEdit) }
-}
-
+/**
+ * One quick-filter [group], keeping the user's order; a group whose chips are all hidden leaves no
+ * caption. The mail types close the Mail group.
+ */
 @Composable
 private fun QuickFilterGroup(
     group: QuickGroup,
