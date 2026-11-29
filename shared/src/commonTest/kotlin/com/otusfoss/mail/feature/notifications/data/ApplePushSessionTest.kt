@@ -1,11 +1,8 @@
 package com.otusfoss.mail.feature.notifications.data
 
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
-import com.otusfoss.core.jmap.login.JmapLogin
-import com.otusfoss.core.jmap.login.LoginStore
-import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.feature.notifications.domain.PushDeliveryStatus
+import com.otusfoss.mail.testing.adaLogins
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -32,12 +29,8 @@ class ApplePushSessionTest {
             val original = savedRoute()
             host.saved["routes"] = original
             host.saved["enabled"] = "true"
-            val locked =
-                object : LoginStore by InMemoryLoginStore() {
-                    override fun logins(): List<JmapLogin> = throw LoginStoreException("locked")
-                }
             val http = HttpClient(MockEngine { error("No bridge request while account storage is locked") })
-            val session = ApplePushSession(host, "https://push.example", http) { MailServices(locked) }
+            val session = ApplePushSession(host, "https://push.example", http) { MailServices(lockedLogins()) }
             assertFalse(session.syncSafely())
             assertEquals(original, host.saved["routes"])
             assertFalse(host.removed)

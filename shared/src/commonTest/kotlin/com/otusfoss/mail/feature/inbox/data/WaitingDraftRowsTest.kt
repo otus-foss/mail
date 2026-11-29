@@ -1,6 +1,5 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -24,7 +23,9 @@ import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeDrafts
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.connections
+import com.otusfoss.mail.testing.emailAt
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -35,9 +36,9 @@ import kotlin.time.Instant
 /** Drafts written offline show in the Drafts list until the server has them. */
 class WaitingDraftRowsTest {
     private val login = ADA_LOGIN
-    private val store = InMemoryLoginStore().apply { save(login, "secret") }
+    private val store = adaLogins()
     private val cache = InMemoryMailCache()
-    private val server = FakeMailServer(FOLDERS, email("d1", "d") + ", " + email("m1", "a"))
+    private val server = FakeMailServer(FOLDERS, emailAt("d1", 9, "d") + ", " + emailAt("m1", 9, "a"))
     private val connections = server.connections(store)
     private val queue = EmailChangeQueue(connections, cache, store = null)
     private val saves = FakeDrafts().apply { failure = OFFLINE }
@@ -166,7 +167,7 @@ class WaitingDraftRowsTest {
         override suspend fun save(draft: Draft): Result<String> {
             if (offline) return Result.failure(DraftException(OFFLINE))
             val id = "d${++stored}"
-            server.add(email(id, "d"))
+            server.add(emailAt(id, 9, "d"))
             draft.emailId?.let(server::destroy)
             return Result.success(id)
         }
@@ -181,11 +182,5 @@ class WaitingDraftRowsTest {
         val OFFLINE = DraftFailure.Mail(MailFailure.Unreachable)
         const val FOLDERS =
             """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "d", "name": "Drafts", "role": "drafts"}"""
-
-        fun email(
-            id: String,
-            mailbox: String,
-        ) = """{"id": "$id", "threadId": "t-$id", "subject": "Hi", "mailboxIds": {"$mailbox": true}, "keywords": {},
-            "receivedAt": "2026-10-18T09:00:00Z"}"""
     }
 }

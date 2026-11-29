@@ -2,7 +2,6 @@ package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.CacheWrite
 import com.otusfoss.mail.core.cache.InMemoryMailCache
@@ -18,8 +17,8 @@ import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.feature.inbox.domain.InboxStorage
 import com.otusfoss.mail.feature.inbox.domain.InboxStorageException
 import com.otusfoss.mail.feature.read.data.JmapMessageBodies
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.source
 import com.otusfoss.mail.testing.stalwartLike
 import kotlinx.coroutines.flow.first
@@ -29,8 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class MailCacheFailureTest {
-    private val login = ADA_LOGIN
-    private val store = InMemoryLoginStore().apply { save(login, "secret") }
+    private val store = adaLogins()
 
     private fun failingWrites(): MailCache =
         RecoveringMailCache(

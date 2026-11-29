@@ -1,8 +1,5 @@
 package com.otusfoss.mail.feature.compose.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.AnsweredMessage
@@ -12,13 +9,11 @@ import com.otusfoss.mail.core.messages.domain.SendException
 import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SendTime
 import com.otusfoss.mail.core.messages.domain.SentMessage
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.STALWART_SESSION
-import com.otusfoss.mail.testing.SUBMISSION_SESSION
 import com.otusfoss.mail.testing.at
-import com.otusfoss.mail.testing.composeMail
+import com.otusfoss.mail.testing.callsIn
+import com.otusfoss.mail.testing.path
 import com.otusfoss.mail.testing.receivedAt
-import com.otusfoss.mail.testing.stalwartLike
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -49,14 +44,14 @@ class JmapDraftSenderTest {
     fun sendingStoresTheDraftThenSubmitsThatCopyByIdAndFilesItInSent() =
         runTest {
             assertTrue(server.sender().send(reply, AnsweredMessage("m1", forwarded = false), SendTime.Now).isSuccess)
-            val (route, store, submit, tidy, destroy) = calls.map(::methods)
-            val mark = methods(calls[5])
+            val (route, store, submit, tidy, destroy) = calls.map(::callsIn)
+            val mark = callsIn(calls[5])
             assertEquals(listOf("Email/get"), tidy.map { it.name }, "The old copy is checked before it goes")
             assertEquals(listOf("Mailbox/get", "Identity/get"), route.map { it.name })
             assertEquals(listOf("Email/set"), store.map { it.name })
             assertEquals(listOf("EmailSubmission/set"), submit.map { it.name })
 
-            val email = store[0].arguments.at("create", "draft")
+            val email = store[0].arguments.path("create", "draft")
             assertEquals(Json.parseToJsonElement("""{"dr": true}"""), email["mailboxIds"])
             assertEquals(
                 "babbage@example.org",
@@ -71,7 +66,7 @@ class JmapDraftSenderTest {
             assertEquals(Json.parseToJsonElement(expected), submission["create"])
             val filed = """{"#send": {"mailboxIds/dr": null, "mailboxIds/se": true, "keywords/${'$'}draft": null}}"""
             assertEquals(Json.parseToJsonElement(filed), submission["onSuccessUpdateEmail"])
-            assertTrue("envelope" !in submission.at("create", "send"), "The server builds the envelope")
+            assertTrue("envelope" !in submission.path("create", "send"), "The server builds the envelope")
 
             assertEquals(Json.parseToJsonElement("""["old"]"""), destroy.single().arguments["destroy"])
             assertEquals(
@@ -84,7 +79,7 @@ class JmapDraftSenderTest {
     fun aForwardMarksTheOriginalForwardedAndANewMessageNeedsNoTidying() =
         runTest {
             server.sender().send(reply, AnsweredMessage("m1", forwarded = true), SendTime.Now).getOrThrow()
-            val update = methods(calls.last()).single().arguments.at("update", "m1")
+            val update = callsIn(calls.last()).single().arguments.path("update", "m1")
             assertEquals(setOf("keywords/${'$'}forwarded"), update.keys)
 
             calls.clear()
@@ -105,7 +100,7 @@ class JmapDraftSenderTest {
         runTest {
             val wildcard = """{"id": "w1", "email": "*@EXAMPLE.org"}, {"id": "o1", "email": "ada@other.example"}"""
             server.sender(identities = wildcard).send(reply, answered = null, SendTime.Now).getOrThrow()
-            assertEquals("w1", methods(calls[2])[0].arguments.at("create", "send").text("identityId"))
+            assertEquals("w1", callsIn(calls[2])[0].arguments.path("create", "send").text("identityId"))
         }
 
     @Test
@@ -131,7 +126,7 @@ class JmapDraftSenderTest {
     fun withoutASentFolderTheSentCopyOnlyLosesDraft() =
         runTest {
             server.sender(sent = false).send(reply, answered = null, SendTime.Now).getOrThrow()
-            val patch = methods(calls[2])[0].arguments.at("onSuccessUpdateEmail", "#send")
+            val patch = callsIn(calls[2])[0].arguments.path("onSuccessUpdateEmail", "#send")
             assertEquals(setOf("keywords/${'$'}draft"), patch.keys)
         }
 
@@ -147,7 +142,7 @@ class JmapDraftSenderTest {
                     ).send(reply, null, SendTime.Now)
                     .failure()
             assertEquals(SendFailure.Recipients, failure)
-            val cleanup = methods(calls.last()).single().arguments
+            val cleanup = callsIn(calls.last()).single().arguments
             assertEquals(Json.parseToJsonElement("""["e9"]"""), cleanup["destroy"])
             assertTrue("update" !in cleanup, "An unsent reply does not mark the original")
 
@@ -173,23 +168,6 @@ class JmapDraftSenderTest {
             }
         }
 
-    private class Call(
-        val name: String,
-        val arguments: JsonObject,
-    )
-
-    private fun methods(body: String): List<Call> =
-        Json
-            .parseToJsonElement(body)
-            .jsonObject
-            .getValue("methodCalls")
-            .jsonArray
-            .map { it.jsonArray }
-            .map { Call(it[0].jsonPrimitive.content, it[1].jsonObject) }
-
-    private fun JsonObject.at(vararg keys: String): JsonObject =
-        keys.fold(this) { json, key -> json.getValue(key).jsonObject }
-
     private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
 
     private fun Result<*>.failure(): SendFailure? = (exceptionOrNull() as? SendException)?.failure
@@ -200,15 +178,15 @@ class JmapDraftSenderTest {
             val at = kotlin.time.Instant.parse("2026-10-19T06:00:00.500Z")
             val sent = server.sender().send(reply, answered = null, SendTime.Scheduled(at)).getOrThrow()
             assertEquals(SentMessage("ada", "e9", "s1", draftsId = "dr", identityId = "i1", sentId = "se"), sent)
-            assertEquals("Mailbox/set", methods(calls[1])[0].name)
-            val stored = methods(calls[2])[0].arguments.at("create", "draft")
+            assertEquals("Mailbox/set", callsIn(calls[1])[0].name)
+            val stored = callsIn(calls[2])[0].arguments.path("create", "draft")
             assertEquals(Json.parseToJsonElement("""{"sc": true}"""), stored["mailboxIds"])
             assertEquals("2026-10-19T06:00:00Z", stored.text("receivedAt"))
-            val submission = methods(calls[3])[0].arguments
+            val submission = callsIn(calls[3])[0].arguments
             val expected =
                 """{"mailFrom": {"email": "ada@example.org", "parameters": {"HOLDUNTIL": "2026-10-19T06:00:00Z"}},
                 "rcptTo": [{"email": "grace@example.org"}, {"email": "babbage@example.org"}]}"""
-            assertEquals(Json.parseToJsonElement(expected), submission.at("create", "send")["envelope"])
+            assertEquals(Json.parseToJsonElement(expected), submission.path("create", "send")["envelope"])
             val held = """{"#send": {"keywords/${'$'}draft": null}}"""
             assertEquals(Json.parseToJsonElement(held), submission["onSuccessUpdateEmail"])
         }
@@ -225,8 +203,8 @@ class JmapDraftSenderTest {
         runTest {
             val at = kotlin.time.Instant.parse("2026-10-19T06:00:17Z")
             server.sender().send(reply, answered = null, SendTime.Held(at)).getOrThrow()
-            val submission = methods(calls[2])[0].arguments
-            val envelope = submission.at("create", "send", "envelope", "mailFrom", "parameters")
+            val submission = callsIn(calls[2])[0].arguments
+            val envelope = submission.path("create", "send", "envelope", "mailFrom", "parameters")
             assertEquals("2026-10-19T06:00:17Z", envelope.text("HOLDUNTIL"))
             val filed = """{"#send": {"mailboxIds/dr": null, "mailboxIds/se": true, "keywords/${'$'}draft": null}}"""
             assertEquals(Json.parseToJsonElement(filed), submission["onSuccessUpdateEmail"])

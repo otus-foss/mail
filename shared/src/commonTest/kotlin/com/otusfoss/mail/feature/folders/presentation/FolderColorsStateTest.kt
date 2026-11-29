@@ -9,8 +9,6 @@ import com.otusfoss.mail.core.mailbox.sharedFolders
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.folders.domain.FolderColorStore
 import com.otusfoss.mail.feature.folders.domain.FolderOutcome
-import com.otusfoss.mail.feature.folders.domain.FolderPlacement
-import com.otusfoss.mail.feature.folders.domain.FolderRepository
 import com.otusfoss.mail.feature.folders.domain.READ_LATER_NAME
 import com.otusfoss.mail.testing.MemoryMapStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,30 +26,11 @@ class FolderColorsStateTest {
 
     /** Deletes every folder unless [refuse] is set. */
     private class Deletes(
-        private val accounts: List<AccountFolders>,
+        accounts: List<AccountFolders>,
         var refuse: Boolean = false,
-    ) : FolderRepository {
-        override suspend fun accounts() = accounts
-
-        override suspend fun create(
-            accountId: String,
-            name: String,
-            parentId: String?,
-        ) = FolderOutcome.Done("M9")
-
-        override suspend fun rename(
-            folder: MailFolder,
-            name: String,
-        ) = FolderOutcome.Done(folder.id)
-
-        override suspend fun place(placement: FolderPlacement) = FolderOutcome.Done(placement.folder.id)
-
+    ) : FakeFolders(accounts) {
         override suspend fun delete(folder: MailFolder) =
-            if (refuse) {
-                FolderOutcome.Failed(FolderFailure.Mail(MailFailure.NotPermitted))
-            } else {
-                FolderOutcome.Done(folder.id)
-            }
+            if (refuse) FolderOutcome.Failed(FolderFailure.Mail(MailFailure.NotPermitted)) else super.delete(folder)
     }
 
     private val clients = MailFolder("ada", "M1", "Clients")

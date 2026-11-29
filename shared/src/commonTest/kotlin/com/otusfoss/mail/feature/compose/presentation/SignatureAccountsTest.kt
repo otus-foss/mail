@@ -1,7 +1,6 @@
 package com.otusfoss.mail.feature.compose.presentation
 
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
-import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.SendIdentityKey
@@ -21,11 +20,7 @@ class SignatureAccountsTest {
     private val second = SendIdentity("1", MailSender("Me", "shared@example.org", "b"), "Home", "<p>Home</p>")
     private val saved = mutableListOf<Pair<SendIdentityKey, Signature>>()
     private val accounts = listOf(ComposeAccount("a", "Work"), ComposeAccount("b", "Home"))
-    private val drafts =
-        object : DraftRepository by FakeDrafts() {
-            override suspend fun identities(accountId: String): List<SendIdentity> =
-                listOf(first, second).filter { it.accountId == accountId }
-        }
+    private val drafts = FakeDrafts(signed = listOf(first, second))
 
     @Test
     fun editingAnIdentityDoesNotChangeTheSameIdInAnotherAccount() =

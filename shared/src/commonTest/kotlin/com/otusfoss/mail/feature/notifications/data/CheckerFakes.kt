@@ -1,8 +1,6 @@
 package com.otusfoss.mail.feature.notifications.data
 
-import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.storage.DeviceStore
@@ -10,10 +8,9 @@ import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.feature.notifications.domain.MailStateStore
 import com.otusfoss.mail.feature.notifications.domain.NewMail
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.MemoryMapStore
 import com.otusfoss.mail.testing.STALWART_SESSION
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.adaConnections
 
 /** Saved check states, read and written in memory. */
 internal class States(
@@ -50,10 +47,9 @@ internal suspend fun checkMail(
     states: States,
     alerts: Alerts = Alerts(),
     session: String = STALWART_SESSION,
-    reply: (String) -> String,
+    reply: suspend (String) -> String,
 ): List<NewMail> {
-    val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
-    newMailChecker(JmapConnections(JmapClient(stalwartLike(session, reply)), store), states).check(alerts)
+    newMailChecker(adaConnections(session, api = reply), states).check(alerts)
     return alerts.shown
 }
 

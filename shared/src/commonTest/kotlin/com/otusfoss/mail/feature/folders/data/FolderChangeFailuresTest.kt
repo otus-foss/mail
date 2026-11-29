@@ -2,22 +2,15 @@ package com.otusfoss.mail.feature.folders.data
 
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.folders.domain.FolderChangeStore
 import com.otusfoss.mail.feature.folders.domain.FolderOutcome
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.MemoryMapStore
-import com.otusfoss.mail.testing.STALWART_SESSION
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.MockEngineConfig
-import io.ktor.client.engine.mock.respond
-import io.ktor.http.HttpHeaders
+import com.otusfoss.mail.testing.adaLogins
+import com.otusfoss.mail.testing.stalwartAnswering
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.content.TextContent
-import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
@@ -27,7 +20,6 @@ import kotlin.test.assertTrue
 
 /** A folder change made offline outlasts one unclear or busy answer and goes once the server takes it. */
 class FolderChangeFailuresTest {
-    private val logins = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
     private val cache = InMemoryMailCache()
     private val map = MemoryMapStore()
     private val sets = mutableListOf<String>()
@@ -36,42 +28,10 @@ class FolderChangeFailuresTest {
     private val repository = repository()
 
     private fun repository(): JmapFolderRepository {
-        val engine =
-            MockEngine(
-                MockEngineConfig().apply {
-                    addHandler { request ->
-                        val json = headersOf(HttpHeaders.ContentType, "application/json")
-                        when (request.url.encodedPath) {
-                            "/.well-known/jmap" -> {
-                                respond(
-                                    "",
-                                    HttpStatusCode.TemporaryRedirect,
-                                    headersOf(HttpHeaders.Location, "/jmap/session"),
-                                )
-                            }
-
-                            "/jmap/session" -> {
-                                respond(STALWART_SESSION, HttpStatusCode.OK, json)
-                            }
-
-                            else -> {
-                                val (status, body) = answer((request.body as TextContent).text)
-                                respond(body, status, json)
-                            }
-                        }
-                    }
-                },
-            )
-        val connections = JmapConnections(JmapClient(engine), logins)
+        val connections = JmapConnections(JmapClient(stalwartAnswering(api = ::answer)), adaLogins())
         val mailboxes = Mailboxes(cache)
-        val waiting =
-            WaitingFolderChanges(
-                connections,
-                mailboxes,
-                DeviceStore(map, FolderChangeStore),
-                {},
-                Dispatchers.Unconfined,
-            )
+        val store = DeviceStore(map, FolderChangeStore)
+        val waiting = WaitingFolderChanges(connections, mailboxes, store, {}, Dispatchers.Unconfined)
         return JmapFolderRepository(connections, mailboxes, waiting)
     }
 

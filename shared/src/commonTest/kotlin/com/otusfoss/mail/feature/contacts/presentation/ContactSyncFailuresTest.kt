@@ -5,12 +5,9 @@ import com.otusfoss.core.jscontact.Name
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
-import com.otusfoss.mail.feature.contacts.domain.ContactRepository
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteException
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
-import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -90,8 +87,6 @@ class ContactSyncFailuresTest {
             assertEquals(listOf("Grace"), repository.created)
         }
 
-    private fun TestScope.sync(repository: ContactRepository) = ContactSync(repository, null, this)
-
     private fun create(
         id: String,
         name: String,
@@ -100,12 +95,10 @@ class ContactSyncFailuresTest {
     /** Stores each card it is sent, except that it throws the failure [failures] names for a card. */
     private class ScriptedRepository(
         private val failures: Map<String, Exception>,
-    ) : ContactRepository {
+    ) : StubContacts() {
         val created = mutableListOf<String>()
         val deleted = mutableListOf<CardKey>()
         var tries = 0
-
-        override suspend fun load() = ContactsSnapshot(emptyList(), emptyList(), true)
 
         override suspend fun create(
             book: BookKey,
@@ -117,12 +110,6 @@ class ContactSyncFailuresTest {
             created += name
             return CardKey(book.loginId, book.accountId, "server-$name")
         }
-
-        override suspend fun update(
-            key: CardKey,
-            before: Card,
-            after: Card,
-        ) = Unit
 
         override suspend fun delete(keys: List<CardKey>) {
             deleted += keys

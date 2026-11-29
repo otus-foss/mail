@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.inbox.presentation
 
+import com.otusfoss.core.avatar.ResolvedAvatar
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -12,6 +13,16 @@ import com.otusfoss.mail.feature.inbox.domain.MailSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+
+/** A source whose only answer is what [load] gives for the scope asked for. */
+internal fun mailSourceOf(load: suspend (MailScope) -> InboxSnapshot): MailSource =
+    object : MailSource {
+        override suspend fun messages(scope: MailScope) = load(scope)
+    }
+
+/** The avatar of the one row the feed shows. */
+internal val InboxFeedState.senderAvatar: ResolvedAvatar?
+    get() = messages.single().sender.avatar
 
 internal fun feedMessage(id: String) =
     MailMessage(
