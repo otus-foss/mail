@@ -1,0 +1,112 @@
+package com.otusfoss.mail
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.WorkManager
+import androidx.work.testing.WorkManagerTestInitHelper
+import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.MailAction
+import com.otusfoss.mail.feature.notifications.domain.NewMail
+import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
+import com.otusfoss.mail.feature.notifications.domain.PreviewChoices
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import kotlin.time.Instant
+import com.otusfoss.core.designsystem.R as DesignR
+
+/**
+ * An alert about mail with a one-time code offers Copy code as a chip beside its buttons, or as
+ * the first button before Android 10, and a press copies the code.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class AlertCopyTest {
+    private val app = ApplicationProvider.getApplicationContext<OtusMailApplication>()
+    private val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    private val plain =
+        NewMail("ada", "Ada", "m1", "Grace", "Your code", "482913 is your code", Instant.parse("2026-10-14T08:00:00Z"))
+            .copy(mailboxRoles = setOf(MailboxRole.Inbox, MailboxRole.Archive, MailboxRole.Trash))
+    private val mail = plain.copy(code = "482913")
+    private val chosen = listOf(MailAction.Trash, MailAction.Archive, MailAction.Flag)
+
+    @Before
+    fun freshNotificationsAndWork() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        WorkManagerTestInitHelper.initializeTestWorkManager(app)
+    }
+
+    private fun alert(shown: NewMail = mail): Notification {
+        MailNotifications(app, { chosen }) { PreviewChoices() }.show(listOf(shown))
+        return manager.activeNotifications.single { it.tag == "ada/m1" }.notification
+    }
+
+    private fun titles(actions: List<Notification.Action>): List<String> = actions.map { it.title.toString() }
+
+    private fun copied(): String? =
+        app
+            .getSystemService(ClipboardManager::class.java)
+            .primaryClip
+            ?.getItemAt(0)
+            ?.text
+            ?.toString()
+
+    private fun queued(): Int =
+        WorkManager
+            .getInstance(app)
+            .getWorkInfosByTag(AlertActionWorker::class.java.name)
+            .get()
+            .size
+
+    @Test
+    fun aCodeIsAChipBesideAllThreeChosenButtons() {
+        val shown = alert()
+        assertEquals(listOf("Copy code"), titles(shown.contextualActions))
+        assertEquals(listOf("Delete", "Archive", "Flag", "Copy code"), titles(shown.actions.toList()))
+        assertFalse(shown.allowSystemGeneratedContextualActions)
+        val chip = shown.contextualActions.single()
+        assertTrue(chip.isAuthenticationRequired)
+        assertEquals(DesignR.drawable.otus_mail_alert_copy_code, chip.getIcon().resId)
+        assertEquals(app.packageName, chip.getIcon().resPackage)
+    }
+
+    @Test
+    fun mailWithoutACodeAndAlertsThatHideTheMessageHaveNoChip() {
+        val shown = alert(plain)
+        assertEquals(emptyList<Notification.Action>(), shown.contextualActions)
+        assertTrue(shown.allowSystemGeneratedContextualActions)
+        assertNull(alert().publicVersion.actions)
+        MailNotifications(app, { chosen }) { PreviewChoices(all = NotificationPreviews.Hidden) }.show(listOf(mail))
+        assertNull(
+            manager.activeNotifications
+                .single { it.tag == "ada/m1" }
+                .notification.actions,
+        )
+    }
+
+    @Test
+    @Config(sdk = [28])
+    fun beforeAndroid10ACodeIsTheFirstOfThreeButtons() {
+        assertEquals(listOf("Copy code", "Delete", "Archive"), titles(alert().actions.toList()))
+    }
+
+    @Test
+    fun copyCodeCopiesTheCodeClearsTheAlertAndMarksItRead() {
+        val copy = alert().actions.single { it.title.toString() == "Copy code" }
+        AlertActionReceiver().onReceive(app, shadowOf(copy.actionIntent).savedIntent)
+        assertEquals("482913", copied())
+        assertEquals(emptyList<String>(), manager.activeNotifications.map { it.tag })
+        assertEquals(1, queued())
+    }
+}

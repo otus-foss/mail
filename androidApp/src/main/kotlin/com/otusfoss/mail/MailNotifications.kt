@@ -184,8 +184,10 @@ private fun Context.detailedMessage(
 private fun Context.newMail(mail: NewMail) = mailAlert(mail).setContentTitle(getString(R.string.notification_new_mail))
 
 /**
- * The [chosen] buttons that [mail]'s account can run, in order, after Copy code when [mail] gives a
- * code. Copy code marks it read too, so Mark read makes room for the others then.
+ * The [chosen] buttons that [mail]'s account can run, in order, and Copy code when [mail] gives a
+ * code. A chip takes no button's place, so Copy code is the first button only where Android has no
+ * chips. It marks the mail read too, so such an alert has no Mark read button. Mail's chip stands
+ * in for the system's own suggestions, which would offer to copy the code a second time.
  */
 private fun NotificationCompat.Builder.addButtons(
     context: Context,
@@ -198,10 +200,10 @@ private fun NotificationCompat.Builder.addButtons(
             .alertButtons(AlertAccount(mail.mailboxRoles, mail.canSend))
             .filterNot { copy != null && it == MailAction.Read }
             .map { context.alertAction(mail, it) }
-    (listOfNotNull(copy) + picked)
-        .take(NOTIFICATION_ACTION_LIMIT)
-        .forEach(::addAction)
-    return this
+    val (chips, buttons) = (listOfNotNull(copy) + picked).partition { it.isContextual }
+    // Chips last, so a watch that lists every action still starts with the chosen buttons.
+    (buttons.take(NOTIFICATION_ACTION_LIMIT) + chips).forEach(::addAction)
+    return setAllowSystemGeneratedContextualActions(copy == null)
 }
 
 /** The parts every alert about [mail] shares: its channel, icon, and account group. */
