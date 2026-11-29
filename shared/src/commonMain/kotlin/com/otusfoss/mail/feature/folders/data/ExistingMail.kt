@@ -2,11 +2,10 @@ package com.otusfoss.mail.feature.folders.data
 
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.QueryMethod
-import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.mail.core.mail.EmailFoldersType
 import com.otusfoss.mail.core.mail.MailAccount
-import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.movePatch
+import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
@@ -30,10 +29,10 @@ internal class ExistingMail(
         folderId: String,
         rule: FolderRule,
     ): Int? =
-        withAccount(accountId) { account ->
+        connections.withMailAccount(accountId) { account ->
             val sources = sources(account, folderId)
-            val filter = emailFilter(rule, sources) ?: return@withAccount null
-            if (sources.isEmpty()) return@withAccount 0
+            val filter = emailFilter(rule, sources) ?: return@withMailAccount null
+            if (sources.isEmpty()) return@withMailAccount 0
             account.connection
                 .call(QueryMethod(EmailFoldersType, account.id, filter, limit = 1, extra = CALCULATE_TOTAL))
                 .total
@@ -46,9 +45,9 @@ internal class ExistingMail(
         folderId: String,
         rule: FolderRule,
     ): Int? =
-        withAccount(accountId) { account ->
+        connections.withMailAccount(accountId) { account ->
             val sources = sources(account, folderId)
-            if (sources.any { emailFilter(rule, listOf(it)) == null }) return@withAccount null
+            if (sources.any { emailFilter(rule, listOf(it)) == null }) return@withMailAccount null
             sources.sumOf { moveFrom(account, it, folderId, rule) }
         }
 
@@ -89,12 +88,6 @@ internal class ExistingMail(
             .sync(account)
             .filter { it.role in SOURCE_ROLES && it.id != folderId }
             .map { it.id }
-
-    /** [use]'s result, or null when the server or the saved login fails: the offer to move just goes. */
-    private suspend fun <T> withAccount(
-        accountId: String,
-        use: suspend (MailAccount) -> T?,
-    ): T? = jmapCallOr(null) { connections.mailAccount(accountId)?.let { use(it) } }
 
     private companion object {
         /** At most this many batches, so a server that keeps answering with the same mail cannot loop forever. */

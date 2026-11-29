@@ -4,13 +4,12 @@ import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.QueryMethod
-import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
 import com.otusfoss.mail.core.mail.inMailbox
-import com.otusfoss.mail.core.mail.mailAccount
+import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.contactCards
@@ -48,13 +47,11 @@ class JmapKnownPeople(
     }
 
     private suspend fun load(accountId: String): Set<EmailAddressKey>? =
-        jmapCallOr(null) {
-            connections.mailAccount(accountId)?.let { account ->
-                (account.contactCards(CONTACT_SCAN).map { it.address } + account.sentTo())
-                    .map { EmailAddressKey(it) }
-                    .filter { it.value.isNotEmpty() }
-                    .toSet()
-            }
+        connections.withMailAccount(accountId) { account ->
+            (account.contactCards(CONTACT_SCAN).map { it.address } + account.sentTo())
+                .map { EmailAddressKey(it) }
+                .filter { it.value.isNotEmpty() }
+                .toSet()
         }
 
     /**

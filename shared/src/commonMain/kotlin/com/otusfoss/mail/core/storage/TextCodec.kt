@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.storage
 
+import com.otusfoss.core.jmap.JmapJson
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 
@@ -30,18 +32,18 @@ class TextCodec<T>(
         ): TextCodec<T> =
             TextCodec(
                 { json.encodeToString(serializer, it) },
-                { text -> decodedOrNull(json, serializer, text) },
+                { text -> text.decodedOrNull(serializer, json) },
             )
     }
 }
 
-private fun <T> decodedOrNull(
-    json: Json,
-    serializer: KSerializer<T>,
-    text: String,
+/** This text decoded by [serializer] in [json]; null when it does not read as one. */
+internal fun <T> String.decodedOrNull(
+    serializer: DeserializationStrategy<T>,
+    json: Json = JmapJson,
 ): T? =
     try {
-        json.decodeFromString(serializer, text)
+        json.decodeFromString(serializer, this)
     } catch (expected: IllegalArgumentException) {
         // Not JSON, or JSON that no longer fits the type; SerializationException is one of these.
         null

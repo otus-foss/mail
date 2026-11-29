@@ -2,7 +2,7 @@ package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.inScope
 import com.otusfoss.mail.feature.folders.presentation.components.rememberFolderNudge
@@ -31,7 +31,6 @@ internal fun ListPage(
     feed: InboxFeedState,
     base: ListBase,
     states: MailStates,
-    dateFormatter: DateFormatter,
     navigation: MailNavigation,
     opening: OpenRequest? = null,
 ) {
@@ -43,7 +42,7 @@ internal fun ListPage(
     val searchFolders = rememberSearchFolders(base, feed, states)
     InboxScreen(
         labeled,
-        dateFormatter,
+        LocalDateFormatter.current,
         navigation.openSidebar,
         feed.status(connected = states.accounts.accounts.isNotEmpty()),
         onRefresh = {

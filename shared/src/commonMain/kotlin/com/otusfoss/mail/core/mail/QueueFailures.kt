@@ -21,31 +21,18 @@ internal enum class QueueFailure { RetryLater, WaitForUser, Refused, Unclear }
  */
 internal fun JmapException.queueFailure(): QueueFailure =
     when (this) {
-        is JmapException.MethodError -> {
-            methodQueueFailure(type)
-        }
+        is JmapException.MethodError -> methodQueueFailure(type)
 
-        // Too many requests at once says nothing about the change, only to send it again later.
-        is JmapException.RequestFailed -> {
-            if (limit == MAX_CONCURRENT_REQUESTS) QueueFailure.RetryLater else requestQueueFailure(status)
-        }
+        is JmapException.RequestFailed -> requestQueueFailure()
 
-        is JmapException.UploadTooLarge, is JmapException.Unsupported -> {
-            QueueFailure.Refused
-        }
+        is JmapException.UploadTooLarge, is JmapException.Unsupported -> QueueFailure.Refused
 
         // A page that is not JMAP comes from a gateway or a captive portal, not from the change.
-        is JmapException.NotJmap, is JmapException.Unreachable -> {
-            QueueFailure.RetryLater
-        }
+        is JmapException.NotJmap, is JmapException.Unreachable -> QueueFailure.RetryLater
 
-        is JmapException.ResponseTooLarge -> {
-            QueueFailure.Unclear
-        }
+        is JmapException.ResponseTooLarge -> QueueFailure.Unclear
 
-        else -> {
-            QueueFailure.WaitForUser
-        }
+        else -> QueueFailure.WaitForUser
     }
 
 private fun methodQueueFailure(type: String): QueueFailure =
@@ -56,14 +43,17 @@ private fun methodQueueFailure(type: String): QueueFailure =
         else -> QueueFailure.Refused
     }
 
-private fun requestQueueFailure(status: Int): QueueFailure =
-    when (status) {
+private fun JmapException.RequestFailed.requestQueueFailure(): QueueFailure {
+    // Too many requests at once says nothing about the change, only to send it again later.
+    if (limit == MAX_CONCURRENT_REQUESTS) return QueueFailure.RetryLater
+    return when (status) {
         UNAUTHORIZED, FORBIDDEN_STATUS -> QueueFailure.WaitForUser
         REQUEST_TIMEOUT, TOO_MANY_REQUESTS -> QueueFailure.RetryLater
         in BAD_GATEWAY..GATEWAY_TIMEOUT -> QueueFailure.RetryLater
         in BAD_REQUEST..LAST_CLIENT_ERROR -> QueueFailure.Refused
         else -> QueueFailure.Unclear
     }
+}
 
 /** How often each queued key failed without a clear answer since the app started. */
 internal class QueueTries(
@@ -95,16 +85,16 @@ internal const val QUEUE_MAX_TRIES = 3
 /** How many changes in a row may fail without a clear answer before a flush stops. */
 internal const val QUEUE_MAX_UNCLEAR = 2
 
-private const val MAX_CONCURRENT_REQUESTS = "maxConcurrentRequests"
-private const val SERVER_UNAVAILABLE = "serverUnavailable"
+internal const val MAX_CONCURRENT_REQUESTS = "maxConcurrentRequests"
+internal const val SERVER_UNAVAILABLE = "serverUnavailable"
 private const val ACCOUNT_READ_ONLY = "accountReadOnly"
 private const val SERVER_FAIL = "serverFail"
 private const val SERVER_PARTIAL_FAIL = "serverPartialFail"
 private const val UNAUTHORIZED = 401
 private const val FORBIDDEN_STATUS = 403
-private const val REQUEST_TIMEOUT = 408
-private const val TOO_MANY_REQUESTS = 429
-private const val BAD_GATEWAY = 502
-private const val GATEWAY_TIMEOUT = 504
+internal const val REQUEST_TIMEOUT = 408
+internal const val TOO_MANY_REQUESTS = 429
+internal const val BAD_GATEWAY = 502
+internal const val GATEWAY_TIMEOUT = 504
 private const val BAD_REQUEST = 400
 private const val LAST_CLIENT_ERROR = 499

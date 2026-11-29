@@ -4,14 +4,6 @@ package com.otusfoss.mail.core.mailbox
 fun AccountFolders.folderTree(hidden: (MailFolder) -> Boolean = { false }): List<FolderNode> =
     folderTree(folders, readLaterId, hidden)
 
-/** The Read later folder with its subfolders nested under it, wherever it sits; empty without one. */
-fun AccountFolders.readLaterTree(): List<FolderNode> {
-    val folder = readLater ?: return emptyList()
-    val subtree = subtreeIds(folders, folder)
-    // Its parent is left out, so Read later becomes the root.
-    return folderTree(folders.filter { it.id in subtree }, readLaterId)
-}
-
 /**
  * Parents come before their children. Siblings sort system folders first, in a fixed order, then
  * by the server's sort order and by name. The [readLaterId] folder sorts right after the inbox. A

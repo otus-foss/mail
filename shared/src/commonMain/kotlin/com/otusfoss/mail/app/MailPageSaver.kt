@@ -32,7 +32,7 @@ private fun restored(saved: List<String>): MailPage {
     return when (name) {
         FOLDER -> MailPage.Folder(args[0], args[1])
         FOLDER_DETAIL -> MailPage.FolderDetail(args[0], args[1], args[2].ifEmpty { null })
-        COMBINED -> combined(args[0])
+        COMBINED -> combinedPage(MailboxRole.of(args[0]))
         SHARED -> MailPage.Shared(args)
         CONTACT -> MailPage.Contact(restoredKey(args))
         CONTACT_EDITOR -> MailPage.ContactEditor(args.takeIf { it.isNotEmpty() }?.let(::restoredKey))
@@ -41,12 +41,9 @@ private fun restored(saved: List<String>): MailPage {
     }
 }
 
-/** The combined page of the role saved; a role without one, such as the inbox, opens the Inbox. */
-private fun combined(role: String): MailPage =
-    MailboxRole
-        .of(role)
-        ?.takeIf { it in MailboxRole.combined }
-        ?.let(MailPage::Combined) ?: MailPage.Inbox
+/** The combined page of [role]; a role without one, such as the inbox, opens the Inbox. */
+internal fun combinedPage(role: MailboxRole?): MailPage =
+    role?.takeIf { it in MailboxRole.combined }?.let(MailPage::Combined) ?: MailPage.Inbox
 
 private fun savedKey(key: CardKey): List<String> = listOf(key.loginId, key.accountId, key.cardId)
 

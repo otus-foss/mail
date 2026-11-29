@@ -3,15 +3,14 @@ package com.otusfoss.mail.core.messages.data
 import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapIds
-import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.isMuted
-import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.objects
+import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 
@@ -44,10 +43,8 @@ internal class ConversationMuting(
         read: suspend (MailAccount, List<String>) -> T,
     ): T? {
         if (message.emailId.isEmpty() || isDeviceDraftId(message.emailId)) return null
-        return jmapCallOr(null) {
-            connections.mailAccount(message.location.accountId)?.let { account ->
-                account.threadEmailIds(message.emailId).ifEmpty { null }?.let { read(account, it) }
-            }
+        return connections.withMailAccount(message.location.accountId) { account ->
+            account.threadEmailIds(message.emailId).ifEmpty { null }?.let { read(account, it) }
         }
     }
 

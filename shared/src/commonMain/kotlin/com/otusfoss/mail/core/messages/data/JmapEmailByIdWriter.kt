@@ -4,7 +4,6 @@ import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.JmapIds
-import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.core.jmap.jmapPatch
 import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.cache.CacheStorageException
@@ -16,6 +15,7 @@ import com.otusfoss.mail.core.mail.keywordPatch
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.mailboxPatch
 import com.otusfoss.mail.core.mail.movePatch
+import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
@@ -100,24 +100,12 @@ class JmapEmailByIdWriter(
         loginId: String,
         emailId: String,
     ): Set<String>? =
-        try {
-            jmapCallOr(null) {
-                connections.mailAccount(loginId)?.let { account ->
-                    account.connection
-                        .call(
-                            GetMethod(
-                                EmailFoldersType,
-                                account.id,
-                                JmapIds.Of(listOf(emailId)),
-                                EMAIL_FOLDERS_PROPERTIES,
-                            ),
-                        ).list
-                        .flatMap { it.mailboxIds.filterValues { kept -> kept }.keys }
-                        .toSet()
-                }
-            }
-        } catch (expected: LoginStoreException) {
-            null
+        connections.withMailAccount(loginId) { account ->
+            account.connection
+                .call(GetMethod(EmailFoldersType, account.id, JmapIds.Of(listOf(emailId)), EMAIL_FOLDERS_PROPERTIES))
+                .list
+                .flatMap { it.mailboxIds.filterValues { kept -> kept }.keys }
+                .toSet()
         }
 
     private fun List<MailFolder>.withRole(role: MailboxRole): MailFolder? = firstOrNull { it.role == role }

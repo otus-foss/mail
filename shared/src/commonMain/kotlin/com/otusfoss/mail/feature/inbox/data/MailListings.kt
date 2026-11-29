@@ -13,9 +13,8 @@ import com.otusfoss.mail.core.mail.unlessRefused
 import com.otusfoss.mail.core.messages.data.CallGroup
 import com.otusfoss.mail.core.messages.data.sendAll
 import com.otusfoss.mail.core.messages.domain.FilterSort
-import kotlinx.serialization.KSerializer
+import com.otusfoss.mail.core.storage.decodedOrNull
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonPrimitive
@@ -153,15 +152,6 @@ private fun QueryResult.toListing(limit: Int): Listing =
         hasMore = total?.let { position + ids.size < it } ?: (ids.size >= limit),
         queryState = queryState.takeIf { canCalculateChanges && it.isNotEmpty() },
     )
-
-private fun <T> String.decodedOrNull(serializer: KSerializer<T>): T? =
-    try {
-        JmapJson.decodeFromString(serializer, this)
-    } catch (expected: SerializationException) {
-        null
-    } catch (expected: IllegalArgumentException) {
-        null
-    }
 
 private const val LISTING_PREFIX = "listing:"
 private const val EMAILS = "emails:"

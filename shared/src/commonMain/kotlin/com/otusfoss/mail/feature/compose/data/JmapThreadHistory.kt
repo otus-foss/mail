@@ -1,12 +1,11 @@
 package com.otusfoss.mail.feature.compose.data
 
 import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.core.jmap.jmapDecoding
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.isDraft
-import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.receivedTime
+import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.data.threadEmails
 import com.otusfoss.mail.core.messages.domain.MailSender
@@ -28,14 +27,11 @@ class JmapThreadHistory(
         accountId: String,
         emailId: String,
     ): List<ThreadMessage> =
-        jmapCallOr(emptyList()) {
-            connections
-                .mailAccount(accountId)
-                ?.let { account ->
-                    val emails = account.threadEmails(emailId, PROPERTIES)
-                    jmapDecoding { emails.upTo(emailId).map { it.threadMessage() } }
-                }.orEmpty()
-        }
+        connections
+            .withMailAccount(accountId) { account ->
+                val emails = account.threadEmails(emailId, PROPERTIES)
+                jmapDecoding { emails.upTo(emailId).map { it.threadMessage() } }
+            }.orEmpty()
 
     /**
      * The messages received no later than [emailId], newest first, without drafts. Times compare as

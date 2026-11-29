@@ -17,6 +17,7 @@ import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mail.SubmissionCapability
 import com.otusfoss.mail.core.mail.mailAccount
+import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
@@ -146,15 +147,11 @@ class JmapDraftSender internal constructor(
         accountId: String,
         emailId: String,
     ): HeldSend? =
-        jmapCallOr(null) {
-            connections.mailAccount(accountId)?.let { it.heldSend(emailId, copies.mailboxes.sendFresh(it) {}.first) }
-        }
+        connections.withMailAccount(accountId) { it.heldSend(emailId, copies.mailboxes.sendFresh(it) {}.first) }
 
     override suspend fun fileSent(accountId: String) {
-        jmapCallOr(Unit) {
-            connections.mailAccount(accountId)?.let {
-                filing.file(it, copies.mailboxes.sendFresh(it) {}.first, Clock.System.now())
-            }
+        connections.withMailAccount(accountId) {
+            filing.file(it, copies.mailboxes.sendFresh(it) {}.first, Clock.System.now())
         }
     }
 

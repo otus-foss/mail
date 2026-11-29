@@ -87,7 +87,7 @@ fun App(
                 SidebarSwipeArea(sidebar, enabled = page.parent == null) {
                     SlidingPages(page, depth = MailPage::depth) { shown ->
                         pages.SaveableStateProvider(shown.toString()) {
-                            MailPageContent(shown, states, dateFormatter, settings, navigation)
+                            MailPageContent(shown, states, settings, navigation)
                         }
                     }
                 }

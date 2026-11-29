@@ -1,17 +1,16 @@
 package com.otusfoss.mail.feature.contacts.data
 
-import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapConnection
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
-import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.contacts.ContactCardFilter
 import com.otusfoss.core.jmap.contacts.ContactCardType
 import com.otusfoss.core.jmap.contacts.cardPatch
 import com.otusfoss.core.jmap.contacts.toCreation
+import com.otusfoss.core.jmap.getFound
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.jscontact.Card
@@ -203,7 +202,7 @@ private suspend fun JmapConnection.cardsWithUid(
     val filter = ContactCardFilter(inAddressBook = book.bookId, uid = uid).toFilter()
     return request {
         val query = call(QueryMethod(ContactCardType, book.accountId, filter))
-        call(GetMethod(ContactCardType, book.accountId, JmapIds.Result(query.resultOf("/ids"))))
+        getFound(query, ContactCardType)
     }.list
 }
 
