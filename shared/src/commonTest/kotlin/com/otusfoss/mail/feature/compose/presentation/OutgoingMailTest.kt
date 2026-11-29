@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.compose.presentation
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.app.MailPage
 import com.otusfoss.mail.app.PageRequests
 import com.otusfoss.mail.core.mail.MailFailure
@@ -13,7 +14,6 @@ import com.otusfoss.mail.feature.compose.domain.OutboxServer
 import com.otusfoss.mail.feature.compose.domain.OutboxStore
 import com.otusfoss.mail.feature.compose.domain.SendCheck
 import com.otusfoss.mail.testing.DAY_FIRST
-import com.otusfoss.mail.testing.MemoryMapStore
 import com.otusfoss.mail.testing.OutgoingMailFixture
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -220,7 +220,7 @@ internal class OutgoingMailTest : OutgoingMailFixture() {
     @Test
     fun aMessageAnEarlierRunCouldNotSendIsOfferedToOpen() =
         runTest {
-            val store = DeviceStore(MemoryMapStore(), OutboxStore)
+            val store = DeviceStore(InMemoryStringMapStore(), OutboxStore)
             val earlier = MailOutbox(store, OutboxServer(sender, checker, scheduled), io = EmptyCoroutineContext)
             failure = SendFailure.Recipients
             earlier.send(earlier.add(draft, null, NOW))
@@ -242,7 +242,7 @@ internal class OutgoingMailTest : OutgoingMailFixture() {
     @Test
     fun anOfferedMessageLeavesTheOutboxOnlyOnceAPageShowsIt() =
         runTest {
-            val store = DeviceStore(MemoryMapStore(), OutboxStore)
+            val store = DeviceStore(InMemoryStringMapStore(), OutboxStore)
             val earlier = MailOutbox(store, OutboxServer(sender, checker, scheduled), io = EmptyCoroutineContext)
             failure = SendFailure.Recipients
             earlier.send(earlier.add(draft, null, NOW))

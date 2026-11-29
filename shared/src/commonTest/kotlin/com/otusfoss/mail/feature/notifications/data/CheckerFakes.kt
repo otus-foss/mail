@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.notifications.data
 
 import com.otusfoss.core.jmap.JmapConnections
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.storage.DeviceStore
@@ -8,14 +9,13 @@ import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.feature.notifications.domain.MailStateStore
 import com.otusfoss.mail.feature.notifications.domain.NewMail
-import com.otusfoss.mail.testing.MemoryMapStore
 import com.otusfoss.mail.testing.STALWART_SESSION
 import com.otusfoss.mail.testing.adaConnections
 
 /** Saved check states, read and written in memory. */
 internal class States(
     saved: Map<String, String> = emptyMap(),
-) : MemoryMapStore(saved) {
+) : InMemoryStringMapStore(saved) {
     val typed = DeviceStore(this, MailStateStore)
 }
 

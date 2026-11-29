@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.compose.data
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.DeviceDrafts
@@ -7,7 +8,6 @@ import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 import com.otusfoss.mail.core.storage.DeviceStore
-import com.otusfoss.mail.testing.MemoryMapStore
 import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +38,7 @@ class CancelledDraftFlushTest {
                 DraftCopies(Mailboxes(cache)),
                 cache,
             ) { "m${++messageIds}@otus.mail" },
-            DeviceStore(MemoryMapStore(), WaitingDraftStore),
+            DeviceStore(InMemoryStringMapStore(), WaitingDraftStore),
             io = Dispatchers.Unconfined,
         )
 

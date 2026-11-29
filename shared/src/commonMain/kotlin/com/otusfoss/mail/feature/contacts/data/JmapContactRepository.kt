@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.contacts.data
 
+import com.otusfoss.core.avatar.contactPhoto
 import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapConnection
 import com.otusfoss.core.jmap.JmapConnections
@@ -133,7 +134,7 @@ internal class JmapContactRepository(
         photo: Media,
     ): ByteArray? =
         try {
-            write(key.loginId) { it.photo(key.accountId, photo) }
+            write(key.loginId) { it.contactPhoto(key.accountId, photo) }
         } catch (_: ContactWriteException) {
             null
         }

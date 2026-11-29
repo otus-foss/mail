@@ -1,11 +1,11 @@
 package com.otusfoss.mail.feature.contacts.presentation
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.contacts.domain.ContactStore
 import com.otusfoss.mail.feature.contacts.domain.MailTrace
 import com.otusfoss.mail.feature.contacts.domain.MailTraceSource
 import com.otusfoss.mail.feature.contacts.domain.MailTraces
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -84,7 +84,7 @@ class FrequentContactsTest {
         }
     }
 
-    private class MemoryStore : MemoryMapStore() {
+    private class MemoryStore : InMemoryStringMapStore() {
         val typed = DeviceStore(this, ContactStore)
     }
 }

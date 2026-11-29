@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.folders.data
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mailbox.FolderFailure
@@ -8,7 +9,6 @@ import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.folders.domain.FolderChangeStore
 import com.otusfoss.mail.feature.folders.domain.FolderOutcome
 import com.otusfoss.mail.testing.ADA_LOGIN
-import com.otusfoss.mail.testing.MemoryMapStore
 import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 class WaitingFolderChangesTest {
     private val login = ADA_LOGIN
     private val cache = InMemoryMailCache()
-    private val map = MemoryMapStore()
+    private val map = InMemoryStringMapStore()
     private val sent = mutableListOf<String>()
     private var down = false
     private var refuseUpdates = false

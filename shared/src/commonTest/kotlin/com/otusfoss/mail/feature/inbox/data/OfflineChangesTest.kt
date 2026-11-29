@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
@@ -13,7 +14,6 @@ import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.INBOX_AND_RECEIPTS
-import com.otusfoss.mail.testing.MemoryMapStore
 import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.connections
 import com.otusfoss.mail.testing.emailAt
@@ -34,7 +34,7 @@ import kotlin.test.assertTrue
 
 /** Marks and moves made offline wait on the device, show at once, and reach the server later. */
 class OfflineChangesTest {
-    private class Store : MemoryMapStore() {
+    private class Store : InMemoryStringMapStore() {
         val typed = DeviceStore(this, EmailChangeStore)
     }
 

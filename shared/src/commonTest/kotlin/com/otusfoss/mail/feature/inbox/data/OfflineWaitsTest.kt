@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mailbox.Mailboxes
@@ -19,7 +20,6 @@ import com.otusfoss.mail.feature.folders.data.JmapFolderRepository
 import com.otusfoss.mail.feature.folders.data.WaitingFolderChanges
 import com.otusfoss.mail.feature.folders.domain.FolderChangeStore
 import com.otusfoss.mail.testing.ADA_LOGIN
-import com.otusfoss.mail.testing.MemoryMapStore
 import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.stalwartAnswering
 import io.ktor.http.HttpStatusCode
@@ -54,7 +54,7 @@ class OfflineWaitsTest {
                 }
             val jmap = JmapConnections(JmapClient(engine), logins)
             val mailboxes = Mailboxes(InMemoryMailCache())
-            val map = MemoryMapStore()
+            val map = InMemoryStringMapStore()
             val waiting =
                 WaitingFolderChanges(jmap, mailboxes, DeviceStore(map, FolderChangeStore), {}, Dispatchers.Unconfined)
             val repo = JmapFolderRepository(jmap, mailboxes, waiting)
@@ -78,8 +78,8 @@ class OfflineWaitsTest {
     fun discardingAfterUndoLeavesACopyAnotherClientSentAlone() =
         runTest {
             val remote = TrackingDrafts()
-            val drafts =
-                DeviceDrafts(remote, DeviceStore(MemoryMapStore(), WaitingDraftStore), io = Dispatchers.Unconfined)
+            val waiting = DeviceStore(InMemoryStringMapStore(), WaitingDraftStore)
+            val drafts = DeviceDrafts(remote, waiting, io = Dispatchers.Unconfined)
             val written =
                 Draft(login.id, to = listOf(MailSender("Bob", "bob@example.org")), subject = "Edited", emailId = "s1")
 

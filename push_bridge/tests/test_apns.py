@@ -28,6 +28,12 @@ class ApnsTest(unittest.TestCase):
         self.apns = Apns(path, "test-key", "test-team", "com.otus-foss.mail", sandbox=True)
         self.addCleanup(self.apns.client.close)
 
+    def answer_with(self, handler):
+        self.apns.client.close()
+        self.apns.client = httpx.Client(
+            base_url="https://api.sandbox.push.apple.com", transport=httpx.MockTransport(handler)
+        )
+
     def test_signs_an_es256_jwt_and_reuses_it(self):
         value = self.apns.authorization()
         header, claims, signature = value.removeprefix("bearer ").split(".")
@@ -49,10 +55,7 @@ class ApnsTest(unittest.TestCase):
             captured.append(request)
             return httpx.Response(200)
 
-        self.apns.client.close()
-        self.apns.client = httpx.Client(
-            base_url="https://api.sandbox.push.apple.com", transport=httpx.MockTransport(reply)
-        )
+        self.answer_with(reply)
         self.assertTrue(
             self.apns.send({"id": "route", "token": "ab" * 32, "key_id": "key"}, "message")
         )
@@ -72,11 +75,7 @@ class ApnsTest(unittest.TestCase):
                 httpx.Response(500, json=["unexpected"]),
             ]
         )
-        self.apns.client.close()
-        self.apns.client = httpx.Client(
-            base_url="https://api.sandbox.push.apple.com",
-            transport=httpx.MockTransport(lambda request: next(replies)),
-        )
+        self.answer_with(lambda request: next(replies))
         route = {"id": "route", "token": "ab" * 32, "key_id": "key"}
         self.assertFalse(self.apns.send(route, "message"))
         # Not a ValueError, which the bridge would answer with 400, a permanent failure.

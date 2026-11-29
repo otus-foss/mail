@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.folders.presentation
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.FolderFailure
@@ -10,7 +11,6 @@ import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.folders.domain.FolderColorStore
 import com.otusfoss.mail.feature.folders.domain.FolderOutcome
 import com.otusfoss.mail.feature.folders.domain.READ_LATER_NAME
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -20,7 +20,7 @@ import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FolderColorsStateTest {
-    private class MemoryStore : MemoryMapStore() {
+    private class MemoryStore : InMemoryStringMapStore() {
         val typed = DeviceStore(this, FolderColorStore)
     }
 

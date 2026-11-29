@@ -36,7 +36,3 @@ class SenderCategoriesTests(unittest.TestCase):
     def test_no_domain_is_listed_twice(self):
         domains = [fields[1] for fields in entries() if fields[0] != "version"]
         self.assertEqual(sorted(set(domains)), sorted(domains))
-
-
-if __name__ == "__main__":
-    unittest.main()

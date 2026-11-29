@@ -9,7 +9,7 @@ import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.PushKeys
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.push.PushEndpoint
-import com.otusfoss.core.storage.StringMapStore
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.feature.notifications.domain.MailPush
 import com.otusfoss.mail.feature.notifications.domain.PushDeliveryStatus
@@ -55,16 +55,7 @@ class GooglePushRegistrationTest {
             }
         }
     private val login = JmapLogin("ada", "https://example.org/jmap/session", "ada", "Ada")
-    private val state =
-        object : StringMapStore {
-            var records = emptyMap<String, String>()
-
-            override fun read() = records
-
-            override fun write(values: Map<String, String>) {
-                records = values
-            }
-        }
+    private val state = InMemoryStringMapStore()
     private val subscriptions = MailServices().pushSubscriptions(state, "test-device", MailPush.Changes)
     private var key: String? = KEY
     private val registration by lazy { registrar { key } }

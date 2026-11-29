@@ -1,8 +1,8 @@
 package com.otusfoss.mail.core.settings.domain
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.storage.DeviceStore
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -23,7 +23,7 @@ class AddressPinsTest {
 
     @Test
     fun pinsSurviveTheStore() {
-        val store = DeviceStore(MemoryMapStore(), AddressPinStore)
+        val store = DeviceStore(InMemoryStringMapStore(), AddressPinStore)
         val pins =
             AddressPins(
                 listOf(
