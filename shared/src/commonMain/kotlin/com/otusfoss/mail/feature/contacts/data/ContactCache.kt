@@ -8,9 +8,9 @@ import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.CacheWrite
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mail.decoded
+import com.otusfoss.mail.core.storage.decodedOrNull
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 
 /**
@@ -64,7 +64,7 @@ internal suspend fun MailCache.saveContacts(
 }
 
 private suspend fun MailCache.readContacts(loginId: String): List<AccountContacts> {
-    val accounts = value(loginId, CONTACT_ACCOUNTS)?.let(::decodeAccounts).orEmpty()
+    val accounts = value(loginId, CONTACT_ACCOUNTS)?.decodedOrNull(AccountList).orEmpty()
     if (accounts.isEmpty()) return emptyList()
     val savedBooks = readAll(loginId, CacheKind.AddressBook)
     val savedCards = readAll(loginId, CacheKind.ContactCard)
@@ -119,15 +119,6 @@ private fun cacheId(
     accountId: String,
     id: String,
 ) = "$accountId$SEPARATOR$id"
-
-private fun decodeAccounts(json: String): List<ContactAccount>? =
-    try {
-        JmapJson.decodeFromString(AccountList, json)
-    } catch (expected: SerializationException) {
-        null
-    } catch (expected: IllegalArgumentException) {
-        null
-    }
 
 private const val SEPARATOR = ' '
 

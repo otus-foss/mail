@@ -1,9 +1,9 @@
 package com.otusfoss.mail.feature.inbox.data
 
+import com.otusfoss.core.json.types.toUtcDateSeconds
 import com.otusfoss.mail.core.mail.EmailAddress
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.Keywords
-import com.otusfoss.mail.core.mail.utcDate
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import kotlin.time.Instant
@@ -22,7 +22,7 @@ internal fun WaitingDraft.toEmail(draftsId: String): EmailObject =
         cc = draft.cc.map { it.toAddress() },
         bcc = draft.bcc.map { it.toAddress() },
         subject = draft.subject,
-        receivedAt = Instant.fromEpochMilliseconds(savedMillis).utcDate(),
+        receivedAt = Instant.fromEpochMilliseconds(savedMillis).toUtcDateSeconds(),
         preview = draft.body.take(PREVIEW_CHARACTERS),
         hasAttachment = draft.attachments.any { !it.inline },
     )

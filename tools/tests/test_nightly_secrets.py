@@ -20,7 +20,3 @@ class NightlySecretTests(unittest.TestCase):
     def test_steps_are_found(self):
         names = [step_name(step) for step in steps(NIGHTLY.read_text())]
         self.assertIn("Build the unsigned APK", names)
-
-
-if __name__ == "__main__":
-    unittest.main()

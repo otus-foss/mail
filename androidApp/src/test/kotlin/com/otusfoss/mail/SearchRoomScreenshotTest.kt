@@ -11,12 +11,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The search room's filter chips and the People and Accounts sheets they open. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w390dp-h844dp-xxhdpi")
 class SearchRoomScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 

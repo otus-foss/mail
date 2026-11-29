@@ -1,34 +1,21 @@
 package com.otusfoss.mail.feature.folders.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
-import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mailbox.FolderFailure
 import com.otusfoss.mail.core.mailbox.FolderLimits
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
-import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.feature.folders.domain.FolderOutcome
 import com.otusfoss.mail.feature.folders.domain.FolderPlacement
-import com.otusfoss.mail.testing.ADA_LOGIN
-import com.otusfoss.mail.testing.stalwartLike
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class JmapFolderRepositoryTest {
-    private val login = ADA_LOGIN
     private val sent = mutableListOf<String>()
 
-    private fun repository(reply: (String) -> String): JmapFolderRepository {
-        val store = InMemoryLoginStore().apply { save(login, "secret") }
-        val api = { body: String -> reply(body).also { sent += body } }
-        val client = JmapClient(stalwartLike(session = SESSION, api = api))
-        return JmapFolderRepository(JmapConnections(client, store), Mailboxes(InMemoryMailCache()))
-    }
+    private fun repository(reply: (String) -> String) = folderRepository(SESSION, sent, reply)
 
     @Test
     fun foldersCarryHierarchyRightsCountsAndLimits() =

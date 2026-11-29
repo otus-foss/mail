@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
@@ -24,13 +23,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class InboxHeaderActionsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -45,11 +40,9 @@ class InboxHeaderActionsTest {
 
                 override fun hide() = Unit
             }
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
-                    OtusTheme { InboxScreen(emptyList(), context = inboxContext()) }
-                }
+        compose.show {
+            CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
+                OtusTheme { InboxScreen(emptyList(), context = inboxContext()) }
             }
         }
         compose.openSearch()
@@ -74,10 +67,8 @@ class InboxHeaderActionsTest {
     @Test
     fun withoutPillsTheFilterButtonMovesIntoTheHeaderAndTheListMovesUp() {
         fun show(pills: List<InboxPill>) =
-            compose.runOnUiThread {
-                compose.activity.setContent {
-                    OtusTheme { InboxScreen(emptyList(), context = inboxContext { this.pills = InboxPills(pills) }) }
-                }
+            compose.show {
+                OtusTheme { InboxScreen(emptyList(), context = inboxContext { this.pills = InboxPills(pills) }) }
             }
 
         fun bounds(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot

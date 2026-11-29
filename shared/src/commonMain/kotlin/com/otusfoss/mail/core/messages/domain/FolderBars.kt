@@ -18,29 +18,18 @@ import com.otusfoss.mail.core.settings.domain.ActionBehavior
  */
 fun ActionBarPlace.folderDefault(role: MailboxRole): ActionBarLayout? =
     when (role) {
-        MailboxRole.Junk -> {
-            cleanupBar(NotSpam)
-        }
-
-        MailboxRole.Trash -> {
-            cleanupBar(Restore)
-        }
-
-        MailboxRole.Sent -> {
-            ActionBarLayout(listOf(Forward), FollowUp).takeIf { this == ActionBarPlace.Message }
-        }
-
-        MailboxRole.Scheduled -> {
-            ActionBarLayout(
-                listOf(SendNow),
-                EditScheduled,
-            ).takeIf { this == ActionBarPlace.Message }
-        }
-
-        MailboxRole.Inbox, MailboxRole.Drafts, MailboxRole.Archive -> {
-            null
-        }
+        MailboxRole.Junk -> cleanupBar(NotSpam)
+        MailboxRole.Trash -> cleanupBar(Restore)
+        MailboxRole.Sent -> messageBar(listOf(Forward), FollowUp)
+        MailboxRole.Scheduled -> messageBar(listOf(SendNow), EditScheduled)
+        MailboxRole.Inbox, MailboxRole.Drafts, MailboxRole.Archive -> null
     }
+
+/** A bar only a single message shows; lists and selections keep their usual one. */
+private fun ActionBarPlace.messageBar(
+    actions: List<MailAction>,
+    primary: MailAction,
+): ActionBarLayout? = ActionBarLayout(actions, primary).takeIf { this == ActionBarPlace.Message }
 
 /** Spam and Trash: messages leave with [primary] or for good, and the list can be emptied. */
 private fun ActionBarPlace.cleanupBar(primary: MailAction): ActionBarLayout? =

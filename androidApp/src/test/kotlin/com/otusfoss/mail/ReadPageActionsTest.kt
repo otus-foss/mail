@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.ProvideTextStyle
@@ -37,14 +36,14 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * What the Read view's page entries and strips send: one email at a time, the whole conversation's
  * folders together, and an unsubscribe only once its toast closes.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
 class ReadPageActionsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val fixtures = ReadViewFixtures
@@ -68,14 +67,12 @@ class ReadPageActionsTest {
                 launch = { work -> runBlocking { work() } },
             )
         val actions = fixtures.actions(targets = listOf(MoveTarget("tr", listOf("Trash"), MailboxRole.Trash)))
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    ProvideTextStyle(panelTextStyle()) {
-                        Box(Modifier.fillMaxSize()) {
-                            MessageScreen(row, actions, null, context, setOf("in"), onClose = {})
-                            ToastHost(toasts, Modifier.align(Alignment.BottomCenter))
-                        }
+        compose.show {
+            OtusTheme {
+                ProvideTextStyle(panelTextStyle()) {
+                    Box(Modifier.fillMaxSize()) {
+                        MessageScreen(row, actions, null, context, setOf("in"), onClose = {})
+                        ToastHost(toasts, Modifier.align(Alignment.BottomCenter))
                     }
                 }
             }
@@ -182,7 +179,7 @@ class ReadPageActionsTest {
     }
 
     private fun unsubscribe() {
-        compose.mainClock.advanceTimeUntil(TIMEOUT) {
+        compose.mainClock.advanceTimeUntil(WAIT_MILLIS) {
             compose.onAllNodes(hasText("Unsubscribe") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNode(hasText("Unsubscribe") and hasClickAction()).performClick()
@@ -191,7 +188,6 @@ class ReadPageActionsTest {
     }
 
     private companion object {
-        const val TIMEOUT = 5_000L
         const val FRAME = 100L
         const val TOAST_GONE = 20_000L
         val OWN = OwnAddresses(mapOf("acc" to listOf(ReadViewFixtures.alex.address)))

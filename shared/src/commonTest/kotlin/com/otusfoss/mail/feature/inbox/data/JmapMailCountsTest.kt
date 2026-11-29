@@ -1,6 +1,5 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
@@ -8,6 +7,7 @@ import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.connections
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -27,12 +27,12 @@ class JmapMailCountsTest {
         )
 
     private suspend fun count(scope: MailScope): Long? {
-        val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
         val clock =
             object : Clock {
                 override fun now() = Instant.parse("2026-11-10T12:00:00Z")
             }
-        val counts = JmapMailCounts(server.connections(store), Mailboxes(InMemoryMailCache()), { TimeZone.UTC }, clock)
+        val connections = server.connections(adaLogins())
+        val counts = JmapMailCounts(connections, Mailboxes(InMemoryMailCache()), { TimeZone.UTC }, clock)
         return counts.count(listOf(ADA_LOGIN), scope, MailQuery())
     }
 

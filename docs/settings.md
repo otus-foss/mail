@@ -180,7 +180,7 @@ live.
 - `ChoiceSheet` (component): single-choice bottom sheet for settings; choosing applies at once.
   The default option, "Use device format" or a swipe's own default marked "Default", is listed
   first in a group of its own.
-- `DialogFrame` (component): the shared popup frame with a title and close button.
+- `DialogFrame` (component): the shared popup frame with a title.
 - `SheetFrame` (component): the shared bottom sheet with a title, Done, and dismissal gestures.
 - `ConfirmDialog` (component): asks before a destructive change, with Cancel and the
   confirming action. Removing an account and deleting a folder use it.

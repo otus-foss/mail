@@ -14,23 +14,19 @@ fun InboxSearch.searchScope(
     filters: InboxFilters,
 ): MailScope? =
     when {
-        defaultFolders.isEmpty() || filters.hasFolderOverride -> {
-            countScope()
-        }
-
-        accounts.isEmpty() -> {
-            null
-        }
-
-        else -> {
-            MailScope.Folders(
-                defaultFolders
-                    .filter { it.loginId in accounts }
-                    .map { MailScope.Folder(it.loginId, it.mailboxId) }
-                    .toSet(),
-            )
-        }
+        defaultFolders.isEmpty() || filters.hasFolderOverride -> countScope()
+        accounts.isEmpty() -> null
+        else -> folderScope(defaultFolders)
     }
+
+/** The [folders] of the search's accounts. */
+private fun InboxSearch.folderScope(folders: Set<FolderRef>): MailScope =
+    MailScope.Folders(
+        folders
+            .filter { it.loginId in accounts }
+            .map { MailScope.Folder(it.loginId, it.mailboxId) }
+            .toSet(),
+    )
 
 /** The scope a search counts in: all mail but Spam and Trash, of the chosen accounts if any. */
 fun InboxSearch.countScope(): MailScope =

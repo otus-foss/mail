@@ -1,13 +1,11 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapFilter
-import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.anyOf
 import com.otusfoss.core.jmap.filterCondition
-import com.otusfoss.core.jmap.jmapCallOr
+import com.otusfoss.core.jmap.getFound
 import com.otusfoss.core.jmap.jmapDecoding
 import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.mail.EmailAddress
@@ -15,7 +13,7 @@ import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
-import com.otusfoss.mail.core.mail.mailAccount
+import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.core.messages.domain.FoundPerson
@@ -66,20 +64,16 @@ class JmapPeopleSearch(
         field: PeopleField,
         text: String,
     ): List<FoundPerson> =
-        jmapCallOr(emptyList()) {
-            connections
-                .mailAccount(loginId)
-                ?.let { account ->
-                    val emails =
-                        account.connection.request {
-                            val filter = field.filter(text)
-                            val query = call(QueryMethod(EmailType, account.id, filter, NEWEST_FIRST, limit, COLLAPSED))
-                            val ids = JmapIds.Result(query.resultOf("/ids"))
-                            call(GetMethod(EmailType, account.id, ids, field.properties))
-                        }
-                    jmapDecoding { people(emails.list, field) }
-                }.orEmpty()
-        }
+        connections
+            .withMailAccount(loginId) { account ->
+                val emails =
+                    account.connection.request {
+                        val filter = field.filter(text)
+                        val query = call(QueryMethod(EmailType, account.id, filter, NEWEST_FIRST, limit, COLLAPSED))
+                        getFound(query, EmailType, field.properties)
+                    }
+                jmapDecoding { people(emails.list, field) }
+            }.orEmpty()
 
     private companion object {
         const val DEFAULT_LIMIT = 20

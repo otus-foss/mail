@@ -1,12 +1,12 @@
 package com.otusfoss.mail.core.messages.data
 
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MessageFlag
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.connections
 import com.otusfoss.mail.testing.emailWriter
 import com.otusfoss.mail.testing.source
@@ -18,7 +18,7 @@ import kotlin.test.assertFalse
 
 /** A sync and the marks made while it runs take turns, so a confirmed mark never shows reverted. */
 class QueueSyncTest {
-    private val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
+    private val store = adaLogins()
     private val cache = InMemoryMailCache()
     private val server = FakeMailServer(INBOX, EMAIL)
     private val queue = EmailChangeQueue(server.connections(store), cache, store = null)

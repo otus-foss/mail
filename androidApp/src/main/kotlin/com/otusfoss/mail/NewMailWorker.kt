@@ -32,12 +32,7 @@ class NewMailWorker(
         // would post the same mail twice and bring back notifications the user dismissed.
         val pushed = inputData.getBoolean(PUSHED, false)
         checking.withLock {
-            if (pushes.start(
-                    pushed,
-                )
-            ) {
-                app.services.newMail().check(MailNotifications(app))
-            }
+            if (pushes.start(pushed)) app.services.newMail().check(MailNotifications(app))
         }
         // The periodic run also renews push subscriptions and registers new accounts.
         if (!pushed) PushSyncWorker.enqueue(app)

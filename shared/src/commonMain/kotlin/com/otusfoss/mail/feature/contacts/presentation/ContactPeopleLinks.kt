@@ -7,6 +7,3 @@ internal fun ContactsState.showAsOne(keys: Set<CardKey>) = sync.link(keys)
 
 /** Lists [keys] as separate people again, undoing [showAsOne]. */
 internal fun ContactsState.showSeparately(keys: Collection<CardKey>) = sync.unlink(keys)
-
-/** Stops suggesting that [keys] are the same person. */
-internal fun ContactsState.notDuplicates(keys: Set<CardKey>) = sync.dismiss(keys)

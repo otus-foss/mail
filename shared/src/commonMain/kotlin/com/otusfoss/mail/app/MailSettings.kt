@@ -3,7 +3,6 @@ package com.otusfoss.mail.app
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_alternate_email
 import com.otusfoss.core.designsystem.resources.symbol_folder
@@ -13,6 +12,7 @@ import com.otusfoss.core.designsystem.resources.symbol_tune
 import com.otusfoss.core.designsystem.resources.symbol_visibility_off
 import com.otusfoss.core.settings.presentation.SettingsIndexScope
 import com.otusfoss.core.settings.presentation.SettingsItem
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.core.settings.presentation.components.PageRowSpec
 import com.otusfoss.core.settings.presentation.components.row
 import com.otusfoss.core.settings.presentation.components.sections
@@ -42,10 +42,10 @@ import com.otusfoss.mail.feature.notifications.presentation.title
 internal fun mailSettingsIndex(
     states: MailStates,
     settings: SharedSettings,
-    dateFormatter: DateFormatter,
     navigation: MailNavigation,
 ): List<SettingsItem> {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val dateFormatter = LocalDateFormatter.current
     val folderPills = rememberFolderPills(states)
     val open = navigation::finder
     return settingsIndex {

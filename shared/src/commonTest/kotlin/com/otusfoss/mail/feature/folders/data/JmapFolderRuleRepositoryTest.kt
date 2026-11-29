@@ -40,15 +40,15 @@ class JmapFolderRuleRepositoryTest {
     private var uploaded = ""
 
     /**
-     * A fake server: [scripts] answers `SieveScript/get`, [stored] is each script's text, and
-     * [validation] is the validate error.
+     * A fake server: [scripts] answers `SieveScript/get`, [stored] is each script's text,
+     * [validation] is the validate error, and [set] is the response to `SieveScript/set`.
      */
     private fun repository(
         session: String = session(),
         scripts: String = "[]",
         stored: String = "",
         validation: String = "null",
-        set: String = """{"newState": "s2", "created": {"rules": {"id": "S9"}}}""",
+        set: String = setReply("""{"newState": "s2", "created": {"rules": {"id": "S9"}}}"""),
     ): JmapFolderRuleRepository {
         val json = headersOf(HttpHeaders.ContentType, "application/json")
         val sieve = headersOf(HttpHeaders.ContentType, "application/sieve")
@@ -76,7 +76,7 @@ class JmapFolderRuleRepositoryTest {
                             when {
                                 "SieveScript/get" in body -> scriptsReply(scripts)
                                 "SieveScript/validate" in body -> validateReply(validation)
-                                "SieveScript/set" in body -> """["SieveScript/set", $set, "c0"]"""
+                                "SieveScript/set" in body -> set
                                 "Mailbox/changes" in body -> UNCHANGED_MAILBOXES
                                 "Mailbox/get" in body -> """["Mailbox/get", {"state": "m", "list": $MAILBOXES}, "c0"]"""
                                 else -> error("Unexpected call: $body")
@@ -130,7 +130,7 @@ class JmapFolderRuleRepositoryTest {
         runTest {
             val scripts = """[{"id": "S1", "name": "Mine", "blobId": "B1", "isActive": true}]"""
             val updated = """{"newState": "s2", "updated": {"S1": null}}"""
-            val repository = repository(scripts = scripts, stored = handWritten, set = updated)
+            val repository = repository(scripts = scripts, stored = handWritten, set = setReply(updated))
             val account = repository.accounts().single()
             assertEquals("Mine", account.script?.scriptName)
             assertFalse(account.script?.hasBlock == true)
@@ -175,7 +175,7 @@ class JmapFolderRuleRepositoryTest {
             assertEquals(RuleOutcome.Failed(RuleFailure.ChangedElsewhere), repository.save(stale, emptyMap()))
             assertEquals("", uploaded, "Nothing is uploaded")
             // A change between the read and the write fails ifInState.
-            val conflicting = repositoryAnswering("""["error", {"type": "stateMismatch"}, "c0"]""")
+            val conflicting = repository(set = """["error", {"type": "stateMismatch"}, "c0"]""")
             assertEquals(
                 RuleOutcome.Failed(RuleFailure.ChangedElsewhere),
                 conflicting.save(conflicting.accounts().single(), mapOf("P" to listOf(fromJana))),
@@ -201,43 +201,7 @@ class JmapFolderRuleRepositoryTest {
             assertNull(account.script)
         }
 
-    private fun repositoryAnswering(setReply: String): JmapFolderRuleRepository {
-        val json = headersOf(HttpHeaders.ContentType, "application/json")
-        val engine =
-            MockEngine { request ->
-                when (request.url.encodedPath) {
-                    "/jmap/session" -> {
-                        respond(session(), HttpStatusCode.OK, json)
-                    }
-
-                    "/upload/d1/" -> {
-                        respond(UPLOADED, HttpStatusCode.OK, json)
-                    }
-
-                    else -> {
-                        val body = (request.body as TextContent).text
-                        val reply =
-                            when {
-                                "SieveScript/get" in body -> scriptsReply("[]")
-                                "SieveScript/validate" in body -> validateReply("null")
-                                "SieveScript/set" in body -> setReply
-                                "Mailbox/changes" in body -> UNCHANGED_MAILBOXES
-                                else -> """["Mailbox/get", {"state": "m", "list": $MAILBOXES}, "c0"]"""
-                            }
-                        respond("""{"methodResponses": [$reply]}""", HttpStatusCode.OK, json)
-                    }
-                }
-            }
-        val store = InMemoryLoginStore().apply { save(login, "secret") }
-        val connections = JmapConnections(JmapClient(engine), store)
-        val cache = InMemoryMailCache()
-        return JmapFolderRuleRepository(
-            connections,
-            Mailboxes(cache),
-            EmailChangeQueue(connections, cache, store = null),
-            cache,
-        ) { "+0200" }
-    }
+    private fun setReply(arguments: String) = """["SieveScript/set", $arguments, "c0"]"""
 
     private val support = RuleSupport(setOf("fileinto", "mailboxid"))
 

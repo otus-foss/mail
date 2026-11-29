@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.notifications.data
 import com.otusfoss.mail.app.MailPlatform
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.feature.notifications.domain.PushDeliveryStatus
+import com.otusfoss.mail.testing.adaLogins
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

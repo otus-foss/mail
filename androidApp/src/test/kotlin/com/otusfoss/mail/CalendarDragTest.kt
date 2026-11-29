@@ -27,12 +27,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CalendarDragTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -43,7 +40,7 @@ class CalendarDragTest {
 
     @Test
     fun draggingAcrossWeeksUpdatesWhileHeldAndSupportsReverseDirection() {
-        openCalendar()
+        compose.openDateRange()
         compose.onNodeWithContentDescription("Previous month").performClick()
         dragRange(3, 12)
         dragRange(19, 8)
@@ -58,14 +55,14 @@ class CalendarDragTest {
     @Test
     @Config(qualifiers = "w320dp-h800dp-mdpi")
     fun narrowCalendarAllowsVerticalDragAcrossWeeksWithoutScrollingSheet() {
-        openCalendar()
+        compose.openDateRange()
         compose.onNodeWithContentDescription("Previous month").performClick()
         dragRange(4, 18)
     }
 
     @Test
     fun monthYearPickerSelectsDateAndNavigatesToLeapYear() {
-        openCalendar()
+        compose.openDateRange()
         compose.onNodeWithText("Today").performClick()
         val today = LocalDate.now()
         val heading = "${today.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${today.year}"
@@ -85,7 +82,7 @@ class CalendarDragTest {
     @Test
     @Config(qualifiers = "w320dp-h480dp-mdpi")
     fun cancellingMonthPickerLeavesCalendarUnchangedOnSmallScreen() {
-        openCalendar()
+        compose.openDateRange()
         val today = LocalDate.now()
         val heading = "${today.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${today.year}"
         compose.onNode(hasText(heading) and hasClickAction()).performClick()
@@ -97,7 +94,7 @@ class CalendarDragTest {
 
     @Test
     fun yearChoicesDescendAndNavigationStopsAtCurrentMonth() {
-        openCalendar()
+        compose.openDateRange()
         val current = LocalDate.now()
         val heading = "${current.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${current.year}"
         compose.onNode(hasText(heading) and hasClickAction()).performClick()
@@ -112,7 +109,7 @@ class CalendarDragTest {
 
     @Test
     fun yearChoicesAndPreviousMonthStopAt1970() {
-        openCalendar()
+        compose.openDateRange()
         val current = LocalDate.now()
         val heading = "${current.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${current.year}"
         compose.onNode(hasText(heading) and hasClickAction()).performClick()
@@ -129,7 +126,7 @@ class CalendarDragTest {
 
     @Test
     fun fixedMonthControlOpensPickerAndInlineMonthMarkerHasNoSeparateAction() {
-        openCalendar()
+        compose.openDateRange()
         val today = LocalDate.now()
         val heading = "${today.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${today.year}"
         compose.onNodeWithContentDescription("Previous month").assertIsDisplayed()
@@ -147,7 +144,7 @@ class CalendarDragTest {
 
     @Test
     fun lastThirtyDaysIncludesTodayAndPreviousTwentyNineDays() {
-        openCalendar()
+        compose.openDateRange()
         compose.onNodeWithText("Last 30 days").performClick()
         val today = LocalDate.now()
         val start = today.minusDays(29)
@@ -163,7 +160,7 @@ class CalendarDragTest {
 
     @Test
     fun quickRangeHighlightTracksTheDraftAndManualSelection() {
-        openCalendar()
+        compose.openDateRange()
         compose
             .onNodeWithText("Today")
             .assertIsNotSelected()
@@ -187,7 +184,7 @@ class CalendarDragTest {
 
     @Test
     fun cancelledDragRestoresThePreviousRange() {
-        openCalendar()
+        compose.openDateRange()
         compose.onNodeWithText("Today").performClick()
         val first = compose.onNodeWithContentDescription(LocalDate.now().minusDays(1).toString())
         first.performScrollTo()
@@ -198,10 +195,6 @@ class CalendarDragTest {
             cancel()
         }
         compose.onNodeWithText("Today → Today").assertIsDisplayed()
-    }
-
-    private fun openCalendar() {
-        compose.openDateRange()
     }
 
     private fun dragRange(

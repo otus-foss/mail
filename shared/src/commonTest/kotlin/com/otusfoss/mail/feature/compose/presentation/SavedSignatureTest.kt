@@ -30,7 +30,7 @@ class SavedSignatureTest {
     private fun TestScope.opened(
         draft: Draft,
         inReplies: Boolean = false,
-        drafts: DraftRepository = Identities(listOf(work, alias, bare)),
+        drafts: DraftRepository = FakeDrafts(signed = listOf(work, alias, bare)),
         held: SentMessage? = null,
     ) = ComposeState(
         ComposeServices(drafts, { _, _ -> emptyList() }),
@@ -124,10 +124,4 @@ class SavedSignatureTest {
                     .signature.text,
             )
         }
-
-    private class Identities(
-        private val all: List<SendIdentity>,
-    ) : DraftRepository by FakeDrafts() {
-        override suspend fun identities(accountId: String) = all.filter { it.accountId == accountId }
-    }
 }

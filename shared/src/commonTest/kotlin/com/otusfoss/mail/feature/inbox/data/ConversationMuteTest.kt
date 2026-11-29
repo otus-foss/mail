@@ -1,20 +1,14 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
-import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.receivedAt
-import com.otusfoss.mail.core.messages.domain.MailLocation
-import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.adaLogins
+import com.otusfoss.mail.testing.connections
 import com.otusfoss.mail.testing.emailWriter
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.mailMessage
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
@@ -23,24 +17,14 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ConversationMuteTest {
-    private val login = ADA_LOGIN
-    private val store = InMemoryLoginStore().apply { save(login, "secret") }
     private val server = FakeMailServer(MAILBOXES, THREAD)
-    private val connections = JmapConnections(JmapClient(stalwartLike(api = server::answer)), store)
+    private val connections = server.connections(adaLogins())
     private val cache = InMemoryMailCache()
     private val queue = EmailChangeQueue(connections, cache, store = null)
     private val mute = emailWriter(connections, cache, queue)
 
     private val row =
-        MailMessage(
-            "ada/r2",
-            MailSender("Grace", "grace@example.org"),
-            "Plans",
-            "",
-            ReceivedAt("2026-10-03", "09:00"),
-            MailLocation("Inbox", "Ada", "ada", mailboxId = "a", mailboxRole = MailboxRole.Inbox),
-            emailId = "r2",
-        )
+        mailMessage("ada/r2", subject = "Plans", received = ReceivedAt("2026-10-03", "09:00"), emailId = "r2")
 
     @Test
     fun mutingMarksEveryEmailOfTheThreadAndUnmutingClearsIt() =

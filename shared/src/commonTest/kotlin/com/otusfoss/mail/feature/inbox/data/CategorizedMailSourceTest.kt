@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.domain.category.SenderDirectory
+import com.otusfoss.mail.feature.inbox.presentation.mailSourceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
@@ -43,10 +44,7 @@ class CategorizedMailSourceTest {
         enabled: Boolean = true,
         senders: SenderDirectory = SenderDirectory.Empty,
     ): MailSource {
-        val listed =
-            object : MailSource {
-                override suspend fun messages(scope: MailScope) = InboxSnapshot(rows)
-            }
+        val listed = mailSourceOf { InboxSnapshot(rows) }
         val records = CategoryRecords({ senders }, { enabled }, EmptyCoroutineContext)
         return CategorizedMailSource(listed, cache, records)
     }

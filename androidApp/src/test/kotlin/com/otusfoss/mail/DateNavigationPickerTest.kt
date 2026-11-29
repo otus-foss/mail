@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Rect
@@ -31,10 +30,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
 class DateNavigationPickerTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val january2020 = kotlinx.datetime.YearMonth(2020, 1)
@@ -42,15 +42,13 @@ class DateNavigationPickerTest {
 
     @Test
     fun daySelectionUsesRangeBehaviorAndCancelDiscardsChanges() {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    InboxScreen(
-                        emptyList(),
-                        dateFormatter = DateFormatter(DateFormatPreference.YearMonthDayDashes),
-                        context = inboxContext(),
-                    )
-                }
+        compose.show {
+            OtusTheme {
+                InboxScreen(
+                    emptyList(),
+                    dateFormatter = DateFormatter(DateFormatPreference.YearMonthDayDashes),
+                    context = inboxContext(),
+                )
             }
         }
         compose.openDateRange()
@@ -79,11 +77,9 @@ class DateNavigationPickerTest {
     @Test
     fun changingMonthAndYearClampsDayIncludingLeapYears() {
         var confirmed: kotlinx.datetime.LocalDate? = null
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    MonthYearPicker(january2020, pickerDates, {}, { _, date -> confirmed = date }, initialDay = 31)
-                }
+        compose.show {
+            OtusTheme {
+                MonthYearPicker(january2020, pickerDates, {}, { _, date -> confirmed = date }, initialDay = 31)
             }
         }
         choose("Month", "February")
@@ -99,12 +95,10 @@ class DateNavigationPickerTest {
     @Test
     @Config(qualifiers = "w320dp-h480dp-mdpi")
     fun smallScreenAndLargeTextKeepDateChoicesAndActionsReachable() {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                val density = LocalDensity.current.density
-                CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
-                    OtusTheme { MonthYearPicker(january2020, pickerDates, {}, { _, _ -> }) }
-                }
+        compose.show {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
+                OtusTheme { MonthYearPicker(january2020, pickerDates, {}, { _, _ -> }) }
             }
         }
         choose("Day", "31")
@@ -120,10 +114,8 @@ class DateNavigationPickerTest {
     @Config(qualifiers = "w320dp-h480dp-mdpi")
     fun monthNamesKeepYearAndArrowPositionsStable() {
         val month = mutableStateOf("May")
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme { MonthNavigation(MonthNavigationLabel(month.value, "2026", 0), {}, {}, {}) }
-            }
+        compose.show {
+            OtusTheme { MonthNavigation(MonthNavigationLabel(month.value, "2026", 0), {}, {}, {}) }
         }
         val yearBefore = yearBounds()
         val previousBefore = compose.onNodeWithContentDescription("Previous month").fetchSemanticsNode().boundsInRoot

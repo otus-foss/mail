@@ -1,15 +1,10 @@
 package com.otusfoss.mail.feature.notifications.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
-import com.otusfoss.mail.core.cache.InMemoryMailCache
-import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.testing.ADA_LOGIN
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,12 +31,7 @@ class AlertOrderTest {
     @Test
     fun oldAlertsGoBeforeNewOnesShow() =
         runTest {
-            val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
-            JmapNewMailChecker(
-                JmapConnections(JmapClient(stalwartLike(api = ::reply)), store),
-                Mailboxes(InMemoryMailCache()),
-                states.typed,
-            ).check(alerts)
+            newMailChecker(adaConnections(api = ::reply), states).check(alerts)
             assertEquals(listOf("clear [m1]", "show [m6]"), events, "Android must not clear the new alert's summary")
         }
 

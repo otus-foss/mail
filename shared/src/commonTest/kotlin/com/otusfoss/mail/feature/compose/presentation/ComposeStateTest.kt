@@ -186,6 +186,14 @@ class ComposeStateTest {
         }
 
     @Test
+    fun aPlainBodyKeepsItsQuotesAndMarkupCharacters() =
+        runTest {
+            val written = "She said \"1 < 2 & 3 > 2\""
+            val resumed = Draft("a1", body = written)
+            assertEquals(written, state(FakeDrafts(), ComposeRequest.Resume(resumed, ComposeRequest.New())).body.text)
+        }
+
+    @Test
     fun sendingFromAnotherAccountMovesTheDraftThere() =
         runTest {
             val drafts = FakeDrafts()
@@ -204,12 +212,11 @@ class ComposeStateTest {
     @Test
     fun aNewMessageGetsTheSignatureOfItsAddressAndSwitchesWithIt() =
         runTest {
-            val drafts = SignedDrafts()
-            val state = state(drafts)
+            val state = state(signedDrafts())
             state.loadIdentities()
             runCurrent()
             assertEquals("Work", state.signature.text)
-            state.chooseFrom(drafts.home)
+            state.chooseFrom(signedHome)
             assertEquals("Home", state.signature.text)
             state.showSignature(false)
             assertTrue(state.signature.isEmpty)
@@ -221,7 +228,7 @@ class ComposeStateTest {
         runTest {
             val state =
                 ComposeState(
-                    ComposeServices(SignedDrafts(), { _, _ -> emptyList() }),
+                    ComposeServices(signedDrafts(), { _, _ -> emptyList() }),
                     backgroundScope,
                     ComposeRequest.Reply(original, all = false),
                     ComposeOrigin(
@@ -258,13 +265,11 @@ class ComposeStateTest {
             )
         }
 
-    /** One identity in each account, each signed with its account's name. */
-    private class SignedDrafts : DraftRepository by FakeDrafts() {
-        val work = SendIdentity("w", MailSender("Me", "me@example.com", "a1"), textSignature = "Work")
-        val home = SendIdentity("h", MailSender("Me", "me@home.example", "a2"), textSignature = "Home")
+    private val signedWork = SendIdentity("w", MailSender("Me", "me@example.com", "a1"), textSignature = "Work")
+    private val signedHome = SendIdentity("h", MailSender("Me", "me@home.example", "a2"), textSignature = "Home")
 
-        override suspend fun identities(accountId: String) = listOf(work, home).filter { it.accountId == accountId }
-    }
+    /** One identity in each account, each signed with its account's name. */
+    private fun signedDrafts() = FakeDrafts(signed = listOf(signedWork, signedHome))
 
     private val original =
         OriginalMessage(

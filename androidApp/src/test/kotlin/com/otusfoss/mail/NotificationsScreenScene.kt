@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
@@ -17,18 +16,16 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showNotifications(
     push: InstantPush,
     theme: ThemeBase,
 ) {
-    runOnUiThread {
-        activity.setContent {
-            val scope = rememberCoroutineScope()
-            val state = remember(push) { NotificationSettingsState(push, scope) }
-            OtusTheme(ThemeChoice(base = theme).palette) {
-                NotificationsScreen(
-                    state,
-                    listOf(ConnectedAccount("ada", "Ada", "ada@example.org", "example.org")),
-                    onBack = {},
-                    onOpenOverrides = {},
-                )
-            }
+    show {
+        val scope = rememberCoroutineScope()
+        val state = remember(push) { NotificationSettingsState(push, scope) }
+        OtusTheme(ThemeChoice(base = theme).palette) {
+            NotificationsScreen(
+                state,
+                listOf(ConnectedAccount("ada", "Ada", "ada@example.org", "example.org")),
+                onBack = {},
+                onOpenOverrides = {},
+            )
         }
     }
     waitForIdle()

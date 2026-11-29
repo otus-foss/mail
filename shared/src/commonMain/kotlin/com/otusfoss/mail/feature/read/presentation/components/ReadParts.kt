@@ -219,7 +219,7 @@ internal class ReadStripSource(
     val folders: Map<String, MessageFolder>,
     val cameFrom: Set<String>,
     val today: LocalDate,
-    val onDelete: (() -> Unit)? = null,
+    val onDelete: (() -> Unit)?,
 )
 
 /** Where the thread strip stands: [page], at [current] of [count] messages, received on [date]. */

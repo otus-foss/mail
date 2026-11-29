@@ -16,10 +16,12 @@ import kotlin.io.encoding.Base64
  * decoded bytes, else initials. The caller keeps [photo] across edits, because the avatar cache
  * knows an image by its byte array, and decoding again on every typed letter would flash the initials.
  */
-internal fun ContactDraft.look(photo: ByteArray?): ResolvedAvatar {
-    val name = fullName.ifEmpty { emails.firstOrNull()?.value.orEmpty() }.ifEmpty { "?" }
-    return contactLook(generatedAvatar(name, emails.firstOrNull()?.value ?: name), style, photo)
-}
+internal fun ContactDraft.look(photo: ByteArray?): ResolvedAvatar =
+    contactLook(generatedAvatar(shownName, emails.firstOrNull()?.value ?: shownName), style, photo)
+
+/** The draft's full name, else its first address, else "?". */
+internal val ContactDraft.shownName: String
+    get() = fullName.ifEmpty { emails.firstOrNull()?.value.orEmpty() }.ifEmpty { "?" }
 
 /** A contact's look: [style] when it has one, else [photo], else the [fallback] initials. */
 internal fun contactLook(

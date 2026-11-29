@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.read.presentation.components
 import androidx.compose.runtime.Composable
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.replyAction
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
@@ -58,4 +59,15 @@ internal fun rememberReadActions(
         subject,
         saved?.barFor(ActionBarPlace.Message, role, subject::offer, page.replyAction(replies.own)),
     )
+}
+
+/** The [bar], with the big button saying who the reply to the [page] goes to, leaving out the [own] addresses. */
+@Composable
+internal fun ReadActionBar(
+    bar: MailBar,
+    page: MailMessage,
+    own: OwnAddresses,
+    onAction: (OfferedAction) -> Unit,
+) {
+    MailActionBar(bar, onAction, context = replyContext(page, bar.layout.primary, own))
 }

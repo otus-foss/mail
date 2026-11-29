@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
@@ -19,12 +18,10 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showInbox(
     behaviorState: MailBehaviorState =
         MailBehaviorState(initial = MailBehavior(read = ReadBehavior(markReadOnOpen = false))),
 ) {
-    runOnUiThread {
-        activity.setContent {
-            // Dates read the same in every year the Move sheet screenshots are compared.
-            CompositionLocalProvider(LocalToday provides PinnedToday) {
-                App(services = server.services(), behaviorState = behaviorState)
-            }
+    show {
+        // Dates read the same in every year the Move sheet screenshots are compared.
+        CompositionLocalProvider(LocalToday provides PinnedToday) {
+            App(services = server.services(), behaviorState = behaviorState)
         }
     }
     waitForNode(hasText("Welcome"))

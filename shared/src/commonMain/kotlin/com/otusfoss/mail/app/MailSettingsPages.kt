@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.otusfoss.core.accounts.presentation.screens.AccountSetupScreen
 import com.otusfoss.core.avatar.ui.presentation.components.OwnAvatarEditor
-import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.settings.presentation.components.SettingSpecRow
 import com.otusfoss.core.settings.presentation.screens.SettingsScreen
 import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButtonsRow
@@ -20,21 +19,20 @@ internal fun SettingsPageContent(
     page: MailPage.SettingsPage,
     states: MailStates,
     settings: SharedSettings,
-    dateFormatter: DateFormatter,
     navigation: MailNavigation,
     back: () -> Unit,
 ) {
     when (page) {
-        MailPage.Settings -> SettingsIndex(states, settings, dateFormatter, navigation)
+        MailPage.Settings -> SettingsIndex(states, settings, navigation)
         MailPage.EmailAccounts -> EmailAccountsPage(states, back)
-        MailPage.Appearance -> AppearancePage(states, settings, dateFormatter, navigation, back)
+        MailPage.Appearance -> AppearancePage(states, settings, navigation, back)
         MailPage.Behavior -> MailBehaviorPage(states, navigation, back)
         MailPage.Notifications, MailPage.NotificationOverrides -> NotificationPages(page, states, navigation, back)
         MailPage.SidebarSettings, MailPage.PinnedSettings -> SidebarSettingsPage(page, states, navigation, back)
         MailPage.ThemeSettings -> MailThemeScreen(settings.theme, onBack = back)
         MailPage.ActionBarSettings -> ActionBarSettingsPage(states, back)
         MailPage.FilterPanelSettings -> FilterPanelSettingsScreen(states.behavior, onBack = back)
-        MailPage.MailListSettings -> MailListSettingsPage(states, dateFormatter, back)
+        MailPage.MailListSettings -> MailListSettingsPage(states, back)
         MailPage.Folders -> FoldersPage(states, navigation, back)
         is MailPage.FolderDetail -> FolderDetailPage(page, states, navigation, back)
     }
@@ -44,11 +42,10 @@ internal fun SettingsPageContent(
 private fun SettingsIndex(
     states: MailStates,
     settings: SharedSettings,
-    dateFormatter: DateFormatter,
     navigation: MailNavigation,
 ) {
     SettingsScreen(
-        mailSettingsIndex(states, settings, dateFormatter, navigation),
+        mailSettingsIndex(states, settings, navigation),
         onOpenNavigation = navigation.openSidebar,
     )
 }

@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -30,22 +29,16 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Swiping inbox rows, and choosing what each swipe does on the Mail behavior page. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SwipeActionsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
 
     private fun start(behavior: MailBehavior = MailBehavior()) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                App(services = server.services(), behaviorState = MailBehaviorState(initial = behavior))
-            }
+        compose.show {
+            App(services = server.services(), behaviorState = MailBehaviorState(initial = behavior))
         }
     }
 
@@ -70,7 +63,7 @@ class SwipeActionsTest {
         start()
         waitForSwipe("Delete")
         compose.onNodeWithText("Welcome").performTouchInput { swipeLeft() }
-        compose.waitUntil(TIMEOUT) { updates().isNotEmpty() }
+        compose.waitFor { updates().isNotEmpty() }
         val delete = updates().single()
         assertTrue(delete, "\"update\":{\"m1\":{\"mailboxIds/a\":null,\"mailboxIds/t\":true}}" in delete)
     }
@@ -80,7 +73,7 @@ class SwipeActionsTest {
         start()
         waitForSwipe("Mark read")
         compose.onNodeWithText("Welcome").performTouchInput { swipeRight() }
-        compose.waitUntil(TIMEOUT) { updates().isNotEmpty() }
+        compose.waitFor { updates().isNotEmpty() }
         assertTrue(updates().single(), "\"keywords/\$seen\":true" in updates().single())
         waitForSwipe("Mark unread")
         compose.onNodeWithText("Welcome").assertIsDisplayed()
@@ -96,7 +89,7 @@ class SwipeActionsTest {
         compose.mainClock.advanceTimeBy(Motion.millis(MotionSpeed.Relaxed) * 4L / 3)
         compose.onNodeWithText("Welcome").performTouchInput { click() }
         compose.mainClock.autoAdvance = true
-        compose.waitUntil(TIMEOUT) { updates().isNotEmpty() }
+        compose.waitFor { updates().isNotEmpty() }
         compose.waitForIdle()
         assertTrue(compose.onAllNodes(offers("Mark read")).fetchSemanticsNodes().isEmpty())
         assertTrue(updates().single(), "\"keywords/\$seen\":true" in updates().single())
@@ -108,7 +101,7 @@ class SwipeActionsTest {
         start(MailBehavior(readLater = true, actions = ActionBehavior(endToStart = MailAction.ReadLater)))
         waitForSwipe("Read later")
         compose.onNodeWithText("Welcome").performTouchInput { swipeLeft() }
-        compose.waitUntil(TIMEOUT) { updates().isNotEmpty() }
+        compose.waitFor { updates().isNotEmpty() }
         val save = updates().single()
         assertTrue(save, "\"update\":{\"m1\":{\"mailboxIds/l\":true}}" in save)
         // The row stays, marks it saved, and now offers to leave it.
@@ -133,9 +126,7 @@ class SwipeActionsTest {
 
     @Test
     fun theMailBehaviorPageSavesEachChange() {
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Mail behavior").performClick()
+        compose.openSettings("Mail behavior")
         compose.onNodeWithText("Delete").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Swipe left").performScrollTo().performClick()
         compose.onNodeWithText("Archive").performClick()
@@ -147,9 +138,5 @@ class SwipeActionsTest {
         assertEquals(MailAction.Archive, saved.actions.endToStart)
         assertEquals(MailAction.Read, saved.actions.startToEnd)
         assertFalse(saved.read.markReadOnOpen)
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
     }
 }

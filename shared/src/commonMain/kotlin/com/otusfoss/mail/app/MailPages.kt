@@ -5,7 +5,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.settings.components.LocalFoundSetting
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
@@ -24,13 +23,12 @@ import com.otusfoss.mail.feature.inbox.presentation.folderPillOptions
 internal fun MailPageContent(
     page: MailPage,
     states: MailStates,
-    dateFormatter: DateFormatter,
     settings: SharedSettings,
     navigation: MailNavigation,
 ) {
     val found = navigation.found?.takeIf { it.page == page }?.setting
     CompositionLocalProvider(LocalFoundSetting provides found) {
-        PageContent(page, states, dateFormatter, settings, navigation)
+        PageContent(page, states, settings, navigation)
     }
 }
 
@@ -38,59 +36,23 @@ internal fun MailPageContent(
 private fun PageContent(
     page: MailPage,
     states: MailStates,
-    dateFormatter: DateFormatter,
     settings: SharedSettings,
     navigation: MailNavigation,
 ) {
     val back = { navigation.back(page) }
     when (page) {
-        MailPage.Inbox -> {
-            InboxPage(states, dateFormatter, navigation)
-        }
-
-        is MailPage.Compose -> {
-            ComposePage(page, states, back)
-        }
-
-        MailPage.Signatures -> {
-            SignaturesPage(states, navigation, back)
-        }
-
-        is MailPage.SignatureEditor -> {
-            SignatureEditorPage(page, states, back)
-        }
-
-        is MailPage.SettingsPage -> {
-            SettingsPageContent(page, states, settings, dateFormatter, navigation, back)
-        }
-
-        MailPage.Privacy, MailPage.AllowedSenders -> {
-            PrivacyPage(page, states, navigation, back)
-        }
-
-        is MailPage.Folder -> {
-            FolderPage(page, states, dateFormatter, navigation)
-        }
-
-        is MailPage.Combined -> {
-            CombinedPage(page, states, dateFormatter, navigation)
-        }
-
-        MailPage.ReadLater -> {
-            ReadLaterPage(states, dateFormatter, navigation)
-        }
-
-        MailPage.Conversations -> {
-            ConversationsPage(states, dateFormatter, navigation)
-        }
-
-        is MailPage.Shared -> {
-            SharedFolderPage(page, states, dateFormatter, navigation)
-        }
-
-        MailPage.Contacts, is MailPage.Contact, is MailPage.ContactEditor -> {
-            ContactsPages(page, states.contacts.cards, states.moveToasts.toasts, states.behavior, navigation, back)
-        }
+        MailPage.Inbox -> InboxPage(states, navigation)
+        is MailPage.Compose -> ComposePage(page, states, back)
+        MailPage.Signatures -> SignaturesPage(states, navigation, back)
+        is MailPage.SignatureEditor -> SignatureEditorPage(page, states, back)
+        is MailPage.SettingsPage -> SettingsPageContent(page, states, settings, navigation, back)
+        MailPage.Privacy, MailPage.AllowedSenders -> PrivacyPage(page, states, navigation, back)
+        is MailPage.Folder -> FolderPage(page, states, navigation)
+        is MailPage.Combined -> CombinedPage(page, states, navigation)
+        MailPage.ReadLater -> ReadLaterPage(states, navigation)
+        MailPage.Conversations -> ConversationsPage(states, navigation)
+        is MailPage.Shared -> SharedFolderPage(page, states, navigation)
+        MailPage.Contacts, is MailPage.Contact, is MailPage.ContactEditor -> ContactsPages(page, states, navigation)
     }
 }
 
@@ -98,7 +60,6 @@ private fun PageContent(
 private fun CombinedPage(
     page: MailPage.Combined,
     states: MailStates,
-    dateFormatter: DateFormatter,
     navigation: MailNavigation,
 ) {
     FeedPage(
@@ -106,7 +67,6 @@ private fun CombinedPage(
         MailScope.Role(page.role),
         states.folderBase(page.role.title, ListKind.of(page.role)),
         states,
-        dateFormatter,
         navigation,
     )
 }
@@ -115,7 +75,6 @@ private fun CombinedPage(
 private fun FolderPage(
     page: MailPage.Folder,
     states: MailStates,
-    dateFormatter: DateFormatter,
     navigation: MailNavigation,
 ) {
     val folder = states.folders.all.folder(page.accountId, page.folderId)
@@ -125,7 +84,6 @@ private fun FolderPage(
         MailScope.Folder(page.accountId, page.folderId),
         states.folderBase(folder?.name ?: "Folder", ListKind.of(folder?.role)),
         states,
-        dateFormatter,
         navigation,
     )
 }
@@ -137,13 +95,12 @@ internal fun FeedPage(
     mailScope: MailScope,
     base: ListBase,
     states: MailStates,
-    dateFormatter: DateFormatter,
     navigation: MailNavigation,
 ) {
     val pageScope = rememberCoroutineScope()
     val feed = remember(mailScope) { states.list.feedOf(mailScope, pageScope) }
     LaunchedEffect(feed) { feed.refresh() }
-    ListPage(page, feed, base, states, dateFormatter, navigation)
+    ListPage(page, feed, base, states, navigation)
 }
 
 /** A folder page called [name], with the pills the user chose that its [kind] offers. */

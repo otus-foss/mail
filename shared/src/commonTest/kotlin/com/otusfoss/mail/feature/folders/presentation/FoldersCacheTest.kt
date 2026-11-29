@@ -36,11 +36,6 @@ class FoldersCacheTest {
         override suspend fun delete(folder: MailFolder): FolderOutcome = error("not used")
     }
 
-    private fun folders(
-        vararg ids: String,
-        unread: Long = 0,
-    ) = listOf(AccountFolders("ada", "Ada", ids.map { MailFolder("ada", it, it, unread = unread) }))
-
     @Test
     fun cachedFoldersShowWhileTheServerLoadsAndItsAnswerReplacesThem() =
         runTest {

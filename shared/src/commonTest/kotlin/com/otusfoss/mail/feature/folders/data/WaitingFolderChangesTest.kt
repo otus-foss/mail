@@ -1,8 +1,6 @@
 package com.otusfoss.mail.feature.folders.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mailbox.FolderFailure
@@ -11,9 +9,7 @@ import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.folders.domain.FolderChangeStore
 import com.otusfoss.mail.feature.folders.domain.FolderOutcome
 import com.otusfoss.mail.testing.ADA_LOGIN
-import com.otusfoss.mail.testing.MemoryMapStore
-import com.otusfoss.mail.testing.STALWART_SESSION
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
@@ -25,9 +21,8 @@ import kotlin.test.assertTrue
 /** Renames and moves of folders made offline wait on the device and go to the server in order. */
 class WaitingFolderChangesTest {
     private val login = ADA_LOGIN
-    private val logins = InMemoryLoginStore().apply { save(login, "secret") }
     private val cache = InMemoryMailCache()
-    private val map = MemoryMapStore()
+    private val map = InMemoryStringMapStore()
     private val sent = mutableListOf<String>()
     private var down = false
     private var refuseUpdates = false
@@ -37,16 +32,16 @@ class WaitingFolderChangesTest {
     private val repository = repository()
 
     private fun repository(): JmapFolderRepository {
-        val api = { body: String ->
-            if (down) throw IOException("The network is down")
-            sent += body
-            when {
-                "Mailbox/set" !in body -> MAILBOXES
-                garbled -> "<html>Bad gateway</html>"
-                else -> setAnswer()
+        val connections =
+            adaConnections { body ->
+                if (down) throw IOException("The network is down")
+                sent += body
+                when {
+                    "Mailbox/set" !in body -> MAILBOXES
+                    garbled -> "<html>Bad gateway</html>"
+                    else -> setAnswer()
+                }
             }
-        }
-        val connections = JmapConnections(JmapClient(stalwartLike(session = STALWART_SESSION, api = api)), logins)
         val mailboxes = Mailboxes(cache)
         val store = DeviceStore(map, FolderChangeStore)
         waiting = WaitingFolderChanges(connections, mailboxes, store, { woken++ }, Dispatchers.Unconfined)

@@ -14,9 +14,4 @@ class UtcDatesTest {
         )
         assertNull(EmailObject("m2", receivedAt = "yesterday").received)
     }
-
-    @Test
-    fun filterDatesDropTheFraction() {
-        assertEquals("2026-10-14T08:00:00Z", Instant.parse("2026-10-14T08:00:00.75Z").utcDate())
-    }
 }

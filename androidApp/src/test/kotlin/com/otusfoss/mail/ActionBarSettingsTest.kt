@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsOn
@@ -27,33 +26,25 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Choosing the action bar's buttons on the Mail behavior page, and the open message using them. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ActionBarSettingsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
 
     private fun start() {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                App(
-                    services = server.services(),
-                    behaviorState = MailBehaviorState(AndroidMailBehaviorStore(compose.activity)),
-                )
-            }
+        compose.show {
+            App(
+                services = server.services(),
+                behaviorState = MailBehaviorState(AndroidMailBehaviorStore(compose.activity)),
+            )
         }
         compose.waitForNode(hasText("Welcome"))
     }
 
     private fun openBehavior() {
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Mail behavior").performClick()
+        compose.openSettings("Mail behavior")
     }
 
     private fun openActionBarSettings() {
@@ -173,7 +164,7 @@ class ActionBarSettingsTest {
         compose.onNodeWithText("Reply all").assertIsDisplayed()
         compose.onNodeWithText("Rule for sender").assertIsDisplayed()
         compose.onNodeWithText("Spam").performClick()
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Welcome")).fetchSemanticsNodes().isEmpty() }
+        compose.waitForNoNode(hasText("Welcome"))
     }
 
     @Test
@@ -190,16 +181,12 @@ class ActionBarSettingsTest {
             .assertIsOn()
         compose.onNodeWithText("Replace").performClick()
         // Replace copies once the sheet has slid away.
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Copy to")).fetchSemanticsNodes().isEmpty() }
+        compose.waitForNoNode(hasText("Copy to"))
 
         val saved = AndroidMailBehaviorStore(compose.activity).read()
         // Zen needs one open message, so the selection bar leaves it out.
         val selection = ActionBarLayout(listOf(MailAction.Trash), MailAction.Move)
         assertEquals(selection, saved.actions.savedLayout(ActionBarPlace.Selection))
         assertEquals(ActionBarPlace.Everywhere.defaultLayout, saved.actions.savedLayout(ActionBarPlace.Everywhere))
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
     }
 }

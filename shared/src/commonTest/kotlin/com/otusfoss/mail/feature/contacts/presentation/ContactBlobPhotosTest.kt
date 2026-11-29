@@ -111,7 +111,7 @@ class ContactBlobPhotosTest {
     private class BlobRepository(
         var card: ContactCard,
         private val blobs: Map<String, ByteArray>,
-    ) : ContactRepository {
+    ) : StubContacts() {
         val read = mutableListOf<String>()
 
         override suspend fun load() = ContactsSnapshot(emptyList(), listOf(card), true)
@@ -129,13 +129,5 @@ class ContactBlobPhotosTest {
             book: BookKey,
             card: Card,
         ) = CardKey(book.loginId, book.accountId, "new")
-
-        override suspend fun update(
-            key: CardKey,
-            before: Card,
-            after: Card,
-        ) = Unit
-
-        override suspend fun delete(keys: List<CardKey>) = Unit
     }
 }

@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.otusfoss.core.designsystem.mail.folders.elements.DestinationPill
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_add
@@ -21,19 +23,27 @@ import com.otusfoss.core.designsystem.shared.controls.elements.IconPill
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.rows.components.CollapsibleTree
 import com.otusfoss.core.designsystem.shared.rows.elements.Caption
+import com.otusfoss.core.designsystem.shared.selection.components.PickMark
+import com.otusfoss.core.designsystem.shared.selection.components.PickMarkView
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.designsystem.theme.tokens.selection.MoveTokens
+import com.otusfoss.mail.core.mailbox.pathText
 import com.otusfoss.mail.core.mailbox.presentation.READ_LATER_TITLE
 import com.otusfoss.mail.core.messages.domain.FolderChange
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFolder
+import com.otusfoss.mail.core.messages.presentation.SheetTreeFolder
+import com.otusfoss.mail.core.messages.presentation.components.FolderTreeEntry
+import com.otusfoss.mail.core.messages.presentation.components.FolderTreeRow
 import com.otusfoss.mail.core.messages.presentation.components.MoveSummary
 import com.otusfoss.mail.core.messages.presentation.components.RowTextInset
 import com.otusfoss.mail.core.messages.presentation.folderSheetChoices
 import com.otusfoss.mail.core.messages.presentation.matchesSearch
+import com.otusfoss.mail.core.messages.presentation.sheetTree
 
 /**
  * Adds every email of [message]'s conversation to folders and takes it out of others, laid out
@@ -128,3 +138,45 @@ private val MessageFolder.pillLabel: String
     get() = if (readLater) READ_LATER_TITLE else role?.title ?: path.last()
 
 private const val NEW_FOLDER = "New folder"
+
+/**
+ * The user's own folders in the Folders sheet, as the Move to sheet lists them, with a checkbox
+ * at the end of each row that adds the mail to the folder or takes it out; nothing when [folders]
+ * is empty. [folders] must be in tree order. While [searching], every match shows flat with its
+ * parents under its name.
+ */
+@Composable
+internal fun FolderCheckTree(
+    folders: List<MessageFolder>,
+    searching: Boolean,
+    checked: Set<String>,
+    onToggle: (String) -> Unit,
+) {
+    if (folders.isEmpty()) return
+    Caption("Folders", RowTextInset)
+    CollapsibleTree(
+        sheetTree(folders),
+        { it.folder.id },
+        { it.depth },
+        expandAll = searching,
+    ) { entry, expanded, onExpandedChange ->
+        val ticked = entry.folder.id in checked
+        FolderTreeRow(
+            entry.treeEntry(searching),
+            { onToggle(entry.folder.id) },
+            expanded,
+            onExpandedChange,
+            Modifier.semantics { stateDescription = if (ticked) "In this folder" else "Not in this folder" },
+        ) { PickMarkView(PickMark(ticked, multiple = true)) }
+    }
+}
+
+private fun SheetTreeFolder.treeEntry(searching: Boolean): FolderTreeEntry {
+    val shownParents = if (searching) folder.path.dropLast(1) else parents
+    return FolderTreeEntry(
+        folder.path.last(),
+        folder.color,
+        depth = if (searching) 0 else depth,
+        description = shownParents.takeIf { it.isNotEmpty() }?.pathText(),
+    )
+}

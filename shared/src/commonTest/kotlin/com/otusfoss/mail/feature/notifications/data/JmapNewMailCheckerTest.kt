@@ -1,16 +1,10 @@
 package com.otusfoss.mail.feature.notifications.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
-import com.otusfoss.core.jmap.login.JmapLogin
-import com.otusfoss.core.jmap.login.LoginStore
-import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.testing.SUBMISSION_SESSION
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -133,12 +127,8 @@ class JmapNewMailCheckerTest {
     fun unreadableLoginsLeaveEveryStateAsItIs() =
         runTest {
             val states = States(mapOf("ada" to "e1"))
-            val locked =
-                object : LoginStore by InMemoryLoginStore() {
-                    override fun logins(): List<JmapLogin> = throw LoginStoreException("locked")
-                }
             val alerts = Alerts()
-            newMailChecker(JmapConnections(JmapClient(stalwartLike()), locked), states).check(alerts)
+            newMailChecker(adaConnections(store = lockedLogins()), states).check(alerts)
             assertEquals(emptyList(), alerts.shown)
             assertEquals(mapOf("ada" to "e1"), states.saved)
         }

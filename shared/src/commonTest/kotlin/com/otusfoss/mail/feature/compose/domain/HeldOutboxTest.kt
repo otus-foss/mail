@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.compose.domain
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftSender
@@ -9,7 +10,6 @@ import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.testing.FakeScheduledSends
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,7 +21,7 @@ import kotlin.time.Instant
 
 /** A message the server holds for Undo stays in the outbox, so Undo and sending it early outlive the app. */
 class HeldOutboxTest {
-    private val store = MemoryMapStore()
+    private val store = InMemoryStringMapStore()
     private val server = FakeScheduledSends()
     private val heldCancels = mutableListOf<Boolean>()
     private var sends = 0

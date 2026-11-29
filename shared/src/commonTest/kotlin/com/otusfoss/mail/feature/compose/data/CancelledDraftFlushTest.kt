@@ -1,8 +1,6 @@
 package com.otusfoss.mail.feature.compose.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.DeviceDrafts
@@ -10,17 +8,7 @@ import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 import com.otusfoss.mail.core.storage.DeviceStore
-import com.otusfoss.mail.testing.ADA_LOGIN
-import com.otusfoss.mail.testing.ADA_SECRET_HEADER
-import com.otusfoss.mail.testing.MemoryMapStore
-import com.otusfoss.mail.testing.STALWART_SESSION
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.MockEngineConfig
-import io.ktor.client.engine.mock.respond
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.content.TextContent
-import io.ktor.http.headersOf
+import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -41,17 +29,16 @@ import kotlin.test.assertEquals
 /** A cancelled draft flush must not leave a duplicate copy behind on the server. */
 class CancelledDraftFlushTest {
     private val server = DraftServer()
-    private val logins = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
     private val cache = InMemoryMailCache()
     private var messageIds = 0
     private val drafts =
         DeviceDrafts(
             JmapDraftRepository(
-                JmapConnections(JmapClient(engine(server::answer)), logins),
+                adaConnections(api = server::answer),
                 DraftCopies(Mailboxes(cache)),
                 cache,
             ) { "m${++messageIds}@otus.mail" },
-            DeviceStore(MemoryMapStore(), WaitingDraftStore),
+            DeviceStore(InMemoryStringMapStore(), WaitingDraftStore),
             io = Dispatchers.Unconfined,
         )
 
@@ -169,33 +156,3 @@ private class DraftServer {
         val UNKNOWN = JsonObject(mapOf("type" to JsonPrimitive("unknownMethod")))
     }
 }
-
-private fun engine(api: suspend (String) -> String): MockEngine =
-    MockEngine(
-        MockEngineConfig().apply {
-            addHandler { request ->
-                val json = headersOf(HttpHeaders.ContentType, "application/json")
-                when {
-                    request.headers[HttpHeaders.Authorization] != ADA_SECRET_HEADER -> {
-                        respond("", HttpStatusCode.Unauthorized)
-                    }
-
-                    request.url.encodedPath == "/.well-known/jmap" -> {
-                        respond("", HttpStatusCode.TemporaryRedirect, headersOf(HttpHeaders.Location, "/jmap/session"))
-                    }
-
-                    request.url.encodedPath == "/jmap/session" -> {
-                        respond(STALWART_SESSION, HttpStatusCode.OK, json)
-                    }
-
-                    request.url.encodedPath == "/jmap/" -> {
-                        respond(api((request.body as TextContent).text), HttpStatusCode.OK, json)
-                    }
-
-                    else -> {
-                        respond("", HttpStatusCode.NotFound)
-                    }
-                }
-            }
-        },
-    )

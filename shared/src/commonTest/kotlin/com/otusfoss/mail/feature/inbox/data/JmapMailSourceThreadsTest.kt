@@ -1,12 +1,11 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.MailScope
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.STALWART_SESSION
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.id
 import com.otusfoss.mail.testing.ids
 import com.otusfoss.mail.testing.source
@@ -17,8 +16,7 @@ import kotlin.test.assertTrue
 
 /** Conversation rows as the list loads them. */
 class JmapMailSourceThreadsTest {
-    private val login = ADA_LOGIN
-    private val store = InMemoryLoginStore().apply { save(login, "secret") }
+    private val store = adaLogins()
     private val server = FakeMailServer(MAILBOXES, THREAD)
     private val source = server.source(store)
 

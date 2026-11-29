@@ -120,7 +120,3 @@ class NightlyVersionTests(unittest.TestCase):
     def test_unexpected_release_tag_stops_version_selection(self):
         with self.assertRaises(ValueError):
             self.outputs([[{"tag_name": "unexpected"}]])
-
-
-if __name__ == "__main__":
-    unittest.main()

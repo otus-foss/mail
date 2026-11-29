@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
@@ -30,13 +29,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Pills in the inbox row, chosen in Settings and filled from the server's folders. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class InboxPillsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
@@ -44,9 +39,7 @@ class InboxPillsTest {
 
     private fun start(initial: MailBehavior = MailBehavior()) {
         behavior.update { initial }
-        compose.runOnUiThread {
-            compose.activity.setContent { App(services = server.services(), behaviorState = behavior) }
-        }
+        compose.show { App(services = server.services(), behaviorState = behavior) }
     }
 
     private fun pill(text: String) = compose.onNode(hasText(text) and isToggleable())
@@ -70,9 +63,7 @@ class InboxPillsTest {
     }
 
     private fun openPillsSheet() {
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Mail behavior").performClick()
+        compose.openSettings("Mail behavior")
         compose.onNodeWithText("Pills").performScrollTo().performClick()
         compose.waitForText("Shown")
     }

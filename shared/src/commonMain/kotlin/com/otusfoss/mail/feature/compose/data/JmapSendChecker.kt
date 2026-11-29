@@ -1,15 +1,14 @@
 package com.otusfoss.mail.feature.compose.data
 
-import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.GetResult
 import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
-import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.QueryResult
 import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.filterCondition
+import com.otusfoss.core.jmap.getFound
 import com.otusfoss.core.jmap.isTemporary
 import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.mail.EmailObject
@@ -105,7 +104,7 @@ private suspend fun MailAccount.findSent(
     val response =
         connection.send {
             query = call(QueryMethod(EmailType, id, messageIdFilter(messageId)))
-            found = call(GetMethod(EmailType, id, JmapIds.Result(query.resultOf("/ids")), FOUND_PROPERTIES))
+            found = getFound(query, EmailType, FOUND_PROPERTIES)
         }
     // The query's own error says why; the lookup that depends on it would only fail its reference.
     response[query]

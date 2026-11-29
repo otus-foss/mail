@@ -4,7 +4,6 @@ import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.QueryMethod
-import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.mail.EmailObject
@@ -12,8 +11,8 @@ import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
 import com.otusfoss.mail.core.mail.inMailbox
-import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.received
+import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.feature.contacts.domain.MailTrace
@@ -37,10 +36,8 @@ internal class JmapMailTraces(
         }
 
     override suspend fun traces(loginId: String): MailTraces? =
-        jmapCallOr(null) {
-            connections.mailAccount(loginId)?.let { account ->
-                MailTraces(account.newest(MailboxRole.Sent), account.newest(MailboxRole.Inbox))
-            }
+        connections.withMailAccount(loginId) { account ->
+            MailTraces(account.newest(MailboxRole.Sent), account.newest(MailboxRole.Inbox))
         }
 
     private suspend fun MailAccount.newest(role: MailboxRole): List<MailTrace> {

@@ -1,6 +1,5 @@
 package com.otusfoss.mail.testing
 
-import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
@@ -9,7 +8,6 @@ import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.WaitingMail
 import com.otusfoss.mail.core.messages.domain.MailConversation
-import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
@@ -45,7 +43,7 @@ internal fun FakeMailServer.source(
 internal fun FakeMailServer.connections(
     store: LoginStore,
     session: String = STALWART_SESSION,
-) = JmapConnections(JmapClient(stalwartLike(session, api = ::answer)), store)
+) = adaConnections(session, store, api = ::answer)
 
 private const val PAGE = 50
 
@@ -54,7 +52,7 @@ internal fun conversationOf(members: List<ThreadMember>): MailConversation =
     MailConversation(
         threadId = "t1",
         messageCount = members.size,
-        last = ThreadEmail(MailSender("Grace", "grace@example.org"), emptyList(), ReceivedAt("2026-10-04", "09:30")),
+        last = ThreadEmail(GRACE, emptyList(), ReceivedAt("2026-10-04", "09:30")),
         senders = emptyList(),
         answered = false,
         members = members,

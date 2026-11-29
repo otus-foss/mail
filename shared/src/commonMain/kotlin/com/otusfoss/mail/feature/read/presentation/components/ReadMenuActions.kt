@@ -23,6 +23,7 @@ import com.otusfoss.mail.core.messages.presentation.MessageMarks
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
 import com.otusfoss.mail.core.messages.presentation.actions.OfferedAction
 import com.otusfoss.mail.core.messages.presentation.actions.offer
+import com.otusfoss.mail.core.text.escapeHtml
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadMenu
 import com.otusfoss.mail.feature.read.presentation.ReadMenuEntry
@@ -218,7 +219,5 @@ private fun printable(
 ): String =
     content?.html?.html
         ?: (content?.text ?: page.body)
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
+            .escapeHtml()
             .replace("\n", "<br>")

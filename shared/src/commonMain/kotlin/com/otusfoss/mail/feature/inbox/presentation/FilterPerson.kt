@@ -45,10 +45,9 @@ fun fromPeople(
     messages: List<MailMessage>,
     found: List<FoundPerson> = emptyList(),
     query: String = "",
-    limit: Int = MAX_PEOPLE,
 ): List<FilterPerson> {
     val loaded = messages.map { FoundPerson(it.sender, conversations = 1, it.lastSeen) }
-    return ranked(loaded, found, query, avatars(messages.map { it.sender }), limit)
+    return ranked(loaded, found, query, avatars(messages.map { it.sender }))
 }
 
 /**
@@ -62,7 +61,6 @@ fun toPeople(
     accountNames: Map<String, String> = emptyMap(),
     found: List<FoundPerson> = emptyList(),
     query: String = "",
-    limit: Int = MAX_PEOPLE,
 ): List<FilterPerson> {
     val mine = own.map { EmailAddressKey(it.address) }.toSet()
     val received = messages.map { message -> message to (message.to + message.cc) }
@@ -91,7 +89,6 @@ fun toPeople(
             found.filter { EmailAddressKey(it.person.address) !in mine },
             query,
             avatars(received.flatMap { (_, people) -> people }),
-            limit,
         )
     return ownPeople + others
 }
@@ -120,7 +117,6 @@ private fun ranked(
     found: List<FoundPerson>,
     query: String,
     avatars: Map<EmailAddressKey, ResolvedAvatar>,
-    limit: Int,
 ): List<FilterPerson> {
     val wanted = { candidate: FoundPerson ->
         val person = candidate.person
@@ -144,7 +140,7 @@ private fun ranked(
         .sortedWith(
             compareByDescending<List<Seen>> { group -> group.sumOf { it.conversations } }
                 .thenByDescending { group -> group.maxOf { it.lastSeen } },
-        ).take(limit)
+        ).take(MAX_PEOPLE)
         .map { group ->
             FilterPerson(
                 name = group.first().sender.name,
