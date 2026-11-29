@@ -123,7 +123,7 @@ private fun DeliveryStrip(
 ) {
     val sent = page.location.mailboxIds.any { source.folders[it]?.role == MailboxRole.Sent }
     val failed by produceState(emptyList<FailedDelivery>(), page.id, sent) {
-        if (sent) value = actions.failedDeliveries(page)
+        if (sent) value = actions.deliveries?.failed(page).orEmpty()
     }
     if (failed.isEmpty()) return
     val recipients = page.to + page.cc + page.bcc

@@ -65,6 +65,7 @@ import com.otusfoss.mail.feature.read.presentation.components.ReadTop
 import com.otusfoss.mail.feature.read.presentation.components.ReadTopText
 import com.otusfoss.mail.feature.read.presentation.components.StripFolds
 import com.otusfoss.mail.feature.read.presentation.components.StripGestures
+import com.otusfoss.mail.feature.read.presentation.components.UnsubscribeWebPrompt
 import com.otusfoss.mail.feature.read.presentation.components.openLink
 import com.otusfoss.mail.feature.read.presentation.components.readDetailsHeight
 import com.otusfoss.mail.feature.read.presentation.components.rememberFoldSwipe
@@ -214,7 +215,6 @@ private fun ReadLayout(
             PaddingValues(top = headerHeight.value, bottom = bottomInset),
         )
 
-        val pager = layout.pager
         val threadSwipe =
             swipes.strip.then(rememberFoldSwipe(rememberUnfoldDrag(layout.folds.thread) { state.threadOpen = it }))
         val slide =
@@ -247,7 +247,7 @@ private fun ReadLayout(
             headerHeight,
         )
     }
-    strips.Sheet()
+    strips.UnsubscribeWebPrompt()
 }
 
 /** The dots of the page at [current] while a drag of [swipes] is turning the page; nothing otherwise. */

@@ -1,6 +1,5 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,7 +13,6 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailingList
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
 import com.otusfoss.mail.core.messages.presentation.drawable
-import com.otusfoss.mail.feature.read.domain.FailedDelivery
 import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
 import com.otusfoss.mail.feature.read.presentation.AttachmentTransfers
 import com.otusfoss.mail.feature.read.presentation.NewsletterStep
@@ -26,12 +24,12 @@ import kotlinx.coroutines.withContext
  * What the strips below a page do with its files and its mailing list. Downloads and requests run
  * in the process's scope, so they finish after the page closes, and say how they went in a toast.
  * A file is downloaded to the device once, for its thumbnail, Open, and Save alike; see
- * [AttachmentTransfers]. [openLink] opens a web page outside the app. Show [Sheet] once beside
- * the strips.
+ * [AttachmentTransfers]. [openLink] opens a web page outside the app. Show [UnsubscribeWebPrompt]
+ * once beside the strips.
  */
 internal class ReadStripActions(
     private val read: ReadContext,
-    private val openLink: (String) -> Unit,
+    internal val openLink: (String) -> Unit,
 ) {
     private val toasts get() = read.effects.toasts
     private val newsletters get() = read.effects.newsletters
@@ -39,7 +37,7 @@ internal class ReadStripActions(
         AttachmentTransfers(read.services.files.downloads, read.services.files.saved, toasts, read.effects.launch)
 
     /** The unsubscribe page waiting for the user to open it, if any. */
-    private var webPage by mutableStateOf<String?>(null)
+    internal var webPage by mutableStateOf<String?>(null)
 
     /** Opening, saving, and saving every one of [files] of [message]. */
     fun files(
@@ -84,11 +82,8 @@ internal class ReadStripActions(
             read.services.files.network
                 .let { if (it.metered || it.dataSaver) METERED_THUMBNAIL_MAX_BYTES else THUMBNAIL_MAX_BYTES }
 
-    /** The recipients sent [message] did not reach; none when the server cannot say. */
-    suspend fun failedDeliveries(message: MailMessage): List<FailedDelivery> =
-        read.services.deliveries
-            ?.failed(message)
-            .orEmpty()
+    /** Which recipients a sent mail did not reach; null when the server cannot say. */
+    val deliveries get() = read.services.deliveries
 
     /** Where [message]'s newsletter strip stands. */
     fun step(message: MailMessage): NewsletterStep = newsletters.of(message)
@@ -132,13 +127,6 @@ internal class ReadStripActions(
     ) {
         newsletters.set(message, NewsletterStep.Subscribed)
         webPage = url
-    }
-
-    /** Asks whether to open the unsubscribe page that [finishOnTheWeb] left. */
-    @Composable
-    fun Sheet() {
-        val url = webPage ?: return
-        UnsubscribeWebSheet(onOpen = { openLink(url) }, onDismiss = { webPage = null })
     }
 
     private fun failed(message: MailMessage) {
