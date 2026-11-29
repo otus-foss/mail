@@ -24,7 +24,7 @@ class FolderActions(
     val onMove: (MailFolder, parentId: String?) -> Unit,
     val color: (MailFolder) -> FolderColorChoice?,
     val ruleAddresses: (accountId: String) -> List<KnownAddress>?,
-    val newFolderColor: () -> String?,
+    val newFolderColor: (accountId: String, parentId: String?) -> String?,
 )
 
 /** What a new folder starts with besides its name: its icon [color] and the [rules] that sort mail into it. */
@@ -39,6 +39,8 @@ data class NewFolderSetup(
  */
 class FolderColorChoice(
     val current: String?,
+    /** The parent folder's color name, whose shades the sheet offers first. */
+    val parent: String?,
     val onPick: (String?) -> Unit,
 )
 
@@ -66,7 +68,10 @@ fun folderActions(
     onDelete = folders::delete,
     onMove = { folder, parentId -> folders.place(folder, parentId) },
     color = { folder ->
-        FolderColorChoice(colors.colors.of(folder)) { colors.setColor(listOf(folder), it) }
+        FolderColorChoice(
+            colors.colors.of(folder),
+            colors.parentColorOf(folder),
+        ) { colors.setColor(listOf(folder), it) }
             .takeIf { colors.colorable(folder) && folder.sharedIn == null }
     },
     ruleAddresses = { accountId ->

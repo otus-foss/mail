@@ -52,7 +52,11 @@ internal fun NewFolderSheet(
 ) {
     val parent = parentId?.let { account.folder(it) }
     var name by rememberSaveable { mutableStateOf("") }
-    var setup by remember { mutableStateOf(NewFolderSetup(color = actions.newFolderColor())) }
+    var setup by remember {
+        mutableStateOf(
+            NewFolderSetup(color = actions.newFolderColor(account.accountId, parentId)),
+        )
+    }
     var ruleSheet by remember { mutableStateOf<RuleSheetDraft?>(null) }
     var coloring by remember { mutableStateOf(false) }
     val known = actions.ruleAddresses(account.accountId)
@@ -96,7 +100,12 @@ internal fun NewFolderSheet(
             AddRuleSheet(name.ifBlank { "the new folder" }, draft, known.orEmpty(), ruleActions)
         }
         if (coloring) {
-            FolderColorSheet(setup.color, { setup = setup.copy(color = it) }, onDismiss = { coloring = false })
+            FolderColorSheet(
+                setup.color,
+                { setup = setup.copy(color = it) },
+                onDismiss = { coloring = false },
+                parent = parent?.let(actions.color)?.current,
+            )
         }
     }
 }
