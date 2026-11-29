@@ -8,13 +8,10 @@ import com.otusfoss.core.avatar.avatarOptions
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
-import com.otusfoss.mail.core.messages.presentation.avatar
 import com.otusfoss.mail.core.settings.presentation.icon
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
-import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.testing.photoSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -47,10 +44,7 @@ class InboxWebsiteIconsTest {
                         icon
                     },
                 )
-            val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope) = InboxSnapshot(listOf(message()))
-                }
+            val source = mailSourceOf { InboxSnapshot(listOf(message())) }
             val feed = InboxFeedState(source, this, avatars, { avatarOptions(websiteIcons) })
             feed.refresh()
             testScheduler.runCurrent()
@@ -87,10 +81,7 @@ class InboxWebsiteIconsTest {
                             icon
                         },
                 )
-            val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope) = InboxSnapshot(listOf(message()))
-                }
+            val source = mailSourceOf { InboxSnapshot(listOf(message())) }
             val feed = InboxFeedState(source, this, avatars, { avatarOptions(websiteIcons) })
             feed.refresh()
             testScheduler.runCurrent()
@@ -144,9 +135,6 @@ class InboxWebsiteIconsTest {
             assertEquals(asked, websites.urls.size, "No website is asked after the page left")
         }
 
-    private val InboxFeedState.senderAvatar: ResolvedAvatar?
-        get() = messages.single().sender.avatar
-
     private val InboxFeedState.accountAvatar: ResolvedAvatar?
         get() = messages.single().location.accountAvatar
 }
@@ -164,11 +152,7 @@ private class SlowWebsites {
                     null
                 },
         )
-    val source =
-        object : MailSource {
-            override suspend fun messages(scope: MailScope) =
-                InboxSnapshot((1..SENDERS).map { message("$it", "sender@site$it.example") })
-        }
+    val source = mailSourceOf { InboxSnapshot((1..SENDERS).map { message("$it", "sender@site$it.example") }) }
 
     fun answer() = reply.complete(Unit)
 

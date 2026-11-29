@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasText
@@ -17,26 +16,17 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Mail behavior › Inbox shows, a sheet that chooses whether Spam and Trash join the Inbox. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class InboxSettingsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
     private val behavior = MailBehaviorState()
 
     private fun openInboxSettings() {
-        compose.runOnUiThread {
-            compose.activity.setContent { App(services = server.services(), behaviorState = behavior) }
-        }
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Mail behavior").performClick()
-        compose.onNodeWithText("Inbox shows").performClick()
+        compose.show { App(services = server.services(), behaviorState = behavior) }
+        compose.openSettings("Mail behavior", "Inbox shows")
     }
 
     private fun toggle(title: String) = compose.onNode(hasText(title) and isToggleable())

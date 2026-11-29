@@ -1,16 +1,14 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.QueryMethod
-import com.otusfoss.core.jmap.jmapCallOr
+import com.otusfoss.core.jmap.getFound
 import com.otusfoss.core.jmap.jmapDecoding
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
-import com.otusfoss.mail.core.mail.mailAccount
+import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.messages.data.LoginLocks
 import com.otusfoss.mail.core.messages.data.contactCards
 import com.otusfoss.mail.core.messages.data.receivedAt
@@ -58,19 +56,17 @@ class JmapAddressBook(
         }
 
     private suspend fun load(accountId: String): List<MailSender>? =
-        jmapCallOr(null) {
-            connections.mailAccount(accountId)?.let { account ->
-                (account.contactCards(CONTACT_SCAN) + correspondents(account))
-                    .distinctBy { EmailAddressKey(it.address) }
-                    .map { it.copy(accountKey = accountId) }
-            }
+        connections.withMailAccount(accountId) { account ->
+            (account.contactCards(CONTACT_SCAN) + correspondents(account))
+                .distinctBy { EmailAddressKey(it.address) }
+                .map { it.copy(accountKey = accountId) }
         }
 
     private suspend fun correspondents(account: MailAccount): List<MailSender> {
         val emails =
             account.connection.request {
                 val query = call(QueryMethod(EmailType, account.id, sort = NEWEST_FIRST, limit = MAIL_SCAN))
-                call(GetMethod(EmailType, account.id, JmapIds.Result(query.resultOf("/ids")), EMAIL_PROPERTIES))
+                getFound(query, EmailType, EMAIL_PROPERTIES)
             }
         return jmapDecoding {
             emails.list

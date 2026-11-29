@@ -55,8 +55,8 @@ fun InboxPanel(
     dateFormatter: DateFormatter,
     context: InboxContext,
     actions: InboxPanelActions,
-    selection: FilterSelection = FilterSelection(),
-    look: PanelLook = PanelLook(),
+    selection: FilterSelection,
+    look: PanelLook,
 ) {
     // While the panel grows a search room it keeps its pills; the search's own chips come with the results.
     val searchChips = searching && look.expansion == null
@@ -71,10 +71,10 @@ fun InboxPanel(
         // Without pills, the filter button moves into the header and the list gets the row's space.
         placement = if (railShown) ChipPlacement.Overlapping else ChipPlacement.None,
         navigation = {
-            InboxNavigation(
-                searching,
-                actions.opens.onOpenNavigation,
-            ) { actions.onSearchingChange(false) }
+            PanelNavigation(
+                if (searching) "Back to inbox" else "Open navigation",
+                if (searching) ({ actions.onSearchingChange(false) }) else actions.opens.onOpenNavigation,
+            )
         },
         trailingAction = {
             FilterButton(
@@ -175,18 +175,6 @@ private fun SelectionPanel(
         chips = { if (railShown) SelectionPickChips(selecting.picks) },
         motion = PanelMotion(collapse),
     ) { PanelTitle("${selecting.count} selected", Modifier.padding(start = PanelTokens.titleStart)) }
-}
-
-@Composable
-private fun InboxNavigation(
-    searching: Boolean,
-    onOpenNavigation: () -> Unit,
-    onCloseSearch: () -> Unit,
-) {
-    PanelNavigation(
-        if (searching) "Back to inbox" else "Open navigation",
-        if (searching) onCloseSearch else onOpenNavigation,
-    )
 }
 
 /** Focuses a search field with the keyboard up while [active]; the user focusing or tapping it runs [onFocus]. */

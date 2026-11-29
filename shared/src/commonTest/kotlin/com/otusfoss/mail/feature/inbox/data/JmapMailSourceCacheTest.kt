@@ -1,16 +1,16 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mail.MailFailure
-import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.messages.domain.SizeFilter
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.INBOX_AND_RECEIPTS
+import com.otusfoss.mail.testing.adaLogins
+import com.otusfoss.mail.testing.emailAt
 import com.otusfoss.mail.testing.source
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
@@ -24,10 +24,9 @@ import kotlin.test.assertTrue
 
 /** The inbox list kept on the device, synced by changes, and loaded a page at a time. */
 class JmapMailSourceCacheTest {
-    private val login = ADA_LOGIN
-    private val store = InMemoryLoginStore().apply { save(login, "secret") }
+    private val store = adaLogins()
     private val cache = InMemoryMailCache()
-    private val server = FakeMailServer(INBOX, email("m1", 10) + ", " + email("m2", 9))
+    private val server = FakeMailServer(INBOX_AND_RECEIPTS, emailAt("m1", 10) + ", " + emailAt("m2", 9))
     private val source = server.source(store, cache)
     private val query = MailQuery()
 
@@ -90,7 +89,7 @@ class JmapMailSourceCacheTest {
             val calls = server.calls.size
             server.update("m1") { JsonObject(it + ("keywords" to JsonObject(mapOf(SEEN to JsonPrimitive(true))))) }
             server.destroy("m2")
-            server.add(email("m3", 11))
+            server.add(emailAt("m3", 11))
             val messages = source.messages(MailScope.Inbox, query).messages
             assertEquals(listOf("m3", "m1"), messages.map { it.emailId })
             assertFalse(messages.last().attributes.unread)
@@ -112,7 +111,7 @@ class JmapMailSourceCacheTest {
     @Test
     fun moreAppendsTheNextPageUntilTheEnd() =
         runTest {
-            val server = FakeMailServer(INBOX, (1..5).joinToString { email("m$it", 10 - it) })
+            val server = FakeMailServer(INBOX_AND_RECEIPTS, (1..5).joinToString { emailAt("m$it", 10 - it) })
             val source = server.source(store, cache, limit = 2)
             val first = source.messages(MailScope.Inbox, query)
             assertEquals(listOf("m1", "m2"), first.messages.map { it.emailId })
@@ -144,12 +143,5 @@ class JmapMailSourceCacheTest {
 
     private companion object {
         const val SEEN = "\$seen"
-        const val INBOX = """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "r", "name": "Receipts"}"""
-
-        fun email(
-            id: String,
-            hour: Int,
-        ) = """{"id": "$id", "threadId": "t-$id", "subject": "Hi", "mailboxIds": {"a": true}, "keywords": {},
-            "receivedAt": "2026-10-18T${hour.toString().padStart(2, '0')}:00:00Z"}"""
     }
 }

@@ -12,12 +12,12 @@ import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.testing.SUBMISSION_SESSION
 import com.otusfoss.mail.testing.composeMail
+import com.otusfoss.mail.testing.onlyCall
+import com.otusfoss.mail.testing.path
 import com.otusfoss.mail.testing.stalwartLike
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -42,18 +42,7 @@ class ScheduledCancellationTest {
         runTest {
             val calls = mutableListOf<String>()
             assertEquals(SendCancel.Stopped, sender(calls).cancel(message.copy(draftsId = "dr")))
-            val update =
-                Json
-                    .parseToJsonElement(calls.last())
-                    .jsonObject
-                    .getValue("methodCalls")
-                    .jsonArray
-                    .single()
-                    .jsonArray[1]
-                    .jsonObject
-                    .getValue("update")
-                    .jsonObject
-                    .getValue("e")
+            val update = onlyCall(calls.last()).path("update").getValue("e")
             val expected = """{"keywords/${'$'}draft": true, "mailboxIds": {"dr": true}}"""
             assertEquals(Json.parseToJsonElement(expected), update)
         }
@@ -64,17 +53,7 @@ class ScheduledCancellationTest {
             val calls = mutableListOf<String>()
             val answered = message.copy(marked = AnsweredMessage("o1", forwarded = true))
             assertEquals(SendCancel.Stopped, sender(calls, alsoUpdated = "o1").cancel(answered))
-            val update =
-                Json
-                    .parseToJsonElement(calls.last())
-                    .jsonObject
-                    .getValue("methodCalls")
-                    .jsonArray
-                    .single()
-                    .jsonArray[1]
-                    .jsonObject
-                    .getValue("update")
-                    .jsonObject
+            val update = onlyCall(calls.last()).path("update")
             assertEquals(Json.parseToJsonElement("""{"keywords/${'$'}forwarded": null}"""), update.getValue("o1"))
         }
 
@@ -85,16 +64,7 @@ class ScheduledCancellationTest {
             assertTrue(sender(calls).sendNow(message.copy(identityId = "i1")).isSuccess)
             assertEquals(2, calls.size)
             assertTrue("canceled" in calls.first() && "create" !in calls.first(), "The hold is canceled first")
-            val create =
-                Json
-                    .parseToJsonElement(calls.last())
-                    .jsonObject
-                    .getValue("methodCalls")
-                    .jsonArray
-                    .single()
-                    .jsonArray[1]
-                    .jsonObject
-                    .getValue("create")
+            val create = onlyCall(calls.last()).getValue("create")
             assertEquals(Json.parseToJsonElement("""{"send": {"emailId": "e", "identityId": "i1"}}"""), create)
         }
 
@@ -164,9 +134,7 @@ class ScheduledCancellationTest {
                     }
                 if (kind in lost) throw IOException("The answer was lost")
                 calls += body
-                if ("EmailSubmission/get" in
-                    body
-                ) {
+                if ("EmailSubmission/get" in body) {
                     return@stalwartLike copyState(if (submitted) "pending" else "canceled")
                 }
                 if ("EmailSubmission/query" in body) {

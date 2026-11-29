@@ -14,10 +14,11 @@ internal sealed interface ContactOverlay {
     /** Asks before deleting the page's cards from the server. */
     data object Delete : ContactOverlay
 
-    /** Adds people to the group or renames it. */
-    data class EditGroup(
-        val edit: GroupEdit,
-    ) : ContactOverlay
+    /** Adds people to the group. */
+    data object AddPeople : ContactOverlay
+
+    /** Renames the group. */
+    data object Rename : ContactOverlay
 
     /** Merges the person's cards, following [plan] as the user changes it. */
     data class Merge(
@@ -36,7 +37,8 @@ internal fun ContactOverlaySheet(
 ) {
     when (overlay) {
         ContactOverlay.Delete -> DeleteContactDialog(page, state, onBack, onChange)
-        is ContactOverlay.EditGroup -> GroupEditSheet(overlay.edit, state, page.card, page.members) { onChange(null) }
+        ContactOverlay.AddPeople -> AddGroupPeople(state, page.card, page.members) { onChange(null) }
+        ContactOverlay.Rename -> RenameGroup(state, page.card) { onChange(null) }
         is ContactOverlay.Merge -> MergeContactSheet(overlay.plan, state, onChange)
     }
 }

@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.material.Text
@@ -37,13 +36,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The Read view with demo mail: pages, strips, the ⋯ menu, images, and quotes. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ReadViewTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val fixtures = ReadViewFixtures
@@ -62,16 +57,7 @@ class ReadViewTest {
             fixtures.read(pages, cameFrom, writer, { unsubscribed++ }, newFolder, own) {
                 if (showQuotes) display = quotesShown(display)
             }
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    ProvideTextStyle(panelTextStyle()) {
-                        MessageScreen(row, fixtures.actions(), null, context, cameFrom, onClose = {})
-                    }
-                }
-            }
-        }
-        compose.waitForIdle()
+        compose.showRead(row, fixtures.actions(), context, cameFrom)
     }
 
     /** [display] with replies showing their quotes, as the "Show quotes" setting does. */
@@ -225,7 +211,7 @@ class ReadViewTest {
     @Test
     fun aNewsletterOffersUnsubscribeAndConfirmsInPlace() {
         show(fixtures.digest)
-        compose.waitUntil(TIMEOUT) { exists("Images blocked for privacy") && exists("Mailing list") }
+        compose.waitFor { exists("Images blocked for privacy") && exists("Mailing list") }
         compose.screenshot("read/newsletter")
         compose.onNode(hasText("Unsubscribe") and hasClickAction()).performClick()
         // The card goes and only the Archive button stays where Unsubscribe was.
@@ -242,13 +228,13 @@ class ReadViewTest {
     @Test
     fun theFilesPillOpensTheFilesInThePanel() {
         showThread()
-        compose.waitUntil(TIMEOUT) {
+        compose.waitFor {
             compose.onAllNodesWithContentDescription("Show 3 files").fetchSemanticsNodes().isNotEmpty()
         }
         assertTrue(!exists("3 attachments"))
         compose.onNodeWithContentDescription("Show 3 files").performClick()
         // A file card names its file only in its description.
-        compose.waitUntil(TIMEOUT) {
+        compose.waitFor {
             compose
                 .onAllNodesWithContentDescription("whiteboard.jpg", substring = true)
                 .fetchSemanticsNodes()
@@ -287,7 +273,6 @@ class ReadViewTest {
     }
 
     private companion object {
-        const val TIMEOUT = 5_000L
         const val DRAG_STEPS = 8
     }
 }

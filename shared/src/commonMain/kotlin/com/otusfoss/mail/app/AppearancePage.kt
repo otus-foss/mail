@@ -2,8 +2,8 @@ package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.mail.brand.elements.MailAppIcon
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.core.settings.presentation.components.PageRowSpec
 import com.otusfoss.core.settings.presentation.components.SettingsSectionSpec
 import com.otusfoss.core.settings.presentation.components.appIconRow
@@ -24,13 +24,12 @@ import com.otusfoss.mail.feature.mailsettings.presentation.screens.PrivacyScreen
 internal fun AppearancePage(
     states: MailStates,
     settings: SharedSettings,
-    dateFormatter: DateFormatter,
     navigation: MailNavigation,
     back: () -> Unit,
 ) {
     AppearanceSettingsScreen(
         settings.mailAppearance(
-            mailListRow(states.behavior, dateFormatter) { navigation.go(MailPage.MailListSettings) },
+            mailListRow(states.behavior, LocalDateFormatter.current) { navigation.go(MailPage.MailListSettings) },
             openTheme = { navigation.go(MailPage.ThemeSettings) },
         ),
         onBack = back,
@@ -58,9 +57,9 @@ internal fun SharedSettings.mailAppearance(
 @Composable
 internal fun MailListSettingsPage(
     states: MailStates,
-    dateFormatter: DateFormatter,
     back: () -> Unit,
 ) {
+    val dateFormatter = LocalDateFormatter.current
     MailListSettingsScreen(
         states.behavior,
         dateFormatter,

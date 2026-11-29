@@ -1,13 +1,7 @@
 package com.otusfoss.mail.testing
 
-import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Connections to a [stalwartLike] server, signed in as [ADA_LOGIN], that answers each method call
@@ -17,18 +11,10 @@ import kotlinx.serialization.json.jsonPrimitive
 internal fun perMethodServer(
     calls: MutableList<Pair<String, JsonObject>>,
     answer: (method: String, arguments: JsonObject) -> String,
-): JmapConnections {
-    val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
-    val engine =
-        stalwartLike(SUBMISSION_SESSION) { body ->
-            val responses =
-                Json.parseToJsonElement(body).jsonObject.getValue("methodCalls").jsonArray.map { call ->
-                    val (name, arguments, id) = call.jsonArray
-                    val method = name.jsonPrimitive.content
-                    calls += method to arguments.jsonObject
-                    """["$method", ${answer(method, arguments.jsonObject)}, $id]"""
-                }
-            """{"methodResponses": [${responses.joinToString()}]}"""
+): JmapConnections =
+    adaConnections(SUBMISSION_SESSION) { body ->
+        answerEach(body) { method, arguments, _ ->
+            calls += method to arguments
+            answer(method, arguments)
         }
-    return JmapConnections(JmapClient(engine), store)
-}
+    }

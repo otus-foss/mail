@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.hasClickAction
@@ -30,12 +29,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The Send-from list with enough addresses for a search, scrolled to its end, in the Light and Black themes. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w360dp-h780dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h780dp-xxhdpi")
 class FromSearchScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -62,55 +59,26 @@ class FromSearchScreenshotTest {
     }
 
     private fun open(theme: ThemeBase) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme(ThemeChoice(theme).palette) {
-                    val scope = rememberCoroutineScope()
-                    val state =
-                        remember {
-                            ComposeState(
-                                ComposeServices(TwoAccountDrafts(addresses), { _, _ -> emptyList() }, NoScheduling),
-                                scope,
-                                ComposeRequest.New(),
-                                ComposeOrigin(
-                                    "a1",
-                                    listOf(ComposeAccount("a1", "Company A"), ComposeAccount("a2", "Rubylabs")),
-                                    listOf("this@companya.example"),
-                                    recentFrom = listOf("this@companya.example"),
-                                ),
-                                saveDelayMillis = 60_000,
-                            )
-                        }
-                    ComposeScreen(state, ActionBehavior(), listOf("this@companya.example"), NoExits)
-                }
+        compose.show {
+            OtusTheme(ThemeChoice(theme).palette) {
+                val scope = rememberCoroutineScope()
+                val state =
+                    remember {
+                        ComposeState(
+                            ComposeServices(
+                                TwoAccountDrafts(addresses),
+                                { _, _ -> emptyList() },
+                                NoScheduling(maxDelaySeconds = 0L),
+                            ),
+                            scope,
+                            ComposeRequest.New(),
+                            TwoAccountOrigin,
+                            saveDelayMillis = 60_000,
+                        )
+                    }
+                ComposeScreen(state, ActionBehavior(), listOf("this@companya.example"), NoExits)
             }
         }
         compose.waitForIdle()
-    }
-
-    private object NoScheduling : ScheduledSends {
-        override suspend fun maxDelaySeconds(accountId: String) = 0L
-
-        override suspend fun cancel(message: SentMessage) = SendCancel.Stopped
-
-        override suspend fun sendNow(message: SentMessage) = Result.success(Unit)
-
-        override suspend fun fileSent(accountId: String) = Unit
-
-        override suspend fun held(
-            accountId: String,
-            emailId: String,
-        ) = null
-    }
-
-    private object NoExits : ComposeExits {
-        override fun close() = Unit
-
-        override fun discarded(delete: () -> Unit) = Unit
-
-        override fun send(
-            draft: OutgoingDraft,
-            at: LocalDateTime?,
-        ) = Unit
     }
 }

@@ -9,13 +9,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
 import kotlin.io.encoding.Base64
 import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [Config.TARGET_SDK])
 class SignatureImageDecodeTest {
     @Test
     fun dimensionsAreBoundedBeforeDecodeForTallAndWideImages() {

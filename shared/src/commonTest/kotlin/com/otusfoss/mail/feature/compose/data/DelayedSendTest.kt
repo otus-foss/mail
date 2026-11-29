@@ -1,12 +1,9 @@
 package com.otusfoss.mail.feature.compose.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.SUBMISSION_SESSION
+import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.composeMail
-import com.otusfoss.mail.testing.stalwartLike
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,10 +17,7 @@ class DelayedSendTest {
                 "\"urn:ietf:params:jmap:submission\": $submission}}}",
             )
         check(session != SUBMISSION_SESSION)
-        val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
-        val sender =
-            composeMail(JmapConnections(JmapClient(stalwartLike(session)), store)).sender
-        return sender.maxDelaySeconds(ADA_LOGIN.id)
+        return composeMail(adaConnections(session)).sender.maxDelaySeconds(ADA_LOGIN.id)
     }
 
     @Test

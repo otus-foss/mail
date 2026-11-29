@@ -22,12 +22,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class NightlyUpdateTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -69,7 +65,7 @@ class NightlyUpdateTest {
         compose.onNodeWithText("18.10.26").assertIsDisplayed()
         compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Install update").performClick()
-        compose.waitUntil(TIMEOUT) { installed.isNotEmpty() }
+        compose.waitFor { installed.isNotEmpty() }
         assertEquals(listOf(APK), installed)
     }
 
@@ -105,7 +101,6 @@ class NightlyUpdateTest {
         const val UPDATE_141 = "Update available, 17.10.26 installed"
         const val UPDATE_TOAST = "Update available"
         val NIGHTLY_141 = InstalledBuild(ReleaseChannel.Nightly, "17.10.26", 141, "abc1234")
-        const val TIMEOUT = 5_000L
         const val SETTLE_MILLIS = 1_000L
         const val APK = "https://x/142.apk"
     }

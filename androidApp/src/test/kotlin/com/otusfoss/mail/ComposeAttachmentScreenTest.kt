@@ -1,7 +1,6 @@
 package com.otusfoss.mail
 
 import android.graphics.Bitmap
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Offset
@@ -38,15 +37,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /**
  * The Write page with files attached: a photo shown in the message, a file uploaded, and one too
  * large for the server.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w360dp-h780dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h780dp-xxhdpi")
 class ComposeAttachmentScreenTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -134,38 +131,36 @@ class ComposeAttachmentScreenTest {
         files: List<PickedFile>,
         cleaning: PhotoCleaning = PhotoCleaning.Never,
     ) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    val scope = rememberCoroutineScope()
-                    val state =
-                        remember {
-                            ComposeState(
-                                ComposeServices(
-                                    TwoAccountDrafts(),
-                                    { _, _ -> emptyList() },
-                                    uploads = { account, _, type ->
-                                        if (type.startsWith("video/")) {
-                                            Result.failure(UploadException(UploadFailure.TooLarge))
-                                        } else {
-                                            Result.success(AttachmentBlob(account, "b1"))
-                                        }
-                                    },
-                                    files = { files },
-                                ),
-                                scope,
-                                ComposeRequest.New(),
-                                ComposeOrigin(
-                                    "a1",
-                                    listOf(ComposeAccount("a1", "Company A")),
-                                    emptyList(),
-                                    photoCleaning = { cleaning },
-                                ),
-                                saveDelayMillis = 60_000,
-                            )
-                        }
-                    ComposeScreen(state, ActionBehavior(), emptyList(), NoExits)
-                }
+        compose.show {
+            OtusTheme {
+                val scope = rememberCoroutineScope()
+                val state =
+                    remember {
+                        ComposeState(
+                            ComposeServices(
+                                TwoAccountDrafts(),
+                                { _, _ -> emptyList() },
+                                uploads = { account, _, type ->
+                                    if (type.startsWith("video/")) {
+                                        Result.failure(UploadException(UploadFailure.TooLarge))
+                                    } else {
+                                        Result.success(AttachmentBlob(account, "b1"))
+                                    }
+                                },
+                                files = { files },
+                            ),
+                            scope,
+                            ComposeRequest.New(),
+                            ComposeOrigin(
+                                "a1",
+                                listOf(ComposeAccount("a1", "Company A")),
+                                emptyList(),
+                                photoCleaning = { cleaning },
+                            ),
+                            saveDelayMillis = 60_000,
+                        )
+                    }
+                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits)
             }
         }
     }
@@ -191,16 +186,5 @@ class ComposeAttachmentScreenTest {
 
         /** Pixels left from full width to Large on this screen. */
         const val DRAG_TO_LARGE = 150f
-    }
-
-    private object NoExits : ComposeExits {
-        override fun close() = Unit
-
-        override fun discarded(delete: () -> Unit) = Unit
-
-        override fun send(
-            draft: OutgoingDraft,
-            at: LocalDateTime?,
-        ) = Unit
     }
 }

@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,88 +49,65 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import kotlin.time.Clock
 
 /** The compose page against a fake Drafts folder: chips, the bar's context, sending, leaving, and discarding. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w360dp-h780dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h780dp-xxhdpi")
 class ComposeScreenTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val drafts = TwoAccountDrafts()
     private val sent = mutableListOf<Draft>()
     private var closed = false
     private var scheduledAt: LocalDateTime? = null
-    private val scheduling =
-        object : ScheduledSends {
-            override suspend fun maxDelaySeconds(accountId: String) = THIRTY_DAYS
-
-            override suspend fun cancel(message: SentMessage) = SendCancel.Stopped
-
-            override suspend fun sendNow(message: SentMessage) = Result.success(Unit)
-
-            override suspend fun fileSent(accountId: String) = Unit
-
-            override suspend fun held(
-                accountId: String,
-                emailId: String,
-            ) = null
-        }
+    private val scheduling = NoScheduling(maxDelaySeconds = THIRTY_DAYS)
     private var discarded = false
 
     private fun open(request: ComposeRequest = ComposeRequest.New()) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    // The scope outlives the page, as the app's does, so a save on leaving finishes.
-                    val scope = rememberCoroutineScope()
-                    var shown by remember { mutableStateOf(true) }
-                    if (shown) {
-                        val state =
-                            remember {
-                                ComposeState(
-                                    ComposeServices(drafts, { _, _ -> emptyList() }, scheduling),
-                                    scope,
-                                    request,
-                                    ComposeOrigin(
-                                        "a1",
-                                        listOf(ComposeAccount("a1", "Company A"), ComposeAccount("a2", "Rubylabs")),
-                                        listOf("this@companya.example"),
-                                        recentFrom = listOf("this@companya.example"),
-                                    ),
-                                    saveDelayMillis = 60_000,
-                                )
+        compose.show {
+            OtusTheme {
+                // The scope outlives the page, as the app's does, so a save on leaving finishes.
+                val scope = rememberCoroutineScope()
+                var shown by remember { mutableStateOf(true) }
+                if (shown) {
+                    val state =
+                        remember {
+                            ComposeState(
+                                ComposeServices(drafts, { _, _ -> emptyList() }, scheduling),
+                                scope,
+                                request,
+                                TwoAccountOrigin,
+                                saveDelayMillis = 60_000,
+                            )
+                        }
+                    ComposeScreen(
+                        state,
+                        ActionBehavior(),
+                        listOf("this@companya.example"),
+                        object : ComposeExits {
+                            override fun close() {
+                                shown = false
+                                closed = true
                             }
-                        ComposeScreen(
-                            state,
-                            ActionBehavior(),
-                            listOf("this@companya.example"),
-                            object : ComposeExits {
-                                override fun close() {
-                                    shown = false
-                                    closed = true
-                                }
 
-                                override fun discarded(delete: () -> Unit) {
-                                    discarded = true
-                                    close()
-                                }
+                            override fun discarded(delete: () -> Unit) {
+                                discarded = true
+                                close()
+                            }
 
-                                override fun send(
-                                    draft: OutgoingDraft,
-                                    at: LocalDateTime?,
-                                ) {
-                                    scheduledAt = at
-                                    scope.launch {
-                                        sent += draft.ready()
-                                        draft.sent()
-                                    }
-                                    close()
+                            override fun send(
+                                draft: OutgoingDraft,
+                                at: LocalDateTime?,
+                            ) {
+                                scheduledAt = at
+                                scope.launch {
+                                    sent += draft.ready()
+                                    draft.sent()
                                 }
-                            },
-                        )
-                    }
+                                close()
+                            }
+                        },
+                    )
                 }
             }
         }
@@ -171,7 +147,7 @@ class ComposeScreenTest {
         button("Send, to 2 people").assertIsEnabled()
 
         button("Back").performClick()
-        compose.waitUntil(TIMEOUT) { drafts.saved.isNotEmpty() }
+        compose.waitFor { drafts.saved.isNotEmpty() }
         assertTrue(closed)
         val saved = drafts.saved.single()
         assertEquals(listOf(MailSender("Grace Hopper", "grace@example.com")), saved.to)
@@ -185,7 +161,7 @@ class ComposeScreenTest {
         type("To", "ada@example.com")
         type("Subject", "Lunch")
         button("Send, to ada@example.com").performClick()
-        compose.waitUntil(TIMEOUT) { closed }
+        compose.waitFor { closed }
         assertEquals("Lunch", sent.single().subject)
         assertEquals("this@companya.example", sent.single().from?.address)
         assertTrue("A sent draft is not saved again", drafts.saved.isEmpty())
@@ -241,7 +217,7 @@ class ComposeScreenTest {
         compose.onNode(hasText("Change") and hasClickAction()).assertExists()
 
         compose.onNode(hasContentDescription("Send, to Grace Hopper") and hasClickAction()).performClick()
-        compose.waitUntil(TIMEOUT) { closed }
+        compose.waitFor { closed }
         assertEquals(8, scheduledAt?.hour)
     }
 
@@ -291,7 +267,6 @@ class ComposeScreenTest {
         )
 
     private companion object {
-        const val TIMEOUT = 5_000L
         const val THIRTY_DAYS = 30L * 24 * 60 * 60
     }
 }

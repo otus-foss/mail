@@ -5,9 +5,9 @@ import com.otusfoss.core.jmap.JmapSort
 import com.otusfoss.core.jmap.allOf
 import com.otusfoss.core.jmap.anyOf
 import com.otusfoss.core.jmap.filterCondition
+import com.otusfoss.core.json.types.toUtcDateSeconds
 import com.otusfoss.mail.core.mail.Keywords
 import com.otusfoss.mail.core.mail.inMailbox
-import com.otusfoss.mail.core.mail.utcDate
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.FilterSort
 import com.otusfoss.mail.core.messages.domain.QuickFacet
@@ -47,9 +47,9 @@ internal fun emailConditions(
         val recipient = recipientCondition(query, loginId)
         if (recipient != null) add(recipient)
         val after = dates.after
-        if (after != null) add(filterCondition("after", JsonPrimitive(after.utcDate())))
+        if (after != null) add(filterCondition("after", JsonPrimitive(after.toUtcDateSeconds())))
         val before = dates.before
-        if (before != null) add(filterCondition("before", JsonPrimitive(before.utcDate())))
+        if (before != null) add(filterCondition("before", JsonPrimitive(before.toUtcDateSeconds())))
         val minBytes = filters.size.minBytes
         if (minBytes != null) add(filterCondition("minSize", JsonPrimitive(minBytes)))
     }

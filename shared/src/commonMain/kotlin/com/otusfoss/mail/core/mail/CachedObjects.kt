@@ -4,8 +4,8 @@ import com.otusfoss.core.jmap.JmapJson
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheWrite
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.storage.decodedOrNull
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerializationException
 
 /**
  * The cached objects of [kind] with [ids], decoded with [serializer]. An object saved by an older
@@ -36,12 +36,4 @@ internal fun <T> CacheWrite.putObject(
 }
 
 internal fun <T> Map<String, String>.decoded(serializer: KSerializer<T>): Map<String, T> =
-    mapNotNull { (id, json) ->
-        try {
-            id to JmapJson.decodeFromString(serializer, json)
-        } catch (expected: SerializationException) {
-            null
-        } catch (expected: IllegalArgumentException) {
-            null
-        }
-    }.toMap()
+    mapNotNull { (id, json) -> json.decodedOrNull(serializer)?.let { id to it } }.toMap()

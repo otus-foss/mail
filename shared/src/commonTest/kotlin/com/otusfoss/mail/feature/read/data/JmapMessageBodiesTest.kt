@@ -1,21 +1,12 @@
 package com.otusfoss.mail.feature.read.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
-import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.data.receivedAt
-import com.otusfoss.mail.core.messages.domain.MailLocation
-import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.withContent
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.DOWNLOAD_SESSION
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Runnable
@@ -32,7 +23,6 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class JmapMessageBodiesTest {
-    private val login = ADA_LOGIN
     private val requests = mutableListOf<String>()
 
     private fun bodies(
@@ -41,26 +31,15 @@ class JmapMessageBodiesTest {
         files: Map<String, ByteArray> = emptyMap(),
         parsing: CoroutineContext = Dispatchers.Default,
     ): JmapMessageBodies {
-        val api = { body: String ->
-            requests += body
-            """{"methodResponses": [["Email/get", {"state": "e", "list": [$email]}, "c0"]]}"""
-        }
-        val store = InMemoryLoginStore().apply { save(login, "secret") }
-        val engine = stalwartLike(DOWNLOAD_SESSION, files, api)
-        return JmapMessageBodies(JmapConnections(JmapClient(engine), store), cache, parsing)
+        val connections =
+            adaConnections(DOWNLOAD_SESSION, files = files) { body ->
+                requests += body
+                """{"methodResponses": [["Email/get", {"state": "e", "list": [$email]}, "c0"]]}"""
+            }
+        return JmapMessageBodies(connections, cache, parsing)
     }
 
-    private val opened =
-        MailMessage(
-            "ada/e1",
-            MailSender("Grace", "grace@example.org"),
-            "Plans",
-            "Short preview",
-            ReceivedAt("2026-10-04", "09:30"),
-            MailLocation("Inbox", "Ada", "ada", mailboxRole = MailboxRole.Inbox),
-            emailId = "e1",
-            preview = "Short preview",
-        )
+    private val opened = OPENED_MESSAGE
 
     @Test
     fun aPlainMessageLoadsItsWholeTextAndNoHtml() =

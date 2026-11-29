@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
@@ -31,11 +30,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class OptionalDayPickerTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private var confirmed: Pair<YearMonth, LocalDate?>? = null
@@ -73,15 +69,13 @@ class OptionalDayPickerTest {
 
     @Test
     fun monthOnlyNavigationPreservesTheRangeAndReopeningResetsDay() {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    InboxScreen(
-                        emptyList(),
-                        dateFormatter = DateFormatter(DateFormatPreference.YearMonthDayDashes),
-                        context = inboxContext(),
-                    )
-                }
+        compose.show {
+            OtusTheme {
+                InboxScreen(
+                    emptyList(),
+                    dateFormatter = DateFormatter(DateFormatPreference.YearMonthDayDashes),
+                    context = inboxContext(),
+                )
             }
         }
         compose.openDateRange()
@@ -123,18 +117,16 @@ class OptionalDayPickerTest {
     }
 
     private fun showPicker(fontScale: Float = 1f) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                val density = LocalDensity.current.density
-                CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
-                    OtusTheme {
-                        MonthYearPicker(
-                            YearMonth(2020, 1),
-                            LocalDate(1970, 1, 1)..LocalDate(2026, 10, 8),
-                            {},
-                            { month, date -> confirmed = month to date },
-                        )
-                    }
+        compose.show {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
+                OtusTheme {
+                    MonthYearPicker(
+                        YearMonth(2020, 1),
+                        LocalDate(1970, 1, 1)..LocalDate(2026, 10, 8),
+                        {},
+                        { month, date -> confirmed = month to date },
+                    )
                 }
             }
         }

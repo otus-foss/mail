@@ -1,5 +1,6 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.SendFailure
@@ -12,7 +13,6 @@ import com.otusfoss.mail.feature.compose.domain.SendCheck
 import com.otusfoss.mail.feature.compose.domain.SendChecker
 import com.otusfoss.mail.feature.compose.presentation.OutgoingMail
 import com.otusfoss.mail.testing.DAY_FIRST
-import com.otusfoss.mail.testing.MemoryMapStore
 import com.otusfoss.mail.testing.OutgoingMailFixture
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -131,7 +131,7 @@ internal class OfflineUndoTest : OutgoingMailFixture() {
     @Test
     fun aMessageSwipedToSendNowWhileOfflineStaysInTheOutbox() =
         runTest {
-            val memory = MemoryMapStore()
+            val memory = InMemoryStringMapStore()
             val now = { NOW + testScheduler.currentTime.milliseconds }
             val store = DeviceStore(memory, OutboxStore)
             val outbox =

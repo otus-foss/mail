@@ -23,13 +23,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The Move to sheet of an open message and of a selection, against a server that answers like Stalwart. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MoveSheetTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
@@ -41,10 +37,7 @@ class MoveSheetTest {
         compose.waitForText("Move to")
     }
 
-    private fun moveUpdate(): String {
-        compose.waitUntil(TIMEOUT) { server.calls.any { "Email/set" in it && "mailboxIds" in it } }
-        return server.calls.first { "Email/set" in it && "mailboxIds" in it }
-    }
+    private fun moveUpdate() = compose.callsWith(server, "Email/set", "mailboxIds").first()
 
     @Test
     fun aSystemFolderPillMovesTheMessageAndClosesIt() {
@@ -149,12 +142,10 @@ class MoveSheetTest {
         compose.onNodeWithText("Anyone at this company").performClick()
         // The condition sheet opened last, so its Done is the last one.
         compose.onAllNodesWithText("Done").onLast().performClick()
-        compose.waitUntil(TIMEOUT) {
-            compose.onAllNodesWithText("Sort mail that…").fetchSemanticsNodes().isEmpty()
-        }
+        compose.waitForNoNode(hasText("Sort mail that…"))
         compose.onNodeWithText("Amazon").performClick()
         moveUpdate()
-        compose.waitUntil(TIMEOUT) { server.script != null }
+        compose.waitFor { server.script != null }
         val script = server.script.orEmpty()
         assertTrue(script, "address :domain :is \"from\" \"example.org\"" in script)
         assertTrue(script, "\"z\"" in script)
@@ -168,8 +159,7 @@ class MoveSheetTest {
         compose.onNodeWithText("New mail from grace@example.org will go there too.").assertIsDisplayed()
         compose.screenshot("messages/sorted_move")
         compose.onNodeWithText("Move 2 too").performClick()
-        compose.waitUntil(TIMEOUT) { server.calls.any { "Email/set" in it && "\"o1\"" in it } }
-        val move = server.calls.first { "Email/set" in it && "\"o1\"" in it }
+        val move = compose.callsWith(server, "Email/set", "\"o1\"").first()
         assertTrue(move, "\"o2\"" in move && "\"mailboxIds/z\":true" in move)
         assertTrue(move, "\"m1\"" !in move)
     }
@@ -180,14 +170,8 @@ class MoveSheetTest {
         compose.waitForText("No older mail in Inbox or Archive matches.")
         compose.onNodeWithText("Undo").performClick()
         val back = "\"update\":{\"m1\":{\"mailboxIds/z\":null,\"mailboxIds/a\":true}}"
-        compose.waitUntil(TIMEOUT) { server.calls.any { back in it } }
-        compose.waitUntil(TIMEOUT) { "\"z\"" !in server.script.orEmpty() }
+        compose.waitForCall(server, back)
+        compose.waitFor { "\"z\"" !in server.script.orEmpty() }
         compose.onNodeWithText("Moved to Amazon").assertDoesNotExist()
-    }
-
-    /** Saves the sheet on top to build/reports/inbox for review. */
-
-    private companion object {
-        const val TIMEOUT = 5_000L
     }
 }

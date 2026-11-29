@@ -2,7 +2,6 @@ package com.otusfoss.mail.testing
 
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
@@ -21,7 +20,7 @@ import kotlin.test.assertTrue
 internal fun TestScope.adaServices(api: (String) -> String): MailServices {
     val scheduler = StandardTestDispatcher(testScheduler)
     return MailServices(
-        logins = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") },
+        logins = adaLogins(),
         createClient = { JmapClient(stalwartLike(STALWART_SESSION, emptyMap(), api, scheduler)) },
         io = scheduler,
     )

@@ -11,12 +11,8 @@ import com.otusfoss.core.designsystem.shared.sidebar.components.Sidebar
 import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarHeader
 import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarState
 import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarDivider
-import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.SharedFolder
 import com.otusfoss.mail.core.mailbox.sharedFolders
-import com.otusfoss.mail.core.messages.presentation.ScopeHeader
-import com.otusfoss.mail.core.settings.domain.InboxContents
-import com.otusfoss.mail.core.settings.domain.SidebarLayout
 import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.domain.SidebarSection
 import com.otusfoss.mail.feature.sidebar.presentation.KeysSaver

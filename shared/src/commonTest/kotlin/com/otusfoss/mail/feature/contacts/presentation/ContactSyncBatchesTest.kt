@@ -2,16 +2,14 @@ package com.otusfoss.mail.feature.contacts.presentation
 
 import com.otusfoss.core.jscontact.Card
 import com.otusfoss.core.jscontact.Name
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
-import com.otusfoss.mail.feature.contacts.domain.ContactRepository
 import com.otusfoss.mail.feature.contacts.domain.ContactStore
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteException
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
-import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -69,7 +67,7 @@ class ContactSyncBatchesTest {
     private fun creates(count: Int) =
         (1..count).map { ContactEdit.Create("$it", book, Card(name = Name(full = "Card $it"), uid = "urn:uuid:$it")) }
 
-    private class CountingMapStore : MemoryMapStore() {
+    private class CountingMapStore : InMemoryStringMapStore() {
         var writes = 0
 
         override fun write(values: Map<String, String>) {
@@ -81,10 +79,8 @@ class ContactSyncBatchesTest {
     /** Stores each card it is sent, or throws [failure] for every one. */
     private class CreatingRepository(
         private val failure: Exception? = null,
-    ) : ContactRepository {
+    ) : StubContacts() {
         var created = 0
-
-        override suspend fun load() = ContactsSnapshot(emptyList(), emptyList(), true)
 
         override suspend fun create(
             book: BookKey,
@@ -94,14 +90,6 @@ class ContactSyncBatchesTest {
             created++
             return CardKey(book.loginId, book.accountId, "server-$created")
         }
-
-        override suspend fun update(
-            key: CardKey,
-            before: Card,
-            after: Card,
-        ) = Unit
-
-        override suspend fun delete(keys: List<CardKey>) = Unit
     }
 
     private companion object {

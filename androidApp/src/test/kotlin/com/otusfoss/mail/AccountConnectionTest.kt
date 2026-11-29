@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -32,13 +31,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The whole flow against a mock JMAP server shaped like Stalwart: connect, list, read the inbox. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AccountConnectionTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val store = InMemoryLoginStore()
@@ -88,13 +83,9 @@ class AccountConnectionTest {
 
     @Test
     fun connectingAnAccountListsItAndFillsTheInbox() {
-        compose.runOnUiThread {
-            compose.activity.setContent { App(services = MailServices(store) { JmapClient(server) }) }
-        }
+        compose.show { App(services = MailServices(store) { JmapClient(server) }) }
         compose.onNodeWithText("Connect an account in Settings to see your mail.").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Email accounts").performClick()
+        compose.openSettings("Email accounts")
         compose.onNodeWithContentDescription("Server").assertDoesNotExist()
         compose.onNodeWithText("Connect an account").performClick()
         compose.onNodeWithContentDescription("Server").performTextInput("mail.example.org")

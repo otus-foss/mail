@@ -1,12 +1,6 @@
 package com.otusfoss.mail.feature.contacts.presentation.screens
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.ProvideTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,23 +9,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_call_merge
-import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
-import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
-import com.otusfoss.core.designsystem.shared.pages.components.pageSideInset
 import com.otusfoss.core.designsystem.shared.panels.components.ChipPlacement
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanel
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigation
-import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
-import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.core.text.presentation.plainTextClip
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.CardSync
@@ -49,6 +37,7 @@ import com.otusfoss.mail.feature.contacts.presentation.components.ContactDetails
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactOverlay
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactOverlaySheet
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactPageBar
+import com.otusfoss.mail.feature.contacts.presentation.components.ContactPageFrame
 import com.otusfoss.mail.feature.contacts.presentation.components.GroupMembers
 import com.otusfoss.mail.feature.contacts.presentation.components.PersonFacts
 import com.otusfoss.mail.feature.contacts.presentation.contactPage
@@ -79,26 +68,10 @@ internal fun ContactScreen(
     card ?: return
     val page = state.contactPage(key, card)
     var overlay by remember { mutableStateOf<ContactOverlay?>(null) }
-    ProvideTextStyle(panelTextStyle()) {
-        ActionBarHost(
-            bar = { ContactPageBar(page, state, navigation) { overlay = it } },
-            Modifier.fillMaxSize().belowControlPanel(),
-        ) { barPadding ->
-            Column(Modifier.fillMaxSize()) {
-                ContactPanel(page, state, navigation.onBack) { overlay = ContactOverlay.Merge(it) }
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .pageSideInset()
-                        .verticalScroll(rememberScrollState())
-                        .padding(barPadding)
-                        .padding(vertical = PageTokens.contentInset),
-                ) {
-                    ContactBody(page, state, navigation)
-                }
-            }
-        }
-    }
+    ContactPageFrame(
+        bar = { ContactPageBar(page, state, navigation) { overlay = it } },
+        panel = { ContactPanel(page, state, navigation.onBack) { overlay = ContactOverlay.Merge(it) } },
+    ) { Box(it) { ContactBody(page, state, navigation) } }
     overlay?.let { ContactOverlaySheet(it, page, state, navigation.onBack) { next -> overlay = next } }
 }
 

@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,13 +33,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The Read view's Folders and View details sheets, with demo folders and headers. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ReadSheetsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private var applied: Pair<Set<String>, Set<String>>? = null
@@ -68,10 +63,8 @@ class ReadSheetsTest {
         )
 
     private fun show(content: @Composable () -> Unit) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme { Box(Modifier.fillMaxSize().background(OtusColors.bgRegular)) { content() } }
-            }
+        compose.show {
+            OtusTheme { Box(Modifier.fillMaxSize().background(OtusColors.bgRegular)) { content() } }
         }
         compose.waitForIdle()
     }
@@ -119,7 +112,7 @@ class ReadSheetsTest {
         folder("Taxes").performClick()
         folder("Clients").performClick()
         compose.onNode(hasText("Done") and hasClickAction()).performClick()
-        compose.waitUntil(TIMEOUT) { dismissed }
+        compose.waitFor { dismissed }
         assertEquals(setOf("ft") to setOf("cl"), applied)
     }
 
@@ -133,7 +126,7 @@ class ReadSheetsTest {
         folder("Invoices", "Finance").performClick()
         folder("Clients").performClick()
         compose.onNode(hasText("Done") and hasClickAction()).performClick()
-        compose.waitUntil(TIMEOUT) { dismissed }
+        compose.waitFor { dismissed }
         assertNull(applied)
     }
 
@@ -162,9 +155,5 @@ class ReadSheetsTest {
     fun detailsSayWhenTheHeadersCouldNotLoad() {
         show { MessageDetailsSheet(message, loadHeaders = { null }, onDismiss = {}) }
         compose.onNodeWithText("Couldn't load the headers. Check your connection.").assertIsDisplayed()
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
     }
 }

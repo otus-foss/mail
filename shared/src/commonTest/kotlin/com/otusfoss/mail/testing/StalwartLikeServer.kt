@@ -3,6 +3,7 @@ package com.otusfoss.mail.testing
 import com.otusfoss.core.jmap.login.JmapLogin
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -53,7 +54,7 @@ const val CONTACTS_ONLY_SESSION = """
  */
 fun stalwartLike(
     session: String = STALWART_SESSION,
-    api: (String) -> String = { error("unexpected API call: $it") },
+    api: suspend (String) -> String = { error("unexpected API call: $it") },
 ): MockEngine = stalwartLike(session, emptyMap(), api)
 
 /**
@@ -63,40 +64,40 @@ fun stalwartLike(
 fun stalwartLike(
     session: String,
     files: Map<String, ByteArray>,
-    api: (String) -> String,
+    api: suspend (String) -> String,
     dispatcher: CoroutineDispatcher? = null,
+): MockEngine = stalwartAnswering(session, files, dispatcher) { HttpStatusCode.OK to api(it) }
+
+/** [stalwartLike] whose API answers carry the HTTP status [api] gives with each body. */
+fun stalwartAnswering(
+    session: String = STALWART_SESSION,
+    files: Map<String, ByteArray> = emptyMap(),
+    dispatcher: CoroutineDispatcher? = null,
+    api: suspend (String) -> Pair<HttpStatusCode, String>,
 ): MockEngine =
     MockEngine(
         MockEngineConfig().apply {
             this.dispatcher = dispatcher
             addHandler { request ->
-                val json = headersOf(HttpHeaders.ContentType, "application/json")
+                val path = request.url.encodedPath
+                val signedIn = request.headers[HttpHeaders.Authorization] == ADA_SECRET_HEADER
                 when {
-                    request.headers[HttpHeaders.Authorization] != ADA_SECRET_HEADER -> {
-                        respond("", HttpStatusCode.Unauthorized)
-                    }
-
-                    request.url.encodedPath == "/.well-known/jmap" -> {
-                        respond("", HttpStatusCode.TemporaryRedirect, headersOf(HttpHeaders.Location, "/jmap/session"))
-                    }
-
-                    request.url.encodedPath == "/jmap/session" -> {
-                        respond(session, HttpStatusCode.OK, json)
-                    }
-
-                    request.url.encodedPath == "/jmap/" -> {
-                        respond(api((request.body as TextContent).text), HttpStatusCode.OK, json)
-                    }
-
-                    request.url.encodedPath.startsWith("/download/") -> {
-                        val blob = files[request.url.encodedPath.split('/')[3]]
-                        if (blob == null) respond("", HttpStatusCode.NotFound) else respond(blob, HttpStatusCode.OK)
-                    }
-
-                    else -> {
-                        respond("", HttpStatusCode.NotFound)
-                    }
+                    !signedIn -> respond("", HttpStatusCode.Unauthorized)
+                    path == "/.well-known/jmap" -> respond("", HttpStatusCode.TemporaryRedirect, SESSION_REDIRECT)
+                    path == "/jmap/session" -> respond(session, HttpStatusCode.OK, JSON)
+                    path == "/jmap/" -> answer(api((request.body as TextContent).text))
+                    path.startsWith("/download/") -> download(files[path.split('/')[3]])
+                    else -> respond("", HttpStatusCode.NotFound)
                 }
             }
         },
     )
+
+private val JSON = headersOf(HttpHeaders.ContentType, "application/json")
+private val SESSION_REDIRECT = headersOf(HttpHeaders.Location, "/jmap/session")
+
+private fun MockRequestHandleScope.answer(reply: Pair<HttpStatusCode, String>) =
+    respond(reply.second, reply.first, JSON)
+
+private fun MockRequestHandleScope.download(blob: ByteArray?) =
+    if (blob == null) respond("", HttpStatusCode.NotFound) else respond(blob, HttpStatusCode.OK)

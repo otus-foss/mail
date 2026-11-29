@@ -4,13 +4,13 @@ import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.SetError
 import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.jmapPatch
+import com.otusfoss.core.json.types.toUtcDateSeconds
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mail.EmailSubmissionType
 import com.otusfoss.mail.core.mail.Keywords
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mail.toMailFailure
-import com.otusfoss.mail.core.mail.utcDate
 import com.otusfoss.mail.core.messages.domain.AnsweredMessage
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.SendException
@@ -67,7 +67,7 @@ internal fun Draft.heldEnvelope(at: Instant): JsonObject =
     buildJsonObject {
         putJsonObject("mailFrom") {
             put("email", from?.address.orEmpty())
-            putJsonObject("parameters") { put("HOLDUNTIL", at.utcDate()) }
+            putJsonObject("parameters") { put("HOLDUNTIL", at.toUtcDateSeconds()) }
         }
         putJsonArray("rcptTo") {
             (to + cc + bcc)
@@ -154,8 +154,10 @@ internal fun MailAccount.submission(
  * This email dated [at], when a scheduled send goes: its arrival in the account and its Date
  * header, so lists show and sort it by that time and recipients see it too.
  */
-internal fun JsonObject.sendingAt(at: Instant): JsonObject =
-    JsonObject(this + mapOf("receivedAt" to JsonPrimitive(at.utcDate()), "sentAt" to JsonPrimitive(at.utcDate())))
+internal fun JsonObject.sendingAt(at: Instant): JsonObject {
+    val date = JsonPrimitive(at.toUtcDateSeconds())
+    return JsonObject(this + mapOf("receivedAt" to date, "sentAt" to date))
+}
 
 /** The creation id of a send's submission. */
 internal const val SUBMISSION = "send"

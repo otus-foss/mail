@@ -1,42 +1,23 @@
 package com.otusfoss.mail.feature.folders.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
-import com.otusfoss.mail.core.mailbox.MailboxRole
-import com.otusfoss.mail.core.messages.domain.MailLocation
-import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.core.messages.domain.ReceivedAt
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.CONTACTS_ONLY_SESSION
 import com.otusfoss.mail.testing.STALWART_SESSION
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.adaConnections
+import com.otusfoss.mail.testing.mailMessage
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class JmapSenderHistoryTest {
-    private val login = ADA_LOGIN
     private val message =
-        MailMessage(
-            "ada/m1",
-            MailSender("Billing", "billing@acme.example"),
-            "Invoice",
-            "",
-            ReceivedAt("2026-10-04", "09:30"),
-            MailLocation("Inbox", "Ada", "ada", mailboxId = "a", mailboxRole = MailboxRole.Inbox),
-            emailId = "m1",
-        )
+        mailMessage("ada/m1", MailSender("Billing", "billing@acme.example"), subject = "Invoice", emailId = "m1")
 
     private fun history(
         session: String = STALWART_SESSION,
-        reply: (String) -> String,
-    ): JmapSenderHistory {
-        val store = InMemoryLoginStore().apply { save(login, "secret") }
-        return JmapSenderHistory(JmapConnections(JmapClient(stalwartLike(session, reply)), store))
-    }
+        reply: suspend (String) -> String,
+    ): JmapSenderHistory = JmapSenderHistory(adaConnections(session, api = reply))
 
     @Test
     fun theSendersNewestMailIsQueriedAndOnlyItsFoldersAreRead() =

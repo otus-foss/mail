@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.semantics.SemanticsActions
@@ -38,13 +37,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import kotlin.io.encoding.Base64
 
 /** Settings › Signatures, the signature editor, and copying signatures, against fake identities. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w360dp-h780dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h780dp-xxhdpi")
 class SignatureScreensTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val saved = mutableListOf<Pair<String, Signature>>()
@@ -78,21 +75,19 @@ class SignatureScreensTest {
         }
 
     private fun show(content: @Composable (SignaturesState) -> Unit) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    val scope = rememberCoroutineScope()
-                    val state =
-                        androidx.compose.runtime.remember {
-                            SignaturesState(drafts, { identity, signature ->
-                                saved += identity.id to signature
-                                Result.success(Unit)
-                            }, null, scope) {
-                                listOf(ComposeAccount("a1", "Company A"), ComposeAccount("a2", "Rubylabs"))
-                            }
+        compose.show {
+            OtusTheme {
+                val scope = rememberCoroutineScope()
+                val state =
+                    androidx.compose.runtime.remember {
+                        SignaturesState(drafts, { identity, signature ->
+                            saved += identity.id to signature
+                            Result.success(Unit)
+                        }, null, scope) {
+                            listOf(ComposeAccount("a1", "Company A"), ComposeAccount("a2", "Rubylabs"))
                         }
-                    content(state)
-                }
+                    }
+                content(state)
             }
         }
         compose.waitForIdle()
@@ -115,7 +110,7 @@ class SignatureScreensTest {
             SignatureEditorScreen(state, editor, onBack = {}, onCopied = {})
         }
         // The image decodes off the first frame.
-        compose.waitUntil(TIMEOUT) {
+        compose.waitFor {
             compose.onAllNodesWithContentDescription("Signature image").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithContentDescription("Signature image").performSemanticsAction(SemanticsActions.OnClick)
@@ -141,7 +136,7 @@ class SignatureScreensTest {
         compose.onNodeWithText("otus@rubylabs.design").performClick()
         compose.screenshot("compose/signature_copy")
         compose.onNode(hasText("Copy") and hasClickAction()).assertIsEnabled().performClick()
-        compose.waitUntil(TIMEOUT) { copied }
+        compose.waitFor { copied }
         assertEquals("this@companya.example" to Signature("<p>Alex</p>", "Alex\nRubylabs"), saved.first())
     }
 
@@ -159,9 +154,5 @@ class SignatureScreensTest {
             drawRoundRect(RectF(30f, 25f, 80f, 75f), 10f, 10f, Paint().apply { color = 0xFF4F6F93.toInt() })
         }
         return SignatureImage("image/png", Base64.encode(bitmap.pngBytes()), 150)
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
     }
 }

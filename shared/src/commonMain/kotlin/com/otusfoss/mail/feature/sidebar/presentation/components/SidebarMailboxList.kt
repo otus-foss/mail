@@ -6,7 +6,7 @@ import com.otusfoss.core.designsystem.mail.sidebar.components.SidebarMailboxGrid
 import com.otusfoss.core.designsystem.mail.sidebar.elements.SidebarInboxEntry
 import com.otusfoss.core.designsystem.mail.sidebar.elements.SidebarMailboxTile
 import com.otusfoss.core.designsystem.shared.controls.elements.LocalIconTint
-import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarCount
+import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarDetail
 import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarEntry
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.mail.core.mailbox.SharedFolder
@@ -62,7 +62,7 @@ internal fun SidebarMailboxList(
                             mailbox.icon,
                             selected = current == mailbox.pin,
                             onClick = { onSelect(mailbox.pin) },
-                            trailing = { counter.of(mailbox.folders)?.let { SidebarCount(it) } },
+                            trailing = { counter.of(mailbox.folders)?.let { SidebarDetail(it) } },
                         )
                     }
                 }

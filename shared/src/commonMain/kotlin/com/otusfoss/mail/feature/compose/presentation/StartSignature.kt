@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.compose.presentation
 
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
+import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.Signature
@@ -17,21 +18,19 @@ internal fun ComposeRequest.startsSigned(
     identities: List<SendIdentity>,
 ): Boolean =
     when (this) {
-        is ComposeRequest.New -> {
-            true
-        }
+        is ComposeRequest.New -> true
+        is ComposeRequest.Resume -> draft.startsSigned(inReplies, identities)
+        else -> inReplies
+    }
 
-        is ComposeRequest.Resume -> {
-            when {
-                !draft.signature.isEmpty -> true
-                identities.signatureOf(draft.from)?.isEmpty == false -> false
-                else -> draft.quote.isBlank() || inReplies
-            }
-        }
-
-        else -> {
-            inReplies
-        }
+private fun Draft.startsSigned(
+    inReplies: Boolean,
+    identities: List<SendIdentity>,
+): Boolean =
+    when {
+        !signature.isEmpty -> true
+        identities.signatureOf(from)?.isEmpty == false -> false
+        else -> quote.isBlank() || inReplies
     }
 
 /** The signature a resumed copy carries, which the draft keeps while its From identity is unknown. */

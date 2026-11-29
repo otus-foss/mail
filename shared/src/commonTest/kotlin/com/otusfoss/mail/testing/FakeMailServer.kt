@@ -71,6 +71,9 @@ internal class FakeMailServer(
     fun fetchedIds(): List<List<String>> =
         calls("Email/get").mapNotNull { it["ids"] as? JsonArray }.map { it.strings() }
 
+    /** The email stored as [id], with every property, or null when the account has none. */
+    fun email(id: String): JsonObject? = emails[id]
+
     fun add(email: String) {
         val added = Json.parseToJsonElement(email).jsonObject
         emails = emails + (added.id to added)

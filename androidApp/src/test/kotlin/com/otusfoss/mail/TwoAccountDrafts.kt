@@ -4,6 +4,17 @@ import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendIdentity
+import com.otusfoss.mail.feature.compose.presentation.ComposeAccount
+import com.otusfoss.mail.feature.compose.presentation.ComposeOrigin
+
+/** A page that writes from Company A's main address, with Rubylabs to switch to, as [TwoAccountDrafts] holds them. */
+internal val TwoAccountOrigin =
+    ComposeOrigin(
+        "a1",
+        listOf(ComposeAccount("a1", "Company A"), ComposeAccount("a2", "Rubylabs")),
+        listOf("this@companya.example"),
+        recentFrom = listOf("this@companya.example"),
+    )
 
 /**
  * A Drafts folder in memory with two identities in Company A (`a1`), plus [moreCompanyAddresses],

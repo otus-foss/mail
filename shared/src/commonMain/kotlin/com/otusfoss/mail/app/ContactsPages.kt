@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.otusfoss.core.designsystem.shared.contacts.components.LetterIndexSide
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
-import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
@@ -44,16 +43,15 @@ internal fun contactSheet(
 @Composable
 internal fun ContactsPages(
     page: MailPage,
-    contacts: ContactsState,
-    toasts: ToastState,
-    behavior: MailBehaviorState,
+    states: MailStates,
     navigation: MailNavigation,
-    back: () -> Unit,
 ) {
+    val contacts = states.contacts.cards
+    val back = { navigation.back(page) }
     LaunchedEffect(Unit) { contacts.refresh() }
     LaunchedEffect(contacts.notice) {
         val notice = contacts.notice
-        if (notice != null) toasts.show(ToastMessage(notice))
+        if (notice != null) states.moveToasts.toasts.show(ToastMessage(notice))
         contacts.notice = null
     }
     val write = { to: List<ContactAddress> ->
@@ -63,7 +61,7 @@ internal fun ContactsPages(
     when (page) {
         is MailPage.Contact -> ContactPage(page, contacts, navigation, back, write)
         is MailPage.ContactEditor -> ContactEditorPage(page, contacts, navigation, back)
-        else -> ContactListPage(contacts, behavior, navigation, write)
+        else -> ContactListPage(contacts, states.behavior, navigation, write)
     }
 }
 

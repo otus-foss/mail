@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -28,13 +27,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The Inboxes under the search's accounts load mail beyond the Inbox. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MailboxPickerTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -47,18 +42,16 @@ class MailboxPickerTest {
             MailboxSearch(listOf(MailboxScope.Inbox, archive, MailboxScope(null, "Sent", MailboxRole.Sent))) {
                 loaded += it
             }
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    InboxScreen(
-                        fixtures,
-                        context =
-                            inboxContext {
-                                defaultSearch = InboxSearch(mailboxes = setOf(MailboxScope.Inbox))
-                                mailboxSearch = search
-                            },
-                    )
-                }
+        compose.show {
+            OtusTheme {
+                InboxScreen(
+                    fixtures,
+                    context =
+                        inboxContext {
+                            defaultSearch = InboxSearch(mailboxes = setOf(MailboxScope.Inbox))
+                            mailboxSearch = search
+                        },
+                )
             }
         }
         compose.openSearch()

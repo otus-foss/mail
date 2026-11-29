@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -16,13 +15,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Spam and Trash pages show their own bars, against a server that answers like Stalwart. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FolderActionsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
@@ -32,16 +27,14 @@ class FolderActionsTest {
         folder: String,
         subject: String,
     ) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                App(
-                    services = server.services(),
-                    behaviorState =
-                        MailBehaviorState(
-                            initial = MailBehavior(read = ReadBehavior(markReadOnOpen = false)),
-                        ),
-                )
-            }
+        compose.show {
+            App(
+                services = server.services(),
+                behaviorState =
+                    MailBehaviorState(
+                        initial = MailBehavior(read = ReadBehavior(markReadOnOpen = false)),
+                    ),
+            )
         }
         compose.waitForText("Welcome")
         compose.onNodeWithContentDescription("Open navigation").performClick()
