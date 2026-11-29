@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.otusfoss.core.avatar.ContactAvatar
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_close
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
@@ -83,13 +84,7 @@ internal fun ContactEditorScreen(
         }
     }
     var editingAvatar by remember { mutableStateOf(false) }
-    if (editingAvatar) {
-        val look = draft.look(remember(draft.photo) { draft.photo?.inlineBytes() })
-        val address = draft.emails.firstOrNull { it.value.isNotBlank() }?.value
-        ContactAvatarSheet(draft.fullName.ifEmpty { "New contact" }, address, look, state.photoPicker, {
-            draft = draft.withAvatar(it)
-        }) { editingAvatar = false }
-    }
+    if (editingAvatar) AvatarSheet(draft, state, { draft = draft.withAvatar(it) }) { editingAvatar = false }
     ProvideTextStyle(panelTextStyle()) {
         ActionBarHost(
             bar =
@@ -127,6 +122,24 @@ internal fun ContactEditorScreen(
             }
         }
     }
+}
+
+/** The sheet that picks [draft]'s avatar, previewed with the draft's name and first address. */
+@Composable
+private fun AvatarSheet(
+    draft: ContactDraft,
+    state: ContactsState,
+    onSave: (ContactAvatar?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ContactAvatarSheet(
+        draft.fullName.ifEmpty { "New contact" },
+        draft.emails.firstOrNull { it.value.isNotBlank() }?.value,
+        draft.look(remember(draft.photo) { draft.photo?.inlineBytes() }),
+        state.photoPicker,
+        onSave,
+        onDismiss,
+    )
 }
 
 /** The panel over the form: its title and ✕, which discards like the bar's Discard. */
