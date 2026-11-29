@@ -26,7 +26,7 @@ class AlertActionReceiver : BroadcastReceiver() {
         val mail =
             intent
                 .mail()
-                ?.takeUnless { waitsForUnlock(Build.VERSION.SDK_INT) { keyguard.isDeviceLocked } }
+                ?.takeUnless { waitsForUnlock(Build.VERSION.SDK_INT, chip = copy) { keyguard.isDeviceLocked } }
                 ?: return
         val code = mail.code
         if (copy && code != null) context.copyCode(code)
@@ -36,11 +36,12 @@ class AlertActionReceiver : BroadcastReceiver() {
 }
 
 /**
- * Whether a button press must be ignored because the phone is locked. Android 12 asks to unlock
- * before the press arrives, but older versions send it straight from the lock screen, so the
- * alert stays and the user can press again after unlocking.
+ * Whether a press must be ignored because the phone is locked. Android 12 asks to unlock before a
+ * button's press arrives, but older versions send it straight from the lock screen, so the alert
+ * stays and the user can press again after unlocking. A [chip] has no such promise on any version.
  */
 internal fun waitsForUnlock(
     sdk: Int,
+    chip: Boolean = false,
     locked: () -> Boolean,
-): Boolean = sdk < Build.VERSION_CODES.S && locked()
+): Boolean = (chip || sdk < Build.VERSION_CODES.S) && locked()

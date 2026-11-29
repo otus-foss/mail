@@ -193,13 +193,19 @@ The Inbox finds the message's row, loads its full body, and opens a reply to it 
 page. The alert goes once Mail takes the request, since Android keeps an alert after a button that
 opens an app.
 
-An alert about mail with a one-time code shows **Copy code** first, as the setting's description
-says; see [one-time codes](codes.md). `JmapNewMailChecker` finds the code in the subject and the
-preview and keeps it in `NewMail.code`. Copy code is no `MailAction`: `AlertActionReceiver` puts
-the code on the clipboard at once, marked sensitive so Android 13 and later leave it out of their
-copy preview, then removes the alert and queues Mark read like the Mark read button. Copy code
-already marks the message read, so the Mark read button gives its place to the next chosen one.
-Like the others, it asks to unlock on a lock screen, and alerts that hide their message have none.
+An alert about mail with a one-time code offers **Copy code**, as the setting's description says;
+see [one-time codes](codes.md). Android 10 and later show it as a chip under the message, in the row
+the system uses for its own suggestions such as Open link, so it takes none of the three buttons'
+places. It is a contextual action (`setContextual`), and an alert with one shows no system
+suggestions. A chip's icon is not tinted, so Core's `otus_mail_alert_copy_code` takes its color from the device's
+light or dark setting. Android 9 and older have no chips and show Copy code as the first button.
+`JmapNewMailChecker` finds the code in the subject and the preview and keeps it in `NewMail.code`.
+Copy code is no `MailAction`: `AlertActionReceiver` puts the code on the clipboard at once, marked
+sensitive so Android 13 and later leave it out of their copy preview, then removes the alert and
+queues Mark read like the Mark read button. Copy code already marks the message read, so the Mark
+read button gives its place to the next chosen one. Like the buttons, it asks to unlock on a lock
+screen, and `AlertActionReceiver` ignores a chip's press on a locked phone on every Android version.
+Alerts that hide their message have none.
 
 The buttons also name their meaning to Android, for watches and cars: `SEMANTIC_ACTION_DELETE`,
 `SEMANTIC_ACTION_ARCHIVE`, and `SEMANTIC_ACTION_MARK_AS_READ`. Reply names none, because
@@ -234,18 +240,20 @@ is saved. Without it, the check still runs and saves state but posts nothing.
 `NotificationActionsTest` checks the default buttons, the limit of three, that actions an account
 cannot run are dropped and the rest keep their order, that no choice gives no buttons, and saving
 the choice. `AlertActionsTest` checks that tapping an alert names its message and a summary names
-none, that only alerts that show the message have buttons, that they are the chosen ones the
-account can run, that Reply opens Mail on a reply, that every button but Reply asks to unlock,
-that a button clears its alert and queues the change, that a failed change brings the alert back
-saying so, and that a change for a removed account stops without one. `AlertButtonLockTest` checks
-that on Android 11 a button on a locked phone keeps its alert and queues nothing, that it acts once
-unlocked, and that Android 12 and later never check the lock. `EmailShortcutsTest` checks
-the `Email/set` patches against a mock server, an account without an Archive, Trash, or Spam
-folder, and a removed login. `MessageListingTest` checks finding the row of a
-message inside a conversation. `AlertRemovalTest` checks that removing an account clears only its
-alerts and forgets its push registration before its credentials go. Opening the message in the
-running app, on a cold start, and after the message was deleted needs a device check, and so does
-unlocking before a button runs.
+none, that only alerts that show the message have buttons, that they are the chosen ones the account
+can run, that Reply opens Mail on a reply, that every button but Reply asks to unlock, that a button
+clears its alert and queues the change, that a failed change brings the alert back saying so, and
+that a change for a removed account stops without one. `AlertButtonLockTest` checks that on Android
+11 a button on a locked phone keeps its alert and queues nothing, that it acts once unlocked, and
+that Android 12 and later never check the lock. `AlertCopyTest` checks that a code is a chip beside
+the chosen buttons, that mail without one has no chip, that Android 9 shows Copy code as the first
+of three buttons, that a press copies the code, clears the alert, and queues Mark read, and that a
+press on a locked phone does none of it. `EmailShortcutsTest` checks the `Email/set` patches against
+a mock server, an account without an Archive, Trash, or Spam folder, and a removed login.
+`MessageListingTest` checks finding the row of a message inside a conversation. `AlertRemovalTest`
+checks that removing an account clears only its alerts and forgets its push registration before its
+credentials go. Opening the message in the running app, on a cold start, and after the message was
+deleted needs a device check, and so do unlocking before a button runs and how the chip looks.
 
 `GooglePushRegistrationTest` checks device discovery, VAPID registration, unsupported servers,
 key rotation, persisted failures, retry behavior, cancellation, and external push apps.
