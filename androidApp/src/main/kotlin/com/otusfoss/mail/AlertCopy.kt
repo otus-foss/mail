@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.graphics.drawable.IconCompat
 import com.otusfoss.mail.core.text.presentation.markSensitive
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.core.designsystem.R as DesignR
@@ -26,8 +27,10 @@ internal fun Context.copyCodeAction(mail: NewMail): NotificationCompat.Action? {
             .putMail(mail)
     val pending =
         PendingIntent.getBroadcast(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    // Names Mail's package, so whatever draws the chip finds the icon without Mail's context.
+    val icon = IconCompat.createWithResource(this, DesignR.drawable.otus_mail_alert_copy_code)
     return NotificationCompat.Action
-        .Builder(DesignR.drawable.otus_mail_alert_copy_code, COPY_LABEL, pending)
+        .Builder(icon, COPY_LABEL, pending)
         .setContextual(showsAlertChips(Build.VERSION.SDK_INT))
         .setShowsUserInterface(false)
         .setAuthenticationRequired(true)
@@ -35,7 +38,7 @@ internal fun Context.copyCodeAction(mail: NewMail): NotificationCompat.Action? {
 }
 
 /** Whether Android shows an action that depends on the message as a chip, which Android 10 added. */
-internal fun showsAlertChips(sdk: Int): Boolean = sdk >= Build.VERSION_CODES.Q
+private fun showsAlertChips(sdk: Int): Boolean = sdk >= Build.VERSION_CODES.Q
 
 /**
  * Puts [code] on the clipboard, out of the copy preview. Android 13 and later say it was copied
@@ -46,7 +49,7 @@ internal fun Context.copyCode(code: String) {
     getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
 }
 
-/** The intent action of the Copy code button. */
+/** The intent action of Copy code. */
 internal const val COPY_CODE = "CopyCode"
 
 private const val COPY_LABEL = "Copy code"
