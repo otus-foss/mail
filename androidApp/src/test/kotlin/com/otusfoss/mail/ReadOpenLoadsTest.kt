@@ -1,7 +1,6 @@
 package com.otusfoss.mail
 
 import android.webkit.WebView
-import androidx.activity.compose.setContent
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.otusfoss.core.designsystem.theme.OtusTheme
@@ -23,7 +22,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowWebView
@@ -34,8 +32,7 @@ import org.robolectric.shadows.ShadowWebView
  * people, and conversation arrive.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi", shadows = [CountingWebView::class])
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(shadows = [CountingWebView::class])
 class ReadOpenLoadsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val fixtures = ReadViewFixtures
@@ -74,16 +71,14 @@ class ReadOpenLoadsTest {
                     }
                 }
             }
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    ProvideTextStyle(panelTextStyle()) {
-                        MessageScreen(row, fixtures.actions(), null, context, emptySet(), onClose = {})
-                    }
+        compose.show {
+            OtusTheme {
+                ProvideTextStyle(panelTextStyle()) {
+                    MessageScreen(row, fixtures.actions(), null, context, emptySet(), onClose = {})
                 }
             }
         }
-        compose.waitUntil(WAIT_MILLIS) { CountingWebView.loads.isNotEmpty() }
+        compose.waitFor { CountingWebView.loads.isNotEmpty() }
         // Later loads start off the main thread, so the clock and real time both get to pass.
         repeat(SETTLE_ROUNDS) {
             compose.mainClock.advanceTimeBy(ROUND_MILLIS)
@@ -126,7 +121,6 @@ class ReadOpenLoadsTest {
     }
 
     private companion object {
-        const val WAIT_MILLIS = 5_000L
         const val BODY_MILLIS = 40L
         const val PAGES_MILLIS = 150L
         const val KNOWN_MILLIS = 250L

@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
@@ -26,13 +25,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The search's Accounts sheet lists saved accounts that have no loaded mail. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EmptyAccountPickerTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val loaded = mutableListOf<MailScope?>()
@@ -45,9 +40,7 @@ class EmptyAccountPickerTest {
                 this.pills = pills
                 mailboxSearch = MailboxSearch(mailboxes, accounts) { loaded += it }
             }
-        compose.runOnUiThread {
-            compose.activity.setContent { OtusTheme { InboxScreen(emptyList(), context = context) } }
-        }
+        compose.show { OtusTheme { InboxScreen(emptyList(), context = context) } }
     }
 
     @Test

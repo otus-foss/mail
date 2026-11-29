@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -20,30 +19,22 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The New folder sheet's rules and color, given to the folder once the server creates it. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class NewFolderSheetTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
     private val colors = inMemoryFolderColorStore()
 
     private fun openNewFolder() {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                App(services = server.services(folderColorStore = colors), behaviorState = MailBehaviorState())
-            }
+        compose.show {
+            App(services = server.services(folderColorStore = colors), behaviorState = MailBehaviorState())
         }
         // Suggestions come from loaded mail, and Add rule from the loaded script.
         compose.waitForText("Welcome")
         compose.waitForCall(server, "SieveScript/get")
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Folders & rules").performClick()
+        compose.openSettings("Folders & rules")
         compose.waitForText("Receipts")
         compose.onNode(hasContentDescription("New folder") and hasClickAction()).performClick()
         compose.onNodeWithContentDescription("Name").performTextInput("Travel")
@@ -63,16 +54,12 @@ class NewFolderSheetTest {
         compose.onNodeWithText("Red").performClick()
         compose.onNodeWithText("Blue").performClick()
         compose.onNodeWithText("Done").performClick()
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Done")).fetchSemanticsNodes().isEmpty() }
+        compose.waitForNoNode(hasText("Done"))
         compose.onNodeWithText("Blue").assertExists()
 
         compose.onNodeWithText("Create").performClick()
         compose.waitForCall(server, "SieveScript/set")
         assertTrue(server.script.orEmpty(), "grace@example.org" in server.script.orEmpty())
         assertEquals(listOf("Blue"), colors.read().values.toList())
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
     }
 }

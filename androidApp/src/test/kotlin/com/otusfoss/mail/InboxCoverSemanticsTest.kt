@@ -9,10 +9,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** An overlay of its own takes the whole inbox page, control panel included, out of TalkBack's reach. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
+@Config(qualifiers = "w390dp-h844dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
 class InboxCoverSemanticsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val switcherButton = hasContentDescription("Showing mail from", substring = true)

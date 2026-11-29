@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -25,22 +24,16 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 /** The People, Date, and Accounts chips of the search room and the sheets they open. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class InboxPickerTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Before
     fun openSearch() {
-        compose.runOnUiThread {
-            compose.activity.setContent { OtusTheme { InboxScreen(fixtures, dateFormatter, context = inboxContext()) } }
-        }
+        compose.show { OtusTheme { InboxScreen(fixtures, dateFormatter, context = inboxContext()) } }
         compose.openSearch()
     }
 

@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -17,21 +16,16 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Settings › Notifications picks the UnifiedPush app and shows whether each account pushes. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class NotificationSettingsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val ntfy = PushDistributor("io.heckel.ntfy", "ntfy")
 
     private fun open(push: InstantPush?) {
-        compose.runOnUiThread { compose.activity.setContent { App(services = FakeFolderServer().services(push)) } }
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.show { App(services = FakeFolderServer().services(push)) }
+        compose.openSettings()
     }
 
     @Test

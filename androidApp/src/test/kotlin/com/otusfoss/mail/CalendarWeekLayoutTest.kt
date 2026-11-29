@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertCountEquals
@@ -29,13 +28,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CalendarWeekLayoutTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -46,17 +41,15 @@ class CalendarWeekLayoutTest {
 
     @Test
     fun largeTextKeepsMarkedAndUnmarkedDaysAlignedAndSelectable() {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                val density = LocalDensity.current.density
-                CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
-                    OtusTheme {
-                        InboxScreen(
-                            emptyList(),
-                            DateFormatter(DateFormatPreference.YearMonthDayDashes),
-                            context = inboxContext(),
-                        )
-                    }
+        compose.show {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
+                OtusTheme {
+                    InboxScreen(
+                        emptyList(),
+                        DateFormatter(DateFormatPreference.YearMonthDayDashes),
+                        context = inboxContext(),
+                    )
                 }
             }
         }

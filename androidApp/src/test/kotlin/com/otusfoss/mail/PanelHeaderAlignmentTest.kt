@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.material.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -29,11 +28,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PanelHeaderAlignmentTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -45,16 +41,14 @@ class PanelHeaderAlignmentTest {
     @Test
     fun sharedHeaderCentersPlainTitlesAndSearchFieldsAtTheSamePosition() {
         val searching = mutableStateOf(false)
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    ContextPanel(navigation = { IconButton("Panel navigation", {}) { Text("<") } }) {
-                        if (searching.value) {
-                            SearchField("", {}, "Search title")
-                        } else {
-                            // Panel titles draw in the panel style, as PanelTitle does.
-                            Text("Inbox", style = panelTextStyle())
-                        }
+        compose.show {
+            OtusTheme {
+                ContextPanel(navigation = { IconButton("Panel navigation", {}) { Text("<") } }) {
+                    if (searching.value) {
+                        SearchField("", {}, "Search title")
+                    } else {
+                        // Panel titles draw in the panel style, as PanelTitle does.
+                        Text("Inbox", style = panelTextStyle())
                     }
                 }
             }
@@ -73,12 +67,10 @@ class PanelHeaderAlignmentTest {
     @Test
     @Config(qualifiers = "w320dp-h800dp-mdpi")
     fun enlargedTextKeepsTheSameAnchorsWithoutWrappingThePrompt() {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                val density = LocalDensity.current.density
-                CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
-                    OtusTheme { InboxScreen(emptyList(), context = inboxContext()) }
-                }
+        compose.show {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
+                OtusTheme { InboxScreen(emptyList(), context = inboxContext()) }
             }
         }
         val layouts = textLayouts(prompt())

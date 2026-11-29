@@ -25,13 +25,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Move to buttons: picked for slots in the bar editor, each with its own folder, and moving the open message. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MoveToButtonsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer().apply { folders += """{"id": "t", "name": "Travel"}""" }
@@ -48,9 +44,7 @@ class MoveToButtonsTest {
     @Test
     fun twoMoveToButtonsKeepTheirOwnFoldersAndOneMovesTheMessage() {
         compose.showInbox(server, MailBehaviorState(AndroidMailBehaviorStore(compose.activity)))
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Mail behavior").performClick()
+        compose.openSettings("Mail behavior")
         compose.onNode(hasText("Action bar") and hasClickAction()).performScrollTo().performClick()
         compose.onNodeWithText("Open message").performScrollTo().performClick()
 
@@ -108,12 +102,5 @@ class MoveToButtonsTest {
         assertTrue(moveUpdate(), "\"mailboxIds/a\":null,\"mailboxIds/t\":true" in moveUpdate())
     }
 
-    private fun moveUpdate(): String {
-        compose.waitUntil(TIMEOUT) { server.calls.any { "Email/set" in it && "mailboxIds" in it } }
-        return server.calls.first { "Email/set" in it && "mailboxIds" in it }
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
-    }
+    private fun moveUpdate() = compose.callsWith(server, "Email/set", "mailboxIds").first()
 }

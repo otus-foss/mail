@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.assertIsDisplayed
@@ -32,13 +31,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Default search scope and Filters > Folders behavior on Inbox and specific folder pages. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SearchFolderFilterTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -55,22 +50,20 @@ class SearchFolderFilterTest {
                 MailLocation("Dev", "Ada", accountId = "ada", mailboxId = "dev"),
             )
         var filterState: InboxFilterState? = null
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                val scope = rememberCoroutineScope()
-                val filters = remember { InboxFilterState(scope = scope, counter = { _, _ -> 3 }) }
-                filterState = filters
-                OtusTheme {
-                    InboxScreen(
-                        listOf(devMessage),
-                        context =
-                            inboxContext {
-                                this.filters = filters
-                                filterOptions = FilterPanelFixtures.options
-                                mailboxSearch = MailboxSearch(load = { loaded += it })
-                            },
-                    )
-                }
+        compose.show {
+            val scope = rememberCoroutineScope()
+            val filters = remember { InboxFilterState(scope = scope, counter = { _, _ -> 3 }) }
+            filterState = filters
+            OtusTheme {
+                InboxScreen(
+                    listOf(devMessage),
+                    context =
+                        inboxContext {
+                            this.filters = filters
+                            filterOptions = FilterPanelFixtures.options
+                            mailboxSearch = MailboxSearch(load = { loaded += it })
+                        },
+                )
             }
         }
         compose.onNodeWithText("Search mail").assertIsDisplayed()
@@ -95,26 +88,24 @@ class SearchFolderFilterTest {
         val dev = FolderRef("ada", "dev", includeSubfolders = false)
         val travel = FolderRef("ada", "travel", includeSubfolders = false)
         var filterState: InboxFilterState? = null
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                val scope = rememberCoroutineScope()
-                val filters = remember { InboxFilterState(scope = scope, counter = { _, _ -> 5 }) }
-                filterState = filters
-                OtusTheme {
-                    InboxScreen(
-                        emptyList(),
-                        context =
-                            inboxContext {
-                                title = "Dev"
-                                emptyTitle = "Dev is empty"
-                                this.filters = filters
-                                filterOptions =
-                                    FilterPanelFixtures.options.copy(folders = false, kind = ListKind.Folder)
-                                mailboxSearch = MailboxSearch(load = { loaded += it })
-                                searchFolders = setOf(dev)
-                            },
-                    )
-                }
+        compose.show {
+            val scope = rememberCoroutineScope()
+            val filters = remember { InboxFilterState(scope = scope, counter = { _, _ -> 5 }) }
+            filterState = filters
+            OtusTheme {
+                InboxScreen(
+                    emptyList(),
+                    context =
+                        inboxContext {
+                            title = "Dev"
+                            emptyTitle = "Dev is empty"
+                            this.filters = filters
+                            filterOptions =
+                                FilterPanelFixtures.options.copy(folders = false, kind = ListKind.Folder)
+                            mailboxSearch = MailboxSearch(load = { loaded += it })
+                            searchFolders = setOf(dev)
+                        },
+                )
             }
         }
         compose.openSearch("Search Dev")
@@ -150,26 +141,24 @@ class SearchFolderFilterTest {
         val loaded = mutableListOf<MailScope?>()
         val dev = FolderRef("ada", "dev", includeSubfolders = false)
         var filterState: InboxFilterState? = null
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                val scope = rememberCoroutineScope()
-                val filters = remember { InboxFilterState(scope = scope, counter = { _, _ -> 12 }) }
-                filterState = filters
-                OtusTheme {
-                    InboxScreen(
-                        emptyList(),
-                        context =
-                            inboxContext {
-                                title = "Dev"
-                                emptyTitle = "Dev is empty"
-                                this.filters = filters
-                                filterOptions =
-                                    FilterPanelFixtures.options.copy(folders = false, kind = ListKind.Folder)
-                                mailboxSearch = MailboxSearch(load = { loaded += it })
-                                searchFolders = setOf(dev)
-                            },
-                    )
-                }
+        compose.show {
+            val scope = rememberCoroutineScope()
+            val filters = remember { InboxFilterState(scope = scope, counter = { _, _ -> 12 }) }
+            filterState = filters
+            OtusTheme {
+                InboxScreen(
+                    emptyList(),
+                    context =
+                        inboxContext {
+                            title = "Dev"
+                            emptyTitle = "Dev is empty"
+                            this.filters = filters
+                            filterOptions =
+                                FilterPanelFixtures.options.copy(folders = false, kind = ListKind.Folder)
+                            mailboxSearch = MailboxSearch(load = { loaded += it })
+                            searchFolders = setOf(dev)
+                        },
+                )
             }
         }
         compose.openSearch("Search Dev")

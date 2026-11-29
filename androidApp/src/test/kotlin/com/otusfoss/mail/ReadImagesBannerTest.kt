@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -18,11 +17,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** The images banner above a message whose remote images are blocked. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
 class ReadImagesBannerTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val fixtures = ReadViewFixtures
@@ -31,24 +30,10 @@ class ReadImagesBannerTest {
     @Test
     fun theBannersShowLoadsTheImagesAtOnce() {
         val context = fixtures.read(listOf(fixtures.digest), toasts = toasts)
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    ProvideTextStyle(panelTextStyle()) {
-                        MessageScreen(fixtures.digest, fixtures.actions(), null, context, emptySet(), onClose = {})
-                    }
-                }
-            }
-        }
-        compose.waitUntil(TIMEOUT) {
-            compose.onAllNodesWithText("Images blocked for privacy").fetchSemanticsNodes().isNotEmpty()
-        }
+        compose.showRead(fixtures.digest, fixtures.actions(), context, cameFrom = emptySet())
+        compose.waitForNode(hasText("Images blocked for privacy"))
         compose.onNode(hasText("Show") and hasClickAction()).performClick()
         compose.onNodeWithText("Images shown").assertIsDisplayed()
         assertTrue(toasts.messages.isEmpty())
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
     }
 }

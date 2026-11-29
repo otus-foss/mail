@@ -18,12 +18,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 import kotlin.time.Instant
 
 /** New mail becomes one notification per message plus a summary for each account. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class MailNotificationsTest {
     private val app = ApplicationProvider.getApplicationContext<OtusMailApplication>()
     private val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

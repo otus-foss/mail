@@ -25,12 +25,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SidebarNavigationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -62,8 +58,7 @@ class SidebarNavigationTest {
         compose.openSearchResults()
         compose.searchField().performTextInput("invoice")
         compose.onNodeWithContentDescription("Back to inbox").performClick()
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.openSettings()
         compose.onNodeWithText("All mail").assertDoesNotExist()
         compose.onNodeWithText("Email accounts").assertIsDisplayed()
         compose.onNodeWithContentDescription("Open navigation").performClick()

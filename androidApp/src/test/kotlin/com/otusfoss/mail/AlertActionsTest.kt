@@ -30,7 +30,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 import kotlin.time.Instant
 
 /**
@@ -39,7 +38,6 @@ import kotlin.time.Instant
  * change brings the alert back unless its account is gone, and mailto: intents start drafts.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class AlertActionsTest {
     private val app = ApplicationProvider.getApplicationContext<OtusMailApplication>()
     private val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

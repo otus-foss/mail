@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
@@ -25,21 +24,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Adding, editing, and deleting a folder's rules, and starting one from an open message. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FolderRulesUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
 
     private fun start() {
-        compose.runOnUiThread {
-            compose.activity.setContent { App(services = server.services(), behaviorState = MailBehaviorState()) }
-        }
+        compose.show { App(services = server.services(), behaviorState = MailBehaviorState()) }
         // Suggestions come from loaded mail, and the Rules row from the loaded script.
         compose.waitForText("Welcome")
         compose.waitForCall(server, "SieveScript/get")
@@ -49,9 +42,7 @@ class FolderRulesUiTest {
 
     private fun openFolder(name: String) {
         start()
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Folders & rules").performClick()
+        compose.openSettings("Folders & rules")
         val row = hasText(name) and hasClickAction() and !isSelectable()
         compose.waitForNode(row)
         compose.onNode(row).performClick()
@@ -95,8 +86,8 @@ class FolderRulesUiTest {
         compose.onNodeWithText("Add").assertIsEnabled().performClick()
 
         assertTrue(savedScript(), "grace@example.org" in server.script.orEmpty())
-        compose.waitUntil(TIMEOUT) { server.calls.any { "Email/set" in it && "\"mailboxIds/r\":true" in it } }
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Sort into Receipts")).fetchSemanticsNodes().isEmpty() }
+        compose.waitForCall(server, "Email/set", "\"mailboxIds/r\":true")
+        compose.waitForNoNode(hasText("Sort into Receipts"))
         // The save closes the sheet before the rules finish reloading.
         compose.waitForNode(hasText("grace@example.org") and hasClickAction() and !isSelectable())
         chip("grace@example.org").assertExists()
@@ -122,7 +113,7 @@ class FolderRulesUiTest {
         chip("@example.org").performClick()
         compose.onNodeWithText("Delete rule").performClick()
         assertFalse(savedScript(), "example.org" in server.script.orEmpty())
-        compose.waitUntil(TIMEOUT) { count("@example.org") == 0 }
+        compose.waitFor { count("@example.org") == 0 }
     }
 
     @Test
@@ -157,11 +148,7 @@ class FolderRulesUiTest {
         compose.onNodeWithText("From Receipts, checked first").performScrollTo()
         chip("grace@example.org").performScrollTo().performClick()
         // The parent's own page lists the rule as its own, with nothing checked before it.
-        compose.waitUntil(TIMEOUT) { count("checked first") == 0 }
+        compose.waitFor { count("checked first") == 0 }
         chip("grace@example.org").assertExists()
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
     }
 }

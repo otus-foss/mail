@@ -18,7 +18,6 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class OutboxWorkerTest {
     private val app = ApplicationProvider.getApplicationContext<OtusMailApplication>()
 

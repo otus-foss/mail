@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -26,13 +25,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Choosing folder colors from the sidebar, and the switch that hides them. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FolderColorsUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
@@ -41,10 +36,8 @@ class FolderColorsUiTest {
 
     /** Starts the app and opens the sidebar, where a long press offers a folder's color. */
     private fun openSidebar() {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                App(services = server.services(folderColorStore = store), behaviorState = behavior)
-            }
+        compose.show {
+            App(services = server.services(folderColorStore = store), behaviorState = behavior)
         }
         compose.onNodeWithContentDescription("Open navigation").performClick()
         compose.waitForNode(folderRow("Receipts"))
@@ -59,7 +52,7 @@ class FolderColorsUiTest {
 
     private fun closeSheet() {
         compose.onNodeWithText("Done").performClick()
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Done")).fetchSemanticsNodes().isEmpty() }
+        compose.waitForNoNode(hasText("Done"))
     }
 
     private fun storedColors() = store.read().mapKeys { it.key.mailboxId }
@@ -132,9 +125,5 @@ class FolderColorsUiTest {
         compose.onNodeWithContentDescription("Open navigation").performClick()
         openColorSheet("Receipts")
         compose.onNode(hasText("Purple") and isSelectable()).assertIsSelected()
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
     }
 }
