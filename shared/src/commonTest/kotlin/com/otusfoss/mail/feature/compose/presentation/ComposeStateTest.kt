@@ -186,6 +186,14 @@ class ComposeStateTest {
         }
 
     @Test
+    fun aPlainBodyKeepsItsQuotesAndMarkupCharacters() =
+        runTest {
+            val written = "She said \"1 < 2 & 3 > 2\""
+            val resumed = Draft("a1", body = written)
+            assertEquals(written, state(FakeDrafts(), ComposeRequest.Resume(resumed, ComposeRequest.New())).body.text)
+        }
+
+    @Test
     fun sendingFromAnotherAccountMovesTheDraftThere() =
         runTest {
             val drafts = FakeDrafts()

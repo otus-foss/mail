@@ -17,10 +17,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.time.Instant
 
 /** On Android 11 and older, an alert button pressed on a locked phone leaves the alert and the mail alone. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
 @Config(sdk = [30])
 class AlertButtonLockTest {
     private val app = ApplicationProvider.getApplicationContext<OtusMailApplication>()

@@ -30,12 +30,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Mail settings through the device's SharedPreferences. What each saved text reads as is
  * `MailBehaviorFormatsTest`'s job, on the common store these preferences back.
  */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
 class AndroidMailBehaviorStoreTest {
     private val context = RuntimeEnvironment.getApplication()
     private val preferences = context.getSharedPreferences("otus_mail_behavior", Context.MODE_PRIVATE)

@@ -18,6 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.GraphicsMode
 import kotlin.time.Instant
 
 /**
@@ -25,6 +26,7 @@ import kotlin.time.Instant
  * before it wrote: separate extras, and "MarkRead" for Mark read.
  */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
 class AlertMailExtrasTest {
     private val app = ApplicationProvider.getApplicationContext<OtusMailApplication>()
 

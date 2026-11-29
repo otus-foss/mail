@@ -24,10 +24,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.GraphicsMode
 import org.unifiedpush.android.connector.UnifiedPush
 import org.unifiedpush.android.connector.keys.KeyManager
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
 class GooglePushRegistrationTest {
     private val app = ApplicationProvider.getApplicationContext<OtusMailApplication>()
     private val broadcasts = mutableListOf<Intent>()
