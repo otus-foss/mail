@@ -50,6 +50,14 @@ class AndroidMailBehaviorStoreTest {
     }
 
     @Test
+    fun websiteIconsStayOffUntilTurnedOn() {
+        preferences.edit().clear().apply()
+        val avatars = AndroidMailBehaviorStore(context).read().avatars
+        assertEquals(false, avatars.websiteIcons)
+        assertEquals(IconSource.Websites, avatars.iconSource)
+    }
+
+    @Test
     fun anEmptyPillRowReplacesSavedPills() {
         AndroidMailBehaviorStore(context).write(pillsAndSidebar)
         val emptied = pillsAndSidebar.copy(list = pillsAndSidebar.list.copy(pills = emptyList()))
