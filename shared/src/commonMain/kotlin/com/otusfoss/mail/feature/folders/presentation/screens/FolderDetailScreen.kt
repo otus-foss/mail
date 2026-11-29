@@ -39,7 +39,6 @@ import com.otusfoss.mail.feature.folders.presentation.components.folderChoices
 import com.otusfoss.mail.feature.folders.presentation.deletable
 import com.otusfoss.mail.feature.folders.presentation.message
 import com.otusfoss.mail.feature.folders.presentation.subfolderCount
-import com.otusfoss.mail.feature.folders.presentation.summary
 
 /** The state holders a folder page reads and changes. */
 class FolderDetailStates(
@@ -73,7 +72,6 @@ fun FolderDetailScreen(
     val own = folder.sharedIn == null && folder.isCustom
     val id = folder.accountId
     Subpage(folder.name, onBack) {
-        PageNote(folder.summary(subfolders))
         listOfNotNull(folders.notice, rules.notice).forEach { PageNote(it) }
         FolderNameRow(
             folder.name,
