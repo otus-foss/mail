@@ -16,6 +16,7 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.mail.core.categories.presentation.label
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.BlockOutcome
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageContent
@@ -181,16 +182,11 @@ internal class ReadMenuActions(
     private fun offer(action: MailAction): OfferedAction? =
         if (action == MailAction.Read || action == MailAction.Flag) pageSubject.offer(action) else subject.offer(action)
 
-    /** Saves the block once the toast closes, so its Undo takes nothing back from the server. */
+    /** Saves the block, then says whether it worked, so "Sender blocked" is never shown for a block not saved. */
     private fun block() {
         val senderBlocks = blocks ?: return
         val toasts = read.effects.toasts
-        val save = {
-            read.effects.launch {
-                if (!senderBlocks.block(page)) toasts.show(ToastMessage("Couldn't block. Try again."))
-            }
-        }
-        toasts.show(ToastMessage("Sender blocked", UiAction("Undo") {}, onClose = save))
+        read.effects.launch { toasts.show(ToastMessage(senderBlocks.block(page).message)) }
     }
 
     private fun mute(on: Boolean) {
@@ -221,3 +217,15 @@ private fun printable(
         ?: (content?.text ?: page.body)
             .escapeHtml()
             .replace("\n", "<br>")
+
+private val BlockOutcome.message: String
+    get() =
+        when (this) {
+            BlockOutcome.Blocked -> "Sender blocked"
+            BlockOutcome.UnusableAddress -> "This sender's address can't be blocked."
+            BlockOutcome.EditedElsewhere -> EDITED_ELSEWHERE_NOTICE
+            BlockOutcome.Failed -> "Couldn't block. Try again."
+        }
+
+private const val EDITED_ELSEWHERE_NOTICE =
+    "Not blocked: the rules were edited in another app. Change them on a folder's page first."

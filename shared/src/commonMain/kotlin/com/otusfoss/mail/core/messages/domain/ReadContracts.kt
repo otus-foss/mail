@@ -61,6 +61,19 @@ data class MailingList(
 
 /** Blocks senders with a server-side rule that files their mail as spam. */
 fun interface SenderBlocks {
-    /** False when the account has no rules or the server refused. */
-    suspend fun block(message: MailMessage): Boolean
+    suspend fun block(message: MailMessage): BlockOutcome
+}
+
+/** What blocking a sender did. */
+enum class BlockOutcome {
+    Blocked,
+
+    /** The address cannot go into a rule as it is shown, so nothing was saved. */
+    UnusableAddress,
+
+    /** The account's rules were edited in another app; blocking would replace them, so nothing was saved. */
+    EditedElsewhere,
+
+    /** The account runs no rules or has no Junk folder, or the server refused. */
+    Failed,
 }

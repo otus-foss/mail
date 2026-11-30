@@ -55,6 +55,17 @@ class RuleSuggestionsTest {
     }
 
     @Test
+    fun textTheServerWouldExpandIsNeverSuggested() {
+        val hostile = known + KnownAddress(AddressField.From, "jana\${1}@website-agency.example")
+        val found = ruleSuggestions(RuleKind.From, "jana", hostile).map { it.title }
+        assertEquals(listOf("Anyone at @website-agency.example", "jana@website-agency.example"), found)
+        assertEquals(emptyList(), ruleSuggestions(RuleKind.From, "boss\${1}@corp.example", known))
+        assertEquals(emptyList(), ruleSuggestions(RuleKind.From, "@\${hex:63}orp.example", known))
+        assertNull(typedCondition(RuleKind.Subject, "Invoice \${hex:2a}"))
+        assertNull(typedCondition(RuleKind.MailingList, "list.\${1}.example"))
+    }
+
+    @Test
     fun theSheetEditsOnlyRulesItCanShowWhole() {
         val domain = RuleCondition.Address(AddressField.From, AddressMatch.Domain("website-agency.example"))
         assertEquals(

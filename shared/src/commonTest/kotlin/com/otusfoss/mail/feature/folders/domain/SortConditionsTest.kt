@@ -57,4 +57,13 @@ class SortConditionsTest {
 
         assertEquals(listOf(SortBy.Subject), conditions.map { it.kind })
     }
+
+    @Test
+    fun textTheServerWouldExpandOffersNoRule() {
+        val hostile = sortConditions("boss\${1}@corp.example", "me@\${hex:68}ome.example", "Invoice due")
+        assertEquals(listOf(SortBy.Domain, SortBy.Subject), hostile.map { it.kind })
+        assertEquals("@corp.example", hostile.first().value, "The domain is matched as it is shown")
+        val encoded = sortConditions("\${hex:62}oss@\${hex:63}orp.example", "", "")
+        assertEquals(emptyList(), encoded)
+    }
 }

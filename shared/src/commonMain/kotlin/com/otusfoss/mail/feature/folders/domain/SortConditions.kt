@@ -15,7 +15,8 @@ data class SortCondition(
 /**
  * Conditions for sorting mail like one message, narrowest first: its [sender], everyone at the
  * sender's domain, the [recipient] address it was sent to, and a word from its [subject]. Parts
- * the message lacks, and addresses that are not usable ([isUsableAddress]), are left out.
+ * the message lacks, addresses that are not usable ([isUsableAddress]), and text a rule cannot
+ * hold ([isRuleText]) are left out.
  */
 fun sortConditions(
     sender: String,
@@ -39,7 +40,7 @@ fun sortConditions(
             val condition = RuleCondition.Text(TextField.Subject, TextOperator.Contains, keyword)
             add(SortCondition(SortBy.Subject, keyword, condition))
         }
-    }
+    }.filter { it.condition.isWritable }
 
 private fun from(match: AddressMatch) = RuleCondition.Address(AddressField.From, match)
 
