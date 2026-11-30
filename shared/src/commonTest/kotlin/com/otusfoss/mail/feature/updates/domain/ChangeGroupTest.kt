@@ -74,7 +74,7 @@ class ChangeGroupTest {
     }
 
     /**
-     * The lines nightly.yml's `sed` filter keeps, as tools/tests/test_nightly_notes.py lists them:
+     * The lines tools/nightly_notes.py keeps, as tools/tests/test_nightly_notes.py lists them:
      * each must become a change here too, or the notes show a build with nothing in it.
      */
     @Test

@@ -11,7 +11,9 @@ so a retry uses a code above every existing release, including unfinished drafts
 
 The version job resolves both commits. The build checks out those exact revisions and publishes
 them in `provenance.json` beside the APK. Notes include only `feat`, `fix`, and `perf` commits from
-Mail and Core since the preceding recorded revisions. Internal changes such as `refactor`, `docs`, `test`, `build`, `ci`, and `chore`
+Mail and Core since the preceding recorded revisions. When a paired pull request lands in both Mail
+and Core from a branch with the same name, `tools/nightly_notes.py` keeps only the Mail entry and
+omits the Core one so the change is listed once. Internal changes such as `refactor`, `docs`, `test`, `build`, `ci`, and `chore`
 are omitted from both the release notes and the in-app changelog. When the preceding release has no
 recorded revision, the notes list the commits since it was published instead. Only a published release can make an unchanged pair skip scheduled and manual runs.
 The version check reads every release page, so unfinished drafts cannot hide the last publication.
