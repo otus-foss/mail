@@ -4,7 +4,6 @@ import com.otusfoss.mail.core.remoteimages.domain.CachedImage
 import com.otusfoss.mail.core.remoteimages.domain.ImageFetch
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.expectSuccess
-import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
@@ -13,7 +12,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLProtocol
 import io.ktor.http.contentLength
-import io.ktor.utils.io.readBuffer
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.readAvailable
+import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
 
 /** What one request of an image gave: a final [Done] result, or a [Redirect] still to check. */
@@ -44,7 +45,8 @@ internal class ImageRequest(
         client
             .prepareGet(address.text) {
                 expectSuccess = false
-                FIXED_HEADERS.forEach { (name, value) -> header(name, value) }
+                // Set, not appended, so an engine default such as OkHttp's gzip can never join them.
+                FIXED_HEADERS.forEach { (name, value) -> headers[name] = value }
             }.execute { response -> response.hop(address, cap, spend) }
 
     private suspend fun HttpResponse.hop(
@@ -63,36 +65,71 @@ internal class ImageRequest(
     }
 
     /**
-     * Whether this answer is from [address] itself. A client that followed a redirect on its own
-     * would skip the checks of each hop, so its answer is refused.
+     * Whether this answer is from [address] itself, its path and query included. A client that
+     * followed a redirect on its own would skip the checks of each hop, so its answer is refused.
      */
     private fun HttpResponse.reached(address: ImageAddress): Boolean {
         val url = request.url
-        return url.protocol == URLProtocol.HTTPS && url.host == address.host && url.port == HTTPS_PORT
+        return url.protocol == URLProtocol.HTTPS &&
+            url.host == address.host &&
+            url.port == HTTPS_PORT &&
+            url.encodedPathAndQuery == address.target
     }
 
     /**
-     * The body as an image, read while it streams up to [cap] bytes and one more, so a body larger
-     * than its `Content-Length` claimed is caught too. A compressed body is refused: it was asked
-     * for as `identity`, and nothing here decompresses it.
+     * The body as an image, read in pieces while it streams, up to [cap] bytes and one more, so a
+     * body larger than its `Content-Length` claimed is caught too. Each piece is charged to [spend]
+     * as it arrives, so a body cut off midway still counts. A body that ended early, by its
+     * channel's failure or short of its `Content-Length`, is transient and never kept as an image.
      */
     private suspend fun HttpResponse.image(
         cap: Long,
         spend: (Long) -> Unit,
     ): ImageFetch {
         if (!mayRead(cap)) return REFUSED
-        val bytes = bodyAsChannel().readBuffer(cap + 1).readByteArray()
-        spend(bytes.size.toLong())
-        val type = bytes.takeIf { it.size <= cap }?.let(::acceptedImageType)
-        return type?.let { ImageFetch.Fetched(CachedImage(bytes, it)) } ?: REFUSED
+        val channel = bodyAsChannel()
+        val body = channel.readCapped(cap, spend)
+        channel.closedCause?.let { throw it }
+        val declared = contentLength()
+        return when {
+            body.size > cap -> REFUSED
+            declared != null && declared != body.size.toLong() -> TRANSIENT
+            else -> acceptedImageType(body)?.let { ImageFetch.Fetched(CachedImage(body, it)) } ?: REFUSED
+        }
     }
 
-    /** Whether the headers allow reading the body: a length within [cap], and no content coding. */
+    /**
+     * Whether the headers allow reading the body: a length within [cap], and no content coding in
+     * any `Content-Encoding` field. A compressed body was not asked for, and nothing here expands it.
+     */
     private fun HttpResponse.mayRead(cap: Long): Boolean {
-        val encoding = headers[HttpHeaders.ContentEncoding]?.trim()
-        return (contentLength() ?: 0) <= cap &&
-            (encoding.isNullOrEmpty() || encoding.equals(IDENTITY, ignoreCase = true))
+        val codings =
+            headers
+                .getAll(HttpHeaders.ContentEncoding)
+                .orEmpty()
+                .flatMap { it.split(',') }
+                .map(String::trim)
+                .filter(String::isNotEmpty)
+        return (contentLength() ?: 0) <= cap && codings.all { it.equals(IDENTITY, ignoreCase = true) }
     }
+}
+
+/** Reads up to [cap] bytes and one more, charging each piece to [spend] as it arrives. */
+private suspend fun ByteReadChannel.readCapped(
+    cap: Long,
+    spend: (Long) -> Unit,
+): ByteArray {
+    val body = Buffer()
+    val piece = ByteArray(PIECE_BYTES)
+    var read = 0
+    while (read >= 0 && body.size <= cap) {
+        read = readAvailable(piece, 0, minOf(PIECE_BYTES.toLong(), cap + 1 - body.size).toInt())
+        if (read > 0) {
+            body.write(piece, 0, read)
+            spend(read.toLong())
+        }
+    }
+    return body.readByteArray()
 }
 
 /**
@@ -111,6 +148,7 @@ internal val FIXED_HEADERS: List<Pair<String, String>> =
 
 private const val IDENTITY = "identity"
 private const val HTTPS_PORT = 443
+private const val PIECE_BYTES = 64 * 1024
 private const val FIRST_SERVER_ERROR = 500
 private const val LAST_SERVER_ERROR = 599
 private val SERVER_ERRORS = FIRST_SERVER_ERROR..LAST_SERVER_ERROR

@@ -12,21 +12,19 @@ import io.ktor.client.request.HttpResponseData
 
 /**
  * A relay whose sessions answer every request with [answer], through a client that, like the real
- * one, never follows redirects, unless [followsRedirects] makes it misbehave. It records each
- * session's login, each allowed host, each request, and each request to a host its session had not
- * allowed first.
+ * one, never follows redirects, unless [followsRedirects] makes it misbehave. Its sessions report
+ * [tunnel] as their latest tunnel failure. It records each session's login, each allowed host, each
+ * request, and each request to a host its session had not allowed first.
  */
 internal class FakeRelayTransport(
     private val followsRedirects: Boolean = false,
-    private val answer: suspend MockRequestHandleScope.(HttpRequestData, FakeRelayTransport) -> HttpResponseData,
+    private val tunnel: () -> TunnelFailure? = { null },
+    private val answer: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
 ) : RelayTransport {
     val logins = mutableListOf<String>()
     val allowed = mutableListOf<String>()
     val requests = mutableListOf<HttpRequestData>()
     val unallowed = mutableListOf<String>()
-
-    /** What the session reports as its latest tunnel failure. */
-    var tunnelFailure: TunnelFailure? = null
 
     /** Makes opening a session throw, as when the bridge cannot start. */
     var sessionFails = false
@@ -37,7 +35,7 @@ internal class FakeRelayTransport(
         MockEngine { request ->
             if (request.url.host !in sessionHosts) unallowed += request.url.host
             requests += request
-            answer(request, this@FakeRelayTransport)
+            answer(request)
         }
 
     override suspend fun <T> session(
@@ -50,19 +48,18 @@ internal class FakeRelayTransport(
         sessionHosts = mutableSetOf()
         val hosts = sessionHosts
         val client = HttpClient(engine) { followRedirects = followsRedirects }
-        return client.use { http ->
-            block(
-                object : RelaySession {
-                    override val client: HttpClient = http
+        return client.use { http -> block(FakeSession(http, hosts)) }
+    }
 
-                    override fun allow(host: String) {
-                        allowed += host
-                        hosts += host
-                    }
-
-                    override val lastFailure: TunnelFailure? get() = tunnelFailure
-                },
-            )
+    private inner class FakeSession(
+        override val client: HttpClient,
+        private val hosts: MutableSet<String>,
+    ) : RelaySession {
+        override fun allow(host: String) {
+            allowed += host
+            hosts += host
         }
+
+        override val lastFailure: TunnelFailure? get() = tunnel()
     }
 }
