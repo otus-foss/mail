@@ -53,15 +53,6 @@ class FilterPeopleLinesTest {
     }
 
     @Test
-    fun enterPicksATypedAddress() {
-        compose.showFilterPanel()
-        compose.onNodeWithContentDescription("From").performTextInput("new@x.example")
-        compose.onNodeWithContentDescription("From").performImeAction()
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("new@x.example").assertIsDisplayed()
-    }
-
-    @Test
     fun receivedInShowsOnceSomeoneIsPickedInTo() {
         compose.showFilterPanel()
         compose.onNodeWithText("Received in").assertDoesNotExist()

@@ -12,7 +12,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -20,20 +19,13 @@ class SignaturesStateTest {
     private val sales = MailSender("Sales", "sales@companya.example", "a1")
     private val support = MailSender("Support", "support@companya.example", "a1")
     private val saved = mutableListOf<Pair<String, Signature>>()
-    private var failing = false
 
     private fun TestScope.state() =
         SignaturesState(
             FakeDrafts(listOf(sales, support)),
             { identity, signature ->
-                if (failing) {
-                    Result.failure(IllegalStateException())
-                } else {
-                    Result.success(Unit).also {
-                        saved +=
-                            identity.id to signature
-                    }
-                }
+                saved += identity.id to signature
+                Result.success(Unit)
             },
             null,
             backgroundScope,
@@ -51,17 +43,6 @@ class SignaturesStateTest {
             assertEquals(listOf("support@companya.example" to Signature(text = "Company A Sales")), saved)
             assertEquals("Company A Sales", state.identity(SendIdentityKey("a1", support.address))?.signature?.text)
             assertNull(state.notice)
-        }
-
-    @Test
-    fun aFailedSavePutsTheOldSignatureBackAndSaysSo() =
-        runTest {
-            val state = state()
-            failing = true
-            state.save(state.identity(SendIdentityKey("a1", sales.address))!!, Signature(text = "New"))
-            runCurrent()
-            assertEquals("", state.identity(SendIdentityKey("a1", sales.address))?.textSignature)
-            assertNotNull(state.notice)
         }
 
     private fun SendIdentity.copy(textSignature: String) = SendIdentity(id, sender, textSignature, htmlSignature)

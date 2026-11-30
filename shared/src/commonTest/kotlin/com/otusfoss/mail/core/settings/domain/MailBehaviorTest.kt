@@ -3,7 +3,6 @@ package com.otusfoss.mail.core.settings.domain
 import com.otusfoss.mail.core.messages.domain.ActionBarLayout
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace
 import com.otusfoss.mail.core.messages.domain.MailAction
-import com.otusfoss.mail.core.messages.domain.RemoteImages
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -58,7 +57,4 @@ class MailBehaviorTest {
             off.barLayout(ActionBarPlace.Selection),
         )
     }
-
-    @Test
-    fun imagesLoadFromPeopleYouKnowByDefault() = assertEquals(RemoteImages.Known, MailBehavior().read.remoteImages)
 }

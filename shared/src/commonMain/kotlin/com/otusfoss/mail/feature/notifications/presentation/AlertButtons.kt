@@ -33,7 +33,7 @@ suspend fun EmailByIdWriter.runAlertButton(
     emailId: String,
 ): Boolean = (action.alertRun() as? AlertRun.Change)?.change?.invoke(this, loginId, emailId) ?: false
 
-/** What an alert that came back says in place of its account: which button's change failed. */
+/** What an alert that came back says in its header: which button's change failed. */
 fun alertFailure(action: MailAction): String = "${action.buttonLabel()} didn't work"
 
 private fun AlertAccount.allows(action: MailAction): Boolean =

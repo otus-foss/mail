@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.messages.data
 
 import com.otusfoss.mail.core.mail.EmailAddress
+import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.Keywords
 import com.otusfoss.mail.core.messages.domain.MailLocation
@@ -88,7 +89,8 @@ class ConversationsTest {
 
     @Test
     fun marksAndMailboxesCoverTheConversation() {
-        val message = row(first, listOf(first, second, reply, deleted))
+        val plan = second.copy(attachments = listOf(EmailBodyPart(name = "plan.pdf")))
+        val message = row(first, listOf(first, plan, reply, deleted))
         assertTrue(message.attributes.unread, "An unread email in the Inbox makes the row unread")
         assertFalse(message.attributes.flagged, "A flag in Trash does not count")
         assertTrue(message.attributes.hasAttachment)

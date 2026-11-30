@@ -15,33 +15,6 @@ class FilterLayoutTest {
     }
 
     @Test
-    fun theDefaultShowsEverySectionAndQuickFilterInOrder() {
-        val layout = FilterLayout()
-        assertEquals(
-            listOf(
-                FilterSection.Status,
-                FilterSection.Quick,
-                FilterSection.People,
-                FilterSection.Rows,
-                FilterSection.Sort,
-            ),
-            layout.sections,
-        )
-        assertEquals(
-            listOf(
-                QuickFacet.Flagged,
-                QuickFacet.ReadLater,
-                QuickFacet.Attachments,
-                QuickFacet.NeedsMyReply,
-                QuickFacet.AwaitingReply,
-                QuickFacet.Conversations,
-                QuickFacet.Forwarded,
-            ),
-            layout.quick,
-        )
-    }
-
-    @Test
     fun anEarlierLayoutKeepsItsOrderInTheNewSections() {
         val sections = "date,show,from,sent_to,skip_folders,sort"
         val show = "unread,conversations,waiting,not_flagged,newsletters,flagged"

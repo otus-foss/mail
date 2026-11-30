@@ -31,7 +31,7 @@ class InboxStateRestorationTest {
 
     @Test
     fun aFolderPageRestoresItsOwnDefaultInsteadOfTheInbox() {
-        val default = InboxSearch(mailboxes = emptySet())
+        val default = InboxSearch(mailboxes = setOf(MailboxScope("ada", "Receipts")))
         val state = InboxState(true, default.copy(query = "invoices"), default)
         val restored = assertNotNull(InboxState.saver(default).roundTrip(state))
         restored.reset()

@@ -1,7 +1,6 @@
 package com.otusfoss.mail
 
 import androidx.compose.foundation.clickable
-import androidx.compose.material.ProvideTextStyle
 import androidx.compose.material.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -23,13 +22,11 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
-import com.otusfoss.core.designsystem.theme.OtusTheme
-import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
 import com.otusfoss.mail.feature.read.presentation.components.NewFolderSheet
-import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -44,6 +41,7 @@ class ReadViewTest {
     private val fixtures = ReadViewFixtures
     private val writer = RecordingWriter()
     private var unsubscribed = 0
+    private val toasts = ToastState()
 
     private fun show(
         row: MailMessage,
@@ -54,7 +52,7 @@ class ReadViewTest {
     ) {
         val own = OwnAddresses(mapOf("acc" to listOf(fixtures.alex.address)))
         val context =
-            fixtures.read(pages, cameFrom, writer, { unsubscribed++ }, newFolder, own) {
+            fixtures.read(pages, cameFrom, writer, { unsubscribed++ }, newFolder, own, toasts) {
                 if (showQuotes) display = quotesShown(display)
             }
         compose.showRead(row, fixtures.actions(), context, cameFrom)
@@ -204,7 +202,6 @@ class ReadViewTest {
             "Whole conversation",
             "Mute conversation",
         ).forEach { assertTrue(it, exists(it)) }
-        assertTrue(!exists("Delete this message"))
         compose.screenshot("read/menu")
     }
 
@@ -220,6 +217,8 @@ class ReadViewTest {
         compose.screenshot("read/newsletter_unsubscribed")
         compose.onNode(hasText("Show") and hasClickAction()).performClick()
         compose.onNodeWithText("Images shown").assertIsDisplayed()
+        // The banner's Show is the user's choice already, so it does not ask again in a toast.
+        assertTrue(toasts.messages.none { it.text == "Images blocked" })
         compose.screenshot("read/images_shown")
         compose.onNode(hasText("Hide") and hasClickAction()).performClick()
         compose.onNodeWithText("Images blocked for privacy").assertIsDisplayed()

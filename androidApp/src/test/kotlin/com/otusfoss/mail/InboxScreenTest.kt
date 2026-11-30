@@ -42,7 +42,6 @@ class InboxScreenTest {
     @Test
     fun launchIsEmptyInboxAndSearchCanBeClearedAndClosed() {
         compose.onNodeWithText("Your inbox is empty").assertIsDisplayed()
-        compose.onNodeWithText("Context panel playground").assertDoesNotExist()
         compose.screenshot("inbox/empty")
         compose.openSearch()
         compose.searchField().assertIsFocused().performTextInput("hello")

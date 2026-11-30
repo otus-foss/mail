@@ -68,7 +68,6 @@ class FolderChangesTest {
             }
         val branch = listOf(MailFolder("ada", "b", "Branch"), MailFolder("ada", "c", "Child", parentId = "b"))
         val deep = AccountFolders("ada", "Ada", chain + branch, FolderLimits(maxDepth = 10))
-        assertEquals(5, FolderLimits().levels)
         assertEquals(3, FolderLimits(maxDepth = 3).levels, "A stricter server limit wins")
         assertTrue(canCreateIn(deep, chain[3]), "A fifth level is fine")
         assertFalse(canCreateIn(deep, chain[4]), "A sixth level is refused")

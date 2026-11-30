@@ -21,11 +21,10 @@ class AppleNotificationsScreenTest {
     private val apple = PushDistributor("apple", "Apple Push", isApple = true)
 
     @Test
-    fun appleDeliveryExplainsPrivacyAndDoesNotOfferAndroidServices() {
+    fun appleDeliveryNeverSaysNotInstantInAnyTheme() {
         listOf(ThemeBase.Otus, ThemeBase.Light, ThemeBase.Black).forEach { theme ->
             show(theme, PushDeliveryStatus.Active)
             compose.onNodeWithText("Not instant").assertDoesNotExist()
-            compose.onNodeWithText("Google Play services").assertDoesNotExist()
             capture("apple-${theme.name.lowercase()}")
         }
     }

@@ -31,10 +31,11 @@ class InboxAvatarTest {
         runTest {
             val image = AvatarImage(byteArrayOf(1))
             val urls = mutableListOf<String>()
+            val asked = mutableListOf<Boolean>()
             val avatars =
                 AvatarService(
                     photoSource { _, external ->
-                        assertTrue(external)
+                        asked += external
                         null
                     },
                     AvatarImageLoader {
@@ -46,6 +47,7 @@ class InboxAvatarTest {
             val feed = InboxFeedState(source, this, avatars)
             feed.refresh()
             testScheduler.runCurrent()
+            assertEquals(listOf(true), asked, "contact photos may load from the web")
             assertEquals(listOf("https://example.org/apple-touch-icon.png"), urls)
             assertSame(image, feed.senderAvatar?.image)
             assertEquals(AvatarOrigin.Domain, feed.senderAvatar?.origin)

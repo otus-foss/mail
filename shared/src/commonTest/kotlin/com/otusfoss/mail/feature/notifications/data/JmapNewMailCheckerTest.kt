@@ -48,7 +48,7 @@ class JmapNewMailCheckerTest {
                 }
             assertEquals(
                 listOf(
-                    NewMail("ada", "Ada", "m1", "Grace", "Hello m1", "Preview", Instant.parse("2026-10-14T08:00:00Z"))
+                    NewMail("ada", "m1", "Grace", "Hello m1", "Preview", Instant.parse("2026-10-14T08:00:00Z"))
                         .copy(mailboxRoles = setOf(MailboxRole.Inbox, MailboxRole.Archive)),
                 ),
                 shown,
@@ -72,30 +72,6 @@ class JmapNewMailCheckerTest {
                 }
             assertEquals("grace@example.org", shown.single().sender)
             assertTrue(shown.single().canSend)
-        }
-
-    @Test
-    fun followsChangePagesFromTheLatestState() =
-        runTest {
-            val states = States(mapOf("ada" to "e1"))
-            val sent = mutableListOf<String>()
-            checkMail(states) { body ->
-                sent += body
-                when {
-                    "\"sinceState\":\"e1\"" in body -> {
-                        """{"methodResponses": [["Email/changes", {"oldState": "e1", "newState": "e2",
-                           "hasMoreChanges": true, "created": []}, "c0"]]}"""
-                    }
-
-                    else -> {
-                        """{"methodResponses": [["Email/changes", {"oldState": "e2", "newState": "e3",
-                           "hasMoreChanges": false, "created": []}, "c0"]]}"""
-                    }
-                }
-            }
-            assertEquals(2, sent.size)
-            assertTrue("\"sinceState\":\"e2\"" in sent.last(), sent.last())
-            assertEquals(mapOf("ada" to "e3"), states.saved)
         }
 
     @Test

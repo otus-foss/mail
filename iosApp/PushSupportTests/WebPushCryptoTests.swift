@@ -8,8 +8,11 @@ final class WebPushCryptoTests: XCTestCase {
         return try XCTUnwrap(Data(base64Encoded: base64 + String(repeating: "=", count: (4 - base64.count % 4) % 4)))
     }
 
-    private func example() throws -> (WebPushKey, Data) {
-        // Published interoperability vector from RFC 8291, section 5 and appendix A.
+    /// RFC 8291's interoperability vector (section 5 and appendix A), or another `body` sealed
+    /// under the same keys and salt.
+    private func example(
+        body: String = "8pfeW0KbunFT06SuDKoJH9Ql87S1QUrdirN6GcG7sFz1y1sqLgVi1VhjVkHsUoEsbI_0LpXMuGvnzQ"
+    ) throws -> (WebPushKey, Data) {
         let key = try WebPushKey(
             privateKey: decoded("q1dXpw3UpT5VOmu_cf_v6ih07Aems3njxI-JWgLcM94"),
             auth: decoded("BTBZMqHH6r4Tts7J_aSIgg")
@@ -18,8 +21,7 @@ final class WebPushCryptoTests: XCTestCase {
             "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27ml"
                 + "mlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8"
         )
-        let body = try decoded("8pfeW0KbunFT06SuDKoJH9Ql87S1QUrdirN6GcG7sFz1y1sqLgVi1VhjVkHsUoEsbI_0LpXMuGvnzQ")
-        return (key, header + body)
+        return try (key, header + decoded(body))
     }
 
     func testRFC8291Vector() throws {
@@ -40,12 +42,16 @@ final class WebPushCryptoTests: XCTestCase {
     }
 
     func testOnlyAStateChangeCountsAsVerified() throws {
-        let (key, body) = try example()
-        var changed = body
+        // {"@type":"StateChange","changed":{}}, sealed like the RFC's message.
+        let sealed = "3t37QRui_zQbnoD6GK5AfPVk6rK-F0aLhvt5Eoa_9AmuxEMlQVUmGg30U1xxu2kHYU-sgLw"
+        let (key, stateChange) = try example(body: sealed)
+        XCTAssertTrue(key.isStateChange(stateChange))
+        var changed = stateChange
         changed[changed.count - 1] ^= 1
-        XCTAssertFalse(key.isStateChange(body))
         XCTAssertFalse(key.isStateChange(changed))
-        XCTAssertFalse(WebPushKey.create().isStateChange(body))
+        XCTAssertFalse(WebPushKey.create().isStateChange(stateChange))
+        let (_, watermelon) = try example()
+        XCTAssertFalse(key.isStateChange(watermelon))
     }
 
     func testExportContainsOnlyPublicKeyAndAuthSecret() throws {

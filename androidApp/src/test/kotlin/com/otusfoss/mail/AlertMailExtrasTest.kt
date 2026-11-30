@@ -23,7 +23,8 @@ import kotlin.time.Instant
 
 /**
  * Alert buttons and their queued changes outlive an update, so this build reads what the build
- * before it wrote: separate extras, and "MarkRead" for Mark read.
+ * before it wrote: separate extras, and "MarkRead" for Mark read. The keys are spelled out, since
+ * renaming one would lose what earlier builds saved.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.LEGACY)
@@ -39,7 +40,6 @@ class AlertMailExtrasTest {
     private val mail =
         NewMail(
             "ada",
-            "Ada",
             "m1",
             "Grace",
             "Order shipped",
@@ -53,16 +53,17 @@ class AlertMailExtrasTest {
     private fun legacyIntent() =
         Intent(app, AlertActionReceiver::class.java)
             .setAction("MarkRead")
-            .putExtra(EXTRA_LOGIN_ID, "ada")
-            .putExtra(EXTRA_EMAIL_ID, "m1")
-            .putExtra(LEGACY_ACCOUNT, "Ada")
-            .putExtra(LEGACY_SENDER, "Grace")
-            .putExtra(LEGACY_SUBJECT, "Order shipped")
-            .putExtra(LEGACY_PREVIEW, "On its way")
-            .putExtra(LEGACY_RECEIVED, mail.receivedAt.toEpochMilliseconds())
-            .putExtra(LEGACY_RECIPIENTS, arrayOf("ada@example.org"))
-            .putExtra(LEGACY_ROLES, arrayOf("inbox", "archive"))
-            .putExtra(LEGACY_CAN_SEND, true)
+            .putExtra("com.otusfoss.mail.extra.LOGIN_ID", "ada")
+            .putExtra("com.otusfoss.mail.extra.EMAIL_ID", "m1")
+            // Builds before this one also wrote the account's name, which this build ignores.
+            .putExtra("com.otusfoss.mail.extra.ACCOUNT", "Ada")
+            .putExtra("com.otusfoss.mail.extra.SENDER", "Grace")
+            .putExtra("com.otusfoss.mail.extra.SUBJECT", "Order shipped")
+            .putExtra("com.otusfoss.mail.extra.PREVIEW", "On its way")
+            .putExtra("com.otusfoss.mail.extra.RECEIVED", mail.receivedAt.toEpochMilliseconds())
+            .putExtra("com.otusfoss.mail.extra.RECIPIENTS", arrayOf("ada@example.org"))
+            .putExtra("com.otusfoss.mail.extra.ROLES", arrayOf("inbox", "archive"))
+            .putExtra("com.otusfoss.mail.extra.CAN_SEND", true)
 
     @Test
     fun aButtonFromTheBuildBeforeReadsItsSeparateExtras() {
@@ -86,16 +87,16 @@ class AlertMailExtrasTest {
         val input =
             Data
                 .Builder()
-                .putString(EXTRA_LOGIN_ID, "ada")
-                .putString(EXTRA_EMAIL_ID, "m1")
-                .putString(LEGACY_ACCOUNT, "Ada")
-                .putString(LEGACY_SENDER, "Grace")
-                .putString(LEGACY_SUBJECT, "Order shipped")
-                .putString(LEGACY_PREVIEW, "On its way")
-                .putLong(LEGACY_RECEIVED, mail.receivedAt.toEpochMilliseconds())
-                .putStringArray(LEGACY_RECIPIENTS, arrayOf("ada@example.org"))
-                .putStringArray(LEGACY_ROLES, arrayOf("inbox", "archive"))
-                .putBoolean(LEGACY_CAN_SEND, true)
+                .putString("com.otusfoss.mail.extra.LOGIN_ID", "ada")
+                .putString("com.otusfoss.mail.extra.EMAIL_ID", "m1")
+                .putString("com.otusfoss.mail.extra.ACCOUNT", "Ada")
+                .putString("com.otusfoss.mail.extra.SENDER", "Grace")
+                .putString("com.otusfoss.mail.extra.SUBJECT", "Order shipped")
+                .putString("com.otusfoss.mail.extra.PREVIEW", "On its way")
+                .putLong("com.otusfoss.mail.extra.RECEIVED", mail.receivedAt.toEpochMilliseconds())
+                .putStringArray("com.otusfoss.mail.extra.RECIPIENTS", arrayOf("ada@example.org"))
+                .putStringArray("com.otusfoss.mail.extra.ROLES", arrayOf("inbox", "archive"))
+                .putBoolean("com.otusfoss.mail.extra.CAN_SEND", true)
                 .build()
         assertEquals(mail, input.mail())
     }
@@ -106,8 +107,8 @@ class AlertMailExtrasTest {
         val input =
             Data
                 .Builder()
-                .putString(EXTRA_LOGIN_ID, "ada")
-                .putString(EXTRA_EMAIL_ID, "m1")
+                .putString("com.otusfoss.mail.extra.LOGIN_ID", "ada")
+                .putString("com.otusfoss.mail.extra.EMAIL_ID", "m1")
                 .putString("com.otusfoss.mail.extra.MAIL", written)
                 .build()
         assertEquals(mail, input.mail())

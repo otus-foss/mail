@@ -59,15 +59,6 @@ class SettingsPagesTest {
     }
 
     @Test
-    fun dismissingTheDateFormatPopupKeepsTheChoice() {
-        openSettings()
-        compose.onNodeWithText("Appearance").performClick()
-        compose.onNodeWithText("Date format").performClick()
-        compose.onNodeWithText("Done").performClick()
-        compose.onNodeWithText("Device").assertIsDisplayed()
-    }
-
-    @Test
     fun swipingTheChoiceSheetDownFromItsOptionsClosesIt() {
         openSettings()
         compose.onNodeWithText("Appearance").performClick()

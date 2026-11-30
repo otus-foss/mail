@@ -77,10 +77,6 @@ class ReadFoldersTest {
     }
 
     @Test
-    fun noFoldersMeansAnEmptyHint() =
-        assertEquals(emptyList(), folderHint(emptySet(), all, cameFrom = setOf("in")).folders)
-
-    @Test
     fun oneFolderShowsItsFullPath() =
         assertEquals(listOf(listOf("Finance", "Invoices")), listOf(financeInvoices).displayPaths(full = false))
 

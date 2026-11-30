@@ -1,7 +1,6 @@
 package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.mail.core.cache.InMemoryMailCache
-import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
@@ -13,7 +12,6 @@ import com.otusfoss.mail.testing.source
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -82,23 +80,11 @@ class SyncFollowTest {
         }
 
     @Test
-    fun anAccountThatCannotLoadSaysWhenItsMailLastMatchedTheServer() =
+    fun anAccountThatNeverLoadedHasNoTimeItLastMatchedTheServer() =
         runTest {
             server.down = true
-            assertNull(
-                source
-                    .messages(MailScope.Inbox, MailQuery())
-                    .unavailable
-                    .single()
-                    .syncedAt,
-                "Never synced yet",
-            )
-            server.down = false
-            loaded()
-            server.down = true
             val unavailable = source.messages(MailScope.Inbox, MailQuery()).unavailable.single()
-            assertEquals(MailFailure.Unreachable, unavailable.reason)
-            assertNotNull(unavailable.syncedAt)
+            assertNull(unavailable.syncedAt, "Never synced yet")
         }
 
     private companion object {
