@@ -59,6 +59,8 @@ internal class FakeIssuer(
     val answers = ArrayDeque<RelayResponse>()
     var directoryJson: String? = null
     var unreachable = false
+    var corruptOneSignature = false
+    var failure: RuntimeException? = null
     private val challenges = mutableSetOf<String>()
 
     val batches: Int get() = requests.count { it.path == IssuerDirectory.DEFAULT_BATCH_PATH }
@@ -72,6 +74,7 @@ internal class FakeIssuer(
     ): RelayResponse {
         requests += request
         if (unreachable) throw RelayUnreachable("The test relay is down")
+        failure?.let { throw it }
         return when (request.path) {
             IssuerDirectory.PATH -> ok((directoryJson ?: directoryJson(keys.map { it.spki })).encodeToByteArray())
             PowChallenge.PATH -> ok(challenge())
@@ -87,14 +90,7 @@ internal class FakeIssuer(
     }
 
     private fun batch(request: RelayRequest): RelayResponse {
-        val work =
-            request.headers
-                .firstOrNull { it.first == PowChallenge.HEADER }
-                ?.second
-                .orEmpty()
-        val (challenge, solution) = work.split(".").takeIf { it.size == 2 } ?: return status(403)
-        val hash = MessageDigest.getInstance("SHA-256").digest(base64Url.decode(challenge) + base64Url.decode(solution))
-        if (!challenges.remove(challenge) || leadingZeroBits(hash) < powBits) return status(403)
+        if (powBits > 0 && !worked(request)) return status(403)
         val body = request.body
         val count = ((body[0].toInt() and 0xFF) shl 8) or (body[1].toInt() and 0xFF)
         val signatures =
@@ -104,7 +100,19 @@ internal class FakeIssuer(
                 val blinded = BigInteger(1, tokenRequest.copyOfRange(3, 259))
                 blinded.modPow(key.private.privateExponent, key.private.modulus).toFixed()
             }
+        if (corruptOneSignature) signatures[1][100] = (signatures[1][100] + 1).toByte()
         return ok(signatures.fold(ByteArray(0)) { all, signature -> all + signature })
+    }
+
+    private fun worked(request: RelayRequest): Boolean {
+        val work =
+            request.headers
+                .firstOrNull { it.first == PowChallenge.HEADER }
+                ?.second
+                .orEmpty()
+        val (challenge, solution) = work.split(".").takeIf { it.size == 2 } ?: return false
+        val hash = MessageDigest.getInstance("SHA-256").digest(base64Url.decode(challenge) + base64Url.decode(solution))
+        return challenges.remove(challenge) && leadingZeroBits(hash) >= powBits
     }
 }
 

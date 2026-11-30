@@ -1,6 +1,8 @@
 package com.otusfoss.mail.core.relay.data.privacypass
 
 import com.otusfoss.mail.core.relay.data.crypto.sha256
+import com.otusfoss.mail.core.relay.domain.RelayAuth
+import com.otusfoss.mail.core.relay.domain.RelayEndpoint
 import com.otusfoss.mail.testing.hex
 import kotlin.random.Random
 import kotlin.test.Test
@@ -80,10 +82,35 @@ class TokenEncodingTest {
     }
 
     @Test
+    fun namesTheRelayByItsLowercaseHostWithoutTrailingDot() {
+        val endpoint = RelayEndpoint("Relay.OtusFoss.com.", auth = RelayAuth.PrivacyPass)
+
+        assertEquals("relay.otusfoss.com", endpoint.issuerName)
+        assertEquals("relay.otusfoss.com", endpoint.poolName)
+        assertEquals("relay.otusfoss.com:8443", endpoint.copy(port = 8443).poolName)
+    }
+
+    @Test
+    fun refusesKeysWithAnEvenModulus() {
+        val modulus =
+            Random(4).nextBytes(256).also {
+                it[0] = -1
+                it[255] = 2
+            }
+
+        assertNull(TokenKey.of(testSpki(positive(modulus))))
+        assertNotNull(TokenKey.of(testSpki(positive(modulus.copyOf().also { it[255] = 3 }))))
+    }
+
+    @Test
     fun keepsBatchRequestsOnTheRelay() {
         fun pathOf(uri: String) = IssuerDirectory(emptyList(), uri).batchPath
 
         assertEquals("/v2/batch", pathOf("/v2/batch"))
+        assertEquals("/v1/token-batch", pathOf("/v2/batch?x=1"))
+        assertEquals("/v1/token-batch", pathOf("/v2/ba tch"))
+        assertEquals("/v1/token-batch", pathOf("/v2/batch\r\nHost: evil"))
+        assertEquals("/v1/token-batch", pathOf("/\\evil"))
         assertEquals("/v1/token-batch", pathOf("https://elsewhere.example/batch"))
         assertEquals("/v1/token-batch", pathOf("//elsewhere.example/batch"))
     }

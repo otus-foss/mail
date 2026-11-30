@@ -50,7 +50,7 @@ class ProofOfWorkTest {
         runTest {
             assertFailsWith<IllegalArgumentException> {
                 solve(
-                    PowChallenge(base64Url.encode(challenge), 27),
+                    PowChallenge(base64Url.encode(challenge), 25),
                     Dispatchers.Default,
                 )
             }
@@ -76,5 +76,8 @@ class ProofOfWorkTest {
         assertEquals("abc", puzzle?.challenge)
         assertEquals(22, puzzle?.bits)
         assertEquals(null, PowChallenge.parse("[]"))
+        assertEquals(true, puzzle?.asksForWork)
+        assertEquals(false, PowChallenge.parse("""{"challenge":"abc","bits":0}""")?.asksForWork)
+        assertEquals(false, PowChallenge.parse("""{"bits":22}""")?.asksForWork)
     }
 }

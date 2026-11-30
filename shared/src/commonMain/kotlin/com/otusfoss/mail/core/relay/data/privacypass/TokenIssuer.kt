@@ -9,7 +9,9 @@ import com.otusfoss.mail.core.relay.data.crypto.Blinding
 import com.otusfoss.mail.core.relay.data.crypto.secureRandomBytes
 import com.otusfoss.mail.core.relay.domain.RelayEndpoint
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -39,8 +41,8 @@ internal class TokenIssuer(
     }
 
     /**
-     * Up to [count] new tokens for [key], as base64url, capped at the directory's batch limit. A token
-     * whose signature does not verify under [key] is left out; when none does, nothing was issued.
+     * Up to [count] new tokens for [key], as base64url, capped at the directory's batch limit. When any
+     * signature does not verify under [key], the whole batch is discarded.
      */
     suspend fun issue(
         endpoint: RelayEndpoint,
@@ -49,16 +51,35 @@ internal class TokenIssuer(
         count: Int,
     ): List<String> {
         val size = minOf(count, directory.batchMax ?: count)
-        val challenge = relayChallenge(endpoint.host)
-        val pending = withContext(dispatcher) { List(size) { PendingToken.start(key, challenge, random) } }
+        if (size !in 1..count) throw IssuanceDeferred("The relay's batch limit is $size")
+        val challenge = relayChallenge(endpoint.issuerName)
+        val pending = withContext(dispatcher) { blindAll(key, challenge, size) }
         val body = batchRequest(pending.map { tokenRequest(key, it.blinding.blindedMessage) })
         val response = withWork(endpoint) { work -> batch(endpoint, directory.batchPath, body, work) }
-        val signatures =
-            batchSignatures(response.body, size)
-                ?: throw IssuanceDeferred("The relay answered a batch of $size with ${response.body.size} bytes")
-        val tokens = withContext(dispatcher) { pending.zip(signatures, PendingToken::finish).filterNotNull() }
-        return tokens.ifEmpty { throw IssuanceDeferred("No token the relay signed verifies") }
+        val signatures = batchSignatures(response.body, size) ?: throw IssuanceDeferred("The batch has the wrong size")
+        return withContext(dispatcher) { finishAll(pending, signatures) }
     }
+
+    private fun CoroutineScope.blindAll(
+        key: TokenKey,
+        challenge: ByteArray,
+        size: Int,
+    ): List<PendingToken> =
+        List(size) {
+            ensureActive()
+            guarded { PendingToken.start(key, challenge, random) }
+        }
+
+    /** The finished tokens; one signature that does not verify discards the batch, as the issuer misbehaves. */
+    private fun CoroutineScope.finishAll(
+        pending: List<PendingToken>,
+        signatures: List<ByteArray>,
+    ): List<String> =
+        pending.zip(signatures) { token, signature ->
+            ensureActive()
+            guarded { token.finish(signature) }
+                ?: throw IssuanceDeferred("The relay signed a token that does not verify")
+        }
 
     /** Sends a request with a fresh proof of work, and once more with another when the relay refuses the work. */
     private suspend fun withWork(
@@ -70,19 +91,22 @@ internal class TokenIssuer(
         return response.successful()
     }
 
-    /** A solved `Otus-PoW` value, or null when the relay asks for no work. */
+    /** A solved `Otus-PoW` value, or null when the relay asks for no work, by a 404 or zero bits. */
     private suspend fun work(endpoint: RelayEndpoint): String? {
         val response = send(endpoint, RelayRequest(GET, PowChallenge.PATH, listOf(ACCEPT to JSON_TYPE)))
         if (response.status == NOT_FOUND) return null
         val puzzle =
             PowChallenge.parse(response.successful().body.decodeToString())
                 ?: throw IssuanceDeferred("The relay's proof-of-work challenge does not read")
-        return try {
+        return puzzle.takeIf { it.asksForWork }?.let { solved(it) }
+    }
+
+    private suspend fun solved(puzzle: PowChallenge): String =
+        try {
             solve(puzzle, dispatcher)
         } catch (expected: IllegalArgumentException) {
             throw IssuanceDeferred("The relay's proof-of-work challenge is unusable", cause = expected)
         }
-    }
 
     private suspend fun batch(
         endpoint: RelayEndpoint,
@@ -132,6 +156,18 @@ private class PendingToken(
         }
     }
 }
+
+/** [block], with a failure of the arithmetic on a hostile key or signature reported as an [IssuanceDeferred]. */
+private fun <T> guarded(block: () -> T): T =
+    try {
+        block()
+    } catch (expected: IllegalArgumentException) {
+        throw IssuanceDeferred("Blinding failed", cause = expected)
+    } catch (expected: IllegalStateException) {
+        throw IssuanceDeferred("Blinding failed", cause = expected)
+    } catch (expected: ArithmeticException) {
+        throw IssuanceDeferred("Blinding failed", cause = expected)
+    }
 
 /** This response when it is a 200; otherwise an [IssuanceDeferred], with the relay's `Retry-After` when busy. */
 private fun RelayResponse.successful(): RelayResponse =

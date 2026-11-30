@@ -5,6 +5,8 @@ import java.security.SecureRandom
 
 internal actual fun sha256(data: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(data)
 
+internal actual fun sha256Hasher(): (ByteArray) -> ByteArray = MessageDigest.getInstance("SHA-256")::digest
+
 internal actual fun sha384(data: ByteArray): ByteArray = MessageDigest.getInstance("SHA-384").digest(data)
 
 internal actual fun secureRandomBytes(count: Int): ByteArray = ByteArray(count).also(secureRandom::nextBytes)

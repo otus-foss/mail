@@ -27,9 +27,13 @@ internal class IssuerDirectory(
     /** The key to request tokens for at [now]: the first one without a not-before time in the future. */
     fun issuingKey(now: Instant): TokenKey? = keys.firstOrNull { it.notBefore == null || it.notBefore <= now }?.key
 
-    /** The batch path on the relay itself; a directory that points elsewhere gets the default. */
+    /**
+     * The batch path on the relay itself. A directory that points elsewhere, or names a path with
+     * characters outside a plain URL path, such as spaces, control characters, `?`, or `\`, gets the
+     * default.
+     */
     val batchPath: String
-        get() = batchRequestUri?.takeIf { it.startsWith("/") && !it.startsWith("//") } ?: DEFAULT_BATCH_PATH
+        get() = batchRequestUri?.takeIf(::isRelayPath) ?: DEFAULT_BATCH_PATH
 
     companion object {
         const val PATH = "/.well-known/private-token-issuer-directory"
@@ -47,6 +51,13 @@ internal class IssuerDirectory(
             }
     }
 }
+
+private fun isRelayPath(uri: String): Boolean =
+    uri.startsWith("/") && !uri.startsWith("//") && uri.all { it.isAsciiLetterOrDigit() || it in PATH_PUNCTUATION }
+
+private fun Char.isAsciiLetterOrDigit(): Boolean = this in 'a'..'z' || this in 'A'..'Z' || this in '0'..'9'
+
+private const val PATH_PUNCTUATION = "/-._~!$&'()*+,;=:@%"
 
 /** One entry of a directory's `token-keys`. */
 @Serializable

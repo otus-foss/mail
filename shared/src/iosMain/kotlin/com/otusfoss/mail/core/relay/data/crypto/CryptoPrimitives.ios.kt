@@ -18,6 +18,9 @@ import platform.Security.kSecRandomDefault
 internal actual fun sha256(data: ByteArray): ByteArray =
     digest(data, CC_SHA256_DIGEST_LENGTH) { input, length, output -> CC_SHA256(input, length, output) }
 
+/** CommonCrypto's one-shot digest keeps no state between calls, so there is nothing to reuse. */
+internal actual fun sha256Hasher(): (ByteArray) -> ByteArray = ::sha256
+
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun sha384(data: ByteArray): ByteArray =
     digest(data, CC_SHA384_DIGEST_LENGTH) { input, length, output -> CC_SHA384(input, length, output) }

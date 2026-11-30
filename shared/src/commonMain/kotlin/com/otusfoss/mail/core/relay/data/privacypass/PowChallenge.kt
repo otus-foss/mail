@@ -9,9 +9,12 @@ import kotlinx.serialization.json.Json
  */
 @Serializable
 internal class PowChallenge(
-    val challenge: String,
-    val bits: Int,
+    val challenge: String = "",
+    val bits: Int = 0,
 ) {
+    /** Whether the relay asks for work at all; with none, requests carry no `Otus-PoW` header. */
+    val asksForWork: Boolean get() = bits > 0 && challenge.isNotEmpty()
+
     companion object {
         const val PATH = "/v1/pow-challenge"
         const val HEADER = "Otus-PoW"

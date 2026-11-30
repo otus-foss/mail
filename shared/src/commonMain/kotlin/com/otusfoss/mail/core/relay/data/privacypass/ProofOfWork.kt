@@ -1,6 +1,6 @@
 package com.otusfoss.mail.core.relay.data.privacypass
 
-import com.otusfoss.mail.core.relay.data.crypto.sha256
+import com.otusfoss.mail.core.relay.data.crypto.sha256Hasher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
@@ -29,8 +29,9 @@ internal suspend fun solution(
     bits: Int,
 ): ByteArray {
     val input = challenge + ByteArray(Long.SIZE_BYTES)
+    val hash = sha256Hasher()
     var counter = 0L
-    while (leadingZeroBits(sha256(input.withCounter(challenge.size, counter))) < bits) {
+    while (leadingZeroBits(hash(input.withCounter(challenge.size, counter))) < bits) {
         counter++
         if (counter % CANCEL_CHECK_INTERVAL == 0L) yield()
     }
@@ -39,14 +40,8 @@ internal suspend fun solution(
 
 /** The number of zero bits at the start of [hash], most significant bit first. */
 internal fun leadingZeroBits(hash: ByteArray): Int {
-    val first = hash.indexOfFirst { it != 0.toByte() }
-    return if (first <
-        0
-    ) {
-        hash.size * Byte.SIZE_BITS
-    } else {
-        first * Byte.SIZE_BITS + hash[first].toUByte().countLeadingZeroBits()
-    }
+    val first = hash.indexOfFirst { it != 0.toByte() }.takeIf { it >= 0 } ?: return hash.size * Byte.SIZE_BITS
+    return first * Byte.SIZE_BITS + hash[first].countLeadingZeroBits()
 }
 
 /** These bytes with [counter] written big-endian at [offset]. */
@@ -60,7 +55,7 @@ private fun ByteArray.withCounter(
     return this
 }
 
-/** The most work the app accepts: about 67 million hashes, under a minute on a phone. */
-internal const val MAX_POW_BITS = 26
+/** The most work the app accepts: about 17 million hashes, some seconds on a phone. */
+internal const val MAX_POW_BITS = 24
 
 private const val CANCEL_CHECK_INTERVAL = 4096L
