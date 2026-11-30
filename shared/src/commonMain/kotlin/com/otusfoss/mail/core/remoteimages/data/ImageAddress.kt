@@ -2,12 +2,15 @@ package com.otusfoss.mail.core.remoteimages.data
 
 /**
  * A remote image address the relay route may request: `https` on port 443 to a public DNS host
- * name, in one plain form. [host] is lowercase ASCII and [target] the path and query, percent-encoded,
- * always starting with `/`. The fragment is dropped, since it never reaches the server.
+ * name, in one plain form. [host] is lowercase ASCII and [target] the path and query, percent-encoded
+ * by UTF-8 bytes, without dot segments, always starting with `/`; see [targetOf]. The fragment is
+ * dropped, since it never reaches the server, and the length is checked after encoding.
  *
  * Parsing is strict on purpose, so the address checked here is the address the client connects to:
  * anything a URL parser might read two ways, such as a backslash, a user name, a percent-encoded or
- * numeric host, or a port written as `0443`, is refused rather than repaired.
+ * numeric host, or a port written as `0443`, is refused rather than repaired. Only the name is
+ * checked here: a public name that resolves to a private address is the relay's to refuse, since
+ * the relay, not the device, resolves it.
  */
 internal class ImageAddress private constructor(
     val host: String,
@@ -49,7 +52,13 @@ internal class ImageAddress private constructor(
                 rest.indexOfFirst { it == '/' || it == '?' || it == '#' }.takeIf { it >= 0 } ?: rest.length
             val host = hostOf(rest.substring(0, authorityEnd))
             val target = targetOf(rest.substring(authorityEnd).substringBefore('#'))
-            return if (host != null && target != null) ImageAddress(host, target) else null
+            return if (host != null &&
+                target != null
+            ) {
+                ImageAddress(host, target).takeIf { it.text.length <= MAX_ADDRESS_CHARS }
+            } else {
+                null
+            }
         }
     }
 }
@@ -79,26 +88,6 @@ private fun isPublicHostName(host: String): Boolean {
         LOCAL_SUFFIXES.none { host == it || host.endsWith(".$it") }
 }
 
-/** [rest] as an encoded path and query starting with `/`, or null when it has a character no URL may hold. */
-private fun targetOf(rest: String): String? {
-    if (rest.any { it == '\\' }) return null
-    val path = if (rest.startsWith('/')) rest else "/$rest"
-    return buildString {
-        path.forEach { char ->
-            if (char.code < ASCII_LIMIT) {
-                append(char)
-            } else {
-                char.toString().encodeToByteArray().forEach(::appendEncoded)
-            }
-        }
-    }
-}
-
-private fun StringBuilder.appendEncoded(byte: Byte) {
-    val value = byte.toInt() and BYTE_MASK
-    append('%').append(HEX[value shr NIBBLE_BITS]).append(HEX[value and NIBBLE_MASK])
-}
-
 /** Spaces and control characters, which browsers strip or repair in ways other parsers do not. */
 private fun isForbiddenChar(char: Char): Boolean = char.code <= SPACE_CODE || char.code == DELETE_CODE
 
@@ -108,13 +97,9 @@ private const val DEFAULT_PORT = "443"
 /** The longest address the relay route requests; anything longer is not an image a sender needs. */
 internal const val MAX_ADDRESS_CHARS = 4096
 private const val MAX_HOST_CHARS = 253
-private const val ASCII_LIMIT = 0x80
+internal const val ASCII_LIMIT = 0x80
 private const val SPACE_CODE = 0x20
 private const val DELETE_CODE = 0x7F
-private const val BYTE_MASK = 0xFF
-private const val NIBBLE_BITS = 4
-private const val NIBBLE_MASK = 0xF
-private const val HEX = "0123456789ABCDEF"
 
 private val SCHEME = Regex("""^[a-zA-Z][a-zA-Z0-9+.-]*:""")
 private val HOST_LABEL = Regex("""[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?""")

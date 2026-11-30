@@ -24,6 +24,35 @@ class ImageAddressTest {
     }
 
     @Test
+    fun encodesByUtf8BytesAndKeepsOnlyCharactersAPathOrQueryMayHold() {
+        val encoded =
+            mapOf(
+                "https://img.example.com/😀.png" to "/%F0%9F%98%80.png",
+                "https://img.example.com/a\"b<c>d^e`f{g|h}i[j].png" to "/a%22b%3Cc%3Ed%5Ee%60f%7Bg%7Ch%7Di%5Bj%5D.png",
+                "https://img.example.com/100%.png?q=50%&ok=%2F" to "/100%25.png?q=50%25&ok=%2F",
+                "https://img.example.com/a.png?x=ü&y='z'" to "/a.png?x=%C3%BC&y='z'",
+                "https://img.example.com/s;p=1/~a!*(),$+@:.png" to "/s;p=1/~a!*(),$+@:.png",
+            )
+        encoded.forEach { (raw, target) -> assertEquals(target, ImageAddress.parse(raw)?.target, raw) }
+        val longest = "https://img.example.com/" + "a".repeat(MAX_ADDRESS_CHARS - 30)
+        assertNull(ImageAddress.parse(longest + "😀😀"))
+    }
+
+    @Test
+    fun removesDotSegments() {
+        mapOf(
+            "https://img.example.com/a/b/../c.png" to "/a/c.png",
+            "https://img.example.com/a/./b/./c.png" to "/a/b/c.png",
+            "https://img.example.com/../../etc/passwd" to "/etc/passwd",
+            "https://img.example.com/a/%2e%2E/b.png" to "/b.png",
+            "https://img.example.com/a/b/.." to "/a/",
+            "https://img.example.com/a/.." to "/",
+            "https://img.example.com/a/b/..?x=../y" to "/a/?x=../y",
+            "https://img.example.com/a..b/.c" to "/a..b/.c",
+        ).forEach { (raw, target) -> assertEquals(target, ImageAddress.parse(raw)?.target, raw) }
+    }
+
+    @Test
     fun refusesOtherSchemesPortsAndUserNames() {
         listOf(
             "http://img.example.com/a.png",
@@ -115,6 +144,9 @@ class ImageAddressTest {
             "//cdn.example.net/c.png" to "https://cdn.example.net/c.png",
             "https://cdn.example.net:443/c.png" to "https://cdn.example.net/c.png",
             "  /padded.png " to "https://img.example.com/padded.png",
+            "../up.png" to "https://img.example.com/up.png",
+            "../../../../x/./y.png" to "https://img.example.com/x/y.png",
+            "./😀.png" to "https://img.example.com/news/%F0%9F%98%80.png",
         ).forEach { (location, text) -> assertEquals(text, from.redirect(location)?.text, location) }
         assertSame(from, from.redirect("#part"))
     }
