@@ -11,25 +11,22 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 
 /**
  * When a relay's token pool refills: below [refillBelow] tokens, [batchSize] at a time, at a random
  * delay between [minDelay] and [maxDelay]. After a failure the relay is left alone for
- * [failurePause], or as long as it asks.
+ * [failurePause], doubled for each failure in a row, or as long as it asks, up to a day.
  */
 class TokenPolicy(
     val refillBelow: Int = 20,
@@ -46,57 +43,67 @@ class TokenPolicy(
  * When a relay's pool falls below [TokenPolicy.refillBelow], one refill is scheduled in [scope] at a
  * random delay, so fetching tokens and spending them on a sync do not line up in time. A pool with
  * no token at all refills at once instead, which a relay can link to the tunnels that follow; it
- * happens when the relay is first used and after the pool ran dry. A refill reads the issuer
- * directory, applies the key consistency rules, fetches a batch, and has [mirror] fetch the relay's
- * independent key list (null when the relay has none) whenever the directory names a key not yet
- * confirmed. [mirror] fetches through a tunnel of the same relay, so it gets the one token it needs
- * before the mirror has confirmed its key. When it throws, the new key's tokens wait for a later
- * refill. Blinding, finalizing, and the proof of work run on [dispatcher].
+ * happens when the relay is first used and after the pool ran dry. A refusal reads the directory
+ * again at once, to drop a retired key's tokens, and leaves fetching new ones to the schedule.
+ *
+ * A refill reads the issuer directory, applies the key consistency rules, fetches a batch, and has
+ * [mirror] fetch the relay's independent key list whenever the directory names a key not yet
+ * confirmed. [mirror] returns the list's `token-key` values, null when the relay has no mirror, and
+ * throws when the list cannot be read; then the new key's tokens wait for a later refill. It fetches
+ * through a tunnel of the same relay, whose CONNECT must ask [next] for its token in [mirror]'s own
+ * coroutine (or one that carries its context): only that tunnel may spend a token of a key the
+ * mirror has not confirmed yet. Blinding, finalizing, and the proof of work run on [dispatcher].
  */
 class PrivacyPassTokens(
     http: RelayHttp,
     store: DeviceStore<String, RelayTokenRecord>?,
     private val scope: CoroutineScope,
-    private val mirror: suspend (RelayEndpoint) -> Set<String>? = { null },
+    mirror: suspend (RelayEndpoint) -> Set<String>? = { null },
     private val clock: Clock = Clock.System,
     private val random: Random = Random.Default,
     private val policy: TokenPolicy = TokenPolicy(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : RelayCredentials {
-    private val issuer = TokenIssuer(http, dispatcher = dispatcher)
     private val pool = TokenPool(store ?: DeviceStore(InMemoryStringMapStore(), RelayTokenStore))
-    private val refilling = Mutex()
-    private val scheduled = MutableStateFlow(emptySet<String>())
-    private val checkingMirror = MutableStateFlow(emptySet<String>())
-    private val pausedUntil = MutableStateFlow(emptyMap<String, Instant>())
-    private val recheckedAt = MutableStateFlow(emptyMap<String, Instant>())
-    private val problems by lazy { MutableStateFlow(pool.problems()) }
+    private val activities = RelayActivities(clock, policy)
+    private val refills =
+        TokenRefill(TokenIssuer(http, dispatcher = dispatcher), pool, activities, mirror, clock, policy)
 
-    /** The relays, by [poolName], that the app stopped using because their keys look inconsistent. */
-    val keyProblems: StateFlow<Map<String, RelayKeyProblem>> by lazy { problems.asStateFlow() }
+    /**
+     * The relays, by [poolName], that the app stopped using because their keys look inconsistent.
+     * It fills in once the store is read, in [scope], and changes with every refill.
+     */
+    val keyProblems: StateFlow<Map<String, RelayKeyProblem>> = pool.problems
+
+    init {
+        scope.launch(dispatcher) { pool.load() }
+    }
 
     override suspend fun next(endpoint: RelayEndpoint): String? {
-        if (endpoint.auth != RelayAuth.PrivacyPass) return null
         val name = endpoint.poolName
-        val token = pool.take(name, forMirror = name in checkingMirror.value) ?: fetchedNow(endpoint)
-        scheduleIfLow(endpoint)
+        val token =
+            when {
+                endpoint.auth != RelayAuth.PrivacyPass -> null
+                currentCoroutineContext()[MirrorCheck]?.pool == name -> pool.take(name, forMirror = true)
+                else -> tokenForTunnel(endpoint)
+            }
         return token?.let(::tokenHeader)
     }
 
     /**
-     * The relay refused a token. [next] removed it from the pool already; a refusal may also mean its
-     * key retired, so the directory is read again soon, at most every [failurePause][TokenPolicy.failurePause].
+     * The relay refused a token, which [next] already removed. Its key may have retired, so the
+     * directory is read again at once, dropping that key's tokens; new ones come on the schedule.
      */
     override suspend fun rejected(
         endpoint: RelayEndpoint,
         value: String,
     ) {
         if (endpoint.auth != RelayAuth.PrivacyPass) return
-        val name = endpoint.poolName
-        val now = clock.now()
-        val lastCheck = recheckedAt.getAndUpdate { it + (name to now) }[name]
-        val due = lastCheck == null || now - lastCheck >= policy.failurePause
-        if (due) scope.launch { refill(endpoint, below = Int.MAX_VALUE) }
+        val readDirectory = activities.refused(endpoint.poolName)
+        scope.launch {
+            if (readDirectory) refill(endpoint, below = Int.MAX_VALUE, issue = false)
+            scheduleIfLow(endpoint)
+        }
     }
 
     /** Refills [endpoint]'s pool now when it is below the threshold, for a background worker. */
@@ -104,13 +111,16 @@ class PrivacyPassTokens(
         if (endpoint.auth == RelayAuth.PrivacyPass) refill(endpoint, below = policy.refillBelow)
     }
 
-    /**
-     * A token fetched right away for an empty pool; never while this relay's mirror check asks,
-     * which would wait on itself.
-     */
+    private suspend fun tokenForTunnel(endpoint: RelayEndpoint): String? {
+        val token = pool.take(endpoint.poolName, forMirror = false) ?: fetchedNow(endpoint)
+        scheduleIfLow(endpoint)
+        return token
+    }
+
+    /** A token fetched right away for an empty pool; none while the relay is paused or checks its mirror. */
     private suspend fun fetchedNow(endpoint: RelayEndpoint): String? {
         val name = endpoint.poolName
-        if (name in checkingMirror.value) return null
+        if (name in activities.checkingMirror.value || activities.isPaused(name)) return null
         refill(endpoint, below = 1)
         return pool.take(name, forMirror = false)
     }
@@ -118,68 +128,46 @@ class PrivacyPassTokens(
     private suspend fun scheduleIfLow(endpoint: RelayEndpoint) {
         val name = endpoint.poolName
         val low = pool.record(name).usableCount < policy.refillBelow
-        if (!low || name in scheduled.getAndUpdate { it + name }) return
+        if (!low || name in activities.checkingMirror.value ||
+            name in activities.scheduled.getAndUpdate { it + name }
+        ) {
+            return
+        }
         val wait = policy.minDelay + (policy.maxDelay - policy.minDelay) * random.nextDouble()
         scope.launch {
-            delay(wait)
-            scheduled.update { it - name }
+            try {
+                delay(wait)
+            } finally {
+                activities.scheduled.update { it - name }
+            }
             refill(endpoint, below = policy.refillBelow)
         }
     }
 
-    /** One refill at a time, when fewer than [below] tokens are usable and the relay is not paused after a failure. */
+    /**
+     * One refill of a relay at a time, when fewer than [below] tokens are usable and the relay is not
+     * paused. Any failure pauses the relay; a hostile answer never escapes to the caller.
+     */
     private suspend fun refill(
         endpoint: RelayEndpoint,
         below: Int,
-    ) = refilling.withLock {
-        val name = endpoint.poolName
-        val paused = pausedUntil.value[name]?.let { clock.now() < it } == true
-        if (paused || pool.record(name).usableCount >= below) return@withLock
-        try {
-            refresh(endpoint)
-        } catch (deferred: IssuanceDeferred) {
-            val until = clock.now() + (deferred.retryAfter ?: policy.failurePause)
-            pausedUntil.update { it + (name to until) }
-        }
-    }
-
-    private suspend fun refresh(endpoint: RelayEndpoint) {
-        val name = endpoint.poolName
-        val now = clock.now()
-        if (!pool.record(name).mirrorRecheckDue(now)) throw IssuanceDeferred("The relay's keys are not in its mirror")
-        val directory = issuer.directory(endpoint)
-        val record = pool.update(name) { it.withDirectory(directory, now) }
-        problems.value = pool.problems()
-        val key = directory.issuingKey(now)
-        if (record.problem == RelayKeyProblem.TooManyKeys || key == null) throw IssuanceDeferred("No usable relay key")
-        if (record.tokenCount < policy.refillBelow) {
-            // While a problem lasts, one token is enough for the tunnel that checks the mirror again.
-            val count = if (record.problem == null) policy.batchSize else 1
-            val issued = issuer.issue(endpoint, directory, key, count)
-            pool.update(name) { it.withTokens(key.idText, issued) }
-        }
-        val listed = directory.keys.map { it.key.idText }.toSet()
-        if (!record.confirmed.containsAll(listed) || record.problem != null) checkMirror(endpoint, listed)
-    }
-
-    private suspend fun checkMirror(
-        endpoint: RelayEndpoint,
-        listed: Set<String>,
+        issue: Boolean = true,
     ) {
         val name = endpoint.poolName
-        checkingMirror.update { it + name }
-        val mirrored = runCatching { mirror(endpoint) }
-        checkingMirror.update { it - name }
-        val failure = mirrored.exceptionOrNull()
-        if (failure is CancellationException) throw failure
-        if (failure != null) throw IssuanceDeferred("The relay's key mirror could not be read", cause = failure)
-        pool.update(name) { it.withMirror(listed, mirrored.getOrNull()?.let(::keyIdsOf), clock.now()) }
-        problems.value = pool.problems()
+        activities.refillLock(name).withLock {
+            if (activities.isPaused(name) || pool.record(name).usableCount >= below) return@withLock
+            val failure = runCatching { refills.run(endpoint, issue) }.exceptionOrNull()
+            if (failure is CancellationException) throw failure
+            when {
+                failure != null -> activities.failed(name, (failure as? IssuanceDeferred)?.retryAfter)
+                issue -> activities.succeeded(name)
+            }
+        }
     }
 }
 
-/** The name of [this] relay's pool and record: its host, and its port when that is not 443. */
+/** The name of [this] relay's pool and record: its [issuerName], and its port when that is not 443. */
 val RelayEndpoint.poolName: String
-    get() = if (port == HTTPS_PORT) host.lowercase() else "${host.lowercase()}:$port"
+    get() = if (port == HTTPS_PORT) issuerName else "$issuerName:$port"
 
 private const val HTTPS_PORT = 443

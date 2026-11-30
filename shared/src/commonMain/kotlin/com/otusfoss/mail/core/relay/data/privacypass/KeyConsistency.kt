@@ -22,24 +22,23 @@ internal fun RelayTokenRecord.withDirectory(
             .filter { (id, first) -> id in ids || seconds - first < SEEN_KEPT.inWholeSeconds }
     val recent = remembered.values.count { seconds - it < CHURN_WINDOW.inWholeSeconds }
     return when {
-        directory.tokenKeys.size > MAX_KEYS -> {
-            refused(RelayKeyProblem.TooManyKeys, now)
-        }
-
-        recent > MAX_NEW_KEYS -> {
-            copy(seen = remembered).refused(RelayKeyProblem.TooManyKeys, now)
-        }
-
-        else -> {
-            copy(
-                tokens = tokens.filterKeys { it in ids },
-                seen = remembered,
-                confirmed = confirmed intersect ids,
-                problem = problem.takeIf { it == RelayKeyProblem.KeyNotInMirror },
-            )
-        }
+        directory.tokenKeys.size > MAX_KEYS -> refused(RelayKeyProblem.TooManyKeys, now)
+        recent > MAX_NEW_KEYS -> copy(seen = remembered).refused(RelayKeyProblem.TooManyKeys, now)
+        else -> keeping(ids, remembered)
     }
 }
+
+/** This record with only the tokens and confirmations of the keys [ids], and the keys [remembered]. */
+private fun RelayTokenRecord.keeping(
+    ids: Set<String>,
+    remembered: Map<String, Long>,
+): RelayTokenRecord =
+    copy(
+        tokens = tokens.filterKeys { it in ids },
+        seen = remembered,
+        confirmed = confirmed intersect ids,
+        problem = problem.takeIf { it == RelayKeyProblem.KeyNotInMirror },
+    )
 
 /**
  * This record after the relay's key mirror listed the keys [mirrored] (ids), or null when the relay

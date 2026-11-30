@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.relay.data.privacypass
 import com.otusfoss.mail.core.relay.domain.RelayKeyProblem
 import com.otusfoss.mail.core.storage.StoreSpec
 import com.otusfoss.mail.core.storage.TextCodec
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -13,14 +14,21 @@ import kotlinx.serialization.json.Json
  */
 @Serializable
 data class RelayTokenRecord(
-    val tokens: Map<String, List<String>> = emptyMap(),
-    val seen: Map<String, Long> = emptyMap(),
-    val confirmed: Set<String> = emptySet(),
-    val problem: RelayKeyProblem? = null,
-    val checkedAt: Long = 0,
+    @SerialName("tokens") val tokens: Map<String, List<String>> = emptyMap(),
+    @SerialName("seen") val seen: Map<String, Long> = emptyMap(),
+    @SerialName("confirmed") val confirmed: Set<String> = emptySet(),
+    @SerialName("problem") val problem: RelayKeyProblem? = null,
+    @SerialName("checked_at") val checkedAt: Long = 0,
 ) {
     override fun toString(): String = "RelayTokenRecord(${tokens.values.sumOf { it.size }} tokens, problem=$problem)"
 }
+
+/** A problem a later version names reads as none, rather than losing the record and its tokens. */
+private val recordJson =
+    Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+    }
 
 /**
  * Each relay's [RelayTokenRecord], by its [poolName]. Tokens are spendable secrets, so the store is
@@ -30,6 +38,6 @@ data class RelayTokenRecord(
 object RelayTokenStore : StoreSpec<String, RelayTokenRecord>(
     "relay_tokens",
     TextCodec.Text,
-    TextCodec.json(RelayTokenRecord.serializer(), Json { ignoreUnknownKeys = true }),
+    TextCodec.json(RelayTokenRecord.serializer(), recordJson),
     commit = true,
 )

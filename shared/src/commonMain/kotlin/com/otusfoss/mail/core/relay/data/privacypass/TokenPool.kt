@@ -2,25 +2,40 @@ package com.otusfoss.mail.core.relay.data.privacypass
 
 import com.otusfoss.mail.core.relay.domain.RelayKeyProblem
 import com.otusfoss.mail.core.storage.DeviceStore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** The [RelayTokenRecord] of each relay in [store]; every change is written before it returns. */
+/**
+ * The [RelayTokenRecord] of each relay in [store]. Every read and write happens under one lock, and
+ * every change is written before it returns.
+ */
 internal class TokenPool(
     private val store: DeviceStore<String, RelayTokenRecord>,
 ) {
     private val lock = Mutex()
+    private val problemsNow = MutableStateFlow(emptyMap<String, RelayKeyProblem>())
 
-    suspend fun record(pool: String): RelayTokenRecord = lock.withLock { store.read()[pool] ?: RelayTokenRecord() }
+    /** The problem of each relay that has one, as of the pool's latest read or write. */
+    val problems: StateFlow<Map<String, RelayKeyProblem>> = problemsNow.asStateFlow()
+
+    /** Reads the store once, so [problems] shows what earlier runs saved. */
+    suspend fun load() {
+        lock.withLock { saved() }
+    }
+
+    suspend fun record(pool: String): RelayTokenRecord = lock.withLock { saved()[pool] ?: RelayTokenRecord() }
 
     suspend fun update(
         pool: String,
         change: (RelayTokenRecord) -> RelayTokenRecord,
     ): RelayTokenRecord =
         lock.withLock {
-            val saved = store.read()
+            val saved = saved()
             val changed = change(saved[pool] ?: RelayTokenRecord())
-            store.write(saved + (pool to changed))
+            write(saved + (pool to changed))
             changed
         }
 
@@ -35,30 +50,37 @@ internal class TokenPool(
         forMirror: Boolean,
     ): String? =
         lock.withLock {
-            val saved = store.read()
+            val saved = saved()
             val record = saved[pool] ?: return@withLock null
-            val key =
-                record.tokens
-                    .filter { (id, tokens) -> tokens.isNotEmpty() && (forMirror || id in record.confirmed) }
-                    .keys
-                    .minByOrNull { record.seen[it] ?: 0 }
-                    ?.takeIf { forMirror || record.problem == null }
-                    ?: return@withLock null
+            val key = record.spendableKey(forMirror) ?: return@withLock null
             val tokens = record.tokens.getValue(key)
-            store.write(saved + (pool to record.copy(tokens = record.tokens + (key to tokens.drop(1)))))
+            val rest = if (tokens.size > 1) record.tokens + (key to tokens.drop(1)) else record.tokens - key
+            write(saved + (pool to record.copy(tokens = rest)))
             tokens.first()
         }
 
-    /** The problem of each relay that has one. */
-    fun problems(): Map<String, RelayKeyProblem> =
-        store
-            .read()
-            .mapNotNull { (pool, record) -> record.problem?.let { pool to it } }
-            .toMap()
+    private fun saved(): Map<String, RelayTokenRecord> = store.read().also(::publish)
+
+    private fun write(values: Map<String, RelayTokenRecord>) {
+        store.write(values)
+        publish(values)
+    }
+
+    private fun publish(values: Map<String, RelayTokenRecord>) {
+        problemsNow.value = values.mapNotNull { (pool, record) -> record.problem?.let { pool to it } }.toMap()
+    }
 }
+
+/** The key whose tokens go first: the oldest one with tokens a tunnel may spend. */
+private fun RelayTokenRecord.spendableKey(forMirror: Boolean): String? =
+    tokens
+        .filter { (id, list) -> list.isNotEmpty() && (forMirror || (problem == null && id in confirmed)) }
+        .keys
+        .minByOrNull { seen[it] ?: 0 }
 
 /** This record with [issued] tokens added under the key [keyId]. */
 internal fun RelayTokenRecord.withTokens(
     keyId: String,
     issued: List<String>,
-): RelayTokenRecord = copy(tokens = tokens + (keyId to tokens[keyId].orEmpty() + issued))
+): RelayTokenRecord =
+    if (issued.isEmpty()) this else copy(tokens = tokens + (keyId to tokens[keyId].orEmpty() + issued))

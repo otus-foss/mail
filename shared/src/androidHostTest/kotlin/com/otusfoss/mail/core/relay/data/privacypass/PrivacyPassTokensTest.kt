@@ -24,8 +24,7 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PrivacyPassTokensTest {
-    private val endpoint = RelayEndpoint("relay.example", auth = RelayAuth.PrivacyPass)
-    private val policy = TokenPolicy(refillBelow = 3, batchSize = 5)
+    private val endpoint = testRelay
     private val store = DeviceStore(InMemoryStringMapStore(), RelayTokenStore)
 
     @Test
@@ -43,15 +42,7 @@ class PrivacyPassTokensTest {
             val batch = issuer.requests.last()
             assertEquals(2 + 5 * 259, batch.body.size)
             assertEquals("application/x-otus-private-token-batch-request", batch.headers.toMap()["Content-Type"])
-            assertEquals(
-                4,
-                store
-                    .read()
-                    .getValue("relay.example")
-                    .tokens.values
-                    .single()
-                    .size,
-            )
+            assertEquals(4, store.tokenCount())
         }
 
     @Test
@@ -115,59 +106,6 @@ class PrivacyPassTokensTest {
         }
 
     @Test
-    fun waitsAsLongAsABusyRelayAsks() =
-        runTest {
-            val issuer = FakeIssuer().apply { answers += status(429, "Retry-After" to "600") }
-            val credentials = tokens(issuer)
-
-            assertNull(credentials.next(endpoint))
-            advanceTimeBy(599.seconds)
-            assertNull(credentials.next(endpoint))
-            assertEquals(1, issuer.batches)
-            advanceTimeBy(2.seconds)
-            assertNotNull(credentials.next(endpoint))
-        }
-
-    @Test
-    fun keepsNoTokenThatDoesNotVerify() =
-        runTest {
-            val issuer = FakeIssuer().apply { answers += ok(Random(2).nextBytes(5 * 256)) }
-
-            assertNull(tokens(issuer).next(endpoint))
-            assertEquals(0, store.read()["relay.example"]?.tokenCount ?: 0)
-        }
-
-    @Test
-    fun asksForNoMoreThanTheBatchLimit() =
-        runTest {
-            val issuer =
-                FakeIssuer().apply {
-                    directoryJson =
-                        directoryJson(
-                            listOf(IssuerKey.vector.spki),
-                            batchMax = 2,
-                        )
-                }
-
-            assertNotNull(tokens(issuer).next(endpoint))
-            assertEquals(
-                2 + 2 * 259,
-                issuer.requests
-                    .last { it.path == "/v1/token-batch" }
-                    .body.size,
-            )
-        }
-
-    @Test
-    fun givesNothingWhileTheRelayIsUnreachable() =
-        runTest {
-            val issuer = FakeIssuer().apply { unreachable = true }
-
-            assertNull(tokens(issuer).next(endpoint))
-            assertTrue(store.read().isEmpty())
-        }
-
-    @Test
     fun handsEachAuthItsCredential() =
         runTest {
             val credentials = RelayCredentialsByAuth(tokens(FakeIssuer()))
@@ -175,6 +113,31 @@ class PrivacyPassTokensTest {
             assertEquals("Bearer s3cret", credentials.next(endpoint.copy(auth = RelayAuth.Static("s3cret"))))
             assertNull(credentials.next(endpoint.copy(auth = RelayAuth.None)))
             assertTrue(assertNotNull(credentials.next(endpoint)).startsWith("PrivateToken token=\""))
+        }
+
+    @Test
+    fun namesTheRelayByItsCanonicalHost() =
+        runTest {
+            val credentials = tokens(FakeIssuer())
+
+            val header = assertNotNull(credentials.next(endpoint.copy(host = "Relay.Example.")))
+
+            assertTrue(verifiesUnder(header, "relay.example", IssuerKey.vector))
+            assertEquals(setOf("relay.example"), store.read().keys)
+        }
+
+    @Test
+    fun sendsNoWorkWhenTheRelayAsksForNone() =
+        runTest {
+            val issuer = FakeIssuer(powBits = 0)
+
+            assertNotNull(tokens(issuer).next(endpoint))
+            assertTrue(
+                issuer.requests
+                    .last()
+                    .headers
+                    .none { it.first == PowChallenge.HEADER },
+            )
         }
 
     @Test
@@ -189,21 +152,5 @@ class PrivacyPassTokensTest {
             assertEquals(setOf("relay.example", "relay.example:8443"), store.read().keys)
         }
 
-    private fun TestScope.tokens(issuer: FakeIssuer): PrivacyPassTokens =
-        PrivacyPassTokens(
-            issuer,
-            store,
-            backgroundScope,
-            clock = testClock(),
-            random = Random(1),
-            policy = policy,
-            dispatcher = StandardTestDispatcher(testScheduler),
-        )
+    private fun TestScope.tokens(issuer: FakeIssuer): PrivacyPassTokens = testTokens(issuer, store)
 }
-
-/** A clock that follows the test's virtual time. */
-@OptIn(ExperimentalCoroutinesApi::class)
-internal fun TestScope.testClock(): Clock =
-    object : Clock {
-        override fun now(): Instant = Instant.fromEpochMilliseconds(1_800_000_000_000 + testScheduler.currentTime)
-    }
