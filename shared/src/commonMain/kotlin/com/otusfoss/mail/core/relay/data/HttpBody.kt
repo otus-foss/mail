@@ -1,0 +1,105 @@
+package com.otusfoss.mail.core.relay.data
+
+import kotlinx.io.Buffer
+import kotlinx.io.readByteArray
+
+/**
+ * Reads one response of at most [maxBytes], head included, to a request with [method]: a body sized
+ * by `Content-Length`, chunked, or running to the close. Anything ambiguous, such as two different
+ * lengths, a length together with chunks, or another transfer coding, fails with [MalformedHttp].
+ */
+internal suspend fun ByteReader.readResponse(
+    method: String,
+    maxBytes: Int,
+): RelayResponse {
+    val head = readHead(minOf(maxBytes, MAX_HEAD_BYTES))
+    val status = statusCode(head.startLine)
+    if (status < MIN_FINAL_STATUS) throw MalformedHttp("an interim answer to a request that asked for none")
+    val budget = maxBytes - head.byteCount
+    val body =
+        when {
+            method == "HEAD" || status == NO_CONTENT || status == NOT_MODIFIED -> ByteArray(0)
+            head.values("Transfer-Encoding").isNotEmpty() -> readChunked(head, budget)
+            head.values("Content-Length").isNotEmpty() -> readExactly(contentLength(head, budget))
+            else -> readToEnd(budget)
+        }
+    return RelayResponse(status, head.headers, body)
+}
+
+private fun contentLength(
+    head: HttpHead,
+    budget: Int,
+): Int {
+    val length =
+        head
+            .values("Content-Length")
+            .flatMap { it.split(',') }
+            .map { it.trim() }
+            .distinct()
+            .singleOrNull()
+            ?.takeIf { it.length in 1..MAX_LENGTH_DIGITS && it.all(Char::isDigit) }
+            ?.toLong() ?: throw MalformedHttp("Content-Length is not one number")
+    if (length > budget) throw MalformedHttp("the body is larger than the limit")
+    return length.toInt()
+}
+
+private suspend fun ByteReader.readChunked(
+    head: HttpHead,
+    budget: Int,
+): ByteArray {
+    checkChunkedFraming(head)
+    val body = Buffer()
+    while (true) {
+        val size = chunkSize(readLine(MAX_CHUNK_LINE_BYTES))
+        if (size == 0) break
+        if (size > budget - body.size) throw MalformedHttp("the body is larger than the limit")
+        body.write(readExactly(size))
+        if (readLine(MAX_CHUNK_LINE_BYTES).isNotEmpty()) throw MalformedHttp("a chunk does not end in CRLF")
+    }
+    skipTrailers()
+    return body.readByteArray()
+}
+
+private fun checkChunkedFraming(head: HttpHead) {
+    val codings = head.values("Transfer-Encoding").flatMap { it.split(',') }.map { it.trim().lowercase() }
+    if (codings != listOf("chunked")) throw MalformedHttp("a transfer coding other than chunked")
+    if (head.values("Content-Length").isNotEmpty()) throw MalformedHttp("both Content-Length and chunked")
+}
+
+/** The size on a chunk's first line, without its extensions. */
+private fun chunkSize(line: String): Int =
+    line
+        .substringBefore(';')
+        .trim()
+        .takeIf { it.length in 1..MAX_CHUNK_SIZE_DIGITS && it.all(::isHexDigit) }
+        ?.toInt(radix = HEX) ?: throw MalformedHttp("a chunk size is not hexadecimal")
+
+private fun isHexDigit(char: Char): Boolean = char.isDigit() || char.lowercaseChar() in 'a'..'f'
+
+/** Reads the trailer fields after the last chunk, which carry nothing this client uses. */
+private suspend fun ByteReader.skipTrailers() {
+    while (true) {
+        if (readLine(MAX_CHUNK_LINE_BYTES).isEmpty()) return
+    }
+}
+
+private suspend fun ByteReader.readToEnd(budget: Int): ByteArray {
+    val chunk = ByteArray(READ_CHUNK_BYTES)
+    val body = Buffer()
+    while (true) {
+        val count = read(chunk)
+        if (count < 0) return body.readByteArray()
+        if (count > budget - body.size) throw MalformedHttp("the body is larger than the limit")
+        body.write(chunk, startIndex = 0, endIndex = count)
+    }
+}
+
+private const val MAX_HEAD_BYTES = 16 * 1024
+private const val MIN_FINAL_STATUS = 200
+private const val NO_CONTENT = 204
+private const val NOT_MODIFIED = 304
+private const val MAX_LENGTH_DIGITS = 10
+private const val MAX_CHUNK_LINE_BYTES = 1024
+private const val MAX_CHUNK_SIZE_DIGITS = 7
+private const val HEX = 16
+private const val READ_CHUNK_BYTES = 8 * 1024

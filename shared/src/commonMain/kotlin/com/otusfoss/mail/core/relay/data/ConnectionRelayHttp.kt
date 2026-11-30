@@ -1,0 +1,72 @@
+package com.otusfoss.mail.core.relay.data
+
+import com.otusfoss.mail.core.relay.domain.RelayEndpoint
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
+import kotlinx.io.IOException
+
+/**
+ * [RelayHttp] over a new [RelayConnection] per request: writes one HTTP/1.1 request with `Host`,
+ * `Content-Length` and `Connection: close`, reads the answer (sized by `Content-Length`, chunked, or
+ * up to the close), and closes the connection. The head and body together are capped at the call's
+ * `maxResponseBytes`, and the whole exchange at [timeoutMillis].
+ */
+class ConnectionRelayHttp(
+    private val connector: RelayConnector,
+    private val timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
+) : RelayHttp {
+    override suspend fun exchange(
+        endpoint: RelayEndpoint,
+        request: RelayRequest,
+        maxResponseBytes: Int,
+    ): RelayResponse {
+        val bytes = requestBytes(endpoint, request)
+        val connection = connector.connect(endpoint)
+        return try {
+            withTimeout(timeoutMillis) {
+                connection.write(bytes)
+                ByteReader(connection::read).readResponse(request.method, maxResponseBytes)
+            }
+        } catch (error: TimeoutCancellationException) {
+            throw RelayUnreachable("the relay did not answer in time", error)
+        } catch (error: IOException) {
+            throw RelayUnreachable("the relay's answer broke the protocol or the connection", error)
+        } finally {
+            connection.close()
+        }
+    }
+
+    private companion object {
+        const val DEFAULT_TIMEOUT_MILLIS = 30_000L
+    }
+}
+
+/** The request's bytes. Throws [IllegalArgumentException] for a field that could split the head. */
+internal fun requestBytes(
+    endpoint: RelayEndpoint,
+    request: RelayRequest,
+): ByteArray {
+    require(request.method.isNotEmpty() && request.method.all { it in 'A'..'Z' }) { "Bad method" }
+    require(request.path.startsWith('/') && request.path.all { it.code in VISIBLE_ASCII }) { "Bad path" }
+    request.headers.forEach { (name, value) ->
+        require(name.isNotEmpty() && name.all { it.isLetterOrDigit() || it == '-' }) { "Bad header name" }
+        require(value.all { it.code in VISIBLE_ASCII || it == ' ' }) { "Bad header value" }
+        require(name.lowercase() !in FRAMING_HEADERS) { "The request sets its own framing headers" }
+    }
+    val host = if (endpoint.port == HTTPS_PORT) endpoint.host else "${endpoint.host}:${endpoint.port}"
+    val head =
+        buildString {
+            append("${request.method} ${request.path} HTTP/1.1\r\n")
+            append("Host: $host\r\n")
+            request.headers.forEach { (name, value) -> append("$name: $value\r\n") }
+            append("Content-Length: ${request.body.size}\r\n")
+            append("Connection: close\r\n\r\n")
+        }
+    return head.encodeToByteArray() + request.body
+}
+
+private const val FIRST_VISIBLE = 0x21
+private const val LAST_VISIBLE = 0x7e
+private val VISIBLE_ASCII = FIRST_VISIBLE..LAST_VISIBLE
+private val FRAMING_HEADERS = setOf("host", "content-length", "connection", "transfer-encoding")
+private const val HTTPS_PORT = 443
