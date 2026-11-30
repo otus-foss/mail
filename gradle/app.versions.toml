@@ -5,6 +5,8 @@ androidx-work = "2.11.0"
 unifiedpush = "3.3.5"
 unifiedpush-fcm = "3.1.0"
 sqldelight = "2.4.0"
+# The relay bridge's loopback listener. Keep it at core's `ktor` version: Ktor's modules must match.
+ktor-network = "3.6.1"
 
 [libraries]
 unifiedpush-fcm = { module = "org.unifiedpush.android:embedded-fcm-distributor", version.ref = "unifiedpush-fcm" }
@@ -15,6 +17,7 @@ sqldelight-native-driver = { module = "app.cash.sqldelight:native-driver", versi
 sqldelight-sqlite-driver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "androidx-work" }
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "androidx-work" }
+ktor-network = { module = "io.ktor:ktor-network", version.ref = "ktor-network" }
 
 [plugins]
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
