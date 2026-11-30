@@ -111,7 +111,7 @@ internal fun rowGestures(
     onSelect: (Set<String>) -> Unit,
     onOpen: (MailMessage) -> Unit,
 ): RowGestures =
-    RowGestures(actions, selected.map { it.id }.toSet(), onToggle, onSelect) { message ->
+    RowGestures(actions, selected, onToggle, onSelect) { message ->
         actions?.opened(message)
         onOpen(message)
     }

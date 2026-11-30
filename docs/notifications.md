@@ -51,6 +51,11 @@ Choosing a service registers each account as its own instance, keyed by login id
    Pushes that arrive during a check queue one more check after it, not one each; a check covers
    every push that arrived before it started.
 
+Push can be off, or fail to reach the device, so the open app also asks each account's server for
+its `Email` and `Mailbox` states when Mail comes on screen and every 30 seconds while it stays
+there (`ServerStateCheck`). A state that differs from the last check reloads the open pages through
+`MailServices.serverChanges`, as a push would. The check stops while Mail is off screen.
+
 The UnifiedPush connector decrypts pushes from either service. A push holds only account ids
 and state strings, never mail, so the push app and its server see encrypted change notices only.
 Each account registers with the label "Otus Mail", which the push app shows in its list, so the

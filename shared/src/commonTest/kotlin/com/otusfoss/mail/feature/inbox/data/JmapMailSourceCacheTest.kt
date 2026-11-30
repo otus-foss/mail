@@ -1,10 +1,12 @@
 package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.messages.domain.SizeFilter
+import com.otusfoss.mail.core.messages.domain.TypeFacet
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.testing.FakeMailServer
@@ -68,6 +70,19 @@ class JmapMailSourceCacheTest {
             assertEquals(listOf("m1"), source.cached(MailScope.Inbox, unread).messages.map { it.emailId })
             val large = MailQuery(filters = InboxFilters(size = SizeFilter.Over1Mb))
             assertTrue(source.cached(MailScope.Inbox, large).messages.isEmpty(), "The device keeps no sizes")
+        }
+
+    @Test
+    fun newslettersAServerCannotFindComeFromTheRowsOnTheDevice() =
+        runTest {
+            server.ignoresHeaders = true
+            server.update("m2") { JsonObject(it + (LIST_ID_PROPERTY to JsonPrimitive("<news.example.org>"))) }
+            loaded()
+            val newsletters = MailQuery(filters = InboxFilters(types = setOf(TypeFacet.Newsletters)))
+            val shown = source.messages(MailScope.Inbox, newsletters)
+            assertEquals(listOf("m2"), shown.messages.map { it.emailId })
+            assertFalse(shown.hasMore)
+            assertEquals(1L, source.count(MailScope.Inbox, newsletters))
         }
 
     @Test

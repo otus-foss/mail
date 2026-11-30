@@ -81,6 +81,7 @@ private fun ConversationList(
     val ids = remember(messages) { messages.map { it.id } }
     val currentIds by rememberUpdatedState(ids)
     val currentGestures by rememberUpdatedState(gestures)
+    val selectionSwipe = rememberSelectionSwipe { currentGestures.onSelect(emptySet()) }
     LazyColumn(
         Modifier.fillMaxSize().dragToSelect(
             listState,
@@ -98,7 +99,7 @@ private fun ConversationList(
         listNotices(status, frame)
         itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
             val model = rows[message.id] ?: return@itemsIndexed
-            ConversationItem(message, model, ids, index, gestures)
+            ConversationItem(message, model, ids, index, gestures, selectionSwipe)
         }
         if (status.loadingMore) loadingMoreFooter()
     }
@@ -138,7 +139,8 @@ private fun LazyListScope.loadingMoreFooter() {
 
 /**
  * A conversation's row with its swipes, grouped with the rows around it and joined to selected
- * neighbors while the list is selecting.
+ * neighbors while the list is selecting. A selected row's swipe acts on every selected row, which
+ * slide with it through [selectionSwipe]; see [RowGestures.swiped].
  */
 @Composable
 private fun LazyItemScope.ConversationItem(
@@ -147,19 +149,23 @@ private fun LazyItemScope.ConversationItem(
     ids: List<String>,
     index: Int,
     gestures: RowGestures,
+    selectionSwipe: SelectionSwipe,
 ) {
     val selection = rowSelection(ids, index, gestures.selectedIds)
     val actions = gestures.actions
     val swipes = actions?.saved?.invoke()
-    val subject = ActionSubject(actions, listOf(message))
+    val subject = gestures.swiped(message)?.let { ActionSubject(actions, it) }
+    val selected = message.id in gestures.selectedIds
+    val onDone = if (selected) selectionSwipe::acted else ({})
     SwipeActions(
-        startToEnd = swipes?.let { subject.swipe(it.startToEnd) },
-        endToStart = swipes?.let { subject.swipe(it.endToStart) },
+        startToEnd = swipes?.let { subject?.swipe(it.startToEnd, onDone) },
+        endToStart = swipes?.let { subject?.swipe(it.endToStart, onDone) },
         modifier = Modifier.animateItem(motionTween(), motionTween(), motionTween()),
         // The swipe insets the row itself, so its accent band reaches the screen edges.
         edgeInset = InboxTokens.pageInset,
         // A swiped row the list keeps, such as one moved but still matching a search, settles once it changes.
         settledBy = message,
+        group = selectionSwipe.group.takeIf { selected },
     ) {
         ConversationRow(
             message,

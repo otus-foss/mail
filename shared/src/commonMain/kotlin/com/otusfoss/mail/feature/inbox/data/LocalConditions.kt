@@ -16,8 +16,8 @@ import kotlin.time.Instant
 /**
  * The check a cached row of a mailbox's unfiltered list must pass to show for [query] before the
  * server answers, the device's side of [emailConditions] for [loginId]. Null when a choice needs
- * what the device does not keep: a size, a Bcc recipient, list headers, or the Sent mail Awaiting
- * reply adds. The server's answer replaces these rows, so a match it finds and the device cannot
+ * what the device does not keep: a size, a Bcc recipient, or the Sent mail Awaiting reply adds.
+ * The server's answer replaces these rows, so a match it finds and the device cannot
  * tell, such as a recipient's name, arrives with it. Choices only loaded threads can tell are
  * left to [InboxFilters.keepsLoaded], as for the server's rows.
  */
@@ -33,9 +33,11 @@ internal fun localCheck(
     val dates = filters.date.bounds(now, zone)
     val from = filters.fromAddresses.map { EmailAddressKey(it) }.toSet()
     val readLater = query.readLaterIds[loginId]
+    val newsletters = TypeFacet.Newsletters in filters.types
     return { row ->
         val message = row.message
-        filters.status.keeps(message) &&
+        (!newsletters || row.fromList) &&
+            filters.status.keeps(message) &&
             filters.quick.all { it.keeps(message, readLater) } &&
             (from.isEmpty() || message.senderAddresses.any { it in from }) &&
             (recipients == null || message.recipientAddresses(filters.recipientFields).any { it in recipients }) &&
@@ -46,7 +48,6 @@ internal fun localCheck(
 
 private fun InboxFilters.checkedOnDevice(byRecipient: Boolean): Boolean =
     size.minBytes == null &&
-        TypeFacet.Newsletters !in types &&
         !has(QuickFacet.AwaitingReply) &&
         !(byRecipient && RecipientField.Bcc in recipientFields)
 

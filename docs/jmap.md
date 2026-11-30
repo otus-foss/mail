@@ -29,7 +29,9 @@ list of `Email/query` conditions per login, joined with `AND` and with the page'
 The Unread and Read status is `notKeyword` and `hasKeyword` with `$seen`; Flagged uses
 `$flagged` and Forwarded `$forwarded`. Attachments is `hasAttachment`, Read later `inMailbox` with
 that login's Read later folder, and Newsletters an `OR` of `header` conditions for `List-Id` and
-`List-Unsubscribe` (RFC 2919, RFC 2369), which a server may not support. From is an `OR` of `from`
+`List-Unsubscribe` (RFC 2919, RFC 2369), which a server may not support. Stalwart answers those
+conditions with no mail, so an empty Newsletters list shows the rows of the folder's unfiltered
+list on the device that have either header, and its count is theirs. From is an `OR` of `from`
 conditions over every address of the chosen people. The user's own addresses (Sent to) and other
 recipients (To) become an `OR` of `to`, `cc`, and `bcc` conditions in the chosen Received in
 fields, To and Cc by default; when only the fields differ from the default, the login's own

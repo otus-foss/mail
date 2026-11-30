@@ -1,11 +1,14 @@
 package com.otusfoss.mail.app
 
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
 
 /**
  * Whether Mail is on screen, as the platform reports it; until it reports, Mail counts as shown.
@@ -48,6 +51,20 @@ internal suspend fun reloadWhileShown(
                 missed = false
                 reload()
             }
+        }
+    }
+}
+
+/** Runs [check] each time Mail comes on screen and then every [interval] while it stays there. */
+internal suspend fun checkWhileShown(
+    shown: StateFlow<Boolean>,
+    interval: Duration,
+    check: suspend () -> Unit,
+) {
+    shown.collectLatest { visible ->
+        while (visible) {
+            check()
+            delay(interval)
         }
     }
 }
