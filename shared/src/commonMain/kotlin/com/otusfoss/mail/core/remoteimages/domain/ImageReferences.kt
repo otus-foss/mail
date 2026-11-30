@@ -7,20 +7,35 @@ package com.otusfoss.mail.core.remoteimages.domain
  * are decoded the way a browser would for the common cases (`&amp;`, `&quot;`, `&#39;`).
  */
 fun remoteImageUrls(html: String): List<String> =
-    IMG_TAG
-        .findAll(html)
-        .mapNotNull { tag -> imageAddress(tag.value) }
-        .map(::decodeEntities)
-        .map(String::trim)
-        .filter { it.startsWith("https://", ignoreCase = true) }
+    imageTags(html)
+        .mapNotNull(::remoteImageUrl)
         .distinct()
         .toList()
 
-private fun imageAddress(tag: String): String? {
-    val attributes = ATTRIBUTE.findAll(tag).associate { it.groupValues[1].lowercase() to attributeValue(it) }
-    return attributes["src"]?.takeIf { it.isNotBlank() }
+/**
+ * The attributes of each `<img>` tag in [html], by lowercase name. A repeated attribute keeps its
+ * first value, as browsers do, so the address read here is the one the page shows.
+ */
+internal fun imageTags(html: String): Sequence<Map<String, String>> =
+    IMG_TAG.findAll(html).map { tag ->
+        buildMap {
+            ATTRIBUTE.findAll(tag.value).forEach { match ->
+                getOrPut(match.groupValues[1].lowercase()) { attributeValue(match) }
+            }
+        }
+    }
+
+/** The `https:` address an `<img>` with [attributes] shows, decoded and trimmed, or null. */
+internal fun remoteImageUrl(attributes: Map<String, String>): String? =
+    shownAddress(attributes)
+        ?.let(::decodeEntities)
+        ?.trim()
+        ?.takeIf { it.startsWith("https://", ignoreCase = true) }
+
+/** The `src`, or the first `srcset` candidate of an image without one. */
+private fun shownAddress(attributes: Map<String, String>): String? =
+    attributes["src"]?.takeIf { it.isNotBlank() }
         ?: attributes["srcset"]?.substringBefore(',')?.trim()?.substringBefore(' ')
-}
 
 /** The first non-empty of the double-quoted, single-quoted, and bare value groups. */
 private fun attributeValue(match: MatchResult): String =

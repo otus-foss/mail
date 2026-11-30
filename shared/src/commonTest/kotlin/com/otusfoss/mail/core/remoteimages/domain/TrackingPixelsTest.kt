@@ -36,6 +36,34 @@ class TrackingPixelsTest {
     }
 
     @Test
+    fun resolvesRepeatedStylePropertiesAsCssDoes() {
+        val html =
+            """
+            <img src="https://a.example/shown-again.png" style="display:none;display:block">
+            <img src="https://a.example/important.png" style="display:block !important;display:none">
+            <img src="https://t.example/hidden-again.gif" style="display:block;display:none">
+            <img src="https://t.example/zero-again.gif" style="width:300px;width:0">
+            <img src="https://a.example/sized-again.png" style="width:0;width:300px">
+            """.trimIndent()
+        val expected =
+            listOf(
+                "https://a.example/shown-again.png",
+                "https://a.example/important.png",
+                "https://a.example/sized-again.png",
+            )
+        assertEquals(expected, visibleImageUrls(html))
+    }
+
+    @Test
+    fun readsRepeatedAttributesAsBrowsersDo() {
+        val html =
+            """<img src="https://a.example/x.png" width="1" height="1" width="400">""" +
+                """<img src="https://a.example/y.png" src="https://a.example/z.png">"""
+        assertEquals(listOf("https://a.example/y.png"), visibleImageUrls(html))
+        assertEquals(listOf("https://a.example/x.png", "https://a.example/y.png"), remoteImageUrls(html))
+    }
+
+    @Test
     fun keepsAnAddressThatAVisibleImageAlsoShows() {
         val html =
             """<img src="https://a.example/x.png" width="1" height="1"><img src="https://a.example/x.png" width="300">"""
