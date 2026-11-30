@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.folders.components.AddRuleChip
 import com.otusfoss.core.designsystem.mail.folders.components.RuleChip
 import com.otusfoss.core.designsystem.mail.folders.components.RuleGroupCard
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetHeaderAction
@@ -76,7 +78,7 @@ internal fun RuleEditorSheet(
         done = UiAction("Save", enabled = rule != null && check.allowsSave) { rule?.let(onSave) },
         leadingAction =
             onDelete?.let { delete ->
-                { done -> SheetHeaderAction("Delete", { delete().also { done() } }) }
+                { done -> SheetHeaderAction("Delete", { delete().also { done() } }, icon = Res.drawable.symbol_delete) }
             },
     ) {
         Column(

@@ -138,17 +138,6 @@ private val Condition.icon: DrawableResource
             }
         }
 
-/** A condition in one line, such as `From anyone at @github.com and Subject "failed"`. */
-fun Condition.summary(folders: FolderNames): String =
-    when (this) {
-        is Condition.AllOf -> conditions.joinToString(" and ") { it.summary(folders) }
-        is Condition.AnyOf -> conditions.joinToString(" or ") { it.summary(folders) }
-        else -> listOf(chipLine(folders)).summary()
-    }
-
-/** One line for a rule's row: its chips' labels and values, such as "File into CI, Mark read". */
-fun List<RuleChipLine>.summary(): String = joinToString(", ") { it.text }
-
 val NotifyLevel.label: String
     get() =
         when (this) {

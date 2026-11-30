@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.resources.symbol_expand_less
 import com.otusfoss.core.designsystem.resources.symbol_expand_more
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
@@ -78,7 +79,7 @@ internal fun ConditionSheet(
         done = UiAction(if (start == null) "Add" else "Save", enabled = condition != null) { condition?.let(onSave) },
         leadingAction =
             onDelete?.let { delete ->
-                { done -> SheetHeaderAction("Remove", { delete().also { done() } }) }
+                { done -> SheetHeaderAction("Remove", { delete().also { done() } }, icon = Res.drawable.symbol_delete) }
             },
     ) {
         Column(

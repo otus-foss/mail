@@ -63,7 +63,7 @@ class DependentSettingsTest {
         waiting("Quick filters", QUICK_REASON).assertIsDisplayed().assertIsNotEnabled()
         row("Sections").performClick()
         compose.onNode(hasText("Quick filters") and isToggleable()).performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.waitForIdle()
         row("Quick filters").assertIsEnabled()
         compose.onNodeWithText(QUICK_REASON).assertDoesNotExist()

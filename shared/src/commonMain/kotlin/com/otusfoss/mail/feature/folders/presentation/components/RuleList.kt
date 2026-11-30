@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.folders.components.AddRuleChip
+import com.otusfoss.core.designsystem.mail.folders.components.RuleSummary
+import com.otusfoss.core.designsystem.mail.folders.components.RuleTerm
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_archive
 import com.otusfoss.core.designsystem.resources.symbol_delete
@@ -16,7 +18,6 @@ import com.otusfoss.core.designsystem.resources.symbol_inbox
 import com.otusfoss.core.designsystem.resources.symbol_report
 import com.otusfoss.core.designsystem.resources.symbol_schedule_send
 import com.otusfoss.core.designsystem.resources.symbol_send
-import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.MailFolder
@@ -24,12 +25,14 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.folderTree
 import com.otusfoss.mail.core.mailbox.pathText
 import com.otusfoss.mail.core.messages.domain.AddressBook
+import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.MailRule
+import com.otusfoss.mail.feature.folders.presentation.FolderNames
 import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
 import com.otusfoss.mail.feature.folders.presentation.chipLine
+import com.otusfoss.mail.feature.folders.presentation.parts
 import com.otusfoss.mail.feature.folders.presentation.site
-import com.otusfoss.mail.feature.folders.presentation.summary
 import org.jetbrains.compose.resources.DrawableResource
 
 /** The rule the editor has open: its account and draft. */
@@ -67,8 +70,8 @@ private val MailboxRole?.icon: DrawableResource
         }
 
 /**
- * [rules] as rows, the actions as the title and the conditions below, then Add rule, which opens
- * a draft that starts as [newDraft]. A rule with nested groups shows but does not open.
+ * [rules] as summaries, each saying what has to match and what then happens, then Add rule, which
+ * opens a draft that starts as [newDraft]. A rule with groups inside groups shows but does not open.
  */
 @Composable
 internal fun RuleList(
@@ -80,15 +83,13 @@ internal fun RuleList(
     val names = { id: String -> folders.firstOrNull { it.id == id }?.path }
     rules.forEach { rule ->
         val draft = RuleDraft.of(rule)
-        val conditions = rule.condition.summary(names)
-        SettingRow(
-            rule.actions.map { it.chipLine(names) }.summary(),
+        val top = rule.condition.parts
+        RuleSummary(
+            (top ?: listOf(rule.condition)).map { it.term(names) },
+            any = rule.condition is Condition.AnyOf,
+            actions = rule.actions.map { it.chipLine(names) },
+            note = rule.site?.label,
             onClick = draft?.let { { onOpen(it) } },
-            description =
-                listOfNotNull(
-                    conditions,
-                    rule.site?.label,
-                ).joinToString(" · "),
         )
     }
     Column(
@@ -98,6 +99,11 @@ internal fun RuleList(
         AddRuleChip("Add rule", { onOpen(newDraft) }, Modifier.fillMaxWidth())
     }
 }
+
+/** [this] as a rule summary shows it: one test, or a group with its tests. */
+private fun Condition.term(names: FolderNames): RuleTerm =
+    parts?.let { tests -> RuleTerm.Group(tests.map { it.chipLine(names) }, any = this is Condition.AnyOf) }
+        ?: RuleTerm.Test(chipLine(names))
 
 /** The editor for [open], saving to and deleting from its account's rules. */
 @Composable

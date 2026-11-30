@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_content_copy
+import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.resources.symbol_drive_file_move
 import com.otusfoss.core.designsystem.resources.symbol_flag
 import com.otusfoss.core.designsystem.resources.symbol_forward
@@ -89,7 +90,7 @@ internal fun ActionSheet(
         done = UiAction(if (start == null) "Add" else "Save", enabled = action != null) { action?.let(onSave) },
         leadingAction =
             onDelete?.let { delete ->
-                { done -> SheetHeaderAction("Remove", { delete().also { done() } }) }
+                { done -> SheetHeaderAction("Remove", { delete().also { done() } }, icon = Res.drawable.symbol_delete) }
             },
     ) {
         Column(

@@ -72,7 +72,7 @@ class DateNavigationPickerTest {
         compose.onNodeWithText("Go").performClick()
         val end = LocalDate.of(2020, 1, 2)
         compose.onNodeWithText(relativeIsoRange(end.toString(), start.toString())).assertIsDisplayed()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.appliedDateRange(end.toString(), start.toString()).performScrollTo().assertIsDisplayed()
     }
 

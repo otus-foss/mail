@@ -40,7 +40,7 @@ class CalendarDoubleTapTest {
         val date = today.withDayOfMonth(if (today.dayOfMonth in setOf(7, 30)) 2 else 1)
         compose.onNodeWithContentDescription(date.toString()).performScrollTo().performTouchInput { doubleClick() }
         compose.onNodeWithText(relativeIsoRange(date.toString(), today.toString())).assertIsDisplayed()
-        compose.onNodeWithText("Done").assertIsEnabled().performClick()
+        compose.onNodeWithContentDescription("Done").assertIsEnabled().performClick()
         compose
             .appliedDateRange(date.toString(), today.toString())
             .performScrollTo()

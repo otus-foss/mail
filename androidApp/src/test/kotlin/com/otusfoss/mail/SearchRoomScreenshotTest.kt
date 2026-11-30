@@ -40,7 +40,7 @@ class SearchRoomScreenshotTest {
     fun pickedPerson() {
         compose.onNodeWithText("People").performClick()
         compose.pickRow("grace.hopper@example.org").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.screenshot("search_room/picked")
     }
 

@@ -81,7 +81,7 @@ class FolderRulesUiTest {
         compose.onNodeWithText("Add rule").performScrollTo().performClick()
         compose.onNodeWithText("Sort into Receipts").assertExists()
         listOf("From", "To", "Subject", "Mailing list").forEach { compose.onNodeWithText(it).assertExists() }
-        compose.onNodeWithText("Add").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Add").assertIsNotEnabled()
 
         compose.onNode(hasSetTextAction()).performTextInput("grace")
         compose.onNodeWithText("Anyone at @example.org").assertExists()
@@ -92,7 +92,7 @@ class FolderRulesUiTest {
 
         compose.waitForText("Move the 1 that are already here")
         compose.onNode(hasText("From Inbox and Archive") and isToggleable()).performScrollTo().assertIsOn()
-        compose.onNodeWithText("Add").assertIsEnabled().performClick()
+        compose.onNodeWithContentDescription("Add").assertIsEnabled().performClick()
 
         assertTrue(savedScript(), "grace@example.org" in server.script.orEmpty())
         compose.waitUntil(TIMEOUT) { server.calls.any { "Email/set" in it && "\"mailboxIds/r\":true" in it } }
@@ -107,11 +107,11 @@ class FolderRulesUiTest {
         seedRule("""{"field":"from","operator":"is","value":"grace@example.org"}""")
         openReceipts()
         chip("grace@example.org").performClick()
-        compose.onNodeWithText("Save").assertExists()
+        compose.onNodeWithContentDescription("Save").assertExists()
         compose.onNode(hasSetTextAction()).performTextClearance()
         compose.onNode(hasSetTextAction()).performTextInput("@example.org")
         compose.onNode(hasText("Anyone at @example.org") and isSelectable()).performClick()
-        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithContentDescription("Save").performClick()
 
         val changed = savedScript()
         assertTrue(changed, "example.org" in changed)
@@ -146,7 +146,7 @@ class FolderRulesUiTest {
         compose.onNode(hasText("Receipts") and isSelectable()).performClick()
         compose.onNodeWithText("Sort into Receipts").assertExists()
         compose.onNode(hasText("grace@example.org") and isSelectable()).assertIsSelected()
-        compose.onNodeWithText("Add").performClick()
+        compose.onNodeWithContentDescription("Add").performClick()
         assertTrue(savedScript(), "grace@example.org" in server.script.orEmpty())
     }
 

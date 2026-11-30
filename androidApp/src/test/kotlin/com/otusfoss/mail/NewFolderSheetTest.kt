@@ -56,17 +56,17 @@ class NewFolderSheetTest {
         compose.onNodeWithText("Sort into Travel").assertExists()
         compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("grace")
         compose.onNode(hasText("grace@example.org") and isSelectable()).performClick()
-        compose.onNodeWithText("Add").performClick()
+        compose.onNodeWithContentDescription("Add").performClick()
         compose.waitForText("grace@example.org")
 
         // No folder has a color yet, so the first one is preselected.
         compose.onNodeWithText("Red").performClick()
         compose.onNodeWithText("Blue").performClick()
-        compose.onNodeWithText("Done").performClick()
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Done")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithContentDescription("Done").performClick()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription("Done")).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText("Blue").assertExists()
 
-        compose.onNodeWithText("Create").performClick()
+        compose.onNodeWithContentDescription("Create").performClick()
         compose.waitForCall(server, "SieveScript/set")
         assertTrue(server.script.orEmpty(), "grace@example.org" in server.script.orEmpty())
         assertEquals(listOf("Blue"), colors.read().values.toList())

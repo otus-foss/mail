@@ -85,7 +85,7 @@ class InboxPillsTest {
         compose.onNodeWithContentDescription("Reorder Unread", useUnmergedTree = true).performTouchInput {
             swipe(center, center + Offset(0f, height * 20f), durationMillis = 600)
         }
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.runOnIdle { assertEquals(listOf(Attachments, Flagged, Unread), behavior.behavior.list.pills) }
     }
 
@@ -100,7 +100,7 @@ class InboxPillsTest {
                 .config[SemanticsActions.CustomActions]
                 .single { it.label == "Move up" }
         compose.runOnUiThread { moveUp.action() }
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.runOnIdle { assertEquals(listOf(Attachments, Unread), behavior.behavior.list.pills) }
     }
 
@@ -114,7 +114,7 @@ class InboxPillsTest {
         compose.onNode(hasText("Receipts") and isToggleable()).performClick()
         // Without its parent in the list, a folder names the parent again.
         compose.onNode(hasText("Receipts / Amazon") and isToggleable()).assertExists()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithText("3 shown").assertIsDisplayed()
         assertEquals(
             InboxPill.defaults(readLater = false) + InboxPill.Folder("ada", "r"),

@@ -70,7 +70,7 @@ class MailboxPickerTest {
         compose.onNodeWithText("Inboxes").assertIsDisplayed()
         compose.pickRow("Inbox").assertIsOn()
         compose.pickRow("Archive").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose
             .onNodeWithContentDescription("All accounts, Inbox, Archive")
             .performScrollTo()
@@ -84,7 +84,7 @@ class MailboxPickerTest {
     fun noInboxTickedSearchesAllOfThem() {
         compose.pickRow("Personal").performClick()
         compose.pickRow("Inbox").performClick().assertIsOff()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.runOnIdle { assertEquals(MailScope.Mailboxes(emptySet(), setOf("Personal")), loaded.last()) }
         compose
             .onNodeWithContentDescription("Personal account, All inboxes")
@@ -92,7 +92,7 @@ class MailboxPickerTest {
             .assert(hasText("Personal") and hasText("All inboxes"))
             .performClick()
         compose.onNodeWithText("Clear").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithContentDescription("All accounts, All inboxes").performScrollTo().assertIsDisplayed()
     }
 

@@ -180,7 +180,7 @@ class ReadViewTest {
         compose.screenshot("read/also_in")
         compose.onNodeWithText("Also in").performClick()
         compose.onNode(hasText("Freelancing") and hasClickAction()).performClick()
-        compose.onNode(hasText("Done") and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription("Done") and hasClickAction()).performClick()
         // The edit saves on the main thread, which the idle wait runs.
         compose.waitForIdle()
         val after = checkNotNull(writer.refiled).getValue(fixtures.invoice.emailId)

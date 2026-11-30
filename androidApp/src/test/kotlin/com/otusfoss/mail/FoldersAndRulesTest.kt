@@ -88,7 +88,7 @@ class FoldersAndRulesTest {
         compose.waitForText("Receipts")
         compose.onNode(hasContentDescription("New folder") and hasClickAction()).performClick()
         compose.onNodeWithContentDescription("Name").performTextInput("Travel")
-        compose.onNodeWithText("Create").performClick()
+        compose.onNodeWithContentDescription("Create").performClick()
         compose.waitForNode(hasText("Travel") and hasClickAction() and !hasSetTextAction())
         assertTrue(server.calls.any { "\"create\":{\"folder\":{\"name\":\"Travel\"" in it })
     }

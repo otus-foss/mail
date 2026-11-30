@@ -12,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetHeaderAction
@@ -67,10 +69,14 @@ fun AddRuleSheet(
         leadingAction =
             actions.onDelete?.let {
                 { done ->
-                    SheetHeaderAction("Delete rule", {
-                        deleting = true
-                        done()
-                    })
+                    SheetHeaderAction(
+                        "Delete rule",
+                        {
+                            deleting = true
+                            done()
+                        },
+                        icon = Res.drawable.symbol_delete,
+                    )
                 }
             },
     ) {

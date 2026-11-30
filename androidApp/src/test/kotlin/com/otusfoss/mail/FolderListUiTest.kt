@@ -62,7 +62,7 @@ class FolderListUiTest {
 
         compose.onNodeWithContentDescription("All accounts").performClick()
         compose.onNode(hasText("Bob") and isSelectable()).performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithContentDescription("Bob").assertExists()
         assertEquals(1, count("Amazon"))
         assertEquals("One account has no group rows", 0, count("Ada"))
@@ -133,7 +133,7 @@ class FolderListUiTest {
         compose.onNodeWithContentDescription("Rename").performClick()
         compose.onNodeWithText("Rename Amazon").assertExists()
         compose.onNode(hasSetTextAction()).performTextReplacement("Shopping")
-        compose.onNodeWithText("Rename").performClick()
+        compose.onNodeWithContentDescription("Rename").performClick()
         compose.waitUntil(TIMEOUT) { server.calls.any { "Mailbox/set" in it && "Shopping" in it } }
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Rename Amazon")).fetchSemanticsNodes().isEmpty() }
     }

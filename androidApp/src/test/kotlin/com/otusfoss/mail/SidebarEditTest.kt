@@ -176,8 +176,8 @@ class SidebarEditTest {
     }
 
     private fun closeChoice() {
-        compose.onNodeWithText("Done").performClick()
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Done")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithContentDescription("Done").performClick()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription("Done")).fetchSemanticsNodes().isEmpty() }
     }
 
     private companion object {

@@ -56,10 +56,10 @@ class EmptyAccountPickerTest {
         compose.openSearch()
         compose.onNodeWithText("All accounts").performScrollTo().performClick()
         compose.pickRow("Empty").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithContentDescription("Empty account").performScrollTo().performClick()
         compose.pickRow("Empty").assertIsOn()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.runOnIdle {
             assertEquals(setOf("empty"), (loaded.last() as MailScope.Mailboxes).accounts)
         }
@@ -76,7 +76,7 @@ class EmptyAccountPickerTest {
         compose.onNodeWithText("All accounts").performScrollTo().performClick()
         compose.onNodeWithText("Inboxes").assertDoesNotExist()
         compose.pickRow("Empty").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithContentDescription("Empty account").performScrollTo().assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(MailScope.Folders(setOf(MailScope.Folder("empty", "later"))), loaded.last())

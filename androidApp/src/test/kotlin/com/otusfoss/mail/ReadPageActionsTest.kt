@@ -135,10 +135,10 @@ class ReadPageActionsTest {
         compose.onNode(hasText("Invoices", substring = true) and hasClickAction()).performClick()
         compose.onNode(hasText("Inbox") and isToggleable()).performClick()
         compose.onNodeWithText("Each mail needs a folder").assertIsDisplayed()
-        compose.onNode(hasText("Done") and hasClickAction()).assertIsNotEnabled()
+        compose.onNode(hasContentDescription("Done") and hasClickAction()).assertIsNotEnabled()
         compose.onNode(hasText("Inbox") and isToggleable()).performClick()
         compose.onNode(hasText("Clients") and hasClickAction()).performScrollTo().performClick()
-        compose.onNode(hasText("Done") and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription("Done") and hasClickAction()).performClick()
         // The edit saves on the main thread, which the idle wait runs.
         compose.waitForIdle()
         val after = checkNotNull(writer.refiled)

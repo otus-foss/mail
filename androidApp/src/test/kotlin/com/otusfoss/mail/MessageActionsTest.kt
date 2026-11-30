@@ -193,7 +193,7 @@ class MessageActionsTest {
         compose.waitForText("Also in")
         compose.onNodeWithText("Also in").performClick()
         compose.onNode(hasText("Amazon") and hasClickAction()).performClick()
-        compose.onNode(hasText("Done") and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription("Done") and hasClickAction()).performClick()
         val add = lastUpdate()
         // The whole conversation goes in one call, each email adding only the ticked folder.
         assertTrue(add, "\"update\":{\"m1\":{\"mailboxIds/z\":true}}" in add)

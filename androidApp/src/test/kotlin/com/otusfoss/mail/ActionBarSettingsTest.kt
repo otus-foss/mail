@@ -10,7 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -68,7 +68,7 @@ class ActionBarSettingsTest {
 
     private fun pick(text: String) = compose.pickLastText(text)
 
-    private fun done() = compose.onAllNodesWithText("Done").onLast().performClick()
+    private fun done() = compose.onAllNodesWithContentDescription("Done").onLast().performClick()
 
     @Test
     fun aButtonAddedToTheOpenMessageIsSavedAndShownOnItsBar() {
@@ -127,7 +127,7 @@ class ActionBarSettingsTest {
 
         compose.onNodeWithText("Layout").performScrollTo().performClick()
         compose.onNodeWithText("Same everywhere").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithText("Open message").assertDoesNotExist()
         // Fixed mode edits the one shared bar and leaves each screen's own bar saved.
         compose.onNodeWithText("Every screen").performScrollTo().performClick()
@@ -147,7 +147,7 @@ class ActionBarSettingsTest {
 
         compose.onNodeWithText("Same everywhere").performScrollTo().performClick()
         compose.onNodeWithText("Per screen").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithText("Open message").performScrollTo().assertIsDisplayed()
         assertEquals(ActionBarMode.Adaptive, AndroidMailBehaviorStore(compose.activity).read().actions.barMode)
     }
@@ -188,7 +188,7 @@ class ActionBarSettingsTest {
             .performScrollTo()
             .performClick()
             .assertIsOn()
-        compose.onNodeWithText("Replace").performClick()
+        compose.onNodeWithContentDescription("Replace").performClick()
         // Replace copies once the sheet has slid away.
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Copy to")).fetchSemanticsNodes().isEmpty() }
 

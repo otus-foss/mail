@@ -80,7 +80,7 @@ class SearchFolderFilterTest {
         compose.onNodeWithContentDescription("All filters").performClick()
         compose.onNodeWithContentDescription("Folders, Any, opens page").performScrollTo().performClick()
         compose.onNodeWithText("Spam").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithContentDescription("Folders, Any + Spam, opens page").assertIsDisplayed()
         compose.onNodeWithContentDescription("Show 3 mails").performClick()
         compose.runOnIdle {
@@ -129,7 +129,7 @@ class SearchFolderFilterTest {
         compose.onNodeWithContentDescription("Folders, Dev, opens page").performScrollTo().performClick()
         // Adding Travel differs from the default, so the feed widens and the pane pill appears.
         compose.onNodeWithText("Travel").performScrollTo().performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithContentDescription("Folders, Dev and 1 more, opens page").assertIsDisplayed()
         compose.onNodeWithContentDescription("Show 5 mails").performClick()
         compose.runOnIdle {
@@ -178,7 +178,7 @@ class SearchFolderFilterTest {
         compose.onNodeWithContentDescription("Open filters").performClick()
         compose.onNodeWithContentDescription("Folders, Dev, opens page").performScrollTo().performClick()
         compose.onNodeWithText("Clear").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithContentDescription("Folders, All folders, opens page").assertIsDisplayed()
         compose.onNodeWithContentDescription("Show 12 mails").performClick()
         compose.runOnIdle {

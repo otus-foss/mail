@@ -41,7 +41,7 @@ class DateFormatPreferenceUiTest {
         val next = start.format(DateTimeFormatter.ofPattern("MM/dd/uuuu"))
         compose.onNodeWithText("$next → Today").assertIsDisplayed()
         compose.onNodeWithText("Last 7 days").assertIsSelected()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithContentDescription("Date, $next – ", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("Custom…").performClick()
         compose.onNodeWithText("$next → Today").assertIsDisplayed()

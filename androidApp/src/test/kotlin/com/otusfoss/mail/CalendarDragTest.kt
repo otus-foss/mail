@@ -47,7 +47,7 @@ class CalendarDragTest {
         compose.onNodeWithContentDescription("Previous month").performClick()
         dragRange(3, 12)
         dragRange(19, 8)
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         val month = LocalDate.now().minusMonths(1).withDayOfMonth(1)
         compose
             .appliedDateRange(month.withDayOfMonth(8).toString(), month.withDayOfMonth(19).toString())
@@ -152,7 +152,7 @@ class CalendarDragTest {
         val today = LocalDate.now()
         val start = today.minusDays(29)
         compose.onNodeWithText(relativeIsoRange(start.toString(), today.toString())).assertIsDisplayed()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose
             .appliedDateRange(start.toString(), today.toString())
             .performScrollTo()
@@ -234,7 +234,7 @@ class CalendarDragTest {
         compose.onNodeWithText(relativeIsoRange(minOf(start, end), maxOf(start, end))).assertIsDisplayed()
         compose.onNodeWithContentDescription(start).assertIsSelected()
         compose.onNodeWithContentDescription(end).assertIsSelected()
-        compose.onNodeWithText("Done").assertIsEnabled()
+        compose.onNodeWithContentDescription("Done").assertIsEnabled()
         calendar.performTouchInput { up() }
         compose.mainClock.autoAdvance = true
         compose.onNodeWithText(relativeIsoRange(minOf(start, end), maxOf(start, end))).assertIsDisplayed()

@@ -68,7 +68,7 @@ class PrivacySettingsTest {
         // Like every other choice sheet in settings, picking applies at once and moves the check.
         assertEquals(RemoteImages.Never, behavior.behavior.read.remoteImages)
         compose.onNode(hasText("Never") and isSelectable()).assertIsSelected()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Never").assertIsDisplayed()
         // Allowed senders only count while images load for contacts, which their row now says.
@@ -108,7 +108,7 @@ class PrivacySettingsTest {
         compose.onNodeWithText("Bulwark").performClick()
         assertEquals("Nothing is saved before Done", IconSource.Websites, behavior.behavior.avatars.iconSource)
         compose.onNodeWithContentDescription("Bulwark address").performTextInput("mail.example.net")
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.waitForIdle()
         assertEquals(IconSource.Bulwark, behavior.behavior.avatars.iconSource)
         assertEquals("mail.example.net", behavior.behavior.avatars.bulwarkAddress)
@@ -124,7 +124,7 @@ class PrivacySettingsTest {
         compose.onNodeWithText("Icons from").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Bulwark address").performTextClearance()
         compose.onNodeWithText("DuckDuckGo").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.waitForIdle()
         assertEquals(IconSource.DuckDuckGo, behavior.behavior.avatars.iconSource)
         assertEquals("mail.example.net", behavior.behavior.avatars.bulwarkAddress)

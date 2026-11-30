@@ -139,7 +139,7 @@ class SwipeActionsTest {
         compose.onNodeWithText("Delete").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Swipe left").performScrollTo().performClick()
         compose.onNodeWithText("Archive").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithText("Archive").assertIsDisplayed()
         compose.onNodeWithText("Mark as read when opened").performScrollTo().performClick()
 

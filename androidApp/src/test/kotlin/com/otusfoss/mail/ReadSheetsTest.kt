@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -118,7 +119,7 @@ class ReadSheetsTest {
         compose.screenshot("read/folders_sheet")
         folder("Taxes").performClick()
         folder("Clients").performClick()
-        compose.onNode(hasText("Done") and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription("Done") and hasClickAction()).performClick()
         compose.waitUntil(TIMEOUT) { dismissed }
         assertEquals(setOf("ft") to setOf("cl"), applied)
     }
@@ -128,11 +129,11 @@ class ReadSheetsTest {
         showFolders()
         folder("Clients").performClick()
         folder("Invoices", "Finance").performClick()
-        compose.onNode(hasText("Done") and hasClickAction()).assertIsNotEnabled()
+        compose.onNode(hasContentDescription("Done") and hasClickAction()).assertIsNotEnabled()
         compose.onNodeWithText("Each mail needs a folder").assertIsDisplayed()
         folder("Invoices", "Finance").performClick()
         folder("Clients").performClick()
-        compose.onNode(hasText("Done") and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription("Done") and hasClickAction()).performClick()
         compose.waitUntil(TIMEOUT) { dismissed }
         assertNull(applied)
     }

@@ -33,7 +33,7 @@ class RelativeDatePickerTest {
     fun todayShortcutUsesRelativeSummaryAndAppliesOneDay() {
         compose.onNodeWithText("Today").performClick()
         compose.onNodeWithText("Today → Today").assertIsDisplayed()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         reopen(LocalDate.now().toString())
         compose.onNodeWithText("Today → Today").assertIsDisplayed()
     }
@@ -48,7 +48,7 @@ class RelativeDatePickerTest {
         compose.onNodeWithContentDescription(LocalDate.now().toString()).performScrollTo().performClick()
         compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithText("Yesterday → Today").assertIsDisplayed()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         reopen(yesterday, LocalDate.now().toString())
         compose.onNodeWithText("Yesterday → Today").assertIsDisplayed()
     }
@@ -61,12 +61,12 @@ class RelativeDatePickerTest {
         compose.onNodeWithContentDescription(yesterday).performClick()
         compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithText("Yesterday → Yesterday").assertIsDisplayed()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         reopen(yesterday)
         compose.onNodeWithText("Last 7 days").performClick()
         val start = LocalDate.now().minusDays(6)
         compose.onNodeWithText("$start → Today").assertIsDisplayed()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.appliedDateRange(start.toString(), LocalDate.now().toString()).performScrollTo().assertIsDisplayed()
     }
 
