@@ -282,7 +282,7 @@ private val AddressMatch.typed: String
             is AddressMatch.LocalPart -> "$local@"
         }
 
-private val AddressField.kind: ConditionKind
+internal val AddressField.kind: ConditionKind
     get() =
         when (this) {
             AddressField.From -> ConditionKind.From

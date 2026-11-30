@@ -7,6 +7,8 @@ import com.otusfoss.core.designsystem.mail.folders.components.RuleSegmentStyle
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_all_inbox
 import com.otusfoss.core.designsystem.resources.symbol_filter_alt
+import com.otusfoss.core.designsystem.resources.symbol_filter_list
+import com.otusfoss.core.designsystem.resources.symbol_folder
 import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_notifications_off
 import com.otusfoss.core.designsystem.resources.symbol_report
@@ -43,7 +45,7 @@ fun Condition.chipLine(folders: FolderNames): RuleChipLine =
         Condition.KnownSender -> RuleChipLine("From", words(lit("someone in my contacts")))
         is Condition.InCategory -> RuleChipLine("Category", words(lit(path.text)))
         is Condition.HasRelevance -> RuleChipLine("Needs me", words(lit(relevance.name)))
-    }
+    }.let { line -> line.copy(icon = line.icon ?: icon) }
 
 /** An action as a rule chip, such as "File into" with bright "CI". */
 fun RuleAction.chipLine(folders: FolderNames): RuleChipLine =
@@ -75,6 +77,67 @@ private val RuleAction.icon: DrawableResource
             else -> Res.drawable.symbol_notifications_off
         }
 
+/** The icon a condition's chip shows in place of its label, the condition sheet's where it has one. */
+private val Condition.icon: DrawableResource
+    get() =
+        when (this) {
+            is Condition.Address -> {
+                field.kind.icon
+            }
+
+            is Condition.Header -> {
+                if (name.equals(
+                        "subject",
+                        true,
+                    )
+                ) {
+                    ConditionKind.Subject.icon
+                } else {
+                    ConditionKind.Header.icon
+                }
+            }
+
+            is Condition.MailingList -> {
+                ConditionKind.MailingList.icon
+            }
+
+            is Condition.Body -> {
+                ConditionKind.Body.icon
+            }
+
+            is Condition.Attachment -> {
+                ConditionKind.AttachmentName.icon
+            }
+
+            is Condition.Size -> {
+                ConditionKind.Size.icon
+            }
+
+            Condition.KnownSender -> {
+                ConditionKind.KnownSender.icon
+            }
+
+            is Condition.When, is Condition.HasRelevance -> {
+                Res.drawable.symbol_schedule
+            }
+
+            is Condition.SpamScore -> {
+                Res.drawable.symbol_report
+            }
+
+            is Condition.InFolder -> {
+                Res.drawable.symbol_folder
+            }
+
+            is Condition.InCategory -> {
+                Res.drawable.symbol_all_inbox
+            }
+
+            is Condition.Not, is Condition.AllOf, is Condition.AnyOf -> {
+                Res.drawable.symbol_filter_list
+            }
+        }
+
 /** A condition in one line, such as `From anyone at @github.com and Subject "failed"`. */
 fun Condition.summary(folders: FolderNames): String =
     when (this) {
@@ -84,7 +147,7 @@ fun Condition.summary(folders: FolderNames): String =
     }
 
 /** One line for a rule's row: its chips' labels and values, such as "File into CI, Mark read". */
-fun List<RuleChipLine>.summary(): String = joinToString(", ") { "${it.label} ${it.value.text}".trim() }
+fun List<RuleChipLine>.summary(): String = joinToString(", ") { it.text }
 
 val NotifyLevel.label: String
     get() =
@@ -159,7 +222,7 @@ private fun Long.sizeText(): String =
         else -> "$this bytes"
     }
 
-private fun RuleChipLine.negated(): RuleChipLine = copy(value = RuleChipValue(listOf(faint("not ")) + value.segments))
+private fun RuleChipLine.negated(): RuleChipLine = copy(negated = true)
 
 private fun words(vararg segments: RuleSegment) = RuleChipValue(segments.toList())
 

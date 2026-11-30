@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.folders.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,20 +15,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.folders.components.AddRuleChip
 import com.otusfoss.core.designsystem.mail.folders.components.RuleChip
+import com.otusfoss.core.designsystem.mail.folders.components.RuleGroupCard
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetHeaderAction
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
+import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.MailRule
+import com.otusfoss.mail.feature.folders.domain.RuleCheck
+import com.otusfoss.mail.feature.folders.presentation.ConditionAt
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
 import com.otusfoss.mail.feature.folders.presentation.chipLine
+import com.otusfoss.mail.feature.folders.presentation.parts
+import com.otusfoss.mail.feature.folders.presentation.removedAt
+import com.otusfoss.mail.feature.folders.presentation.replacedAt
 
-/** Which part of the rule a nested sheet edits: a condition or action by index, or a new one at -1. */
+/** Which part of the rule a nested sheet edits: a condition by place, or an action by index, -1 for a new one. */
 private sealed interface RulePart {
     data class Condition(
-        val index: Int,
+        val at: ConditionAt,
     ) : RulePart
 
     data class Action(
@@ -35,11 +43,15 @@ private sealed interface RulePart {
     ) : RulePart
 }
 
-/** The account's other rules, for a new rule's place at the end, and how often its server forwards one mail. */
+/**
+ * The account's other rules, for a new rule's place at the end, how often its server forwards one
+ * mail, and how to [check] a rule with the server before it is saved.
+ */
 internal data class OtherRules(
     val rules: List<MailRule>,
     /** Null when the server sets no limit. */
     val maxForwards: Int? = null,
+    val check: suspend (MailRule) -> RuleCheck = { RuleCheck.Unchecked },
 )
 
 /** Creates or edits one rule. [onDelete] is null for a new rule. */
@@ -61,10 +73,11 @@ internal fun RuleEditorSheet(
         return
     }
     val rule = draft.toRule(others.rules)
+    val check = rememberRuleCheck(rule, others.check)
     SheetFrame(
         if (start.base == null) "New rule" else "Rule",
         onDismiss,
-        done = UiAction("Save", enabled = rule != null) { rule?.let(onSave) },
+        done = UiAction("Save", enabled = rule != null && check.allowsSave) { rule?.let(onSave) },
         leadingAction =
             onDelete?.let { delete ->
                 { done -> SheetHeaderAction("Delete", { delete().also { done() } }) }
@@ -78,7 +91,7 @@ internal fun RuleEditorSheet(
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
             val note = draft.forwardNote(others.rules, others.maxForwards)
-            EditorBody(draft, names, note, { draft = it }, { part = it })
+            EditorBody(draft, names, listOfNotNull(note, check.text()), { draft = it }, { part = it })
         }
     }
 }
@@ -95,19 +108,12 @@ private fun PartSheet(
 ) {
     when (editing) {
         is RulePart.Condition -> {
-            val at = editing.index
+            val at = editing.at
             ConditionSheet(
-                draft.conditions.getOrNull(at),
+                draft.conditionAt(at),
                 suggest,
-                onSave = { onChange(draft.copy(conditions = draft.conditions.replacedAt(at, it))).also { onClose() } },
-                onDelete =
-                    if (at >=
-                        0
-                    ) {
-                        ({ onChange(draft.copy(conditions = draft.conditions.removedAt(at))) })
-                    } else {
-                        null
-                    },
+                onSave = { onChange(draft.with(at, it)).also { onClose() } },
+                onDelete = if (at.index >= 0) ({ onChange(draft.without(at)) }) else null,
                 onDismiss = onClose,
             )
         }
@@ -129,22 +135,36 @@ private fun PartSheet(
 private fun EditorBody(
     draft: RuleDraft,
     names: (String) -> String?,
-    forwardNote: String?,
+    notes: List<String>,
     onChange: (RuleDraft) -> Unit,
     onOpen: (RulePart) -> Unit,
 ) {
     Text("When", color = OtusColors.text2)
-    if (draft.conditions.size > 1) {
-        ChipRow(
-            listOf(false, true),
-            draft.any,
-            { if (it) "Any matches" else "All match" },
-        ) { onChange(draft.copy(any = it)) }
-    }
+    if (draft.conditions.size > 1) MatchRow(draft.any) { onChange(draft.copy(any = it)) }
     draft.conditions.forEachIndexed { index, condition ->
-        RuleChip(condition.chipLine(names), Modifier.fillMaxWidth()) { onOpen(RulePart.Condition(index)) }
+        val parts = condition.parts
+        if (parts == null) {
+            ConditionChip(condition, names) { onOpen(RulePart.Condition(ConditionAt(index))) }
+        } else {
+            RuleGroupCard(Modifier.fillMaxWidth()) {
+                if (parts.size > 1) MatchRow(condition is Condition.AnyOf) { onChange(draft.withGroupAny(index, it)) }
+                parts.forEachIndexed { at, part ->
+                    ConditionChip(part, names) { onOpen(RulePart.Condition(ConditionAt(at, index))) }
+                }
+                AddRuleChip(
+                    "Add condition",
+                    { onOpen(RulePart.Condition(ConditionAt(-1, index))) },
+                    Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
-    AddRuleChip("Add condition", { onOpen(RulePart.Condition(-1)) }, Modifier.fillMaxWidth())
+    Row(horizontalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
+        AddRuleChip("Add condition", { onOpen(RulePart.Condition(ConditionAt(-1))) }, Modifier.weight(1f))
+        if (draft.conditions.isNotEmpty()) {
+            AddRuleChip("Add group", { onOpen(RulePart.Condition(ConditionAt(-1, -1))) }, Modifier.weight(1f))
+        }
+    }
     Text("Then", color = OtusColors.text2)
     draft.actions.forEachIndexed { index, action ->
         RuleChip(action.chipLine(names), Modifier.fillMaxWidth(), labelIcon = true) { onOpen(RulePart.Action(index)) }
@@ -153,14 +173,24 @@ private fun EditorBody(
     draft.problem()?.takeIf { draft.conditions.isNotEmpty() && draft.actions.isNotEmpty() }?.let {
         Text(it, color = OtusColors.text2)
     }
-    forwardNote?.let { Text(it, color = OtusColors.text2) }
+    notes.forEach { Text(it, color = OtusColors.text2) }
     draft.runsOn?.let { Text(it.label, color = OtusColors.text2) }
 }
 
-/** The list with [item] at [index], or added at the end for -1. */
-private fun <T> List<T>.replacedAt(
-    index: Int,
-    item: T,
-): List<T> = if (index < 0) this + item else mapIndexed { at, old -> if (at == index) item else old }
+/** Whether a rule or group needs all of its conditions or any one of them. */
+@Composable
+private fun MatchRow(
+    any: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    ChipRow(listOf(false, true), any, { if (it) "Any matches" else "All match" }, onChoose = onChange)
+}
 
-private fun <T> List<T>.removedAt(index: Int): List<T> = filterIndexed { at, _ -> at != index }
+@Composable
+private fun ConditionChip(
+    condition: Condition,
+    names: (String) -> String?,
+    onClick: () -> Unit,
+) {
+    RuleChip(condition.chipLine(names), Modifier.fillMaxWidth(), labelIcon = true, onClick = onClick)
+}
