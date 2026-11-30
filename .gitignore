@@ -26,6 +26,12 @@ local.properties
 *.keystore
 *.p12
 *.mobileprovision
+*.p8
+*.pem
+*.key
+keystore.properties
+google-services.json
+GoogleService-Info.plist
 
 # IDE and generated files
 .idea/
