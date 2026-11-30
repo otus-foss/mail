@@ -82,6 +82,7 @@ import com.otusfoss.mail.feature.read.data.AttachmentCache
 import com.otusfoss.mail.feature.read.data.AttachmentRetention
 import com.otusfoss.mail.feature.read.data.JmapAttachmentDownloads
 import com.otusfoss.mail.feature.read.data.JmapConversationMessages
+import com.otusfoss.mail.feature.read.data.JmapDeliveries
 import com.otusfoss.mail.feature.read.data.JmapKnownPeople
 import com.otusfoss.mail.feature.read.data.JmapMessageBodies
 import com.otusfoss.mail.feature.read.data.JmapMessageHeaders
@@ -230,6 +231,7 @@ class MailServices(
     }
     internal val senderMails: SenderMails by lazy { JmapSenderMails(connections, mailboxes) }
     internal val headers: MessageHeaders by lazy { JmapMessageHeaders(connections) }
+    internal val deliveries by lazy { JmapDeliveries(connections) }
     internal val blocks: SenderBlocks by lazy { RuleSenderBlocks(rules, folders) }
 
     /**
@@ -260,13 +262,7 @@ class MailServices(
         push: MailPush,
         beforeCreate: suspend (String) -> Unit,
     ): PushSubscriptions =
-        PushSubscriptions(
-            connections,
-            states,
-            deviceClientId,
-            push.types,
-            beforeCreate = beforeCreate,
-        )
+        PushSubscriptions(connections, states, deviceClientId, push.types, beforeCreate = beforeCreate)
 
     /**
      * Sends the messages the outbox kept that are due, the marks and moves that wait, the drafts

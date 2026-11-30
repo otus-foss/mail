@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.Keywords
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.MailboxType
+import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.HeldSend

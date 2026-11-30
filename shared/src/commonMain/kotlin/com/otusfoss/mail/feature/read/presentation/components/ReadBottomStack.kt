@@ -18,6 +18,7 @@ import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.codes.domain.SignInCode
 import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailingList
 import com.otusfoss.mail.core.messages.domain.MessageContent
@@ -25,6 +26,7 @@ import com.otusfoss.mail.core.messages.domain.folderHint
 import com.otusfoss.mail.core.messages.domain.inJunk
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.shortLabel
+import com.otusfoss.mail.feature.read.domain.FailedDelivery
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadSheet
 import com.otusfoss.mail.feature.read.presentation.ReadState
@@ -37,6 +39,7 @@ import com.otusfoss.mail.feature.read.presentation.subtitle
  * and is not spam, else the folders it is also in, else nothing. Until the pages load, the row's
  * message count tells a conversation from a single message, so the strip does not change kind
  * until the page's body shows a code, whose strip then takes the thread strip's place on that page.
+ * Above them, a page in Sent names the recipients it did not reach.
  * The thread strip follows the pages as [slide] turns them, and a drag on it turns them too. A
  * swipe up opens the thread strip's list or the folders sheet. [onFoldedHeight] gets the stack's
  * height, which the page leaves room for under its text.
@@ -58,6 +61,7 @@ internal fun ReadBottomStack(
         modifier.fillMaxWidth().onSizeChanged { onFoldedHeight(with(density) { it.height.toDp() }) },
         Arrangement.spacedBy(PageTokens.rowGap),
     ) {
+        DeliveryStrip(page, source, actions)
         val code = content?.signInCode
         if (code != null) {
             CodeStrip(page, code, source.onDelete)
@@ -105,6 +109,30 @@ private fun ContextStrip(
             }
         }
     }
+}
+
+/**
+ * The recipients [page] did not reach, read once when it opens and only for mail in Sent; nothing
+ * when it reached everyone or the server cannot say.
+ */
+@Composable
+private fun DeliveryStrip(
+    page: MailMessage,
+    source: ReadStripSource,
+    actions: ReadStripActions,
+) {
+    val sent = page.location.mailboxIds.any { source.folders[it]?.role == MailboxRole.Sent }
+    val failed by produceState(emptyList<FailedDelivery>(), page.id, sent) {
+        if (sent) value = actions.deliveries?.failed(page).orEmpty()
+    }
+    if (failed.isEmpty()) return
+    val recipients = page.to + page.cc + page.bcc
+    val names =
+        failed.map { failure ->
+            recipients.firstOrNull { it.address.equals(failure.address, ignoreCase = true) }?.shownName
+                ?: failure.address
+        }
+    ReadDeliveryStrip(names, failed.first().reply)
 }
 
 /** The [page]'s one-time [code], copied without its spaces and kept out of the system's copy preview. */

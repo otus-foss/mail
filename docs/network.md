@@ -202,8 +202,8 @@ Mail in Spam shows no Unsubscribe.
   - **Not checked:** the DKIM signature RFC 8058 asks senders for. A forged message can therefore
     make the device send this POST, which the user does not see, to any public name on port 443
     with a trusted certificate. A name that resolves into the user's network still passes.
-- **Web page.** A list with neither route, or one that refuses the request, opens its page in
-  another app, like any link.
+- **Web page.** A list with neither route opens its page in another app, like any link. When the
+  request does not go through, Mail asks first and opens the page only on Open site.
 
 ## Keeping this page current
 

@@ -89,7 +89,7 @@ class ReadPageActionsTest {
     /** Opens the page of [sender] from the grown thread strip. */
     private fun openPage(sender: String) {
         show(fixtures.threadRow, fixtures.thread)
-        strip("message 1 of 6").performClick()
+        strip("message 6 of 6").performClick()
         compose.onNode(hasText(sender, substring = true) and isSelectable()).performClick()
     }
 
@@ -101,7 +101,7 @@ class ReadPageActionsTest {
     @Test
     fun marksOnAnOlderPageGoToItsOwnEmailOnly() {
         openPage("Radia Perlman")
-        strip("Radia Perlman, message 3 of 6")
+        strip("Radia Perlman, message 4 of 6")
         menu("Mark unread")
         menu("Flag")
         compose.waitForIdle()
@@ -111,12 +111,12 @@ class ReadPageActionsTest {
     @Test
     fun deletingAnOlderPageTrashesOnlyItsEmailAndUndoBringsItBack() {
         openPage("Margaret Knuth")
-        strip("Margaret Knuth, message 5 of 6")
+        strip("Margaret Knuth, message 2 of 6")
         menu("Delete this message")
         // The toast closes on its timer, which an idle wait would run out.
         compose.mainClock.autoAdvance = false
         compose.mainClock.advanceTimeBy(FRAME)
-        compose.onNode(hasContentDescription("message 5 of 5", substring = true)).assertExists()
+        compose.onNode(hasContentDescription("message 1 of 5", substring = true)).assertExists()
         compose.onNode(hasText("Undo") and hasClickAction()).performClick()
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()

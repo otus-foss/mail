@@ -17,6 +17,7 @@ import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mail.SubmissionCapability
 import com.otusfoss.mail.core.mail.mailAccount
+import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes

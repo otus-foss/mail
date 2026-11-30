@@ -23,3 +23,10 @@ internal suspend fun <T> JmapConnections.withMailAccount(
     loginId: String,
     use: suspend (MailAccount) -> T?,
 ): T? = jmapCallOr(null) { mailAccount(loginId)?.let { use(it) } }
+
+/**
+ * Whether the server and this mail account both offer [capability]. Identities and submission must
+ * live in the account that holds the drafts.
+ */
+internal fun MailAccount.mayUse(capability: String): Boolean =
+    capability in session.capabilities && session.accounts[id]?.capabilities?.contains(capability) == true
