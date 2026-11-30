@@ -13,6 +13,16 @@ class SignatureTest {
     }
 
     @Test
+    fun anImageThatDoesNotDecodeIsLeftOutSoTheEditorCanOpen() {
+        val html = """<p>Alex</p><div><img src="data:image/png;base64,A" width="96"></div>"""
+        assertEquals(SignatureParts("<p>Alex</p>", emptyList()), parseSignature(html))
+        assertEquals(
+            listOf(logo.base64),
+            parseSignature(SignatureParts("", listOf(logo)).html()).images.map { it.base64 },
+        )
+    }
+
+    @Test
     fun anImageWidthOutOfRangeIsClampedInsteadOfFailing() {
         val html = """<p>Alex</p><div><img src="data:image/png;base64,iVBORw0KGgo=" width="99999999999"></div>"""
         assertEquals(listOf(SignatureImages.MAX_WIDTH), parseSignature(html).images.map { it.width })

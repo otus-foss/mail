@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.messages.domain
 
 import kotlinx.serialization.Serializable
+import kotlin.io.encoding.Base64
 
 /** An identity's signature, as JMAP stores it on the Identity: formatted [html] and plain [text]. */
 @Serializable
@@ -54,9 +55,9 @@ data class SignatureParts(
 /** Splits signature [html] into its text and the `data:` images Mail added to it. */
 fun parseSignature(html: String): SignatureParts {
     val images =
-        imagePattern.findAll(html).map { match ->
+        imagePattern.findAll(html).mapNotNull { match ->
             val (type, data, width) = match.destructured
-            SignatureImage(type, data, shownWidth(width))
+            SignatureImage(type, data, shownWidth(width)).takeIf { decodes(data) }
         }
     val text = imageBlockPattern.replace(html, "").replace(imagePattern, "")
     return SignatureParts(text, images.toList())
@@ -78,6 +79,9 @@ enum class SignatureImageSize(
     Medium("Medium", MEDIUM_WIDTH),
     Large("Large", LARGE_WIDTH),
 }
+
+/** Whether [data] is Base64 the editor can decode; a server may hold a signature another client broke. */
+private fun decodes(data: String): Boolean = runCatching { Base64.decode(data) }.isSuccess
 
 private const val SMALL_WIDTH = 96
 private const val MEDIUM_WIDTH = 132
