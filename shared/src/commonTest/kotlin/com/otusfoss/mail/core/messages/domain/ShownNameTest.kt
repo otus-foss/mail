@@ -21,6 +21,12 @@ class ShownNameTest {
     }
 
     @Test
+    fun aNameWithALookAlikeAtSignShowsTheRealAddress() {
+        assertEquals("stranger@example.org", shownName("ceo\uFF20example.org", "stranger@example.org"))
+        assertEquals("stranger@example.org", shownName("ceo\uFE6Bexample.org", "stranger@example.org"))
+    }
+
+    @Test
     fun aNameThatIsTheSameAddressInAnotherCaseShowsAsBefore() {
         assertEquals(" Ada@Example.org", MailSender(" Ada@Example.org", "ada@example.org").shownName)
     }
