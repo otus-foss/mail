@@ -8,16 +8,18 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendTime
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
-import com.otusfoss.mail.core.messages.domain.displayLine
+import com.otusfoss.mail.core.messages.domain.isVerified
 import com.otusfoss.mail.core.messages.domain.mailtoRequest
 import com.otusfoss.mail.core.messages.domain.sendingAs
 import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
 
 /**
  * Leaves a list by the first route that works. Mail to its `mailto:` address goes first, because
- * it travels through the account's server and the list never sees the device. When that address
- * fails the checks in [mail], a list that takes the RFC 8058 one-click request gets it from the
- * device. Any other list leaves its web page to the user.
+ * it travels through the account's server and the list never sees the device. Mail goes only when
+ * the user's server confirmed the sender (DMARC pass) and the address is on that sender's domain,
+ * so a forged message cannot make the user write to someone else. When that address fails the
+ * checks in [mail] and [listAddress], a list that takes the RFC 8058 one-click request gets it from
+ * the device. Any other list leaves its web page to the user.
  */
 internal class ListUnsubscriber(
     private val drafts: DraftRepository,
@@ -38,47 +40,55 @@ internal class ListUnsubscriber(
 
     /**
      * Sends one plain request, from the identity the message was sent to, to the list address the
-     * `mailto:` link names. The sender writes the link, so only its subject is kept; its body and
-     * any further addresses are dropped, and the address must share the list's or sender's domain.
+     * `mailto:` link names. The sender writes the link, so its body, subject, and any further
+     * addresses are dropped, and the mail goes out with the fixed [DEFAULT_SUBJECT].
      */
     private suspend fun mail(
         message: MailMessage,
         link: String,
         how: Unsubscribe,
     ): Boolean {
-        val request = mailtoRequest(link)
-        val to = request?.let { listAddress(link, message, how.listId) }
-        val from = to?.let { sendingAs(message, how.deliveredTo) }
-        if (request == null || to == null || from == null) return false
+        val identities = drafts.identities(message.location.accountId).map { it.sender }
+        val to = listAddress(link, message, identities)
+        val from = to?.let { sendingAs(message, how.deliveredTo, identities) }
+        if (to == null || from == null) return false
         val accountId = message.location.accountId
         val draft =
             Draft(
                 accountId = accountId,
                 from = from,
                 to = listOf(MailSender(to, to, accountId)),
-                subject = request.subject.displayLine().ifBlank { DEFAULT_SUBJECT },
+                subject = DEFAULT_SUBJECT,
             )
         return sender.send(draft, answered = null, SendTime.Now).isSuccess
     }
 
     /**
-     * The first address before the link's `?` on the registrable domain of the [listId] or the
-     * message's sender. `to`, `cc`, and `bcc` fields are ignored, so a link cannot add recipients.
+     * The first address before the link's `?` on the registrable domain of the From domain the
+     * user's server confirmed ([isVerified]), and not on the registrable domain of any of the user's
+     * own addresses, so none when the sender is unconfirmed or shares the user's domain.
+     * Header text such as `List-Id` does not widen this, since the sender writes it. `to`, `cc`, and
+     * `bcc` fields are ignored, so a link cannot add recipients.
      */
     private suspend fun listAddress(
         link: String,
         message: MailMessage,
-        listId: String?,
+        identities: List<MailSender>,
     ): String? {
-        val trusted =
-            listOfNotNull(listId, message.sender.address.substringAfterLast('@', ""))
-                .mapNotNull { registrableDomain(it) }
+        val confirmed =
+            message.sender
+                .takeIf { it.isVerified }
+                ?.brandDomain
+                ?.let { registrableDomain(it) }
+        val own =
+            (identities.map { it.address } + message.location.accountAddress)
+                .mapNotNull { registrableDomain(it.substringAfterLast('@', "")) }
         return mailtoRequest(link.substringBefore('?'))
             ?.to
             ?.map { it.address.trim() }
             ?.firstOrNull { address ->
                 val domain = registrableDomain(address.substringAfterLast('@', ""))
-                domain != null && domain in trusted
+                domain != null && domain == confirmed && domain !in own
             }
     }
 
@@ -97,18 +107,17 @@ internal class ListUnsubscriber(
      * address under it, so a catch-all alias stays the only address the list knows. Null when none
      * matches: falling back to the sign-in address or another alias would tell the list about it.
      */
-    private suspend fun sendingAs(
+    private fun sendingAs(
         message: MailMessage,
         deliveredTo: List<String>,
-    ): MailSender? {
-        val identities = drafts.identities(message.location.accountId).map { it.sender }
-        return (deliveredTo + (message.to + message.cc).map { it.address })
+        identities: List<MailSender>,
+    ): MailSender? =
+        (deliveredTo + (message.to + message.cc).map { it.address })
             .map { it.trim() }
             .firstNotNullOfOrNull { address ->
                 identities.sendingAs(address) { it.address }?.copy(address = address.lowercase())
             }
-    }
 }
 
-/** The subject when the `mailto:` address names none; list servers act on the address alone. */
+/** The subject of every unsubscribe mail; list servers act on the address alone. */
 private const val DEFAULT_SUBJECT = "unsubscribe"

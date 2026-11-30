@@ -189,6 +189,16 @@ Mail in Spam shows no Unsubscribe.
 
 - **By mail.** A list with a `mailto:` address gets one mail through the JMAP server. The list's
   host never sees the device.
+  - **Only for a confirmed sender:** the user's server must have reported a DMARC pass for the
+    From domain (see [Remote content in messages](#remote-content-in-messages)), and the address
+    must be on that domain's registrable domain. `List-Id` does not count, since the sender writes
+    it. An address on the registrable domain of any of the user's own addresses never gets mail.
+    When these checks fail, Mail uses the next route below and never sends.
+  - **Sends:** one plain mail with the subject `unsubscribe` to the first address before the
+    link's `?`, from the address the list reached. The link's subject, body, and further addresses
+    are dropped. The mail leaves once the Undo toast closes; the toast does not name the address.
+  - **Sent copy:** the mail is filed in Sent like any other, so the list address counts as someone
+    the user wrote to for remote images.
 - **One-click request.** When no mail can be sent and the message has
   `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, Mail sends the HTTPS POST of RFC 8058 itself
   ([`OneClickPost.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/data/OneClickPost.kt)).
