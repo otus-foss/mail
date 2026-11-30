@@ -130,20 +130,25 @@ networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract
 `FileRemoteImageCache` keeps it on disk through kotlinx-io.
 
 - An image is one file, `<group>/<id>`: the group is the SHA-256 of the login id and the id the
-  SHA-256 of the image address, so no address becomes a path.
+  SHA-256 of the image address, so no address becomes a path. Like every stored name, the hashes
+  are unsalted: someone who can list the app's files and guesses an address can tell it is kept.
 - Each file is sealed with the device storage cipher (see Encryption above): its image type and
   bytes in Base64, tied to both names, so a file copied over another, or into another login's
   folder, does not open. A file that does not open reads as missing and is deleted, unless the
-  cipher's key lasts only this process.
-- Writes go to a temporary file first and are moved into place. A temporary file an earlier
-  process left goes at the next trim.
-- All logins share a 500 MB budget of sealed files. After a write, the least recently used images
-  go first while the files take more; a read counts as a use, recorded as the file's modification
-  time. The image just written always stays.
-- Removing an account must call `forget`, which deletes the login's folder and refuses later
-  writes for it in this process. Each write also asks whether the login still exists, under the same
-  lock as `forget`, so a download that finishes after the removal cannot bring the folder back,
-  even after a restart. `forgetAllBut` deletes the folders of logins that no longer exist.
+  cipher's key lasts only this process; a cipher that throws reads as missing and deletes nothing.
+  The text cipher makes a file about 1.8 times its image, on disk and in memory while it is sealed
+  or opened; a binary sealing API in core would remove that.
+- Writes are sealed first, then go to a temporary file and are moved into place. A temporary file
+  an earlier process left goes at the next trim.
+- All logins share a 500 MB budget of sealed files. After a write that goes over, the least
+  recently used images go first until they take 90% of it; a read counts as a use, recorded as the
+  file's modification time. The image just written always stays.
+- Removing an account must call `forget`, which deletes the login's folder, entry by entry, and
+  returns false when some file stayed, so the caller can try again. From then on, for the rest of
+  the process, the login reads as empty and keeps nothing, even if the same login is added again.
+  Each write also asks whether the login still exists, under the same lock as `forget`, so a
+  download that finishes after the removal cannot bring the folder back, even after a restart.
+  `forgetAllBut` deletes the folders of logins that no longer exist.
 - Android keeps the folder in `files/remote-images`, which the backup and data extraction rules
   leave out like the rest. iOS keeps it in `Application Support/remote-images`, marked to stay out
   of backups, its files with the protection class

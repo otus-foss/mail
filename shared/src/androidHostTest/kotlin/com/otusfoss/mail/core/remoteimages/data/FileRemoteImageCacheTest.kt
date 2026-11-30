@@ -113,6 +113,24 @@ class FileRemoteImageCacheTest {
         }
 
     @Test
+    fun trimsDownToNinetyPercentOfTheBudget() =
+        runTest {
+            cache().write("alice", URL, image)
+            val each = fileOf("alice", URL).length()
+            val cache = cache(maxBytes = each * 42 / 10)
+            val urls = (1..3).map { "$URL?n=$it" }
+            urls.forEach { cache.write("alice", it, image) }
+            listOf(URL, *urls.toTypedArray()).forEachIndexed { index, url ->
+                fileOf("alice", url).setLastModified(1_000_000L * (index + 1))
+            }
+            assertTrue(cache.write("bob", URL, image))
+            assertFalse(fileOf("alice", URL).exists())
+            assertFalse(fileOf("alice", urls[0]).exists())
+            assertTrue(urls.drop(1).all { fileOf("alice", it).exists() })
+            assertTrue(root.walk().filter { it.isFile }.sumOf { it.length() } <= each * 42 / 10 * 9 / 10)
+        }
+
+    @Test
     fun keepsTheNewestImageEvenWhenItAloneExceedsTheBudget() =
         runTest {
             val cache = cache(maxBytes = 10)
@@ -128,7 +146,7 @@ class FileRemoteImageCacheTest {
             val cache = cache()
             cache.write("alice", URL, image)
             cache.write("bob", URL, image)
-            cache.forget("alice")
+            assertTrue(cache.forget("alice"))
             assertFalse(File(root, storedName("alice")).exists())
             assertNull(cache.read("alice", URL))
             assertFalse(cache.write("alice", URL, image))
@@ -169,7 +187,7 @@ class FileRemoteImageCacheTest {
             assertContentEquals(image.bytes, restarted.read("alice", URL)?.bytes)
             assertFalse(restarted.write("bob", OTHER_URL, image))
             assertFalse(fileOf("bob", OTHER_URL).exists())
-            restarted.forgetAllBut(logins)
+            assertTrue(restarted.forgetAllBut(logins))
             assertFalse(File(root, storedName("bob")).exists())
             assertTrue(restarted.contains("alice", URL))
         }
@@ -178,11 +196,8 @@ class FileRemoteImageCacheTest {
     fun replacesAnImageAndCleansUpWhatAnEarlierProcessLeft() =
         runTest {
             cache().write("alice", URL, image)
-            val leftover =
-                File(
-                    File(root, storedName("alice")),
-                    ".${storedName(URL)}.partial",
-                ).apply { writeText("half") }
+            val folder = File(root, storedName("alice"))
+            val leftover = File(folder, ".${storedName(URL)}.partial").apply { writeText("half") }
             val cache = cache()
             cache.write("alice", URL, CachedImage(byteArrayOf(9), ImageType.WebP))
             assertEquals(ImageType.WebP, cache.read("alice", URL)?.type)

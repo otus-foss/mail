@@ -3,37 +3,39 @@ package com.otusfoss.mail.core.remoteimages.data
 import com.otusfoss.core.storage.KeyLife
 import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.core.storage.storedName
-import com.otusfoss.mail.core.files.DownloadFolderException
 import com.otusfoss.mail.core.files.markUsed
-import com.otusfoss.mail.core.files.modifiedAtMillis
 import com.otusfoss.mail.core.files.moveFile
 import com.otusfoss.mail.core.files.prepareDownloadRoot
-import com.otusfoss.mail.core.files.reportingDiskFailures
 import com.otusfoss.mail.core.remoteimages.domain.CachedImage
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.readString
 import kotlinx.io.writeString
+import kotlin.concurrent.Volatile
 
 /**
  * Remote images kept on disk in the folder at [root], which each platform keeps app-private and out
  * of backups like the attachments folder; see docs/storage.md. Each image is one file,
- * `<sha256(login)>/<sha256(url)>`, so no address or login ever becomes a path, sealed by [cipher]
- * and tied to both names, so a file copied over another does not open. One that does not open reads
- * as missing and is deleted, unless the cipher's key lasts only this process.
+ * `<sha256(login)>/<sha256(url)>`, so no address or login ever becomes a path. The names are
+ * unsalted hashes, like every `storedName`, so someone who can list the app's files and guesses an
+ * address can tell it is kept. Each file is sealed by [cipher] and tied to both names, so a file
+ * copied over another does not open. One that does not open reads as missing and is deleted, unless
+ * the cipher's key lasts only this process; a cipher that throws reads as missing and deletes nothing.
  *
- * The cache keeps at most [maxBytes] of sealed files across all logins, dropping the least recently
- * used first after each write; a file's modification time records its last use. A write keeps
- * nothing for a login that [forget] removed in this process or that [loginExists] no longer knows,
- * checked under the same lock as [forget], so a download that finishes after its account was
- * removed cannot bring the account's folder back, in this process or after a restart.
+ * Sealing goes through the text cipher as Base64, so a file takes about 1.8 times its image on disk
+ * and while it is sealed or opened, and the budget counts the sealed size; a binary sealing API in
+ * core would remove that overhead.
+ *
+ * The cache keeps at most [maxBytes] of sealed files across all logins: after a write that goes
+ * over, it drops the least recently used until they take 90% of it; a file's modification time
+ * records its last use. A login that [forget] removed reads as empty and keeps nothing for the rest
+ * of this process, even if it is added again; a write also keeps nothing for a login that
+ * [loginExists] no longer knows, checked under the same lock as [forget], so a download that
+ * finishes after its account was removed cannot bring the account's folder back, in this process or
+ * after a restart.
  */
 class FileRemoteImageCache(
     root: String,
@@ -43,7 +45,10 @@ class FileRemoteImageCache(
 ) : RemoteImageCache {
     private val root = Path(root)
     private val lock = Mutex()
-    private val forgotten = mutableSetOf<String>()
+
+    /** Replaced, never changed, under [lock], so reads may check it without the lock. */
+    @Volatile
+    private var forgotten: Set<String> = emptySet()
 
     /** The bytes the files take, counted on the first write and kept up to date after; null to count again. */
     private var usedBytes: Long? = null
@@ -51,49 +56,66 @@ class FileRemoteImageCache(
     override suspend fun read(
         loginId: String,
         url: String,
-    ): CachedImage? {
-        val file = fileOf(loginId, url)
-        val context = contextOf(loginId, url)
-        // A file that is missing, or that the disk cannot read now, such as before the first unlock, stays.
-        val text = disk { textOf(file) } ?: return null
-        val image = openImage(cipher, text, context)
-        if (image == null) dropUnopened(file, context) else disk { markUsed(file) }
-        return image
-    }
+    ): CachedImage? = if (loginId in forgotten) null else readKept(fileOf(loginId, url), contextOf(loginId, url))
 
     override suspend fun contains(
         loginId: String,
         url: String,
-    ): Boolean = disk { SystemFileSystem.exists(fileOf(loginId, url)) } == true
+    ): Boolean = loginId !in forgotten && disk { SystemFileSystem.exists(fileOf(loginId, url)) } == true
 
     override suspend fun write(
         loginId: String,
         url: String,
         image: CachedImage,
-    ): Boolean =
-        lock.withLock {
-            if (loginId in forgotten || !loginExists(loginId)) return@withLock false
-            disk { keep(fileOf(loginId, url), sealImage(cipher, image, contextOf(loginId, url))) } == true
-        }
-
-    override suspend fun forget(loginId: String) {
-        lock.withLock {
-            forgotten += loginId
-            usedBytes = null
-            disk { deleteAll(Path(root, storedName(loginId))) }
+    ): Boolean {
+        val sealed = sealedImage(cipher, image, contextOf(loginId, url)) ?: return false
+        return lock.withLock {
+            loginId !in forgotten && guarded { loginExists(loginId) }.getOrNull() == true &&
+                disk { keep(fileOf(loginId, url), sealed) } == true
         }
     }
 
-    /** Deletes the images of every login but [loginIds], such as those left by a removal that failed to delete them. */
-    suspend fun forgetAllBut(loginIds: Collection<String>) {
+    override suspend fun forget(loginId: String): Boolean =
+        lock.withLock {
+            forgotten = forgotten + loginId
+            usedBytes = null
+            disk { deleteAll(Path(root, storedName(loginId))) } == true
+        }
+
+    /**
+     * Deletes the images of every login but [loginIds], such as those left by a removal that failed
+     * to delete them. Returns false when some file could not be deleted.
+     */
+    suspend fun forgetAllBut(loginIds: Collection<String>): Boolean {
         val kept = loginIds.map(::storedName).toSet()
-        lock.withLock {
+        return lock.withLock {
             usedBytes = null
-            disk { childFolders(root).filter { it.name !in kept }.forEach(::deleteAll) }
+            disk { childFolders(root).filter { it.name !in kept }.map(::deleteAll).all { it } } == true
         }
     }
 
-    /** Writes [sealed] to [file] through a temporary file and a move, then trims the cache. */
+    /**
+     * The image in [file]. A file that is missing, or that the disk cannot read now, such as before
+     * the first unlock, stays.
+     */
+    private suspend fun readKept(
+        file: Path,
+        context: String,
+    ): CachedImage? {
+        val text = disk { textOf(file) } ?: return null
+        val opened = openedImage(cipher, text, context)
+        val image = opened.getOrNull()
+        when {
+            image != null -> disk { markUsed(file) }
+            opened.isSuccess -> dropUnopened(file, context)
+        }
+        return image
+    }
+
+    /**
+     * Writes [sealed] to [file] through a temporary file and a move, then trims the cache. A trim
+     * that fails keeps the write; the next one counts the files again.
+     */
     private fun keep(
         file: Path,
         sealed: String,
@@ -108,40 +130,32 @@ class FileRemoteImageCache(
             moveFile(temporary, file)
             usedBytes = usedBytes?.plus(sizeOf(file) - replaced)
         } finally {
-            SystemFileSystem.delete(temporary, mustExist = false)
+            attempt { SystemFileSystem.delete(temporary, mustExist = false) }
         }
-        trim(file)
+        if (!attempt { trim(file) }) usedBytes = null
         return true
     }
 
-    /** Drops the least recently used files until the cache fits its budget, always keeping [newest]. */
+    /** Once the budget is exceeded, drops the least recently used files down to 90% of it, always keeping [newest]. */
     private fun trim(newest: Path) {
         if ((usedBytes ?: Long.MAX_VALUE) <= maxBytes) return
-        val files = imageFiles().sortedBy { (file, _) -> modifiedAtMillis(file) }
-        var total = files.sumOf { (_, size) -> size }
-        for ((file, size) in files) {
-            if (total <= maxBytes) break
-            if (file != newest) {
-                SystemFileSystem.delete(file, mustExist = false)
-                total -= size
+        val images = storedImages(root).sortedBy { it.usedAt }
+        val target = maxBytes - maxBytes / LOW_WATER_DIVISOR
+        var total = images.sumOf { it.size }
+        for (image in images) {
+            if (total <= target) break
+            if (image.path != newest &&
+                attempt { SystemFileSystem.delete(image.path, mustExist = false) }
+            ) {
+                total -= image.size
             }
         }
         usedBytes = total
     }
 
-    /** Every image file with its size. A temporary file seen here was left by an earlier process, so it goes. */
-    private fun imageFiles(): List<Pair<Path, Long>> {
-        val (temporary, kept) =
-            childFolders(
-                root,
-            ).flatMap { SystemFileSystem.list(it) }.partition { it.name.startsWith(".") }
-        temporary.forEach { SystemFileSystem.delete(it, mustExist = false) }
-        return kept.filter { SystemFileSystem.metadataOrNull(it)?.isRegularFile == true }.map { it to sizeOf(it) }
-    }
-
     /**
-     * Reads as missing, and deletes [file] when it still does not open under the lock, so a write
-     * that replaced it meanwhile stays. A key that lasts only this process may open it again later.
+     * Deletes [file] when it still does not open under the lock, so a write that replaced it
+     * meanwhile stays. A key that lasts only this process may open it again later, so it stays then.
      */
     private suspend fun dropUnopened(
         file: Path,
@@ -149,11 +163,10 @@ class FileRemoteImageCache(
     ) {
         if (cipher.keyLife == KeyLife.ProcessOnly) return
         lock.withLock {
-            disk {
-                if (textOf(file)?.let { openImage(cipher, it, context) } == null) {
-                    SystemFileSystem.delete(file, mustExist = false)
-                    usedBytes = null
-                }
+            val text = disk { textOf(file) } ?: return@withLock
+            if (openedImage(cipher, text, context).getOrNull() == null) {
+                disk { SystemFileSystem.delete(file, mustExist = false) }
+                usedBytes = null
             }
         }
     }
@@ -165,6 +178,7 @@ class FileRemoteImageCache(
 
     private companion object {
         const val PARTIAL = ".partial"
+        const val LOW_WATER_DIVISOR = 10
     }
 }
 
@@ -173,37 +187,6 @@ private fun contextOf(
     loginId: String,
     url: String,
 ) = "remote-image:${storedName(loginId)}/${storedName(url)}"
-
-private fun textOf(file: Path): String? =
-    if (SystemFileSystem.exists(file)) SystemFileSystem.source(file).buffered().use { it.readString() } else null
-
-private fun sizeOf(file: Path): Long = SystemFileSystem.metadataOrNull(file)?.size ?: 0L
-
-private fun childFolders(folder: Path): List<Path> =
-    if (!SystemFileSystem.exists(folder)) {
-        emptyList()
-    } else {
-        SystemFileSystem.list(folder).filter { SystemFileSystem.metadataOrNull(it)?.isDirectory == true }
-    }
-
-/** Deletes [path] and everything in it; nothing to delete counts as done. */
-private fun deleteAll(path: Path) {
-    if (SystemFileSystem.metadataOrNull(path)?.isDirectory == true) SystemFileSystem.list(path).forEach(::deleteAll)
-    SystemFileSystem.delete(path, mustExist = false)
-}
-
-/**
- * Runs [block] on the IO dispatcher. A disk failure, as each platform reports it, gives null, so a
- * read misses and a write keeps nothing.
- */
-private suspend fun <T> disk(block: () -> T): T? =
-    withContext(Dispatchers.IO) {
-        try {
-            reportingDiskFailures({ DownloadFolderException("Cannot use a remote image file", it) }) { block() }
-        } catch (_: DownloadFolderException) {
-            null
-        }
-    }
 
 /** The budget of the device's remote images across all logins. */
 const val REMOTE_IMAGE_CACHE_BYTES: Long = 500L * 1024 * 1024

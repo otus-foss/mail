@@ -37,10 +37,10 @@ class InMemoryRemoteImageCache(
             kept
         }
 
-    override suspend fun forget(loginId: String) {
+    override suspend fun forget(loginId: String): Boolean =
         lock.withLock {
             forgotten += loginId
             images.keys.removeAll { it.first == loginId }
+            true
         }
-    }
 }

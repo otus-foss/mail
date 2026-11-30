@@ -6,7 +6,7 @@ package com.otusfoss.mail.core.remoteimages.domain
  * byte budget and drops the least recently used images first.
  */
 interface RemoteImageCache {
-    /** The image kept for [url] under [loginId], or null; a read counts as a use. */
+    /** The image kept for [url] under [loginId], or null, also for a forgotten login; a read counts as a use. */
     suspend fun read(
         loginId: String,
         url: String,
@@ -28,6 +28,9 @@ interface RemoteImageCache {
         image: CachedImage,
     ): Boolean
 
-    /** Deletes every image of [loginId], and refuses later writes for it. */
-    suspend fun forget(loginId: String)
+    /**
+     * Deletes every image of [loginId], and refuses later reads and writes for it. Returns false
+     * when some file could not be deleted, so the caller can try again; the refusal holds either way.
+     */
+    suspend fun forget(loginId: String): Boolean
 }
