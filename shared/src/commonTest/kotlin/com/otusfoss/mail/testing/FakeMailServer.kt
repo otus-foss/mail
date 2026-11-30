@@ -214,6 +214,7 @@ internal class FakeMailServer(
         }
     }
 
+    /** The ids `Email/query` matches by its mailbox condition alone; every other condition is ignored. */
     private fun rows(arguments: JsonObject): List<String> {
         val boxes = mailboxesIn(arguments.getValue("filter").jsonObject)
         val ascending =

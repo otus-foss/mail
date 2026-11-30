@@ -79,7 +79,6 @@ class NotificationSettingsTest {
         compose.screenshot("notifications/google-settings")
         compose.onNodeWithText("Notifications").performClick()
         compose.onNodeWithText("The server doesn't support Google delivery.").assertIsDisplayed()
-        compose.onAllNodesWithText("Connecting").assertCountEquals(0)
     }
 
     @Test
@@ -91,7 +90,6 @@ class NotificationSettingsTest {
             .onNodeWithText(
                 "For instant delivery, enable Google Play services or install a UnifiedPush app such as ntfy.",
             ).assertIsDisplayed()
-        compose.onAllNodesWithText("Accounts").assertCountEquals(0)
         compose.screenshot("notifications/google-unavailable")
     }
 

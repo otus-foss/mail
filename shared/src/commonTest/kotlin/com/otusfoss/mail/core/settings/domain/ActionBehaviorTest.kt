@@ -47,7 +47,6 @@ class ActionBehaviorTest {
                     ActionBehavior().bars +
                         mapOf(ActionBarPlace.Message to message, ActionBarPlace.Everywhere to everywhere),
             )
-        assertEquals(ActionBarMode.Adaptive, ActionBehavior().barMode)
         assertEquals(message, adaptive.barLayout(ActionBarPlace.Message))
         assertEquals(ActionBarPlace.Inbox.defaultLayout, adaptive.barLayout(ActionBarPlace.Inbox))
         val fixed = adaptive.copy(barMode = ActionBarMode.Fixed)

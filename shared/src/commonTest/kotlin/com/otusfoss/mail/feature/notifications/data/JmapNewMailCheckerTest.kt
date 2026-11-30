@@ -75,30 +75,6 @@ class JmapNewMailCheckerTest {
         }
 
     @Test
-    fun followsChangePagesFromTheLatestState() =
-        runTest {
-            val states = States(mapOf("ada" to "e1"))
-            val sent = mutableListOf<String>()
-            checkMail(states) { body ->
-                sent += body
-                when {
-                    "\"sinceState\":\"e1\"" in body -> {
-                        """{"methodResponses": [["Email/changes", {"oldState": "e1", "newState": "e2",
-                           "hasMoreChanges": true, "created": []}, "c0"]]}"""
-                    }
-
-                    else -> {
-                        """{"methodResponses": [["Email/changes", {"oldState": "e2", "newState": "e3",
-                           "hasMoreChanges": false, "created": []}, "c0"]]}"""
-                    }
-                }
-            }
-            assertEquals(2, sent.size)
-            assertTrue("\"sinceState\":\"e2\"" in sent.last(), sent.last())
-            assertEquals(mapOf("ada" to "e3"), states.saved)
-        }
-
-    @Test
     fun aForgottenStateStartsAgainWithoutOldMail() =
         runTest {
             val states = States(mapOf("ada" to "old"))

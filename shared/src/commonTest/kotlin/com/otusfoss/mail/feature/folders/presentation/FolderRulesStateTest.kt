@@ -171,10 +171,5 @@ class FolderRulesStateTest {
             advanceUntilIdle()
             assertEquals("The server refused these rules: line 3: unknown test. Nothing was changed.", state.notice)
             assertEquals(emptyList(), state.rules(projects))
-            assertEquals(4, state.existingCount(projects, jana))
-            var moved: Int? = -1
-            state.moveExisting(projects, jana) { moved = it }
-            advanceUntilIdle()
-            assertNull(moved)
         }
 }

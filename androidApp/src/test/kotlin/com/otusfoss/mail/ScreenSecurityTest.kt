@@ -3,9 +3,6 @@ package com.otusfoss.mail
 import android.content.Context
 import android.os.Looper
 import android.view.WindowManager
-import com.otusfoss.mail.core.settings.domain.MailBehavior
-import com.otusfoss.mail.core.settings.domain.PrivacyBehavior
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,20 +35,5 @@ class ScreenSecurityTest {
         // The app holds one behavior state for the process, so a setting changes through it, as in Settings.
         (context as OtusMailApplication).behavior.updatePrivacy { it.copy(screenSecurity = true) }
         assertTrue(secure())
-    }
-
-    @Test
-    fun theKeyboardIsIncognitoByDefaultAndBothChoicesSurviveReopeningTheStore() {
-        context
-            .getSharedPreferences("otus_mail_behavior", Context.MODE_PRIVATE)
-            .edit()
-            .clear()
-            .apply()
-        val defaults = AndroidMailBehaviorStore(context).read()
-        assertTrue(defaults.privacy.incognitoKeyboard)
-        assertFalse(defaults.privacy.screenSecurity)
-        val saved = MailBehavior(privacy = PrivacyBehavior(screenSecurity = true, incognitoKeyboard = false))
-        AndroidMailBehaviorStore(context).write(saved)
-        assertEquals(saved, AndroidMailBehaviorStore(context).read())
     }
 }

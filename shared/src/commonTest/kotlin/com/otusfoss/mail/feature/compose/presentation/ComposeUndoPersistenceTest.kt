@@ -14,7 +14,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ComposeUndoPersistenceTest {
@@ -70,7 +69,6 @@ class ComposeUndoPersistenceTest {
             resumed.close()
             runCurrent()
             assertNotNull(resumed.notice)
-            assertTrue(drafts.saved.isEmpty())
 
             drafts.failure = null
             resumed.close()

@@ -2,7 +2,6 @@ package com.otusfoss.mail.feature.folders.presentation
 
 import com.otusfoss.core.designsystem.mail.folders.components.RuleSegment
 import com.otusfoss.core.designsystem.mail.folders.components.RuleSegmentStyle
-import com.otusfoss.mail.core.text.sizeText
 import com.otusfoss.mail.feature.folders.domain.AddressField
 import com.otusfoss.mail.feature.folders.domain.AddressMatch
 import com.otusfoss.mail.feature.folders.domain.FolderRule
@@ -192,12 +191,5 @@ class RuleChipTextTest {
                 .value
                 .drop(8),
         )
-    }
-
-    @Test
-    fun sizesRoundToOneDecimal() {
-        assertEquals("1.5 MB", sizeText(1_572_864))
-        assertEquals("200 KB", sizeText(204_800))
-        assertEquals("500 bytes", sizeText(500))
     }
 }

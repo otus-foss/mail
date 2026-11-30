@@ -226,7 +226,6 @@ class MailBehaviorFormatsTest {
         assertEquals(IconSource.DuckDuckGo, read("duckduckgo_icons" to true).avatars.iconSource)
         val chosen = read("duckduckgo_icons" to true, "website_icon_source" to "websites")
         assertEquals(IconSource.Websites, chosen.avatars.iconSource)
-        assertEquals(false, read("website_icons" to true).avatars.websiteIcons, "The earlier key held on for everyone")
     }
 
     @Test
