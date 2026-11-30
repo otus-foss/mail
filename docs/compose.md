@@ -35,7 +35,10 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
   lists each address once. A reply to mail the account sent goes to that mail's recipients.
 - **Forward** gets "Fwd: " unless the subject already starts with "Fwd:" or "Fw:". The quote
   holds a "Forwarded message" block with From, Date, Subject, To, and Cc when present, then the
-  original text, which ends with the same note when only its start was loaded.
+  original text, which ends with the same note when only its start was loaded. The original's
+  files, without the images its HTML shows inline, attach as chips that ✕ removes. The draft
+  names their existing blobs, so nothing downloads or uploads again (RFC 8621, section 4.6). A
+  forward moved to another account cannot carry them, as with a reopened draft's files.
 
 ### Sending from
 
@@ -117,15 +120,16 @@ Attach opens the system document picker for any number of files of any type. Eac
 at once to the draft's account (RFC 8620, section 6.1) and shows as a chip under the body with
 its name and "Uploading…", then its size. Reads and uploads run one file at a time. The reader
 stops at the smaller of 20 MiB and the session's `maxSizeUpload`, including when the picker reports
-an incorrect size. Settings › Privacy & security › **Photos you attach** decides whether JPEG, PNG, and WebP
-photos attach as `PickedFile.cleaned()`: without their metadata (`withoutImageMetadata` drops
+an incorrect size. Settings › Privacy & security › **Photos you attach** decides whether JPEG, PNG, WebP, HEIF,
+and AVIF photos attach as `PickedFile.cleaned()`: without their metadata (`withoutImageMetadata` drops
 EXIF, with GPS position, capture time, and camera model, plus XMP, IPTC, comments, and trailing
-data, while pixels, color profiles, and a JPEG's orientation stay) and under a random name such as
+data, while pixels, color profiles, and a JPEG's orientation stay; in HEIF and AVIF the EXIF and
+XMP items are overwritten with zeros, so offsets and the image's rotation stay as they were) and under a random name such as
 `photo-3f9a2c41.jpg`. A photo cut off part way, as by an interrupted write, loses its metadata
-too and ends where its data does. One too damaged to tell its metadata apart says "Couldn't
+too and ends where its data does. One too damaged to tell its metadata apart, or an animated HEIF or AVIF, says "Couldn't
 upload" rather than going with it. **Ask each time**, the default, shows a sheet when photos are picked, with
 **Remove details** checked; closing it removes them too. **Always remove details** and **Keep
-details** attach without asking. Other files, including HEIC, attach unchanged. A file larger than this limit
+details** attach without asking. Other files, such as GIF, attach unchanged. A file larger than this limit
 says "File is too large"; any other failure says "Couldn't upload", and tapping the chip
 offers Retry. ✕ removes a file. Choosing an identity of another account uploads every file again there,
 because a blob belongs to one account.
@@ -365,7 +369,8 @@ client filed:
 
 Scheduled lists each email on its own row, not one per conversation, and the filter panel counts
 it the same way. Rows in Scheduled cannot be selected. Tapping one opens it in Read, where the bar
-offers **Send now** and **Edit**. Both load the copy first and check that its send still waits.
+offers **Send now**, **Cancel send**, and **Edit**. Each loads the copy first and checks that its
+send still waits.
 
 When a cancel is refused or its answer is lost, Mail reads the copy's submissions again before it
 acts. A canceled send stops, and its copy becomes a draft again; if that fails, the action still
@@ -378,16 +383,16 @@ one already went.
   change scheduled mail" toast offers Open, which shows the edit again. If it already went, Send
   saves the edit as a new draft and says "Already sent. Edit saved as draft" with Open; when the
   server cannot say, the toast starts "Couldn't confirm the send". Send never sends that edit by
-  itself. Discard shows "Draft discarded" with Undo for 6 seconds and keeps the discard in the
-  outbox. After those 6 seconds Mail cancels the old send and deletes its copy: from a timer while
-  the app runs, and at the next start or from the background job when the app closed first. Undo
-  within that time keeps the send. If the send already went, a toast says "Already sent" and its
-  copy moves to Sent. If the server cannot be reached, a sticky "Couldn't discard. Scheduled mail
-  may still send" toast offers Retry, and the outbox keeps trying. Leaving Write any other way
-  drops the changes and keeps the send as it was.
+  itself. Discard throws away only the edit: the scheduled mail and its send stay as they were,
+  and an "Edit discarded" toast offers Undo, which opens the edit again. Leaving Write any other
+  way also drops the changes and keeps the send.
 - **Send now** cancels the send and sends the copy as it is, dated now, through the usual send
   with its "Sending…" toast and Undo. If loading or the cancel fails, a sticky "Couldn't change
   scheduled mail" toast offers Retry and nothing is sent.
+- **Cancel send** cancels the send, which makes the copy a draft in Drafts again, and leaves the
+  Read view. Open lists refresh, so the mail leaves Scheduled. A "Send canceled" toast offers
+  Undo, which schedules the copy again for the time it had. A send that already went or still
+  waits gets the same toasts as Send now.
 
 ### Opening a saved draft
 
@@ -435,8 +440,6 @@ it saves over that copy like any other draft.
   the network, goes only when the app runs again.
 - Sending from the outbox after a restart cannot clean up a copy saved in another account before
   the From address changed, or record the address in `recentFrom`.
-- Scheduled mail has no Cancel that turns it back into a draft. Edit, then Discard, removes it.
-  Whether to add Cancel is not decided.
 - Recreating the activity, as on rotation or a theme, language, or window size change, or the
   system ending the app returns to the page that opened the draft. The saved copy is kept in
   Drafts, but the page does not reopen it. When the system ends the app, edits made in the last
@@ -465,10 +468,9 @@ drafts, and moving a draft to another account.
 `DraftEmailTest` checks the text and HTML parts with the quote, and uploaded files in `multipart/mixed`.
 `SavedDraftTest` and `SavedDraftEmailTest` cover splitting a saved copy for Write, and
 `SavedSignatureTest` and `SavedSignatureEmailTest` whether a reopened draft is signed. `HeldEditTest`
-covers Send and Edit on a scheduled mail, `HeldDiscardTest` its Discard, and `FolderBarsTest` the
-Scheduled bar.
+covers Send and Edit on a scheduled mail, and `FolderBarsTest` the Scheduled bar.
 `ScheduledCancellationTest` covers canceling a held or scheduled send, restoring its draft, and
-reading the submissions after a refused or lost cancel. `ScheduledSendNowTest` covers Send now,
+reading the submissions after a refused or lost cancel. `ScheduledChangesTest` covers Send now and Cancel send,
 and `ScheduledFilingTest` filing scheduled mail between Drafts, Sent, and Scheduled.
 `ComposeAttachmentsTest` covers uploading a picked file, retrying a failed upload, uploading again
 after a move to another account, and removing a file. `ComposeAttachmentScreenTest` renders the

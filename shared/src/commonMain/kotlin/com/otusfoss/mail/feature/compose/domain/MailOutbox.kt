@@ -70,30 +70,6 @@ class MailOutbox(
     }
 
     /**
-     * Keeps the discard of a draft that edited the scheduled send [held], and returns its id. At
-     * [due], once Undo of the discard has passed, [cancel] or [resume] cancels the send and
-     * destroys its copy, also when the app is closed by then. [drop] before that keeps the send.
-     */
-    suspend fun discard(
-        held: SentMessage,
-        due: Instant,
-    ): String {
-        val id = newOutboxId()
-        val entry =
-            OutboxEntry(
-                id,
-                Draft(held.accountId, emailId = held.emailId),
-                dueMillis = due.toEpochMilliseconds(),
-                attempted = true,
-                withdrawn = true,
-                storedCopy = StoredCopy(held.emailId, now().toEpochMilliseconds()),
-            )
-        lock.withLock { entries.add(entry) }
-        wake(due + BACKGROUND_DELAY)
-        return id
-    }
-
-    /**
      * Takes a message back, as on Undo, and says what became of it. The server is asked at once to
      * cancel a hold it has, or may have when an earlier try got no answer. While it cannot be
      * reached, the message stays as withdrawn and [resume] asks again. A missing message already

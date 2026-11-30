@@ -1,8 +1,10 @@
 package com.otusfoss.mail.feature.compose.domain
 
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
+import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
@@ -120,6 +122,17 @@ class DraftStartTest {
             "FW: Lunch",
             ComposeRequest.Forward(original.copy(subject = "FW: Lunch")).startDraft("a1", own).subject,
         )
+    }
+
+    @Test
+    fun aForwardAttachesTheOriginalFilesByTheirBlobs() {
+        val receipt = MailAttachment("receipt.pdf", "application/pdf", 2048, "B7")
+        val request = ComposeRequest.Forward(original, listOf(receipt))
+        val file = request.startDraft("a1", own).attachments.single()
+        assertEquals("receipt.pdf", file.name)
+        assertEquals(AttachmentBlob(original.accountId, "B7"), file.blob)
+        assertFalse(file.inline)
+        assertEquals(request.startDraft("a1", own), request.startDraft("a1", own), "An untouched forward is unedited")
     }
 
     @Test

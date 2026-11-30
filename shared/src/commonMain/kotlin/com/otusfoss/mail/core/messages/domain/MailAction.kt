@@ -57,6 +57,7 @@ enum class MailAction(
     Discard("discard", ActionTarget.Draft),
     EditScheduled("edit_scheduled", ActionTarget.Scheduled),
     SendNow("send_now", ActionTarget.Scheduled),
+    CancelSend("cancel_send", ActionTarget.Scheduled),
 
     /** Lists every action the screen offers in a menu, so a bar can reach those it leaves out. */
     AllActions("all_actions", ActionTarget.Anywhere),

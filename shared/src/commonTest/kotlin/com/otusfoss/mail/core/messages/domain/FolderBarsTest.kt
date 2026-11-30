@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.messages.domain.ActionBarPlace.Inbox
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace.Message
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace.Selection
 import com.otusfoss.mail.core.messages.domain.MailAction.AllActions
+import com.otusfoss.mail.core.messages.domain.MailAction.CancelSend
 import com.otusfoss.mail.core.messages.domain.MailAction.DeleteForever
 import com.otusfoss.mail.core.messages.domain.MailAction.EditScheduled
 import com.otusfoss.mail.core.messages.domain.MailAction.EmptyFolder
@@ -75,8 +76,8 @@ class FolderBarsTest {
     }
 
     @Test
-    fun scheduledMailKeepsEditAndSendNowInEveryMode() {
-        val own = ActionBarLayout(listOf(SendNow), EditScheduled)
+    fun scheduledMailKeepsEditSendNowAndCancelSendInEveryMode() {
+        val own = ActionBarLayout(listOf(SendNow, CancelSend), EditScheduled)
         assertEquals(own, behavior.copy(barMode = ActionBarMode.Fixed).barLayout(Message, MailboxRole.Scheduled))
         assertEquals(own, behavior.barLayout(Message, MailboxRole.Scheduled))
         assertTrue(EditScheduled !in ActionBarPlace.Everywhere.actions && SendNow !in Message.actions)

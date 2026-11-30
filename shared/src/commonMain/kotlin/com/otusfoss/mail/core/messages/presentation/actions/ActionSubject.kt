@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.BarButton
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailAction
+import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
 import com.otusfoss.mail.core.messages.domain.original
@@ -40,6 +41,7 @@ internal class MoveOptions(
 /**
  * The open [message] replies answer, in a folder of [role]; drafts start through [onCompose], and
  * a message in Scheduled is edited or sent through [scheduled]. [zen] turns zen mode on or off.
+ * A forward carries the message's [files].
  */
 internal class PageSubject(
     val message: MailMessage,
@@ -47,6 +49,7 @@ internal class PageSubject(
     val onCompose: (ComposeRequest) -> Unit,
     val scheduled: ScheduledActions? = null,
     val zen: ZenSwitch? = null,
+    val files: List<MailAttachment> = emptyList(),
 )
 
 /** Zen mode, which keeps the Read view to the message while it is [on]; [toggle] turns it on or off. */
@@ -113,7 +116,7 @@ private fun ActionSubject.offer(action: MailAction): OfferedAction? =
             draft?.offer(action)
         }
 
-        MailAction.EditScheduled, MailAction.SendNow -> {
+        MailAction.EditScheduled, MailAction.SendNow, MailAction.CancelSend -> {
             page?.offerScheduled(action)
         }
 
@@ -165,7 +168,7 @@ private fun PageSubject.offer(action: MailAction): OfferedAction? {
         when (action) {
             MailAction.Reply -> ComposeRequest.Reply(message.original(), all = false)
             MailAction.ReplyAll -> ComposeRequest.Reply(message.original(), all = true)
-            MailAction.Forward -> ComposeRequest.Forward(message.original())
+            MailAction.Forward -> ComposeRequest.Forward(message.original(), files)
             MailAction.FollowUp -> ComposeRequest.FollowUp(message.original()).takeIf { role == MailboxRole.Sent }
             else -> null
         }
