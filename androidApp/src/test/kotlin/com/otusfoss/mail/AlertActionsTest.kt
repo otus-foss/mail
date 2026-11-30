@@ -191,5 +191,11 @@ class AlertActionsTest {
         assertEquals(expected, intent.mailtoDraft())
         assertNull(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).mailtoDraft())
         assertNull(Intent(Intent.ACTION_SEND, Uri.parse("mailto:a@example.com")).mailtoDraft())
+        val extra =
+            Intent(
+                Intent.ACTION_SENDTO,
+                Uri.parse("mailto:a@example.com"),
+            ).putExtra(Intent.EXTRA_SUBJECT, "Hi\r\nBcc: x@example.com")
+        assertEquals("Hi Bcc: x@example.com", extra.mailtoDraft()?.subject)
     }
 }
