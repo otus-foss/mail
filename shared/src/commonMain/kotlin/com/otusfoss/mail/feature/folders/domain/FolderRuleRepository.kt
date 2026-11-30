@@ -99,6 +99,9 @@ sealed interface RuleFailure {
 
     data object TooLarge : RuleFailure
 
+    /** A rule or the name of a folder it files into holds `${`, which the server would expand; see [isRuleText]. */
+    data object UnwritableText : RuleFailure
+
     data object TooMany : RuleFailure
 
     data object NotFound : RuleFailure
@@ -117,6 +120,12 @@ sealed interface RuleFailure {
 sealed interface RuleOutcome {
     data object Saved : RuleOutcome
 
+    /**
+     * The block was edited in another app, or holds rules this version cannot read, and the save
+     * did not say to replace it. Nothing was saved; only the user can choose to replace those edits.
+     */
+    data object EditedElsewhere : RuleOutcome
+
     /** [detail] is the server's explanation, such as a Sieve syntax error. */
     data class Failed(
         val reason: RuleFailure,
@@ -132,10 +141,17 @@ sealed interface RuleOutcome {
 interface FolderRuleRepository {
     suspend fun accounts(): List<AccountFolderRules>
 
-    /** Replaces [account]'s whole block with [rules], keyed by folder id. */
+    /**
+     * Replaces [account]'s whole block with [rules], keyed by folder id. A block that changed
+     * elsewhere ([RuleScriptFacts.changedElsewhere], checked on a fresh read) is kept and the
+     * outcome is [RuleOutcome.EditedElsewhere], unless [replaceEdits] says the user chose to
+     * replace it. Rules holding text the server would expand are refused with
+     * [RuleFailure.UnwritableText].
+     */
     suspend fun save(
         account: AccountFolderRules,
         rules: Map<String, List<FolderRule>>,
+        replaceEdits: Boolean = false,
     ): RuleOutcome
 
     /**

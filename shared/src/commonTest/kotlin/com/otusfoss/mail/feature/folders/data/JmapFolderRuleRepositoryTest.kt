@@ -201,6 +201,35 @@ class JmapFolderRuleRepositoryTest {
             assertNull(account.script)
         }
 
+    @Test
+    fun rulesEditedElsewhereAreKeptUnlessTheSaveSaysToReplaceThem() =
+        runTest {
+            val edited = encodeBlock(RuleBlock(listOf(BlockFolder("P", "x", listOf(fromJana)))), support)
+            val stored = handWritten + edited.replace("\"jana@agency.example\" {", "\"grace@agency.example\" {")
+            val scripts = """[{"id": "S1", "name": "Mine", "blobId": "B1", "isActive": true}]"""
+            val updated = setReply("""{"newState": "s2", "updated": {"S1": null}}""")
+            val repository = repository(scripts = scripts, stored = stored, set = updated)
+            val account = repository.accounts().single()
+            assertTrue(account.changedElsewhere)
+            val junk = mapOf("I" to listOf(fromJana)) + account.rules
+            assertEquals(RuleOutcome.EditedElsewhere, repository.save(account, junk))
+            assertEquals("", uploaded, "Nothing is uploaded")
+            assertFalse(calls.any { "SieveScript/set" in it })
+            assertEquals(RuleOutcome.Saved, repository.save(account, junk, replaceEdits = true))
+            assertTrue("grace@agency.example" !in uploaded, uploaded)
+        }
+
+    @Test
+    fun aRuleTheServerWouldExpandIsRefused() =
+        runTest {
+            val repository = repository()
+            val boss = AddressMatch.Exact("boss\${1}@corp.example")
+            val hostile = FolderRule(RuleCondition.Address(AddressField.From, boss))
+            val outcome = repository.save(repository.accounts().single(), mapOf("P" to listOf(fromJana, hostile)))
+            assertEquals(RuleOutcome.Failed(RuleFailure.UnwritableText), outcome)
+            assertEquals("", uploaded, "Nothing is uploaded")
+        }
+
     private fun setReply(arguments: String) = """["SieveScript/set", $arguments, "c0"]"""
 
     private val support = RuleSupport(setOf("fileinto", "mailboxid"))

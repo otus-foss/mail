@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.FolderNode
 import com.otusfoss.mail.core.mailbox.folderTree
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.feature.folders.domain.isRuleText
 
 /** "Rule for sender" for [address] in [accountId]; [folderId] is set once the user picks a folder. */
 internal data class SenderRule(
@@ -27,12 +28,16 @@ internal class SenderRules(
     var request by mutableStateOf<SenderRule?>(null)
         private set
 
-    /** Starts a rule for [message]'s sender; null where its server runs no rules or it has no folders. */
+    /**
+     * Starts a rule for [message]'s sender; null where its server runs no rules, it has no folders,
+     * or the address cannot go into a rule ([isRuleText]).
+     */
     fun start(message: MailMessage): (() -> Unit)? {
         val accountId = message.location.accountId
         val account = folders.account(accountId)
-        if (rules.account(accountId)?.support == null || account?.ruleFolders().isNullOrEmpty()) return null
         val sender = message.sender
+        val noRules = rules.account(accountId)?.support == null || account?.ruleFolders().isNullOrEmpty()
+        if (noRules || !sender.address.isRuleText()) return null
         return { request = SenderRule(accountId, sender.address, sender.name.ifBlank { sender.address }) }
     }
 

@@ -115,7 +115,7 @@ class FolderRulesState(
             return
         }
         replaceRequest = null
-        save(account, build(account.rules), onSaved, onFailed)
+        save(account, build(account.rules), replacing, onSaved, onFailed)
     }
 
     fun dismissReplace() {
@@ -125,6 +125,7 @@ class FolderRulesState(
     private fun save(
         account: AccountFolderRules,
         rules: Map<String, List<FolderRule>>,
+        replacing: Boolean,
         onSaved: suspend () -> Unit,
         onFailed: ((String) -> Unit)?,
     ) {
@@ -132,13 +133,18 @@ class FolderRulesState(
         notice = null
         scope.launch {
             try {
-                val outcome = repository.save(account, rules)
-                if (outcome is RuleOutcome.Failed) {
-                    val reason = outcome.reason.message(outcome.detail)
-                    notice = reason
-                    onFailed?.invoke(reason)
-                } else {
+                val outcome = repository.save(account, rules, replaceEdits = replacing)
+                val refusal =
+                    when (outcome) {
+                        RuleOutcome.Saved -> null
+                        RuleOutcome.EditedElsewhere -> EDITED_ELSEWHERE_NOTICE
+                        is RuleOutcome.Failed -> outcome.reason.message(outcome.detail)
+                    }
+                if (refusal == null) {
                     onSaved()
+                } else {
+                    notice = refusal
+                    onFailed?.invoke(refusal)
                 }
                 refresh()
                 loads.awaitLatest()
