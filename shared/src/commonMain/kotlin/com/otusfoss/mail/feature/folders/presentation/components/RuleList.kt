@@ -81,16 +81,20 @@ internal fun RuleList(
     onOpen: (RuleDraft) -> Unit,
 ) {
     val names = { id: String -> folders.firstOrNull { it.id == id }?.path }
-    rules.forEach { rule ->
-        val draft = RuleDraft.of(rule)
-        val top = rule.condition.parts
-        RuleSummary(
-            (top ?: listOf(rule.condition)).map { it.term(names) },
-            any = rule.condition is Condition.AnyOf,
-            actions = rule.actions.map { it.chipLine(names) },
-            note = rule.site?.label,
-            onClick = draft?.let { { onOpen(it) } },
-        )
+    if (rules.isNotEmpty()) {
+        Column {
+            rules.forEach { rule ->
+                val draft = RuleDraft.of(rule)
+                val top = rule.condition.parts
+                RuleSummary(
+                    (top ?: listOf(rule.condition)).map { it.term(names) },
+                    any = rule.condition is Condition.AnyOf,
+                    actions = rule.actions.map { it.chipLine(names) },
+                    note = rule.site?.label,
+                    onClick = draft?.let { { onOpen(it) } },
+                )
+            }
+        }
     }
     Column(
         Modifier.padding(horizontal = PageTokens.textInset),

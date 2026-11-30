@@ -30,21 +30,70 @@ typealias FolderNames = (String) -> String?
 /** A condition as a rule chip, such as "From" with dim "anyone at " and bright "@github.com". */
 fun Condition.chipLine(folders: FolderNames): RuleChipLine =
     when (this) {
-        is Condition.Not -> condition.chipLine(folders).negated()
-        is Condition.AllOf -> RuleChipLine("All of", words(lit("${conditions.size} conditions")))
-        is Condition.AnyOf -> RuleChipLine("Any of", words(lit("${conditions.size} conditions")))
-        is Condition.Address -> RuleChipLine(field.label, match.segments())
-        is Condition.Header -> RuleChipLine(if (name.equals("subject", true)) "Subject" else name, match.segments())
-        is Condition.MailingList -> RuleChipLine("Mailing list", words(lit(listId)))
-        is Condition.Body -> RuleChipLine("Body", match.segments())
-        is Condition.Attachment -> RuleChipLine("Attachment", attachmentValue())
-        is Condition.Size -> RuleChipLine("Size", words(faint(if (over) "over " else "under "), lit(bytes.sizeText())))
-        is Condition.When -> RuleChipLine("Arrives", words(lit(whenText())))
-        is Condition.SpamScore -> RuleChipLine("Spam score", words(faint("from "), lit("$minScore")))
-        is Condition.InFolder -> RuleChipLine("In folder", words(lit(folders(folderId) ?: "A deleted folder")))
-        Condition.KnownSender -> RuleChipLine("From", words(lit("someone in my contacts")))
-        is Condition.InCategory -> RuleChipLine("Category", words(lit(path.text)))
-        is Condition.HasRelevance -> RuleChipLine("Needs me", words(lit(relevance.name)))
+        is Condition.Not -> {
+            condition.chipLine(folders).let { line ->
+                line.copy(
+                    value =
+                        condition.negatedValue() ?: line.value.negated(),
+                )
+            }
+        }
+
+        is Condition.AllOf -> {
+            RuleChipLine("All of", words(lit("${conditions.size} conditions")))
+        }
+
+        is Condition.AnyOf -> {
+            RuleChipLine("Any of", words(lit("${conditions.size} conditions")))
+        }
+
+        is Condition.Address -> {
+            RuleChipLine(field.label, match.segments())
+        }
+
+        is Condition.Header -> {
+            RuleChipLine(if (name.equals("subject", true)) "Subject" else name, match.segments())
+        }
+
+        is Condition.MailingList -> {
+            RuleChipLine("Mailing list", words(lit(listId)))
+        }
+
+        is Condition.Body -> {
+            RuleChipLine("Body", match.segments())
+        }
+
+        is Condition.Attachment -> {
+            RuleChipLine("Attachment", attachmentValue())
+        }
+
+        is Condition.Size -> {
+            RuleChipLine("Size", words(faint(if (over) "over " else "under "), lit(bytes.sizeText())))
+        }
+
+        is Condition.When -> {
+            RuleChipLine("Arrives", words(lit(whenText())))
+        }
+
+        is Condition.SpamScore -> {
+            RuleChipLine("Spam score", words(faint("from "), lit("$minScore")))
+        }
+
+        is Condition.InFolder -> {
+            RuleChipLine("In folder", words(lit(folders(folderId) ?: "A deleted folder")))
+        }
+
+        Condition.KnownSender -> {
+            RuleChipLine("From", words(lit("someone in my contacts")))
+        }
+
+        is Condition.InCategory -> {
+            RuleChipLine("Category", words(lit(path.text)))
+        }
+
+        is Condition.HasRelevance -> {
+            RuleChipLine("Needs me", words(lit(relevance.name)))
+        }
     }.let { line -> line.copy(icon = line.icon ?: icon) }
 
 /** An action as a rule chip, such as "File into" with bright "CI". */
@@ -174,14 +223,34 @@ private fun AddressMatch.segments(): RuleChipValue =
         is AddressMatch.LocalPart -> words(lit("$local@"), faint(" any domain"))
     }
 
-private fun TextMatch.segments(): RuleChipValue =
+private fun TextMatch.segments(negated: Boolean = false): RuleChipValue =
     when (kind) {
-        MatchKind.Contains -> words(lit("\"$value\""))
-        MatchKind.Is -> words(faint("is "), lit("\"$value\""))
-        MatchKind.StartsWith -> words(faint("starts with "), lit("\"$value\""))
-        MatchKind.Wildcard -> words(faint("matches "), RuleSegment(value, RuleSegmentStyle.Accent))
-        MatchKind.Regex -> words(faint("regex "), RuleSegment("/$value/", RuleSegmentStyle.Accent))
-    }
+        MatchKind.Contains -> {
+            words(faint(if (negated) "doesn't contain " else ""), lit("\"$value\""))
+        }
+
+        MatchKind.Is -> {
+            words(faint(if (negated) "isn't " else "is "), lit("\"$value\""))
+        }
+
+        MatchKind.StartsWith -> {
+            words(faint(if (negated) "doesn't start with " else "starts with "), lit("\"$value\""))
+        }
+
+        MatchKind.Wildcard -> {
+            words(
+                faint(if (negated) "doesn't match " else "matches "),
+                RuleSegment(value, RuleSegmentStyle.Accent),
+            )
+        }
+
+        MatchKind.Regex -> {
+            words(
+                faint(if (negated) "doesn't match regex " else "regex "),
+                RuleSegment("/$value/", RuleSegmentStyle.Accent),
+            )
+        }
+    }.let { value -> RuleChipValue(value.segments.filterNot { it.text.isEmpty() }) }
 
 private fun Condition.Attachment.attachmentValue(): RuleChipValue =
     RuleChipValue(
@@ -211,7 +280,16 @@ private fun Long.sizeText(): String =
         else -> "$this bytes"
     }
 
-private fun RuleChipLine.negated(): RuleChipLine = copy(negated = true)
+/** How a negated condition reads where plain "not" in front would be clumsy, such as "doesn't contain". */
+private fun Condition.negatedValue(): RuleChipValue? =
+    when (this) {
+        Condition.KnownSender -> words(lit("someone not in my contacts"))
+        is Condition.Header -> match.segments(negated = true)
+        is Condition.Body -> match.segments(negated = true)
+        else -> null
+    }
+
+private fun RuleChipValue.negated(): RuleChipValue = RuleChipValue(listOf(faint("not ")) + segments)
 
 private fun words(vararg segments: RuleSegment) = RuleChipValue(segments.toList())
 
