@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The search room's filter chips and the People and Accounts sheets they open. */
+/** The search room's filter chips, the People and Accounts sheets they open, and the Folders filter sheet. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w390dp-h844dp-xxhdpi")
 class SearchRoomScreenshotTest {
@@ -47,5 +47,13 @@ class SearchRoomScreenshotTest {
         compose.onNodeWithText("All accounts").performScrollTo().performClick()
         compose.pickRow("florian@rubylabs.design").performClick()
         compose.screenshot("search_room/accounts")
+    }
+
+    @Test
+    fun foldersSheet() {
+        compose.onNodeWithContentDescription("All filters").performClick()
+        compose.onNodeWithContentDescription("Folders, Any, opens page").performScrollTo().performClick()
+        compose.waitForText("Spam")
+        compose.screenshot("search_room/folders_sheet")
     }
 }

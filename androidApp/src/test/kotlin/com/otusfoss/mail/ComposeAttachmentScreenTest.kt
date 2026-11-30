@@ -109,6 +109,7 @@ class ComposeAttachmentScreenTest {
         open(files.take(1), PhotoCleaning.Ask)
         compose.onNodeWithContentDescription("Attach").performClick()
         compose.onNodeWithText("Attach this photo").assertExists()
+        compose.screenshot("compose/photo_cleaning_sheet")
         compose.onNodeWithText("Remove details").performClick()
         compose.waitUntil(DECODE_MILLIS) {
             compose
