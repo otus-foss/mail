@@ -14,18 +14,19 @@ class TunnelOpenerTest {
     private val endpoint = RelayEndpoint("relay.example", auth = RelayAuth.PrivacyPass)
     private val target = ConnectTarget("images.example", 443)
 
+    private suspend fun open(
+        connector: RelayConnector,
+        credentials: CountingCredentials = CountingCredentials(),
+        relay: RelayEndpoint = endpoint,
+    ) = TunnelOpener(connector, credentials, answerTimeoutMillis = 1_000).open(relay, target)
+
     private fun answer(status: Int) = "HTTP/1.1 $status Status\r\nContent-Length: 0\r\n\r\n"
 
     @Test
     fun sendsOnlyHostAndProxyAuthorization() =
         runTest {
             val connector = ScriptedConnector(answer(200))
-            val attempt =
-                TunnelOpener(
-                    connector,
-                    CountingCredentials(),
-                    answerTimeoutMillis = 1_000,
-                ).open(endpoint, target)
+            val attempt = open(connector)
 
             assertIs<TunnelAttempt.Opened>(attempt)
             val connection = connector.opened.single()
@@ -41,7 +42,7 @@ class TunnelOpenerTest {
         runTest {
             val credentials = CountingCredentials()
             val connector = ScriptedConnector(answer(407), answer(200))
-            val attempt = TunnelOpener(connector, credentials, answerTimeoutMillis = 1_000).open(endpoint, target)
+            val attempt = open(connector, credentials)
 
             assertIs<TunnelAttempt.Opened>(attempt)
             assertEquals(listOf("PrivateToken token=\"t1\""), credentials.rejected)
@@ -54,7 +55,7 @@ class TunnelOpenerTest {
         runTest {
             val credentials = CountingCredentials()
             val connector = ScriptedConnector(answer(407), answer(407), answer(200))
-            val attempt = TunnelOpener(connector, credentials, answerTimeoutMillis = 1_000).open(endpoint, target)
+            val attempt = open(connector, credentials)
 
             assertEquals(TunnelFailure.Unauthorized, assertIs<TunnelAttempt.Failed>(attempt).failure)
             assertEquals(2, credentials.rejected.size)
@@ -65,23 +66,12 @@ class TunnelOpenerTest {
     @Test
     fun noCredentialIsUnauthorizedAndAnUnreachableRelaySpendsNone() =
         runTest {
-            val empty =
-                TunnelOpener(
-                    ScriptedConnector(answer(200)),
-                    CountingCredentials(available = 0),
-                    answerTimeoutMillis = 1_000,
-                )
-            assertEquals(
-                TunnelFailure.Unauthorized,
-                assertIs<TunnelAttempt.Failed>(empty.open(endpoint, target)).failure,
-            )
+            val empty = open(ScriptedConnector(answer(200)), CountingCredentials(available = 0))
+            assertEquals(TunnelFailure.Unauthorized, assertIs<TunnelAttempt.Failed>(empty).failure)
 
             val credentials = CountingCredentials()
-            val unreachable = TunnelOpener(ScriptedConnector(), credentials, answerTimeoutMillis = 1_000)
-            assertEquals(
-                TunnelFailure.Unreachable,
-                assertIs<TunnelAttempt.Failed>(unreachable.open(endpoint, target)).failure,
-            )
+            val unreachable = open(ScriptedConnector(), credentials)
+            assertEquals(TunnelFailure.Unreachable, assertIs<TunnelAttempt.Failed>(unreachable).failure)
             assertEquals(0, credentials.handedOut)
         }
 
@@ -91,9 +81,25 @@ class TunnelOpenerTest {
             val open = RelayEndpoint("relay.example", auth = RelayAuth.None)
             val connector = ScriptedConnector(answer(407), answer(200))
             val credentials = CountingCredentials()
-            val attempt = TunnelOpener(connector, credentials, answerTimeoutMillis = 1_000).open(open, target)
+            val attempt = open(connector, credentials, relay = open)
 
             assertEquals(TunnelFailure.Unauthorized, assertIs<TunnelAttempt.Failed>(attempt).failure)
+            assertEquals(
+                "CONNECT images.example:443 HTTP/1.1\r\nHost: images.example:443\r\n\r\n",
+                connector.opened.single().written,
+            )
+            assertEquals(0, credentials.handedOut)
+        }
+
+    @Test
+    fun aRelayWithoutAuthenticationOpensWithoutAskingForACredential() =
+        runTest {
+            val open = RelayEndpoint("relay.example", auth = RelayAuth.None)
+            val connector = ScriptedConnector(answer(200))
+            val credentials = CountingCredentials(available = 0)
+            val attempt = open(connector, credentials, relay = open)
+
+            assertIs<TunnelAttempt.Opened>(attempt)
             assertEquals(
                 "CONNECT images.example:443 HTTP/1.1\r\nHost: images.example:443\r\n\r\n",
                 connector.opened.single().written,
@@ -114,12 +120,7 @@ class TunnelOpenerTest {
                 301 to TunnelFailure.Unreachable,
             ).forEach { (status, failure) ->
                 val connector = ScriptedConnector(answer(status))
-                val attempt =
-                    TunnelOpener(
-                        connector,
-                        CountingCredentials(),
-                        answerTimeoutMillis = 1_000,
-                    ).open(endpoint, target)
+                val attempt = open(connector)
                 assertEquals(failure, assertIs<TunnelAttempt.Failed>(attempt).failure, "status $status")
                 assertTrue(connector.opened.single().closed)
             }
@@ -129,12 +130,7 @@ class TunnelOpenerTest {
     fun aBrokenAnswerIsUnreachable() =
         runTest {
             listOf("", "HTTP/1.1 200 OK\r\n", "SSH-2.0-OpenSSH\r\n\r\n").forEach { broken ->
-                val attempt =
-                    TunnelOpener(
-                        ScriptedConnector(broken),
-                        CountingCredentials(),
-                        answerTimeoutMillis = 1_000,
-                    ).open(endpoint, target)
+                val attempt = open(ScriptedConnector(broken))
                 assertEquals(TunnelFailure.Unreachable, assertIs<TunnelAttempt.Failed>(attempt).failure)
             }
         }
