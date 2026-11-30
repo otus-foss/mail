@@ -8,26 +8,42 @@ import com.otusfoss.mail.core.mail.IdentityType
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.Signature
+import com.otusfoss.mail.feature.compose.domain.SenderNameRepository
 import com.otusfoss.mail.feature.compose.domain.SignatureRepository
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Writes `htmlSignature` and `textSignature` on the identity with one `Identity/set` update. */
-class JmapSignatures(
+/** Writes an identity's signature or name with one `Identity/set` update (RFC 8621, section 6.3). */
+class JmapIdentities(
     private val connections: JmapConnections,
-) : SignatureRepository {
+) : SignatureRepository,
+    SenderNameRepository {
     override suspend fun save(
         identity: SendIdentity,
         signature: Signature,
     ): Result<Unit> =
+        update(
+            identity,
+            buildJsonObject {
+                put("htmlSignature", signature.html)
+                put("textSignature", signature.text)
+            },
+        )
+
+    override suspend fun save(
+        identity: SendIdentity,
+        name: String,
+    ): Result<Unit> = update(identity, buildJsonObject { put("name", name) })
+
+    /** A refusal, such as `forbidden` for an identity the user may not change, fails with its type. */
+    private suspend fun update(
+        identity: SendIdentity,
+        patch: JsonObject,
+    ): Result<Unit> =
         try {
             val account =
                 connections.mailAccount(identity.accountId) ?: error("No account for ${identity.accountId}")
-            val patch =
-                buildJsonObject {
-                    put("htmlSignature", signature.html)
-                    put("textSignature", signature.text)
-                }
             account.connection
                 .call(SetMethod(IdentityType, account.id, update = mapOf(identity.id to patch)))
                 .notUpdated[identity.id]

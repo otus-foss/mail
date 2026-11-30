@@ -17,6 +17,7 @@ import com.otusfoss.mail.feature.compose.presentation.ComposeState
 import com.otusfoss.mail.feature.compose.presentation.HeldEdits
 import com.otusfoss.mail.feature.compose.presentation.OutgoingMail
 import com.otusfoss.mail.feature.compose.presentation.ScheduledChanges
+import com.otusfoss.mail.feature.compose.presentation.SenderNamesState
 import com.otusfoss.mail.feature.compose.presentation.SignaturesState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -71,8 +72,14 @@ internal class ComposeStates(
 
     /** Every address's signature, for Settings › Mail behavior › Signatures. */
     val signatures =
-        SignaturesState(services.drafts, services.signatures, services.pickers.signatureImages, scope) {
+        SignaturesState(services.drafts, services.identities, services.pickers.signatureImages, scope) {
             accounts.accounts.map { ComposeAccount(it.id, it.name) }
+        }
+
+    /** Every address's sender name, for Settings › Email accounts. */
+    val senderNames =
+        SenderNamesState(services.drafts, services.identities, services.moveToasts.toasts, scope) {
+            accounts.accounts.map { it.id }
         }
 
     /** The draft [message], a saved copy, holds; [whole] keeps its text as it is instead of split for Write. */

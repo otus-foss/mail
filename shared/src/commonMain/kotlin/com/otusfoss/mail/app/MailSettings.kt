@@ -19,6 +19,8 @@ import com.otusfoss.core.settings.presentation.components.sections
 import com.otusfoss.core.settings.presentation.settingsIndex
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.settings.presentation.PRIVACY_TITLE
+import com.otusfoss.mail.feature.compose.presentation.components.SENDER_NAME_ROW
+import com.otusfoss.mail.feature.compose.presentation.name
 import com.otusfoss.mail.feature.folders.presentation.screens.FOLDERS_TITLE
 import com.otusfoss.mail.feature.mailsettings.presentation.components.BehaviorPages
 import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButtonsRow
@@ -54,7 +56,19 @@ internal fun mailSettingsIndex(
             open(MailPage.EmailAccounts),
             Res.drawable.symbol_alternate_email,
             summary = accountsSummary(states.accounts.accounts.size),
-        ) { keywords("JMAP", "Server", "Sign in") }
+        ) {
+            keywords("JMAP", "Server", "Sign in")
+            if (states.accounts.accounts.isNotEmpty()) {
+                setting(
+                    SENDER_NAME_ROW,
+                    states.compose.senderNames.identities
+                        .singleOrNull()
+                        ?.name
+                        ?.ifEmpty { null },
+                    keywords = listOf("Sender name", "Your name", "From"),
+                )
+            }
+        }
         states.notifications?.let { notifications(it, states.behavior, states.accounts.accounts.isNotEmpty(), open) }
         appearance(settings, mailListRow(states.behavior, dateFormatter, open(MailPage.MailListSettings)), open)
         page(
