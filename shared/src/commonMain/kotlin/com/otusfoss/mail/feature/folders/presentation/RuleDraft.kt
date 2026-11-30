@@ -8,11 +8,11 @@ import com.otusfoss.mail.feature.folders.domain.newRuleId
 import com.otusfoss.mail.feature.folders.domain.nextOrder
 import com.otusfoss.mail.feature.folders.domain.orderKey
 
-/** Where a rule runs, for its tag in the list. */
+/** Where a rule runs, for its tag in the list; rules run on the server unless tagged, so [Server] has none. */
 enum class RuleSite(
-    val label: String,
+    val label: String?,
 ) {
-    Server("On server"),
+    Server(null),
     Phone("On this phone"),
     Both("Server and phone"),
 }

@@ -174,7 +174,7 @@ private fun EditorBody(
         Text(it, color = OtusColors.text2)
     }
     notes.forEach { Text(it, color = OtusColors.text2) }
-    draft.runsOn?.let { Text(it.label, color = OtusColors.text2) }
+    draft.runsOn?.label?.let { Text(it, color = OtusColors.text2) }
 }
 
 /** Whether a rule or group needs all of its conditions or any one of them. */
