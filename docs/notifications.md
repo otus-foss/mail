@@ -89,7 +89,8 @@ Each run calls `JmapNewMailChecker`:
 
 `MailNotifications` posts one notification per message on the "New mail" channel: the sender as
 the title, the subject as the text, and the subject and preview when expanded. Messages are
-grouped by account with a summary. Settings › Notifications › **Previews** › **All mail** decides
+grouped by account with a summary that says only "New mail". No alert names its account;
+the header shows only the app name and time. Settings › Notifications › **Previews** › **All mail** decides
 what they show, in a `ChoiceSheet` that applies a choice at once, saved by
 `AndroidNotificationPreviewStore`:
 
@@ -98,7 +99,7 @@ what they show, in a `ChoiceSheet` that applies a choice at once, saved by
   Android's own notification setting decides: it shows the alert in full, shows the public
   version, or shows nothing.
 - **New mail only** shows only "New mail", locked or unlocked, without the sender, subject,
-  preview, or account.
+  or preview.
 
 **Accounts and addresses** opens a page that overrides the choice for one login's mail, or for
 that login's mail sent to one of its addresses. Mail counts as sent to an address when To or Cc
@@ -112,8 +113,7 @@ reads it. The sender writes To and Cc, so a choice for one account's address mus
 another account receives, and one address under two accounts has a choice in each. Each recipient
 of a message counts with its login's choice for that address, or else the login's choice, which
 falls back to the choice for all mail. The more private one wins, so naming a "Use device setting"
-address cannot reveal mail of an account set to "New mail only". An account's summary says only
-"New mail" when any of its alerts does.
+address cannot reveal mail of an account set to "New mail only".
 
 The earlier choices carry over: Always and When unlocked become Use device setting, Never becomes
 New mail only. Address choices saved before they were kept per login stay under their old
@@ -185,7 +185,7 @@ and the semantic actions. Delete, Archive, and Spam first read the account's mai
 once and waits in the change queue when the server cannot be reached. A refused change tries again,
 up to five runs in all, unless the account was removed, which ends the change at once and leaves
 no alert. When the last run fails too, the alert comes back with the same buttons, alerting again,
-and says which button failed, such as "Archive didn't work", in place of the account name. Each button carries its alert's contents for that. Delete and Spam only move the
+and says which button failed, such as "Archive didn't work", in the header. Each button carries its alert's contents for that. Delete and Spam only move the
 email, never destroy it, so it can be restored from Trash or Spam; alerts have no Undo button.
 
 Reply opens Mail as tapping the alert does, with `MailRequests.reply` instead of `openMessage`.

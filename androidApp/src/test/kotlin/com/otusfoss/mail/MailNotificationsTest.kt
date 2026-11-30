@@ -32,7 +32,7 @@ class MailNotificationsTest {
         id: String,
         login: String = "ada",
         subject: String = "Order shipped",
-    ) = NewMail(login, "Ada", id, "Grace", subject, "Your parcel is on its way", Instant.parse("2026-10-14T08:00:00Z"))
+    ) = NewMail(login, id, "Grace", subject, "Your parcel is on its way", Instant.parse("2026-10-14T08:00:00Z"))
 
     @Test
     fun eachMessageIsShownAndGroupedByAccount() {
@@ -44,6 +44,7 @@ class MailNotificationsTest {
         val first = posted.getValue("ada/m1")
         assertEquals("Grace", first.extras.getString(Notification.EXTRA_TITLE))
         assertEquals("Order shipped", first.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals(null, first.extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
         assertEquals(
             "(No subject)",
             posted
@@ -66,14 +67,9 @@ class MailNotificationsTest {
         MailNotifications(app).show(listOf(mail("m1")))
         val posted = manager.activeNotifications.associate { it.tag to it.notification }
         assertEquals(Notification.VISIBILITY_PRIVATE, posted.getValue("ada/m1").visibility)
-        assertEquals(Notification.VISIBILITY_PRIVATE, posted.getValue("ada").visibility)
-        assertEquals(
-            "New mail",
-            posted
-                .getValue("ada")
-                .publicVersion.extras
-                .getString(Notification.EXTRA_TITLE),
-        )
+        // The summary never names the account, so it has nothing to hide on the lock screen.
+        assertEquals(Notification.VISIBILITY_PUBLIC, posted.getValue("ada").visibility)
+        assertEquals("New mail", posted.getValue("ada").extras.getString(Notification.EXTRA_TITLE))
         assertEquals("Grace", posted.getValue("ada/m1").extras.getString(Notification.EXTRA_TITLE))
     }
 
@@ -101,7 +97,7 @@ class MailNotificationsTest {
                     Notification.EXTRA_SUB_TEXT,
                     Notification.EXTRA_BIG_TEXT,
                 ).joinToString { shown.extras.getCharSequence(it).toString() }
-            listOf("Grace", "Order shipped", "parcel", "Ada").forEach { assertFalse(it, text.contains(it)) }
+            listOf("Grace", "Order shipped", "parcel", "ada").forEach { assertFalse(it, text.contains(it)) }
         }
     }
 

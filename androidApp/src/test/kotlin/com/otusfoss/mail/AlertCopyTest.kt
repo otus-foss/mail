@@ -36,7 +36,7 @@ class AlertCopyTest {
     private val app = ApplicationProvider.getApplicationContext<OtusMailApplication>()
     private val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val plain =
-        NewMail("ada", "Ada", "m1", "Grace", "Your code", "482913 is your code", Instant.parse("2026-10-14T08:00:00Z"))
+        NewMail("ada", "m1", "Grace", "Your code", "482913 is your code", Instant.parse("2026-10-14T08:00:00Z"))
             .copy(mailboxRoles = setOf(MailboxRole.Inbox, MailboxRole.Archive, MailboxRole.Trash))
     private val mail = plain.copy(code = "482913")
     private val chosen = listOf(MailAction.Trash, MailAction.Archive, MailAction.Flag)

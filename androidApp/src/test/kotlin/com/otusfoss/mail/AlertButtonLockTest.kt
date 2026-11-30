@@ -28,7 +28,7 @@ class AlertButtonLockTest {
     private val app = ApplicationProvider.getApplicationContext<OtusMailApplication>()
     private val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val mail =
-        NewMail("ada", "Ada", "m1", "Grace", "Order shipped", "On its way", Instant.parse("2026-10-14T08:00:00Z"))
+        NewMail("ada", "m1", "Grace", "Order shipped", "On its way", Instant.parse("2026-10-14T08:00:00Z"))
 
     @Before
     fun freshNotificationsAndWork() {

@@ -48,7 +48,7 @@ class JmapNewMailCheckerTest {
                 }
             assertEquals(
                 listOf(
-                    NewMail("ada", "Ada", "m1", "Grace", "Hello m1", "Preview", Instant.parse("2026-10-14T08:00:00Z"))
+                    NewMail("ada", "m1", "Grace", "Hello m1", "Preview", Instant.parse("2026-10-14T08:00:00Z"))
                         .copy(mailboxRoles = setOf(MailboxRole.Inbox, MailboxRole.Archive)),
                 ),
                 shown,

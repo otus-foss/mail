@@ -15,7 +15,6 @@ import kotlin.time.Instant
 @Serializable
 data class NewMail(
     val loginId: String,
-    val accountName: String,
     val emailId: String,
     val sender: String,
     val subject: String,

@@ -47,7 +47,7 @@ class AlertActionsTest {
     private fun mail(
         id: String,
         roles: Set<MailboxRole> = setOf(MailboxRole.Inbox, MailboxRole.Archive, MailboxRole.Trash),
-    ) = NewMail("ada", "Ada", id, "Grace", "Order shipped", "On its way", Instant.parse("2026-10-14T08:00:00Z"))
+    ) = NewMail("ada", id, "Grace", "Order shipped", "On its way", Instant.parse("2026-10-14T08:00:00Z"))
         .copy(mailboxRoles = roles, canSend = true)
 
     private fun titles(notification: Notification): List<String> = notification.actions.map { it.title.toString() }

@@ -39,7 +39,6 @@ class AlertMailExtrasTest {
     private val mail =
         NewMail(
             "ada",
-            "Ada",
             "m1",
             "Grace",
             "Order shipped",
@@ -55,7 +54,8 @@ class AlertMailExtrasTest {
             .setAction("MarkRead")
             .putExtra(EXTRA_LOGIN_ID, "ada")
             .putExtra(EXTRA_EMAIL_ID, "m1")
-            .putExtra(LEGACY_ACCOUNT, "Ada")
+            // Builds before this one also wrote the account's name, which this build ignores.
+            .putExtra("com.otusfoss.mail.extra.ACCOUNT", "Ada")
             .putExtra(LEGACY_SENDER, "Grace")
             .putExtra(LEGACY_SUBJECT, "Order shipped")
             .putExtra(LEGACY_PREVIEW, "On its way")
@@ -88,7 +88,7 @@ class AlertMailExtrasTest {
                 .Builder()
                 .putString(EXTRA_LOGIN_ID, "ada")
                 .putString(EXTRA_EMAIL_ID, "m1")
-                .putString(LEGACY_ACCOUNT, "Ada")
+                .putString("com.otusfoss.mail.extra.ACCOUNT", "Ada")
                 .putString(LEGACY_SENDER, "Grace")
                 .putString(LEGACY_SUBJECT, "Order shipped")
                 .putString(LEGACY_PREVIEW, "On its way")
