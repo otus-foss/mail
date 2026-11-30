@@ -122,6 +122,34 @@ the thumbnail of an image without a size, so a thumbnail never downloads more th
 
 The files are not encrypted beyond the platform's own storage protection.
 
+## Remote images on the device
+
+When images load through a relay (Settings › Privacy › **Load images through**), the images of
+new mail are downloaded at sync and kept on the device, so the message view shows them with its
+networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract and
+`FileRemoteImageCache` keeps it on disk through kotlinx-io.
+
+- An image is one file, `<group>/<id>`: the group is the SHA-256 of the login id and the id the
+  SHA-256 of the image address, so no address becomes a path.
+- Each file is sealed with the device storage cipher (see Encryption above): its image type and
+  bytes in Base64, tied to both names, so a file copied over another, or into another login's
+  folder, does not open. A file that does not open reads as missing and is deleted, unless the
+  cipher's key lasts only this process.
+- Writes go to a temporary file first and are moved into place. A temporary file an earlier
+  process left goes at the next trim.
+- All logins share a 500 MB budget of sealed files. After a write, the least recently used images
+  go first while the files take more; a read counts as a use, recorded as the file's modification
+  time. The image just written always stays.
+- Removing an account must call `forget`, which deletes the login's folder and refuses later
+  writes for it in this process. Each write also asks whether the login still exists, under the same
+  lock as `forget`, so a download that finishes after the removal cannot bring the folder back,
+  even after a restart. `forgetAllBut` deletes the folders of logins that no longer exist.
+- Android keeps the folder in `files/remote-images`, which the backup and data extraction rules
+  leave out like the rest. iOS keeps it in `Application Support/remote-images`, marked to stay out
+  of backups, its files with the protection class
+  `NSFileProtectionCompleteUntilFirstUserAuthentication`, like the attachments folder.
+- Tests, previews, and any platform without a folder use `InMemoryRemoteImageCache`.
+
 ## Following the server
 
 Each refresh brings the cache up to date with as little as the server allows:
