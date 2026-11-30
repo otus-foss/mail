@@ -7,6 +7,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.otusfoss.core.designsystem.theme.OtusTheme
+import com.otusfoss.core.designsystem.theme.colors.CustomTheme
+import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
 import com.otusfoss.core.storage.inMemoryChoice
@@ -35,7 +37,12 @@ class MailThemeScreenshotTest {
 
     @Test
     fun aDarkAccentWarnsOfLowContrast() {
-        show(ThemeChoice(accent = Color(0xFF2A2F3A)))
+        show(
+            ThemeChoice(
+                customThemes = listOf(CustomTheme(id = 1, base = ThemeBase.Otus, accent = Color(0xFF2A2F3A))),
+                customId = 1,
+            ),
+        )
         compose.onNode(hasText("Low contrast", substring = true)).performScrollTo()
         compose.screenshot("settings/theme_low_contrast")
     }
