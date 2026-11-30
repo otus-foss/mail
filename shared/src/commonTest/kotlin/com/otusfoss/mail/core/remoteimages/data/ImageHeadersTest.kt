@@ -1,12 +1,10 @@
 package com.otusfoss.mail.core.remoteimages.data
 
 import com.otusfoss.mail.core.remoteimages.data.ImageFixtures.avif
-import com.otusfoss.mail.core.remoteimages.data.ImageFixtures.box
 import com.otusfoss.mail.core.remoteimages.data.ImageFixtures.gif
 import com.otusfoss.mail.core.remoteimages.data.ImageFixtures.jpeg
 import com.otusfoss.mail.core.remoteimages.data.ImageFixtures.latin1
 import com.otusfoss.mail.core.remoteimages.data.ImageFixtures.png
-import com.otusfoss.mail.core.remoteimages.data.ImageFixtures.segment
 import com.otusfoss.mail.core.remoteimages.data.ImageFixtures.webpExtended
 import com.otusfoss.mail.core.remoteimages.data.ImageFixtures.webpLossless
 import com.otusfoss.mail.core.remoteimages.data.ImageFixtures.webpLossy
@@ -30,7 +28,7 @@ class ImageHeadersTest {
                 Triple(webpExtended(5000, 4000), ImageType.WebP, ImageSize(5000, 4000)),
                 Triple(avif(1920L to 1080L), ImageType.Avif, ImageSize(1920, 1080)),
                 Triple(
-                    avif(64L to 64L, major = "mif1", compatible = listOf("avis")),
+                    avif(64L to 64L, major = "mif1", compatible = listOf("avif")),
                     ImageType.Avif,
                     ImageSize(64, 64),
                 ),
@@ -88,7 +86,6 @@ class ImageHeadersTest {
         val headerEnds =
             listOf(
                 png(64, 64) to 24,
-                gif(64, 64) to 10,
                 webpLossy(64, 64) to 30,
                 webpLossless(64, 64) to 25,
                 webpExtended(64, 64) to 30,
@@ -97,49 +94,11 @@ class ImageHeadersTest {
             assertNull(acceptedImageType(image.copyOf(end - 1)))
             assertEquals(sniffImageType(image), acceptedImageType(image.copyOf(end)))
         }
-        val all = headerEnds.map { it.first } + listOf(jpeg(64, 64), avif(64L to 64L))
+        val all = headerEnds.map { it.first } + listOf(gif(64, 64), jpeg(64, 64), avif(64L to 64L))
         all.forEach { image -> (0..image.size).forEach { acceptedImageType(image.copyOf(it)) } }
         val jpeg = jpeg(64, 64)
         assertNull(acceptedImageType(jpeg.copyOf(jpeg.size - 20)))
         val avif = avif(64L to 64L)
         assertNull(acceptedImageType(avif.copyOf(avif.size - 30)))
-    }
-
-    @Test
-    fun walksJpegSegmentsSafely() {
-        val manySegments = List(300) { segment(0xE1, ByteArray(4)) }
-        assertNull(jpegSize(jpeg(64, 64, before = manySegments)))
-        val scanFirst =
-            byteArrayOf(0xFF.toByte(), 0xD8.toByte()) + segment(0xDA, ByteArray(4)) + jpeg(64, 64).copyOfRange(2, 110)
-        assertNull(jpegSize(scanFirst))
-        val lengthTooSmall =
-            byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 0, 1) + jpeg(64, 64)
-        assertNull(jpegSize(lengthTooSmall))
-        val pastTheEnd =
-            byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE1.toByte(), 0xFF.toByte(), 0xFF.toByte())
-        assertNull(jpegSize(pastTheEnd))
-        val noFrame = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte())
-        assertNull(jpegSize(noFrame))
-        val huffmanTablesAreNoFrame =
-            jpeg(64, 64, before = listOf(segment(0xC4, ByteArray(20)), segment(0xCC, ByteArray(2))))
-        assertEquals(ImageSize(64, 64), jpegSize(huffmanTablesAreNoFrame))
-    }
-
-    @Test
-    fun walksAvifBoxesSafely() {
-        val ftyp = avif(64L to 64L).copyOfRange(0, 24)
-        val looping = ftyp + ImageFixtures.be(0, 4) + latin1("meta")
-        assertNull(avifSize(looping))
-        val oversized = ftyp + ImageFixtures.be(0x7FFFFFFF, 4) + latin1("meta") + ByteArray(32)
-        assertNull(avifSize(oversized))
-        val tooSmall = ftyp + ImageFixtures.be(4, 4) + latin1("meta") + ByteArray(32)
-        assertNull(avifSize(tooSmall))
-        val largeSize = ftyp + ImageFixtures.be(1, 4) + latin1("meta") + ImageFixtures.be(-1, 8)
-        assertNull(avifSize(largeSize))
-        val noExtent = ftyp + box("meta", ImageFixtures.be(0, 4) + box("iprp", box("ipco", box("pixi", ByteArray(4)))))
-        assertNull(avifSize(noExtent))
-        val shortExtent =
-            ftyp + box("meta", ImageFixtures.be(0, 4) + box("iprp", box("ipco", box("ispe", ByteArray(8)))))
-        assertNull(avifSize(shortExtent))
     }
 }

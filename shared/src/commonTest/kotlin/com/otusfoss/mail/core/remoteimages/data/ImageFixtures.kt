@@ -10,11 +10,31 @@ internal object ImageFixtures {
         latin1("\u0089PNG\r\n\u001A\n") + be(13, 4) + latin1("IHDR") + be(width, 4) + be(height, 4) +
             byteArrayOf(8, 6, 0, 0, 0) + be(0, 4) + be(0, 4) + latin1("IEND") + ByteArray(padding)
 
+    /**
+     * A GIF with a two-colour global table, a graphic control extension and any [extensions], then
+     * one frame of [frame] (left, top, width, height), the whole screen unless given.
+     */
     fun gif(
         width: Long,
         height: Long,
         version: String = "89a",
-    ): ByteArray = latin1("GIF$version") + le(width, 2) + le(height, 2) + byteArrayOf(0, 0, 0) + latin1(";")
+        frame: List<Long> = listOf(0, 0, width, height),
+        extensions: List<ByteArray> = emptyList(),
+    ): ByteArray =
+        latin1("GIF$version") + le(width, 2) + le(height, 2) + byteArrayOf(0x80.toByte(), 0, 0) + ByteArray(6) +
+            byteArrayOf(0x21, 0xF9.toByte(), 4, 0, 0, 0, 0, 0) +
+            extensions.fold(ByteArray(0)) { all, next -> all + next } +
+            byteArrayOf(0x2C) + frame.fold(ByteArray(0)) { all, value -> all + le(value, 2) } + byteArrayOf(0) +
+            byteArrayOf(2, 2, 0x4C, 0x01, 0) + latin1(";")
+
+    /** A comment extension holding [text], split into data sub-blocks. */
+    fun gifComment(text: ByteArray): ByteArray =
+        byteArrayOf(0x21, 0xFE.toByte()) +
+            text.toList().chunked(255).fold(ByteArray(0)) { all, block ->
+                all + byteArrayOf(block.size.toByte()) +
+                    block.toByteArray()
+            } +
+            byteArrayOf(0)
 
     /** A JPEG with an APP0 segment, padding fill bytes, and an SOF of [sof] after [before] segments. */
     fun jpeg(
@@ -51,11 +71,13 @@ internal object ImageFixtures {
         height: Long,
     ): ByteArray = riff("VP8X", be(0, 4) + le(width - 1, 3) + le(height - 1, 3))
 
-    /** An AVIF whose `ipco` holds one `ispe` per entry of [extents]. */
+    /** An AVIF whose `ipco` holds one `ispe` per entry of [extents], with [padding] boxes before the last one. */
     fun avif(
         vararg extents: Pair<Long, Long>,
         major: String = "avif",
         compatible: List<String> = listOf("mif1", "miaf"),
+        padding: Int = 0,
+        topLevel: ByteArray = ByteArray(0),
     ): ByteArray {
         val ftyp =
             box(
@@ -63,13 +85,15 @@ internal object ImageFixtures {
                 latin1(major) + be(0, 4) + compatible.fold(ByteArray(0)) { all, brand -> all + latin1(brand) },
             )
         val properties =
-            extents.fold(ByteArray(0)) { all, (width, height) -> all + spatialExtent(width, height) }
+            extents.dropLast(1).fold(ByteArray(0)) { all, (width, height) -> all + spatialExtent(width, height) } +
+                ByteArray(0).let { List(padding) { box("free", ByteArray(0)) }.fold(it) { all, next -> all + next } } +
+                extents.takeLast(1).fold(ByteArray(0)) { all, (width, height) -> all + spatialExtent(width, height) }
         val meta =
             box(
                 "meta",
                 be(0, 4) + box("hdlr", be(0, 4) + be(0, 4) + latin1("pict")) + box("iprp", box("ipco", properties)),
             )
-        return ftyp + meta + box("mdat", ByteArray(16))
+        return ftyp + meta + topLevel + box("mdat", ByteArray(16))
     }
 
     private fun spatialExtent(

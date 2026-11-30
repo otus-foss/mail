@@ -42,10 +42,6 @@ private fun pngSize(bytes: ByteArray): ImageSize? =
         null
     }
 
-/** The logical screen size after GIF's signature, little-endian (GIF89a, section 18). */
-private fun gifSize(bytes: ByteArray): ImageSize? =
-    sizeOrNull(bytes.littleEndian(GIF_SCREEN_AT, U16), bytes.littleEndian(GIF_SCREEN_AT + U16, U16))
-
 /** The canvas size of a WebP's first chunk: lossy `VP8 `, lossless `VP8L`, or extended `VP8X`. */
 private fun webpSize(bytes: ByteArray): ImageSize? =
     when (bytes.latin1At(WEBP_CHUNK_AT, FOURCC)) {
@@ -95,7 +91,6 @@ private const val U32 = 4
 private const val FOURCC = 4
 private const val PNG_CHUNK_TYPE_AT = 12
 private const val PNG_WIDTH_AT = 16
-private const val GIF_SCREEN_AT = 6
 private const val WEBP_FORM_AT = 8
 private const val WEBP_CHUNK_AT = 12
 private const val WEBP_DATA_AT = 20
