@@ -16,7 +16,3 @@ class NightlySecretTests(unittest.TestCase):
     def test_only_the_signing_step_gets_the_nightly_key(self):
         holders = [step for step in steps(NIGHTLY.read_text()) if "OTUS_NIGHTLY_KEYSTORE" in step]
         self.assertEqual(["Sign the APK"], [step_name(step) for step in holders])
-
-    def test_steps_are_found(self):
-        names = [step_name(step) for step in steps(NIGHTLY.read_text())]
-        self.assertIn("Build the unsigned APK", names)

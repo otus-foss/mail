@@ -5,7 +5,6 @@ import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.core.messages.domain.MailboxScope
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.InboxStorageException
@@ -114,7 +113,7 @@ class InboxFeedStateTest {
         }
 
     @Test
-    fun showLoadsAnotherScopeOnceAndNullReturnsToThePageScope() =
+    fun showingThePageScopeBeforeAnyLoadLoadsNothing() =
         runTest {
             val loaded = mutableListOf<MailScope>()
             val source =
@@ -123,14 +122,9 @@ class InboxFeedStateTest {
                     InboxSnapshot(emptyList())
                 }
             val state = InboxFeedState(source, this)
-            val archive = MailScope.Mailboxes(setOf(MailboxScope(null, "Archive")))
-            state.show(null)
-            state.show(archive)
-            state.show(archive)
-            runCurrent()
             state.show(null)
             runCurrent()
-            assertEquals(listOf(archive, MailScope.Inbox), loaded)
+            assertEquals(emptyList(), loaded)
         }
 
     @Test

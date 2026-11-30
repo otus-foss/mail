@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.mail.app.App
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import org.junit.Assert.assertEquals
@@ -65,15 +66,9 @@ class FolderColorsUiTest {
             compose
                 .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
                 .fetchSemanticsNodes()
-        assertEquals(
-            listOf("Default", "Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Purple", "Pink"),
-            options.map { node ->
-                node.config
-                    .getOrNull(SemanticsProperties.Text)
-                    .orEmpty()
-                    .joinToString()
-            },
-        )
+        val labels = options.map { it.config[SemanticsProperties.Text].joinToString() }
+        assertEquals("Default", labels.first())
+        assertEquals(FolderColor.entries.map { it.label }, labels)
         // The swatch is decoration, so no option carries a description.
         val descriptions = options.mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription) }
         assertEquals(emptyList<String>(), descriptions.flatten())

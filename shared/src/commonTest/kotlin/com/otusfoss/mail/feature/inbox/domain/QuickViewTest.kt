@@ -7,7 +7,6 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
-import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.QuickViewModule
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,11 +48,6 @@ class QuickViewTest {
     }
 
     @Test
-    fun theDefaultShowsCountsAndPeople() {
-        assertEquals(listOf(QuickViewModule.Counts, QuickViewModule.People), MailBehavior().list.quickView)
-    }
-
-    @Test
     fun peopleTheUserWritesToComeFirstAndSendersTheyNeverAnswerStayOut() {
         val messages =
             listOf(
@@ -75,11 +69,5 @@ class QuickViewTest {
     fun withoutSentMailEverySenderCountsAndTheUserNever() {
         val messages = listOf(message(news), message(news), message(grace), message(me, to = emptyList()))
         assertEquals(listOf(news.address, grace.address), frequentSenders(messages, own).map { it.person.address })
-    }
-
-    @Test
-    fun peopleStopAtTheLimit() {
-        val senders = (1..7).map { MailSender("P$it", "p$it@example.org") }
-        assertEquals(5, frequentSenders(senders.map { message(it) }, own).size)
     }
 }

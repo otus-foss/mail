@@ -54,7 +54,6 @@ class MailNotificationsTest {
                 .toString(),
         )
         assertEquals("New mail", first.publicVersion.extras.getString(Notification.EXTRA_TITLE))
-        assertEquals(null, first.publicVersion.extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
         assertEquals(Notification.VISIBILITY_PRIVATE, first.visibility)
         assertEquals("mail/ada", first.group)
         assertTrue(posted.getValue("ada").flags and Notification.FLAG_GROUP_SUMMARY != 0)

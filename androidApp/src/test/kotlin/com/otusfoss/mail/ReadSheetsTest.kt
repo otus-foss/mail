@@ -54,6 +54,7 @@ class ReadSheetsTest {
         listOf(
             MessageFolder("in", listOf("Inbox"), role = MailboxRole.Inbox),
             MessageFolder("sp", listOf("Junk"), role = MailboxRole.Junk),
+            MessageFolder("dr", listOf("Drafts"), role = MailboxRole.Drafts),
             MessageFolder("cl", listOf("Clients"), color = "Blue"),
             MessageFolder("fi", listOf("Finance", "Invoices"), color = "Yellow"),
             MessageFolder("ft", listOf("Finance", "Taxes"), color = "Yellow"),

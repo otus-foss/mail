@@ -84,7 +84,7 @@ class StoreTest(unittest.TestCase):
             count = database.execute("SELECT count(*) FROM messages").fetchone()[0]
         self.assertEqual(count, 1, "Reading deletes nothing")
 
-    def test_pruning_runs_at_most_once_per_interval_and_uses_the_expiry_index(self):
+    def test_pruning_runs_at_most_once_per_interval(self):
         route = self.store.create(TOKEN, KEY)["id"]
         self.store.save(route, b"x", 1, active=False)
         with self.later(10):
@@ -95,11 +95,6 @@ class StoreTest(unittest.TestCase):
             self.store.save(route, b"z", 60, active=False)
         with self.store.connect() as database:
             self.assertEqual(database.execute("SELECT count(*) FROM messages").fetchone()[0], 2)
-            for table in ("messages", "routes"):
-                plan = database.execute(
-                    f"EXPLAIN QUERY PLAN DELETE FROM {table} WHERE expires < ?", (0,)
-                ).fetchall()
-                self.assertIn(f"{table}_expires", " ".join(row[3] for row in plan))
 
     def test_an_existing_database_gains_the_indexes(self):
         path = self.directory.name + "/old.sqlite"

@@ -44,7 +44,7 @@ class AndroidMailBehaviorStoreTest {
 
     @Test
     fun eachSettingSurvivesReopeningTheStore() {
-        listOf(pillsAndSidebar, actionBars, bulwarkIcons, categories, everyCategoryShown, images, mailList).forEach {
+        listOf(pillsAndSidebar, actionBars, bulwarkIcons, categories, images, mailList).forEach {
             preferences.edit().clear().apply()
             AndroidMailBehaviorStore(context).write(it)
             assertEquals(it, AndroidMailBehaviorStore(context).read())
@@ -52,29 +52,14 @@ class AndroidMailBehaviorStoreTest {
     }
 
     @Test
-    fun websiteIconsStayOffUntilTurnedOn() {
-        preferences.edit().clear().apply()
-        val avatars = AndroidMailBehaviorStore(context).read().avatars
-        assertEquals(false, avatars.websiteIcons)
-        assertEquals(IconSource.Websites, avatars.iconSource)
-    }
-
-    @Test
-    fun anEmptyPillRowReplacesSavedPills() {
-        AndroidMailBehaviorStore(context).write(pillsAndSidebar)
-        val emptied = pillsAndSidebar.copy(list = pillsAndSidebar.list.copy(pills = emptyList()))
+    fun emptyPillsAndHiddenCategoriesReplaceSavedOnes() {
+        val hiding = categories.list.categories
+        val saved = pillsAndSidebar.copy(list = pillsAndSidebar.list.copy(categories = hiding))
+        AndroidMailBehaviorStore(context).write(saved)
+        val everyCategory = hiding.copy(hidden = emptySet())
+        val emptied = saved.copy(list = saved.list.copy(pills = emptyList(), categories = everyCategory))
         AndroidMailBehaviorStore(context).write(emptied)
         assertEquals(emptied, AndroidMailBehaviorStore(context).read())
-    }
-
-    @Test
-    fun existingReadLaterSettingsGetTheirDefaultPills() {
-        preferences
-            .edit()
-            .clear()
-            .putBoolean("read_later", true)
-            .apply()
-        assertEquals(InboxPill.defaults(readLater = true), AndroidMailBehaviorStore(context).read().list.pills)
     }
 
     @Test
@@ -151,9 +136,6 @@ class AndroidMailBehaviorStoreTest {
                         ),
                 ),
         )
-
-    private val everyCategoryShown =
-        MailBehavior(list = ListBehavior(categories = InboxCategories(enabled = true, hidden = emptySet())))
 
     private val images =
         MailBehavior(

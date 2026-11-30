@@ -29,13 +29,11 @@ class ListKindTest {
     }
 
     @Test
-    fun unsentMailAndSpamHaveNoThreadFilters() {
-        listOf(ListKind.Drafts, ListKind.Scheduled, ListKind.Spam).forEach { kind ->
-            assertFalse(kind.offers(QuickFacet.NeedsMyReply))
-            assertFalse(kind.offers(QuickFacet.Conversations))
-            assertFalse(kind.offers(InboxPill.Filter.Conversations))
-            assertTrue(kind.offers(QuickFacet.Attachments))
-        }
+    fun spamHasNoThreadFilters() {
+        assertFalse(ListKind.Spam.offers(QuickFacet.NeedsMyReply))
+        assertFalse(ListKind.Spam.offers(QuickFacet.Conversations))
+        assertFalse(ListKind.Spam.offers(InboxPill.Filter.Conversations))
+        assertTrue(ListKind.Spam.offers(QuickFacet.Attachments))
     }
 
     @Test

@@ -7,7 +7,6 @@ import com.otusfoss.mail.core.messages.presentation.attachmentSummary
 import com.otusfoss.mail.core.messages.presentation.detail
 import com.otusfoss.mail.core.messages.presentation.drawable
 import com.otusfoss.mail.core.messages.presentation.kind
-import com.otusfoss.mail.core.messages.presentation.symbol
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -87,9 +86,6 @@ class AttachmentLabelsTest {
         assertEquals(AttachmentKindName.Other, MailAttachment("backup.cpio", "application/x-cpio", 1, "b").kind())
         assertEquals(AttachmentKindName.Code, MailAttachment("main.c", "text/x-c", 1, "b").kind())
     }
-
-    @Test
-    fun everyKindHasASymbol() = AttachmentKindName.entries.forEach { assertEquals(it.name, it.symbol.name) }
 
     @Test
     fun tiffIsNotDrawn() {

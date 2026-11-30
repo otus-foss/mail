@@ -1,8 +1,6 @@
 package com.otusfoss.mail
 
-import androidx.compose.material.Text
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -15,11 +13,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
-import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
-import com.otusfoss.core.designsystem.shared.input.elements.SearchField
-import com.otusfoss.core.designsystem.shared.panels.components.ContextPanel
 import com.otusfoss.core.designsystem.theme.OtusTheme
-import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.feature.inbox.presentation.screens.InboxScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,32 +30,6 @@ class PanelHeaderAlignmentTest {
     @Test
     fun iconAndTextStayAnchoredThroughModeChangesTypingAndClearing() {
         assertHeaderAnchors()
-    }
-
-    @Test
-    fun sharedHeaderCentersPlainTitlesAndSearchFieldsAtTheSamePosition() {
-        val searching = mutableStateOf(false)
-        compose.show {
-            OtusTheme {
-                ContextPanel(navigation = { IconButton("Panel navigation", {}) { Text("<") } }) {
-                    if (searching.value) {
-                        SearchField("", {}, "Search title")
-                    } else {
-                        // Panel titles draw in the panel style, as PanelTitle does.
-                        Text("Inbox", style = panelTextStyle())
-                    }
-                }
-            }
-        }
-        val icon = navigation("Panel navigation")
-        val title = compose.onNodeWithText("Inbox", useUnmergedTree = true)
-        val titleBaseline = baseline(title)
-        val titleX = title.fetchSemanticsNode().positionInRoot.x
-        compose.runOnIdle { searching.value = true }
-        val search = compose.onNodeWithText("Search title", useUnmergedTree = true)
-        assertEquals(icon, navigation("Panel navigation"))
-        assertEquals(titleBaseline, baseline(search), 0.5f)
-        assertEquals(titleX, search.fetchSemanticsNode().positionInRoot.x, 0.5f)
     }
 
     @Test

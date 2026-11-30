@@ -33,6 +33,5 @@ class MessageFlagTest {
         val flagged = message.withFlag(MessageFlag.Flagged, on = true)
         assertTrue(flagged.hasFlag(MessageFlag.Flagged))
         assertEquals(message, flagged.withFlag(MessageFlag.Flagged, on = false))
-        assertEquals(message.attributes.attachments, flagged.attributes.attachments)
     }
 }

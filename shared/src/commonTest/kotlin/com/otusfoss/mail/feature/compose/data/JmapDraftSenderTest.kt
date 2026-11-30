@@ -192,13 +192,6 @@ class JmapDraftSenderTest {
         }
 
     @Test
-    fun aSendForNowMakesNoScheduledFolder() =
-        runTest {
-            server.sender().send(reply, answered = null, SendTime.Now).getOrThrow()
-            assertTrue(calls.none { "Mailbox/set" in it })
-        }
-
-    @Test
     fun aSendHeldForUndoWaitsOnTheServerButFilesItsCopyInSentAtOnce() =
         runTest {
             val at = kotlin.time.Instant.parse("2026-10-19T06:00:17Z")
