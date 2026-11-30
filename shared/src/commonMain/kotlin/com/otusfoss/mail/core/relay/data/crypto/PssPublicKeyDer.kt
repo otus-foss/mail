@@ -47,7 +47,7 @@ private class DerReader(
         val content = element(INTEGER).content()
         require(content.isNotEmpty() && content[0] >= 0) { "A key's integers are positive" }
         require(content.size == 1 || content[0] != 0.toByte() || content[1] < 0) { "Integers are minimal" }
-        return content.withoutLeadingZeros()
+        return content.withoutLeadingZeros().also { require(it.isNotEmpty()) { "A key's integers are not zero" } }
     }
 
     fun byte(): Int {

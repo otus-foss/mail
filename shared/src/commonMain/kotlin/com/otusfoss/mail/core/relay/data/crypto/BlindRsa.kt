@@ -32,11 +32,13 @@ internal class BlindRsa(
     fun blind(
         message: ByteArray,
         random: (Int) -> ByteArray = ::secureRandomBytes,
-    ): Blinding =
-        generateSequence { blind(message, random(SALT_LENGTH), randomBelowModulus(random), randomBelowModulus(random)) }
-            .take(MAX_BLINDING_TRIES)
-            .firstNotNullOfOrNull { it }
-            ?: error("Blinding failed $MAX_BLINDING_TRIES times")
+    ): Blinding {
+        repeat(MAX_BLINDING_TRIES) {
+            val blinding = blind(message, random(SALT_LENGTH), randomBelowModulus(random), randomBelowModulus(random))
+            if (blinding != null) return blinding
+        }
+        error("Blinding failed $MAX_BLINDING_TRIES times")
+    }
 
     /**
      * Blind (RFC 9474, 4.2) with [salt] and the blind [r], both of which must be secret and random.
@@ -84,12 +86,13 @@ internal class BlindRsa(
 
     /** A uniformly random number from 1 to the modulus less one, by rejection sampling. */
     private fun randomBelowModulus(random: (Int) -> ByteArray): ByteArray {
-        val unused = key.length * Byte.SIZE_BITS - key.bits
-        return generateSequence {
-            random(
-                key.length,
-            ).also { it[0] = (it[0].toInt() and (TOP_BYTE ushr unused)).toByte() }
-        }.first { !it.isZero() && it.unsignedLessThan(key.modulus) }
+        val topMask = TOP_BYTE ushr (key.length * Byte.SIZE_BITS - key.bits)
+        repeat(MAX_SAMPLES) {
+            val candidate = random(key.length)
+            candidate[0] = (candidate[0].toInt() and topMask).toByte()
+            if (!candidate.isZero() && candidate.unsignedLessThan(key.modulus)) return candidate
+        }
+        error("No random number below the modulus in $MAX_SAMPLES tries")
     }
 
     companion object {
@@ -98,4 +101,7 @@ internal class BlindRsa(
 }
 
 private const val MAX_BLINDING_TRIES = 8
+
+/** Each sample is below the modulus with probability over one half, so this many never all miss. */
+private const val MAX_SAMPLES = 128
 private const val TOP_BYTE = 0xFF

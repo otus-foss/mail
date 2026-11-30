@@ -51,6 +51,8 @@ class PssPublicKeyDerTest {
             testSpki(ByteArray(256) { 0x55 }, exponent = hex("000101")),
             testSpki(hex("0000") + ByteArray(255) { -1 }),
             testSpki(ByteArray(256) { -1 }),
+            testSpki(hex("00")),
+            testSpki(positive(ByteArray(256) { -1 }), exponent = hex("00")),
         ).forEach { assertNull(pssPublicKeyOf(it), it.toHexString()) }
     }
 }

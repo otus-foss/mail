@@ -57,6 +57,28 @@ class BlindRsaTest {
         assertEquals(key.length, first.blindedMessage.size)
     }
 
+    @Test
+    fun triesAgainWhenTheBlindHasNoInverse() {
+        var maskedInverses = 0
+        val flaky =
+            object : ModularArithmetic by NatArithmetic {
+                override fun inverse(
+                    value: ByteArray,
+                    modulus: ByteArray,
+                ): ByteArray? {
+                    maskedInverses++
+                    // Every second call inverts the masked blind; refuse the first two of those.
+                    return if (maskedInverses in setOf(2, 4)) null else NatArithmetic.inverse(value, modulus)
+                }
+            }
+        val random = Random(9)
+
+        val blinding = BlindRsa(key, flaky).blind(vector.message) { random.nextBytes(it) }
+
+        assertEquals(6, maskedInverses)
+        assertEquals(key.length, blinding.blindedMessage.size)
+    }
+
     private fun checkVector(arithmetic: ModularArithmetic) {
         val signer = BlindRsa(key, arithmetic)
         val r = assertNotNull(arithmetic.inverse(vector.inverse, vector.modulus))

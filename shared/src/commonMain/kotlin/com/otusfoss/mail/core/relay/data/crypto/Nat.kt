@@ -78,7 +78,8 @@ internal class Nat private constructor(
 
     override fun hashCode(): Int = limbs.contentHashCode()
 
-    override fun toString(): String = toBytes((bitLength + Byte.SIZE_BITS - 1) / Byte.SIZE_BITS).toHexString()
+    /** Only the size, as these numbers include secret blinds. */
+    override fun toString(): String = "Nat($bitLength bits)"
 
     internal fun limbAt(index: Int): Int = if (index < limbs.size) limbs[index] else 0
 

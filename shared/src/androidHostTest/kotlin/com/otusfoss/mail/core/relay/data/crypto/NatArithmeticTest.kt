@@ -50,6 +50,31 @@ class NatArithmeticTest {
         }
 
     @Test
+    fun dividesTheCasesThatNeedACorrectionOrAddBack() =
+        listOf(
+            // Hacker's Delight, divmnu64: the subtracted product cannot be treated as signed.
+            "7fffffff800000000000000000000000" to "800000000000000000000001",
+            "7fffffff8000000000000000" to "8000000000000001",
+            // Adding back is required.
+            "00000000800000000000000000000003" to "200000000000000000000001",
+            "00008000000000000000fffe00000000" to "00008000000000000000ffff",
+            // The dividend's top limb equals the divisor's, so the first estimate is the base itself.
+            "ffffffffffffffff00000000" to "ffffffffffffffff",
+            "80000000ffffffffffffffff" to "80000000ffffffff",
+            "fffffffe00000001fffffffe00000001" to "ffffffffffffffff",
+        ).forEach { (dividend, divisor) ->
+            checkDivision(Nat.of(dividend.hexToByteArray()), Nat.of(divisor.hexToByteArray()))
+        }
+
+    @Test
+    fun dividesNumbersMadeOfEdgeLimbs() =
+        repeat(20_000) {
+            val dividend = edgeLimbs(random.nextInt(1, 9))
+            val divisor = Nat.of(edgeLimbs(random.nextInt(1, 6))).takeUnless { it.isZero } ?: Nat.ONE
+            checkDivision(Nat.of(dividend), divisor)
+        }
+
+    @Test
     fun multipliesModuloRsaSizedModuli() =
         repeat(3_000) {
             val modulus = randomModulus()
@@ -125,6 +150,26 @@ class NatArithmeticTest {
                 BigIntegerArithmetic.power(a, b.copyOf(3), modulus),
                 NatArithmetic.power(a, b.copyOf(3), modulus),
             )
+        }
+
+    private fun checkDivision(
+        dividend: Nat,
+        divisor: Nat,
+    ) {
+        val (quotient, remainder) = dividend.divRem(divisor)
+        val expected = dividend.big().divideAndRemainder(divisor.big())
+
+        assertEquals(expected[0], quotient.big(), "${dividend.big().toString(16)} / ${divisor.big().toString(16)}")
+        assertEquals(expected[1], remainder.big())
+    }
+
+    /** [count] limbs, each zero, one, or next to a power of two, where the corrections of Algorithm D happen. */
+    private fun edgeLimbs(count: Int): ByteArray =
+        ByteArray(count * 4).also { bytes ->
+            repeat(count) { limb ->
+                val value = listOf(0, 1, 0x7fffffff, Int.MIN_VALUE, -1, -2, random.nextInt()).random(random)
+                (0 until 4).forEach { bytes[limb * 4 + it] = (value ushr (24 - 8 * it)).toByte() }
+            }
         }
 
     /** A random odd 2048-bit modulus with its top bit set, like an RSA key's. */

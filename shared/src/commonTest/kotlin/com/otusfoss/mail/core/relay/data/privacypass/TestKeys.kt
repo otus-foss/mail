@@ -15,9 +15,13 @@ internal fun testSpki(
 /** [magnitude] as the content of a positive DER INTEGER. */
 internal fun positive(magnitude: ByteArray): ByteArray = if (magnitude[0] < 0) byteArrayOf(0) + magnitude else magnitude
 
-/** The SPKI of a made-up 2048-bit token key; only real keys can sign, but any such key reads. */
-internal fun madeUpTokenKey(random: Random): ByteArray =
-    testSpki(positive(random.nextBytes(256).also { it[0] = (it[0].toInt() or 0x80).toByte() }))
+/** The SPKI of a made-up 2048-bit token key, odd like every RSA modulus; only real keys can sign, but any such key reads. */
+internal fun madeUpTokenKey(random: Random): ByteArray {
+    val modulus = random.nextBytes(256)
+    modulus[0] = (modulus[0].toInt() or 0x80).toByte()
+    modulus[255] = (modulus[255].toInt() or 1).toByte()
+    return testSpki(positive(modulus))
+}
 
 /** A directory of [keys], each a token key SPKI, as a relay serves it. */
 internal fun directoryJson(

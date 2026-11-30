@@ -22,12 +22,13 @@ internal class TokenKey private constructor(
 
     companion object {
         /**
-         * The key [spki] holds when it is an RSASSA-PSS SHA-384 key of 2048 bits with exponent
-         * 65537; null otherwise.
+         * The key [spki] holds when it is an RSASSA-PSS SHA-384 key with an odd modulus of 2048
+         * bits and exponent 65537; null otherwise.
          */
         fun of(spki: ByteArray): TokenKey? =
             pssPublicKeyOf(spki)
-                ?.takeIf { it.bits == KEY_BITS && it.exponent.contentEquals(PUBLIC_EXPONENT) }
+                ?.takeIf { it.bits == KEY_BITS && it.modulus.last().toInt() and 1 == 1 }
+                ?.takeIf { it.exponent.contentEquals(PUBLIC_EXPONENT) }
                 ?.let { TokenKey(spki.copyOf(), it) }
 
         private const val KEY_BITS = 2048
