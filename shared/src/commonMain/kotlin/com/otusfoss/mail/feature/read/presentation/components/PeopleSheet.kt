@@ -31,7 +31,8 @@ internal fun PeopleSheet(
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
             people.groupBy { it.role }.forEach { (role, group) ->
                 item(role) { SectionCaption(role.title) }
-                items(group, key = { EmailAddressKey(it.person.address) }) { participant ->
+                // A lazy list's key must fit in a Bundle on Android, so the value class is unwrapped.
+                items(group, key = { EmailAddressKey(it.person.address).value }) { participant ->
                     val person = participant.person
                     val name = person.shownName
                     ContactRow(name, person.address, chipAvatar(null, name, person.address), { onPick(person) })
