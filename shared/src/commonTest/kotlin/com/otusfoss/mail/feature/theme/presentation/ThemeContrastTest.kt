@@ -12,9 +12,10 @@ import kotlin.test.assertTrue
 
 class ThemeContrastTest {
     @Test
-    fun builtInThemesWithPresetAccentsNeverWarn() {
-        val choices = ThemeBase.entries.flatMap { base -> AccentPreset.entries.map { ThemeChoice(base, it.color) } }
-        choices.forEach { assertEquals(emptyList(), it.lowContrast(), "${it.base} with ${it.accent}") }
+    fun themesWithPresetAccentsNeverWarn() {
+        val choices =
+            ThemeBase.entries.flatMap { base -> AccentPreset.entries.map { ThemeChoice(base).withAccent(it.color) } }
+        choices.forEach { assertEquals(emptyList(), it.lowContrast(), "${it.origin} with ${it.accent}") }
     }
 
     @Test
@@ -44,7 +45,7 @@ class ThemeContrastTest {
 
     @Test
     fun anAccentOutlineNeedsThreeToOneOnlyWhenTheUserPickedTheAccent() {
-        val preset = ThemeChoice(ThemeBase.Light, AccentPreset.Sky.color)
+        val preset = ThemeChoice(ThemeBase.Light).withAccent(AccentPreset.Sky.color)
         val picked = preset.withAccent(Color(0xFF40B0F0))
         assertEquals(emptyList(), preset.lowContrast())
         val outlines = picked.lowContrast().filter { it.foreground == ThemeColor.AccentOutline }

@@ -14,8 +14,7 @@ import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_notifications_off
 import com.otusfoss.core.designsystem.resources.symbol_photo_camera
 import com.otusfoss.core.designsystem.resources.symbol_public
-import com.otusfoss.core.designsystem.resources.symbol_shield
-import com.otusfoss.core.designsystem.resources.symbol_visibility_off
+import com.otusfoss.core.designsystem.resources.symbol_smartphone
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingStepBody
 import com.otusfoss.core.designsystem.shared.onboarding.components.PresetCard
@@ -30,14 +29,15 @@ import com.otusfoss.mail.core.settings.presentation.title
 
 /**
  * What [this] preset decides, read from the settings it fills in, so the marks cannot drift from
- * the preset: remote images, where sender icons come from, what alerts show, and the details
- * photos keep. Each names its value in a word.
+ * the preset: remote images, where sender icons come from, what alerts show, the details photos
+ * keep, and whether the screen stays out of screenshots. Each names its value in a word.
  */
 private fun PrivacyPreset.marks(): List<PresetMark> {
     val filled = applyTo(MailBehavior())
     val images = filled.read.remoteImages != RemoteImages.Never
     val icons = filled.avatars.websiteIcons
     val details = filled.write.photoCleaning != PhotoCleaning.Always
+    val screenHidden = filled.privacy.screenSecurity
     return listOf(
         PresetMark(Res.drawable.symbol_image, images, "Images", if (images) "Contacts" else "Never"),
         PresetMark(Res.drawable.symbol_public, icons, "Icons", if (icons) filled.avatars.iconSource.name else "Off"),
@@ -48,12 +48,7 @@ private fun PrivacyPreset.marks(): List<PresetMark> {
             if (hidesAlertContent) "Hidden" else "Shown",
         ),
         PresetMark(Res.drawable.symbol_photo_camera, details, "Photos", if (details) "Ask" else "Cleaned"),
-        PresetMark(
-            if (filled.privacy.screenSecurity) Res.drawable.symbol_shield else Res.drawable.symbol_visibility_off,
-            on = true,
-            "Screen",
-            if (filled.privacy.screenSecurity) "Hidden" else "Shown",
-        ),
+        PresetMark(Res.drawable.symbol_smartphone, !screenHidden, "Screen", if (screenHidden) "Hidden" else "Shown"),
     )
 }
 

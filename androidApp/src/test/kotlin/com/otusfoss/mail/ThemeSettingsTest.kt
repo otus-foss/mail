@@ -1,5 +1,6 @@
 package com.otusfoss.mail
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -34,6 +35,8 @@ class ThemeSettingsTest {
         // App applies the new palette on its next recomposition, a frame after the page shows it.
         compose.waitFor { OtusColors.palette.isLight }
         assertEquals("light #5A7EA4", saved)
+        // Picking a card applies it, so Apply waits until the hue set changes.
+        compose.onNode(hasText("Apply") and hasClickAction()).performScrollTo().assertIsNotEnabled()
 
         compose.onNodeWithContentDescription("Back").performClick()
         compose
@@ -52,7 +55,8 @@ class ThemeSettingsTest {
         compose.onNode(hasText("Apply") and hasClickAction()).performScrollTo().performClick()
         compose.waitFor { OtusColors.palette.isLight }
         assertTrue(saved.orEmpty().startsWith("light #"))
-        assertTrue(" custom=1 1:light 1:page=#" in saved.orEmpty())
+        assertTrue(" custom=1 1:light 1:accent=#" in saved.orEmpty())
+        assertTrue(" 1:page=#" in saved.orEmpty())
         compose.onNode(hasText("Low contrast", substring = true)).assertDoesNotExist()
     }
 
