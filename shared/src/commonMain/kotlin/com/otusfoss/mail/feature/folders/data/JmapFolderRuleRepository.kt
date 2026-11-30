@@ -4,6 +4,7 @@ import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
+import com.otusfoss.core.jmap.SetError
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.mail.core.cache.MailCache
@@ -19,6 +20,7 @@ import com.otusfoss.mail.feature.folders.domain.FolderRule
 import com.otusfoss.mail.feature.folders.domain.FolderRuleRepository
 import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
+import com.otusfoss.mail.feature.folders.domain.RuleCheck
 import com.otusfoss.mail.feature.folders.domain.RuleFailure
 import com.otusfoss.mail.feature.folders.domain.RuleOutcome
 import com.otusfoss.mail.feature.folders.domain.RulePhase
@@ -130,11 +132,53 @@ class JmapFolderRuleRepository(
         state: String?,
         edit: (List<MailRule>) -> List<MailRule>,
     ): RuleOutcome {
+        val script =
+            when (val built = build(account, support, edit)) {
+                is Built.Script -> built
+                is Built.Refused -> return RuleOutcome.Failed(built.reason)
+            }
+        return when {
+            state != null && script.state != state -> RuleOutcome.Failed(RuleFailure.ChangedElsewhere)
+            else -> store(account, script)
+        }
+    }
+
+    override suspend fun check(
+        account: AccountFolderRules,
+        rule: MailRule,
+        others: List<MailRule>,
+    ): RuleCheck {
+        val support = account.support ?: return RuleCheck.Unchecked
+        val missing = rule.extensions(support).filterNot { it in support.extensions || it.startsWith("comparator-") }
+        if (missing.isNotEmpty()) return RuleCheck.Missing(missing.sorted())
+        return try {
+            val mail = folderStorage { connections.mailAccount(account.accountId) } ?: return RuleCheck.Unchecked
+            when (val built = build(mail, support) { others + rule }) {
+                is Built.Refused -> {
+                    RuleCheck.Unchecked
+                }
+
+                is Built.Script -> {
+                    validate(mail, built.bytes)?.let { RuleCheck.Refused(it.description) }
+                        ?: RuleCheck.Fine
+                }
+            }
+        } catch (_: JmapException) {
+            RuleCheck.Unchecked
+        }
+    }
+
+    /** The script with the rules [edit] makes from the stored ones, or why it cannot be written. */
+    private suspend fun build(
+        account: MailAccount,
+        support: RuleSupport,
+        edit: (List<MailRule>) -> List<MailRule>,
+    ): Built {
         val read = read(account, support)
-        val plan = read.plan ?: return RuleOutcome.Failed(RuleFailure.VacationActive)
+        val plan = read.plan ?: return Built.Refused(RuleFailure.VacationActive)
         val current = plan.storedRules(read.folders)
         if (plan.newer || current.readOnly || current.rules.any { it.rule == null && it.phase != RulePhase.Phone }) {
-            return RuleOutcome.Failed(RuleFailure.NewerVersion)
+            return Built.Refused(RuleFailure.NewerVersion)
         }
         val next = current.edited(edit(current.rules.mapNotNull { it.rule }), today())
         val junk = read.folders.firstOrNull { it.role == MailboxRole.Junk }?.id
@@ -150,28 +194,37 @@ class JmapFolderRuleRepository(
         val block = encodeRulesBlock(next.copy(zone = zone()), sieve.lines)
         val bytes = plan.withBlock(block, requireLine(sieve.extensions)).encodeToByteArray()
         return when {
-            state != null && read.state != state -> RuleOutcome.Failed(RuleFailure.ChangedElsewhere)
-            sieve.unwritable.isNotEmpty() -> RuleOutcome.Failed(RuleFailure.Unwritable)
-            support.maxScriptBytes?.let { bytes.size > it } == true -> RuleOutcome.Failed(RuleFailure.TooLarge)
-            else -> store(account, plan.target, bytes, read.state)
+            sieve.unwritable.isNotEmpty() -> Built.Refused(RuleFailure.Unwritable)
+            support.maxScriptBytes?.let { bytes.size > it } == true -> Built.Refused(RuleFailure.TooLarge)
+            else -> Built.Script(bytes, plan.target, read.state)
         }
     }
 
-    /** Uploads and validates [bytes] first, so a script the server refuses never replaces the one that runs. */
+    /** Validates [script] first, so a script the server refuses never replaces the one that runs. */
     private suspend fun store(
         account: MailAccount,
-        target: SieveScriptObject?,
-        bytes: ByteArray,
-        state: String,
+        script: Built.Script,
     ): RuleOutcome {
-        val blob = account.connection.upload(account.id, bytes, SIEVE_MEDIA_TYPE)
+        val blob = account.connection.upload(account.id, script.bytes, SIEVE_MEDIA_TYPE)
         val refusal = account.connection.call(SieveValidateMethod(account.id, blob.blobId))
-        val error = refusal ?: account.connection.call(scriptSet(account.id, target, blob.blobId, state)).firstError
+        val error =
+            refusal ?: account.connection
+                .call(scriptSet(account.id, script.target, blob.blobId, script.state))
+                .firstError
         return when {
             refusal != null -> RuleOutcome.Failed(RuleFailure.Invalid, refusal.description)
             error != null -> RuleOutcome.Failed(error.toRuleFailure(), error.description)
             else -> RuleOutcome.Saved
         }
+    }
+
+    /** Uploads [bytes] and has the server check them without storing a script; its refusal, or null. */
+    private suspend fun validate(
+        account: MailAccount,
+        bytes: ByteArray,
+    ): SetError? {
+        val blob = account.connection.upload(account.id, bytes, SIEVE_MEDIA_TYPE)
+        return account.connection.call(SieveValidateMethod(account.id, blob.blobId))
     }
 
     /** The scripts and their state, the folders, and the plan, which reads script text as needed. */
@@ -209,6 +262,19 @@ class JmapFolderRuleRepository(
         folderId: String,
         rule: FolderRule,
     ): Int? = existing.move(accountId, folderId, rule)
+
+    /** A script ready to store, read in [state], or why it cannot be written. */
+    private sealed interface Built {
+        class Script(
+            val bytes: ByteArray,
+            val target: SieveScriptObject?,
+            val state: String,
+        ) : Built
+
+        class Refused(
+            val reason: RuleFailure,
+        ) : Built
+    }
 
     private class ScriptRead(
         val state: String,

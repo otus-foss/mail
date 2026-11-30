@@ -135,6 +135,25 @@ sealed interface RuleFailure {
     ) : RuleFailure
 }
 
+/** What the server says about a rule before it is saved. */
+sealed interface RuleCheck {
+    /** The server accepts the script with the rule in it. */
+    data object Fine : RuleCheck
+
+    /** The Sieve extensions the rule needs that the server does not list, such as `body`. */
+    data class Missing(
+        val extensions: List<String>,
+    ) : RuleCheck
+
+    /** The server's validation refused the script; [detail] is its explanation, if it gave one. */
+    data class Refused(
+        val detail: String?,
+    ) : RuleCheck
+
+    /** The server could not be asked, such as while offline; saving checks again. */
+    data object Unchecked : RuleCheck
+}
+
 sealed interface RuleOutcome {
     data object Saved : RuleOutcome
 
@@ -164,6 +183,16 @@ interface FolderRuleRepository {
         account: AccountFolderRules,
         rules: List<MailRule>,
     ): RuleOutcome
+
+    /**
+     * Whether [account]'s server would run [rule] next to [others], without saving: first the
+     * extensions it lists, then its validation of the whole script.
+     */
+    suspend fun check(
+        account: AccountFolderRules,
+        rule: MailRule,
+        others: List<MailRule>,
+    ): RuleCheck = RuleCheck.Unchecked
 
     /** Replaces each folder's own rule with [rules], keyed by folder id; other rules stay. */
     suspend fun save(

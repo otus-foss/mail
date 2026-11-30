@@ -10,6 +10,7 @@ import com.otusfoss.mail.feature.folders.domain.FolderRuleRepository
 import com.otusfoss.mail.feature.folders.domain.FolderStorageException
 import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
+import com.otusfoss.mail.feature.folders.domain.RuleCheck
 import com.otusfoss.mail.feature.folders.domain.RuleFailure
 import com.otusfoss.mail.feature.folders.domain.RuleOutcome
 import kotlinx.coroutines.CoroutineScope
@@ -96,6 +97,13 @@ class FolderRulesState(
         onFailed: ((String) -> Unit)? = null,
         build: (Map<String, List<FolderRule>>) -> Map<String, List<FolderRule>>,
     ) = change(accountId, onSaved, replacing, onFailed) { repository.save(it, build(it.rules)) }
+
+    /** Whether [accountId]'s server would run [rule] next to [others]; see [FolderRuleRepository.check]. */
+    suspend fun check(
+        accountId: String,
+        rule: MailRule,
+        others: List<MailRule>,
+    ): RuleCheck = account(accountId)?.let { repository.check(it, rule, others) } ?: RuleCheck.Unchecked
 
     /** Saves the whole rule list [build] makes from [accountId]'s rules, as the Rules page edits it. */
     fun submitRules(

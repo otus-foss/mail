@@ -35,4 +35,39 @@ class RuleDraftTest {
         assertNull(draft.copy(actions = listOf(RuleAction.Flag)).forwardNote(listOf(forwarding(), forwarding()), 1))
         assertEquals("Your server doesn't forward mail.", draft.forwardNote(emptyList(), maxForwards = 0))
     }
+
+    @Test
+    fun aNewGroupTakesTheOtherMatchAndJoinsTheRule() {
+        val grouped = draft.with(ConditionAt(-1, group = -1), fromGrace).with(ConditionAt(-1, group = 1), fromAda)
+        assertEquals(Condition.AllOf(listOf(fromJana, Condition.AnyOf(listOf(fromGrace, fromAda)))), grouped.condition)
+        assertEquals(fromAda, grouped.conditionAt(ConditionAt(1, group = 1)))
+        assertEquals(grouped, RuleDraft.of(grouped.toRule(emptyList())!!)?.copy(base = null))
+    }
+
+    @Test
+    fun aGroupOfOneSavesAsItsTestAndAnEmptyGroupGoes() {
+        val grouped = draft.with(ConditionAt(-1, group = -1), fromGrace)
+        assertEquals(Condition.AllOf(listOf(fromJana, fromGrace)), grouped.condition)
+        assertEquals(draft, grouped.without(ConditionAt(0, group = 1)))
+    }
+
+    @Test
+    fun aGroupSwitchesBetweenAllAndAny() {
+        val grouped = draft.with(ConditionAt(-1, group = -1), fromGrace).with(ConditionAt(-1, group = 1), fromAda)
+        assertEquals(Condition.AllOf(listOf(fromGrace, fromAda)), grouped.withGroupAny(1, any = false).conditions[1])
+    }
+
+    @Test
+    fun groupsInsideGroupsStayOnTheFolderPage() {
+        val deep =
+            Condition.AnyOf(
+                listOf(fromJana, Condition.AllOf(listOf(fromAda, Condition.AnyOf(listOf(fromGrace, fromJana))))),
+            )
+        assertNull(RuleDraft.of(MailRule("deep", 1, "a", deep, listOf(forward))))
+    }
+
+    private companion object {
+        val fromGrace = Condition.Address(AddressField.From, AddressMatch.Exact("grace@example.org"))
+        val fromAda = Condition.Address(AddressField.From, AddressMatch.Exact("ada@example.org"))
+    }
 }

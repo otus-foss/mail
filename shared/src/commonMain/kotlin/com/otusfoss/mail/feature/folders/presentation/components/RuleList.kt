@@ -117,7 +117,9 @@ internal fun RuleEditorHost(
             .filterNot { it.id == base?.id }
     RuleEditorSheet(
         open.draft,
-        OtherRules(others, rules.account(open.accountId)?.support?.maxForwards),
+        OtherRules(others, rules.account(open.accountId)?.support?.maxForwards) { rule ->
+            rules.check(open.accountId, rule, others)
+        },
         folders,
         suggest = { query, show ->
             val found = addressBook.suggestions(open.accountId, query).also(show)

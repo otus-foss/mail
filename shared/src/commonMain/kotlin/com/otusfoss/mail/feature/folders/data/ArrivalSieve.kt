@@ -134,7 +134,7 @@ private fun MailRule.runsOn(
     extensions(support).all { it in support.extensions || it.startsWith("comparator-") } &&
         (RuleAction.Spam !in actions || target.junkFolderId in target.folderPaths)
 
-private fun MailRule.extensions(support: RuleSupport): Set<String> =
+internal fun MailRule.extensions(support: RuleSupport): Set<String> =
     condition.leaves.flatMap { it.sieveExtensions(support) }.toSet() +
         actions.flatMap { action ->
             when (action) {

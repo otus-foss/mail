@@ -28,8 +28,19 @@ val MailRule.site: RuleSite?
         }
 
 /**
- * A rule as the Rules page edits it: one level of conditions, all or any of them, each possibly
- * negated, and its actions. [base] is the rule being edited, or null for a new one.
+ * Where a condition sits in a [RuleDraft]: at [index] at the top, or inside the group at [group];
+ * -1 for either means a new one at the end.
+ */
+data class ConditionAt(
+    val index: Int,
+    val group: Int? = null,
+)
+
+/**
+ * A rule as the Rules page edits it: conditions, all or any of them, and its actions. Each
+ * condition is a test, possibly negated, or a group of tests with its own all or any, so a rule
+ * can say "from Ada or Grace, and subject contains invoice". [base] is the rule being edited, or
+ * null for a new one.
  */
 data class RuleDraft(
     val conditions: List<Condition> = emptyList(),
@@ -38,13 +49,53 @@ data class RuleDraft(
     val base: MailRule? = null,
 ) {
     val condition: Condition?
-        get() =
-            when {
-                conditions.isEmpty() -> null
-                conditions.size == 1 -> conditions.single()
-                any -> Condition.AnyOf(conditions)
-                else -> Condition.AllOf(conditions)
-            }
+        get() = conditions.mapNotNull { it.simplified() }.joined(any)
+
+    /** The condition at [at], or null for a new one. */
+    fun conditionAt(at: ConditionAt): Condition? =
+        if (at.group == null) {
+            conditions.getOrNull(at.index)?.takeUnless { it.parts != null }
+        } else {
+            conditions.getOrNull(at.group)?.parts?.getOrNull(at.index)
+        }
+
+    /** The draft with [condition] at [at]; a new group takes the other of all or any, as groups usually do. */
+    fun with(
+        at: ConditionAt,
+        condition: Condition,
+    ): RuleDraft =
+        when (at.group) {
+            null -> copy(conditions = conditions.replacedAt(at.index, condition))
+            -1 -> copy(conditions = conditions + group(!any, listOf(condition)))
+            else -> inGroup(at.group) { it.replacedAt(at.index, condition) }
+        }
+
+    /** The draft without the condition at [at]; a group left empty goes too. */
+    fun without(at: ConditionAt): RuleDraft =
+        if (at.group == null) {
+            copy(conditions = conditions.removedAt(at.index))
+        } else {
+            inGroup(at.group) { it.removedAt(at.index) }
+        }
+
+    /** The draft with the group at [index] matching any of its conditions, or all of them. */
+    fun withGroupAny(
+        index: Int,
+        any: Boolean,
+    ): RuleDraft = inGroup(index, any) { it }
+
+    private fun inGroup(
+        index: Int,
+        any: Boolean? = null,
+        change: (List<Condition>) -> List<Condition>,
+    ): RuleDraft =
+        copy(
+            conditions =
+                conditions
+                    .mapIndexed { at, old ->
+                        if (at == index) group(any ?: (old is Condition.AnyOf), change(old.parts.orEmpty())) else old
+                    }.filterNot { it.parts?.isEmpty() == true },
+        )
 
     /** Where the rule runs, for the tag the list shows; null while it has no action. */
     val runsOn: RuleSite? get() = condition?.let { MailRule("draft", 0, "0", it, actions).site }
@@ -96,8 +147,8 @@ data class RuleDraft(
 
     companion object {
         /**
-         * The draft for [rule], or null when the page cannot edit it: nested groups, or a group
-         * negated as a whole. The folder page's own rules open there instead.
+         * The draft for [rule], or null when the page cannot edit it: groups inside groups, or a
+         * group negated as a whole. The folder page's own rules open there instead.
          */
         fun of(rule: MailRule): RuleDraft? {
             val (any, parts) =
@@ -106,11 +157,47 @@ data class RuleDraft(
                     is Condition.AnyOf -> true to condition.conditions
                     else -> false to listOf(condition)
                 }
-            val flat = parts.all { it is Condition.Leaf || (it is Condition.Not && it.condition is Condition.Leaf) }
-            return if (flat) RuleDraft(parts, rule.actions, any, rule) else null
+            val editable = parts.all { it.isTest || it.parts?.all { part -> part.isTest } == true }
+            return if (editable) RuleDraft(parts, rule.actions, any, rule) else null
         }
     }
 }
+
+/** The tests in a group, or null for a single test. */
+val Condition.parts: List<Condition>?
+    get() =
+        when (this) {
+            is Condition.AllOf -> conditions
+            is Condition.AnyOf -> conditions
+            else -> null
+        }
+
+/** A single test, possibly negated, as the condition sheet edits it. */
+private val Condition.isTest: Boolean
+    get() = this is Condition.Leaf || (this is Condition.Not && condition is Condition.Leaf)
+
+private fun group(
+    any: Boolean,
+    parts: List<Condition>,
+): Condition = if (any) Condition.AnyOf(parts) else Condition.AllOf(parts)
+
+/** A group as the rule saves it: none when empty, its test alone when it holds one. */
+private fun Condition.simplified(): Condition? = parts?.let { it.joined(this is Condition.AnyOf) } ?: this
+
+private fun List<Condition>.joined(any: Boolean): Condition? =
+    when (size) {
+        0 -> null
+        1 -> single()
+        else -> group(any, this)
+    }
+
+/** The list with [item] at [index], or added at the end for -1. */
+internal fun <T> List<T>.replacedAt(
+    index: Int,
+    item: T,
+): List<T> = if (index < 0) this + item else mapIndexed { at, old -> if (at == index) item else old }
+
+internal fun <T> List<T>.removedAt(index: Int): List<T> = filterIndexed { at, _ -> at != index }
 
 private fun times(count: Int): String = if (count == 1) "once" else "$count times"
 
