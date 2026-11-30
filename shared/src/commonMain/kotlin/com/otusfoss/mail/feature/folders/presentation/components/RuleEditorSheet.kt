@@ -68,10 +68,6 @@ internal fun RuleEditorSheet(
     var draft by remember { mutableStateOf(start) }
     var part by remember { mutableStateOf<RulePart?>(null) }
     val names = { id: String -> folders.firstOrNull { it.id == id }?.path }
-    part?.let { editing ->
-        PartSheet(editing, draft, folders, suggest, onChange = { draft = it }, onClose = { part = null })
-        return
-    }
     val rule = draft.toRule(others.rules)
     val check = rememberRuleCheck(rule, others.check)
     SheetFrame(
@@ -92,6 +88,10 @@ internal fun RuleEditorSheet(
         ) {
             val note = draft.forwardNote(others.rules, others.maxForwards)
             EditorBody(draft, names, listOfNotNull(note, check.text()), { draft = it }, { part = it })
+        }
+        // Opened from the editor's content, a part's sheet shows as a page of this one.
+        part?.let { editing ->
+            PartSheet(editing, draft, folders, suggest, onChange = { draft = it }, onClose = { part = null })
         }
     }
 }
