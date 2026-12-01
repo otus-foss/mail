@@ -13,21 +13,21 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.writeString
 import kotlin.concurrent.Volatile
 
 /**
  * Remote images kept on disk in the folder at [root], which each platform keeps app-private and out
- * of backups like the attachments folder; see docs/storage.md. Each image is one file,
- * `<sha256(login)>/<sha256(url)>`, so no address or login ever becomes a path. The names are
- * unsalted hashes, like every `storedName`, so someone who can list the app's files and guesses an
- * address can tell it is kept. Each file is sealed by [cipher] and tied to both names, so a file
- * copied over another does not open. One that does not open reads as missing and is deleted, unless
- * the cipher's key lasts only this process; a cipher that throws reads as missing and deletes nothing.
+ * of backups like the attachments folder; see docs/storage.md. Each image is one file, `<sha256(login)>/<sha256(url)>`, so no address or login ever becomes a
+ * path. The names are unsalted hashes, like every `storedName`, so someone who can list the app's
+ * files and guesses an address can tell it is kept. Each file is sealed by [cipher] and tied to both
+ * names, so a file copied over another does not open. One that does not open reads as missing and
+ * is deleted, unless the cipher's key lasts only this process; a cipher that throws reads as missing
+ * and deletes nothing.
  *
- * Sealing goes through the text cipher as Base64, so a file takes about 1.8 times its image on disk
- * and while it is sealed or opened, and the budget counts the sealed size; a binary sealing API in
- * core would remove that overhead.
+ * A file is the cipher's sealed bytes of one type byte and the image's bytes, with no text in
+ * between, so it takes only a few dozen bytes more than its image; the budget counts that real size
+ * on disk. A file sealed as Base64 text by an earlier, unreleased build does not open, so it reads
+ * as missing and goes.
  *
  * The cache keeps at most [maxBytes] of sealed files across all logins: after a write that goes
  * over, it drops the least recently used until they take 90% of it; a file's modification time
@@ -102,8 +102,8 @@ class FileRemoteImageCache(
         file: Path,
         context: String,
     ): CachedImage? {
-        val text = disk { textOf(file) } ?: return null
-        val opened = openedImage(cipher, text, context)
+        val sealed = disk { bytesOf(file) } ?: return null
+        val opened = openedImage(cipher, sealed, context)
         val image = opened.getOrNull()
         when {
             image != null -> disk { markUsed(file) }
@@ -118,14 +118,14 @@ class FileRemoteImageCache(
      */
     private fun keep(
         file: Path,
-        sealed: String,
+        sealed: ByteArray,
     ): Boolean {
         prepareDownloadRoot(root)
         val folder = file.parent ?: return false
         val temporary = Path(folder, ".${file.name}$PARTIAL")
         try {
             SystemFileSystem.createDirectories(folder)
-            SystemFileSystem.sink(temporary).buffered().use { it.writeString(sealed) }
+            SystemFileSystem.sink(temporary).buffered().use { it.write(sealed) }
             val replaced = sizeOf(file)
             moveFile(temporary, file)
             usedBytes = usedBytes?.plus(sizeOf(file) - replaced)
@@ -163,8 +163,8 @@ class FileRemoteImageCache(
     ) {
         if (cipher.keyLife == KeyLife.ProcessOnly) return
         lock.withLock {
-            val text = disk { textOf(file) } ?: return@withLock
-            if (openedImage(cipher, text, context).getOrNull() == null) {
+            val sealed = disk { bytesOf(file) } ?: return@withLock
+            if (openedImage(cipher, sealed, context).getOrNull() == null) {
                 disk { SystemFileSystem.delete(file, mustExist = false) }
                 usedBytes = null
             }

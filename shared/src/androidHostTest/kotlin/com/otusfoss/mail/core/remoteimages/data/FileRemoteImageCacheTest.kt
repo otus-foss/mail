@@ -3,6 +3,8 @@ package com.otusfoss.mail.core.remoteimages.data
 import com.otusfoss.core.storage.KeyLife
 import com.otusfoss.core.storage.MarkingTextCipher
 import com.otusfoss.core.storage.SEALED_PREFIX
+import com.otusfoss.core.storage.TextCipher
+import com.otusfoss.core.storage.isSealedBytes
 import com.otusfoss.core.storage.storedName
 import com.otusfoss.mail.core.remoteimages.domain.CachedImage
 import com.otusfoss.mail.core.remoteimages.domain.ImageType
@@ -20,7 +22,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The disk cache on the host's file system, with the marking cipher that shows what was sealed. */
+/** The disk cache on the host's file system, with the marking cipher, or an AES one where secrecy is checked. */
 class FileRemoteImageCacheTest {
     private val root = Files.createTempDirectory("remote-images").toFile()
     private val logins = mutableSetOf("alice", "bob")
@@ -34,7 +36,8 @@ class FileRemoteImageCacheTest {
     private fun cache(
         maxBytes: Long = REMOTE_IMAGE_CACHE_BYTES,
         keyLife: KeyLife = KeyLife.Kept,
-    ) = FileRemoteImageCache(root.path, MarkingTextCipher(keyLife), { it in logins }, maxBytes)
+        cipher: TextCipher = MarkingTextCipher(keyLife),
+    ) = FileRemoteImageCache(root.path, cipher, { it in logins }, maxBytes)
 
     private fun fileOf(
         loginId: String,
@@ -56,14 +59,17 @@ class FileRemoteImageCacheTest {
         }
 
     @Test
-    fun sealsImagesAtRestUnderHashedNames() =
+    fun sealsRawImageBytesAtRestUnderHashedNames() =
         runTest {
             cache().write("alice", URL, image)
-            val file = fileOf("alice", URL)
-            val stored = file.readBytes()
-            assertTrue(file.isFile)
-            assertTrue(stored.decodeToString().startsWith(SEALED_PREFIX))
-            assertFalse(stored.decodeToString().contains(SECRET.decodeToString()))
+            assertTrue(isSealedBytes(fileOf("alice", URL).readBytes()))
+            val cipher = GcmTestCipher()
+            val sealing = cache(cipher = cipher)
+            sealing.write("bob", URL, image)
+            val stored = fileOf("bob", URL).readBytes()
+            assertEquals(12 + 1 + image.bytes.size + 16, stored.size)
+            assertFalse(stored.toList().windowed(SECRET.size).any { it == SECRET.toList() })
+            assertContentEquals(image.bytes, sealing.read("bob", URL)?.bytes)
             assertTrue(root.walk().none { "alice" in it.name || "example" in it.name })
         }
 
@@ -80,10 +86,23 @@ class FileRemoteImageCacheTest {
             assertEquals(ImageType.Gif, cache.read("alice", OTHER_URL)?.type)
             fileOf("alice", OTHER_URL).copyTo(fileOf("bob", URL), overwrite = true)
             assertNull(cache.read("bob", URL))
-            cache.write("bob", URL, image)
-            fileOf("bob", URL).appendText("x")
-            assertNull(cache.read("bob", URL))
+            val sealing = cache(cipher = GcmTestCipher())
+            sealing.write("bob", URL, image)
+            val stored = fileOf("bob", URL).readBytes()
+            fileOf("bob", URL).writeBytes(stored.copyOf().also { it[20] = (it[20].toInt() xor 1).toByte() })
+            assertNull(sealing.read("bob", URL))
             assertFalse(fileOf("bob", URL).exists())
+        }
+
+    @Test
+    fun aFileSealedAsTextByAnEarlierBuildReadsAsMissing() =
+        runTest {
+            val cipher = MarkingTextCipher()
+            val context = "remote-image:${storedName("alice")}/${storedName(URL)}"
+            File(root, storedName("alice")).mkdirs()
+            fileOf("alice", URL).writeText(cipher.seal("Png\nAAAA", context))
+            assertNull(cache().read("alice", URL))
+            assertFalse(fileOf("alice", URL).exists())
         }
 
     @Test

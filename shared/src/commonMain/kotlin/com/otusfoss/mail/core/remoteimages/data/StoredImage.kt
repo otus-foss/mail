@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.readString
+import kotlinx.io.readByteArray
 
 /** One kept image file, with its size and last use read once, so sorting never touches the disk. */
 internal class StoredImage(
@@ -30,8 +30,8 @@ internal fun storedImages(root: Path): List<StoredImage> {
         .map { StoredImage(it, sizeOf(it), modifiedAtMillis(it)) }
 }
 
-internal fun textOf(file: Path): String? =
-    if (SystemFileSystem.exists(file)) SystemFileSystem.source(file).buffered().use { it.readString() } else null
+internal fun bytesOf(file: Path): ByteArray? =
+    if (SystemFileSystem.exists(file)) SystemFileSystem.source(file).buffered().use { it.readByteArray() } else null
 
 internal fun sizeOf(file: Path): Long = SystemFileSystem.metadataOrNull(file)?.size ?: 0L
 

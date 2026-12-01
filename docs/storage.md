@@ -51,8 +51,9 @@ first launch with the files moves each store's values out of user defaults and e
 ## Encryption
 
 The cache and the device stores are encrypted on the device, on top of each platform's app-private
-storage. Core's `TextCipher` (`com.otusfoss.core:storage`) seals each text, and one cipher per
-process serves the cache and every store.
+storage. Core's `TextCipher` (`com.otusfoss.core:storage`) seals each text, and seals bytes, such
+as the relay route's cached images, with the same key and no text in between. One cipher per process
+serves the cache, every store, and the image cache.
 
 - `SealedMailCache` wraps the database's cache. It seals every object's JSON and every named value
   before it is written, and opens them when they are read. Logins, kinds, ids, and received times
@@ -132,17 +133,17 @@ networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract
 - An image is one file, `<group>/<id>`: the group is the SHA-256 of the login id and the id the
   SHA-256 of the image address, so no address becomes a path. Like every stored name, the hashes
   are unsalted: someone who can list the app's files and guesses an address can tell it is kept.
-- Each file is sealed with the device storage cipher (see Encryption above): its image type and
-  bytes in Base64, tied to both names, so a file copied over another, or into another login's
-  folder, does not open. A file that does not open reads as missing and is deleted, unless the
-  cipher's key lasts only this process; a cipher that throws reads as missing and deletes nothing.
-  The text cipher makes a file about 1.8 times its image, on disk and in memory while it is sealed
-  or opened; a binary sealing API in core would remove that.
+- Each file is sealed with the device storage cipher's byte sealing (see Encryption above): one
+  byte naming the image type, then the image's bytes as they are, with no text in between, so a
+  file takes only a few dozen bytes more than its image. The sealing is tied to both names, so a
+  file copied over another, or into another login's folder, does not open. A file that does not
+  open reads as missing and is deleted, unless the cipher's key lasts only this process; a cipher
+  that throws reads as missing and deletes nothing.
 - Writes are sealed first, then go to a temporary file and are moved into place. A temporary file
   an earlier process left goes at the next trim.
-- All logins share a 500 MB budget of sealed files. After a write that goes over, the least
-  recently used images go first until they take 90% of it; a read counts as a use, recorded as the
-  file's modification time. The image just written always stays.
+- All logins share a 500 MB budget, counted as the sealed files' size on disk. After a write that
+  goes over, the least recently used images go first until they take 90% of it; a read counts as a
+  use, recorded as the file's modification time. The image just written always stays.
 - Removing an account must call `forget`, which deletes the login's folder, entry by entry, and
   returns false when some file stayed, so the caller can try again. From then on, for the rest of
   the process, the login reads as empty and keeps nothing, even if the same login is added again.
