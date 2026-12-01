@@ -12,6 +12,7 @@ import java.net.Proxy
 import java.net.UnknownHostException
 import java.security.KeyStore
 import java.util.concurrent.TimeUnit
+import javax.net.SocketFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
@@ -23,10 +24,11 @@ import javax.net.ssl.X509TrustManager
  * own connection pool, follows no redirect, retries nothing, and has no cookie jar and no cache.
  * TLS with the image host runs on a new [SSLContext] per client, so no image host can link two
  * sessions, or two logins, by resuming a TLS session; it is checked against [imageTrust], or the
- * system's roots when that is null.
+ * system's roots when that is null. Its TCP sockets, all to the bridge, come from [sockets].
  */
 class OkHttpBridgeClients(
     private val imageTrust: X509TrustManager? = null,
+    private val sockets: SocketFactory = SocketFactory.getDefault(),
 ) : BridgeClients {
     override val sendsProxyAuthorization: Boolean = true
 
@@ -40,6 +42,7 @@ class OkHttpBridgeClients(
             engine {
                 config {
                     throughBridge(bridge)
+                    socketFactory(sockets)
                     sslSocketFactory(context.socketFactory, trust)
                 }
             }
