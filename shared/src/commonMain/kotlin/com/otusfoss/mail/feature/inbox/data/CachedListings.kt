@@ -27,6 +27,9 @@ import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.TypeFacet
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
@@ -86,28 +89,53 @@ internal suspend fun MailCache.cachedPages(
             own = query.addresses[login.id].orEmpty() + login.username,
         )
     return try {
-        jmapDecoding {
-            chosen.indices.mapNotNull { index ->
-                val mailbox = chosen[index]
-                val list = ListedMailbox(login, mailbox, scope.nameOf(mailbox), view, zone, serverSite)
-                val listing = listings[queries[index].key]
-                val local = listings[unfiltered[index].key]?.takeIf { check != null && unanswered[index] }
-                val page =
-                    when {
-                        local != null -> held.page(local, list, check, more = listing == null)
-                        listing != null -> held.page(listing, list)
-                        else -> null
-                    }
-                // Only a list the device can check shows the drafts the server never saw.
-                val checked = conditions.isEmpty() || check != null
-                val ownDrafts = waiting.takeIf { mailbox.role == MailboxRole.Drafts && checked }
-                val sort = query.filters.sort
-                if (ownDrafts.isNullOrEmpty()) page else held.withWaiting(page, ownDrafts, list, check, sort)
+        // Mapping hundreds of rows with their threads is too much work for the UI thread that asks.
+        withContext(Dispatchers.Default) {
+            jmapDecoding {
+                chosen.indices.mapNotNull { index ->
+                    // A list left while it loads stops mapping its rows.
+                    ensureActive()
+                    val list = ListedMailbox(login, chosen[index], scope.nameOf(chosen[index]), view, zone, serverSite)
+                    val local = listings[unfiltered[index].key]?.takeIf { check != null && unanswered[index] }
+                    val shown = MailboxListings(listings[queries[index].key], local)
+                    held.shownPage(list, shown, query, check, waiting.takeIf { conditions.isEmpty() || check != null })
+                }
             }
         }
     } catch (expected: JmapException.NotJmap) {
         emptyList()
     }
+}
+
+/**
+ * A mailbox's saved list for the query, and its unfiltered list when the device narrows that one
+ * instead, as before the server answers or where it ignores the query.
+ */
+private class MailboxListings(
+    val filtered: Listing?,
+    val local: Listing?,
+)
+
+/**
+ * The page [list] shows from [shown]: the unfiltered list narrowed by [check] where the device
+ * narrows it, or else the query's own list. A Drafts list adds the [waiting] drafts, given only
+ * where the device can check them.
+ */
+private fun HeldMail.shownPage(
+    list: ListedMailbox,
+    shown: MailboxListings,
+    query: MailQuery,
+    check: ((ListedRow) -> Boolean)?,
+    waiting: List<WaitingDraft>?,
+): ListingPage<ListedRow>? {
+    val page =
+        when {
+            shown.local != null -> page(shown.local, list, check, more = shown.filtered == null)
+            shown.filtered != null -> page(shown.filtered, list)
+            else -> null
+        }
+    val ownDrafts = waiting.takeIf { list.mailbox.role == MailboxRole.Drafts }
+    return if (ownDrafts.isNullOrEmpty()) page else withWaiting(page, ownDrafts, list, check, query.filters.sort)
 }
 
 /**

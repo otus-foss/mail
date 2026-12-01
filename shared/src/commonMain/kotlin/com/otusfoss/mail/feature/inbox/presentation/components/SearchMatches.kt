@@ -218,13 +218,12 @@ private const val EMPTY_KEY = "empty"
 internal fun matchingPeople(
     hits: List<MailMessage>,
     query: String,
-): List<MailSender> =
-    hits
+): List<MailSender> {
+    val terms = query.trim().split(WHITESPACE)
+    return hits
         .map { it.sender }
         .distinctBy { EmailAddressKey(it.address) }
-        .filter { sender ->
-            query
-                .trim()
-                .split(Regex("\\s+"))
-                .all { sender.name.contains(it, true) || sender.address.contains(it, true) }
-        }
+        .filter { sender -> terms.all { sender.name.contains(it, true) || sender.address.contains(it, true) } }
+}
+
+private val WHITESPACE = Regex("\\s+")

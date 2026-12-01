@@ -46,7 +46,7 @@ class InboxAvatarTest {
             val source = mailSourceOf { InboxSnapshot(listOf(message("one"))) }
             val feed = InboxFeedState(source, this, avatars)
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             assertEquals(listOf(true), asked, "contact photos may load from the web")
             assertEquals(listOf("https://example.org/apple-touch-icon.png"), urls)
             assertSame(image, feed.senderAvatar?.image)
@@ -82,7 +82,7 @@ class InboxAvatarTest {
                     .sender.avatar,
             )
             release.complete(Unit)
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             assertEquals(1, calls)
             feed.messages.forEach { assertSame(image, it.sender.avatar?.image) }
         }
@@ -110,14 +110,14 @@ class InboxAvatarTest {
             val source = mailSourceOf { InboxSnapshot(incoming) }
             val feed = InboxFeedState(source, this, avatars)
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             incoming =
                 listOf(
                     message("one").copy(sender = MailSender("Augusta Ada", "ADA@example.org", "work")),
                     message("two").copy(sender = MailSender("New Person", "new@example.org", "work")),
                 )
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             // The new sender's contact lookup is pending; both rows already have the cached domain image.
             assertFalse(feed.loading)
             feed.messages.forEach { assertSame(image, it.sender.avatar?.image) }
@@ -132,9 +132,9 @@ class InboxAvatarTest {
             assertEquals(2, contactCalls)
             assertEquals(1, iconCalls)
             release.complete(Unit)
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             assertEquals(2, contactCalls)
             assertEquals(1, iconCalls)
             feed.messages.forEach { assertSame(image, it.sender.avatar?.image) }
@@ -185,10 +185,10 @@ class InboxAvatarTest {
             val source = mailSourceOf { InboxSnapshot(listOf(message("one"))) }
             val feed = InboxFeedState(source, this, avatars)
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             val original = feed.senderAvatar?.image
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             assertSame(original, feed.senderAvatar?.image)
             assertEquals(1, iconCalls)
         }
@@ -209,7 +209,7 @@ class InboxAvatarTest {
                 }
             val feed = InboxFeedState(source, this, avatars)
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             assertTrue(feed.messages.all { it.location.accountAvatar?.image === image })
         }
 
