@@ -21,6 +21,9 @@ import com.otusfoss.mail.core.cache.SealedMailCache
 import com.otusfoss.mail.core.cache.SqlMailCache
 import com.otusfoss.mail.core.files.FileDownloadFolder
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
+import com.otusfoss.mail.core.relay.data.AndroidRelayTokenStore
+import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
+import com.otusfoss.mail.core.remoteimages.data.REMOTE_IMAGES_FOLDER
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.notifications.domain.MailPush
 import kotlinx.coroutines.CoroutineScope
@@ -58,7 +61,23 @@ open class OtusMailApplication :
             // Matches the `files-path` in `res/xml/shared_files.xml`, so Open can lend these files.
             FileDownloadFolder(File(filesDir, "attachments").absolutePath),
             AndroidNotificationPreviewStore(this),
+            imageCache = remoteImageCache,
         )
+    }
+
+    /** Names kept from the first release so saved accounts keep working. */
+    private val logins: AndroidLoginStore by lazy {
+        AndroidLoginStore(this, preferencesName = "otus_accounts", keyAlias = "otus.account.credentials")
+    }
+
+    /**
+     * Images the relay route fetched, sealed like the other stores and kept out of backups like the
+     * attachments. A login no longer saved keeps none, so a late fetch cannot bring a removed
+     * account's images back.
+     */
+    private val remoteImageCache: FileRemoteImageCache by lazy {
+        val root = File(filesDir, REMOTE_IMAGES_FOLDER).absolutePath
+        FileRemoteImageCache(root, storageCipher, loginExists = { loginId -> logins.logins().any { it.id == loginId } })
     }
 
     /**
@@ -71,9 +90,8 @@ open class OtusMailApplication :
     ): StringMapStore = SealedMapStore(mailPreferences(this, name, commit), storageCipher, name)
 
     val services: MailServices by lazy {
-        // Names kept from the first release so saved accounts keep working.
         MailServices(
-            AndroidLoginStore(this, preferencesName = "otus_accounts", keyAlias = "otus.account.credentials"),
+            logins,
             avatarStore = FileAvatarStore(File(cacheDir, "avatars-v1").absolutePath),
             stores = stores,
             pickers =
@@ -94,6 +112,7 @@ open class OtusMailApplication :
                     alerts = MailNotifications(this),
                     network = AndroidNetworkCost(this),
                     readBehavior = { behavior.behavior.read },
+                    relayTokens = AndroidRelayTokenStore(this),
                     wakeImages = { ImagePrefetchWorker.wake(this, it) },
                 ),
         )

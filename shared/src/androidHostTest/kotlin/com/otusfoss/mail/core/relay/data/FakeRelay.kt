@@ -24,7 +24,8 @@ class RecordedRequest(
  * A relay on 127.0.0.1 that follows the protocol's CONNECT rules over TLS with the `relay` test
  * identity: it records each request head, answers [decide]'s status, and after 200 checks that the
  * first bytes start a TLS handshake record before it pipes them to the image host on [imagePort],
- * whatever host the CONNECT named. `GET /healthz` answers `ok`.
+ * whatever host the CONNECT named, keeping every byte it pipes in [piped]. `GET /healthz` answers
+ * `ok`.
  */
 class FakeRelay(
     private val imagePort: Int,
@@ -34,8 +35,16 @@ class FakeRelay(
     val requests = CopyOnWriteArrayList<RecordedRequest>()
     val notTls = AtomicInteger()
 
+    /** The tunnels piped through to the image host. */
+    val tunnels = AtomicInteger()
+
     @Volatile
     var decide: (RecordedRequest) -> Int = { OK }
+
+    private val pipedBytes = ByteArrayOutputStream()
+
+    /** Every byte piped through a tunnel so far, both ways, as the relay saw it. */
+    val piped: ByteArray get() = synchronized(pipedBytes) { pipedBytes.toByteArray() }
 
     private val server = TestTls.serverSocket(identity, fullHandshakes)
     val port: Int = server.localPort
@@ -75,13 +84,37 @@ class FakeRelay(
             notTls.incrementAndGet()
             return
         }
+        tunnels.incrementAndGet()
         Socket(LOOPBACK, imagePort).use { upstream ->
-            upstream.outputStream.write(first)
-            val back = thread(isDaemon = true) { copy(upstream.inputStream, socket.outputStream) }
-            copy(input, upstream.outputStream)
+            val toHost = upstream.outputStream.recorded()
+            toHost.write(first)
+            val back = thread(isDaemon = true) { copy(upstream.inputStream, socket.outputStream.recorded()) }
+            copy(input, toHost)
             back.join(JOIN_MILLIS)
         }
     }
+
+    /** This stream, keeping a copy of what goes through it in [piped]. */
+    private fun OutputStream.recorded(): OutputStream =
+        object : OutputStream() {
+            override fun write(byte: Int) {
+                synchronized(pipedBytes) { pipedBytes.write(byte) }
+                this@recorded.write(byte)
+            }
+
+            override fun write(
+                bytes: ByteArray,
+                offset: Int,
+                length: Int,
+            ) {
+                synchronized(pipedBytes) { pipedBytes.write(bytes, offset, length) }
+                this@recorded.write(bytes, offset, length)
+            }
+
+            override fun flush() = this@recorded.flush()
+
+            override fun close() = this@recorded.close()
+        }
 
     override fun close() = server.close()
 
