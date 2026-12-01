@@ -32,13 +32,13 @@ class ImagePrefetchWorkerTest {
     }
 
     @Test
-    fun theNextDueTimeRunsOnceWithANetwork() {
+    fun theLatestDueTimeReplacesAStaleOneAndNeedsANetwork() {
         val now = Clock.System.now()
         ImagePrefetchWorker.wake(app, now + 10.minutes).get()
         ImagePrefetchWorker.wake(app, now + 2.hours).get()
         val run = waiting().single()
         assertEquals(WorkInfo.State.ENQUEUED, run.state)
-        assertTrue(run.nextScheduleTimeMillis <= (now + 11.minutes).toEpochMilliseconds())
+        assertTrue(run.nextScheduleTimeMillis >= (now + 119.minutes).toEpochMilliseconds())
         assertEquals(NetworkType.CONNECTED, run.constraints.requiredNetworkType)
     }
 
@@ -49,10 +49,18 @@ class ImagePrefetchWorkerTest {
         assertEquals(emptyList<WorkInfo>(), waiting())
     }
 
-    private fun waiting(): List<WorkInfo> =
+    @Test
+    fun aNewMailCheckQueuesADiscoveryThatNeedsANetwork() {
+        ImagePrefetchWorker.discover(app)
+        val run = waiting("image-discovery").single()
+        assertEquals(NetworkType.CONNECTED, run.constraints.requiredNetworkType)
+        assertEquals(emptyList<WorkInfo>(), waiting())
+    }
+
+    private fun waiting(name: String = "image-prefetch"): List<WorkInfo> =
         WorkManager
             .getInstance(app)
-            .getWorkInfosForUniqueWork("image-prefetch")
+            .getWorkInfosForUniqueWork(name)
             .get()
             .filterNot { it.state.isFinished }
 }

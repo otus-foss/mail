@@ -12,13 +12,14 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * Unique one-time work [name] that runs at the earliest time asked of it. A wake during a run
- * follows that run. Otherwise the waiting run is replaced by one at the earliest time either
- * wanted, so a new time never waits out a later run's delay or a failing run's backoff, and no
- * earlier time is dropped. [request] builds the work, without its delay.
+ * Unique one-time work [name] that runs at a time a wake asks for; see [planRun]. With
+ * [keepEarlier], no earlier time is dropped, so a new time never waits out a later run's delay or a
+ * failing run's backoff; without, the latest wake's time counts, as when each wake already knows
+ * the one right time. [request] builds the work, without its delay.
  */
-internal class EarliestRun(
+internal class UniqueRun(
     private val name: String,
+    private val keepEarlier: Boolean,
     private val request: () -> OneTimeWorkRequest.Builder,
 ) {
     /** Tags each run with its wanted time, such as `outbox-at:` and the epoch milliseconds. */
@@ -32,6 +33,9 @@ internal class EarliestRun(
         context: Context,
         at: Instant,
     ): Future<*> = wakes.submit { schedule(WorkManager.getInstance(context), at.toEpochMilliseconds()) }
+
+    /** A future that ends once every wake and cancel asked for before it is done. */
+    fun settled(): Future<*> = wakes.submit {}
 
     /** Cancels the waiting and running work. The future ends once it is cancelled. */
     fun cancel(context: Context): Future<*> =
@@ -53,15 +57,15 @@ internal class EarliestRun(
                 .get()
                 .filterNot { it.state.isFinished }
         val running = runs.any { it.state == WorkInfo.State.RUNNING }
-        val wanted = if (running) atMillis else minOf(atMillis, runs.minOfOrNull { it.wantedMillis() } ?: atMillis)
-        val policy = if (running) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE
+        val waiting = runs.minOfOrNull { it.wantedMillis() }
+        val (policy, wanted) = planRun(atMillis, running, waiting, keepEarlier)
         manager
-            .enqueueUniqueWork(name, policy, run(wanted))
+            .enqueueUniqueWork(name, policy, delayedRequest(wanted))
             .result
             .get()
     }
 
-    private fun run(atMillis: Long) =
+    private fun delayedRequest(atMillis: Long) =
         request()
             .setInitialDelay(
                 (atMillis - Clock.System.now().toEpochMilliseconds()).coerceAtLeast(0),
@@ -80,3 +84,20 @@ internal class EarliestRun(
             nextScheduleTimeMillis
         }
 }
+
+/**
+ * How a wake for [atMillis] is queued: while a run is [running], after that run, at that time.
+ * Otherwise in place of the run waiting for [waitingMillis], at the earlier of both times when
+ * [keepEarlier], else at [atMillis].
+ */
+internal fun planRun(
+    atMillis: Long,
+    running: Boolean,
+    waitingMillis: Long?,
+    keepEarlier: Boolean,
+): Pair<ExistingWorkPolicy, Long> =
+    when {
+        running -> ExistingWorkPolicy.APPEND_OR_REPLACE to atMillis
+        keepEarlier && waitingMillis != null -> ExistingWorkPolicy.REPLACE to minOf(atMillis, waitingMillis)
+        else -> ExistingWorkPolicy.REPLACE to atMillis
+    }

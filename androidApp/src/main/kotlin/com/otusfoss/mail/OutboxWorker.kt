@@ -29,7 +29,7 @@ class OutboxWorker(
         private const val FIRST_RETRY_SECONDS = 30L
 
         private val runs =
-            EarliestRun("outbox") {
+            UniqueRun("outbox", keepEarlier = true) {
                 OneTimeWorkRequestBuilder<OutboxWorker>()
                     .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, FIRST_RETRY_SECONDS, TimeUnit.SECONDS)
