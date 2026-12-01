@@ -50,6 +50,10 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   The classifier that makes verdicts stays in `inbox`; see [categories](categories.md).
 - `core/codes`: finding the one-time code a message gives, which the Read view and alerts share;
   see [one-time codes](codes.md).
+- `core/relay`: the client of a blind image relay: its endpoint and credentials, the tunnel
+  transport, the health check, and the protected store of an own relay's token.
+- `core/remoteimages`: remote images fetched ahead through the relay: finding them in a message,
+  the fetcher, the cache, and their state in an open message. See [image relay](image-relay.md).
 - `core/cache`, `core/files`, `core/text`: the mail cache, picked, saved, and downloaded files,
   size text, and clipboard text.
 - `core/storage`: `StoreSpec` and `DeviceStore`, the typed app-private stores each feature

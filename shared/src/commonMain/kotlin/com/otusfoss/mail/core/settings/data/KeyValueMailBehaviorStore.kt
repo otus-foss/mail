@@ -166,19 +166,22 @@ private val ImageRoute.storageValue: String
         }
 
 /**
- * The image route saved as [stored]: `direct`, `otus`, or `own:` before the relay's origin. Anything
- * else, and an own relay whose address is not an `https://` origin, reads as the direct route, so a
- * damaged value never sends images through a relay the user did not name.
+ * The image route saved as [stored]: `direct`, `otus`, or `own:` before the relay's address. Only a
+ * device that never saved one, and `direct` itself, read as the direct route. A value no build
+ * wrote reads as an own relay without an address, and an own relay keeps an address that
+ * [parseRelayUrl] refuses as it was saved: both are relay routes with no relay to use, so nothing
+ * loads until the user names one. A damaged value therefore never makes the message view load
+ * images straight from senders.
  */
 internal fun decodeImageRoute(stored: String?): ImageRoute =
     when {
+        stored == null || stored == DIRECT_ROUTE -> ImageRoute.Direct
         stored == OTUS_ROUTE -> ImageRoute.OtusRelay
-        stored?.startsWith(OWN_ROUTE) == true -> ownRelay(stored.removePrefix(OWN_ROUTE))
-        else -> ImageRoute.Direct
+        stored.startsWith(OWN_ROUTE) -> ownRelay(stored.removePrefix(OWN_ROUTE))
+        else -> ImageRoute.OwnRelay(url = "")
     }
 
-private fun ownRelay(url: String): ImageRoute =
-    parseRelayUrl(url)?.let { ImageRoute.OwnRelay(it.url) } ?: ImageRoute.Direct
+private fun ownRelay(address: String): ImageRoute = ImageRoute.OwnRelay(parseRelayUrl(address)?.url ?: address)
 
 private const val DIRECT_ROUTE = "direct"
 private const val OTUS_ROUTE = "otus"

@@ -87,9 +87,8 @@ internal fun mailSettingsIndex(
             summary = "Remote images, avatars, and this device",
         ) {
             keywords("Security")
-            sections(
-                privacySettings(states.behavior, states.devicePrivacy, openAllowed = open(MailPage.AllowedSenders)),
-            )
+            val allowed = open(MailPage.AllowedSenders)
+            sections(privacySettings(states.behavior, states.devicePrivacy, states.imageRoute, openAllowed = allowed))
         }
         page(
             FOLDERS_TITLE,

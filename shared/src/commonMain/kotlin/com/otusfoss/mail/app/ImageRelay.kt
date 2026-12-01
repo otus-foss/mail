@@ -65,11 +65,15 @@ internal class ImageRelay(
         if (relay.auth == RelayAuth.PrivacyPass) privacyPass.refillIfLow(relay)
     }
 
-    /** The current route's relay, or null for the direct route; the own relay's token is read only for it. */
+    /**
+     * The current route's relay, or null for the direct route and an own relay without a usable
+     * address. The own relay's token is read only for that route, on [io], and only the one saved
+     * for its origin is sent.
+     */
     private suspend fun endpoint(): RelayEndpoint? {
         val route = settings().imageRoute
-        val token = if (route is ImageRoute.OwnRelay) withContext(io) { ownRelayToken.read() } else null
-        return route.relayEndpoint(token)
+        if (route !is ImageRoute.OwnRelay) return route.relayEndpoint(token = null)
+        return withContext(io) { route.relayEndpoint(ownRelayToken) }
     }
 
     /** The Privacy Pass pool, built only when a tunnel to the Otus relay asks for a token. */

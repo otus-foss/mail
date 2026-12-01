@@ -99,14 +99,14 @@ class ImageRelayTest {
     private class CountingTokens : RelayTokenStore {
         var reads = 0
 
-        override fun read(): RelayToken {
+        override fun read(origin: String): RelayToken {
             reads++
-            return RelayToken("own-relay-token")
+            return RelayToken("own-relay-token", origin)
         }
 
         override fun write(token: RelayToken): Boolean = true
 
-        override fun clear() = Unit
+        override fun clear(): Boolean = true
     }
 
     private companion object {

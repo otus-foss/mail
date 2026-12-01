@@ -112,6 +112,9 @@ delivery and the new-mail check, [One-time codes](codes.md) for finding and copy
 codes, and [Settings](settings.md) for subpages and
 JMAP account setup, and [JMAP](jmap.md) for the protocol client.
 
+See [image relay](image-relay.md) for loading remote images in the background through a blind
+relay, so senders see neither the device's IP address nor when a message is read.
+
 See [sender and attendee avatars](avatars.md) for the reusable contact-photo, optional domain-icon,
 and generated-avatar service.
 

@@ -98,6 +98,7 @@ internal fun PrivacyPage(
     } else {
         PrivacyScreen(
             states.behavior,
+            states.imageRoute,
             onOpenAllowed = { navigation.go(MailPage.AllowedSenders) },
             onBack = back,
             device = states.devicePrivacy,

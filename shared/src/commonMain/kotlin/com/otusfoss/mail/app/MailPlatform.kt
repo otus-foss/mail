@@ -3,6 +3,9 @@ package com.otusfoss.mail.app
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.messages.domain.NetworkCost
 import com.otusfoss.mail.core.relay.data.InMemoryRelayTokenStore
+import com.otusfoss.mail.core.relay.data.RelayHttpHealth
+import com.otusfoss.mail.core.relay.data.platformRelayHttp
+import com.otusfoss.mail.core.relay.domain.RelayHealth
 import com.otusfoss.mail.core.relay.domain.RelayTokenStore
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
@@ -22,7 +25,8 @@ import kotlin.time.Instant
  * the relay route's background fetches. [relayTokens] keeps the static token of the user's own
  * relay, protected like login passwords where the platform can; one for the process. [wakeImages]
  * runs the relay route's background fetches at a time, or stops them with null; without it they
- * run from a timer while the process lives.
+ * run from a timer while the process lives. [relayHealth] answers Settings' Test connection; null
+ * asks the relay itself, over a connection of its own.
  */
 class MailPlatform(
     internal val nightly: NightlyUpdates = NightlyUpdates(),
@@ -35,4 +39,8 @@ class MailPlatform(
     internal val readBehavior: () -> ReadBehavior = { ReadBehavior() },
     internal val relayTokens: RelayTokenStore = InMemoryRelayTokenStore(),
     internal val wakeImages: ((Instant?) -> Unit)? = null,
-)
+    relayHealth: RelayHealth? = null,
+) {
+    /** Answers Settings' Test connection; nothing of it is built before the first tap. */
+    internal val relayHealth: RelayHealth by lazy { relayHealth ?: RelayHttpHealth(platformRelayHttp()) }
+}
