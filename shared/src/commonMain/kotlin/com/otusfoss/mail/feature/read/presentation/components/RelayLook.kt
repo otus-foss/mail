@@ -1,11 +1,8 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import com.otusfoss.core.designsystem.mail.read.elements.LocalImage
-import com.otusfoss.core.designsystem.mail.read.elements.LocalImageState
-import com.otusfoss.core.designsystem.mail.read.elements.LocalImages
+import com.otusfoss.core.designsystem.mail.read.html.LocalImage
+import com.otusfoss.core.designsystem.mail.read.html.LocalImageState
+import com.otusfoss.core.designsystem.mail.read.html.LocalImages
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_error
 import com.otusfoss.core.designsystem.resources.symbol_hide_image
@@ -15,19 +12,17 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmQuestion
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.remoteimages.domain.ImageState
-import com.otusfoss.mail.core.remoteimages.domain.MessageKey
-import com.otusfoss.mail.core.remoteimages.domain.remoteImageUrls
 import com.otusfoss.mail.core.settings.domain.usesRelay
-import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import org.jetbrains.compose.resources.DrawableResource
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * How the Read view shows a page's remote images on the relay route, where they come from the
  * device and a page never fetches anything. Each image's state comes from the relay's message
  * images; a load happens only when the user asks, after [ask] warns that the sender sees its time.
- * Without [ask], the view offers no load.
+ * Without [ask] or the relay's message images, the view offers no load.
  */
 internal class RelayLook(
     private val read: ReadContext,
@@ -49,100 +44,114 @@ internal class RelayLook(
         }
     }
 
-    /**
-     * Warns that the sender can see when [page]'s images are requested, then shows them and loads
-     * them through the relay, in work that outlives the page. Without a warning, nothing loads.
-     */
-    fun load(
+    /** Show for [page]'s blocked [images], which loads them through the relay; null when there is nothing to load. */
+    fun show(
         page: MailMessage,
-        body: PageBody,
-    ) {
-        val warn = ask ?: return
-        warn(LOAD_QUESTION) {
-            state.bodies.showImages(page)
-            val images = read.privacy.relay.images ?: return@warn
-            val urls =
-                (body as? PageBody.Loaded)
-                    ?.content
-                    ?.html
-                    ?.let { remoteImageUrls(it.html) }
-                    .orEmpty()
-            if (urls.isNotEmpty()) read.effects.launch { images.loadNow(page.key, urls) }
+        images: RelayImages,
+    ): UiAction? = UiAction("Show") { load(page, images.secure) }.takeIf { canLoad(images) }
+
+    /**
+     * The banner's kind, mark, and text, the toast's text, and the load they offer, for a shown
+     * [page] whose [images] are not all on the device; null when they are, or not known yet.
+     */
+    fun status(
+        page: MailMessage,
+        images: RelayImages,
+    ): RelayStatus? {
+        val states = images.states ?: return null
+        val shown = images.secure.map { states[it] ?: ImageState.NotQueued }
+        val load = UiAction("Load") { load(page, images.secure) }.takeIf { canLoad(images) }
+        return when {
+            ImageState.Queued in shown -> {
+                RelayStatus(
+                    RelayBanner.Downloading,
+                    Res.drawable.symbol_hourglass_empty,
+                    load = null,
+                )
+            }
+
+            ImageState.Failed in shown -> {
+                RelayStatus(RelayBanner.Failed, Res.drawable.symbol_error, load)
+            }
+
+            ImageState.NotQueued in shown -> {
+                RelayStatus(
+                    RelayBanner.NotDownloaded,
+                    Res.drawable.symbol_hide_image,
+                    load,
+                )
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
     /**
-     * Says in a toast why [page]'s image is missing: blocked, with Show, while it does not show,
-     * or the banner's status for its [shownStates], with its load. Both warn before they load.
+     * Says in a toast why an image of [page] is missing: blocked, with Show, while its images do not
+     * show; else the status of its [images]; else, for an image the relay never loads, that it is
+     * insecure. Show and Load warn before they load.
      */
     fun prompt(
         page: MailMessage,
-        body: PageBody,
-        shownStates: Map<String, ImageState>?,
+        images: RelayImages,
+        shown: Boolean,
     ) {
-        val status = shownStates?.let { status(page, body, it) }
+        val status = status(page, images).takeIf { shown }
+        // An insecure image alone has nothing to show through the relay, so it never offers Show.
+        val blocked = !shown && (canLoad(images) || !images.insecure)
         val message =
-            if (status == null) {
-                ToastMessage("Images blocked", UiAction("Show") { load(page, body) }, group = ImagesPrompt)
-            } else {
-                ToastMessage(status.text, status.load, group = ImagesPrompt)
+            when {
+                blocked -> ToastMessage(BLOCKED, show(page, images), group = ImagesPrompt)
+                status != null -> ToastMessage(status.kind.toast, status.load, group = ImagesPrompt)
+                images.insecure -> ToastMessage(INSECURE, group = ImagesPrompt)
+                else -> null
             }
-        read.effects.toasts.show(message)
+        if (message != null) read.effects.toasts.show(message)
     }
 
-    /** The banner's mark, text, and load for a shown [page] whose images are not all on the device, or null. */
-    fun status(
+    /** Whether the user can load [images] through the relay: there is a warning, a relay, and an image it loads. */
+    private fun canLoad(images: RelayImages): Boolean =
+        ask != null && read.privacy.relay.images != null && images.secure.isNotEmpty()
+
+    /**
+     * Warns that the sender can see when [page]'s images are requested, then shows them and loads
+     * [urls] through the relay, in work that outlives the page. A failed load says so in a toast.
+     */
+    private fun load(
         page: MailMessage,
-        body: PageBody,
-        states: Map<String, ImageState>,
-    ): RelayStatus? {
-        val urls =
-            (body as? PageBody.Loaded)
-                ?.content
-                ?.html
-                ?.let { remoteImageUrls(it.html) }
-                .orEmpty()
-        val shown = urls.map { states[it] ?: ImageState.NotQueued }
-        val load = UiAction("Load") { load(page, body) }.takeIf { ask != null }
-        return when {
-            ImageState.Queued in shown -> RelayStatus(Res.drawable.symbol_hourglass_empty, DOWNLOADING, null)
-            ImageState.Failed in shown -> RelayStatus(Res.drawable.symbol_error, FAILED, load)
-            ImageState.NotQueued in shown -> RelayStatus(Res.drawable.symbol_hide_image, NOT_DOWNLOADED, load)
-            else -> null
+        urls: List<String>,
+    ) {
+        val warn = ask ?: return
+        val images = read.privacy.relay.images ?: return
+        warn(LOAD_QUESTION) {
+            state.bodies.showImages(page)
+            read.effects.launch {
+                runCatching { images.loadNow(page.key, urls) }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .onFailure { read.effects.toasts.show(ToastMessage(LOAD_FAILED)) }
+            }
         }
     }
 }
 
-/** What the images banner says on the relay route: its [icon], [text], and the [load] it offers. */
+/** A kind of relay banner: its short [banner] text, which fits one line, and its [toast] text. */
+internal enum class RelayBanner(
+    val banner: String,
+    val toast: String,
+) {
+    Downloading("Downloading images", "Images are downloading in the background"),
+    Failed("Some images failed", "Some images couldn't be downloaded"),
+    NotDownloaded("Images not downloaded", "Images not downloaded"),
+}
+
+/** What the images banner shows on the relay route: its [kind], [icon], and the [load] it offers. */
 internal class RelayStatus(
+    val kind: RelayBanner,
     val icon: DrawableResource,
-    val text: String,
     val load: UiAction?,
 )
-
-/**
- * The relay route's image states of [page], updated as background downloads finish, while [shown];
- * null while they are not, or not known yet. Observing them never starts a download.
- */
-@Composable
-internal fun rememberRelayStates(
-    read: ReadContext,
-    page: MailMessage,
-    shown: Boolean,
-): Map<String, ImageState>? {
-    val images = read.privacy.relay.images
-    val states by produceState<Map<String, ImageState>?>(null, images, page.key, shown) {
-        value = null
-        when {
-            !shown -> Unit
-            images == null -> value = emptyMap()
-            else -> images.states(page.key).collect { value = it }
-        }
-    }
-    return states
-}
-
-private val MailMessage.key: MessageKey get() = MessageKey(location.accountId, emailId)
 
 /** The state [HtmlView][com.otusfoss.core.designsystem.mail.read.elements.HtmlView] draws for this image. */
 private fun ImageState.local(cached: Boolean): LocalImageState =
@@ -153,9 +162,9 @@ private fun ImageState.local(cached: Boolean): LocalImageState =
         ImageState.NotQueued -> LocalImageState.NotQueued
     }
 
-internal const val DOWNLOADING = "Images are downloading in the background"
-internal const val FAILED = "Some images couldn't be downloaded"
-internal const val NOT_DOWNLOADED = "Images not downloaded"
+internal const val BLOCKED = "Images blocked"
+internal const val INSECURE = "Insecure images aren't loaded through the relay"
+internal const val LOAD_FAILED = "Images couldn't be loaded"
 
 /** The warning before a load through the relay, which the sender can time. */
 internal val LOAD_QUESTION =

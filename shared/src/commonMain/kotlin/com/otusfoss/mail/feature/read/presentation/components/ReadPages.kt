@@ -44,9 +44,9 @@ internal fun ReadPages(
         val showPerson = { address: String -> onDetails.takeIf { page.shows(address) } }
         val quotes = PageQuotes(look.hidesQuote(index), showPerson)
         val turning = Modifier.fillMaxSize().turnSeam(index, swipes.turn).turnDim(index, swipes.turn)
-        val relayStates = look.relayStates(page, body)
-        ReadPageBody(page, body, look.images(page, body, relayStates), turning, quotes, insets) {
-            look.Banner(page, body, relayStates)
+        val relayImages = look.relayImages(page, body, quotes.hide)
+        ReadPageBody(page, body, look.images(page, body, relayImages), turning, quotes, insets) {
+            look.Banner(page, body, relayImages)
         }
     }
 }

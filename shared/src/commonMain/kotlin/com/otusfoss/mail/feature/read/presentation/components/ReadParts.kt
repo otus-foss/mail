@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentKind
@@ -94,6 +95,9 @@ internal fun rememberPageLook(
     ask: (ConfirmQuestion, () -> Unit) -> Unit,
 ): ReadPageLook {
     val account = parts.row.location.accountId
+    val toasts = parts.read.effects.toasts
+    // The images toast's Show and Load open this screen's dialog, so the toast leaves with the screen.
+    DisposableEffect(toasts) { onDispose { toasts.dismiss(ImagesPrompt) } }
     val known by produceState<Set<EmailAddressKey>?>(null, account) {
         value =
             parts.read.privacy.known

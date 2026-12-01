@@ -1,6 +1,6 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
-import com.otusfoss.core.designsystem.mail.read.elements.LocalImages
+import com.otusfoss.core.designsystem.mail.read.html.LocalImages
 
 /**
  * Whether a page's remote images [load]; [onPlaceholder] runs on a placeholder tap and asks to

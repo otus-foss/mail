@@ -30,7 +30,6 @@ import com.otusfoss.mail.core.messages.domain.isVerified
 import com.otusfoss.mail.core.messages.domain.orderedFolders
 import com.otusfoss.mail.core.messages.domain.showsRemoteImages
 import com.otusfoss.mail.core.messages.presentation.fullLabel
-import com.otusfoss.mail.core.remoteimages.domain.ImageState
 import com.otusfoss.mail.feature.read.presentation.PageBodies
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
@@ -80,28 +79,32 @@ internal class ReadPageLook(
     private fun shows(page: MailMessage): Boolean = allowed(page) == true || state.bodies.imagesShown(page)
 
     /**
-     * How [page]'s images show. On the relay route the page never loads them itself: it shows them
-     * from the device by their relay [states], once known, and every placeholder asks in a toast.
+     * How [page]'s images show. On the relay route, given its [relayImages], the page never loads
+     * them itself: it shows them from the device by their states, once known, and every placeholder
+     * asks in a toast.
      */
     fun images(
         page: MailMessage,
         body: PageBody,
-        states: Map<String, ImageState>? = null,
+        relayImages: RelayImages? = null,
     ): PageImages {
         val load = shows(page)
-        if (!relay.on) return PageImages(load, { askToShow(page) }.takeIf { !load && hasRemote(body) })
-        val local = states?.takeIf { load }?.let { relay.localImages(page, it) }
+        if (relayImages == null) return PageImages(load, { askToShow(page) }.takeIf { !load && hasRemote(body) })
+        val states = relayImages.states?.takeIf { load }
+        val local = states?.let { relay.localImages(page, it) }
         val waiting = load && hasRemote(body) && states == null
-        val onPlaceholder = { relay.prompt(page, body, states?.takeIf { load }) }.takeIf { hasRemote(body) }
+        val onPlaceholder = { relay.prompt(page, relayImages, load) }.takeIf { hasRemote(body) }
         return PageImages(load = false, onPlaceholder, local, waiting)
     }
 
-    /** The relay route's image states of [page] while they show; see [rememberRelayStates]. */
+    /** [page]'s images on the relay route, see [rememberRelayImages]; null on the direct route or without any. */
     @Composable
-    fun relayStates(
+    fun relayImages(
         page: MailMessage,
         body: PageBody,
-    ): Map<String, ImageState>? = rememberRelayStates(read, page, relay.on && hasRemote(body) && shows(page))
+        hideQuote: Boolean,
+    ): RelayImages? =
+        if (relay.on && hasRemote(body)) rememberRelayImages(read, page, body, hideQuote, shows(page)) else null
 
     /**
      * Asks in a toast whether to show [page]'s images, since a placeholder sits inside the message,
@@ -130,26 +133,37 @@ internal class ReadPageLook(
      * same, so the text below it does not move and reload once the rule answers. Zen mode hides it
      * but keeps its space, so the text does not move and reload; there a tap on an image's
      * placeholder asks in a toast, whose Show loads them.
+     *
+     * On the relay route, given [relayImages], Show loads them through the relay after a warning,
+     * and appears only when there is something to load. Shown images that are not all on the device
+     * get a banner of their status instead, such as Downloading images, and a shown page waits for
+     * its images' states before it shows any banner. Each kind of banner swipes away on its own.
      */
     @Composable
     fun Banner(
         page: MailMessage,
         body: PageBody,
-        states: Map<String, ImageState>? = null,
+        relayImages: RelayImages? = null,
     ) {
-        if (!hasRemote(body)) return
-        val status = states?.takeIf { relay.on && shows(page) }?.let { relay.status(page, body, it) }
-        if (allowed(page) == true && status == null) return
+        val shown = shows(page)
+        val status = relayImages?.takeIf { shown }?.let { relay.status(page, it) }
+        // A shown relay page waits for its images' states, so it never flashes Images shown.
+        val waiting = relayImages != null && shown && !relayImages.known
+        val nothingToSay = allowed(page) == true && status == null
+        if (!hasRemote(body) || waiting || nothingToSay) return
         val bodies = state.bodies
-        Dismissible(bodies, page, Modifier.holdsSpace(read.display.zen())) {
+        val kind = status?.kind?.name ?: PRIVACY_BANNER
+        Dismissible(bodies, page, kind, Modifier.holdsSpace(read.display.zen())) {
             if (status != null) {
-                ImageBanner(status.icon, status.text, listOfNotNull(status.load))
+                ImageBanner(status.icon, status.kind.banner, listOfNotNull(status.load))
             } else if (!bodies.imagesShown(page)) {
-                ImageBanner(
-                    Res.drawable.symbol_hide_image,
-                    "Images blocked for privacy",
-                    listOf(UiAction("Show") { if (relay.on) relay.load(page, body) else bodies.showImages(page) }),
-                )
+                val show =
+                    if (relayImages == null) {
+                        UiAction("Show") { bodies.showImages(page) }
+                    } else {
+                        relay.show(page, relayImages)
+                    }
+                ImageBanner(Res.drawable.symbol_hide_image, "Images blocked for privacy", listOfNotNull(show))
             } else {
                 // Always shows this sender's images from now on, which the ⋯ menu names in full.
                 ImageBanner(
@@ -193,13 +207,17 @@ internal class ReadPageLook(
 private fun Dismissible(
     bodies: PageBodies,
     page: MailMessage,
+    kind: String,
     modifier: Modifier,
     banner: @Composable () -> Unit,
 ) {
-    var height by remember(page.id) { mutableIntStateOf(0) }
-    if (bodies.bannerDismissed(page)) {
+    var height by remember(page.id, kind) { mutableIntStateOf(0) }
+    if (bodies.bannerDismissed(page, kind)) {
         Spacer(Modifier.height(with(LocalDensity.current) { height.toDp() }))
         return
     }
-    SwipeToDismiss({ bodies.dismissBanner(page) }, modifier.onSizeChanged { height = it.height }) { banner() }
+    SwipeToDismiss({ bodies.dismissBanner(page, kind) }, modifier.onSizeChanged { height = it.height }) { banner() }
 }
+
+/** The kind of the banner that blocks or shows images, which every route has. */
+private const val PRIVACY_BANNER = "privacy"

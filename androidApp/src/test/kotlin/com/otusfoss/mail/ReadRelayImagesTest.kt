@@ -148,7 +148,7 @@ class ReadRelayImagesTest {
             image: CachedImage,
         ) = false
 
-        override suspend fun forget(loginId: String) = Unit
+        override suspend fun forget(loginId: String) = true
     }
 
     private companion object {
