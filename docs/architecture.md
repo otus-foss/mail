@@ -54,6 +54,11 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   size text, and clipboard text.
 - `core/storage`: `StoreSpec` and `DeviceStore`, the typed app-private stores each feature
   declares.
+- `core/relay`: the image relay client: the route's relay, its Privacy Pass tokens, and the
+  loopback CONNECT bridge the image fetches tunnel through.
+- `core/remoteimages`: remote images on the relay route: finding them in a message's HTML, fetching
+  them through the relay, the sealed cache, and the background prefetch the Read view observes; see
+  [image relay](image-relay.md).
 
 Features:
 
