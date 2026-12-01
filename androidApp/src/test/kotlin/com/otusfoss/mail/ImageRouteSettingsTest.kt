@@ -3,6 +3,7 @@ package com.otusfoss.mail
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -62,6 +63,9 @@ class ImageRouteSettingsTest {
 
     private fun pane(title: String) = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)
 
+    /** Waits for what a tap left to the token store's thread. */
+    private fun waitFor(done: () -> Boolean) = compose.waitUntil(timeoutMillis = 5_000) { done() }
+
     @Test
     fun directlyIsTheDefaultAndTheOtusRelayOffersAlways() {
         openRoutes()
@@ -88,7 +92,7 @@ class ImageRouteSettingsTest {
         ownDone().assertIsNotEnabled()
         compose.onNodeWithText("Test connection").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Relay address").performTextInput("http://relay.example.org")
-        compose.onNodeWithText("Use an https:// address without a path.").assertIsDisplayed()
+        compose.onNodeWithText("Use a host name", substring = true).assertIsDisplayed()
         ownDone().assertIsNotEnabled()
         compose.onNodeWithContentDescription("Relay address").performTextReplacement("relay.example.org")
         compose.waitForIdle()
@@ -99,11 +103,10 @@ class ImageRouteSettingsTest {
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
         compose.onNodeWithText("Test connection").assertIsEnabled().performClick()
         compose.onNodeWithText("A relay answered at this address.").assertIsDisplayed()
-        assertEquals(listOf("https://relay.example.org"), checked)
+        assertEquals(listOf(RELAY), checked)
         compose.screenshot("settings/privacy_own_relay_sheet")
         ownDone().assertIsEnabled().performClick()
-        compose.waitForIdle()
-        assertEquals(ImageRoute.OwnRelay("https://relay.example.org"), read.imageRoute)
+        waitFor { read.imageRoute == ImageRoute.OwnRelay(RELAY) }
         assertEquals(RelayToken("s3cret-token", RELAY), tokens.read(RELAY))
         compose.onNodeWithText("Not now").performClick()
         compose.waitForIdle()
@@ -116,14 +119,51 @@ class ImageRouteSettingsTest {
     }
 
     @Test
+    fun aSavedTokenIsNeverShownAndRemoveForgetsIt() {
+        behavior.updateRead { it.copy(imageRoute = ImageRoute.OwnRelay(RELAY)) }
+        tokens.write(RelayToken("s3cret-token", RELAY))
+        openRoutes(shown = "relay.example.org")
+        option("My own relay").performClick()
+        compose.waitUntil(
+            5_000,
+        ) { compose.onAllNodes(hasText("Saved. Type to replace.")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(hasText("s3cret", substring = true)).assertCountEquals(0)
+        compose.screenshot("settings/privacy_own_relay_saved_token")
+        compose.onNodeWithText("Remove saved token").performClick()
+        compose.onNodeWithText("Done removes the saved token.").assertIsDisplayed()
+        assertEquals("Nothing is forgotten before Done", RelayToken("s3cret-token", RELAY), tokens.read(RELAY))
+        ownDone().performClick()
+        waitFor { tokens.read(RELAY) == null }
+        assertEquals(ImageRoute.OwnRelay(RELAY), read.imageRoute)
+        // Editing a relay already in use offers nothing.
+        compose.onNodeWithText("Load images for every sender?").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTokenTheDeviceRefusesBringsTheFormBackWithItsAddress() {
+        tokens.refuses = true
+        openRoutes()
+        option("My own relay").performClick()
+        compose.onNodeWithContentDescription("Relay address").performTextInput("relay.example.org")
+        compose.onNodeWithContentDescription("Access token").performTextInput("s3cret-token")
+        ownDone().performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("could not store", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("relay.example.org").assertIsDisplayed()
+        assertEquals(ImageRoute.Direct, read.imageRoute)
+        ownDone().assertIsEnabled()
+    }
+
+    @Test
     fun goingBackToDirectlyForgetsTheTokenAndOffersNothing() {
-        behavior.updateRead { it.copy(imageRoute = ImageRoute.OwnRelay("https://relay.example.org")) }
+        behavior.updateRead { it.copy(imageRoute = ImageRoute.OwnRelay(RELAY)) }
         tokens.write(RelayToken("s3cret-token", RELAY))
         openRoutes(shown = "relay.example.org")
         option("My own relay").assertIsSelected()
         option("Directly").performClick()
         assertEquals(ImageRoute.Direct, read.imageRoute)
-        assertNull(tokens.read(RELAY))
+        waitFor { tokens.read(RELAY) == null }
         compose.onNodeWithText("Load images for every sender?").assertDoesNotExist()
     }
 }

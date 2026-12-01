@@ -12,8 +12,8 @@ import com.otusfoss.mail.feature.mailsettings.presentation.components.privacySet
 
 /**
  * Settings › Privacy & security, as [privacySettings] lists it, with the protections [device]
- * offers and the image [route]; [onOpenAllowed] opens the Allowed senders list, and [onPreset] applies what a picked
- * preset sets outside these settings.
+ * offers and the image [route]; [onOpenAllowed] opens the Allowed senders list, and [onPreset]
+ * applies what a picked preset sets outside these settings.
  */
 @Composable
 fun PrivacyScreen(

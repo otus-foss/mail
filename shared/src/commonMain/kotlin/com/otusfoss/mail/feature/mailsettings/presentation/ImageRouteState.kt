@@ -5,29 +5,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.relay.domain.RelayHealth
-import com.otusfoss.mail.core.relay.domain.RelayToken
+import com.otusfoss.mail.core.relay.domain.RelayHealthResult
 import com.otusfoss.mail.core.relay.domain.RelayTokenStore
+import com.otusfoss.mail.core.relay.domain.forgetUnlessUsedBy
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
-
-/** What Load images through offers. An own relay's address is typed after it is picked. */
-enum class ImageRouteChoice { Direct, OtusRelay, OwnRelay }
-
-val ImageRoute.choice: ImageRouteChoice
-    get() =
-        when (this) {
-            ImageRoute.Direct -> ImageRouteChoice.Direct
-            ImageRoute.OtusRelay -> ImageRouteChoice.OtusRelay
-            is ImageRoute.OwnRelay -> ImageRouteChoice.OwnRelay
-        }
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
 
 /**
- * Settings › Privacy & security › Load images through. The route is saved with [behavior]; the own
- * relay's token goes only to [tokens] and is forgotten as soon as another route is picked. [health]
+ * Settings › Privacy & security › Load images through. The route is saved with [behavior]. The own
+ * relay's token goes only to [tokens], always on [io], since the platform's key store may block; it
+ * is forgotten as soon as another route is picked, and at the start if no route uses it. [health]
  * answers Test connection, in [scope].
  */
 class ImageRouteState(
@@ -35,6 +30,7 @@ class ImageRouteState(
     private val tokens: RelayTokenStore,
     private val health: RelayHealth,
     private val scope: CoroutineScope,
+    private val io: CoroutineContext = Dispatchers.IO,
 ) {
     val route: ImageRoute get() = behavior.behavior.read.imageRoute
 
@@ -42,115 +38,124 @@ class ImageRouteState(
     var form: OwnRelayForm? by mutableStateOf(null)
         private set
 
-    /**
-     * Whether to offer Load images › Always: a relay was just picked while images load only for
-     * some senders, or for none.
-     */
+    /** Whether to offer Load images › Always: a relay was just picked in place of the direct route. */
     var suggestsAlways: Boolean by mutableStateOf(false)
         private set
 
-    /** Whether the last own relay was not saved because the device refused to keep its token. */
-    var tokenRefused: Boolean by mutableStateOf(false)
+    /** Whether a token is saved for the relay in use. It only decides what the form shows, never what Done does. */
+    var hasToken: Boolean by mutableStateOf(false)
         private set
 
-    private var check: Job? = null
+    /** Whether Done's save is under way; a second tap waits for it. */
+    var saving: Boolean by mutableStateOf(false)
+        private set
+
+    /** What of the open sheets a recreated screen brings back. */
+    val draft: RouteDraft get() = RouteDraft(form != null, form?.address.orEmpty(), suggestsAlways)
+
+    init {
+        val used = route
+        scope.launch { hasToken = withContext(io) { tokens.forgetUnlessUsedBy(used) && tokens.holdsTokenOf(used) } }
+    }
 
     /** Picks [choice]. The direct route and the Otus relay apply at once; an own relay opens its [form]. */
     fun choose(choice: ImageRouteChoice) {
-        tokenRefused = false
         when (choice) {
             ImageRouteChoice.Direct -> use(ImageRoute.Direct)
             ImageRouteChoice.OtusRelay -> use(ImageRoute.OtusRelay)
-            ImageRouteChoice.OwnRelay -> form = ownRelayForm(route, tokens)
+            ImageRouteChoice.OwnRelay -> form = OwnRelayForm(route)
         }
     }
 
-    /** Saves a [route] that needs no token, and forgets the one an own relay had. */
-    private fun use(route: ImageRoute) {
-        if (route == this.route) return
-        behavior.updateRead { it.copy(imageRoute = route) }
-        tokens.clear()
-        suggestsAlways = route.usesRelay && !loadsAlways
+    /** Saves a route that needs no token, and forgets the one an own relay had. */
+    private fun use(next: ImageRoute) {
+        if (next == route) return
+        val offers = offersAlwaysFor(next)
+        behavior.updateRead { it.copy(imageRoute = next) }
+        hasToken = false
+        scope.launch { withContext(io) { tokens.clear() } }
+        suggestsAlways = offers
     }
 
-    fun editAddress(text: String) {
-        val form = form ?: return
-        check?.cancel()
-        form.address = text
-        form.checking = false
-        form.result = null
-    }
-
-    fun editToken(text: String) {
-        form?.token = text
-    }
-
-    /** Asks the typed address whether a relay runs there; the answer is dropped once the address changes. */
+    /** Asks the typed address whether a relay runs there. The answer is dropped once the address changes. */
     fun testConnection() {
-        val form = form ?: return
-        val relay = form.relay ?: return
-        check?.cancel()
-        form.checking = true
-        form.result = null
-        check =
-            scope.launch {
-                val result = health.check(relay.url)
-                form.result = result
-                form.checking = false
+        val form = this.form
+        val relay = form?.relay
+        if (relay == null || form.checking) return
+        val run = form.startCheck()
+        scope.launch {
+            var result: RelayHealthResult? = null
+            try {
+                result = health.check(relay.url)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                result = RelayHealthResult.Unreachable
+            } finally {
+                form.endCheck(run, result)
             }
+        }
+    }
+
+    /**
+     * Saves the typed relay with what the form says of its token, then closes the form. The token is
+     * stored, or forgotten, before the route changes. When the device refuses either, the route
+     * stays as it was, so a relay is never used with a token meant for another or without the one
+     * the user gave it; the form stays open with its address and says so.
+     */
+    fun saveForm() {
+        val form = this.form
+        val relay = form?.relay
+        if (relay == null || saving) return
+        val change = form.tokenChange(relay.url)
+        saving = true
+        scope.launch {
+            try {
+                if (withContext(io) { change.applyTo(tokens) }) saved(relay.url, change) else form.refuse()
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    private fun saved(
+        url: String,
+        change: TokenChange,
+    ) {
+        val offers = offersAlwaysFor(ImageRoute.OwnRelay(url))
+        behavior.updateRead { it.copy(imageRoute = ImageRoute.OwnRelay(url)) }
+        hasToken = change is TokenChange.Replace || (change == TokenChange.Keep && hasToken)
+        form = null
+        suggestsAlways = offers
     }
 
     /** Closes the form and keeps the saved route. */
     fun closeForm() {
-        check?.cancel()
         form = null
     }
 
-    /**
-     * Saves the typed relay and its token, then closes the form. A blank token forgets the saved
-     * one. When the device refuses to keep the token, the route stays as it was, so the relay is
-     * never used without the token the user gave it, and [tokenRefused] says so.
-     */
-    fun saveForm() {
-        val form = form
-        val relay = form?.relay ?: return
-        closeForm()
-        tokenRefused = !tokens.keep(form.token.trim(), relay.url)
-        if (tokenRefused) return
-        val changesKind = route !is ImageRoute.OwnRelay
-        behavior.updateRead { it.copy(imageRoute = ImageRoute.OwnRelay(relay.url)) }
-        suggestsAlways = changesKind && !loadsAlways
-    }
-
-    /** Loads images for every sender, as the offer after picking a relay suggests. */
-    fun acceptAlways() {
-        behavior.updateRead { it.copy(remoteImages = RemoteImages.Always) }
+    /** Closes everything the row opened: the form, with what was typed, and the offer. */
+    fun dismiss() {
+        form = null
         suggestsAlways = false
     }
 
-    fun declineAlways() {
+    /** Answers the offer: [accepted] loads images for every sender; either way the offer closes. */
+    fun answerAlways(accepted: Boolean) {
+        if (accepted) behavior.updateRead { it.copy(remoteImages = RemoteImages.Always) }
         suggestsAlways = false
     }
 
-    private val loadsAlways: Boolean get() = behavior.behavior.read.remoteImages == RemoteImages.Always
+    /** Brings back what [draft] kept of the sheets after the screen was recreated. Never a token. */
+    fun restore(draft: RouteDraft) {
+        if (draft.formOpen && form == null) form = OwnRelayForm(route).apply { editAddress(draft.address) }
+        if (draft.offersAlways) suggestsAlways = true
+    }
+
+    /** The offer follows only a move from the direct route to a relay, while images load for fewer than everyone. */
+    private fun offersAlwaysFor(next: ImageRoute): Boolean =
+        route == ImageRoute.Direct && next.usesRelay && behavior.behavior.read.remoteImages != RemoteImages.Always
 }
 
-/** The saved own relay with its token, or an empty form while [route] is another one. */
-private fun ownRelayForm(
-    route: ImageRoute,
-    tokens: RelayTokenStore,
-): OwnRelayForm =
-    if (route is ImageRoute.OwnRelay) {
-        OwnRelayForm(
-            route.url,
-            tokens.read(route.url)?.value.orEmpty(),
-        )
-    } else {
-        OwnRelayForm()
-    }
-
-/** Keeps [token], or forgets the saved one for a blank token; false when the device refused. */
-private fun RelayTokenStore.keep(
-    token: String,
-    origin: String,
-): Boolean = if (token.isNotEmpty()) write(RelayToken(token, origin)) else clear()
+private fun RelayTokenStore.holdsTokenOf(route: ImageRoute): Boolean =
+    route is ImageRoute.OwnRelay && read(route.url) != null

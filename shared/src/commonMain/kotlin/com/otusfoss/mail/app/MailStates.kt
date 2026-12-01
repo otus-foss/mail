@@ -70,8 +70,9 @@ internal class MailStates(
 
     val devicePrivacy: DevicePrivacy get() = services.devicePrivacy
 
-    /** How remote images travel, with the platform's token store and health check. */
-    val imageRoute = ImageRouteState(behavior, services.host.relayTokens, services.host.relayHealth, scope)
+    /** How remote images travel. The health check is built on the first tap on Test connection. */
+    val imageRoute =
+        ImageRouteState(behavior, services.host.relayTokens, { services.host.relayHealth.check(it) }, scope)
 
     /** The avatars of the user's own addresses; a change redraws the mail that shows them. */
     val ownAvatars =

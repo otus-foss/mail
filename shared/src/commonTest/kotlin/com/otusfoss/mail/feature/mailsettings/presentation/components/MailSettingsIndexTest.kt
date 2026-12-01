@@ -138,5 +138,7 @@ class MailSettingsIndexTest {
         assertEquals("Directly", value(ImageRoute.Direct))
         assertEquals("Otus relay", value(ImageRoute.OtusRelay))
         assertEquals("relay.example.org", value(ImageRoute.OwnRelay("https://relay.example.org:8443")))
+        // A saved value no build wrote is a relay without an address; the row asks for one.
+        assertEquals("Needs an address", value(ImageRoute.OwnRelay("")))
     }
 }
