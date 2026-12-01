@@ -11,8 +11,9 @@ the fetches send.
 
 `RemoteImageServices` in `app` builds the route once per process. `ImageRelay` reads the route
 from the saved Read settings at each fetch: the Otus relay with Privacy Pass tokens, the user's own
-relay with the token from the platform's `RelayTokenStore` (Android Keystore, iOS Keychain), read
-off the main thread and only for that route, or nothing for **Directly**, which fails every fetch
+relay with the token the platform's `RelayTokenStore` keeps for that relay's origin (Android
+Keystore, iOS Keychain), read off the main thread and only for that route, or nothing for
+**Directly** and for an own relay whose saved address names no relay, which fail every fetch
 untried. The device stores open at start like the others, but the relay clients are built on the
 first fetch with a relay route, and the Privacy Pass pool, which then reads its stored tokens, on
 the first use of the Otus relay; an own relay never builds it.
@@ -44,8 +45,13 @@ the user reads. It does not make remote images private:
   when a tunnel opens, and how many bytes pass. It never sees addresses below the host name,
   headers, or the images, because TLS to the image host runs inside the tunnel. With Privacy Pass
   it cannot tell which user a tunnel belongs to beyond that IP address.
-- **Background work has limits.** A phone that is asleep, offline, or saving data may not have the
-  images when the user opens the mail; see [Background limits](#background-limits).
+- **Background work has limits.** A device that is asleep, offline, or saving data may not have
+  the images when the user opens the mail; see [Background limits](#background-limits).
+- **A relay of one's own stands out.** A relay only one person uses gives every sender the same
+  address, so senders who compare notes can tell their mail goes to one person, and a relay hosted
+  at home shows the user's own address after all.
+- **Always still confirms the address.** With the rule on Always, every sender whose mail is not
+  in Spam learns that the address receives mail, at about the time it arrived.
 
 The default stays **Directly**, which behaves as before the relay existed.
 
@@ -107,10 +113,11 @@ Android and iOS share one design, behind `RelayTransport` in `core/relay/data`.
   operator publish its keys at a second, independent address for the app to compare; the Otus
   relay does not publish one yet, so for it the three-key rule is the only check today.
 - **Static token.** A user's own relay may ask for a fixed secret, sent as
-  `Proxy-Authorization: Bearer`. It is a credential and is kept like a login password; see
-  [settings](settings.md#load-images-through). `ImageRoute.relayEndpoint(token)` in
+  `Proxy-Authorization: Bearer`. It is a credential and is kept like a login password, tied to the relay it was saved
+  for; see [settings](settings.md#load-images-through). `ImageRoute.relayEndpoint(tokens)` in
   `core/relay/domain` turns the route and the saved token into the `RelayEndpoint` the transport
-  takes.
+  takes. It sends a token only to the origin it was saved for, and gives no endpoint for an own
+  relay whose saved address names no relay, so such a route loads nothing.
 
 ## Fetching rules
 
@@ -247,7 +254,7 @@ waiting placeholders.
 - `core/settings/domain`: `ImageRoute`, `RelayAddress`, and `parseRelayUrl`.
 - `core/relay`: the relay client. `domain` holds `RelayEndpoint`, `RelayAuth`, `RelayCredentials`,
   `RelayTokenStore`, and `RelayHealth`; `data` holds `RelayHttp`, `RelayTransport`,
-  `KtorRelayHealth`, and the platform token stores.
+  `RelayHttpHealth`, and the platform token stores.
 - `core/remoteimages`: finding image addresses, the fetcher, the cache, and the state of a
   message's images.
 - `feature/mailsettings`: the Load images through row, `ImageRouteState`, and the own relay sheet.

@@ -164,9 +164,13 @@ direct route builds no relay client and contacts no relay. Source:
   it. A refill starts at a random time 2 to 30 minutes after the pool fell below 20 tokens, or
   right before a scheduled fetch when the pool is low; only an empty pool, at first use or after
   it ran dry, refills at once. A refused token reads the directory again.
-- **Test connection, own relay only:** a tap sends one `GET /healthz` to the relay's own address,
-  without its token, cookies, or redirects
-  ([`KtorRelayHealth.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/relay/data/KtorRelayHealth.kt)).
+- **Test connection, own relay only:** a tap sends one `GET /healthz` to the typed address over a
+  TLS connection of its own, with a `Host` header and nothing else: no token, cookies, or
+  credentials. It keeps no cookies or cache and follows no redirect
+  ([`RelayHttpHealth.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/relay/data/RelayHttpHealth.kt)).
+- **A token goes only to its relay.** The own relay's token is sent only to the origin it was
+  saved for. A relay only one person uses gives every image host the same address, and one hosted
+  at home gives them the user's own.
 - **Off:** Load images through › **Directly**.
 
 Printing on Android renders in a separate WebView with network loads off
