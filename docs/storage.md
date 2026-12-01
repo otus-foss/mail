@@ -51,8 +51,9 @@ first launch with the files moves each store's values out of user defaults and e
 ## Encryption
 
 The cache and the device stores are encrypted on the device, on top of each platform's app-private
-storage. Core's `TextCipher` (`com.otusfoss.core:storage`) seals each text, and one cipher per
-process serves the cache and every store.
+storage. Core's `TextCipher` (`com.otusfoss.core:storage`) seals each text, and seals bytes, such
+as the relay route's cached images, with the same key and no text in between. One cipher per process
+serves the cache, every store, and the image cache.
 
 - `SealedMailCache` wraps the database's cache. It seals every object's JSON and every named value
   before it is written, and opens them when they are read. Logins, kinds, ids, and received times
@@ -121,6 +122,42 @@ the thumbnail of an image without a size, so a thumbnail never downloads more th
 - Tests, previews, and any platform without a folder use `InMemoryDownloadFolder`.
 
 The files are not encrypted beyond the platform's own storage protection.
+
+## Remote images on the device
+
+When images load through a relay (Settings › Privacy › **Load images through**), the images of
+new mail are downloaded at sync and kept on the device, so the message view shows them with its
+networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract and
+`FileRemoteImageCache` keeps it on disk through kotlinx-io.
+
+- An image is one file, `<group>/<id>`: the group is the SHA-256 of the login id and the id the
+  SHA-256 of the image address, so no address becomes a path. Like every stored name, the hashes
+  are unsalted: someone who can list the app's files and guesses an address can tell it is kept.
+- Each file is sealed with the device storage cipher's byte sealing (see Encryption above): one
+  byte naming the image type, then the image's bytes as they are, with no text in between, so a
+  file takes only a few dozen bytes more than its image. The sealing is tied to both names, so a
+  file copied over another, or into another login's folder, does not open. A file that does not
+  open reads as missing and is deleted, unless the cipher's key lasts only this process; a cipher
+  that throws reads as missing and deletes nothing. A file larger than any sealed image could be is
+  deleted without being read.
+- Writes are sealed first, then go to a temporary file and are moved into place. A temporary file
+  an earlier process left goes at the next trim.
+- All logins share a 500 MB budget, counted as the sealed files' size on disk. After a write that
+  goes over, the least recently used images go first until they take 90% of it; a read counts as a
+  use, recorded as the file's modification time. The image just written always stays.
+- Removing an account must call `forget`, which deletes the login's folder, entry by entry, and
+  returns false when some file stayed, so the caller can try again. From then on, for the rest of
+  the process, the login reads as empty and keeps nothing, even if the same login is added again.
+  Each write also asks whether the login still exists, under the same lock as `forget`, so a
+  download that finishes after the removal cannot bring the folder back, even after a restart.
+  `forgetAllBut` deletes the folders of logins that no longer exist.
+- Android keeps the folder in `files/remote-images`, which the backup and data extraction rules
+  leave out like the rest, and also name, for cloud backups and device transfers alike. iOS keeps
+  it in `Application Support/remote-images`. Before the first write of each process, and whenever
+  the folder is gone, it is marked again to stay out of backups and given the protection class
+  `NSFileProtectionCompleteUntilFirstUserAuthentication`, which its files take; a folder that
+  cannot be marked, or a file where it belongs, keeps no image.
+- Tests, previews, and any platform without a folder use `InMemoryRemoteImageCache`.
 
 ## Following the server
 
