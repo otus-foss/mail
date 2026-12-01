@@ -81,6 +81,53 @@ class RelayAddressTest {
     }
 
     @Test
+    fun aNameEndingInANumberIsOnlyADottedIpv4Address() {
+        assertEquals(RelayAddress("192.168.1.20"), parseRelayUrl("192.168.1.20"))
+        assertEquals(RelayAddress("0.0.0.0"), parseRelayUrl("0.0.0.0"))
+        listOf(
+            "1234",
+            "1.2.3",
+            "1.2.3.4.5",
+            "256.1.1.1",
+            "1.2.3.0255",
+            "01.2.3.4",
+            "relay.123",
+            "a.b.c.4",
+            "2130706433",
+        ).forEach { assertNull(parseRelayUrl(it), it) }
+        // A number before the last label is an ordinary name.
+        assertEquals("https://123.example.org", parseRelayUrl("123.example.org")?.url)
+    }
+
+    @Test
+    fun whatIsTooLongIsRefusedBeforeItIsWorkedOn() {
+        assertNull(parseRelayUrl("a".repeat(301)))
+        assertNull(parseRelayUrl("${"é".repeat(60)}.example"))
+        assertNull(parseRelayUrl("${"\uD800\uDF30".repeat(32)}.example"))
+        assertNull(parseRelayUrl("é".repeat(100_000)))
+        // The longest label of high code points that is still tried gives a delta no Int overflows on.
+        val high = parseRelayUrl("${"\uD87E\uDC00".repeat(29)}.example")
+        assertEquals("xn--hz2naaaaaaaaaaaaaaaaaaaaaaaaaaaa.example", high?.host)
+        val long = "a.".repeat(120) + "example"
+        assertEquals("https://$long", parseRelayUrl(long)?.url)
+    }
+
+    @Test
+    fun brokenAndUnassignedCharactersAreRefused() {
+        listOf(
+            "rel\uD800ay.example",
+            "rel\uDF30ay.example",
+            "relay\uD800.example",
+            "\uDB40\uDC01relay.example",
+            "\uDBFF\uDFFDrelay.example",
+            "\uD83F\uDFFFrelay.example",
+            "\uD900\uDC00relay.example",
+            "rel\u200Bay.example",
+            "rel\uE000ay.example",
+        ).forEach { assertNull(parseRelayUrl(it), it.map { char -> char.code.toString(16) }.toString()) }
+    }
+
+    @Test
     fun theOtusRelayIsAnAddress() {
         assertEquals(RelayAddress("relay.otusfoss.com", 443), parseRelayUrl(OTUS_RELAY_URL))
     }
