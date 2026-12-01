@@ -74,33 +74,24 @@ class FetchSafetyAcceptanceTest {
             // The first address and three redirects, and no fourth.
             assertEquals(listOf("/loop0", "/loop1", "/loop2", "/loop3"), pipeline.host.targets.filter { "loop" in it })
             assertTrue(pipeline.relay.requests.all { it.requestLine == "CONNECT images.test:443 HTTP/1.1" })
+            pipeline.assertNothingWentDirect()
         }
 
     @Test
     fun localAndPlainDestinationsNeverReachTheRelay() =
         runBlocking {
             pipeline.start()
-            pipeline.server.deliver(
-                mail("m1").copy(
-                    images =
-                        listOf(
-                            "https://127.0.0.1/a.png",
-                            "https://localhost/b.png",
-                            "https://[::1]/c.png",
-                            "https://10.0.0.1/d.png",
-                            "https://router.local/e.png",
-                            "https://images.test:8443/f.png",
-                            "https://user@images.test/g.png",
-                            "http://images.test/h.png",
-                        ),
-                ),
-            )
-            pipeline.app.prefetcher.run()
+            pipeline.discover(mail("m1").copy(images = REFUSED_ADDRESSES + PLAIN + image("ok.png")))
 
             pipeline.runDue()
 
-            assertTrue(pipeline.states("m1").values.none { it == ImageState.Cached })
-            assertEquals(0 to 0, pipeline.traffic())
+            val expected =
+                REFUSED_ADDRESSES.associateWith { ImageState.Failed } + (image("ok.png") to ImageState.Cached)
+            assertEquals(expected, pipeline.states("m1"))
+            assertEquals(1 to 1, pipeline.traffic())
+            assertEquals(listOf("/ok.png"), pipeline.host.targets)
+            assertTrue(pipeline.relay.requests.all { it.requestLine == "CONNECT images.test:443 HTTP/1.1" })
+            pipeline.assertNothingWentDirect()
         }
 
     @Test
@@ -120,5 +111,22 @@ class FetchSafetyAcceptanceTest {
     private fun loopOrImage(target: String): HostAnswer {
         val step = target.removePrefix("/loop").toIntOrNull() ?: return HostAnswer.image()
         return HostAnswer.redirect("/loop${step + 1}")
+    }
+
+    private companion object {
+        /** `https` addresses refused before any request: local, numeric, other ports, user names. */
+        val REFUSED_ADDRESSES =
+            listOf(
+                "https://127.0.0.1/a.png",
+                "https://localhost/b.png",
+                "https://[::1]/c.png",
+                "https://10.0.0.1/d.png",
+                "https://router.local/e.png",
+                "https://images.test:8443/f.png",
+                "https://user@images.test/g.png",
+            )
+
+        /** A plain `http` image, which is never queued. */
+        const val PLAIN = "http://images.test/h.png"
     }
 }

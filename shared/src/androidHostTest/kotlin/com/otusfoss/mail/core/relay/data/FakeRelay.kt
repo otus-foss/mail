@@ -35,6 +35,9 @@ class FakeRelay(
     val requests = CopyOnWriteArrayList<RecordedRequest>()
     val notTls = AtomicInteger()
 
+    /** The tunnels piped through to the image host. */
+    val tunnels = AtomicInteger()
+
     @Volatile
     var decide: (RecordedRequest) -> Int = { OK }
 
@@ -81,6 +84,7 @@ class FakeRelay(
             notTls.incrementAndGet()
             return
         }
+        tunnels.incrementAndGet()
         Socket(LOOPBACK, imagePort).use { upstream ->
             val toHost = upstream.outputStream.recorded()
             toHost.write(first)

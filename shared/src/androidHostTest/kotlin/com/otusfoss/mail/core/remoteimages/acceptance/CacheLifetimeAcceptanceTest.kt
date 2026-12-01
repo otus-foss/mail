@@ -82,20 +82,17 @@ class CacheLifetimeAcceptanceTest {
         runBlocking {
             pipeline.start()
             pipeline.discover(mail("m1", "late.png"))
-            pipeline.host.during = { request ->
-                if (request.target == "/late.png") {
-                    pipeline.logins.remove(ADA)
-                    runBlocking { pipeline.app.prefetcher.forget(ADA) }
-                }
-            }
+            // The login goes while the image downloads, before removal forgets anything, so only the
+            // cache's own check of the saved logins can refuse the write that follows.
+            pipeline.host.during = { request -> if (request.target == "/late.png") pipeline.logins.remove(ADA) }
 
             pipeline.runDue()
+            val leftAfterTheFetch = pipeline.folderOf(ADA).exists()
             pipeline.restart()
 
             assertEquals(listOf("/late.png"), pipeline.host.targets)
-            assertFalse(pipeline.folderOf(ADA).exists())
+            assertFalse(leftAfterTheFetch)
             assertNull(pipeline.app.cache.read(ADA, image("late.png")))
-            assertTrue(pipeline.app.jobs().isEmpty())
         }
 
     /** Ada's message [id] with the image [name], found and fetched in the background. */

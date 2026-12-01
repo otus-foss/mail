@@ -70,6 +70,8 @@ class RelayFailureAcceptanceTest {
 
                 assertTrue(direct.all { it.isFailure })
                 assertEquals(0, pipeline.host.connections.get())
+                assertTrue(pipeline.bridgeSockets.connects.isNotEmpty())
+                pipeline.assertNothingWentDirect()
             }
         }
 
@@ -83,6 +85,7 @@ class RelayFailureAcceptanceTest {
         urls.forEach { assertNull(pipeline.app.cache.read(ADA, it)) }
         assertEquals(0, pipeline.host.connections.get())
         assertTrue(pipeline.host.requests.isEmpty())
+        pipeline.assertNothingWentDirect()
     }
 
     private companion object {

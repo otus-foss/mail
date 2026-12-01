@@ -28,7 +28,7 @@ class RelayAuthAcceptanceTest {
         ImageRelayPipeline(privacyPass = true).use { pipeline ->
             runBlocking {
                 pipeline.relay.decide = { request ->
-                    val token = request.headers.single { it.first == "Proxy-Authorization" }.second
+                    val token = request.headers.single { it.first == AUTH }.second
                     if (verifiesUnder(token, "127.0.0.1", IssuerKey.vector)) OK else PROXY_AUTHENTICATION_REQUIRED
                 }
 
@@ -85,6 +85,7 @@ class RelayAuthAcceptanceTest {
         assertEquals(0, pipeline.relay.notTls.get())
         assertSeesNoSecret(pipeline.relay.piped.toString(Charsets.ISO_8859_1))
         assertSeesNoSecret(pipeline.relay.requests.joinToString { "${it.requestLine} ${it.headers}" })
+        pipeline.assertNothingWentDirect()
     }
 
     /** Whether [seen], what a relay read, shows none of the image address, the cookie, the image, or Ada's password. */

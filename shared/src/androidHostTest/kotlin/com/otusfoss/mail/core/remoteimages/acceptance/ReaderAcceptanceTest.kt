@@ -44,7 +44,7 @@ class ReaderAcceptanceTest {
             pipeline.open("m1")
             pipeline.clock.now = due - 1.seconds
             pipeline.open("m1")
-            // A sync that ends just before the due time fetches nothing either.
+            // A scheduled run just before the due time fetches nothing either.
             pipeline.app.prefetcher.run()
             assertNull(pipeline.app.cache.read(ADA, image("a.png")))
             assertEquals(0 to 0, pipeline.traffic())

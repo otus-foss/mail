@@ -53,6 +53,7 @@ class PrefetchAcceptanceTest {
                         ?.bytes,
                 )
             }
+            pipeline.assertNothingWentDirect()
         }
 
     @Test
@@ -79,6 +80,7 @@ class PrefetchAcceptanceTest {
 
             assertEquals(fetched, pipeline.traffic())
             assertEquals(2, pipeline.host.requests.size)
+            pipeline.assertNothingWentDirect()
         }
 
     private companion object {

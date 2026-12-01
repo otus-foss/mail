@@ -55,15 +55,20 @@ import java.io.File
 import java.nio.file.Files
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.random.Random
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
- * The relay route end to end, as the app builds it, for the #152 acceptance checks: the prefetch
- * finds Ada's new mail on [server] with the JMAP fakes the prefetch tests use, `RelayImageFetcher`
- * sends each message through `RelayTunnels` (OkHttp behind the loopback bridge, real TLS to the
- * relay) to the TLS [relay], which pipes to the recording image [host], and the images land in a
+ * The relay route end to end, for the #152 acceptance checks, from the same production parts the
+ * app's `ImageRelay` and `RemoteImageServices` put together, with a test relay address and test
+ * certificates in place of `ImageRelay`'s route lookup: the prefetch finds Ada's new mail on
+ * [server] with the JMAP fakes the prefetch tests use, `RelayImageFetcher` sends each message
+ * through `RelayTunnels` (OkHttp behind the loopback bridge, real TLS to the relay) to the TLS
+ * [relay], which pipes to the recording image [host], and the images land in a
  * `FileRemoteImageCache` in a temporary folder. The relay asks for Privacy Pass tokens from the
- * fake [issuer] with [privacyPass], or else for the static token [STATIC_TOKEN]. Each test runs in
- * real time, while [clock] decides when jobs are due.
+ * fake [issuer] with [privacyPass], or else for the static token [STATIC_TOKEN]. Every TCP
+ * connection the relay connector and the bridge's HTTP client open is recorded in [relaySockets]
+ * and [bridgeSockets]. Each test runs in real time, while [clock] decides when jobs are due.
  *
  * Acceptance checks of mail#152 and the tests that cover them (unit tests that cover the same rule
  * in isolation in parentheses):
@@ -81,6 +86,9 @@ import kotlin.random.Random
  * 7. No cookies or Referer, checked redirects, malicious destinations, and size limits:
  *    `FetchSafetyAcceptanceTest` (`ImageAddressTest`, `RelayImageFetcherTest`, `RelayImageBudgetTest`,
  *    `ImageHeadersTest`, `TrackingPixelsTest`, `ImageReferencesTest` for `srcset`).
+ *
+ * The renderer's own network access, the WebView showing cached images with networking off, is
+ * not part of this pipeline; the Read view's WebView tests cover it.
  */
 internal class ImageRelayPipeline(
     val privacyPass: Boolean = false,
@@ -99,6 +107,8 @@ internal class ImageRelayPipeline(
     private val factMap = InMemoryStringMapStore()
     private val tokenScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val auth = if (privacyPass) RelayAuth.PrivacyPass else RelayAuth.Static(STATIC_TOKEN)
+    val relaySockets = RecordingSockets()
+    val bridgeSockets = RecordingSockets()
     val endpoint = RelayEndpoint("127.0.0.1", relay.port, auth)
     private val tokens =
         PrivacyPassTokens(
@@ -110,8 +120,8 @@ internal class ImageRelayPipeline(
     val transport =
         RelayTunnels(
             RelayCredentialsByAuth(tokens),
-            TlsRelayConnector(TestTls.trust("relay")),
-            OkHttpBridgeClients(TestTls.trust("images")),
+            TlsRelayConnector(TestTls.trust("relay"), sockets = relaySockets),
+            OkHttpBridgeClients(TestTls.trust("images"), bridgeSockets),
         )
     private val fetcher = RelayImageFetcher(transport, endpoint = { endpoint.takeIf { behavior.imageRoute.usesRelay } })
     private val connections = adaConnections(store = logins, api = server::answer)
@@ -193,6 +203,21 @@ internal class ImageRelayPipeline(
 
     /** What reached the network, by anyone: the relay's requests and the image host's connections. */
     fun traffic(): Pair<Int, Int> = relay.requests.size to host.connections.get()
+
+    /**
+     * Checks that nothing went direct: the relay connector connected only to the relay, the HTTP
+     * client only to its loopback bridge, never to the image host or the relay itself, and every
+     * connection the image host saw came through a relay tunnel.
+     */
+    fun assertNothingWentDirect() {
+        assertTrue(relaySockets.ports.all { it == relay.port }, "relay connector: ${relaySockets.connects}")
+        assertTrue(bridgeSockets.connects.all { it.address.isLoopbackAddress }, "client: ${bridgeSockets.connects}")
+        assertTrue(
+            bridgeSockets.ports.none { it == host.port || it == relay.port },
+            "client: ${bridgeSockets.connects}",
+        )
+        assertEquals(relay.tunnels.get(), host.connections.get())
+    }
 
     private fun saved(loginId: String): Boolean = logins.logins().any { it.id == loginId }
 
