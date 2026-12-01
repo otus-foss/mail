@@ -16,6 +16,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Talks to a session's bridge with raw sockets, as another local process could. */
@@ -107,17 +108,35 @@ class LoopbackBridgeTest {
 
     @Test
     fun listensOnlyOn127001AndOnlyDuringTheSession() {
-        val port =
+        val bridge =
             session { _, bridge ->
                 // On Linux all of 127/8 is loopback, so a wildcard or 127/8 listener would take this.
                 // Where 127.0.0.2 is not a local address, there is nothing to check.
                 val other = InetAddress.getByName("127.0.0.2")
                 if (isLocal(other)) assertFailsWith<ConnectException> { Socket(other, bridge.port).close() }
-                local(bridge).close()
-                bridge.port
+                // The probe sees the live bridge, so its answer after the session means something.
+                assertTrue(servesTunnels(bridge))
+                bridge
             }
 
-        assertFailsWith<ConnectException> { Socket(BridgeAddress.HOST, port).close() }
+        // Another process may take the freed port at once, so the check is that nothing there
+        // still opens a tunnel for this session's secret, not that the connection is refused.
+        assertFalse(servesTunnels(bridge))
+        assertEquals(1, relay.requests.size)
+    }
+
+    /** Whether [bridge]'s port still opens a tunnel for its secret, as the session's bridge would. */
+    private fun servesTunnels(bridge: BridgeAddress): Boolean {
+        val socket =
+            try {
+                local(bridge)
+            } catch (expected: ConnectException) {
+                return false
+            }
+        return socket.use {
+            it.soTimeout = PROBE_MILLIS
+            runCatching { it.askForTunnel(authorization = bridge.proxyAuthorization) }.getOrNull() == ESTABLISHED
+        }
     }
 
     @Test
@@ -212,3 +231,4 @@ fun closedByPeer(socket: Socket): Boolean {
 private fun isLocal(address: InetAddress): Boolean = runCatching { ServerSocket(0, 1, address).close() }.isSuccess
 
 private const val CLOSE_WAIT_MILLIS = 5_000
+private const val PROBE_MILLIS = 2_000
