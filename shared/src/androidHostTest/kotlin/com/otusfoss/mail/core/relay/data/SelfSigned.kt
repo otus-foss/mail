@@ -11,6 +11,7 @@ import java.security.spec.ECGenParameterSpec
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * A throwaway self-signed P-256 certificate for one test run, named [commonName] and valid for
@@ -79,7 +80,7 @@ class SelfSigned(
         const val GROUP_BITS = 7
         const val SHORT_LENGTH = 0x80
         const val BITS_PER_BYTE = 8
-        val UTC = DateTimeFormatter.ofPattern("yyMMddHHmmss'Z'")
+        val UTC = DateTimeFormatter.ofPattern("yyMMddHHmmss'Z'", Locale.ROOT)
 
         fun der(
             tag: Int,

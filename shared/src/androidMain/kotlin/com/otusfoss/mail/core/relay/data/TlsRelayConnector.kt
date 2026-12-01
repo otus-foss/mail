@@ -15,34 +15,37 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLParameters
 import javax.net.ssl.SSLSocket
-import javax.net.ssl.X509TrustManager
+import javax.net.ssl.X509ExtendedTrustManager
+import kotlin.coroutines.resumeWithException
 
 /**
  * [RelayConnector] over the platform's TLS stack. Every connection gets a new [SSLContext], so no
  * session cache or ticket survives from one connection to the next and none can be resumed. It
  * offers TLS 1.3 and 1.2 with AEAD suites only, sends SNI for a host name, offers ALPN `http/1.1`
  * on Android 10 and later (earlier versions offer none, which the relay accepts), and checks the
- * relay's certificate and host name against [trust], or the system's roots when it is null. A
- * custom [trust] must be an `X509ExtendedTrustManager` for the host name check to apply, as the ones
- * a `TrustManagerFactory` makes are.
+ * relay's certificate and host name against [trust], or the system's roots when it is null. [trust]
+ * is an [X509ExtendedTrustManager] because only that kind checks the host name. Connecting and the
+ * handshake together end within their two timeouts.
  */
 class TlsRelayConnector(
-    private val trust: X509TrustManager? = null,
+    private val trust: X509ExtendedTrustManager? = null,
     private val connectTimeoutMillis: Int = DEFAULT_TIMEOUT_MILLIS,
     private val handshakeTimeoutMillis: Int = DEFAULT_TIMEOUT_MILLIS,
 ) : RelayConnector {
     override suspend fun connect(endpoint: RelayEndpoint): RelayConnection {
         val raw = Socket()
-        val socket =
+        val connection =
             try {
                 withTimeoutOrNull(connectTimeoutMillis.toLong() + handshakeTimeoutMillis) {
-                    blockingIo(onCancel = raw::closeQuietly) { handshake(raw, endpoint) }
+                    blockingIo(onCancel = raw::closeQuietly, onUndelivered = TlsRelayConnection::close) {
+                        TlsRelayConnection(raw, handshake(raw, endpoint))
+                    }
                 }
             } catch (error: IOException) {
                 raw.closeQuietly()
                 throw RelayUnreachable("TLS to the relay failed", error)
             }
-        return TlsRelayConnection(socket ?: throw RelayUnreachable("TLS to the relay timed out"))
+        return connection ?: throw RelayUnreachable("TLS to the relay timed out")
     }
 
     private fun handshake(
@@ -53,8 +56,13 @@ class TlsRelayConnector(
         raw.connect(InetSocketAddress(endpoint.host, endpoint.port), connectTimeoutMillis)
         raw.soTimeout = handshakeTimeoutMillis
         val socket = context.socketFactory.createSocket(raw, endpoint.host, endpoint.port, true) as SSLSocket
-        socket.sslParameters = relayParameters(socket, endpoint.host)
-        socket.startHandshake()
+        try {
+            socket.sslParameters = relayParameters(socket, endpoint.host)
+            socket.startHandshake()
+        } catch (error: IOException) {
+            socket.closeQuietly()
+            throw error
+        }
         raw.soTimeout = 0
         return socket
     }
@@ -100,24 +108,32 @@ private fun sniHostName(host: String): SNIHostName? =
         null
     }
 
+/**
+ * An open relay connection. A cancelled read or write closes the plain [raw] socket under the TLS
+ * one, which never blocks, rather than sending a TLS close alert to a relay that may not read it.
+ */
 private class TlsRelayConnection(
+    private val raw: Socket,
     private val socket: SSLSocket,
 ) : RelayConnection {
     private val input = socket.inputStream
     private val output = socket.outputStream
 
-    override suspend fun read(buffer: ByteArray): Int = blockingIo(onCancel = ::close) { input.read(buffer) }
+    override suspend fun read(buffer: ByteArray): Int = blockingIo(onCancel = raw::closeQuietly) { input.read(buffer) }
 
     override suspend fun write(
         bytes: ByteArray,
         offset: Int,
         length: Int,
-    ) = blockingIo(onCancel = ::close) {
+    ) = blockingIo(onCancel = raw::closeQuietly) {
         output.write(bytes, offset, length)
         output.flush()
     }
 
-    override fun close() = socket.closeQuietly()
+    override fun close() {
+        raw.closeQuietly()
+        socket.closeQuietly()
+    }
 }
 
 private fun Socket.closeQuietly() {
@@ -130,13 +146,20 @@ private fun Socket.closeQuietly() {
 
 /**
  * Runs the blocking [block] on the IO dispatcher's threads. Cancelling the caller runs [onCancel],
- * which closes the socket [block] waits on, and returns at once instead of waiting for the thread.
+ * which closes the socket [block] waits on, and returns at once instead of waiting for the thread;
+ * a result that arrives after that goes to [onUndelivered], so nothing it holds stays open.
  */
 private suspend fun <T> blockingIo(
     onCancel: () -> Unit,
+    onUndelivered: (T) -> Unit = {},
     block: () -> T,
 ): T =
     suspendCancellableCoroutine { continuation ->
         continuation.invokeOnCancellation { onCancel() }
-        Dispatchers.IO.asExecutor().execute { continuation.resumeWith(runCatching(block)) }
+        Dispatchers.IO.asExecutor().execute {
+            runCatching(block).fold(
+                onSuccess = { value -> continuation.resume(value) { _, undelivered, _ -> onUndelivered(undelivered) } },
+                onFailure = continuation::resumeWithException,
+            )
+        }
     }

@@ -13,7 +13,7 @@ import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509ExtendedKeyManager
-import javax.net.ssl.X509TrustManager
+import javax.net.ssl.X509ExtendedTrustManager
 
 /**
  * Throwaway self-signed identities made for each test run: `relay` names IP 127.0.0.1, `images`
@@ -39,7 +39,7 @@ object TestTls {
         }
 
     /** A trust manager that trusts exactly the certificates of [names]. */
-    fun trust(vararg names: String): X509TrustManager {
+    fun trust(vararg names: String): X509ExtendedTrustManager {
         val anchors =
             KeyStore.getInstance("PKCS12").apply {
                 load(null, null)
@@ -47,12 +47,14 @@ object TestTls {
             }
         val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
         factory.init(anchors)
-        return factory.trustManagers.filterIsInstance<X509TrustManager>().single()
+        return factory.trustManagers.filterIsInstance<X509ExtendedTrustManager>().single()
     }
 
     /**
-     * A server context for [name] on the default TLS provider (Conscrypt under Robolectric). [fullHandshakes] counts the
-     * handshakes that sent a certificate: a resumed session sends none.
+     * A server context for [name] on the default TLS provider (Conscrypt under Robolectric).
+     * [fullHandshakes] counts the handshakes that sent a certificate: a resumed session sends none.
+     * Conscrypt asks for the certificate before it decides to resume, so the count is exact only on
+     * the JDK's provider.
      */
     fun server(
         name: String,
@@ -83,13 +85,19 @@ object TestTls {
             keyType: String?,
             issuers: Array<out Principal>?,
             socket: Socket?,
-        ): String? = keys.chooseServerAlias(keyType, issuers, socket)?.also { count.incrementAndGet() }
+        ): String? = counted(keys.chooseServerAlias(keyType, issuers, socket))
 
         override fun chooseEngineServerAlias(
             keyType: String?,
             issuers: Array<out Principal>?,
             engine: SSLEngine?,
-        ): String? = keys.chooseEngineServerAlias(keyType, issuers, engine)?.also { count.incrementAndGet() }
+        ): String? = counted(keys.chooseEngineServerAlias(keyType, issuers, engine))
+
+        /** Counts a handshake when [alias] means a certificate goes out. */
+        private fun counted(alias: String?): String? {
+            if (alias != null) count.incrementAndGet()
+            return alias
+        }
 
         override fun getServerAliases(
             keyType: String?,
