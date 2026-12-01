@@ -67,7 +67,8 @@ class FileRemoteImageCacheTest {
             val sealing = cache(cipher = cipher)
             sealing.write("bob", URL, image)
             val stored = fileOf("bob", URL).readBytes()
-            assertEquals(12 + 1 + image.bytes.size + 16, stored.size)
+            assertTrue(isSealedBytes(stored))
+            assertEquals(GcmTestCipher.PREFIX + 1 + image.bytes.size + GcmTestCipher.TAG_BYTES, stored.size)
             assertFalse(stored.toList().windowed(SECRET.size).any { it == SECRET.toList() })
             assertContentEquals(image.bytes, sealing.read("bob", URL)?.bytes)
             assertTrue(root.walk().none { "alice" in it.name || "example" in it.name })
@@ -76,22 +77,52 @@ class FileRemoteImageCacheTest {
     @Test
     fun refusesAndDeletesTamperedOrSwappedFiles() =
         runTest {
-            val cache = cache()
-            cache.write("alice", URL, image)
-            cache.write("alice", OTHER_URL, CachedImage(byteArrayOf(1, 2, 3), ImageType.Gif))
-            cache.write("bob", URL, image)
-            fileOf("alice", OTHER_URL).copyTo(fileOf("alice", URL), overwrite = true)
-            assertNull(cache.read("alice", URL))
-            assertFalse(fileOf("alice", URL).exists())
-            assertEquals(ImageType.Gif, cache.read("alice", OTHER_URL)?.type)
-            fileOf("alice", OTHER_URL).copyTo(fileOf("bob", URL), overwrite = true)
-            assertNull(cache.read("bob", URL))
+            listOf(MarkingTextCipher(), GcmTestCipher()).forEach { cipher ->
+                root.deleteRecursively()
+                val cache = cache(cipher = cipher)
+                cache.write("alice", URL, image)
+                cache.write("alice", OTHER_URL, CachedImage(byteArrayOf(1, 2, 3), ImageType.Gif))
+                cache.write("bob", URL, image)
+                fileOf("alice", OTHER_URL).copyTo(fileOf("alice", URL), overwrite = true)
+                assertNull(cache.read("alice", URL))
+                assertFalse(fileOf("alice", URL).exists())
+                assertEquals(ImageType.Gif, cache.read("alice", OTHER_URL)?.type)
+                fileOf("alice", OTHER_URL).copyTo(fileOf("bob", URL), overwrite = true)
+                assertNull(cache.read("bob", URL))
+                assertFalse(fileOf("bob", URL).exists())
+            }
             val sealing = cache(cipher = GcmTestCipher())
             sealing.write("bob", URL, image)
             val stored = fileOf("bob", URL).readBytes()
             fileOf("bob", URL).writeBytes(stored.copyOf().also { it[20] = (it[20].toInt() xor 1).toByte() })
             assertNull(sealing.read("bob", URL))
             assertFalse(fileOf("bob", URL).exists())
+            fileOf("bob", URL).writeBytes(stored.copyOf(GcmTestCipher.PREFIX + 3))
+            assertNull(sealing.read("bob", URL))
+        }
+
+    @Test
+    fun deletesAFileTooLargeForAnyImageWithoutOpeningIt() =
+        runTest {
+            val cache = cache()
+            cache.write("alice", URL, image)
+            fileOf("alice", URL).writeBytes(ByteArray((MAX_SEALED_IMAGE_BYTES + 1).toInt()))
+            assertNull(cache.read("alice", URL))
+            assertFalse(fileOf("alice", URL).exists())
+        }
+
+    @Test
+    fun keepsNothingWhenTheRootIsNotAFolderAndPreparesItAgainOnceItIsGone() =
+        runTest {
+            val cache = cache()
+            root.deleteRecursively()
+            root.writeText("not a folder")
+            assertFalse(cache.write("alice", URL, image))
+            root.delete()
+            assertTrue(cache.write("alice", URL, image))
+            root.deleteRecursively()
+            assertTrue(cache.write("alice", OTHER_URL, image))
+            assertTrue(fileOf("alice", OTHER_URL).isFile)
         }
 
     @Test

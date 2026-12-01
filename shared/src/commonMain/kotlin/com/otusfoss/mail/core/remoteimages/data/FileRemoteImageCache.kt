@@ -6,6 +6,7 @@ import com.otusfoss.core.storage.storedName
 import com.otusfoss.mail.core.files.markUsed
 import com.otusfoss.mail.core.files.moveFile
 import com.otusfoss.mail.core.remoteimages.domain.CachedImage
+import com.otusfoss.mail.core.remoteimages.domain.MAX_IMAGE_BYTES
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -50,7 +51,7 @@ class FileRemoteImageCache(
     @Volatile
     private var forgotten: Set<String> = emptySet()
 
-    /** Whether this process made sure the folder exists, out of backups and protected. */
+    /** Whether this process made sure the folder exists, out of backups and protected; again once it is gone. */
     private var rootPrepared = false
 
     /** The bytes the files take, counted on the first write and kept up to date after; null to count again. */
@@ -59,12 +60,19 @@ class FileRemoteImageCache(
     override suspend fun read(
         loginId: String,
         url: String,
-    ): CachedImage? = if (loginId in forgotten) null else readKept(fileOf(loginId, url), contextOf(loginId, url))
+    ): CachedImage? =
+        if (loginId in
+            forgotten
+        ) {
+            null
+        } else {
+            readKept(root.imageFile(loginId, url), contextOf(loginId, url))
+        }
 
     override suspend fun contains(
         loginId: String,
         url: String,
-    ): Boolean = loginId !in forgotten && disk { SystemFileSystem.exists(fileOf(loginId, url)) } == true
+    ): Boolean = loginId !in forgotten && disk { SystemFileSystem.exists(root.imageFile(loginId, url)) } == true
 
     override suspend fun write(
         loginId: String,
@@ -74,7 +82,7 @@ class FileRemoteImageCache(
         val sealed = sealedImage(cipher, image, contextOf(loginId, url)) ?: return false
         return lock.withLock {
             loginId !in forgotten && guarded { loginExists(loginId) }.getOrNull() == true &&
-                disk { keep(fileOf(loginId, url), sealed) } == true
+                disk { keep(root.imageFile(loginId, url), sealed) } == true
         }
     }
 
@@ -99,18 +107,21 @@ class FileRemoteImageCache(
 
     /**
      * The image in [file]. A file that is missing, or that the disk cannot read now, such as before
-     * the first unlock, stays.
+     * the first unlock, stays. A file larger than any sealed image could be is deleted unread.
      */
     private suspend fun readKept(
         file: Path,
         context: String,
     ): CachedImage? {
-        val sealed = disk { bytesOf(file) } ?: return null
+        val oversized = isOversized(file)
+        if (oversized) dropWhenStill(file) { isOversized(file) }
+        val sealed = (if (oversized) null else disk { bytesOf(file) }) ?: return null
         val opened = openedImage(cipher, sealed, context)
         val image = opened.getOrNull()
-        when {
-            image != null -> disk { markUsed(file) }
-            opened.isSuccess -> dropUnopened(file, context)
+        if (image != null) {
+            disk { markUsed(file) }
+        } else if (opened.isSuccess) {
+            dropWhenStill(file) { isUnopened(file, context) }
         }
         return image
     }
@@ -123,7 +134,8 @@ class FileRemoteImageCache(
         file: Path,
         sealed: ByteArray,
     ): Boolean {
-        if (!rootPrepared) {
+        if (!rootPrepared || SystemFileSystem.metadataOrNull(root)?.isDirectory != true) {
+            rootPrepared = false
             prepareRemoteImageRoot(root)
             rootPrepared = true
         }
@@ -159,28 +171,30 @@ class FileRemoteImageCache(
         usedBytes = total
     }
 
-    /**
-     * Deletes [file] when it still does not open under the lock, so a write that replaced it
-     * meanwhile stays. A key that lasts only this process may open it again later, so it stays then.
-     */
-    private suspend fun dropUnopened(
+    /** Deletes [file] under the lock when [stillBroken] still says so, so a write that replaced it meanwhile stays. */
+    private suspend fun dropWhenStill(
         file: Path,
-        context: String,
+        stillBroken: suspend () -> Boolean,
     ) {
-        if (cipher.keyLife == KeyLife.ProcessOnly) return
         lock.withLock {
-            val sealed = disk { bytesOf(file) } ?: return@withLock
-            if (openedImage(cipher, sealed, context).getOrNull() == null) {
+            if (stillBroken()) {
                 disk { SystemFileSystem.delete(file, mustExist = false) }
                 usedBytes = null
             }
         }
     }
 
-    private fun fileOf(
-        loginId: String,
-        url: String,
-    ) = Path(root, storedName(loginId), storedName(url))
+    /**
+     * Whether [file] definitely does not open; a cipher that throws, or a key that lasts only this
+     * process, says nothing about it.
+     */
+    private suspend fun isUnopened(
+        file: Path,
+        context: String,
+    ): Boolean {
+        val opened = disk { bytesOf(file) }?.let { openedImage(cipher, it, context) }
+        return cipher.keyLife != KeyLife.ProcessOnly && opened != null && opened.isSuccess && opened.getOrNull() == null
+    }
 
     private companion object {
         const val PARTIAL = ".partial"
@@ -188,11 +202,26 @@ class FileRemoteImageCache(
     }
 }
 
+/** The file of [url]'s image under [loginId] in this root folder. */
+private fun Path.imageFile(
+    loginId: String,
+    url: String,
+) = Path(this, storedName(loginId), storedName(url))
+
+/** Whether [file] holds something no cipher could open as an image: no sealing is that large. */
+private suspend fun isOversized(file: Path): Boolean = (disk { sizeOf(file) } ?: 0L) > MAX_SEALED_IMAGE_BYTES
+
 /** The sealing context of an image: both names of its file, so a moved or swapped file does not open. */
 private fun contextOf(
     loginId: String,
     url: String,
 ) = "remote-image:${storedName(loginId)}/${storedName(url)}"
+
+/**
+ * The most bytes a sealed image file may take: the largest image, its type byte, and room for any
+ * cipher's header, nonce, padding, and tag or MAC, which take well under a kilobyte.
+ */
+internal const val MAX_SEALED_IMAGE_BYTES: Long = MAX_IMAGE_BYTES + 1 + 4096
 
 /** The budget of the device's remote images across all logins. */
 const val REMOTE_IMAGE_CACHE_BYTES: Long = 500L * 1024 * 1024

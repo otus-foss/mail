@@ -138,7 +138,8 @@ networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract
   file takes only a few dozen bytes more than its image. The sealing is tied to both names, so a
   file copied over another, or into another login's folder, does not open. A file that does not
   open reads as missing and is deleted, unless the cipher's key lasts only this process; a cipher
-  that throws reads as missing and deletes nothing.
+  that throws reads as missing and deletes nothing. A file larger than any sealed image could be is
+  deleted without being read.
 - Writes are sealed first, then go to a temporary file and are moved into place. A temporary file
   an earlier process left goes at the next trim.
 - All logins share a 500 MB budget, counted as the sealed files' size on disk. After a write that
@@ -152,10 +153,10 @@ networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract
   `forgetAllBut` deletes the folders of logins that no longer exist.
 - Android keeps the folder in `files/remote-images`, which the backup and data extraction rules
   leave out like the rest, and also name, for cloud backups and device transfers alike. iOS keeps
-  it in `Application Support/remote-images`. Before the first write of each process the folder is
-  marked again to stay out of backups and given the protection class
+  it in `Application Support/remote-images`. Before the first write of each process, and whenever
+  the folder is gone, it is marked again to stay out of backups and given the protection class
   `NSFileProtectionCompleteUntilFirstUserAuthentication`, which its files take; a folder that
-  cannot be marked keeps no image.
+  cannot be marked, or a file where it belongs, keeps no image.
 - Tests, previews, and any platform without a folder use `InMemoryRemoteImageCache`.
 
 ## Following the server
