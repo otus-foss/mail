@@ -68,6 +68,42 @@ class ConnectionRelayHttpTest {
         }
 
     @Test
+    fun aGetWithoutBodyHasNoContentLengthAndIpv6HostsAreBracketed() =
+        runTest {
+            val connector = ScriptedConnector("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+            ConnectionRelayHttp(
+                connector,
+            ).exchange(endpoint.copy(host = "2001:db8::1"), RelayRequest("GET", "/healthz"))
+
+            assertEquals(
+                "GET /healthz HTTP/1.1\r\nHost: [2001:db8::1]\r\nConnection: close\r\n\r\n",
+                connector.opened.single().written,
+            )
+        }
+
+    @Test
+    fun refusesARelayHostThatCouldSplitTheHead() =
+        runTest {
+            listOf("relay.example\r\nEvil: 1", "relay example", "").forEach { host ->
+                assertFailsWith<IllegalArgumentException> {
+                    ConnectionRelayHttp(
+                        ScriptedConnector("HTTP/1.1 200 OK\r\n\r\n"),
+                    ).exchange(endpoint.copy(host = host), RelayRequest("GET", "/"))
+                }
+            }
+        }
+
+    @Test
+    fun countsChunkLinesAndTrailersAgainstTheLimit() =
+        runTest {
+            val extension = ";x=" + "y".repeat(500)
+            val chunks = (1..4).joinToString("") { "1$extension\r\na\r\n" } + "0\r\n\r\n"
+            refused("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n$chunks", maxBytes = 1_000)
+            val trailers = "0\r\n" + "X-T: ${"z".repeat(300)}\r\n".repeat(4) + "\r\n"
+            refused("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n$trailers", maxBytes = 1_000)
+        }
+
+    @Test
     fun refusesAnswersOverTheSizeLimit() =
         runTest {
             refused("HTTP/1.1 200 OK\r\nContent-Length: 2000\r\n\r\n" + "x".repeat(2000), maxBytes = 1000)

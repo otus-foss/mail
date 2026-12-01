@@ -43,21 +43,41 @@ private fun contentLength(
     return length.toInt()
 }
 
+/** Chunks with their size lines, line ends, and trailers, all counted against [budget]. */
 private suspend fun ByteReader.readChunked(
     head: HttpHead,
     budget: Int,
 ): ByteArray {
     checkChunkedFraming(head)
+    val left = Budget(budget.toLong())
     val body = Buffer()
     while (true) {
-        val size = chunkSize(readLine(MAX_CHUNK_LINE_BYTES))
+        val size = chunkSize(budgetedLine(left))
         if (size == 0) break
-        if (size > budget - body.size) throw MalformedHttp("the body is larger than the limit")
+        left.spend(size.toLong())
         body.write(readExactly(size))
-        if (readLine(MAX_CHUNK_LINE_BYTES).isNotEmpty()) throw MalformedHttp("a chunk does not end in CRLF")
+        if (budgetedLine(left).isNotEmpty()) throw MalformedHttp("a chunk does not end in CRLF")
     }
-    skipTrailers()
+    skipTrailers(left)
     return body.readByteArray()
+}
+
+/** What is left of a response's byte limit. */
+private class Budget(
+    var bytes: Long,
+) {
+    fun spend(count: Long) {
+        bytes -= count
+        if (bytes < 0) throw MalformedHttp("the answer is larger than the limit")
+    }
+}
+
+/** One line of at most [MAX_CHUNK_LINE_BYTES], spent from [left] with its CRLF. */
+private suspend fun ByteReader.budgetedLine(left: Budget): String {
+    val limit = minOf(MAX_CHUNK_LINE_BYTES.toLong(), left.bytes - CRLF_BYTES).coerceAtLeast(0)
+    val line = readLine(limit.toInt())
+    left.spend(line.length.toLong() + CRLF_BYTES)
+    return line
 }
 
 private fun checkChunkedFraming(head: HttpHead) {
@@ -77,9 +97,9 @@ private fun chunkSize(line: String): Int =
 private fun isHexDigit(char: Char): Boolean = char.isDigit() || char.lowercaseChar() in 'a'..'f'
 
 /** Reads the trailer fields after the last chunk, which carry nothing this client uses. */
-private suspend fun ByteReader.skipTrailers() {
+private suspend fun ByteReader.skipTrailers(left: Budget) {
     while (true) {
-        if (readLine(MAX_CHUNK_LINE_BYTES).isEmpty()) return
+        if (budgetedLine(left).isEmpty()) return
     }
 }
 
@@ -102,4 +122,5 @@ private const val MAX_LENGTH_DIGITS = 10
 private const val MAX_CHUNK_LINE_BYTES = 1024
 private const val MAX_CHUNK_SIZE_DIGITS = 7
 private const val HEX = 16
+private const val CRLF_BYTES = 2
 private const val READ_CHUNK_BYTES = 8 * 1024

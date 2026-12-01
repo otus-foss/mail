@@ -81,7 +81,7 @@ internal fun isHostName(host: String): Boolean =
                 !label.endsWith('-')
         }
 
-private fun isIpv6Literal(host: String): Boolean =
+internal fun isIpv6Literal(host: String): Boolean =
     host.length in 2..MAX_IPV6_LENGTH && ':' in host && host.all { it in IPV6_CHARS }
 
 private fun isTokenChar(char: Char): Boolean =

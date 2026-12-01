@@ -35,7 +35,10 @@ internal class ByteReader(
         return bytes
     }
 
-    /** One line without its CRLF. Fails when it is longer than [maxBytes] or the stream ends first. */
+    /**
+     * One line without its CRLF. Fails when it holds more than [maxBytes] bytes before the CRLF, or the
+     * stream ends first.
+     */
     suspend fun readLine(maxBytes: Int): String {
         val line = StringBuilder()
         while (true) {
@@ -46,7 +49,7 @@ internal class ByteReader(
             }
             if (byte != TAB && byte !in PRINTABLE) throw MalformedHttp("a line holds a control or non-ASCII byte")
             line.append(byte.toChar())
-            if (line.length >= maxBytes) throw MalformedHttp("a line is longer than $maxBytes bytes")
+            if (line.length > maxBytes) throw MalformedHttp("a line is longer than $maxBytes bytes")
         }
     }
 
@@ -55,19 +58,18 @@ internal class ByteReader(
      * together with their line ends. Obsolete line folding is refused.
      */
     suspend fun readHead(maxBytes: Int): HttpHead {
-        val startLine = readLine(maxBytes)
+        val startLine = readLine(maxBytes - CRLF_BYTES)
         var budget = maxBytes - startLine.length - CRLF_BYTES
         val headers =
             buildList {
                 while (true) {
-                    if (budget <= 0) throw MalformedHttp("the head is longer than $maxBytes bytes")
-                    val line = readLine(budget)
+                    if (budget < CRLF_BYTES) throw MalformedHttp("the head is longer than $maxBytes bytes")
+                    val line = readLine(budget - CRLF_BYTES)
                     budget -= line.length + CRLF_BYTES
                     if (line.isEmpty()) break
                     add(headerField(line))
                 }
             }
-        if (budget < 0) throw MalformedHttp("the head is longer than $maxBytes bytes")
         return HttpHead(startLine, headers, byteCount = maxBytes - budget)
     }
 
