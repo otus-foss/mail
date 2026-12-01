@@ -84,13 +84,10 @@ class FileRemoteImageCache(
     ): Boolean {
         val sealed = sealedImage(cipher, image, contextOf(loginId, url)) ?: return false
         return lock.withLock {
-            loginId !in forgotten && stillSaved(loginId) && disk { keep(root.imageFile(loginId, url), sealed) } == true
+            val saved = withContext(Dispatchers.IO) { guarded { loginExists(loginId) } }.getOrNull() == true
+            loginId !in forgotten && saved && disk { keep(root.imageFile(loginId, url), sealed) } == true
         }
     }
-
-    /** Whether [loginExists] says [loginId] is saved, asked on the IO dispatcher; false when it throws. */
-    private suspend fun stillSaved(loginId: String): Boolean =
-        withContext(Dispatchers.IO) { guarded { loginExists(loginId) } }.getOrNull() == true
 
     override suspend fun forget(loginId: String): Boolean =
         lock.withLock {
