@@ -104,7 +104,15 @@ class ContactsScreenshotTest {
         compose.screenshot("contacts/selection_menu")
         compose.onNodeWithText("Delete").performClick()
         compose.waitForText("Delete 2 contacts?")
+        // The rows tapped above still show their touch ripple under the popup's scrim. The
+        // platform ripple fades on the real clock, not the test clock, so the shot waits it out.
+        Thread.sleep(RIPPLE_FADE_MILLIS)
         compose.screenshot("contacts/delete_confirm")
+    }
+
+    private companion object {
+        /** Longer than a platform touch ripple takes to fade out after the finger lifts. */
+        const val RIPPLE_FADE_MILLIS = 1_000L
     }
 
     /** Finds Grace with the search, since her row sits under the bar, and opens her page. */
