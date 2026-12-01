@@ -1,6 +1,10 @@
 package com.otusfoss.mail.core.relay.data
 
 import com.otusfoss.mail.core.relay.domain.RelayEndpoint
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.IOException
 
@@ -8,13 +12,22 @@ import kotlinx.io.IOException
  * [RelayHttp] over a new [RelayConnection] per request: writes one HTTP/1.1 request with `Host`,
  * `Content-Length` and `Connection: close`, reads the answer (sized by `Content-Length`, chunked, or
  * up to the close), and closes the connection. The head and body together are capped at the call's
- * `maxResponseBytes`, and the whole exchange at [timeoutMillis].
+ * `maxResponseBytes`, and the whole exchange at [timeoutMillis]. Connecting, reading, and closing all
+ * run on [dispatcher], whatever thread calls, since a platform socket may block, and Android refuses
+ * network work, a TLS close included, on the main thread.
  */
 class ConnectionRelayHttp(
     private val connector: RelayConnector,
     private val timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : RelayHttp {
     override suspend fun exchange(
+        endpoint: RelayEndpoint,
+        request: RelayRequest,
+        maxResponseBytes: Int,
+    ): RelayResponse = withContext(dispatcher) { exchangeHere(endpoint, request, maxResponseBytes) }
+
+    private suspend fun exchangeHere(
         endpoint: RelayEndpoint,
         request: RelayRequest,
         maxResponseBytes: Int,

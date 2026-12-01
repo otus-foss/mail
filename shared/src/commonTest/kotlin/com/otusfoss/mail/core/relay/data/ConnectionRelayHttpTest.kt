@@ -2,7 +2,10 @@ package com.otusfoss.mail.core.relay.data
 
 import com.otusfoss.mail.core.relay.domain.RelayAuth
 import com.otusfoss.mail.core.relay.domain.RelayEndpoint
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -180,5 +183,30 @@ class ConnectionRelayHttpTest {
             assertFailsWith<RelayUnreachable> {
                 ConnectionRelayHttp(ScriptedConnector()).exchange(endpoint, RelayRequest("GET", "/"))
             }
+        }
+
+    @Test
+    fun connectsReadsAndClosesOnItsOwnDispatcherWhateverTheCaller() =
+        runTest {
+            val io = StandardTestDispatcher(testScheduler)
+            var connectedOn: ContinuationInterceptor? = null
+            val scripted = ScriptedConnector("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+            val connector =
+                object : RelayConnector {
+                    override suspend fun connect(endpoint: RelayEndpoint): RelayConnection {
+                        connectedOn = currentCoroutineContext()[ContinuationInterceptor]
+                        return scripted.connect(endpoint)
+                    }
+                }
+
+            val response =
+                ConnectionRelayHttp(
+                    connector,
+                    dispatcher = io,
+                ).exchange(endpoint, RelayRequest("GET", "/healthz"))
+
+            assertEquals("ok", response.body.decodeToString())
+            assertEquals(io, connectedOn)
+            assertTrue(scripted.opened.single().closed)
         }
 }
