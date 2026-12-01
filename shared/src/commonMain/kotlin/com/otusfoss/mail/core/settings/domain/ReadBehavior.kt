@@ -9,7 +9,7 @@ import com.otusfoss.mail.core.messages.domain.RemoteImages
  * keeps the Read view to the message, its control panel, and its bar. [remoteImages] decides when
  * a message loads images from other servers, and [allowedSenders] are the lowercase addresses whose
  * images always load. [prefetch] decides when the Inbox downloads its first messages ahead, so
- * they open without waiting.
+ * they open without waiting. [imageRoute] decides how the images [remoteImages] allows travel.
  */
 data class ReadBehavior(
     val markReadOnOpen: Boolean = true,
@@ -18,4 +18,5 @@ data class ReadBehavior(
     val remoteImages: RemoteImages = RemoteImages.Known,
     val allowedSenders: List<String> = emptyList(),
     val prefetch: BodyPrefetch = BodyPrefetch.Always,
+    val imageRoute: ImageRoute = ImageRoute.Direct,
 )
