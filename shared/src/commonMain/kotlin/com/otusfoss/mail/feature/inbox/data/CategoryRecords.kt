@@ -105,7 +105,8 @@ class CategoryRecords(
 
     private suspend fun classifier(): CategoryClassifier =
         lock.withLock {
-            val current = loaded ?: CategoryClassifier(senders())
+            // Reading and parsing the sender list is file work, never for the thread that asks.
+            val current = loaded ?: withContext(work) { CategoryClassifier(senders()) }
             loaded = current
             current
         }

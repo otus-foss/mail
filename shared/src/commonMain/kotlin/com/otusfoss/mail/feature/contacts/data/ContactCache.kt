@@ -7,7 +7,7 @@ import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.CacheWrite
 import com.otusfoss.mail.core.cache.MailCache
-import com.otusfoss.mail.core.mail.decoded
+import com.otusfoss.mail.core.mail.decodedInBackground
 import com.otusfoss.mail.core.storage.decodedOrNull
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -68,8 +68,8 @@ private suspend fun MailCache.readContacts(loginId: String): List<AccountContact
     if (accounts.isEmpty()) return emptyList()
     val savedBooks = readAll(loginId, CacheKind.AddressBook)
     val savedCards = readAll(loginId, CacheKind.ContactCard)
-    val books = savedBooks.decoded(AddressBook.serializer())
-    val cards = savedCards.decoded(Card.serializer())
+    val books = savedBooks.decodedInBackground(AddressBook.serializer())
+    val cards = savedCards.decodedInBackground(Card.serializer())
     val booksOk = books.size == savedBooks.size
     val cardsOk = cards.size == savedCards.size
     return accounts.map { account ->

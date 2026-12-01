@@ -26,9 +26,11 @@ import com.otusfoss.mail.feature.inbox.domain.InboxStorageException
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.domain.UnavailableAccount
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -174,15 +176,18 @@ class JmapMailSource(
                     .awaitAll()
                     .flatten()
             }
-        val merged = pages.merged(query.filters.sort) { it.receivedAt }
-        val messages =
-            merged.rows
-                .map { it.message }
-                .groupBy { it.location.accountId }
-                .values
-                .flatMap { it.mergedByThread() }
-                .filter(query.filters::keepsLoaded)
-        return InboxSnapshot(messages, unavailable, merged.hasMore, selected.count { query.reads(it.id) })
+        // Merging every loaded row is list-sized work, kept off the UI thread that asks for it.
+        return withContext(Dispatchers.Default) {
+            val merged = pages.merged(query.filters.sort) { it.receivedAt }
+            val messages =
+                merged.rows
+                    .map { it.message }
+                    .groupBy { it.location.accountId }
+                    .values
+                    .flatMap { it.mergedByThread() }
+                    .filter(query.filters::keepsLoaded)
+            InboxSnapshot(messages, unavailable, merged.hasMore, selected.count { query.reads(it.id) })
+        }
     }
 
     /** [login]'s cached pages for [query]; none when the query reads none of its mail. */
