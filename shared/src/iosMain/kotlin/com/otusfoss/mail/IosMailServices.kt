@@ -16,6 +16,7 @@ import com.otusfoss.mail.core.files.FileDownloadFolder
 import com.otusfoss.mail.core.files.prepareDownloadRoot
 import com.otusfoss.mail.core.relay.data.IosRelayTokenStore
 import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
+import com.otusfoss.mail.core.remoteimages.data.REMOTE_IMAGES_FOLDER
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.storage.FileMapStore
 import com.otusfoss.mail.feature.folders.domain.ReadLaterStore
@@ -49,7 +50,7 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
     // A login no longer saved keeps no image, so a late fetch cannot bring a removed account's back.
     val remoteImages =
         FileRemoteImageCache(
-            "$supportDirectory/remote-images",
+            "$supportDirectory/$REMOTE_IMAGES_FOLDER",
             cipher,
             loginExists = { loginId -> logins.logins().any { it.id == loginId } },
         )

@@ -23,6 +23,7 @@ import com.otusfoss.mail.core.files.FileDownloadFolder
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.relay.data.AndroidRelayTokenStore
 import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
+import com.otusfoss.mail.core.remoteimages.data.REMOTE_IMAGES_FOLDER
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.notifications.domain.MailPush
 import kotlinx.coroutines.CoroutineScope
@@ -75,7 +76,7 @@ open class OtusMailApplication :
      * account's images back.
      */
     private val remoteImageCache: FileRemoteImageCache by lazy {
-        val root = File(filesDir, "remote-images").absolutePath
+        val root = File(filesDir, REMOTE_IMAGES_FOLDER).absolutePath
         FileRemoteImageCache(root, storageCipher, loginExists = { loginId -> logins.logins().any { it.id == loginId } })
     }
 
