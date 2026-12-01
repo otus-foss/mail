@@ -61,10 +61,11 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   the bridge's HTTP engine, and the token stores are platform code. See
   [image relay](image-relay.md).
 - `core/remoteimages`: the relay route's images. `domain` has the image limits, the prefetch plan
-  and its rule, which images a message shows, and the cache and fetcher contracts; `data` has the
-  fetcher that checks every address and answer (`RelayImageFetcher`), the sealed disk cache, the
-  JMAP discovery of new mail, and the background prefetch (`ImagePrefetcher`) with the reader's
-  view of it (`MessageImages`). `app` builds them in `RemoteImageServices`.
+  and its rule, which images a message shows, the cache and fetcher contracts, and `MessageImages`,
+  the reader's view of each message's images; `data` has the fetcher that checks every address and
+  answer (`RelayImageFetcher`), the sealed disk cache, the JMAP discovery of new mail, the
+  background prefetch (`ImagePrefetcher`), and `QueuedMessageImages`, which serves `MessageImages`
+  from its queue. `app` builds them in `RemoteImageServices` and the relay in `ImageRelay`.
 
 Features:
 

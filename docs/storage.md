@@ -154,8 +154,11 @@ networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract
   the process, the login reads as empty and keeps nothing, even if the same login is added again.
   Each write also asks whether the login still exists, under the same lock as `forget`, so a
   download that finishes after the removal cannot bring the folder back, even after a restart.
-  `forgetAllBut` deletes the folders of logins that no longer exist; Mail calls it at each start,
-  off the main thread, unless the saved logins cannot be read.
+  `forgetAllBut` deletes the folders of logins that no longer exist, reading the saved logins under
+  the same lock as the writes, so a login saved meanwhile keeps its folder. Mail calls it at each
+  start, off the main thread, without building the relay route. It deletes nothing when the saved
+  logins cannot be read, or when none is saved, since an empty list may be a store that could not
+  be read.
 - Android keeps the folder in `files/remote-images`, which the backup and data extraction rules
   leave out like the rest, and also name, for cloud backups and device transfers alike. iOS keeps
   it in `Application Support/remote-images`. Before the first write of each process, and whenever

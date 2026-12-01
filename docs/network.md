@@ -16,8 +16,8 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | Hosts the user approved at sign-in | API or blob calls the session points there | Off | Not approved means not contacted |
 | Remote content in a message | Opening a message that may load it, with Load images through › Directly | Contacts only | Load images › Never |
 | Message images, through the image relay | New mail syncing, never opening it, with a relay chosen | Off | Load images through › Directly, or Load images › Never |
-| The Otus relay, `relay.otusfoss.com` | Image tunnels from the background prefetch; Privacy Pass tokens at random times | Off | Load images through › not Otus relay |
-| The user's own relay | Image tunnels from the background prefetch; Test connection on a tap | Off | Load images through › not My own relay |
+| The Otus relay, `relay.otusfoss.com` | Image tunnels from the background prefetch or a tap on Load images; Privacy Pass tokens at random times | Off | Load images through › not Otus relay |
+| The user's own relay | Image tunnels from the background prefetch or a tap on Load images; Test connection on a tap | Off | Load images through › not My own relay |
 | Sender websites | Inbox avatars | Off | Website icons switch |
 | Contact card photo hosts | Avatars of contacts with linked photos | Off | Website icons switch |
 | `icons.duckduckgo.com` | Inbox avatars with that source | Off | Icons from, or Website icons |
