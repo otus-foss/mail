@@ -37,8 +37,12 @@ waiting placeholders.
 - Queued messages go after 7 days, fetched or not. Turning the route back to Directly forgets the
   queue at once but keeps the cached images until the cache's own size limit drops the least
   recently used, so turning the relay on again shows them without a new download.
-- Discovery reads at most 1 MB of each message's HTML, one message a request; the image tags
-  before a cut still count, and a message whose body cannot be read is passed over.
+- Discovery reads at most 1 MB of each message's HTML, a few messages a request; the image tags
+  before a cut still count, and a message whose body cannot be read is passed over. When no body
+  of a run reads, the fault is likely not the mail's, so the login's state stays for up to three
+  runs before that mail is passed over too.
+- `MessageImages.retrying` tells the Read view when a failed attempt left images waiting for a
+  retry, such as while the relay cannot be reached; their state stays queued.
 
 ### Android
 

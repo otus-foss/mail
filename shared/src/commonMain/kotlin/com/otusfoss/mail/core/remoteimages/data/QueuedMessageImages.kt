@@ -32,6 +32,11 @@ class QueuedMessageImages(
             .map { stateOf(message) }
             .distinctUntilChanged()
 
+    override fun retrying(message: MessageKey): Flow<Boolean> =
+        queue.version
+            .map { queue.jobs()[message]?.retrying == true }
+            .distinctUntilChanged()
+
     private suspend fun stateOf(message: MessageKey): Map<String, ImageState> {
         val job = queue.jobs()[message] ?: return emptyMap()
         val cached =

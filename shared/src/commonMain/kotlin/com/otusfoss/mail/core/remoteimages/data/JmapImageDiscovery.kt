@@ -29,7 +29,9 @@ class Discovery(
  * messages a request and up to [MAX_HTML_BYTES] a part. [imageUrls] picks a message's image
  * addresses from its HTML, the seam where tracking pixels are left out. A first run, a server that
  * forgot the state, or a login far behind starts from now and finds nothing, so old mail is never
- * fetched. A message whose body cannot be read is passed over, so the state still moves on.
+ * fetched. A message whose body cannot be read is passed over, so the state still moves on; when
+ * none of a run's bodies read, the state stays for a few runs, since the fault is likely not the
+ * mail's.
  */
 class JmapImageDiscovery(
     private val connections: JmapConnections,
@@ -38,6 +40,9 @@ class JmapImageDiscovery(
     private val knownPeople: suspend (String) -> Set<EmailAddressKey>?,
     private val imageUrls: (String) -> List<String>,
 ) {
+    /** Each login's state whose new bodies could not be read, and in how many runs in a row; runs never overlap. */
+    private val unread = mutableMapOf<String, Pair<String?, Int>>()
+
     /** [login]'s new mail since [since] under [rule]; null when the login failed and its state stays. */
     suspend fun discover(
         login: JmapLogin,
@@ -50,10 +55,9 @@ class JmapImageDiscovery(
             if (!rule.allowsAny || changes.created.isEmpty()) return@jmapCallOr Discovery(changes.state)
             val created = changes.created.takeLast(MAX_CREATED)
             val allowed = allowed(account, created, rule) ?: return@jmapCallOr null
-            val images =
-                account.prefetchHtml(allowed).mapValues { (_, html) ->
-                    imageUrls(html).take(MAX_MESSAGE_IMAGES)
-                }
+            val bodies = account.prefetchHtml(allowed) ?: unreadBodies(login.id, since) ?: return@jmapCallOr null
+            unread.remove(login.id)
+            val images = bodies.mapValues { (_, html) -> imageUrls(html).take(MAX_MESSAGE_IMAGES) }
             Discovery(changes.state, images.filterValues { it.isNotEmpty() })
         }
 
@@ -72,6 +76,20 @@ class JmapImageDiscovery(
             if (!rule.allowsAny) return@jmapCallOr emptySet()
             allowed(connections.mailAccount(login), emailIds, rule)?.toSet()
         }
+
+    /**
+     * What a run that could read none of [loginId]'s new bodies since [since] goes on with: null,
+     * which keeps the state for the next run, until [MAX_UNREAD_RUNS] runs in a row failed on the
+     * same mail; then no bodies, so mail that never reads cannot hold discovery up for good.
+     */
+    private fun unreadBodies(
+        loginId: String,
+        since: String?,
+    ): Map<String, String>? {
+        val (state, runs) = unread[loginId]?.takeIf { it.first == since } ?: (since to 0)
+        unread[loginId] = state to runs + 1
+        return if (runs + 1 >= MAX_UNREAD_RUNS) emptyMap() else null
+    }
 
     private suspend fun startFromNow(account: MailAccount): Discovery =
         Discovery(account.connection.call(GetMethod(EmailType, account.id, JmapIds.Of(emptyList()))).state)
@@ -136,5 +154,8 @@ class JmapImageDiscovery(
 
         /** The newest created mail one run looks at, after a long time offline. */
         const val MAX_CREATED = 500
+
+        /** How many runs in a row keep a login's state while none of its new bodies read. */
+        const val MAX_UNREAD_RUNS = 3
     }
 }

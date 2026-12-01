@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.remoteimages.domain
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /** Where one remote image of a message stands on the relay route. */
 enum class ImageState {
@@ -39,4 +40,10 @@ interface MessageImages {
         message: MessageKey,
         urls: List<String>,
     )
+
+    /**
+     * Whether a background attempt for [message] failed and its [ImageState.Queued] images wait for
+     * a retry, such as while the relay cannot be reached, so the reader can say so.
+     */
+    fun retrying(message: MessageKey): Flow<Boolean> = flowOf(false)
 }

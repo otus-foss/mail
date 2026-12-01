@@ -40,7 +40,9 @@ fun PrefetchJob.attempting(
  */
 fun PrefetchJob.afterAttempt(outcomes: Map<String, FetchFailure?>): PrefetchJob {
     val mayRetry = mayAttempt(due)
-    return copy(images = images.map { image -> image.after(outcomes, mayRetry) })
+    val after = copy(images = images.map { image -> image.after(outcomes, mayRetry) })
+    val failure = outcomes.values.firstOrNull { it != null && it != FetchFailure.Refused }
+    return after.copy(lastFailure = failure?.takeIf { after.waiting.isNotEmpty() })
 }
 
 /** This job with every waiting image failed, as no attempt is left. */

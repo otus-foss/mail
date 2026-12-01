@@ -18,6 +18,9 @@ internal class PrefetchServer {
 
     /** How many `Email/get` requests asked for bodies. */
     var bodyRequests = 0
+
+    /** The emails whose bodies come back in a form that does not read. */
+    var unreadableBodies = emptySet<String>()
     var during: () -> Unit = {}
 
     /** How many created ids one `Email/changes` page holds, or all of them while null. */
@@ -74,9 +77,19 @@ internal class PrefetchServer {
 
     private fun emails(arguments: JsonObject): String {
         val ids = arguments.getValue("ids").jsonArray.map { it.jsonPrimitive.content }
-        val bodies = arguments["properties"]?.jsonArray?.any { it.jsonPrimitive.content == "htmlBody" } == true
-        if (bodies) bodyRequests++
-        val list = ids.mapNotNull { mail[it] }.map { if (bodies) it.bodyJson() else it.json() }
+        val asked = arguments["properties"]?.jsonArray?.map { it.jsonPrimitive.content }
+        if (asked?.contains("htmlBody") == true) bodyRequests++
+        val broken = asked?.contains("htmlBody") == true
+        val list =
+            ids.mapNotNull { mail[it] }.map {
+                if (broken &&
+                    it.id in unreadableBodies
+                ) {
+                    """{"htmlBody": 7}"""
+                } else {
+                    it.json(asked)
+                }
+            }
         return """{"state": "e$state", "list": [${list.joinToString()}], "notFound": []}"""
     }
 
@@ -105,7 +118,14 @@ internal data class TestMail(
     val verified: Boolean = false,
     val draft: Boolean = false,
 ) {
-    fun json(): String {
+    /** This email with only the [asked] properties, as JMAP servers answer; every one when null. */
+    fun json(asked: List<String>?): String =
+        properties()
+            .filterKeys { asked == null || it in asked }
+            .entries
+            .joinToString(prefix = "{", postfix = "}") { (name, value) -> "\"$name\": $value" }
+
+    private fun properties(): Map<String, String> {
         val keywords =
             when {
                 draft -> """{"${'$'}draft": true}"""
@@ -114,14 +134,16 @@ internal data class TestMail(
             }
         val domain = sender.substringAfter('@')
         val results = if (verified) """["mx.example.org; dmarc=pass header.from=$domain"]""" else "[]"
-        return """{"id": "$id", "mailboxIds": {"$mailbox": true}, "keywords": $keywords,
-                   "from": [{"email": "$sender"}], "receivedAt": "$received",
-                   "header:Authentication-Results:asRaw:all": $results}"""
-    }
-
-    fun bodyJson(): String {
         val html = images.joinToString("") { "<img src='$it'>" }
-        return """{"id": "$id", "receivedAt": "$received", "htmlBody": [{"partId": "1", "type": "text/html"}],
-                   "bodyValues": {"1": {"value": "<p>Hi</p>$html"}}}"""
+        return mapOf(
+            "id" to "\"$id\"",
+            "mailboxIds" to """{"$mailbox": true}""",
+            "keywords" to keywords,
+            "from" to """[{"email": "$sender"}]""",
+            "receivedAt" to "\"$received\"",
+            "header:Authentication-Results:asRaw:all" to results,
+            "htmlBody" to """[{"partId": "1", "type": "text/html"}]""",
+            "bodyValues" to """{"1": {"value": "<p>Hi</p>$html"}}""",
+        )
     }
 }

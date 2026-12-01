@@ -29,8 +29,8 @@ data class QueuedImage(
 /**
  * One message's remote images on the relay route, found at [discoveredAt]. A background run may
  * fetch its waiting [images] once [dueAt] has passed. [attempts] counts the runs that tried, the
- * first at [firstAttemptAt]. Times are epoch milliseconds, so the stored form never depends on a
- * date serializer.
+ * first at [firstAttemptAt], and [lastFailure] is why the last one left images waiting, if it
+ * did. Times are epoch milliseconds, so the stored form never depends on a date serializer.
  */
 @Serializable
 data class PrefetchJob(
@@ -41,6 +41,7 @@ data class PrefetchJob(
     val dueAt: Long,
     val attempts: Int = 0,
     val firstAttemptAt: Long? = null,
+    val lastFailure: FetchFailure? = null,
 ) {
     val key: MessageKey get() = MessageKey(loginId, emailId)
 
@@ -49,6 +50,9 @@ data class PrefetchJob(
 
     /** When the next background attempt may start. */
     val due: Instant get() = Instant.fromEpochMilliseconds(dueAt)
+
+    /** Whether a failed attempt left images waiting for a retry. */
+    val retrying: Boolean get() = lastFailure != null && waiting.isNotEmpty()
 
     /** Whether a background run at [now] fetches this job. */
     fun isDue(now: Instant): Boolean = waiting.isNotEmpty() && due <= now
