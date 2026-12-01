@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentKind
+import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmQuestion
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.FolderChange
@@ -83,9 +84,15 @@ fun interface NewFolderSheet {
     )
 }
 
-/** How the pages look, once the account's known people have loaded for the image rule. */
+/**
+ * How the pages look, once the account's known people have loaded for the image rule; [ask] warns
+ * before the user loads images through the relay.
+ */
 @Composable
-internal fun rememberPageLook(parts: ReadParts): ReadPageLook {
+internal fun rememberPageLook(
+    parts: ReadParts,
+    ask: (ConfirmQuestion, () -> Unit) -> Unit,
+): ReadPageLook {
     val account = parts.row.location.accountId
     val known by produceState<Set<EmailAddressKey>?>(null, account) {
         value =
@@ -100,6 +107,7 @@ internal fun rememberPageLook(parts: ReadParts): ReadPageLook {
         parts.read.folders
             .of(parts.row)
             .associateBy { it.id },
+        ask,
     )
 }
 

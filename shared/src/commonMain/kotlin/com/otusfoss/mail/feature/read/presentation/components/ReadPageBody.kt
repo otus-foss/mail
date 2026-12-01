@@ -132,6 +132,8 @@ private fun HtmlBody(
         if (quick == null) value = html.html to withContext(Dispatchers.Default) { htmlFold(html.html) }
     }
     val shown = quick ?: slow?.takeIf { it.first == html.html }?.second ?: return
+    // On the relay route the page waits for its images' states, so it does not load twice.
+    if (images.waiting) return
     HtmlView(
         shown.main,
         images.load,
@@ -140,6 +142,7 @@ private fun HtmlBody(
         onShowRemote = images.onPlaceholder,
         quote = shown.quote?.takeUnless { hideQuote },
         insets = room,
+        localImages = images.local,
     )
 }
 
