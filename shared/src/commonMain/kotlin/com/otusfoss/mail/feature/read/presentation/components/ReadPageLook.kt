@@ -155,7 +155,7 @@ internal class ReadPageLook(
         val kind = status?.kind?.name ?: PRIVACY_BANNER
         Dismissible(bodies, page, kind, Modifier.holdsSpace(read.display.zen())) {
             if (status != null) {
-                ImageBanner(status.icon, status.kind.banner, listOfNotNull(status.load))
+                ImageBanner(status.kind.icon, status.kind.banner, listOfNotNull(status.load))
             } else if (!bodies.imagesShown(page)) {
                 val show =
                     if (relayImages == null) {

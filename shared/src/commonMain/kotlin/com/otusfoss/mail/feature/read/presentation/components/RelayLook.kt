@@ -4,6 +4,7 @@ import com.otusfoss.core.designsystem.mail.read.html.LocalImage
 import com.otusfoss.core.designsystem.mail.read.html.LocalImageState
 import com.otusfoss.core.designsystem.mail.read.html.LocalImages
 import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_cloud_off
 import com.otusfoss.core.designsystem.resources.symbol_error
 import com.otusfoss.core.designsystem.resources.symbol_hide_image
 import com.otusfoss.core.designsystem.resources.symbol_hourglass_empty
@@ -61,31 +62,7 @@ internal class RelayLook(
         val states = images.states ?: return null
         val shown = images.secure.map { states[it] ?: ImageState.NotQueued }
         val load = UiAction("Load") { load(page, images.secure) }.takeIf { canLoad(images) }
-        return when {
-            ImageState.Queued in shown -> {
-                RelayStatus(
-                    RelayBanner.Downloading,
-                    Res.drawable.symbol_hourglass_empty,
-                    load = null,
-                )
-            }
-
-            ImageState.Failed in shown -> {
-                RelayStatus(RelayBanner.Failed, Res.drawable.symbol_error, load)
-            }
-
-            ImageState.NotQueued in shown -> {
-                RelayStatus(
-                    RelayBanner.NotDownloaded,
-                    Res.drawable.symbol_hide_image,
-                    load,
-                )
-            }
-
-            else -> {
-                null
-            }
-        }
+        return bannerOf(shown, images.retrying)?.let { kind -> RelayStatus(kind, load?.takeIf { kind.loads }) }
     }
 
     /**
@@ -136,22 +113,54 @@ internal class RelayLook(
     }
 }
 
-/** A kind of relay banner: its short [banner] text, which fits one line, and its [toast] text. */
+/**
+ * A kind of relay banner: its [icon], its short [banner] text, which fits one line, its [toast]
+ * text, and whether it [loads] through the relay. Images still downloading offer no load, since
+ * one is already on its way; once an attempt failed and they wait for a retry, they do.
+ */
 internal enum class RelayBanner(
+    val icon: DrawableResource,
     val banner: String,
     val toast: String,
+    val loads: Boolean,
 ) {
-    Downloading("Downloading images", "Images are downloading in the background"),
-    Failed("Some images failed", "Some images couldn't be downloaded"),
-    NotDownloaded("Images not downloaded", "Images not downloaded"),
+    Downloading(
+        Res.drawable.symbol_hourglass_empty,
+        "Downloading images",
+        "Images are downloading in the background",
+        loads = false,
+    ),
+    Retrying(
+        Res.drawable.symbol_cloud_off,
+        "Images will retry later",
+        "The relay couldn't be reached; images will retry later",
+        loads = true,
+    ),
+    Failed(Res.drawable.symbol_error, "Some images failed", "Some images couldn't be downloaded", loads = true),
+    NotDownloaded(Res.drawable.symbol_hide_image, "Images not downloaded", "Images not downloaded", loads = true),
 }
 
-/** What the images banner shows on the relay route: its [kind], [icon], and the [load] it offers. */
+/** What the images banner shows on the relay route: its [kind], and the [load] it offers. */
 internal class RelayStatus(
     val kind: RelayBanner,
-    val icon: DrawableResource,
     val load: UiAction?,
 )
+
+/**
+ * The banner for images in the [shown] states: still on their way, waiting for a retry when
+ * [retrying], failed, or never downloaded, in that order; null when all are on the device.
+ */
+private fun bannerOf(
+    shown: List<ImageState>,
+    retrying: Boolean,
+): RelayBanner? =
+    when {
+        ImageState.Queued in shown && retrying -> RelayBanner.Retrying
+        ImageState.Queued in shown -> RelayBanner.Downloading
+        ImageState.Failed in shown -> RelayBanner.Failed
+        ImageState.NotQueued in shown -> RelayBanner.NotDownloaded
+        else -> null
+    }
 
 /** The state [HtmlView][com.otusfoss.core.designsystem.mail.read.elements.HtmlView] draws for this image. */
 private fun ImageState.local(cached: Boolean): LocalImageState =

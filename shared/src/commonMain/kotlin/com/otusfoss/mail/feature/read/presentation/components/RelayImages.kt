@@ -13,12 +13,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * A page's images on the relay route: the remote [addresses] the page shows, null until read, and
- * their [states], null until known or while the images do not show.
+ * A page's images on the relay route: the remote [addresses] the page shows, null until read,
+ * their [states], null until known or while the images do not show, and whether a failed
+ * background attempt left queued images [retrying] later, such as while the relay is down.
  */
 internal class RelayImages(
     val addresses: List<String>?,
     val states: Map<String, ImageState>?,
+    val retrying: Boolean = false,
 ) {
     /** The addresses the relay can load: `https:` only. */
     val secure: List<String> get() = addresses.orEmpty().filter { it.startsWith(HTTPS, ignoreCase = true) }
@@ -47,7 +49,7 @@ internal fun rememberRelayImages(
         value = null
         if (html != null) value = withContext(Dispatchers.Default) { shownAddresses(html, hideQuote) }
     }
-    return RelayImages(addresses, rememberRelayStates(read, page, shown))
+    return RelayImages(addresses, rememberRelayStates(read, page, shown), rememberRetrying(read, page, shown))
 }
 
 /** The image addresses of [html] as the Read view shows it, folded at its quote, which shows unless [hideQuote]. */
@@ -79,6 +81,24 @@ private fun rememberRelayStates(
         }
     }
     return states
+}
+
+/**
+ * Whether [page]'s queued images wait for a retry after a failed background attempt, while
+ * [shown]; false until known. Observing never starts a download.
+ */
+@Composable
+private fun rememberRetrying(
+    read: ReadContext,
+    page: MailMessage,
+    shown: Boolean,
+): Boolean {
+    val images = read.privacy.relay.images
+    val retrying by produceState(false, images, page.key, shown) {
+        value = false
+        if (shown && images != null) images.retrying(page.key).collect { value = it }
+    }
+    return retrying
 }
 
 /** The message [MessageImages][com.otusfoss.mail.core.remoteimages.domain.MessageImages] knows this page by. */

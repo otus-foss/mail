@@ -89,6 +89,19 @@ class RelayPromptsTest {
     }
 
     @Test
+    fun queuedImagesWaitingForARetryOfferALoadAfterTheWarning() =
+        runTest {
+            val retrying = RelayImages(all, mapOf(QUEUED to ImageState.Queued), retrying = true)
+            assertEquals(RelayBanner.Retrying, fixture.relay(RemoteImages.Always).status(page, retrying)!!.kind)
+            tap(RemoteImages.Always, retrying)
+            assertEquals("The relay couldn't be reached; images will retry later", fixture.toast.text)
+            fixture.toast.action!!.onClick()
+            assertEquals(emptyList(), fixture.images.loads, "Nothing loads before the warning is confirmed")
+            fixture.confirm()
+            assertEquals(listOf(fixture.key to all), fixture.images.loads)
+        }
+
+    @Test
     fun anInsecureImageSaysSoAndOffersNothing() {
         val insecure = RelayImages(listOf(CACHED, "http://h.example/i.png"), mapOf(CACHED to ImageState.Cached))
         tap(RemoteImages.Always, insecure)

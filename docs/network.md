@@ -106,7 +106,8 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
   or expanding a message only reads the cache and the download states; it never starts, speeds up,
   or retries a download. An image still waiting shows a placeholder that says so and turns into the
   image when its download finishes; a failed one says it is unavailable. The banner says
-  **Downloading images**, **Some images failed**, or **Images not downloaded**. Only the user's
+  **Downloading images**, **Images will retry later** (after a failed attempt, such as while the
+  relay is down), **Some images failed**, or **Images not downloaded**. Only the user's
   **Load**, or **Show** on a blocked message, downloads through the relay at once, after a warning
   that the sender can see when the images are requested; it never falls back to a direct
   connection. `http:` images are never loaded on this route; a tap on one says so. Source:
