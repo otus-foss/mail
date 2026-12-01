@@ -172,7 +172,7 @@ class RelayTunnelsTest {
         val (result, failure) = fetch(allow = false)
 
         assertNotNull(result.exceptionOrNull())
-        assertNull(failure)
+        assertEquals(TunnelFailure.Forbidden, failure)
         assertTrue(relay.requests.isEmpty())
         assertEquals(0, credentials.handedOut)
     }

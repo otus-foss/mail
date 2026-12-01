@@ -4,8 +4,7 @@ import com.otusfoss.mail.core.relay.domain.RelayAuth
 import com.otusfoss.mail.core.relay.domain.RelayCredentials
 import com.otusfoss.mail.core.relay.domain.RelayEndpoint
 import com.otusfoss.mail.core.relay.domain.TunnelFailure
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.IOException
 
 /** What asking a relay for a tunnel came to. */
@@ -25,22 +24,36 @@ internal sealed interface TunnelAttempt {
 
 /**
  * Asks a relay for one tunnel, as the protocol's "Opening a tunnel" says: a new connection, then
- * `CONNECT host:443` with only `Host` and `Proxy-Authorization`. The credential is taken after the
- * connection is up, so an unreachable relay spends no token. On 407 the credential is reported
- * rejected and the request is tried once more on a new connection with a new credential.
+ * `CONNECT host:443` with only `Host` and `Proxy-Authorization` (none for [RelayAuth.None]). The
+ * credential is taken after the connection is up, so an unreachable relay spends no token. On 407
+ * the credential is reported rejected; a Privacy Pass request is then tried once more on a new
+ * connection with a new token, while a static token would only be refused again. The whole of it,
+ * retry included, ends within [openTimeoutMillis], and each answer within [answerTimeoutMillis].
  */
 internal class TunnelOpener(
     private val connector: RelayConnector,
     private val credentials: RelayCredentials,
     private val answerTimeoutMillis: Long,
+    private val openTimeoutMillis: Long,
 ) {
     suspend fun open(
         endpoint: RelayEndpoint,
         target: ConnectTarget,
     ): TunnelAttempt {
-        val first = attempt(endpoint, target)
-        val retry = first is TunnelAttempt.Failed && first.rejected && endpoint.auth != RelayAuth.None
-        return if (retry) attempt(endpoint, target) else first
+        var latest: TunnelAttempt? = null
+        val finished =
+            withTimeoutOrNull(openTimeoutMillis) {
+                val first = attempt(endpoint, target)
+                latest = first
+                val retry = first is TunnelAttempt.Failed && first.rejected && endpoint.auth == RelayAuth.PrivacyPass
+                val result = if (retry) attempt(endpoint, target) else first
+                latest = result
+                result
+            }
+        // The deadline can pass just as a tunnel opened; that tunnel is closed, not leaked.
+        val late = latest
+        if (finished == null && late is TunnelAttempt.Opened) late.connection.close()
+        return finished ?: TunnelAttempt.Failed(TunnelFailure.Unreachable)
     }
 
     private suspend fun attempt(
@@ -50,10 +63,11 @@ internal class TunnelOpener(
         val connection = connectOrNull(endpoint) ?: return TunnelAttempt.Failed(TunnelFailure.Unreachable)
         var attempt: TunnelAttempt = TunnelAttempt.Failed(TunnelFailure.Unauthorized)
         try {
-            val credential = credential(endpoint)?.takeIf { value -> value.all { it.code in HEADER_VALUE_CHARS } }
-            if (credential != null) attempt = exchange(connection, target, credential)
+            val anonymous = endpoint.auth == RelayAuth.None
+            val credential = if (anonymous) null else credentials.next(endpoint)?.takeIf(::isHeaderValue)
+            if (anonymous || credential != null) attempt = exchange(connection, target, credential)
             val rejected = attempt is TunnelAttempt.Failed && attempt.rejected
-            if (rejected && !credential.isNullOrEmpty()) credentials.rejected(endpoint, credential)
+            if (rejected && credential != null) credentials.rejected(endpoint, credential)
         } finally {
             if (attempt !is TunnelAttempt.Opened) connection.close()
         }
@@ -67,23 +81,17 @@ internal class TunnelOpener(
             null
         }
 
-    /** The `Proxy-Authorization` value, empty for a relay without authentication, null when none is left. */
-    private suspend fun credential(endpoint: RelayEndpoint): String? =
-        when (endpoint.auth) {
-            RelayAuth.None -> ""
-            else -> credentials.next(endpoint)
-        }
-
+    /** Sends the CONNECT, with `Proxy-Authorization` when there is a [credential], and reads the answer. */
     private suspend fun exchange(
         connection: RelayConnection,
         target: ConnectTarget,
-        credential: String,
+        credential: String?,
     ): TunnelAttempt {
         val request =
             buildString {
                 append("CONNECT ${target.authority} HTTP/1.1\r\n")
                 append("Host: ${target.authority}\r\n")
-                if (credential.isNotEmpty()) append("Proxy-Authorization: $credential\r\n")
+                if (credential != null) append("Proxy-Authorization: $credential\r\n")
                 append("\r\n")
             }
         val reader = ByteReader(connection::read)
@@ -101,31 +109,30 @@ internal class TunnelOpener(
         request: String,
     ): Int? =
         try {
-            withTimeout(answerTimeoutMillis) {
+            withTimeoutOrNull(answerTimeoutMillis) {
                 connection.write(request.encodeToByteArray())
                 statusCode(reader.readHead(MAX_ANSWER_HEAD_BYTES).startLine)
             }
-        } catch (expected: TimeoutCancellationException) {
-            null
         } catch (expected: IOException) {
             null
         }
 }
 
-/** What a relay's refusal of a CONNECT means for the app. */
+/**
+ * What a relay's refusal of a CONNECT means for the app. A 400 or a status the protocol does not
+ * list means the relay broke the protocol, which counts as unreachable.
+ */
 internal fun tunnelFailure(status: Int): TunnelFailure =
     when (status) {
         FORBIDDEN -> TunnelFailure.Forbidden
-
         PROXY_AUTHENTICATION_REQUIRED -> TunnelFailure.Unauthorized
-
         TOO_MANY_REQUESTS, SERVICE_UNAVAILABLE -> TunnelFailure.Busy
-
         BAD_GATEWAY, GATEWAY_TIMEOUT -> TunnelFailure.Upstream
-
-        // 400 or anything the protocol does not list: the relay broke the protocol.
         else -> TunnelFailure.Unreachable
     }
+
+/** A value that cannot split the request head: printable ASCII and spaces only. */
+private fun isHeaderValue(value: String): Boolean = value.all { it.code in HEADER_VALUE_CHARS }
 
 private const val FIRST_HEADER_CHAR = 0x20
 private const val LAST_HEADER_CHAR = 0x7e

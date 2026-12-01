@@ -18,7 +18,7 @@ class TunnelOpenerTest {
         connector: RelayConnector,
         credentials: CountingCredentials = CountingCredentials(),
         relay: RelayEndpoint = endpoint,
-    ) = TunnelOpener(connector, credentials, answerTimeoutMillis = 1_000).open(relay, target)
+    ) = TunnelOpener(connector, credentials, answerTimeoutMillis = 1_000, openTimeoutMillis = 5_000).open(relay, target)
 
     private fun answer(status: Int) = "HTTP/1.1 $status Status\r\nContent-Length: 0\r\n\r\n"
 
@@ -31,7 +31,8 @@ class TunnelOpenerTest {
             assertIs<TunnelAttempt.Opened>(attempt)
             val connection = connector.opened.single()
             assertEquals(
-                "CONNECT images.example:443 HTTP/1.1\r\nHost: images.example:443\r\nProxy-Authorization: PrivateToken token=\"t1\"\r\n\r\n",
+                "CONNECT images.example:443 HTTP/1.1\r\nHost: images.example:443\r\n" +
+                    "Proxy-Authorization: PrivateToken token=\"t1\"\r\n\r\n",
                 connection.written,
             )
             assertEquals(false, connection.closed)
@@ -105,6 +106,51 @@ class TunnelOpenerTest {
                 connector.opened.single().written,
             )
             assertEquals(0, credentials.handedOut)
+        }
+
+    @Test
+    fun aRejectedStaticTokenIsNotTriedAgain() =
+        runTest {
+            val static = RelayEndpoint("relay.example", auth = RelayAuth.Static("secret"))
+            val connector = ScriptedConnector(answer(407), answer(200))
+            val credentials = CountingCredentials()
+            val attempt = open(connector, credentials, relay = static)
+
+            assertEquals(TunnelFailure.Unauthorized, assertIs<TunnelAttempt.Failed>(attempt).failure)
+            assertEquals(1, connector.opened.size)
+            assertEquals(1, credentials.rejected.size)
+        }
+
+    @Test
+    fun anEmptyCredentialIsStillSent() =
+        runTest {
+            val connector = ScriptedConnector(answer(200))
+            val credentials = FixedCredentials("")
+            val attempt =
+                TunnelOpener(
+                    connector,
+                    credentials,
+                    answerTimeoutMillis = 1_000,
+                    openTimeoutMillis = 5_000,
+                ).open(endpoint, target)
+
+            assertIs<TunnelAttempt.Opened>(attempt)
+            assertTrue("Proxy-Authorization: \r\n" in connector.opened.single().written)
+        }
+
+    @Test
+    fun aRelayThatNeverAnswersIsUnreachableWithinTheDeadline() =
+        runTest {
+            val connector = RelayConnector { SilentConnection() }
+            val attempt =
+                TunnelOpener(
+                    connector,
+                    CountingCredentials(),
+                    answerTimeoutMillis = 60_000,
+                    openTimeoutMillis = 1_000,
+                ).open(endpoint, target)
+
+            assertEquals(TunnelFailure.Unreachable, assertIs<TunnelAttempt.Failed>(attempt).failure)
         }
 
     @Test

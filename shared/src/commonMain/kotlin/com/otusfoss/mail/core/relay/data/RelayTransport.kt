@@ -24,7 +24,9 @@ interface RelayTransport {
 /**
  * One login's tunnels. [client] never follows redirects, keeps no cookies or cache, and reaches only
  * hosts named to [allow] first, on port 443. [lastFailure] tells why the latest tunnel did not open,
- * so a failed request can be told apart from a failing relay.
+ * so a failed request can be told apart from a failing relay; it is null again once a tunnel opens.
+ * It belongs to the whole session, not to a request, so read it only after requests made one at a
+ * time: with requests in parallel, it may tell of another request's tunnel.
  */
 interface RelaySession {
     val client: HttpClient

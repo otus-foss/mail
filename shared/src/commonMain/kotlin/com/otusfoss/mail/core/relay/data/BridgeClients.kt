@@ -45,6 +45,20 @@ class BridgeLimits(
     val queueTimeoutMillis: Long = 10_000,
     /** Bytes per tunnel and direction, as many as the relay allows in both together. */
     val maxTunnelBytes: Long = RELAY_TUNNEL_BYTES,
+    /**
+     * How long opening one tunnel may take in all: connection, credential, answer, and a retry after
+     * 407. The client gives up on a CONNECT answer after as long.
+     */
+    val openTimeoutMillis: Long = 30_000,
+    /** How long one direction may still run after the other ended cleanly. */
+    val drainMillis: Long = 15_000,
+    /** Local connections that may be sending their CONNECT head at once; more are closed at once. */
+    val maxPendingHeads: Int = 16,
+    /**
+     * Tunnels a session may open in all when its clients cannot send the secret, at least this many
+     * and three per allowed host, so a local process that finds the port can open only a few.
+     */
+    val minSessionTunnels: Int = 48,
 ) {
     private companion object {
         const val RELAY_TUNNEL_BYTES = 16L * 1024 * 1024

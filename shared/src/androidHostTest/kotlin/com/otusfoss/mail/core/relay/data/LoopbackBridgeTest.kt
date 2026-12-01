@@ -9,7 +9,9 @@ import org.robolectric.RobolectricTestRunner
 import java.io.IOException
 import java.net.ConnectException
 import java.net.InetAddress
+import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketTimeoutException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,21 +47,12 @@ class LoopbackBridgeTest {
 
     private fun local(bridge: BridgeAddress) = Socket(BridgeAddress.HOST, bridge.port)
 
-    private fun Socket.connect(
-        target: String = "images.test:443",
-        authorization: String?,
-    ): String {
-        val auth = authorization?.let { "Proxy-Authorization: $it\r\n" }.orEmpty()
-        outputStream.write("CONNECT $target HTTP/1.1\r\nHost: $target\r\n$auth\r\n".toByteArray())
-        return readHead(inputStream).lineSequence().first()
-    }
-
     @Test
     fun refusesAConnectWithoutTheSecret() {
         val answers =
             session { _, bridge ->
                 listOf(null, "Basic b3R1czp3cm9uZw==", bridge.proxyAuthorization + "x").map { authorization ->
-                    local(bridge).use { it.connect(authorization = authorization) }
+                    local(bridge).use { it.askForTunnel(authorization = authorization) }
                 }
             }
 
@@ -72,7 +65,7 @@ class LoopbackBridgeTest {
         val answers =
             session { _, bridge ->
                 listOf("elsewhere.test:443", "images.test:80").map { target ->
-                    local(bridge).use { it.connect(target, bridge.proxyAuthorization) }
+                    local(bridge).use { it.askForTunnel(target, bridge.proxyAuthorization) }
                 }
             }
 
@@ -101,16 +94,14 @@ class LoopbackBridgeTest {
         val ended =
             session { _, bridge ->
                 local(bridge).use { socket ->
-                    assertEquals(
-                        "HTTP/1.1 200 Connection established",
-                        socket.connect(authorization = bridge.proxyAuthorization),
-                    )
+                    val answer = socket.askForTunnel(authorization = bridge.proxyAuthorization)
+                    assertEquals(ESTABLISHED, answer)
                     socket.outputStream.write("GET / HTTP/1.1\r\nHost: images.test\r\n\r\n".toByteArray())
-                    socket.inputStream.read()
+                    closedByPeer(socket)
                 }
             }
 
-        assertEquals(-1, ended)
+        assertTrue(ended)
         assertTrue(images.connections.isEmpty())
     }
 
@@ -118,8 +109,10 @@ class LoopbackBridgeTest {
     fun listensOnlyOn127001AndOnlyDuringTheSession() {
         val port =
             session { _, bridge ->
-                // All of 127/8 is loopback on Linux: a wildcard or 127/8 listener would take this.
-                assertFailsWith<ConnectException> { Socket(InetAddress.getByName("127.0.0.2"), bridge.port).close() }
+                // On Linux all of 127/8 is loopback, so a wildcard or 127/8 listener would take this.
+                // Where 127.0.0.2 is not a local address, there is nothing to check.
+                val other = InetAddress.getByName("127.0.0.2")
+                if (isLocal(other)) assertFailsWith<ConnectException> { Socket(other, bridge.port).close() }
                 local(bridge).close()
                 bridge.port
             }
@@ -131,17 +124,12 @@ class LoopbackBridgeTest {
     fun theSessionsEndClosesItsTunnels() {
         val socket =
             session { _, bridge ->
-                local(bridge).also { it.connect(authorization = bridge.proxyAuthorization) }
+                val open = local(bridge)
+                assertEquals(ESTABLISHED, open.askForTunnel(authorization = bridge.proxyAuthorization))
+                open
             }
 
-        socket.use {
-            assertTrue(
-                runCatching { it.inputStream.read() }.let { read ->
-                    read.isFailure ||
-                        read.getOrNull() == -1
-                },
-            )
-        }
+        socket.use { assertTrue(closedByPeer(it)) }
     }
 
     @Test
@@ -150,14 +138,13 @@ class LoopbackBridgeTest {
         val answers =
             session(limits) { _, bridge ->
                 local(bridge).use { first ->
-                    val opened = first.connect(authorization = bridge.proxyAuthorization)
-                    val second =
-                        local(bridge).use { it.connect(authorization = bridge.proxyAuthorization) }
+                    val opened = first.askForTunnel(authorization = bridge.proxyAuthorization)
+                    val second = local(bridge).use { it.askForTunnel(authorization = bridge.proxyAuthorization) }
                     listOf(opened, second)
                 }
             }
 
-        assertEquals("HTTP/1.1 200 Connection established", answers[0])
+        assertEquals(ESTABLISHED, answers[0])
         assertTrue(answers[1].startsWith("HTTP/1.1 503 "), answers[1])
     }
 
@@ -166,26 +153,62 @@ class LoopbackBridgeTest {
         val ended =
             session(BridgeLimits(tunnelLifetimeMillis = 300)) { _, bridge ->
                 local(bridge).use { socket ->
-                    socket.connect(authorization = bridge.proxyAuthorization)
-                    socket.soTimeout = 5_000
-                    try {
-                        socket.inputStream.read()
-                    } catch (expected: IOException) {
-                        -1
-                    }
+                    socket.askForTunnel(authorization = bridge.proxyAuthorization)
+                    closedByPeer(socket)
                 }
             }
 
-        assertEquals(-1, ended)
+        assertTrue(ended)
     }
 }
 
-/** Builds clients with [clients] and keeps the latest bridge address for raw connections. */
+const val ESTABLISHED = "HTTP/1.1 200 Connection established"
+
+/**
+ * Builds clients with [clients] and keeps the latest bridge address for raw connections; [secured]
+ * says whether the clients send the bridge's secret, which on Android they always do.
+ */
 class CapturingClients(
     private val clients: BridgeClients,
+    private val secured: Boolean = true,
 ) : BridgeClients by clients {
     @Volatile
     lateinit var address: BridgeAddress
 
-    override fun client(bridge: BridgeAddress): HttpClient = clients.client(bridge).also { address = bridge }
+    override val sendsProxyAuthorization: Boolean get() = secured
+
+    override fun client(bridge: BridgeAddress): HttpClient {
+        address = bridge
+        return clients.client(bridge)
+    }
 }
+
+/** Sends a CONNECT for [target], with [authorization] when given, and returns the answer's status line. */
+fun Socket.askForTunnel(
+    target: String = "images.test:443",
+    authorization: String?,
+): String {
+    val auth = authorization?.let { "Proxy-Authorization: $it\r\n" }.orEmpty()
+    outputStream.write("CONNECT $target HTTP/1.1\r\nHost: $target\r\n$auth\r\n".toByteArray())
+    return readHead(inputStream).lineSequence().first()
+}
+
+/**
+ * Whether the other side closes [socket] within five seconds: an end of stream or a reset. Waiting
+ * in vain fails the test instead of counting as closed.
+ */
+fun closedByPeer(socket: Socket): Boolean {
+    socket.soTimeout = CLOSE_WAIT_MILLIS
+    return try {
+        socket.inputStream.read() == -1
+    } catch (timeout: SocketTimeoutException) {
+        throw AssertionError("The socket stayed open", timeout)
+    } catch (expected: IOException) {
+        true
+    }
+}
+
+/** Whether [address] belongs to this machine, so a listener could bind it. */
+private fun isLocal(address: InetAddress): Boolean = runCatching { ServerSocket(0, 1, address).close() }.isSuccess
+
+private const val CLOSE_WAIT_MILLIS = 5_000
