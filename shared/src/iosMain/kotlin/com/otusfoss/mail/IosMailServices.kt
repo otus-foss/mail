@@ -14,6 +14,8 @@ import com.otusfoss.mail.core.cache.SealedMailCache
 import com.otusfoss.mail.core.cache.SqlMailCache
 import com.otusfoss.mail.core.files.FileDownloadFolder
 import com.otusfoss.mail.core.files.prepareDownloadRoot
+import com.otusfoss.mail.core.relay.data.IosRelayTokenStore
+import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.storage.FileMapStore
 import com.otusfoss.mail.feature.folders.domain.ReadLaterStore
@@ -42,9 +44,17 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
     deleteUnsealedCache(cacheDirectory)
     // One per process, so the keys are read from the Keychain once.
     val cipher = KeychainTextCipher()
+    // Names kept from the first release so saved accounts keep working.
+    val logins = IosLoginStore(listKey = "otus.accounts", service = "otus.mail.account")
+    // A login no longer saved keeps no image, so a late fetch cannot bring a removed account's back.
+    val remoteImages =
+        FileRemoteImageCache(
+            "$supportDirectory/remote-images",
+            cipher,
+            loginExists = { loginId -> logins.logins().any { it.id == loginId } },
+        )
     return MailServices(
-        // Names kept from the first release so saved accounts keep working.
-        IosLoginStore(listKey = "otus.accounts", service = "otus.mail.account"),
+        logins,
         avatarStore = FileAvatarStore("$cacheDirectory/avatars-v1"),
         stores =
             MailDeviceStores.named(
@@ -53,6 +63,7 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
                 },
                 SealedMailCache(SqlMailCache(cacheDriver(cacheFolder.toString())), cipher),
                 FileDownloadFolder("$supportDirectory/attachments"),
+                imageCache = remoteImages,
             ),
         host =
             MailPlatform(
@@ -60,6 +71,7 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
                 categoriesOn = { iosMailBehavior.behavior.list.categories.enabled },
                 network = IosNetworkCost(),
                 readBehavior = { iosMailBehavior.behavior.read },
+                relayTokens = IosRelayTokenStore(),
             ),
     )
 }
