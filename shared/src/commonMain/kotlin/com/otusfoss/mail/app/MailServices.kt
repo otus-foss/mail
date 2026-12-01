@@ -108,7 +108,7 @@ class MailServices(
     avatarStore: AvatarStore = EmptyAvatarStore,
     internal val stores: MailDeviceStores = MailDeviceStores(),
     internal val pickers: MailPickers = MailPickers(),
-    private val host: MailPlatform = MailPlatform(),
+    internal val host: MailPlatform = MailPlatform(),
     /** Where saved logins and waiting changes are read and written, off the main thread. */
     private val io: CoroutineContext = Dispatchers.IO,
     createClient: () -> JmapClient = { JmapClient() },

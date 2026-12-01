@@ -8,21 +8,30 @@ import com.otusfoss.core.settings.presentation.components.sections
 import com.otusfoss.core.settings.presentation.search
 import com.otusfoss.core.settings.presentation.settingsIndex
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
+import com.otusfoss.mail.core.relay.data.InMemoryRelayTokenStore
+import com.otusfoss.mail.core.relay.domain.RelayHealthResult
 import com.otusfoss.mail.core.settings.domain.FilterLayout
 import com.otusfoss.mail.core.settings.domain.FilterSection
+import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.core.settings.domain.ListBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.MailListLayout
+import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.core.settings.domain.SidebarBehavior
 import com.otusfoss.mail.core.settings.domain.SidebarLayout
 import com.otusfoss.mail.core.settings.domain.SidebarSection
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
+import kotlinx.coroutines.CoroutineScope
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class MailSettingsIndexTest {
     private val opened = mutableListOf<String>()
+    private val scope = CoroutineScope(EmptyCoroutineContext)
 
     private fun index(behavior: MailBehavior = MailBehavior()): List<SettingsItem> {
         val state = MailBehaviorState(initial = behavior)
@@ -44,7 +53,8 @@ class MailSettingsIndexTest {
             }
             page("Privacy & security", { opened += "Privacy: $it" }) {
                 val device = DevicePrivacy(screen = true, keyboard = true)
-                sections(privacySettings(state, device) { opened += "Allowed: $it" })
+                val route = ImageRouteState(state, InMemoryRelayTokenStore(), { RelayHealthResult.Reachable }, scope)
+                sections(privacySettings(state, device, route) { opened += "Allowed: $it" })
             }
         }
     }
@@ -111,4 +121,22 @@ class MailSettingsIndexTest {
 
     private fun List<SettingsItem>.unavailable(title: String): String? =
         search(title).first { it.title == title }.unavailable
+
+    @Test
+    fun theImageRelayIsFoundByWhatPeopleCallIt() {
+        listOf("relay", "proxy", "tracking", "Otus relay", "My own relay", "Directly", "IP address").forEach { query ->
+            val found = index().search(query).map { it.title }
+            assertTrue("Load images through" in found, "$query found $found")
+        }
+        assertEquals(listOf("Privacy & security"), index().path("Load images through"))
+    }
+
+    @Test
+    fun theImageRelayRowNamesItsRoute() {
+        fun value(route: ImageRoute) =
+            index(MailBehavior(read = ReadBehavior(imageRoute = route))).search("Load images through").first().value
+        assertEquals("Directly", value(ImageRoute.Direct))
+        assertEquals("Otus relay", value(ImageRoute.OtusRelay))
+        assertEquals("relay.example.org", value(ImageRoute.OwnRelay("https://relay.example.org:8443")))
+    }
 }
