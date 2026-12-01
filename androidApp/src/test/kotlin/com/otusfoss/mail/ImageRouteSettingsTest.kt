@@ -104,7 +104,7 @@ class ImageRouteSettingsTest {
         ownDone().assertIsEnabled().performClick()
         compose.waitForIdle()
         assertEquals(ImageRoute.OwnRelay("https://relay.example.org"), read.imageRoute)
-        assertEquals(RelayToken("s3cret-token"), tokens.read())
+        assertEquals(RelayToken("s3cret-token", RELAY), tokens.read(RELAY))
         compose.onNodeWithText("Not now").performClick()
         compose.waitForIdle()
         assertEquals(RemoteImages.Known, read.remoteImages)
@@ -118,12 +118,14 @@ class ImageRouteSettingsTest {
     @Test
     fun goingBackToDirectlyForgetsTheTokenAndOffersNothing() {
         behavior.updateRead { it.copy(imageRoute = ImageRoute.OwnRelay("https://relay.example.org")) }
-        tokens.write(RelayToken("s3cret-token"))
+        tokens.write(RelayToken("s3cret-token", RELAY))
         openRoutes(shown = "relay.example.org")
         option("My own relay").assertIsSelected()
         option("Directly").performClick()
         assertEquals(ImageRoute.Direct, read.imageRoute)
-        assertNull(tokens.read())
+        assertNull(tokens.read(RELAY))
         compose.onNodeWithText("Load images for every sender?").assertDoesNotExist()
     }
 }
+
+private const val RELAY = "https://relay.example.org"

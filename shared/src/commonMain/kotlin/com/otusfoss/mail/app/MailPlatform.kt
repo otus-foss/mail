@@ -3,13 +3,13 @@ package com.otusfoss.mail.app
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.messages.domain.NetworkCost
 import com.otusfoss.mail.core.relay.data.InMemoryRelayTokenStore
-import com.otusfoss.mail.core.relay.data.KtorRelayHealth
+import com.otusfoss.mail.core.relay.data.RelayHttpHealth
+import com.otusfoss.mail.core.relay.data.platformRelayHttp
 import com.otusfoss.mail.core.relay.domain.RelayHealth
 import com.otusfoss.mail.core.relay.domain.RelayTokenStore
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
-import io.ktor.client.HttpClient
 import kotlin.time.Instant
 
 /**
@@ -26,7 +26,7 @@ import kotlin.time.Instant
  * relay, protected like login passwords where the platform can; one for the process. [wakeImages]
  * runs the relay route's background fetches at a time, or stops them with null; without it they
  * run from a timer while the process lives. [relayHealth] answers Settings' Test connection; null
- * asks the relay over HTTP.
+ * asks the relay itself, over a connection of its own.
  */
 class MailPlatform(
     internal val nightly: NightlyUpdates = NightlyUpdates(),
@@ -41,6 +41,6 @@ class MailPlatform(
     internal val wakeImages: ((Instant?) -> Unit)? = null,
     relayHealth: RelayHealth? = null,
 ) {
-    /** Answers Settings' Test connection. Its HTTP client is built on the first tap. */
-    internal val relayHealth: RelayHealth by lazy { relayHealth ?: KtorRelayHealth(HttpClient()) }
+    /** Answers Settings' Test connection; nothing of it is built before the first tap. */
+    internal val relayHealth: RelayHealth by lazy { relayHealth ?: RelayHttpHealth(platformRelayHttp()) }
 }

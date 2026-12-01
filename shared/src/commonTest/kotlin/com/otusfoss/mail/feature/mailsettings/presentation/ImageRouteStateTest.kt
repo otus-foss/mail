@@ -104,7 +104,7 @@ class ImageRouteStateTest {
             assertTrue(form.canSave)
             state.saveForm()
             assertEquals(ImageRoute.OwnRelay("https://relay.example.org:8443"), behavior.route)
-            assertEquals(RelayToken("s3cret-token"), tokens.read())
+            assertEquals("s3cret-token", tokens.read("https://relay.example.org:8443")?.value)
             assertNull(state.form)
             assertTrue(state.suggestsAlways)
             // The token goes to its store only, never into the saved settings.
@@ -121,14 +121,14 @@ class ImageRouteStateTest {
             state.closeForm()
             assertNull(state.form)
             assertEquals(ImageRoute.Direct, behavior.route)
-            assertNull(tokens.read())
+            assertNull(tokens.read(RELAY))
             assertTrue(saved.isEmpty())
         }
 
     @Test
     fun theSavedRelayAndTokenFillTheFormAndABlankTokenForgetsIt() =
         runTest {
-            tokens.write(RelayToken("s3cret-token"))
+            tokens.write(RelayToken("s3cret-token", RELAY))
             val (state, behavior) = state(ReadBehavior(imageRoute = ImageRoute.OwnRelay("https://relay.example.org")))
             state.choose(ImageRouteChoice.OwnRelay)
             val form = checkNotNull(state.form)
@@ -138,7 +138,7 @@ class ImageRouteStateTest {
             state.editToken(" ")
             state.saveForm()
             assertEquals(ImageRoute.OwnRelay("https://other.example.net"), behavior.route)
-            assertNull(tokens.read())
+            assertNull(tokens.read(RELAY))
             // Changing the relay's address is not picking a relay anew.
             assertFalse(state.suggestsAlways)
         }
@@ -147,17 +147,17 @@ class ImageRouteStateTest {
     fun leavingTheOwnRelayForgetsItsToken() =
         runTest {
             listOf(ImageRouteChoice.Direct, ImageRouteChoice.OtusRelay).forEach { choice ->
-                tokens.write(RelayToken("s3cret-token"))
+                tokens.write(RelayToken("s3cret-token", RELAY))
                 val (state, _) = state(ReadBehavior(imageRoute = ImageRoute.OwnRelay("https://relay.example.org")))
                 state.choose(choice)
-                assertNull(tokens.read(), choice.name)
+                assertNull(tokens.read(RELAY), choice.name)
             }
         }
 
     @Test
     fun aTokenTheDeviceRefusesLeavesTheRouteAsItWas() =
         runTest {
-            tokens.refusesWrites = true
+            tokens.refuses = true
             val (state, behavior) = state()
             state.choose(ImageRouteChoice.OwnRelay)
             state.editAddress("relay.example.org")
@@ -209,3 +209,5 @@ class ImageRouteStateTest {
             assertNull(form.result)
         }
 }
+
+private const val RELAY = "https://relay.example.org"

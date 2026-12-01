@@ -27,7 +27,6 @@ import platform.Foundation.dataUsingEncoding
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
-import platform.Security.SecItemUpdate
 import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
@@ -44,77 +43,66 @@ import platform.Security.kSecValueData
 /**
  * The relay token as one Keychain item under [service]: on this device only, never in a backup or
  * iCloud Keychain, and readable after the first unlock, so a background refresh can use it. Core's
- * `IosLoginStore` keeps login passwords the same way.
+ * `IosLoginStore` keeps login passwords the same way. The item's account is the relay's origin, so
+ * a token is found only for the relay it was saved for.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class IosRelayTokenStore(
     private val service: String = "com.otusfoss.mail.relay-token",
 ) : RelayTokenStore {
-    override fun read(): RelayToken? =
-        withItem(kSecReturnData to kCFBooleanTrue, kSecMatchLimit to kSecMatchLimitOne) { query ->
+    override fun read(origin: String): RelayToken? =
+        withItems(origin, kSecReturnData to kCFBooleanTrue, kSecMatchLimit to kSecMatchLimitOne) { query ->
             memScoped {
                 val result = alloc<CFTypeRefVar>()
-                if (SecItemCopyMatching(query, result.ptr) == errSecSuccess) token(result.value) else null
+                if (SecItemCopyMatching(query, result.ptr) == errSecSuccess) text(result.value) else null
             }
-        }
+        }?.let { RelayToken(it, origin) }
 
     /** Takes ownership of the Keychain's [value] and reads it as UTF-8 text. */
-    private fun token(value: CFTypeRef?): RelayToken? =
-        (CFBridgingRelease(value) as? NSData)
-            ?.let { NSString.create(it, NSUTF8StringEncoding)?.toString() }
-            ?.let(::RelayToken)
+    private fun text(value: CFTypeRef?): String? =
+        (CFBridgingRelease(value) as? NSData)?.let { NSString.create(it, NSUTF8StringEncoding)?.toString() }
 
+    /** Removes every relay's token first, so the store never holds two; a failed add leaves none. */
     override fun write(token: RelayToken): Boolean {
-        val data = NSString.create(string = token.value).dataUsingEncoding(NSUTF8StringEncoding) ?: return false
+        val data = NSString.create(string = token.value).dataUsingEncoding(NSUTF8StringEncoding)
+        if (data == null || !clear()) return false
         val retained = CFBridgingRetain(data)
+        val accessibility = kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         return try {
-            save(retained) == errSecSuccess
+            withItems(token.origin, kSecValueData to retained, accessibility) { SecItemAdd(it, null) } == errSecSuccess
         } finally {
             CFRelease(retained)
         }
     }
 
-    /** Replaces the item's value, or adds the item when there is none yet. */
-    private fun save(data: CFTypeRef?): Int {
-        val value = kSecValueData to data
-        val accessibility = kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        val updated = withDictionary(value, accessibility) { changes -> withItem { SecItemUpdate(it, changes) } }
-        return if (updated == errSecItemNotFound) withItem(value, accessibility) { SecItemAdd(it, null) } else updated
-    }
+    override fun clear(): Boolean =
+        withItems(origin = null) { SecItemDelete(it) }.let {
+            it == errSecSuccess ||
+                it == errSecItemNotFound
+        }
 
-    override fun clear() {
-        withItem { SecItemDelete(it) }
-    }
-
-    /** Runs [block] with a query for the token's item and [extra] attributes. */
-    private fun <T> withItem(
+    /** Runs [block] with a query, plus [extra], for the token of the relay at [origin], or of any relay for null. */
+    private fun <T> withItems(
+        origin: String?,
         vararg extra: Pair<CFTypeRef?, CFTypeRef?>,
         block: (CFDictionaryRef?) -> T,
     ): T {
         val serviceRef = CFBridgingRetain(service)
-        val accountRef = CFBridgingRetain(ACCOUNT)
+        val accountRef = origin?.let { CFBridgingRetain(it) }
+        val account = listOfNotNull(accountRef?.let { kSecAttrAccount to it })
+        val item = listOf(kSecClass to kSecClassGenericPassword, kSecAttrService to serviceRef)
         return try {
-            withDictionary(
-                kSecClass to kSecClassGenericPassword,
-                kSecAttrService to serviceRef,
-                kSecAttrAccount to accountRef,
-                *extra,
-                block = block,
-            )
+            withDictionary(item + account + extra, block)
         } finally {
             CFRelease(serviceRef)
-            CFRelease(accountRef)
+            if (accountRef != null) CFRelease(accountRef)
         }
-    }
-
-    private companion object {
-        const val ACCOUNT = "own-relay"
     }
 }
 
 @OptIn(ExperimentalForeignApi::class)
 private fun <T> withDictionary(
-    vararg values: Pair<CFTypeRef?, CFTypeRef?>,
+    values: List<Pair<CFTypeRef?, CFTypeRef?>>,
     block: (CFDictionaryRef?) -> T,
 ): T {
     val dictionary =

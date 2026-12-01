@@ -5,22 +5,22 @@ import com.otusfoss.mail.core.relay.domain.RelayTokenStore
 
 /**
  * A [RelayTokenStore] that forgets its token with the process, for tests, previews, and a platform
- * without a protected store. [refusesWrites] makes it refuse like a store whose platform key is
- * unavailable.
+ * without a protected store. [refuses] makes writes and clears fail like a store whose platform
+ * key is unavailable.
  */
 class InMemoryRelayTokenStore(
     private var token: RelayToken? = null,
-    var refusesWrites: Boolean = false,
+    var refuses: Boolean = false,
 ) : RelayTokenStore {
-    override fun read(): RelayToken? = token
+    override fun read(origin: String): RelayToken? = token?.takeIf { it.origin == origin }
 
     override fun write(token: RelayToken): Boolean {
-        if (refusesWrites) return false
-        this.token = token
-        return true
+        if (!refuses) this.token = token
+        return !refuses
     }
 
-    override fun clear() {
-        token = null
+    override fun clear(): Boolean {
+        if (!refuses) token = null
+        return !refuses
     }
 }

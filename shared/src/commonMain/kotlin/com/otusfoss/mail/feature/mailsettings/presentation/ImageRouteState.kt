@@ -115,7 +115,7 @@ class ImageRouteState(
         val form = form
         val relay = form?.relay ?: return
         closeForm()
-        tokenRefused = !tokens.keep(form.token.trim())
+        tokenRefused = !tokens.keep(form.token.trim(), relay.url)
         if (tokenRefused) return
         val changesKind = route !is ImageRoute.OwnRelay
         behavior.updateRead { it.copy(imageRoute = ImageRoute.OwnRelay(relay.url)) }
@@ -140,11 +140,17 @@ private fun ownRelayForm(
     route: ImageRoute,
     tokens: RelayTokenStore,
 ): OwnRelayForm =
-    if (route is ImageRoute.OwnRelay) OwnRelayForm(route.url, tokens.read()?.value.orEmpty()) else OwnRelayForm()
+    if (route is ImageRoute.OwnRelay) {
+        OwnRelayForm(
+            route.url,
+            tokens.read(route.url)?.value.orEmpty(),
+        )
+    } else {
+        OwnRelayForm()
+    }
 
 /** Keeps [token], or forgets the saved one for a blank token; false when the device refused. */
-private fun RelayTokenStore.keep(token: String): Boolean {
-    if (token.isNotEmpty()) return write(RelayToken(token))
-    clear()
-    return true
-}
+private fun RelayTokenStore.keep(
+    token: String,
+    origin: String,
+): Boolean = if (token.isNotEmpty()) write(RelayToken(token, origin)) else clear()
