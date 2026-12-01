@@ -96,6 +96,22 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
 - **Off:** Load images › **Never**. A blocked message's content-security policy allows only
   `data:` images, and Android's `blockNetworkLoads` and an iOS content rule list block every
   request beneath it.
+- **Relay route:** with Settings › Privacy › **Load images through** set to a relay, the message
+  view never contacts an image host, or anything else. The rule above still decides which
+  messages show images; the route decides how they travel. Images are downloaded in the
+  background at sync through the relay, and the view shows them from the
+  device cache under a per-render `otus-image:` address that the policy allows beside `data:`,
+  served by `shouldInterceptRequest` on Android and a `WKURLSchemeHandler` on iOS, with
+  `blockNetworkLoads` and the content rule list still on. Opening, scrolling, or expanding a
+  message only reads the cache and the download states; it never starts, speeds up, or retries a
+  download. An image still waiting shows a placeholder that says so and turns into the image when
+  its download finishes; a failed one says it is unavailable. The banner says **Images are
+  downloading in the background** or **Some images couldn't be downloaded**. Only the user's
+  **Load**, or **Show** on a blocked message, downloads through the relay at once, after a warning
+  that the sender can see when the images are requested; it never falls back to a direct
+  connection. Source:
+  [`RelayLook.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/presentation/components/RelayLook.kt),
+  [`LocalImages.kt`](https://github.com/otus-foss/core/blob/main/designsystem/src/commonMain/kotlin/com/otusfoss/core/designsystem/mail/read/elements/LocalImages.kt).
 
 ### Through the image relay
 
