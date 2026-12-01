@@ -14,7 +14,8 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | --- | --- | --- | --- |
 | The account's JMAP server | Sign-in and all mail work | On | Only by removing the account |
 | Hosts the user approved at sign-in | API or blob calls the session points there | Off | Not approved means not contacted |
-| Remote content in a message | Opening a message that may load it | Contacts only | Load images › Never |
+| Remote content in a message | Opening a message that may load it, with Load images through › Directly | Contacts only | Load images › Never |
+| Message images, through the image relay | New mail syncing, never opening it, with a relay chosen | Off | Load images through › Directly, or Load images › Never |
 | Sender websites | Inbox avatars | Off | Website icons switch |
 | Contact card photo hosts | Avatars of contacts with linked photos | Off | Website icons switch |
 | `icons.duckduckgo.com` | Inbox avatars with that source | Off | Icons from, or Website icons |
@@ -40,7 +41,10 @@ Every account talks to one JMAP server (RFC 8620), at the address typed on the s
   in the background: the Android check about every 15 minutes
   ([`JmapNewMailChecker.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/notifications/data/JmapNewMailChecker.kt)),
   [`OutboxWorker`](../androidApp/src/main/kotlin/com/otusfoss/mail/OutboxWorker.kt) once the network
-  is back, and push subscription upkeep. See [JMAP](jmap.md) and [notifications](notifications.md).
+  is back, push subscription upkeep, and with an image relay chosen
+  [`ImagePrefetchWorker`](../androidApp/src/main/kotlin/com/otusfoss/mail/ImagePrefetchWorker.kt) on
+  Android and the background refresh on iOS, which find new mail and ask again about queued mail
+  right before its images are fetched. See [JMAP](jmap.md) and [notifications](notifications.md).
 - **Sends:** nothing but the request itself on the sign-in page's check. After that, the username
   and password as HTTP Basic on every request, or a stored bearer token
   ([`JmapAuth.kt`](https://github.com/otus-foss/core/blob/main/jmap/src/commonMain/kotlin/com/otusfoss/core/jmap/JmapAuth.kt)),
@@ -90,6 +94,31 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
 - **Off:** Load images › **Never**. A blocked message's content-security policy allows only
   `data:` images, and Android's `blockNetworkLoads` and an iOS content rule list block every
   request beneath it.
+
+### Through the image relay
+
+With Settings › Privacy & security › **Load images through** set to a relay, the message view
+loads nothing from the network; the images come from the device. See [image relay](image-relay.md).
+
+- **When:** a sync finds the mail, never a message opening, scrolling, or expanding. Each Android
+  `NewMailWorker` check and each finished Inbox load has `ImagePrefetcher` follow each login's
+  `Email` state and queue the new mail the remote images rule allows, read or unread alike: the
+  same rule and confirmed-sender check as above, never mail in Spam or Trash or the user's own
+  drafts and sent mail, and only mail received after the relay was turned on. Only the background
+  scheduler fetches, each message 1 to 15 minutes after it was found, one message at a time, in a
+  random host order, with up to two retries within a day, after asking the server again whether
+  the message still qualifies. On iOS the scheduler is mostly a timer in the open app; see
+  [image relay](image-relay.md#background-limits). The **Load images** banner action in this mode
+  fetches at once through the relay, so the sender sees its timing. Source:
+  [`ImagePrefetcher.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/ImagePrefetcher.kt),
+  [`JmapImageDiscovery.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/JmapImageDiscovery.kt).
+- **Sends:** the JMAP server gets `Email/changes` and `Email/get` for the new mail's sender, folders,
+  `Authentication-Results`, and HTML. The image hosts get only `https` requests through the relay,
+  so they see the relay's address and the download time, not the device or the open time. There
+  is never a direct fallback.
+- **Off:** Load images through › **Directly**, which also forgets the queue, or Load images ›
+  **Never**. Android's Data Saver and iOS's Low Data Mode hold the downloads; metered networks stop
+  at 100 MB a day.
 
 Printing on Android renders in a separate WebView with network loads off
 ([`AndroidMessagePrinter.kt`](../androidApp/src/main/kotlin/com/otusfoss/mail/AndroidMessagePrinter.kt)).

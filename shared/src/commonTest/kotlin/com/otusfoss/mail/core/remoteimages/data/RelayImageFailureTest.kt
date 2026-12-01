@@ -3,7 +3,9 @@ package com.otusfoss.mail.core.remoteimages.data
 import com.otusfoss.mail.core.relay.domain.TunnelFailure
 import com.otusfoss.mail.core.remoteimages.data.ImageFixtures.png
 import com.otusfoss.mail.core.remoteimages.domain.FetchFailure
+import com.otusfoss.mail.core.remoteimages.domain.FetchProgress
 import com.otusfoss.mail.core.remoteimages.domain.ImageFetch
+import com.otusfoss.mail.core.remoteimages.domain.MAX_MESSAGE_IMAGE_BYTES
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
@@ -102,5 +104,41 @@ class RelayImageFailureTest {
             started.await()
             fetching.cancelAndJoin()
             assertFalse(returned)
+        }
+
+    @Test
+    fun tellsProgressEveryByteReadAndEachImageAsItFinishes() =
+        realTimeTest {
+            val good = png(4, 4)
+            val relay =
+                FakeRelayTransport { request ->
+                    if (request.url.host ==
+                        "bad.example.com"
+                    ) {
+                        respond(ByteArray(500), HttpStatusCode.OK)
+                    } else {
+                        respond(good, HttpStatusCode.OK)
+                    }
+                }
+            val heard = mutableListOf<String>()
+            var read = 0L
+            val progress =
+                object : FetchProgress {
+                    override fun read(bytes: Long) {
+                        read += bytes
+                    }
+
+                    override suspend fun finished(
+                        url: String,
+                        result: ImageFetch,
+                    ) {
+                        heard += url
+                    }
+                }
+            val urls = listOf("https://bad.example.com/x", url)
+            val results = fetcher(relay).fetchAll("l", urls, MAX_MESSAGE_IMAGE_BYTES, progress)
+            assertEquals(urls, heard)
+            assertEquals(FetchFailure.Refused, results.getValue(urls.first()).failure())
+            assertEquals(500L + good.size, read)
         }
 }

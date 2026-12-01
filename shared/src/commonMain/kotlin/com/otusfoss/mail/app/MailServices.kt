@@ -88,7 +88,6 @@ import com.otusfoss.mail.feature.read.data.JmapMessageHeaders
 import com.otusfoss.mail.feature.read.data.JmapNewsletters
 import com.otusfoss.mail.feature.read.data.JmapSenderMails
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
-import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.Newsletters
 import com.otusfoss.mail.feature.read.domain.SenderMails
@@ -154,7 +153,7 @@ class MailServices(
         JmapOwnAvatars(connections, avatars, options)
 
     internal val accounts: AccountRepository by lazy {
-        val device = DeviceAccountData(stores, outbox, instantPush, host.alerts)
+        val device = DeviceAccountData(stores, outbox, instantPush, host.alerts, remoteImages::forget)
         JmapAccountRepository(
             client,
             connections,
@@ -224,7 +223,12 @@ class MailServices(
     internal val attachments by lazy {
         AttachmentCache(JmapAttachmentDownloads(connections), stores.downloads, retention)
     }
-    internal val knownPeople: KnownPeople by lazy { JmapKnownPeople(connections, mailboxes) }
+    internal val knownPeople by lazy { JmapKnownPeople(connections, mailboxes) }
+
+    /** The relay route's background image fetches and the reader's view of them; see docs/image-relay.md. */
+    val remoteImages by lazy {
+        RemoteImageServices(connections, mailboxes, serverSites, knownPeople::loaded, stores.images, host, io)
+    }
     internal val newsletters: Newsletters by lazy {
         JmapNewsletters(connections, drafts, sender, writer, mailboxes, domains)
     }
