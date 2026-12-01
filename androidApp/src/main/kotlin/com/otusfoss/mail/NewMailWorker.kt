@@ -13,14 +13,17 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.feature.notifications.domain.PERIODIC_CHECK
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.TimeUnit
+import kotlin.time.Clock
 
 /**
  * Looks for new mail and posts notifications for it, periodically and after each push, and clears
- * the notifications of mail handled since.
+ * the notifications of mail handled since. With the relay route on, each check also wakes the
+ * image prefetch.
  */
 class NewMailWorker(
     context: Context,
@@ -36,6 +39,8 @@ class NewMailWorker(
         }
         // The periodic run also renews push subscriptions and registers new accounts.
         if (!pushed) PushSyncWorker.enqueue(app)
+        // New mail may have images the relay route fetches; the prefetch finds them and waits its jitter.
+        if (app.behavior.behavior.read.imageRoute.usesRelay) ImagePrefetchWorker.wake(app, Clock.System.now())
         return Result.success()
     }
 
