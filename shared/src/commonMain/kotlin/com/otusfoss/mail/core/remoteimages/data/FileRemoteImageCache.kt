@@ -93,11 +93,7 @@ class FileRemoteImageCache(
             disk { deleteAll(Path(root, storedName(loginId))) } == true
         }
 
-    /**
-     * Deletes the images of every login but [loginIds], such as those left by a removal that failed
-     * to delete them. Returns false when some file could not be deleted.
-     */
-    suspend fun forgetAllBut(loginIds: Collection<String>): Boolean {
+    override suspend fun forgetAllBut(loginIds: Collection<String>): Boolean {
         val kept = loginIds.map(::storedName).toSet()
         return lock.withLock {
             usedBytes = null
