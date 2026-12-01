@@ -58,6 +58,7 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
             MailPlatform(
                 instantPush = push,
                 categoriesOn = { iosMailBehavior.behavior.list.categories.enabled },
+                network = IosNetworkCost(),
                 readBehavior = { iosMailBehavior.behavior.read },
             ),
     )
