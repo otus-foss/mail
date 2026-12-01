@@ -15,6 +15,7 @@ actual fun platformRelayHttp(): RelayHttp = ConnectionRelayHttp(NetworkRelayConn
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun secureRandomBytes(count: Int): ByteArray {
     val bytes = ByteArray(count)
+    if (count == 0) return bytes
     check(SecRandomCopyBytes(kSecRandomDefault, count.toULong(), bytes.refTo(0)) == errSecSuccess) {
         "The system's random generator failed"
     }
