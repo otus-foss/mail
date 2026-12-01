@@ -8,8 +8,11 @@ import com.otusfoss.mail.core.files.moveFile
 import com.otusfoss.mail.core.remoteimages.domain.CachedImage
 import com.otusfoss.mail.core.remoteimages.domain.MAX_IMAGE_BYTES
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -81,10 +84,13 @@ class FileRemoteImageCache(
     ): Boolean {
         val sealed = sealedImage(cipher, image, contextOf(loginId, url)) ?: return false
         return lock.withLock {
-            loginId !in forgotten && guarded { loginExists(loginId) }.getOrNull() == true &&
-                disk { keep(root.imageFile(loginId, url), sealed) } == true
+            loginId !in forgotten && stillSaved(loginId) && disk { keep(root.imageFile(loginId, url), sealed) } == true
         }
     }
+
+    /** Whether [loginExists] says [loginId] is saved, asked on the IO dispatcher; false when it throws. */
+    private suspend fun stillSaved(loginId: String): Boolean =
+        withContext(Dispatchers.IO) { guarded { loginExists(loginId) } }.getOrNull() == true
 
     override suspend fun forget(loginId: String): Boolean =
         lock.withLock {
@@ -93,13 +99,13 @@ class FileRemoteImageCache(
             disk { deleteAll(Path(root, storedName(loginId))) } == true
         }
 
-    override suspend fun forgetAllBut(loginIds: Collection<String>): Boolean {
-        val kept = loginIds.map(::storedName).toSet()
-        return lock.withLock {
+    override suspend fun forgetAllBut(savedLogins: suspend () -> Collection<String>?): Boolean =
+        lock.withLock {
+            val saved = withContext(Dispatchers.IO) { guarded { savedLogins() } }.getOrNull() ?: return@withLock true
+            val kept = saved.map(::storedName).toSet()
             usedBytes = null
             disk { childFolders(root).filter { it.name !in kept }.map(::deleteAll).all { it } } == true
         }
-    }
 
     /**
      * The image in [file]. A file that is missing, or that the disk cannot read now, such as before

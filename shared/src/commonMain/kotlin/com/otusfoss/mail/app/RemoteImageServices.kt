@@ -87,14 +87,4 @@ class RemoteImageServices internal constructor(
      * catches those.
      */
     internal suspend fun forget(loginId: String): Boolean = prefetcher.forget(loginId)
-
-    /**
-     * Deletes the images of logins no longer saved, which a removal could not delete; at start, off
-     * the main thread. Nothing when the saved logins cannot be read.
-     */
-    internal suspend fun forgetRemovedAccounts() {
-        val cache = kept.cache ?: return
-        val saved = logins() ?: return
-        cache.forgetAllBut(saved.map { it.id })
-    }
 }

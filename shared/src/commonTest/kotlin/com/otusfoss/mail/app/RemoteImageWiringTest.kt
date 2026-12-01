@@ -2,22 +2,18 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
-import com.otusfoss.mail.core.relay.data.InMemoryRelayTokenStore
+import com.otusfoss.core.jmap.login.LoginSecret
+import com.otusfoss.core.jmap.login.LoginStore
+import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.remoteimages.data.InMemoryRemoteImageCache
 import com.otusfoss.mail.core.remoteimages.domain.CachedImage
-import com.otusfoss.mail.core.remoteimages.domain.FetchFailure
-import com.otusfoss.mail.core.remoteimages.domain.FetchProgress
-import com.otusfoss.mail.core.remoteimages.domain.ImageFetch
 import com.otusfoss.mail.core.remoteimages.domain.ImageType
-import com.otusfoss.mail.core.remoteimages.domain.MAX_MESSAGE_IMAGE_BYTES
-import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The relay route's cache and relay as `MailServices` builds them. */
+/** The relay route's image cache as `MailServices` keeps it: swept at start, and emptied with an account. */
 class RemoteImageWiringTest {
     private val ada = JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada")
     private val bob = JmapLogin("bob", "https://mail.example.com/jmap/session", "bob@example.com", "Bob")
@@ -53,14 +49,41 @@ class RemoteImageWiringTest {
         }
 
     @Test
-    fun theDirectRouteFetchesNothing() =
+    fun startingKeepsEveryImageWhenTheSavedLoginsCannotBeRead() =
         runTest {
-            val relay = ImageRelay({ ReadBehavior() }, InMemoryRelayTokenStore(), null, this)
+            cache.write("ada", URL, image)
+            val unreadable =
+                MailServices(UnreadableLogins, stores = MailDeviceStores(images = ImageStores(cache = cache)))
 
-            val results = relay.fetchAll("ada", listOf(URL), MAX_MESSAGE_IMAGE_BYTES, FetchProgress.None)
+            unreadable.trimCache()
 
-            assertEquals(mapOf(URL to ImageFetch.Failed(FetchFailure.RelayUnavailable)), results)
+            assertTrue(cache.contains("ada", URL))
         }
+
+    @Test
+    fun startingKeepsEveryImageWhenNoLoginIsSaved() =
+        runTest {
+            cache.write("ada", URL, image)
+            logins.remove("ada")
+
+            services.trimCache()
+
+            assertTrue(cache.contains("ada", URL))
+        }
+
+    /** A login store whose list cannot be read, as before the first unlock. */
+    private object UnreadableLogins : LoginStore {
+        override fun logins(): List<JmapLogin> = throw LoginStoreException("locked")
+
+        override fun secret(id: String): LoginSecret = throw LoginStoreException("locked")
+
+        override fun save(
+            login: JmapLogin,
+            secret: String,
+        ) = throw LoginStoreException("locked")
+
+        override fun remove(id: String) = throw LoginStoreException("locked")
+    }
 
     private companion object {
         const val URL = "https://img.example.com/a.png"

@@ -123,8 +123,9 @@ internal class TestImageCache : RemoteImageCache {
         return true
     }
 
-    override suspend fun forgetAllBut(loginIds: Collection<String>): Boolean {
-        images.keys.removeAll { it.first !in loginIds }
+    override suspend fun forgetAllBut(savedLogins: suspend () -> Collection<String>?): Boolean {
+        val saved = savedLogins()?.toSet() ?: return true
+        images.keys.removeAll { it.first !in saved }
         return true
     }
 }

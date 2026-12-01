@@ -17,7 +17,17 @@ suspend fun MailServices.trimCache(now: Instant = Clock.System.now()) {
     cache.trim(CacheKind.Body, oldMail)
     cache.trim(CacheKind.Category, oldMail)
     retention.trim((now - ATTACHMENT_RETENTION).toEpochMilliseconds())
-    remoteImages.forgetRemovedAccounts()
+    forgetRemovedImages()
+}
+
+/**
+ * Deletes the relay images of logins no longer saved, which a removal could not delete, without
+ * building the relay route. No saved login may mean a login store that could not be read, so then
+ * nothing goes.
+ */
+private suspend fun MailServices.forgetRemovedImages() {
+    val images = stores.images.cache ?: return
+    images.forgetAllBut { logins().map { it.id }.ifEmpty { null } }
 }
 
 /** How long a cached body stays after its mail arrived. Opening older mail fetches it again. */

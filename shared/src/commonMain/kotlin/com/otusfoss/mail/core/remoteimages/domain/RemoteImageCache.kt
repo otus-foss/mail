@@ -35,8 +35,10 @@ interface RemoteImageCache {
     suspend fun forget(loginId: String): Boolean
 
     /**
-     * Deletes the images of every login but [loginIds], such as those a removal left because it
-     * could not delete them, at the next start. Returns false when some file could not be deleted.
+     * Deletes the images of every login but those [savedLogins] names, such as those a removal left
+     * because it could not delete them, at the next start. [savedLogins] is read under the same lock
+     * as each write's login check, so a login saved meanwhile keeps its images; when it gives null,
+     * or throws, nothing is deleted. Returns false when some file could not be deleted.
      */
-    suspend fun forgetAllBut(loginIds: Collection<String>): Boolean
+    suspend fun forgetAllBut(savedLogins: suspend () -> Collection<String>?): Boolean
 }

@@ -44,9 +44,10 @@ class InMemoryRemoteImageCache(
             true
         }
 
-    override suspend fun forgetAllBut(loginIds: Collection<String>): Boolean =
+    override suspend fun forgetAllBut(savedLogins: suspend () -> Collection<String>?): Boolean =
         lock.withLock {
-            images.keys.removeAll { it.first !in loginIds }
+            val saved = guarded { savedLogins() }.getOrNull()?.toSet() ?: return@withLock true
+            images.keys.removeAll { it.first !in saved }
             true
         }
 }
