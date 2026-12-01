@@ -1,9 +1,11 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentKind
+import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmQuestion
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.FolderChange
@@ -83,10 +85,19 @@ fun interface NewFolderSheet {
     )
 }
 
-/** How the pages look, once the account's known people have loaded for the image rule. */
+/**
+ * How the pages look, once the account's known people have loaded for the image rule; [ask] warns
+ * before the user loads images through the relay.
+ */
 @Composable
-internal fun rememberPageLook(parts: ReadParts): ReadPageLook {
+internal fun rememberPageLook(
+    parts: ReadParts,
+    ask: (ConfirmQuestion, () -> Unit) -> Unit,
+): ReadPageLook {
     val account = parts.row.location.accountId
+    val toasts = parts.read.effects.toasts
+    // The images toast's Show and Load open this screen's dialog, so the toast leaves with the screen.
+    DisposableEffect(toasts) { onDispose { toasts.dismiss(ImagesPrompt) } }
     val known by produceState<Set<EmailAddressKey>?>(null, account) {
         value =
             parts.read.privacy.known
@@ -100,6 +111,7 @@ internal fun rememberPageLook(parts: ReadParts): ReadPageLook {
         parts.read.folders
             .of(parts.row)
             .associateBy { it.id },
+        ask,
     )
 }
 
