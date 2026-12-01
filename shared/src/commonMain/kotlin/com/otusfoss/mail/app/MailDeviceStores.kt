@@ -9,6 +9,8 @@ import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.messages.domain.EmailChangeStore
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
+import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenRecord
+import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenStore
 import com.otusfoss.mail.core.settings.domain.AddressPinStore
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.core.storage.StoreSpec
@@ -26,7 +28,8 @@ import kotlinx.serialization.json.JsonObject
 /**
  * App-private settings and mail kept on this device only; null where a platform keeps none. The
  * [cache] and the [downloads] folder of attachments stay in memory where a platform has no database
- * or folder.
+ * or folder. [relayTokens] holds each image relay's unspent Privacy Pass tokens, which no account
+ * owns.
  */
 class MailDeviceStores(
     val folders: FolderStores = FolderStores(),
@@ -36,6 +39,7 @@ class MailDeviceStores(
     val contacts: DeviceStore<String, String>? = null,
     val waiting: WaitingStores = WaitingStores(),
     val downloads: DownloadFolder = InMemoryDownloadFolder(),
+    val relayTokens: DeviceStore<String, RelayTokenRecord>? = null,
 ) {
     /**
      * What each store keeps of one login, dropped when its account is removed. Every store that
@@ -82,6 +86,7 @@ class MailDeviceStores(
                 opened(ContactStore),
                 WaitingStores(opened(OutboxStore), opened(EmailChangeStore), opened(WaitingDraftStore)),
                 downloads,
+                opened(RelayTokenStore),
             )
         }
     }
