@@ -151,9 +151,11 @@ networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract
   download that finishes after the removal cannot bring the folder back, even after a restart.
   `forgetAllBut` deletes the folders of logins that no longer exist.
 - Android keeps the folder in `files/remote-images`, which the backup and data extraction rules
-  leave out like the rest. iOS keeps it in `Application Support/remote-images`, marked to stay out
-  of backups, its files with the protection class
-  `NSFileProtectionCompleteUntilFirstUserAuthentication`, like the attachments folder.
+  leave out like the rest, and also name, for cloud backups and device transfers alike. iOS keeps
+  it in `Application Support/remote-images`. Before the first write of each process the folder is
+  marked again to stay out of backups and given the protection class
+  `NSFileProtectionCompleteUntilFirstUserAuthentication`, which its files take; a folder that
+  cannot be marked keeps no image.
 - Tests, previews, and any platform without a folder use `InMemoryRemoteImageCache`.
 
 ## Following the server

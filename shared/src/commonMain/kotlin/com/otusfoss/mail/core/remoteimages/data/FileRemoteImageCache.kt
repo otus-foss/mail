@@ -5,7 +5,6 @@ import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.core.storage.storedName
 import com.otusfoss.mail.core.files.markUsed
 import com.otusfoss.mail.core.files.moveFile
-import com.otusfoss.mail.core.files.prepareDownloadRoot
 import com.otusfoss.mail.core.remoteimages.domain.CachedImage
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
 import kotlinx.coroutines.sync.Mutex
@@ -16,8 +15,9 @@ import kotlinx.io.files.SystemFileSystem
 import kotlin.concurrent.Volatile
 
 /**
- * Remote images kept on disk in the folder at [root], which each platform keeps app-private and out
- * of backups like the attachments folder; see docs/storage.md. Each image is one file, `<sha256(login)>/<sha256(url)>`, so no address or login ever becomes a
+ * Remote images kept on disk in the app-private folder at [root], which [prepareRemoteImageRoot]
+ * keeps out of backups with the platform's file protection, once per process; see docs/storage.md.
+ * Each image is one file, `<sha256(login)>/<sha256(url)>`, so no address or login ever becomes a
  * path. The names are unsalted hashes, like every `storedName`, so someone who can list the app's
  * files and guesses an address can tell it is kept. Each file is sealed by [cipher] and tied to both
  * names, so a file copied over another does not open. One that does not open reads as missing and
@@ -49,6 +49,9 @@ class FileRemoteImageCache(
     /** Replaced, never changed, under [lock], so reads may check it without the lock. */
     @Volatile
     private var forgotten: Set<String> = emptySet()
+
+    /** Whether this process made sure the folder exists, out of backups and protected. */
+    private var rootPrepared = false
 
     /** The bytes the files take, counted on the first write and kept up to date after; null to count again. */
     private var usedBytes: Long? = null
@@ -120,7 +123,10 @@ class FileRemoteImageCache(
         file: Path,
         sealed: ByteArray,
     ): Boolean {
-        prepareDownloadRoot(root)
+        if (!rootPrepared) {
+            prepareRemoteImageRoot(root)
+            rootPrepared = true
+        }
         val folder = file.parent ?: return false
         val temporary = Path(folder, ".${file.name}$PARTIAL")
         try {
