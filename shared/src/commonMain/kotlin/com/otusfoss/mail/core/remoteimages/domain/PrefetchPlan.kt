@@ -11,7 +11,8 @@ import kotlin.time.Instant
 /**
  * A job for [urls] of a message found at [now]. It waits a random [PREFETCH_JITTER_MIN] to
  * [PREFETCH_JITTER_MAX], so a sender cannot tie the fetch to the moment the mail arrived, and it
- * fetches hosts in a random order ([shuffledByHost]). At most [MAX_MESSAGE_IMAGES] addresses count.
+ * fetches hosts in a random order ([shuffledByHost]). At most [MAX_MESSAGE_IMAGES] addresses count,
+ * each at most [MAX_IMAGE_URL_CHARS] long, as the fetcher takes no longer one.
  */
 fun newPrefetchJob(
     loginId: String,
@@ -23,7 +24,11 @@ fun newPrefetchJob(
     PrefetchJob(
         loginId = loginId,
         emailId = emailId,
-        images = shuffledByHost(urls.distinct().take(MAX_MESSAGE_IMAGES), random).map { QueuedImage(it) },
+        images =
+            shuffledByHost(
+                urls.filter { it.length <= MAX_IMAGE_URL_CHARS }.distinct().take(MAX_MESSAGE_IMAGES),
+                random,
+            ).map { QueuedImage(it) },
         discoveredAt = now.toEpochMilliseconds(),
         dueAt = (now + random.between(PREFETCH_JITTER_MIN, PREFETCH_JITTER_MAX)).toEpochMilliseconds(),
     )
@@ -55,44 +60,6 @@ fun imageHost(url: String): String =
         .lowercase()
 
 /**
- * This job after a background attempt at [now] that gave [outcomes]: null for an image now cached,
- * else why it failed. A [FetchFailure.Refused] image fails at once. A transient or relay failure
- * waits for a later run, at most [MAX_RETRIES] times and only while that retry falls within
- * [RETRY_WINDOW] of the first attempt; then it fails. Retries wait [RETRY_BACKOFF] times the
- * attempts made, plus a random part of [PREFETCH_JITTER_MAX]. Images the attempt did not reach
- * keep waiting.
- */
-fun PrefetchJob.afterAttempt(
-    outcomes: Map<String, FetchFailure?>,
-    now: Instant,
-    random: Random,
-): PrefetchJob {
-    val attempt = attempts + 1
-    val first = firstAttemptAt?.let(Instant::fromEpochMilliseconds) ?: now
-    val retryAt = now + RETRY_BACKOFF * attempt + random.between(Duration.ZERO, PREFETCH_JITTER_MAX)
-    val mayRetry = attempt <= MAX_RETRIES && retryAt <= first + RETRY_WINDOW
-    return copy(
-        images = images.map { image -> image.after(outcomes, mayRetry) },
-        dueAt = retryAt.toEpochMilliseconds(),
-        attempts = attempt,
-        firstAttemptAt = first.toEpochMilliseconds(),
-    )
-}
-
-private fun QueuedImage.after(
-    outcomes: Map<String, FetchFailure?>,
-    mayRetry: Boolean,
-): QueuedImage {
-    if (state != QueuedState.Waiting || url !in outcomes) return this
-    val failure = outcomes[url]
-    return when {
-        failure == null -> copy(state = QueuedState.Cached)
-        failure == FetchFailure.Refused || !mayRetry -> copy(state = QueuedState.Failed)
-        else -> this
-    }
-}
-
-/**
  * This job after the user asked to load [outcomes] now. Images the user's fetch got are cached; a
  * refused one fails. A transient failure of an image a background run still waits for keeps it
  * waiting, so the user's tap never takes a retry away; any other failure fails.
@@ -116,11 +83,26 @@ fun PrefetchJob.afterLoad(outcomes: Map<String, FetchFailure?>): PrefetchJob {
     return copy(images = updated + added)
 }
 
+/**
+ * These jobs, at most [max] of them: past that, finished jobs go first, oldest first, then the
+ * oldest that still wait.
+ */
+fun Map<MessageKey, PrefetchJob>.retained(max: Int = MAX_PREFETCH_JOBS): Map<MessageKey, PrefetchJob> {
+    if (size <= max) return this
+    val dropped =
+        values
+            .sortedWith(compareBy<PrefetchJob> { it.waiting.isNotEmpty() }.thenBy { it.discoveredAt })
+            .take(size - max)
+            .map { it.key }
+            .toSet()
+    return filterKeys { it !in dropped }
+}
+
 /** Whether this job is older than [PREFETCH_RETENTION] at [now], so it goes. */
 fun PrefetchJob.expired(now: Instant): Boolean = Instant.fromEpochMilliseconds(discoveredAt) + PREFETCH_RETENTION < now
 
 /** A random duration from [from] up to [until]. */
-private fun Random.between(
+internal fun Random.between(
     from: Duration,
     until: Duration,
 ): Duration = nextLong(from.inWholeMilliseconds, until.inWholeMilliseconds + 1).milliseconds
@@ -136,3 +118,9 @@ val RETRY_WINDOW: Duration = 24.hours
 
 /** How long a queued message is kept, fetched or not. */
 val PREFETCH_RETENTION: Duration = 7.days
+
+/** The most messages the queue keeps, so a flood of mail cannot grow its store without bound. */
+const val MAX_PREFETCH_JOBS: Int = 1000
+
+/** The longest image address queued, the same as the fetcher's own limit. */
+const val MAX_IMAGE_URL_CHARS: Int = 4096

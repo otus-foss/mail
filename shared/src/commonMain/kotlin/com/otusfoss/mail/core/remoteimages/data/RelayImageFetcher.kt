@@ -5,11 +5,13 @@ import com.otusfoss.mail.core.relay.data.RelayTransport
 import com.otusfoss.mail.core.relay.domain.RelayEndpoint
 import com.otusfoss.mail.core.relay.domain.TunnelFailure
 import com.otusfoss.mail.core.remoteimages.domain.FetchFailure
+import com.otusfoss.mail.core.remoteimages.domain.FetchProgress
 import com.otusfoss.mail.core.remoteimages.domain.ImageBudget
 import com.otusfoss.mail.core.remoteimages.domain.ImageFetch
 import com.otusfoss.mail.core.remoteimages.domain.MAX_IMAGE_BYTES
 import com.otusfoss.mail.core.remoteimages.domain.MAX_MESSAGE_IMAGES
 import com.otusfoss.mail.core.remoteimages.domain.MAX_MESSAGE_IMAGE_BYTES
+import com.otusfoss.mail.core.remoteimages.domain.MessageImageFetcher
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageFetcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -36,7 +38,8 @@ class RelayImageFetcher(
     private val endpoint: suspend () -> RelayEndpoint?,
     private val timeout: Duration = IMAGE_TIMEOUT,
     private val messageTimeout: Duration = MESSAGE_TIMEOUT,
-) : RemoteImageFetcher {
+) : RemoteImageFetcher,
+    MessageImageFetcher {
     /** Fetches one image in its own session; its cap is [budget], at most [MAX_IMAGE_BYTES]. */
     override suspend fun fetch(
         loginId: String,
@@ -60,10 +63,19 @@ class RelayImageFetcher(
         loginId: String,
         urls: List<String>,
         messageBytes: Long = MAX_MESSAGE_IMAGE_BYTES,
+    ): Map<String, ImageFetch> = fetchAll(loginId, urls, messageBytes, FetchProgress.None)
+
+    /** [fetchAll], telling [progress] every byte read and each image as it finishes. */
+    override suspend fun fetchAll(
+        loginId: String,
+        urls: List<String>,
+        messageBytes: Long,
+        progress: FetchProgress,
     ): Map<String, ImageFetch> {
         val distinct = urls.distinct()
         val counted = distinct.take(MAX_MESSAGE_IMAGES)
-        val fetched = fetchEach(loginId, counted, MessageAllowance(messageBytes, MAX_IMAGE_BYTES), messageTimeout)
+        val allowance = MessageAllowance(messageBytes, MAX_IMAGE_BYTES, progress::read)
+        val fetched = fetchEach(loginId, counted, allowance, messageTimeout, progress)
         return distinct.associateWith { fetched[it] ?: REFUSED }
     }
 
@@ -72,13 +84,14 @@ class RelayImageFetcher(
         urls: List<String>,
         allowance: MessageAllowance,
         deadline: Duration,
+        progress: FetchProgress = FetchProgress.None,
     ): Map<String, ImageFetch> {
         val addresses = urls.associateWith(ImageAddress::parse)
         val results = addresses.filterValues { it == null }.mapValuesTo(mutableMapOf<String, ImageFetch>()) { REFUSED }
         val wanted = addresses.mapNotNull { (url, address) -> address?.let { url to it } }
         val finished =
             wanted.isEmpty() ||
-                withTimeoutOrNull(deadline) { fetchInSession(loginId, wanted, allowance, results) } != null
+                withTimeoutOrNull(deadline) { fetchInSession(loginId, wanted, allowance, results, progress) } != null
         val unfinished = if (finished) UNAVAILABLE else TRANSIENT
         return urls.associateWith { results[it] ?: unfinished }
     }
@@ -92,12 +105,15 @@ class RelayImageFetcher(
         wanted: List<Pair<String, ImageAddress>>,
         allowance: MessageAllowance,
         results: MutableMap<String, ImageFetch>,
+        progress: FetchProgress,
     ) {
         try {
             val relay = endpoint() ?: return
             transport.session(relay, loginId) { session ->
                 wanted.forEach { (url, address) ->
-                    results[url] = session.fetchNext(address, allowance, results.values)
+                    val result = session.fetchNext(address, allowance, results.values)
+                    results[url] = result
+                    progress.finished(url, result)
                 }
             }
         } catch (_: CancellationException) {

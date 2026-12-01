@@ -4,21 +4,18 @@ import com.otusfoss.mail.core.remoteimages.domain.FetchFailure
 import com.otusfoss.mail.core.remoteimages.domain.ImageFetch
 import com.otusfoss.mail.core.remoteimages.domain.METERED_DAILY_BYTES
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.core.remoteimages.domain.PREFETCH_JITTER_MAX
+import com.otusfoss.mail.core.remoteimages.domain.PREFETCH_JITTER_MIN
 import com.otusfoss.mail.core.remoteimages.domain.QueuedState
 import com.otusfoss.mail.core.settings.domain.ImageRoute
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 
 class PrefetchRunTest {
     @Test
@@ -33,7 +30,7 @@ class PrefetchRunTest {
             harness.prefetcher.run()
             assertEquals(listOf(first.waiting, second.waiting), harness.fetcher.calls)
             assertTrue(harness.jobs.values.all { job -> job.images.all { it.state == QueuedState.Cached } })
-            assertNull(harness.woken.last())
+            assertNull(harness.prefetcher.run())
         }
 
     @Test
@@ -46,17 +43,15 @@ class PrefetchRunTest {
         }
 
     @Test
-    fun aFinishedSyncFetchesOnlyWhatIsDue() =
+    fun aFinishedSyncNeverFetchesAndDelaysOverdueJobs() =
         runTest {
             val harness = queued(TestMail("m1"))
-            harness.syncAndWait()
+            harness.clock.now = harness.job("m1").due + 1.hours
+            syncAndWait(harness)
             assertEquals(emptyList(), harness.fetcher.calls)
-            harness.clock.now =
-                harness.jobs.values
-                    .single()
-                    .due
-            harness.syncAndWait()
-            assertEquals(1, harness.fetcher.calls.size)
+            assertEquals(0, harness.refills)
+            val due = harness.job("m1").due
+            assertTrue(due >= harness.clock.now + PREFETCH_JITTER_MIN && due <= harness.clock.now + PREFETCH_JITTER_MAX)
         }
 
     @Test
@@ -173,23 +168,6 @@ class PrefetchRunTest {
             harness.prefetcher.run()
             assertEquals(emptyMap(), harness.jobs)
         }
-
-    /** A started harness that has found [mail], none of it due yet. */
-    private suspend fun TestScope.queued(vararg mail: TestMail): PrefetchHarness {
-        val harness = PrefetchHarness(PrefetchServer(), backgroundScope)
-        harness.start()
-        harness.server.deliver(*mail)
-        harness.prefetcher.run()
-        assertEquals(mail.size, harness.jobs.size)
-        return harness
-    }
-
-    /** Reports a finished sync and waits, in real time, until the run it started asks for the next. */
-    private suspend fun PrefetchHarness.syncAndWait() {
-        val before = woken.size
-        prefetcher.syncFinished()
-        withContext(Dispatchers.Default) { withTimeout(10.seconds) { while (woken.size == before) delay(5) } }
-    }
 
     private suspend fun PrefetchHarness.runLaterAndReturn() =
         run {

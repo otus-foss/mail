@@ -21,7 +21,10 @@ enum class QueuedState {
 data class QueuedImage(
     val url: String,
     val state: QueuedState = QueuedState.Waiting,
-)
+) {
+    /** Leaves the address out, since it can name the recipient to the sender. */
+    override fun toString(): String = "QueuedImage($state)"
+}
 
 /**
  * One message's remote images on the relay route, found at [discoveredAt]. A background run may
@@ -49,6 +52,9 @@ data class PrefetchJob(
 
     /** Whether a background run at [now] fetches this job. */
     fun isDue(now: Instant): Boolean = waiting.isNotEmpty() && due <= now
+
+    /** Leaves the ids and addresses out of logs. */
+    override fun toString(): String = "PrefetchJob(${images.size} images, attempts=$attempts)"
 }
 
 /**

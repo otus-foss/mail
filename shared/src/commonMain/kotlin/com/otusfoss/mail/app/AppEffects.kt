@@ -125,9 +125,10 @@ private fun AvatarEffects(
 }
 
 /**
- * Runs the relay route's background fetches when a sync of the Inbox ends with a relay chosen, and
- * when the image route changes, so it records when the route went on, or forgets its queue when it
- * went back to direct. Never when a message opens: the reader only observes the images.
+ * Finds the images of new mail when a sync of the Inbox ends with a relay chosen, without fetching
+ * them; only the platform's scheduler fetches, at each message's random time. A change of the image
+ * route records when the route went on, or forgets the queue at once when it went back to direct.
+ * Nothing runs when a message opens: the reader only observes the images.
  */
 @Composable
 private fun ImageEffects(
@@ -144,7 +145,7 @@ private fun ImageEffects(
     LaunchedEffect(states) {
         snapshotFlow { behaviorState.behavior.read.imageRoute }
             .drop(1)
-            .collect { services.remoteImages.syncFinished() }
+            .collect { services.remoteImages.routeChanged() }
     }
 }
 

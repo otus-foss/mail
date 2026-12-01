@@ -76,13 +76,26 @@ class QueuedMessageImagesTest {
     fun withoutARelayFetcherTheRouteIsUnavailableAndNothingIsFetched() =
         runTest {
             val harness = queued()
-            val downloads = ImageDownloads(null, harness.cache, harness.facts, harness.network, harness.clock)
+            val downloads =
+                ImageDownloads(fetcher = null, harness.cache, harness.facts, harness.network, { true }, harness.clock)
             assertEquals(mapOf(url to FetchFailure.RelayUnavailable), downloads.fetch("ada", listOf(url)))
             assertEquals(emptyList(), harness.fetcher.calls)
         }
 
+    @Test
+    fun aTransientFailureOfLoadingNowKeepsTheImageQueuedAndARefusalFailsIt() =
+        runTest {
+            val harness = queued()
+            harness.fetcher.answer = { ImageFetch.Failed(FetchFailure.Transient) }
+            harness.images.loadNow(message, listOf(url))
+            assertEquals(mapOf(url to ImageState.Queued), harness.images.states(message).first())
+            harness.fetcher.answer = { ImageFetch.Failed(FetchFailure.Refused) }
+            harness.images.loadNow(message, listOf(url))
+            assertEquals(mapOf(url to ImageState.Failed), harness.images.states(message).first())
+        }
+
     private suspend fun TestScope.queued(): PrefetchHarness {
-        val harness = PrefetchHarness(PrefetchServer(), backgroundScope)
+        val harness = PrefetchHarness(PrefetchServer(), this)
         harness.start()
         harness.server.deliver(TestMail("m1"))
         harness.prefetcher.run()

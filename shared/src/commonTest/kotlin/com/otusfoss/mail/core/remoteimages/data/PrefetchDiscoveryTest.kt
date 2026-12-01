@@ -17,7 +17,7 @@ class PrefetchDiscoveryTest {
         runTest {
             val server = PrefetchServer()
             server.deliver(TestMail("old"))
-            val harness = PrefetchHarness(server, backgroundScope)
+            val harness = PrefetchHarness(server, this)
             harness.start()
             assertEquals(listOf("Email/get"), server.methods)
             assertEquals(mapOf("ada" to "e1"), harness.stateStore.read())
@@ -118,7 +118,7 @@ class PrefetchDiscoveryTest {
         }
 
     private suspend fun TestScope.started(): PrefetchHarness =
-        PrefetchHarness(PrefetchServer(), backgroundScope).also { it.start() }
+        PrefetchHarness(PrefetchServer(), this).also { it.start() }
 
     private fun key(emailId: String) = MessageKey("ada", emailId)
 }

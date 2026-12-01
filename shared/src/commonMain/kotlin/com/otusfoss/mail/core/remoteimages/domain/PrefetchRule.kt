@@ -23,9 +23,9 @@ data class PrefetchRule(
 
     /**
      * Whether [mail] could qualify before the sender is looked at: received since the route was on,
-     * and in neither Spam nor Trash.
+     * in neither Spam nor Trash, and not the user's own mail.
      */
-    fun mayQueue(mail: PrefetchCandidate): Boolean = !mail.inBin && mail.received >= since
+    fun mayQueue(mail: PrefetchCandidate): Boolean = !mail.inBin && !mail.ownMail && mail.received >= since
 
     /** Whether [mail]'s images are fetched, given the people the user [known]s on its account. */
     fun queues(
@@ -38,7 +38,8 @@ data class PrefetchRule(
 
 /**
  * New mail as the prefetch sees it: its [sender]'s address, whether the user's server [verified]
- * that sender, when it was [received], and whether it is in Spam or Trash ([inBin]).
+ * that sender, when it was [received], whether it is in Spam or Trash ([inBin]), and whether it is
+ * the user's own mail ([ownMail]): a draft, or in Drafts, Sent, Scheduled, or an outbox.
  */
 data class PrefetchCandidate(
     val emailId: String,
@@ -46,4 +47,5 @@ data class PrefetchCandidate(
     val verified: Boolean,
     val received: Instant,
     val inBin: Boolean,
+    val ownMail: Boolean = false,
 )

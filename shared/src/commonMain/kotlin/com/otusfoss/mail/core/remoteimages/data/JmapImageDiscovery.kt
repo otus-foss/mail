@@ -2,31 +2,19 @@ package com.otusfoss.mail.core.remoteimages.data
 
 import com.otusfoss.core.jmap.ChangesMethod
 import com.otusfoss.core.jmap.GetMethod
-import com.otusfoss.core.jmap.GetResult
-import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.core.jmap.login.JmapLogin
-import com.otusfoss.mail.core.mail.AUTHENTICATION_RESULTS_PROPERTY
 import com.otusfoss.mail.core.mail.EmailAddressKey
-import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
-import com.otusfoss.mail.core.mail.received
-import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.Mailboxes
-import com.otusfoss.mail.core.messages.data.dmarcPassDomain
-import com.otusfoss.mail.core.messages.data.isHtml
-import com.otusfoss.mail.core.messages.data.toSender
-import com.otusfoss.mail.core.messages.domain.isVerified
 import com.otusfoss.mail.core.remoteimages.domain.MAX_MESSAGE_IMAGES
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchCandidate
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchRule
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
 
 /** What one login's discovery found: the `Email` [state] to follow next, and each new message's image addresses. */
 class Discovery(
@@ -37,10 +25,11 @@ class Discovery(
 /**
  * Finds the new mail of a login whose images the relay route fetches. It follows the login's own
  * `Email` state with `Email/changes` (RFC 8620, section 5.2), reads what [PrefetchRule] needs of
- * the created mail, and then the HTML of the mail the rule allows (RFC 8621, section 4.2), up to
- * [MAX_HTML_BYTES] a part. [imageUrls] picks a message's image addresses from its HTML, the seam
- * where tracking pixels are left out. A first run, a server that forgot the state, or a login far
- * behind starts from now and finds nothing, so old mail is never fetched.
+ * the created mail, and then the HTML of the mail the rule allows (RFC 8621, section 4.2), a few
+ * messages a request and up to [MAX_HTML_BYTES] a part. [imageUrls] picks a message's image
+ * addresses from its HTML, the seam where tracking pixels are left out. A first run, a server that
+ * forgot the state, or a login far behind starts from now and finds nothing, so old mail is never
+ * fetched. A message whose body cannot be read is passed over, so the state still moves on.
  */
 class JmapImageDiscovery(
     private val connections: JmapConnections,
@@ -59,8 +48,29 @@ class JmapImageDiscovery(
             val account = connections.mailAccount(login)
             val changes = since?.let { changesSince(account, it) } ?: return@jmapCallOr startFromNow(account)
             if (!rule.allowsAny || changes.created.isEmpty()) return@jmapCallOr Discovery(changes.state)
-            val images = queued(account, changes.created.takeLast(MAX_CREATED), rule) ?: return@jmapCallOr null
-            Discovery(changes.state, images)
+            val created = changes.created.takeLast(MAX_CREATED)
+            val allowed = allowed(account, created, rule) ?: return@jmapCallOr null
+            val images =
+                account.prefetchHtml(allowed).mapValues { (_, html) ->
+                    imageUrls(html).take(MAX_MESSAGE_IMAGES)
+                }
+            Discovery(changes.state, images.filterValues { it.isNotEmpty() })
+        }
+
+    /**
+     * Which of [login]'s queued [emailIds] [rule] still allows right before their images are fetched:
+     * mail since moved to Spam, Trash, or the user's own folders, destroyed, or from a sender the rule
+     * no longer allows is left out. Null when the server or the people the user knows could not be
+     * read, so nothing is fetched or dropped this time.
+     */
+    suspend fun stillQueued(
+        login: JmapLogin,
+        emailIds: List<String>,
+        rule: PrefetchRule,
+    ): Set<String>? =
+        jmapCallOr(null) {
+            if (!rule.allowsAny) return@jmapCallOr emptySet()
+            allowed(connections.mailAccount(login), emailIds, rule)?.toSet()
         }
 
     private suspend fun startFromNow(account: MailAccount): Discovery =
@@ -95,53 +105,22 @@ class JmapImageDiscovery(
     }
 
     /**
-     * The image addresses of the mail in [ids] that [rule] allows; null when the rule needs the
-     * people the user knows and they could not be read, so the next run tries again.
+     * The ids of the mail in [ids] that [rule] allows; null when the rule needs the people the user
+     * knows and they could not be read.
      */
-    private suspend fun queued(
+    private suspend fun allowed(
         account: MailAccount,
         ids: List<String>,
         rule: PrefetchRule,
-    ): Map<String, List<String>>? {
-        val site = serverSite(account.login)
+    ): List<String>? {
         val candidates =
-            ids
-                .chunked(account.session.getBatch)
-                .flatMap { batch -> candidates(account, batch, site) }
+            mailboxes
+                .prefetchCandidates(account, ids, serverSite(account.login))
                 .filter(rule::mayQueue)
         val needsKnown = rule.needsKnownPeople && candidates.isNotEmpty()
         val known = if (needsKnown) knownPeople(account.login.id) ?: return null else emptySet()
-        return candidates
-            .filter { rule.queues(it, known) }
-            .map { it.emailId }
-            .chunked(BODY_BATCH)
-            .flatMap { batch -> htmlOf(account, batch) }
-            .associate { (id, html) -> id to imageUrls(html).take(MAX_MESSAGE_IMAGES) }
-            .filterValues { it.isNotEmpty() }
+        return candidates.filter { rule.queues(it, known) }.map(PrefetchCandidate::emailId)
     }
-
-    private suspend fun candidates(
-        account: MailAccount,
-        ids: List<String>,
-        site: String,
-    ): List<PrefetchCandidate> {
-        lateinit var emails: JmapCall<GetResult<EmailObject>>
-        val (folders, response) =
-            mailboxes.send(
-                account,
-            ) { emails = call(GetMethod(EmailType, account.id, JmapIds.Of(ids), RULE_PROPERTIES)) }
-        val bins = folders.filter(MailFolder::isBin).map { it.id }.toSet()
-        return response[emails].list.mapNotNull { it.candidate(account.login.id, bins, site) }
-    }
-
-    private suspend fun htmlOf(
-        account: MailAccount,
-        ids: List<String>,
-    ): List<Pair<String, String>> =
-        account.connection
-            .call(GetMethod(EmailType, account.id, JmapIds.Of(ids), BODY_PROPERTIES, BODY_ARGUMENTS))
-            .list
-            .map { email -> email.id to email.html() }
 
     private class Changes(
         val state: String,
@@ -157,40 +136,5 @@ class JmapImageDiscovery(
 
         /** The newest created mail one run looks at, after a long time offline. */
         const val MAX_CREATED = 500
-
-        /** How many HTML bodies one request reads, so a run holds few large bodies at once. */
-        const val BODY_BATCH = 4
-
-        /** The longest HTML part read, the same as the Read view's inline image limit. */
-        const val MAX_HTML_BYTES = 12 * 1024 * 1024
-
-        val RULE_PROPERTIES = listOf("id", "mailboxIds", "from", "receivedAt", AUTHENTICATION_RESULTS_PROPERTY)
-        val BODY_PROPERTIES = listOf("id", "receivedAt", "htmlBody", "bodyValues")
-        val BODY_ARGUMENTS =
-            mapOf(
-                "bodyProperties" to JsonArray(listOf("partId", "type").map(::JsonPrimitive)),
-                "fetchHTMLBodyValues" to JsonPrimitive(true),
-                "maxBodyValueBytes" to JsonPrimitive(MAX_HTML_BYTES),
-            )
     }
 }
-
-/** This email as the rule sees it; null when its date does not read, since then no rule can place it. */
-private fun EmailObject.candidate(
-    loginId: String,
-    bins: Set<String>,
-    site: String,
-): PrefetchCandidate? {
-    val time = received ?: return null
-    val sender = from?.firstOrNull().toSender(loginId)
-    val verified = sender.copy(brandDomain = dmarcPassDomain(authenticationResults, sender.address, site)).isVerified
-    return PrefetchCandidate(id, sender.address, verified, time, mailboxIds.any { it.value && it.key in bins })
-}
-
-/** The HTML parts' text joined, as the Read view shows it. */
-private fun EmailObject.html(): String =
-    htmlBody
-        .orEmpty()
-        .filter { it.isHtml }
-        .mapNotNull { part -> part.partId?.let { bodyValues[it]?.value } }
-        .joinToString("\n")

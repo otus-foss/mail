@@ -11,18 +11,14 @@ import com.otusfoss.mail.core.remoteimages.data.ImagePrefetcher
 import com.otusfoss.mail.core.remoteimages.data.JmapImageDiscovery
 import com.otusfoss.mail.core.remoteimages.data.PrefetchEnvironment
 import com.otusfoss.mail.core.remoteimages.data.PrefetchQueue
+import com.otusfoss.mail.core.remoteimages.data.PrefetchTimer
 import com.otusfoss.mail.core.remoteimages.data.QueuedMessageImages
 import com.otusfoss.mail.core.remoteimages.data.RelayFacts
 import com.otusfoss.mail.core.remoteimages.domain.MessageImages
 import com.otusfoss.mail.core.remoteimages.domain.remoteImageUrls
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 /**
  * The relay route's parts: the background [prefetcher] the platform's hosts and foreground syncs
@@ -48,10 +44,14 @@ class RemoteImageServices internal constructor(
     }
     private val queue = PrefetchQueue(stores.jobs, stores.states, { logins()?.map { it.id }?.toSet() }, io)
     private val facts = RelayFacts(stores.facts, io)
-    private val downloads = ImageDownloads(host.imageFetcher, stores.cache, facts, host.network)
+    private val downloads =
+        ImageDownloads(host.imageFetcher, stores.cache, facts, host.network, { id ->
+            logins()?.any { it.id == id } !=
+                false
+        })
     private val scope = CoroutineScope(SupervisorJob() + io)
-    private val waker = host.wakeImages ?: ::wakeInProcess
-    private var timer: Job? = null
+    private val timer = PrefetchTimer(scope) { prefetcher.runSoon() }
+    private val waker = host.wakeImages ?: timer::wake
 
     /** Fetches the images of new mail when syncs finish and when the platform wakes it. */
     val prefetcher: ImagePrefetcher =
@@ -73,28 +73,17 @@ class RemoteImageServices internal constructor(
     /** Each message's images on the relay route, for the reader. */
     val images: MessageImages = QueuedMessageImages(queue, downloads, host.readBehavior)
 
-    /** A foreground sync finished; runs the prefetcher without waiting. */
+    /** A foreground sync finished; finds new mail without waiting, and never fetches. */
     fun syncFinished() = prefetcher.syncFinished()
 
-    /**
-     * Where the platform has no background scheduler, as on iOS, runs again at [at] while the
-     * process lives; null stops. Runs are serialized, so only one asks at a time.
-     */
-    private fun wakeInProcess(at: Instant?) {
-        timer?.cancel()
-        timer = at?.let { due -> scope.launch { waitUntil(due) } }
-    }
-
-    private suspend fun waitUntil(due: Instant) {
-        delay(due - Clock.System.now())
-        prefetcher.syncFinished()
-    }
+    /** The image route changed; going back to direct forgets the queue at once. */
+    suspend fun routeChanged() = prefetcher.routeChanged()
 
     /**
      * Forgets what the relay route keeps for [loginId], when its account is removed, which calls it
      * before and after the login goes, so an image file that could not be deleted gets a second try.
+     * False when some still stayed; deleting the images of logins no longer saved at start-up
+     * catches those.
      */
-    internal suspend fun forget(loginId: String) {
-        prefetcher.forget(loginId)
-    }
+    internal suspend fun forget(loginId: String): Boolean = prefetcher.forget(loginId)
 }
