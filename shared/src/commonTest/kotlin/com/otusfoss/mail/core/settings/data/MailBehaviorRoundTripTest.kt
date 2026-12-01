@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.settings.domain.AvatarBehavior
 import com.otusfoss.mail.core.settings.domain.DateStyle
 import com.otusfoss.mail.core.settings.domain.FilterLayout
 import com.otusfoss.mail.core.settings.domain.FilterSection
+import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.core.settings.domain.InboxContents
 import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.core.settings.domain.ListBehavior
@@ -87,6 +88,7 @@ class MailBehaviorRoundTripTest {
                     zen = true,
                     remoteImages = RemoteImages.Never,
                     allowedSenders = listOf("grace@example.org"),
+                    imageRoute = ImageRoute.OwnRelay("https://relay.example.org:8443"),
                 ),
             write = WriteBehavior(listOf("me@example.org"), signatureInReplies = false, 0, PhotoCleaning.Always),
             actions =
