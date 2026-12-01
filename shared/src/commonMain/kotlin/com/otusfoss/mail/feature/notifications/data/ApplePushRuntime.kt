@@ -57,13 +57,13 @@ open class ApplePushRuntime<S : PushServices>(
             }
     }
 
-    fun pause() {
+    open fun pause() {
         watching?.cancel()
         watching = null
         background?.cancel()
     }
 
-    fun refresh(completion: (Boolean) -> Unit) {
+    open fun refresh(completion: (Boolean) -> Unit) {
         background?.cancel()
         background =
             scope.launch {
