@@ -156,6 +156,8 @@ internal class RelayFixture {
         ) = false
 
         override suspend fun forget(loginId: String) = true
+
+        override suspend fun forgetAllBut(loginIds: Collection<String>) = true
     }
 
     companion object {

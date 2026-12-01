@@ -149,6 +149,8 @@ class ReadRelayImagesTest {
         ) = false
 
         override suspend fun forget(loginId: String) = true
+
+        override suspend fun forgetAllBut(loginIds: Collection<String>) = true
     }
 
     private companion object {
