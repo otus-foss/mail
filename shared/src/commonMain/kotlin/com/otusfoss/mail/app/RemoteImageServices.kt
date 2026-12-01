@@ -15,7 +15,7 @@ import com.otusfoss.mail.core.remoteimages.data.PrefetchTimer
 import com.otusfoss.mail.core.remoteimages.data.QueuedMessageImages
 import com.otusfoss.mail.core.remoteimages.data.RelayFacts
 import com.otusfoss.mail.core.remoteimages.domain.MessageImages
-import com.otusfoss.mail.core.remoteimages.domain.remoteImageUrls
+import com.otusfoss.mail.core.remoteimages.domain.visibleImageUrls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlin.coroutines.CoroutineContext
@@ -23,15 +23,17 @@ import kotlin.coroutines.CoroutineContext
 /**
  * The relay route's parts: the background [prefetcher] the platform's hosts and foreground syncs
  * run, and the [images] the reader observes. See docs/image-relay.md. [knownPeople] reads the
- * people the user knows on a login, or null when they could not be read. A platform without a
- * background scheduler gets the next due run from a timer in the process.
+ * people the user knows on a login, or null when they could not be read. Images go through the
+ * relay the route names, with the relay clients built on the first fetch, and to the cache in
+ * [stores]. A platform without a background scheduler gets the next due run from a timer in the
+ * process.
  */
 class RemoteImageServices internal constructor(
     connections: JmapConnections,
     mailboxes: Mailboxes,
     sites: ServerSites,
     knownPeople: suspend (String) -> Set<EmailAddressKey>?,
-    stores: ImageStores,
+    stores: MailDeviceStores,
     host: MailPlatform,
     io: CoroutineContext,
 ) {
@@ -42,14 +44,13 @@ class RemoteImageServices internal constructor(
             null
         }
     }
-    private val queue = PrefetchQueue(stores.jobs, stores.states, { logins()?.map { it.id }?.toSet() }, io)
-    private val facts = RelayFacts(stores.facts, io)
-    private val downloads =
-        ImageDownloads(host.imageFetcher, stores.cache, facts, host.network, { id ->
-            logins()?.any { it.id == id } !=
-                false
-        })
+    private val kept = stores.images
+    private val queue = PrefetchQueue(kept.jobs, kept.states, { logins()?.map { it.id }?.toSet() }, io)
+    private val facts = RelayFacts(kept.facts, io)
     private val scope = CoroutineScope(SupervisorJob() + io)
+    private val relay = ImageRelay(host.readBehavior, host.relayTokens, stores.relayTokens, scope)
+    private val downloads =
+        ImageDownloads(relay, kept.cache, facts, host.network, { id -> logins()?.any { it.id == id } != false })
     private val timer = PrefetchTimer(scope) { prefetcher.runSoon() }
     private val waker = host.wakeImages ?: timer::wake
 
@@ -58,14 +59,14 @@ class RemoteImageServices internal constructor(
         ImagePrefetcher(
             queue,
             facts,
-            JmapImageDiscovery(connections, mailboxes, sites::find, knownPeople, ::remoteImageUrls),
+            JmapImageDiscovery(connections, mailboxes, sites::find, knownPeople, ::visibleImageUrls),
             downloads,
             logins,
             PrefetchEnvironment(
                 host.readBehavior,
                 host.network,
                 wake = { at -> waker(at) },
-                refillTokens = host.refillRelayTokens,
+                refillTokens = relay::refillTokens,
             ),
             scope,
         )
@@ -86,4 +87,14 @@ class RemoteImageServices internal constructor(
      * catches those.
      */
     internal suspend fun forget(loginId: String): Boolean = prefetcher.forget(loginId)
+
+    /**
+     * Deletes the images of logins no longer saved, which a removal could not delete; at start, off
+     * the main thread. Nothing when the saved logins cannot be read.
+     */
+    internal suspend fun forgetRemovedAccounts() {
+        val cache = kept.cache ?: return
+        val saved = logins() ?: return
+        cache.forgetAllBut(saved.map { it.id })
+    }
 }

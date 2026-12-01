@@ -227,7 +227,7 @@ class MailServices(
 
     /** The relay route's background image fetches and the reader's view of them; see docs/image-relay.md. */
     val remoteImages by lazy {
-        RemoteImageServices(connections, mailboxes, serverSites, knownPeople::loaded, stores.images, host, io)
+        RemoteImageServices(connections, mailboxes, serverSites, knownPeople::loaded, stores, host, io)
     }
     internal val newsletters: Newsletters by lazy {
         JmapNewsletters(connections, drafts, sender, writer, mailboxes, domains)
