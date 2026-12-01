@@ -4,6 +4,7 @@ import android.content.res.XmlResourceParser
 import androidx.test.core.app.ApplicationProvider
 import com.otusfoss.mail.core.remoteimages.data.REMOTE_IMAGES_FOLDER
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,20 +36,27 @@ class BackupRulesTest {
         assertTrue(rules.toString(), "root" to "." in rules)
     }
 
-    /** Each section's `exclude` rules as domain and path pairs. */
+    /**
+     * Each section's `exclude` rules as domain and path pairs. An `include` fails the test, since
+     * it would let the app's files into a backup.
+     */
     private fun exclusions(parser: XmlResourceParser): Map<String, List<Pair<String, String>>> =
-        buildMap<String, MutableList<Pair<String, String>>> {
-            var section = ""
-            while (parser.next() != XmlPullParser.END_DOCUMENT) {
-                if (parser.eventType != XmlPullParser.START_TAG) continue
-                if (parser.name == "exclude") {
-                    getOrPut(section) { mutableListOf() } += parser.domainAndPath()
-                } else if (parser.name != "data-extraction-rules") {
-                    section = parser.name
+        parser.use {
+            buildMap<String, MutableList<Pair<String, String>>> {
+                var section = ""
+                while (parser.next() != XmlPullParser.END_DOCUMENT) {
+                    if (parser.eventType != XmlPullParser.START_TAG) continue
+                    assertFalse("include in $section", parser.name == "include")
+                    if (parser.name in SECTIONS) section = parser.name
+                    if (parser.name == "exclude") getOrPut(section) { mutableListOf() } += parser.domainAndPath()
                 }
             }
         }
 
     private fun XmlResourceParser.domainAndPath(): Pair<String, String> =
         getAttributeValue(null, "domain") to getAttributeValue(null, "path")
+
+    private companion object {
+        val SECTIONS = setOf("full-backup-content", "cloud-backup", "device-transfer")
+    }
 }
