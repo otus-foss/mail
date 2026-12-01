@@ -74,17 +74,3 @@ internal class PublishedKey(
     val key: TokenKey,
     val notBefore: Instant?,
 )
-
-/** The token-key values a key mirror [document], in the directory format, lists; null when it is not one. */
-internal fun mirroredKeys(document: String): Set<String>? =
-    IssuerDirectory
-        .parse(document)
-        ?.tokenKeys
-        ?.map(DirectoryKey::tokenKey)
-        ?.toSet()
-
-/** The ids of the keys the token-key values in [published] name; values that do not parse are left out. */
-internal fun keyIdsOf(published: Collection<String>): Set<String> =
-    published
-        .mapNotNull { runCatching { lenientBase64Url.decode(it) }.getOrNull()?.let(TokenKey::of)?.idText }
-        .toSet()

@@ -27,7 +27,7 @@ import kotlin.time.Duration.Companion.minutes
 class MirrorCheckTest {
     private val endpoint = testRelay
     private val store = DeviceStore(InMemoryStringMapStore(), RelayTokenStore)
-    private val vectorKey = setOf(base64Url.encode(IssuerKey.vector.spki))
+    private val vectorMirror = directoryJson(listOf(IssuerKey.vector.spki))
 
     @Test
     fun spendsOneTokenOnTheMirrorThenConfirmsTheKey() =
@@ -37,7 +37,7 @@ class MirrorCheckTest {
             credentials =
                 tokens(FakeIssuer()) {
                     mirrorTunnels += credentials.next(it)
-                    vectorKey + base64Url.encode(IssuerKey.fresh().spki)
+                    directoryJson(listOf(IssuerKey.vector.spki, IssuerKey.fresh().spki), listOf(null, 2_000_000_000))
                 }
 
             val header = assertNotNull(credentials.next(endpoint))
@@ -57,7 +57,7 @@ class MirrorCheckTest {
                 tokens(FakeIssuer()) {
                     gate.await()
                     mirrorToken = credentials.next(it)
-                    vectorKey
+                    vectorMirror
                 }
 
             val first = async { credentials.next(endpoint) }
@@ -94,7 +94,7 @@ class MirrorCheckTest {
     fun stopsUsingARelayWhoseKeyTheMirrorLacks() =
         runTest {
             val issuer = FakeIssuer()
-            val credentials = tokens(issuer) { setOf(base64Url.encode(IssuerKey.fresh().spki)) }
+            val credentials = tokens(issuer) { directoryJson(listOf(IssuerKey.fresh().spki)) }
 
             assertNull(credentials.next(endpoint))
 
@@ -113,11 +113,12 @@ class MirrorCheckTest {
             val credentials =
                 tokens(issuer) {
                     if (!mirrorUp) throw RelayUnreachable("The mirror is down")
-                    vectorKey
+                    vectorMirror
                 }
 
             assertNull(credentials.next(endpoint))
             assertEquals(5, store.tokenCount())
+            assertEquals(mapOf("relay.example" to RelayKeyProblem.MirrorUnreachable), credentials.keyProblems.value)
             mirrorUp = true
             advanceTimeBy(16.minutes)
 
@@ -129,7 +130,7 @@ class MirrorCheckTest {
     fun checksTheMirrorAgainADayLaterAndRefillsAfterward() =
         runTest {
             val issuer = FakeIssuer()
-            var listed = setOf<String>()
+            var listed = """{"token-keys":[]}"""
             lateinit var credentials: PrivacyPassTokens
             credentials =
                 tokens(issuer) {
@@ -138,7 +139,7 @@ class MirrorCheckTest {
                 }
 
             assertNull(credentials.next(endpoint))
-            listed = vectorKey
+            listed = vectorMirror
             advanceTimeBy(1.days + 1.minutes)
             credentials.refillIfLow(endpoint)
 
@@ -150,6 +151,6 @@ class MirrorCheckTest {
 
     private fun TestScope.tokens(
         issuer: FakeIssuer,
-        mirror: suspend (RelayEndpoint) -> Set<String>?,
+        mirror: suspend (RelayEndpoint) -> String?,
     ): PrivacyPassTokens = testTokens(issuer, store, mirror)
 }

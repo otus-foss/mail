@@ -21,7 +21,7 @@ internal val testPolicy = TokenPolicy(refillBelow = 3, batchSize = 5)
 internal fun TestScope.testTokens(
     issuer: RelayHttp,
     store: DeviceStore<String, RelayTokenRecord>,
-    mirror: suspend (RelayEndpoint) -> Set<String>? = { null },
+    mirror: suspend (RelayEndpoint) -> String? = { null },
 ): PrivacyPassTokens =
     PrivacyPassTokens(
         issuer,

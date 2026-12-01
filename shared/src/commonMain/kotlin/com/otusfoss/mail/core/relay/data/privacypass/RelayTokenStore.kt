@@ -8,18 +8,27 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * What the app keeps about one relay's Privacy Pass keys: unspent [tokens] in base64url by key id,
- * when each key was first [seen] (seconds since 1970), the keys the relay's mirror [confirmed], and a
- * [problem] that stops the app using the relay, last checked at [checkedAt].
+ * What the app keeps about one relay's Privacy Pass keys, with times in seconds since 1970: unspent
+ * [tokens] in base64url by key id; when each key was first [seen]; whether the relay [hasMirror]
+ * (null until the app knows); the keys and not-before times of the last successful mirror fetch,
+ * at [mirroredAt]; when a mirror fetch last [confirmed] each key; and what stops the app using the
+ * relay: a [directoryProblem] or a [mirrorProblem], last checked at [checkedAt].
  */
 @Serializable
 data class RelayTokenRecord(
     @SerialName("tokens") val tokens: Map<String, List<String>> = emptyMap(),
     @SerialName("seen") val seen: Map<String, Long> = emptyMap(),
-    @SerialName("confirmed") val confirmed: Set<String> = emptySet(),
-    @SerialName("problem") val problem: RelayKeyProblem? = null,
+    @SerialName("has_mirror") val hasMirror: Boolean? = null,
+    @SerialName("mirror_keys") val mirrorKeys: Map<String, Long> = emptyMap(),
+    @SerialName("mirrored_at") val mirroredAt: Long = 0,
+    @SerialName("confirmed") val confirmed: Map<String, Long> = emptyMap(),
+    @SerialName("directory_problem") val directoryProblem: RelayKeyProblem? = null,
+    @SerialName("mirror_problem") val mirrorProblem: RelayKeyProblem? = null,
     @SerialName("checked_at") val checkedAt: Long = 0,
 ) {
+    /** What stops the app using the relay, if anything. */
+    val problem: RelayKeyProblem? get() = directoryProblem ?: mirrorProblem
+
     override fun toString(): String = "RelayTokenRecord(${tokens.values.sumOf { it.size }} tokens, problem=$problem)"
 }
 

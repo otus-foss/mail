@@ -5,17 +5,29 @@ import kotlinx.serialization.Serializable
 
 /**
  * Why the app stopped using a relay's Privacy Pass keys: the relay may be giving this device keys of
- * its own, which would let it recognise the device's tunnels. Settings say so while it lasts.
+ * its own, which would let it recognise the device's tunnels, or the app cannot check that it does
+ * not. Settings say so while it lasts.
  */
 @Serializable
 enum class RelayKeyProblem {
-    /** The directory lists more than three keys, or new keys came faster than rotation allows. */
+    /** The directory or the mirror lists more than three keys, or new keys came faster than rotation allows. */
     @SerialName("too_many_keys")
     TooManyKeys,
 
     /** The directory lists a key the relay's independent key mirror does not. */
     @SerialName("key_not_in_mirror")
     KeyNotInMirror,
+
+    /** The directory does not list the mirror's issuing key with the mirror's not-before time. */
+    @SerialName("issuing_key_mismatch")
+    IssuingKeyMismatch,
+
+    /**
+     * The key mirror could not be read for a day, or not yet at all, so no key is confirmed. This
+     * one lifts by itself once a fetch succeeds.
+     */
+    @SerialName("mirror_unreachable")
+    MirrorUnreachable,
 }
 
 /**

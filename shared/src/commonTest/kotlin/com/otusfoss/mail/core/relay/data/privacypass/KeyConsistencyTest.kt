@@ -12,6 +12,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
+/** The directory rules and when a key's tokens may be spent. */
 class KeyConsistencyTest {
     private val random = Random(11)
     private val spkis = List(8) { madeUpTokenKey(random) }
@@ -20,13 +21,19 @@ class KeyConsistencyTest {
 
     @Test
     fun refusesADirectoryWithMoreThanThreeKeys() {
-        val record = RelayTokenRecord(tokens = mapOf(ids[0] to listOf("t")), confirmed = setOf(ids[0]))
+        val record =
+            RelayTokenRecord(
+                tokens = mapOf(ids[0] to listOf("t")),
+                hasMirror = false,
+                confirmed =
+                    mapOf(ids[0] to 1),
+            )
 
         val checked = record.withDirectory(directory(0, 1, 2, 3), start)
 
         assertEquals(RelayKeyProblem.TooManyKeys, checked.problem)
         assertTrue(checked.tokens.isEmpty())
-        assertEquals(0, checked.usableCount)
+        assertEquals(0, checked.usableCount(start))
     }
 
     @Test
@@ -35,17 +42,18 @@ class KeyConsistencyTest {
             RelayTokenRecord(
                 tokens = mapOf(ids[0] to listOf("a"), ids[1] to listOf("b", "c")),
                 seen = mapOf(ids[0] to 1, ids[1] to 2),
-                confirmed = setOf(ids[0], ids[1]),
+                hasMirror = false,
+                confirmed = mapOf(ids[0] to 1, ids[1] to 1),
             )
 
         val checked = record.withDirectory(directory(1, 2), start)
 
         assertNull(checked.problem)
         assertEquals(mapOf(ids[1] to listOf("b", "c")), checked.tokens)
-        assertEquals(setOf(ids[1]), checked.confirmed)
+        assertEquals(setOf(ids[1]), checked.confirmed.keys)
         assertEquals(start.epochSeconds, checked.seen[ids[2]])
-        assertEquals(2, checked.usableCount)
         assertEquals(setOf(ids[1], ids[2]), checked.seen.keys)
+        assertEquals(2, checked.usableCount(start))
     }
 
     @Test
@@ -60,30 +68,38 @@ class KeyConsistencyTest {
     }
 
     @Test
-    fun confirmsKeysTheMirrorLists() {
-        val record = RelayTokenRecord(tokens = mapOf(ids[0] to listOf("a")))
+    fun keepsTheMirrorsProblemAcrossDirectoryReads() {
+        val record = RelayTokenRecord(hasMirror = true, mirrorProblem = RelayKeyProblem.KeyNotInMirror)
 
-        val checked = record.withMirror(setOf(ids[0]), setOf(ids[0], ids[1]), start)
-
-        assertEquals(setOf(ids[0]), checked.confirmed)
-        assertEquals(1, checked.usableCount)
-        assertEquals(setOf(ids[0]), record.withMirror(setOf(ids[0]), null, start).confirmed)
+        assertEquals(RelayKeyProblem.KeyNotInMirror, record.withDirectory(directory(0), start).problem)
     }
 
     @Test
-    fun stopsUsingARelayWhoseKeyTheMirrorLacks() {
-        val record = RelayTokenRecord(tokens = mapOf(ids[0] to listOf("a")), confirmed = setOf(ids[0]))
+    fun confirmsKeysForADayWithAMirrorAndForGoodWithout() {
+        val withMirror =
+            RelayTokenRecord(
+                tokens = mapOf(ids[0] to listOf("a")),
+                hasMirror = true,
+                confirmed =
+                    mapOf(ids[0] to start.epochSeconds),
+            )
 
-        val checked = record.withMirror(setOf(ids[0], ids[1]), setOf(ids[0]), start)
-
-        assertEquals(RelayKeyProblem.KeyNotInMirror, checked.problem)
-        assertTrue(checked.tokens.isEmpty())
-        assertFalse(checked.mirrorRecheckDue(start + 23.hours))
-        assertTrue(checked.mirrorRecheckDue(start + 1.days))
-        assertEquals(RelayKeyProblem.KeyNotInMirror, checked.withDirectory(directory(0, 1), start).problem)
-        assertNull(checked.withMirror(setOf(ids[0], ids[1]), setOf(ids[0], ids[1]), start).problem)
+        assertTrue(withMirror.isConfirmed(ids[0], start + 23.hours))
+        assertFalse(withMirror.isConfirmed(ids[0], start + 1.days))
+        assertEquals(0, withMirror.usableCount(start + 1.days))
+        assertTrue(withMirror.copy(hasMirror = false).isConfirmed(ids[0], start + 100.days))
+        assertFalse(withMirror.copy(hasMirror = null).isConfirmed(ids[0], start))
+        assertFalse(withMirror.isConfirmed(ids[1], start))
     }
 
     private fun directory(vararg keys: Int): IssuerDirectory =
-        assertNotNull(IssuerDirectory.parse(directoryJson(keys.map { spkis[it] })))
+        assertNotNull(
+            IssuerDirectory.parse(
+                directoryJson(
+                    keys.map {
+                        spkis[it]
+                    },
+                ),
+            ),
+        )
 }

@@ -123,6 +123,5 @@ class TokenEncodingTest {
         val directory = assertNotNull(IssuerDirectory.parse(json))
 
         assertEquals(listOf(key.idText), directory.keys.map { it.key.idText })
-        assertEquals(setOf(key.idText), keyIdsOf(mirroredKeys(json).orEmpty()))
     }
 }

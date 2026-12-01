@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Instant
 
 /**
  * The [RelayTokenRecord] of each relay in [store]. Every read and write happens under one lock, and
@@ -41,18 +42,19 @@ internal class TokenPool(
 
     /**
      * Removes one token and returns it, after the removal is saved, so it is never handed out twice.
-     * Tokens of the oldest key go first, as that key retires first. Only tokens of confirmed keys go
-     * out, and none while the relay has a problem, unless the token is [forMirror]: the tunnel that
-     * fetches the key mirror spends one before the mirror can confirm anything.
+     * Tokens of the oldest key go first, as that key retires first. Only tokens of keys confirmed at
+     * [now] go out, and none while the relay has a problem, unless the token is [forMirror]: the
+     * tunnel that fetches the key mirror spends one before the mirror can confirm anything.
      */
     suspend fun take(
         pool: String,
         forMirror: Boolean,
+        now: Instant,
     ): String? =
         lock.withLock {
             val saved = saved()
             val record = saved[pool] ?: return@withLock null
-            val key = record.spendableKey(forMirror) ?: return@withLock null
+            val key = record.spendableKey(forMirror, now) ?: return@withLock null
             val tokens = record.tokens.getValue(key)
             val rest = if (tokens.size > 1) record.tokens + (key to tokens.drop(1)) else record.tokens - key
             write(saved + (pool to record.copy(tokens = rest)))
@@ -71,10 +73,13 @@ internal class TokenPool(
     }
 }
 
-/** The key whose tokens go first: the oldest one with tokens a tunnel may spend. */
-private fun RelayTokenRecord.spendableKey(forMirror: Boolean): String? =
+/** The key whose tokens go first at [now]: the oldest one with tokens a tunnel may spend. */
+private fun RelayTokenRecord.spendableKey(
+    forMirror: Boolean,
+    now: Instant,
+): String? =
     tokens
-        .filter { (id, list) -> list.isNotEmpty() && (forMirror || (problem == null && id in confirmed)) }
+        .filter { (id, list) -> list.isNotEmpty() && (forMirror || (problem == null && isConfirmed(id, now))) }
         .keys
         .minByOrNull { seen[it] ?: 0 }
 

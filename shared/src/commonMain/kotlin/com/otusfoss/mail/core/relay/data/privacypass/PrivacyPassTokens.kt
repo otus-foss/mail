@@ -22,6 +22,7 @@ import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /**
  * When a relay's token pool refills: below [refillBelow] tokens, [batchSize] at a time, at a random
@@ -46,19 +47,23 @@ class TokenPolicy(
  * happens when the relay is first used and after the pool ran dry. A refusal reads the directory
  * again at once, to drop a retired key's tokens, and leaves fetching new ones to the schedule.
  *
- * A refill reads the issuer directory, applies the key consistency rules, fetches a batch, and has
- * [mirror] fetch the relay's independent key list whenever the directory names a key not yet
- * confirmed. [mirror] returns the list's `token-key` values, null when the relay has no mirror, and
- * throws when the list cannot be read; then the new key's tokens wait for a later refill. It fetches
- * through a tunnel of the same relay, whose CONNECT must ask [next] for its token in [mirror]'s own
- * coroutine (or one that carries its context): only that tunnel may spend a token of a key the
- * mirror has not confirmed yet. Blinding, finalizing, and the proof of work run on [dispatcher].
+ * A refill reads the issuer directory, applies the key consistency rules, and has [mirror] fetch the
+ * relay's independent key mirror when it is due (protocol, "Key consistency"): when the directory
+ * names a key not yet confirmed, or half a day after the last fetch. [mirror] returns the mirror
+ * document, in the issuer directory format, null when the relay has none, and throws when it cannot
+ * be read. With a mirror, the issuing key comes from it, and a key is usable for a day after a fetch
+ * listed it; before the first fetch, and a day after the last one, the relay is not used. Without
+ * one, these checks are skipped. [mirror] fetches through a tunnel of the same relay, whose CONNECT
+ * must ask [next] for its token in [mirror]'s own coroutine (or one that carries its context): only
+ * that tunnel may spend a token of a key the mirror has not confirmed. A token is spent once the
+ * relay accepts it, even when the dial then fails; nothing is ever refunded to the pool. Blinding,
+ * finalizing, and the proof of work run on [dispatcher].
  */
 class PrivacyPassTokens(
     http: RelayHttp,
     store: DeviceStore<String, RelayTokenRecord>?,
     private val scope: CoroutineScope,
-    mirror: suspend (RelayEndpoint) -> Set<String>? = { null },
+    mirror: suspend (RelayEndpoint) -> String? = { null },
     private val clock: Clock = Clock.System,
     private val random: Random = Random.Default,
     private val policy: TokenPolicy = TokenPolicy(),
@@ -84,7 +89,7 @@ class PrivacyPassTokens(
         val token =
             when {
                 endpoint.auth != RelayAuth.PrivacyPass -> null
-                currentCoroutineContext()[MirrorCheck]?.pool == name -> pool.take(name, forMirror = true)
+                currentCoroutineContext()[MirrorCheck]?.pool == name -> pool.take(name, forMirror = true, clock.now())
                 else -> tokenForTunnel(endpoint)
             }
         return token?.let(::tokenHeader)
@@ -112,7 +117,7 @@ class PrivacyPassTokens(
     }
 
     private suspend fun tokenForTunnel(endpoint: RelayEndpoint): String? {
-        val token = pool.take(endpoint.poolName, forMirror = false) ?: fetchedNow(endpoint)
+        val token = pool.take(endpoint.poolName, forMirror = false, clock.now()) ?: fetchedNow(endpoint)
         scheduleIfLow(endpoint)
         return token
     }
@@ -122,12 +127,12 @@ class PrivacyPassTokens(
         val name = endpoint.poolName
         if (name in activities.checkingMirror.value || activities.isPaused(name)) return null
         refill(endpoint, below = 1)
-        return pool.take(name, forMirror = false)
+        return pool.take(name, forMirror = false, clock.now())
     }
 
     private suspend fun scheduleIfLow(endpoint: RelayEndpoint) {
         val name = endpoint.poolName
-        val low = pool.record(name).usableCount < policy.refillBelow
+        val low = pool.record(name).needsRefill(policy.refillBelow, clock.now())
         if (!low || name in activities.checkingMirror.value ||
             name in activities.scheduled.getAndUpdate { it + name }
         ) {
@@ -155,7 +160,7 @@ class PrivacyPassTokens(
     ) {
         val name = endpoint.poolName
         activities.refillLock(name).withLock {
-            if (activities.isPaused(name) || pool.record(name).usableCount >= below) return@withLock
+            if (activities.isPaused(name) || !pool.record(name).needsRefill(below, clock.now())) return@withLock
             val failure = runCatching { refills.run(endpoint, issue) }.exceptionOrNull()
             if (failure is CancellationException) throw failure
             when {
@@ -165,6 +170,12 @@ class PrivacyPassTokens(
         }
     }
 }
+
+/** Whether fewer than [below] tokens are usable at [now], or the mirror is due before its confirmations run out. */
+private fun RelayTokenRecord.needsRefill(
+    below: Int,
+    now: Instant,
+): Boolean = usableCount(now) < below || mirrorStale(now)
 
 /** The name of [this] relay's pool and record: its [issuerName], and its port when that is not 443. */
 val RelayEndpoint.poolName: String

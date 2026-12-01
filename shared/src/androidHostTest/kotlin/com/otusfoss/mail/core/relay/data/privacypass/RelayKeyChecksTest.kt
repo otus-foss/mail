@@ -100,7 +100,15 @@ class RelayKeyChecksTest {
     @Test
     fun showsProblemsEarlierRunsSaved() =
         runTest {
-            store.write(mapOf("relay.example" to RelayTokenRecord(problem = RelayKeyProblem.KeyNotInMirror)))
+            store.write(
+                mapOf(
+                    "relay.example" to
+                        RelayTokenRecord(
+                            hasMirror = true,
+                            mirrorProblem = RelayKeyProblem.KeyNotInMirror,
+                        ),
+                ),
+            )
 
             val credentials = tokens(FakeIssuer())
             runCurrent()

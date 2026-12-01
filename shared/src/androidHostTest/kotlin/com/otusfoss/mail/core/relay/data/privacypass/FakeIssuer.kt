@@ -58,6 +58,7 @@ internal class FakeIssuer(
     val requests = mutableListOf<RelayRequest>()
     val answers = ArrayDeque<RelayResponse>()
     var directoryJson: String? = null
+    var notBefore: List<Long?> = emptyList()
     var unreachable = false
     var corruptOneSignature = false
     var failure: RuntimeException? = null
@@ -76,12 +77,15 @@ internal class FakeIssuer(
         if (unreachable) throw RelayUnreachable("The test relay is down")
         failure?.let { throw it }
         return when (request.path) {
-            IssuerDirectory.PATH -> ok((directoryJson ?: directoryJson(keys.map { it.spki })).encodeToByteArray())
+            IssuerDirectory.PATH -> ok((directoryJson ?: published()).encodeToByteArray())
             PowChallenge.PATH -> ok(challenge())
             IssuerDirectory.DEFAULT_BATCH_PATH -> answers.removeFirstOrNull() ?: batch(request)
             else -> RelayResponse(404, emptyList(), ByteArray(0))
         }
     }
+
+    /** The directory of [keys], with their [notBefore] times where given. */
+    fun published(): String = directoryJson(keys.map { it.spki }, keys.indices.map { notBefore.getOrNull(it) })
 
     private fun challenge(): ByteArray {
         val challenge = base64Url.encode(Random.nextBytes(72))
