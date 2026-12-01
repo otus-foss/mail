@@ -16,6 +16,8 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | Hosts the user approved at sign-in | API or blob calls the session points there | Off | Not approved means not contacted |
 | Remote content in a message | Opening a message that may load it, with Load images through › Directly | Contacts only | Load images › Never |
 | Message images, through the image relay | New mail syncing, never opening it, with a relay chosen | Off | Load images through › Directly, or Load images › Never |
+| The Otus relay, `relay.otusfoss.com` | Image tunnels from the background prefetch; Privacy Pass tokens at random times | Off | Load images through › not Otus relay |
+| The user's own relay | Image tunnels from the background prefetch; Test connection on a tap | Off | Load images through › not My own relay |
 | Sender websites | Inbox avatars | Off | Website icons switch |
 | Contact card photo hosts | Avatars of contacts with linked photos | Off | Website icons switch |
 | `icons.duckduckgo.com` | Inbox avatars with that source | Off | Icons from, or Website icons |
@@ -119,6 +121,36 @@ loads nothing from the network; the images come from the device. See [image rela
 - **Off:** Load images through › **Directly**, which also forgets the queue, or Load images ›
   **Never**. Android's Data Saver and iOS's Low Data Mode hold the downloads; metered networks stop
   at 100 MB a day.
+
+### The relay
+
+The relay is the only host the relay route connects to; the image hosts are reached through it. A
+direct route builds no relay client and contacts no relay. Source:
+[`ImageRelay.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/app/ImageRelay.kt),
+[`RelayTunnels.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/relay/data/RelayTunnels.kt),
+[`PrivacyPassTokens.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/relay/data/privacypass/PrivacyPassTokens.kt).
+
+- **Host:** `relay.otusfoss.com` on port 443 with **Otus relay**, or the address saved under
+  **My own relay**. Every connection is new TLS to the relay, its certificate checked against the
+  system's roots, without session resumption.
+- **Tunnels, from the background prefetch:** for each image host connection a scheduled fetch,
+  or the **Load images** action in this mode, opens, the app sends `CONNECT host:443` with only `Host` and
+  `Proxy-Authorization`: one Privacy Pass token for the Otus relay, the saved token as `Bearer` for
+  an own relay, or nothing when none is saved. TLS with the image host then runs inside the tunnel.
+  The relay sees the device's IP address, the image host's name, the time, and the bytes each way;
+  it never sees the image address, cookies, the images, or mailbox credentials. Tunnels of two
+  accounts never share a connection.
+- **Privacy Pass tokens, Otus relay only:** on separate connections, the app reads
+  `/.well-known/private-token-issuer-directory`, asks `/v1/pow-challenge` for proof-of-work, and
+  posts blinded requests to `/v1/token-batch`. The relay sees the device's IP address, the time,
+  and how many tokens were asked; blinding keeps it from linking a token to the tunnel that spends
+  it. A refill starts at a random time 2 to 30 minutes after the pool fell below 20 tokens, or
+  right before a scheduled fetch when the pool is low; only an empty pool, at first use or after
+  it ran dry, refills at once. A refused token reads the directory again.
+- **Test connection, own relay only:** a tap sends one `GET /healthz` to the relay's own address,
+  without its token, cookies, or redirects
+  ([`KtorRelayHealth.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/relay/data/KtorRelayHealth.kt)).
+- **Off:** Load images through › **Directly**.
 
 Printing on Android renders in a separate WebView with network loads off
 ([`AndroidMessagePrinter.kt`](../androidApp/src/main/kotlin/com/otusfoss/mail/AndroidMessagePrinter.kt)).

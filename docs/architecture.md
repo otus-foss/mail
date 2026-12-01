@@ -54,11 +54,17 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   size text, and clipboard text.
 - `core/storage`: `StoreSpec` and `DeviceStore`, the typed app-private stores each feature
   declares.
-- `core/relay`: the image relay client: the route's relay, its Privacy Pass tokens, and the
-  loopback CONNECT bridge the image fetches tunnel through.
-- `core/remoteimages`: remote images on the relay route: finding them in a message's HTML, fetching
-  them through the relay, the sealed cache, and the background prefetch the Read view observes; see
+- `core/relay`: the client of the image privacy relay. `domain` has the relay endpoint, its
+  authentication, the own relay's token store, and the health check contract; `data` has the
+  loopback CONNECT bridge and its tunnels (`RelayTunnels`), the relay's HTTP client, the Privacy
+  Pass token pool in `privacypass`, and the blind RSA arithmetic in `crypto`. The TLS connector,
+  the bridge's HTTP engine, and the token stores are platform code. See
   [image relay](image-relay.md).
+- `core/remoteimages`: the relay route's images. `domain` has the image limits, the prefetch plan
+  and its rule, which images a message shows, and the cache and fetcher contracts; `data` has the
+  fetcher that checks every address and answer (`RelayImageFetcher`), the sealed disk cache, the
+  JMAP discovery of new mail, and the background prefetch (`ImagePrefetcher`) with the reader's
+  view of it (`MessageImages`). `app` builds them in `RemoteImageServices`.
 
 Features:
 

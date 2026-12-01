@@ -62,8 +62,11 @@ serves the cache, every store, and the image cache.
   a row copied over another does not open.
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts, waiting
   contact changes, folder settings, address pins, mail states, push subscriptions, and the image
-  relay's queue, states, and data count, whose image addresses name the recipient to senders. A store is
-  kept as one sealed value, so its keys are hidden too.
+  relay's queue, states, and data count, whose image addresses name the recipient to senders, and
+  its unspent Privacy Pass tokens, which are written at once. A store is kept as one sealed value,
+  so its keys are hidden too. The own relay's static token is a credential and lives apart, like
+  login passwords: in preferences of its own sealed by a Keystore key on Android, and as a Keychain
+  item on iOS.
 - Android's `KeystoreTextCipher` uses AES-256-GCM with a random storage key. The key is kept in
   the `otus_storage_key` preferences, wrapped by a key that never leaves the Android Keystore.
 - iOS's `KeychainTextCipher` uses AES-256-CBC with an HMAC-SHA-256 over the context, nonce, and
@@ -151,7 +154,8 @@ networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract
   the process, the login reads as empty and keeps nothing, even if the same login is added again.
   Each write also asks whether the login still exists, under the same lock as `forget`, so a
   download that finishes after the removal cannot bring the folder back, even after a restart.
-  `forgetAllBut` deletes the folders of logins that no longer exist.
+  `forgetAllBut` deletes the folders of logins that no longer exist; Mail calls it at each start,
+  off the main thread, unless the saved logins cannot be read.
 - Android keeps the folder in `files/remote-images`, which the backup and data extraction rules
   leave out like the rest, and also name, for cloud backups and device transfers alike. iOS keeps
   it in `Application Support/remote-images`. Before the first write of each process, and whenever
