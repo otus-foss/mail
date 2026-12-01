@@ -14,7 +14,8 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | --- | --- | --- | --- |
 | The account's JMAP server | Sign-in and all mail work | On | Only by removing the account |
 | Hosts the user approved at sign-in | API or blob calls the session points there | Off | Not approved means not contacted |
-| Remote content in a message | Opening a message that may load it | Contacts only | Load images › Never |
+| Remote content in a message | Opening a message that may load it, with Load images through › Directly | Contacts only | Load images › Never |
+| Message images, through the image relay | New mail syncing, never opening it, with a relay chosen | Off | Load images through › Directly, or Load images › Never |
 | Sender websites | Inbox avatars | Off | Website icons switch |
 | Contact card photo hosts | Avatars of contacts with linked photos | Off | Website icons switch |
 | `icons.duckduckgo.com` | Inbox avatars with that source | Off | Icons from, or Website icons |
@@ -90,6 +91,28 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
 - **Off:** Load images › **Never**. A blocked message's content-security policy allows only
   `data:` images, and Android's `blockNetworkLoads` and an iOS content rule list block every
   request beneath it.
+
+### Through the image relay
+
+With Settings › Privacy & security › **Load images through** set to a relay, the message view
+loads nothing from the network; the images come from the device. See [image relay](image-relay.md).
+
+- **When:** at sync time, never when a message opens, scrolls, or expands. Each Android
+  `NewMailWorker` check and each finished Inbox load wakes `ImagePrefetcher`, which follows each
+  login's `Email` state and queues the new mail the remote images rule allows, read or unread
+  alike: the same rule and confirmed-sender check as above, never mail in Spam or Trash, and only
+  mail received after the relay was turned on. Each message's images download 1 to 15 minutes
+  later, one message at a time, in a random host order, with up to two retries within a day. The
+  **Load images** banner action in this mode fetches at once through the relay, so the sender sees
+  its timing. Source:
+  [`ImagePrefetcher.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/ImagePrefetcher.kt),
+  [`JmapImageDiscovery.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/JmapImageDiscovery.kt).
+- **Sends:** the JMAP server gets `Email/changes` and `Email/get` for the new mail's sender, folders,
+  `Authentication-Results`, and HTML. The image hosts get only `https` requests through the relay,
+  so they see the relay's address and the download time, not the device or the open time. There
+  is never a direct fallback.
+- **Off:** Load images through › **Directly**, which also forgets the queue, or Load images ›
+  **Never**. Android's Data Saver holds the downloads; metered networks stop at 100 MB a day.
 
 Printing on Android renders in a separate WebView with network loads off
 ([`AndroidMessagePrinter.kt`](../androidApp/src/main/kotlin/com/otusfoss/mail/AndroidMessagePrinter.kt)).

@@ -61,7 +61,8 @@ serves the cache, every store, and the image cache.
   contacts, sync states, and list contents do not. Each text is tied to its login, kind, and id, so
   a row copied over another does not open.
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts, waiting
-  contact changes, folder settings, address pins, mail states, and push subscriptions. A store is
+  contact changes, folder settings, address pins, mail states, push subscriptions, and the image
+  relay's queue, states, and data count, whose image addresses name the recipient to senders. A store is
   kept as one sealed value, so its keys are hidden too.
 - Android's `KeystoreTextCipher` uses AES-256-GCM with a random storage key. The key is kept in
   the `otus_storage_key` preferences, wrapped by a key that never leaves the Android Keystore.
