@@ -4,8 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.mail.core.settings.domain.SidebarPin
+import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
@@ -26,6 +28,7 @@ internal fun AppEffects(
     LaunchedEffect(inbox) { if (inbox) states.list.feed.refresh() }
     ServerChangeEffects(services, states) { current() == MailPage.Inbox }
     AvatarEffects(states, behaviorState)
+    ImageEffects(services, states, behaviorState)
     CategoryEffects(states, behaviorState)
     PageRequestEffects(services, states, show)
     MessageOpenEffects(states, navigation::go)
@@ -118,6 +121,30 @@ private fun AvatarEffects(
         snapshotFlow { behaviorState.behavior.avatars.allAccountPhotos }
             .drop(1)
             .collect { states.contacts.avatars.apply() }
+    }
+}
+
+/**
+ * Runs the relay route's background fetches when a sync of the Inbox ends with a relay chosen, and
+ * when the image route changes, so it records when the route went on, or forgets its queue when it
+ * went back to direct. Never when a message opens: the reader only observes the images.
+ */
+@Composable
+private fun ImageEffects(
+    services: MailServices,
+    states: MailStates,
+    behaviorState: MailBehaviorState,
+) {
+    LaunchedEffect(states) {
+        snapshotFlow { states.list.feed.loading }
+            .drop(1)
+            .filter { loading -> !loading && behaviorState.behavior.read.imageRoute.usesRelay }
+            .collect { services.remoteImages.syncFinished() }
+    }
+    LaunchedEffect(states) {
+        snapshotFlow { behaviorState.behavior.read.imageRoute }
+            .drop(1)
+            .collect { services.remoteImages.syncFinished() }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
@@ -11,6 +12,13 @@ import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
 import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenRecord
 import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenStore
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.core.remoteimages.domain.PrefetchFacts
+import com.otusfoss.mail.core.remoteimages.domain.PrefetchFactsStore
+import com.otusfoss.mail.core.remoteimages.domain.PrefetchJob
+import com.otusfoss.mail.core.remoteimages.domain.PrefetchQueueStore
+import com.otusfoss.mail.core.remoteimages.domain.PrefetchStateStore
+import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
 import com.otusfoss.mail.core.settings.domain.AddressPinStore
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.core.storage.StoreSpec
@@ -27,9 +35,9 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * App-private settings and mail kept on this device only; null where a platform keeps none. The
- * [cache] and the [downloads] folder of attachments stay in memory where a platform has no database
- * or folder. [relayTokens] holds each image relay's unspent Privacy Pass tokens, which no account
- * owns.
+ * [cache], the [downloads] folder of attachments, and the relay route's [images] stay in memory
+ * where a platform has no database, folder, or stores. [relayTokens] holds each image relay's
+ * unspent Privacy Pass tokens, which no account owns.
  */
 class MailDeviceStores(
     val folders: FolderStores = FolderStores(),
@@ -39,6 +47,7 @@ class MailDeviceStores(
     val contacts: DeviceStore<String, String>? = null,
     val waiting: WaitingStores = WaitingStores(),
     val downloads: DownloadFolder = InMemoryDownloadFolder(),
+    val images: ImageStores = ImageStores(),
     val relayTokens: DeviceStore<String, RelayTokenRecord>? = null,
 ) {
     /**
@@ -56,6 +65,8 @@ class MailDeviceStores(
             alerts.previews?.let { store -> store::forgetAccount },
             contacts?.let { store -> { loginId: String -> store.update { ContactStore.forget(it, loginId) } } },
             alerts.mailStates?.forgetting { it },
+            images.jobs.forgetting(MessageKey::loginId),
+            images.states.forgetting { it },
         )
 
     /** Drops everything these stores keep for [loginId], when its account is removed. */
@@ -71,6 +82,7 @@ class MailDeviceStores(
             cache: MailCache,
             downloads: DownloadFolder,
             notificationPreviews: NotificationPreviewStore? = null,
+            imageCache: RemoteImageCache? = null,
         ): MailDeviceStores {
             fun <K, V> opened(spec: StoreSpec<K, V>) = DeviceStore(open(spec.name, spec.commit), spec)
             return MailDeviceStores(
@@ -86,6 +98,12 @@ class MailDeviceStores(
                 opened(ContactStore),
                 WaitingStores(opened(OutboxStore), opened(EmailChangeStore), opened(WaitingDraftStore)),
                 downloads,
+                ImageStores(
+                    opened(PrefetchQueueStore),
+                    opened(PrefetchStateStore),
+                    opened(PrefetchFactsStore),
+                    imageCache,
+                ),
                 opened(RelayTokenStore),
             )
         }
@@ -114,6 +132,17 @@ class FolderStores(
 class AlertStores(
     val previews: NotificationPreviewStore? = null,
     val mailStates: DeviceStore<String, String>? = null,
+)
+
+/**
+ * What the relay route keeps: its queue of [jobs], each login's `Email` [states] it follows, its
+ * [facts], and the [cache] of fetched images, null until the platform supplies one.
+ */
+class ImageStores(
+    val jobs: DeviceStore<MessageKey, PrefetchJob> = DeviceStore(InMemoryStringMapStore(), PrefetchQueueStore),
+    val states: DeviceStore<String, String> = DeviceStore(InMemoryStringMapStore(), PrefetchStateStore),
+    val facts: DeviceStore<String, PrefetchFacts> = DeviceStore(InMemoryStringMapStore(), PrefetchFactsStore),
+    val cache: RemoteImageCache? = null,
 )
 
 /**
