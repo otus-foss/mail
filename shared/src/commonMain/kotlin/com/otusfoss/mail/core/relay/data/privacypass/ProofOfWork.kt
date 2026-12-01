@@ -9,8 +9,8 @@ import kotlinx.coroutines.yield
  * The `Otus-PoW` header value that solves [puzzle]: its challenge as the relay sent it, a dot, and
  * the solution in base64url, worked out on [dispatcher]. The search yields now and then, so
  * cancelling the caller stops it. Throws IllegalArgumentException for a challenge that is not
- * base64url without padding or asks for more than [maxBits] bits, so a relay cannot make the phone
- * work for minutes.
+ * base64url, with or without padding, or asks for more than [maxBits] bits, so a relay cannot make
+ * the phone work for minutes.
  */
 internal suspend fun solve(
     puzzle: PowChallenge,
@@ -18,7 +18,7 @@ internal suspend fun solve(
     maxBits: Int = MAX_POW_BITS,
 ): String {
     require(puzzle.bits in 0..maxBits) { "The relay asks for ${puzzle.bits} bits of work" }
-    val challenge = base64Url.decode(puzzle.challenge)
+    val challenge = lenientBase64Url.decode(puzzle.challenge)
     val solution = withContext(dispatcher) { solution(challenge, puzzle.bits) }
     return "${puzzle.challenge}.${base64Url.encode(solution)}"
 }

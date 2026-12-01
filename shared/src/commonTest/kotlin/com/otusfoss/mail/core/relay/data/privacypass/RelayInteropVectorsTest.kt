@@ -57,6 +57,8 @@ class RelayInteropVectorsTest {
             val header = solve(PowChallenge(vectors.POW_CHALLENGE, vectors.POW_BITS), Dispatchers.Default)
 
             assertEquals("${vectors.POW_CHALLENGE}.${base64Url.encode(vectors.powSolution)}", header)
+            // 18 zero bits: the check ends inside a byte, so counting whole zero bytes would refuse it.
+            assertEquals(18, leadingZeroBits(sha256(base64Url.decode(vectors.POW_CHALLENGE) + vectors.powSolution)))
         }
 
     private fun issueAll(arithmetic: ModularArithmetic) {

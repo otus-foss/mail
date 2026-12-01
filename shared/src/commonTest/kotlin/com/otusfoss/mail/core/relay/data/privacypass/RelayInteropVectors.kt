@@ -118,9 +118,9 @@ internal object RelayInteropVectors {
             ),
         )
 
-    const val POW_BITS = 16
+    const val POW_BITS = 17
     const val POW_CHALLENGE =
         "Xk3vAHgPBb8Yc8ay5XgSuG1293o5YxzleL7Dytg5h_8AAAAA" +
             "aSzbrK4JVhHm3iFs_ZTyR7yKWTMOJNJ_4zkzqljsilljMr9q"
-    val powSolution = hex("000000000001d368")
+    val powSolution = hex("0000000000020f52")
 }

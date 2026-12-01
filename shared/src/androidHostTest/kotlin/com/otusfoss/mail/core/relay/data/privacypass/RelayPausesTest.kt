@@ -60,6 +60,18 @@ class RelayPausesTest {
         }
 
     @Test
+    fun triesAgainLaterWhenTheRelayDoesNotKnowTheKeyYet() =
+        runTest {
+            val issuer = FakeIssuer().apply { answers += status(422) }
+            val credentials = tokens(issuer)
+
+            assertNull(credentials.next(endpoint))
+            advanceTimeBy(16.minutes)
+            assertNotNull(credentials.next(endpoint))
+            assertEquals(2, issuer.batches)
+        }
+
+    @Test
     fun doublesThePauseForEachFailureInARow() =
         runTest {
             val issuer = FakeIssuer().apply { unreachable = true }
