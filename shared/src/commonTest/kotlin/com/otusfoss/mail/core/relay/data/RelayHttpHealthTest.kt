@@ -4,6 +4,7 @@ import com.otusfoss.mail.core.relay.domain.RelayAuth
 import com.otusfoss.mail.core.relay.domain.RelayEndpoint
 import com.otusfoss.mail.core.relay.domain.RelayHealthResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -26,7 +27,7 @@ class RelayHttpHealthTest {
                 endpoints += endpoint
                 connector.connect(endpoint)
             }
-        return RelayHttpHealth(ConnectionRelayHttp(recording)) to connector
+        return RelayHttpHealth(ConnectionRelayHttp(recording, dispatcher = Dispatchers.Unconfined)) to connector
     }
 
     private suspend fun result(answer: String) = health(answer).first.check("https://relay.example.org")
