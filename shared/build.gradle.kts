@@ -26,6 +26,7 @@ kotlin {
             implementation(libs.otus.jscontact)
             implementation(libs.otus.jmap.contacts)
             implementation(libs.ktor.client.core)
+            implementation(appLibs.ktor.network)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.io)
