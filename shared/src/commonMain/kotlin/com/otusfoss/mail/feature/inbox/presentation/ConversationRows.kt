@@ -68,10 +68,9 @@ data class RowLook(
     internal fun bodyLookup(
         message: MailMessage,
         code: SignInCode?,
-        shipment: Shipment?,
     ): ShipmentLookup? =
         cachedShipment?.takeIf {
-            code == null && shipment == null && message.id !in inboxShipments &&
+            code == null && message.id !in inboxShipments &&
                 message.mayHaveShipment(junk[message.location.accountId].orEmpty())
         }
 }
@@ -88,7 +87,7 @@ data class ConversationRowModel(
     val badge: ResolvedAvatar?,
     val size: EntrySize,
     val code: SignInCode? = null,
-    val trackingUrl: String? = null,
+    val shipment: Shipment? = null,
     val cachedShipment: ShipmentLookup? = null,
 )
 
@@ -175,8 +174,8 @@ private fun MailMessage.rowModel(
                     ?: ResolvedAvatar(generatedAvatar(location.account, it))
             },
         code = code,
-        trackingUrl = shipment?.url,
-        cachedShipment = look.bodyLookup(this, code, shipment),
+        shipment = shipment,
+        cachedShipment = look.bodyLookup(this, code),
     )
 }
 

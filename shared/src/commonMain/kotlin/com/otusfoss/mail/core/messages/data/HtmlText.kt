@@ -7,8 +7,8 @@ package com.otusfoss.mail.core.messages.data
  * Blocks and `<br>` break lines, other tags go, and character references are decoded. It reads the markup once, so
  * malformed or cut-off markup costs no more than its length; a tag left open at the end is dropped.
  */
-internal fun String.htmlToText(): String {
-    val text = PlainText()
+internal fun String.htmlToText(onLink: ((address: String, label: String) -> Unit)? = null): String {
+    val text = PlainText(onLink)
     var index = 0
     while (index < length) {
         val char = this[index]
@@ -45,12 +45,7 @@ private fun String.tag(
     // A hidden element with no end tag to find keeps its content rather than taking the rest away.
     val hiddenEnd = if (hides) hiddenElementEnd(end, name) else null
     if (hiddenEnd != null) return hiddenEnd
-    when (name) {
-        "br" -> text.lineBreak()
-        in PARAGRAPHS -> text.paragraph()
-        in LINES -> text.line()
-        in CELLS -> text.space()
-    }
+    text.tag(name, closing, attributes)
     return if (!closing && name in HIDDEN) hiddenContentEnd(end, name) else end
 }
 
@@ -126,10 +121,44 @@ private fun String.numericReference(start: Int): Pair<String, Int>? {
  * Text as a browser lays it out: each run of whitespace is one space, no line starts or ends with
  * one, and breaks never leave more than one blank line.
  */
-private class PlainText {
+private class PlainText(
+    private val onLink: ((String, String) -> Unit)?,
+) {
     private val text = StringBuilder()
     private var space = false
     private var breaks = 0
+    private var href: String? = null
+    private var start = 0
+
+    fun tag(
+        name: String,
+        closing: Boolean,
+        attributes: String,
+    ) {
+        when (name) {
+            "a" -> anchor(closing, attributes)
+            "br" -> lineBreak()
+            in PARAGRAPHS -> paragraph()
+            in LINES -> line()
+            in CELLS -> space()
+        }
+    }
+
+    /** A closed link gets only its visible text, including nested formatting and decoded entities. */
+    private fun anchor(
+        closing: Boolean,
+        attributes: String,
+    ) {
+        val report = onLink ?: return
+        if (closing) {
+            val address = href
+            if (address != null && text.length > start) report(address, text.substring(start).trim())
+            href = null
+        } else {
+            href = htmlAttributes(attributes).singleOrNull { it.first == "href" }?.second
+            start = text.length
+        }
+    }
 
     fun append(char: Char) {
         if (char.isWhitespace()) {
@@ -151,18 +180,18 @@ private class PlainText {
     }
 
     /** A space before the next text, unless that text starts a line. */
-    fun space() {
+    private fun space() {
         space = text.isNotEmpty() && breaks == 0
     }
 
     /** A `<br>`: one more line break, short of a second blank line. */
-    fun lineBreak() = breakTo(minOf(breaks + 1, 2))
+    private fun lineBreak() = breakTo(minOf(breaks + 1, 2))
 
     /** The edge of a block such as a list item: the next text starts a new line. */
-    fun line() = breakTo(1)
+    private fun line() = breakTo(1)
 
     /** The edge of a paragraph-like block: a blank line before the next text. */
-    fun paragraph() = breakTo(2)
+    private fun paragraph() = breakTo(2)
 
     private fun breakTo(count: Int) {
         if (text.isEmpty()) return

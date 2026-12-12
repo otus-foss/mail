@@ -2,7 +2,11 @@ package com.otusfoss.mail
 
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -11,6 +15,7 @@ import androidx.compose.ui.test.swipeLeft
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.theme.OtusTheme
+import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -25,10 +30,12 @@ import com.otusfoss.mail.feature.inbox.presentation.screens.InboxScreen
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -77,22 +84,145 @@ class ShipmentConversationTest {
         )
 
     @Test
-    fun cachedCarrierUpdateJoinsTheShopEmailAndSwipesBackToIt() {
-        val saved = MutableStateFlow<Shipment?>(null)
+    @Config(qualifiers = "w320dp-h800dp-mdpi")
+    fun monthFirstDateIsPartOfTheShortcutEvenOnNarrowScreens() {
+        showDeliveries(ThemeBase.Light)
+        compose.screenshot("inbox/track_date_narrow")
+        compose.onNodeWithText("Track · Dec 10").performTouchInput { click(percentOffset(0.8f, 0.5f)) }
+        compose.waitForIdle()
+        assertEquals(listOf("https://quickpac.ch/de/tracking?identcode=440012345612345678"), opened)
+        compose.onNodeWithText("Ihr Paket ist unterwegs").performClick()
+        compose.onNodeWithText("Expected Dec 10").assertIsDisplayed()
+        compose.screenshot("read/shipment_day_month")
+    }
+
+    @Test
+    fun aDeliveredUpdateDropsTheEstimateAndKeepsTheAction() {
+        showDeliveries(ThemeBase.Black)
+        compose.screenshot("inbox/track_date_black")
+        compose.onNodeWithText("Track").performClick()
+        assertEquals(listOf("https://www.evri.com/track/parcel/H044CA0012345678/details"), opened)
+    }
+
+    @Test
+    fun theDeliveryRangeInReadMatchesTheInbox() {
+        showDeliveries(ThemeBase.Otus)
+        compose.onNodeWithText("Your order has shipped").performClick()
+        compose.onNodeWithText("Expected Dec 12–15").assertIsDisplayed()
+        compose.screenshot("read/shipment_range")
+    }
+
+    private val opened = mutableListOf<String>()
+    private val browser =
+        object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+
+    private fun showDeliveries(theme: ThemeBase) {
+        val delivery = "Zustelltag: 10. Dezember. Paketnummer: 44.00.123456.12345678."
+        val expected =
+            latest.copy(
+                sender = MailSender("Quickpac", "mail@quickpac.ch", brandDomain = "quickpac.ch"),
+                subject = "Ihr Paket ist unterwegs",
+                body = delivery,
+                preview = delivery,
+            )
+        val confirmation = "Tracking ID: H044CA0012345678. Expected delivery: December 9, 2026."
+        val delivered =
+            older.copy(
+                sender = MailSender("Evri", "mail@evri.com", brandDomain = "evri.com"),
+                subject = "Your parcel was delivered",
+                body = confirmation,
+                preview = confirmation,
+            )
+        val notice = "Expected delivery: Dec 12–15, 2026. SunYou tracking: SY12345678901."
+        val range =
+            older.copy(
+                id = "range",
+                emailId = "range",
+                sender = MailSender("AliExpress", "orders@aliexpress.com", brandDomain = "aliexpress.com"),
+                subject = "Your order has shipped",
+                received = latest.received.copy(time = "11:45"),
+                body = notice,
+                preview = notice,
+            )
+        val context = inboxContext { readView = shipmentReadView() }
+        val messages = listOf(expected, range, delivered) + ControlPanelFixtures.messages
+        compose.show {
+            CompositionLocalProvider(
+                LocalToday provides PinnedToday,
+                LocalUriHandler provides browser,
+                LocalDateFormatter provides DateFormatter(DateFormatPreference.MonthDayYearSlashes),
+            ) {
+                OtusTheme(palette(theme)) {
+                    ProvideTextStyle(panelTextStyle()) { InboxScreen(messages, context = context) }
+                }
+            }
+        }
+        compose.withStatusBar()
+        compose.onNodeWithText("Track · Dec 10").assertIsDisplayed()
+        compose.onNodeWithText("Track · Dec 12–15").assertIsDisplayed()
+        compose.onNodeWithText("Track").assertIsDisplayed()
+        compose.onNodeWithText("Track · Dec 9").assertDoesNotExist()
+        assertEquals(emptyList<String>(), opened)
+    }
+
+    private fun shipmentReadView(): ReadView {
         val read =
             ReadViewFixtures.read(emptyList()) {
                 loadContent = { flowOf(content(it)) }
             }
+        return ReadView { page ->
+            MessageScreen(page.message, ReadViewFixtures.actions(), null, read, setOf("in"), page.close)
+        }
+    }
+
+    @Test
+    fun aCachedConflictStaysHiddenWhenAReadFlagRebuildsTheRow() {
+        val parcel =
+            older.copy(
+                location = older.location.copy(mailboxRole = MailboxRole.Archive),
+                preview = "Expected delivery: 10 December. Planzer tracking: $number.",
+            )
+        val row = mutableStateOf(parcel)
+        val cache = MutableStateFlow(parcel.previewShipment())
+        var subscriptions = 0
+        val context =
+            inboxContext {
+                rowLook =
+                    rowLook.copy(cachedShipment = {
+                        subscriptions++
+                        cache
+                    })
+            }
+        compose.show {
+            CompositionLocalProvider(
+                LocalToday provides PinnedToday,
+                LocalDateFormatter provides DateFormatter(DateFormatPreference.DayMonthYearDots),
+            ) {
+                OtusTheme { InboxScreen(listOf(row.value), context = context) }
+            }
+        }
+        compose.onNodeWithText("Track · 10 Dec").assertIsDisplayed()
+        cache.value = null
+        compose.onNodeWithText("Track · 10 Dec").assertDoesNotExist()
+        row.value = parcel.copy(attributes = parcel.attributes.copy(unread = !parcel.attributes.unread))
+        compose.onNodeWithText("Track · 10 Dec").assertDoesNotExist()
+        assertEquals(1, subscriptions)
+    }
+
+    @Test
+    fun cachedCarrierUpdateJoinsTheShopEmailAndSwipesBackToIt() {
+        val saved = MutableStateFlow<Shipment?>(null)
         val context =
             inboxContext {
                 rowLook =
                     rowLook.copy(cachedShipment = { message ->
                         if (message.id == latest.id) saved else flowOf(content(message).shipment)
                     })
-                readView =
-                    ReadView { opened ->
-                        MessageScreen(opened.message, ReadViewFixtures.actions(), null, read, setOf("in"), opened.close)
-                    }
+                readView = shipmentReadView()
             }
         compose.show {
             CompositionLocalProvider(
@@ -110,7 +240,7 @@ class ShipmentConversationTest {
         compose.onNodeWithText(older.subject).assertIsDisplayed()
         saved.value = content(latest).shipment
         compose.onNodeWithText(older.subject).assertDoesNotExist()
-        compose.onNodeWithText("Track").assertIsDisplayed()
+        compose.onNodeWithText("Track · 10 Dec").assertIsDisplayed()
         compose.screenshot("inbox/shipment_group")
         compose.onNodeWithText(latest.subject).performClick()
         compose.onNodeWithText("Expected Thu, 10 Dec · 14:00–16:00").assertIsDisplayed()

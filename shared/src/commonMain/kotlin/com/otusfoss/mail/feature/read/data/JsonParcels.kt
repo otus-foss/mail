@@ -22,17 +22,21 @@ internal fun jsonParcels(source: String): List<Parcel> {
 private fun MutableList<Parcel>.collectParcels(value: JsonElement) {
     if (size >= MAX_PARCELS) return
     if (value is JsonObject) {
-        if (value["@type"].values().any { it.text()?.substringAfterLast('/') in TYPES }) addAll(value.parcels())
+        if (value.hasType("Order") || value.hasType("ParcelDelivery")) addAll(value.parcels().take(MAX_PARCELS - size))
         value.values.forEach { collectParcels(it) }
     } else if (value is JsonArray) {
         value.forEach { collectParcels(it) }
     }
 }
 
+private fun JsonObject.hasType(type: String): Boolean =
+    this["@type"].values().any { it.text()?.substringAfterLast('/') == type }
+
 private fun JsonObject.parcels(): List<Parcel> {
     val carrier = this["carrier"] ?: this["provider"] ?: this["deliveryCompany"]
     val event = this["deliveryStatus"].values().lastOrNull()
-    val status = event.text() ?: this["orderStatus"].text()?.substringAfterLast('/')
+    val order = (this["partOfOrder"] as? JsonObject)?.takeIf { it.hasType("Order") }
+    val status = event.text() ?: (this["orderStatus"] ?: order?.get("orderStatus")).text()?.substringAfterLast('/')
     return this["trackingNumber"].values().take(MAX_PARCELS).mapNotNull { number ->
         number.text()?.let {
             Parcel(
@@ -75,4 +79,3 @@ private fun String.boundedDepth(): Boolean {
 }
 
 private const val MAX_JSON_DEPTH = 32
-private val TYPES = setOf("Order", "ParcelDelivery")

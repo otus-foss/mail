@@ -79,6 +79,17 @@ class CachedShipmentTest {
         }
 
     @Test
+    fun linkedNoticesCanStillReportDeliveryButRepliesStayOut() =
+        runTest {
+            val reader = bodies("Sendungsnummer: 12345.0012345678")
+            val linked = notice.copy(references = listOf("earlier@planzergroup.com"))
+            assertNotNull(reader.content(linked).single()?.shipment)
+            val reply = linked.copy(subject = "Ré: ${linked.subject}")
+            assertNull(reader.cachedShipment(reply).single())
+            assertNull(reader.content(reply).single()?.shipment)
+        }
+
+    @Test
     fun openingAShopMessageMakesItsUpsNumberAvailableToTheSameAccountOnly() =
         runTest {
             val reader = bodies("UPS tracking: 1Z999AA10123456784")

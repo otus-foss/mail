@@ -2,9 +2,7 @@ package com.otusfoss.mail.feature.inbox.presentation.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -21,10 +19,12 @@ import com.otusfoss.core.designsystem.shared.people.components.PersonBadge
 import com.otusfoss.core.designsystem.shared.people.elements.BadgedAvatar
 import com.otusfoss.core.designsystem.shared.rows.components.EntryNeighbors
 import com.otusfoss.core.designsystem.shared.rows.components.RowSelection
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.components.SenderAvatar
 import com.otusfoss.mail.core.text.presentation.openLink
+import com.otusfoss.mail.core.tracking.presentation.dateLabel
 import com.otusfoss.mail.feature.inbox.presentation.ConversationRowModel
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
@@ -54,13 +54,7 @@ fun ConversationRow(
         copied = false
     }
     val handler = LocalUriHandler.current
-    val trackingUrl =
-        model.trackingUrl ?: model.cachedShipment?.let { lookup ->
-            key(message.id, message.sender.address, message.sender.brandDomain, lookup) {
-                val cached = remember { lookup(message) }
-                cached.collectAsState(initial = null).value?.url
-            }
-        }
+    val shipment = rememberCachedShipment(message, model.shipment, model.cachedShipment)
     val quickUse =
         model.code?.let { code ->
             if (copied) {
@@ -72,8 +66,10 @@ fun ConversationRow(
                     onCodeCopied()
                 }
             }
-        } ?: trackingUrl?.let { url ->
-            UiAction("Track", Res.drawable.symbol_link) { openLink(handler::openUri, url) }
+        } ?: shipment?.let { parcel ->
+            val estimate = parcel.expectedArrival?.dateLabel(LocalDateFormatter.current)
+            val label = if (estimate == null) "Track" else "Track · $estimate"
+            UiAction(label, Res.drawable.symbol_link) { openLink(handler::openUri, parcel.url) }
         }
     CompactContentRow(
         text = model.text.copy(quickUse = quickUse),

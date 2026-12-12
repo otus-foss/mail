@@ -2,9 +2,9 @@
 
 **Track** in the inbox opens the carrier's site. The Read view shows delivery progress above
 the tracking number. Tap **Open tracking** to check the carrier's latest update.
-Tap anywhere else on the card to copy the number. For [Planzer Paket](https://www.planzer-paket.ch/de/empfangen/), copy
-the number first and paste it into the tracking form. Mail keeps the dot in numbers such as
-`12345.0012345678`.
+Tap anywhere else on the card to copy the number. Some carriers ask you to paste the number
+into a form. Mail keeps the dot in [Planzer Paket](https://www.planzer-paket.ch/de/empfangen/)
+numbers such as `12345.0012345678`.
 
 The dots and label show what the email reported when it arrived. Mail recognizes four stages,
 from label creation through transit and local delivery to delivery confirmation. If the stage is
@@ -13,10 +13,15 @@ on an estimated date or a later message.
 
 ## Delivery estimates
 
-The card shows the delivery date and time window stated in that email. Mail reads labelled
-dates and the two arrival fields in structured delivery data. It keeps the sender's local clock
-times. It leaves out ambiguous dates, conflicting dates and estimates on delivered messages.
-Swiping to an earlier email shows the estimate that email gave.
+The inbox shows the date or date range beside **Track**, for example **Track · 10–12 Dec**.
+The Read card also shows a time window when the email gives one. Mail reads labelled dates
+and the two arrival fields in structured delivery data. It keeps the sender's local clock
+times and uses the day and month order chosen in Settings.
+
+When the email says `10 Dec` without a year, Mail shows the day and month and skips the weekday.
+It leaves out relative dates such as `tomorrow`, ambiguous dates such as `10/12/2026`,
+conflicting dates and estimates on delivered messages. Swiping to an earlier email shows
+the estimate that email gave.
 
 ## Parcel conversations
 
@@ -37,33 +42,38 @@ sender as spam apply to the current email. Mute is available for server conversa
 
 - Mail requires a [DMARC pass](avatars.md) for the From domain. Spam and replies get no shortcut.
   A one-time code takes priority over tracking.
-- Only Android Dev checks forwards with Fwd, FW or WG prefixes. The forwarder's address must
-  pass the same checks as a direct sender. A quoted From address cannot establish trust.
+- Mail looks for reply and forward prefixes in the subject, including Re, AW, TR, Odp, 转发
+  and 回复. A carrier can link a new notice to an earlier email with a References header.
+  That header alone does not exclude the update.
+- Only Android Dev checks forwarded shipments. The forwarder's address must pass the
+  same checks as a direct sender. A quoted From address cannot establish trust.
 - The inbox uses the subject and preview. A number at the very end of the preview may be cut
-  short, so the shortcut waits for evidence that the number ends there. When the preview has no
-  complete number, likely shipment rows check the body as soon as Mail saves it
-  through normal prefetch or a message open. Tracking downloads no mail or images.
+  short, so the shortcut waits for evidence that the number ends there. A later part of the
+  message may contain a number or an estimate. Mail checks for both as soon as normal prefetch
+  or a message open saves the body. Tracking downloads no mail or images.
 - Mail checks the plain and HTML bodies and reads [schema.org ParcelDelivery](https://schema.org/ParcelDelivery)
   and Order data in JSON-LD and microdata. Mail reads the carrier, tracking number, tracking link,
-  delivery event and expected arrival. Conflicting numbers hide the strip.
+  delivery event and expected arrival. It can also read the status of an associated order in
+  [Gmail's parcel format](https://developers.google.com/workspace/gmail/markup/reference/parcel-delivery).
+- Some shops put the number only in a **Track** button. Mail checks the visible button text
+  and requires a link that exactly matches one of its own tracking addresses. This also
+  requires a known sender. Mail skips shortened links, marketing redirects and hidden buttons.
 - In ordinary text, the number needs a nearby shipment label. Mail checks for other labels such
   as order, invoice and phone. It recognizes phrases in German, English, French, Italian and
   Chinese, among others.
-- Mail checks the digits of UPS 1Z, DHL Express, DHL Identcode, SSCC, FedEx Express, USPS and
-  international postal S10 numbers. It maps S10 suffixes for Switzerland, Germany, Austria,
-  France, the UK, Canada, the US and China to the issuing postal service.
-- Formats without a check digit that Mail can verify also need a known carrier or shop domain.
-  These include domestic Swiss Post and Planzer numbers, DPD, GLS, Hermes, some DHL numbers,
-  Cainiao, YunExpress, 4PX, Yanwen and SF Express. See the
-  [carrier directory](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/tracking/domain/Carrier.kt)
-  and [shop list](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/tracking/domain/Shipment.kt).
-  The list covers specific formats. Some messages from these senders will have no shortcut.
+- Mail limits how much of each message it scans. If too many numbers or incomplete message
+  parts make identification unreliable, Mail leaves out the shortcut and shows the email as usual.
+- Mail checks the digit when it knows how. Other formats require a known shop or carrier.
+  Numbers that fit several carriers also need the carrier's name, domain or tracking link.
+  Conflicting carriers or different parcel numbers hide the strip. See the
+  [coverage and test examples](tracking-coverage.md).
 
 ## What the checks mean
 
 Mail relies on the receiving server to add its own authentication result first. A server that
-doesn't do this can leave a forged result at the top. A shop can also relay a seller's text.
-A tracking strip cannot prove a parcel belongs to the recipient.
+doesn't do this can leave a forged result at the top. Mail excludes known marketplace aliases
+from shop trust, but other shops can still relay a seller's text. A tracking strip cannot
+prove a parcel belongs to the recipient.
 
 Both shortcuts use a fixed HTTPS destination. Only letters and digits can enter the URL. A link in the
 message can help identify a carrier, but Mail discards the address. The original links in the

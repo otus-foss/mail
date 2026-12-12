@@ -220,8 +220,10 @@ Mail in Spam shows no Unsubscribe.
 [Package tracking](tracking.md) runs on the device. Mail makes no tracking request when it
 lists or opens mail. Tapping **Track** or **Open tracking** hands the browser a fixed
 [carrier address](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/tracking/domain/Carrier.kt)
-with the tracking number. Planzer opens its lookup form without the number. Mail uses no
-tracking service or background status checks.
+with the tracking number. Some [carriers](tracking-coverage.md) open a form without it.
+Mail removes routing data such as a postcode from supported barcodes. It builds the address
+locally, even when it found the number inside a tracking button. It never follows redirects
+to look for a number or contacts a carrier for background updates.
 
 ## Keeping this page current
 

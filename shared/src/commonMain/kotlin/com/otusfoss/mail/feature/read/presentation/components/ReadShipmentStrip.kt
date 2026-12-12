@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalClipboard
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.dateformat.clockTime
-import com.otusfoss.core.dateformat.formatNamedDay
 import com.otusfoss.core.dateformat.shortWeekday
 import com.otusfoss.core.designsystem.mail.read.components.ShipmentProgress
 import com.otusfoss.core.designsystem.mail.read.components.ShipmentStrip
@@ -22,6 +21,7 @@ import com.otusfoss.mail.core.text.presentation.plainTextClip
 import com.otusfoss.mail.core.tracking.domain.ArrivalEstimate
 import com.otusfoss.mail.core.tracking.domain.DeliveryStage
 import com.otusfoss.mail.core.tracking.domain.Shipment
+import com.otusfoss.mail.core.tracking.presentation.dateLabel
 import kotlinx.coroutines.launch
 
 @Composable
@@ -53,12 +53,10 @@ internal fun ReadShipmentStrip(
 }
 
 private fun ArrivalEstimate.label(dates: DateFormatter): String {
-    val date = "Expected ${shortWeekday(day.dayOfWeek)}, ${dates.formatNamedDay(day)}"
-    return when {
-        lastDay != null -> "$date–${dates.formatNamedDay(lastDay)}"
-        start != null && end != null -> "$date · ${clockTime(start)}–${clockTime(end)}"
-        else -> date
-    }
+    val dateOfArrival = day.date
+    val weekday = if (lastDay == null && dateOfArrival != null) "${shortWeekday(dateOfArrival.dayOfWeek)}, " else ""
+    val date = "Expected $weekday${dateLabel(dates)}"
+    return if (start != null && end != null) "$date · ${clockTime(start)}–${clockTime(end)}" else date
 }
 
 private val DeliveryStage.label: String

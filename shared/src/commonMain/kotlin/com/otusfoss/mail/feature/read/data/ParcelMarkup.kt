@@ -52,7 +52,7 @@ private class ParcelReader(
         val end = html.indexOf("</$name", start, ignoreCase = true)
         if (end < 0) return html.length
         if (name == "script" && htmlAttributes(tag).toMap()["type"].equals("application/ld+json", true)) {
-            parcels.addAll(jsonParcels(html.substring(start, end)))
+            parcels.addAll(jsonParcels(html.substring(start, end)).take(MAX_PARCELS - parcels.size))
         }
         return html.tagEnd(end + 2)
     }
@@ -74,7 +74,7 @@ private fun MutableList<Scope>.open(
             prop in PROVIDERS -> "carrier"
             else -> prop
         }
-    val scope = Scope(name, key, parcel, type in PARCEL_TYPES)
+    val scope = Scope(name, key, parcel, type)
     val value = attrs["content"] ?: attrs["href"] ?: attrs["datetime"]
     if (value != null) scope.text(value)
     if (name !in VOID && !tag.endsWith('/')) add(scope)
@@ -87,13 +87,17 @@ private fun MutableList<Scope>.close(
     if (lastOrNull()?.tag != name) return
     val scope = removeAt(lastIndex)
     val fields = scope.parcel
-    val number = fields["trackingNumber"]?.takeIf { scope.root } ?: return
+    if (scope.type == ORDER && scope.property == "partOfOrder" && "orderStatus" in fields) {
+        lastOrNull()?.parcel?.set("parentOrderStatus", fields.getValue("orderStatus"))
+    }
+    val number = fields["trackingNumber"]?.takeIf { scope.type in PARCEL_TYPES } ?: return
+    val orderStatus = fields["orderStatus"] ?: fields["parentOrderStatus"]
     parcels.add(
         Parcel(
             number,
             fields["carrier"],
             fields["trackingUrl"],
-            fields["deliveryStatus"] ?: fields["orderStatus"],
+            fields["deliveryStatus"] ?: orderStatus?.substringAfterLast('/'),
             arrivalFrom = fields["expectedArrivalFrom"],
             arrivalUntil = fields["expectedArrivalUntil"],
         ),
@@ -104,7 +108,7 @@ private class Scope(
     val tag: String,
     val property: String?,
     val parcel: MutableMap<String, String>,
-    val root: Boolean,
+    val type: String?,
 ) {
     fun text(value: String) {
         if (property == null || value.isBlank()) return
@@ -125,4 +129,5 @@ internal const val MAX_PARCELS = 32
 private val PROVIDERS = setOf("carrier", "provider", "deliveryCompany")
 private val STATUS_FIELDS = setOf("name", "description")
 private val RAW = setOf("script", "style", "template", "title")
-private val PARCEL_TYPES = setOf("schema.org/Order", "schema.org/ParcelDelivery")
+private const val ORDER = "schema.org/Order"
+private val PARCEL_TYPES = setOf(ORDER, "schema.org/ParcelDelivery")

@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.tracking.domain.mayHaveShipment
 import com.otusfoss.mail.feature.inbox.domain.canGroupShipment
 import com.otusfoss.mail.feature.inbox.domain.groupShipments
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
+import com.otusfoss.mail.feature.inbox.presentation.ShipmentLookup
 
 internal class ShipmentInbox(
     val messages: List<MailMessage>,
@@ -33,7 +34,7 @@ internal fun rememberShipmentInbox(
     val shipments =
         candidates.associate { message ->
             val shipment =
-                key(message.id, message.sender.address, message.sender.brandDomain, look.trackForwards) {
+                key(message.id, look.trackForwards) {
                     rememberShipment(message, look)
                 }
             message.id to shipment
@@ -50,12 +51,23 @@ private fun rememberShipment(
 ): Shipment? {
     val code = remember(message.subject, message.preview, message.body) { look.previewCode(message) }
     if (code != null) return null
-    val preview = remember(message.subject, message.preview, message.body) { look.previewShipment(message, null) }
-    val lookup = look.cachedShipment
-    return if (lookup != null) {
-        val cached = remember(lookup, message.subject) { lookup(message) }
+    val preview =
+        remember(message.sender, message.subject, message.preview, message.body) {
+            look.previewShipment(message, null)
+        }
+    return rememberCachedShipment(message, preview, look.cachedShipment)
+}
+
+@Composable
+internal fun rememberCachedShipment(
+    message: MailMessage,
+    preview: Shipment?,
+    lookup: ShipmentLookup?,
+): Shipment? {
+    if (lookup == null) return preview
+    val sample = message.preview.ifBlank { message.body }
+    return key(message.id, message.sender.address, message.sender.brandDomain, message.subject, sample, lookup) {
+        val cached = remember { lookup(message) }
         cached.collectAsState(initial = preview).value
-    } else {
-        preview
     }
 }

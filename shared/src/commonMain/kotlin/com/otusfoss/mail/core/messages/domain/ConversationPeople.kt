@@ -51,9 +51,22 @@ private val MailSender.key: String
 /** Names the recipient of a note the user wrote only to themselves. */
 const val SELF_NAME = "yourself"
 
-internal fun String.withoutForwardPrefixes(): String = replace(FORWARD_PREFIXES, "").trim()
+/** A delivery service can link notices in a thread. Only the subject marks a reply or a forward here. */
+internal fun String.notificationSubject(allowForwards: Boolean): String? {
+    val subject = trim()
+    var start = 0
+    while (true) {
+        val prefix = NOTICE_PREFIX.matchAt(subject, start) ?: break
+        if (!allowForwards || prefix.groups[1] == null) return null
+        start = prefix.range.last + 1
+    }
+    return subject.substring(start)
+}
 
 private const val FORWARD = "fwd?|wg"
-private const val PREFIX_END = """\s*(?:\[\d+]|\(\d+\))?\s*:\s*"""
-private val FORWARD_PREFIXES = Regex("""(?i)^\s*(?:(?:$FORWARD)$PREFIX_END)+""")
-private val REPLY_PREFIXES = Regex("""(?i)^\s*(?:(?:re|$FORWARD|aw|antw)$PREFIX_END)+""")
+private const val REPLY = "re|aw|antw"
+private const val COUNT = """\s*(?:(?:\[\d+]|\(\d+\))\s*)?"""
+private val REPLY_PREFIXES = Regex("""(?i)^\s*(?:(?:$REPLY|$FORWARD)$COUNT:\s*)+""")
+private const val LOCAL_FORWARD = "$FORWARD|tr|rv|i|pd|doorst|enc|vb|vl|转发|轉發|轉寄|転送|전달"
+private const val LOCAL_REPLY = "$REPLY|ré|rép|r|rif|odp|res|sv|vs|回复|答复|回覆|返信|답장"
+private val NOTICE_PREFIX = Regex("""(?i)(?:($LOCAL_FORWARD)|$LOCAL_REPLY)$COUNT[:：]\s*""")
