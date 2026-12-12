@@ -50,12 +50,20 @@ data class RowLook(
     val junk: Map<String, Set<String>> = emptyMap(),
     val trackForwards: Boolean = false,
     val cachedShipment: ShipmentLookup? = null,
+    val inboxShipments: Map<String, Shipment?> = emptyMap(),
 ) {
+    internal fun previewCode(message: MailMessage) =
+        findSignInCode(CodeMail(message.subject, listOf(message.preview.ifBlank { message.body })))
+
     internal fun previewShipment(
         message: MailMessage,
         code: SignInCode?,
     ): Shipment? =
-        if (code == null) message.previewShipment(junk[message.location.accountId].orEmpty(), trackForwards) else null
+        when {
+            code != null -> null
+            message.id in inboxShipments -> inboxShipments[message.id]
+            else -> message.previewShipment(junk[message.location.accountId].orEmpty(), trackForwards)
+        }
 
     internal fun bodyLookup(
         message: MailMessage,
@@ -63,7 +71,8 @@ data class RowLook(
         shipment: Shipment?,
     ): ShipmentLookup? =
         cachedShipment?.takeIf {
-            code == null && shipment == null && message.mayHaveShipment(junk[message.location.accountId].orEmpty())
+            code == null && shipment == null && message.id !in inboxShipments &&
+                message.mayHaveShipment(junk[message.location.accountId].orEmpty())
         }
 }
 
@@ -154,7 +163,7 @@ private fun MailMessage.rowModel(
             description = description(shownSubject, count, people, date, rowMarks, shownFolders, receivedOn),
             stateLabel = if (attributes.unread) "Unread" else "Read",
         )
-    val code = findSignInCode(CodeMail(subject, listOf(previewText)))
+    val code = look.previewCode(this)
     val shipment = look.previewShipment(this, code)
     return ConversationRowModel(
         text,

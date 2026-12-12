@@ -10,7 +10,7 @@ import kotlinx.coroutines.Job
 internal fun leaveEdit(
     feed: EditedList,
     message: MailMessage,
-): MailEdit = MailEdit(message.id, message.memberMailboxes.keys, leaves = feed.mailScope)
+): MailEdit = MailEdit(message, message.memberMailboxes.keys, leaves = feed.mailScope)
 
 /**
  * Moves [message] out of [leaving] into [target]: it leaves [feed] at once and comes back if the
@@ -74,7 +74,7 @@ internal fun MailEdits.setInFolder(
             leaveEdit(feed, message)
         } else {
             MailEdit(
-                message.id,
+                message,
                 message.memberMailboxes.keys,
                 row = { it.inFolder(folderId, saved) },
                 undo = { it.inFolder(folderId, !saved) },

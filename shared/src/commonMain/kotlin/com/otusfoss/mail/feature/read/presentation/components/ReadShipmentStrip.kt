@@ -7,13 +7,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalClipboard
+import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.dateformat.clockTime
+import com.otusfoss.core.dateformat.formatNamedDay
+import com.otusfoss.core.dateformat.shortWeekday
 import com.otusfoss.core.designsystem.mail.read.components.ShipmentProgress
 import com.otusfoss.core.designsystem.mail.read.components.ShipmentStrip
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_content_copy
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.text.presentation.plainTextClip
+import com.otusfoss.mail.core.tracking.domain.ArrivalEstimate
 import com.otusfoss.mail.core.tracking.domain.DeliveryStage
 import com.otusfoss.mail.core.tracking.domain.Shipment
 import kotlinx.coroutines.launch
@@ -42,7 +48,17 @@ internal fun ReadShipmentStrip(
         progress = shipment.stage?.let { ShipmentProgress(it.label, it.ordinal + 1, DeliveryStage.entries.size) },
         copy = copy,
         track = UiAction("Open tracking") { openLink(shipment.url) },
+        estimate = shipment.expectedArrival?.label(LocalDateFormatter.current),
     )
+}
+
+private fun ArrivalEstimate.label(dates: DateFormatter): String {
+    val date = "Expected ${shortWeekday(day.dayOfWeek)}, ${dates.formatNamedDay(day)}"
+    return when {
+        lastDay != null -> "$date–${dates.formatNamedDay(lastDay)}"
+        start != null && end != null -> "$date · ${clockTime(start)}–${clockTime(end)}"
+        else -> date
+    }
 }
 
 private val DeliveryStage.label: String

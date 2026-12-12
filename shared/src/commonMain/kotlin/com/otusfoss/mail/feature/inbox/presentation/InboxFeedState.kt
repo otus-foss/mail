@@ -107,17 +107,18 @@ class InboxFeedState(
      */
     internal val edits: EditObserver =
         object : EditObserver {
-            private val shown = mutableMapOf<MailEdit, LocalChange>()
+            private val shown = mutableMapOf<MailEdit, List<LocalChange>>()
 
             override fun shown(edit: MailEdit) {
                 val row = edit.row
-                val local =
-                    when {
-                        edit.leaves != null -> if (edit.leaves == mailScope) remove(edit.rowId) else null
-                        row != null -> change(edit.rowId, row, edit.undo)
-                        else -> null
+                shown[edit] =
+                    edit.rowIds.mapNotNull { id ->
+                        when {
+                            edit.leaves != null -> if (edit.leaves == mailScope) remove(id) else null
+                            row != null -> change(id, row, edit.undo)
+                            else -> null
+                        }
                     }
-                if (local != null) shown[edit] = local
             }
 
             override fun settled(
@@ -125,7 +126,7 @@ class InboxFeedState(
                 kept: Boolean,
             ) {
                 val local = shown.remove(edit) ?: return
-                if (kept) local.confirm() else local.rollBack()
+                local.forEach { if (kept) it.confirm() else it.rollBack() }
             }
         }
 

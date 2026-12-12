@@ -40,7 +40,8 @@ private fun JsonObject.parcels(): List<Parcel> {
                 carrier.text(),
                 this["trackingUrl"].text(),
                 status,
-                this["expectedArrivalUntil"].text() ?: this["expectedArrivalFrom"].text(),
+                arrivalFrom = this["expectedArrivalFrom"].text(),
+                arrivalUntil = this["expectedArrivalUntil"].text(),
             )
         }
     }

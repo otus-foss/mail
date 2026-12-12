@@ -33,11 +33,12 @@ class ReadEdits(
         flag: MessageFlag,
         on: Boolean,
     ) {
-        val alone = row.memberMailboxes.keys == setOf(page.emailId)
+        val singleRow = row.shipmentPages.isNotEmpty()
+        val alone = singleRow || row.memberMailboxes.keys == setOf(page.emailId)
         val before = page.hasFlag(flag)
         val edit =
             MailEdit(
-                row.id,
+                if (singleRow) page else row,
                 setOf(page.emailId),
                 row = if (alone) { message -> message.withFlag(flag, on) } else null,
                 undo = { it.withFlag(flag, before) },
@@ -68,13 +69,17 @@ class ReadEdits(
         val email = page.copy(conversation = null)
         val leaving = email.location.mailboxIds + email.location.mailboxId - ""
         val edit =
-            MailEdit(
-                row.id,
-                setOf(email.emailId),
-                row = { it.without(email.emailId) },
-                undo = { it.copy(conversation = row.conversation) },
-                page = { null },
-            )
+            if (row.shipmentPages.isNotEmpty()) {
+                MailEdit(email, setOf(email.emailId), leaves = feed.mailScope, page = { null })
+            } else {
+                MailEdit(
+                    row,
+                    setOf(email.emailId),
+                    row = { it.without(email.emailId) },
+                    undo = { it.copy(conversation = row.conversation) },
+                    page = { null },
+                )
+            }
         var moved = false
         val move =
             edits.save(edit, feed, "Couldn't delete the message. Try again.") {
@@ -101,7 +106,7 @@ class ReadEdits(
         val row = change.row
         val edit =
             MailEdit(
-                row.id,
+                row,
                 change.after.keys,
                 leaves = feed.mailScope.takeIf { change.leavesList },
                 row = { it.withMailboxes(change.after) },

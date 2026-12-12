@@ -13,7 +13,7 @@ class Shipment internal constructor(
     val number: String,
     val url: String,
     val stage: DeliveryStage?,
-    val expectedArrival: String?,
+    val expectedArrival: ArrivalEstimate?,
 )
 
 internal data class Parcel(
@@ -21,7 +21,8 @@ internal data class Parcel(
     val carrier: String? = null,
     val link: String? = null,
     val status: String? = null,
-    val arrival: String? = null,
+    val arrivalFrom: String? = null,
+    val arrivalUntil: String? = null,
     val nearby: String? = null,
 )
 
@@ -60,7 +61,7 @@ internal fun findShipment(
     val visible = title.labeledNumbers() + texts.flatMap { it.labeledNumbers(preview) }
     val candidates = parcels + visible
     return candidates.distinctBy { it.number.trackingId() }.singleOrNull()?.let { parcel ->
-        parcel.shipment(sender.brandDomain.orEmpty().lowercase(), title, visible.firstOrNull()?.nearby)
+        parcel.shipment(sender.brandDomain.orEmpty().lowercase(), title, visible.firstOrNull()?.nearby, texts)
     }
 }
 
@@ -68,16 +69,20 @@ private fun Parcel.shipment(
     domain: String,
     subject: String,
     context: String?,
+    texts: List<String>,
 ): Shipment? {
     val id = number.trackingId()
     val origin = sendingCarrier(domain)
     val named = carrier?.let(::namedCarrier) ?: context?.let(::namedCarrier) ?: namedCarrier(subject.take(CONTEXT))
     val linked = link?.let { linkedCarrier(it, id) }
     val trusted = origin != null || domain.isShop()
-    val match = checkedCarrier(id, named ?: linked ?: origin, trusted) ?: return null
-    val agreed = listOfNotNull(named, linked, origin).all { it.agreesWith(match) }
+    val match =
+        checkedCarrier(id, named ?: linked ?: origin, trusted)?.takeIf { candidate ->
+            listOfNotNull(named, linked, origin).all { it.agreesWith(candidate) }
+        } ?: return null
     val stage = reportedStage(status, subject.take(STATUS_LIMIT), context)
-    return Shipment(match.label, id, match.url(id), stage, arrival).takeIf { agreed }
+    val arrival = if (stage == DeliveryStage.Delivered) null else estimate(listOf(subject) + texts)
+    return Shipment(match.label, id, match.url(id), stage, arrival)
 }
 
 private fun String.hasEnoughDigits(): Boolean {

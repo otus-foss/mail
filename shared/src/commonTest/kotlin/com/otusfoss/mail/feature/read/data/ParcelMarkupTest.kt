@@ -54,6 +54,7 @@ class ParcelMarkupTest {
         assertNull(content.signInCode)
         val shipment = assertNotNull(content.shipment)
         assertEquals("12345.0012345678", shipment.number)
+        assertEquals("2026-12-10", shipment.expectedArrival?.day?.toString())
         assertEquals(DeliveryStage.InTransit, shipment.stage)
         assertEquals("https://www.planzer-paket.ch/de/empfangen/", shipment.url)
         assertNull(email.toMessageContent(sender.copy(brandDomain = null)).shipment)
@@ -72,7 +73,7 @@ class ParcelMarkupTest {
         """
         val shipment = read(html)
         assertEquals("https://www.yuntrack.com/Track/Detail?id=YT2621200705470145", shipment?.url)
-        assertEquals("2026-10-19", shipment?.expectedArrival)
+        assertEquals("2026-10-19", shipment?.expectedArrival?.day?.toString())
         assertEquals(DeliveryStage.OutForDelivery, shipment?.stage)
         assertNull(read(html, sender = null))
         assertNull(read(html + "<p>Tracking: RB123456785CH</p>"))
@@ -95,7 +96,7 @@ class ParcelMarkupTest {
         val shipment = read(html)
         assertEquals("Planzer Paket", shipment?.carrier)
         assertEquals("0815471108154711", shipment?.number)
-        assertEquals("2026-11-02", shipment?.expectedArrival)
+        assertEquals("2026-11-02", shipment?.expectedArrival?.day?.toString())
         assertNull(shipment?.stage)
     }
 

@@ -143,7 +143,8 @@ private fun ActionSubject.offerOnMessages(action: MailAction): OfferedAction? =
         MailAction.Read -> marks?.offer(messages, MessageFlag.Read)
         MailAction.Flag -> marks?.offer(messages, MessageFlag.Flagged)
         MailAction.ReadLater -> actions?.offerReadLater(messages)
-        MailAction.Archive, MailAction.Trash, MailAction.Spam -> actions?.offerFiling(messages, action.shortcut, action)
+        MailAction.Archive, MailAction.Trash -> actions?.offerFiling(messages, action.shortcut, action)
+        MailAction.Spam -> actions?.offerFiling(spamTargets, action.shortcut, action)
         MailAction.NotSpam -> actions?.offerNotSpam(messages)
         MailAction.Restore -> actions?.offerRestore(messages)
         MailAction.DeleteForever -> actions?.offerDeleteForever(messages)
@@ -152,6 +153,15 @@ private fun ActionSubject.offerOnMessages(action: MailAction): OfferedAction? =
         MailAction.RuleForSender -> actions?.offerRule(messages)
         else -> null
     }
+
+/** In Read, Spam is under the current sender. A parcel can include other senders. */
+private val ActionSubject.spamTargets: List<MailMessage>
+    get() =
+        if (page != null && messages.singleOrNull()?.shipmentPages?.isNotEmpty() == true) {
+            listOf(page.message)
+        } else {
+            messages
+        }
 
 /** The folder Archive, Trash, and Spam file into. */
 private val MailAction.shortcut: MailboxRole

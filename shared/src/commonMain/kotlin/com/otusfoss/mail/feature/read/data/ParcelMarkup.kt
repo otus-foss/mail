@@ -94,7 +94,8 @@ private fun MutableList<Scope>.close(
             fields["carrier"],
             fields["trackingUrl"],
             fields["deliveryStatus"] ?: fields["orderStatus"],
-            fields["expectedArrivalUntil"] ?: fields["expectedArrivalFrom"],
+            arrivalFrom = fields["expectedArrivalFrom"],
+            arrivalUntil = fields["expectedArrivalUntil"],
         ),
     )
 }

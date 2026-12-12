@@ -11,6 +11,24 @@ from label creation through transit and local delivery to delivery confirmation.
 unclear, the strip shows only the number and actions. Mail never advances the dots based
 on an estimated date or a later message.
 
+## Delivery estimates
+
+The card shows the delivery date and time window stated in that email. Mail reads labelled
+dates and the two arrival fields in structured delivery data. It keeps the sender's local clock
+times. It leaves out ambiguous dates, conflicting dates and estimates on delivered messages.
+Swiping to an earlier email shows the estimate that email gave.
+
+## Parcel conversations
+
+The inbox combines separate verified updates when the account, carrier and tracking number
+match. The newest update represents the group. Its count includes the earlier emails, which
+you can reach by swiping left in Read. Mail leaves existing multi-message threads intact.
+Only loaded inbox rows can join a group. A number below the preview can join once the body
+is saved. Search, server threads and phone alerts stay unchanged.
+
+Inbox actions apply to every update in the group. In Read, message actions and reporting a
+sender as spam apply to the current email. Mute is available for server conversations only.
+
 ## Which messages qualify
 
 - Mail requires a [DMARC pass](avatars.md) for the From domain. Spam and replies get no shortcut.
@@ -19,7 +37,7 @@ on an estimated date or a later message.
   pass the same checks as a direct sender. A quoted From address cannot establish trust.
 - The inbox uses the subject and preview. A number at the very end of the preview may be cut
   short, so the shortcut waits for evidence that the number ends there. When the preview has no
-  complete number, visible rows for likely shipments check the body as soon as Mail saves it
+  complete number, likely shipment rows check the body as soon as Mail saves it
   through normal prefetch or a message open. Tracking downloads no mail or images.
 - Mail checks the plain and HTML bodies and reads [schema.org ParcelDelivery](https://schema.org/ParcelDelivery)
   and Order data in JSON-LD and microdata. Mail reads the carrier, tracking number, tracking link,

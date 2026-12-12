@@ -50,7 +50,11 @@ sealed interface ReadSheet {
 class ReadState(
     row: MailMessage,
 ) {
-    var pages: List<MailMessage> by mutableStateOf(listOf(row.copy(conversation = null)))
+    var pages: List<MailMessage> by mutableStateOf(
+        row.shipmentPages.ifEmpty {
+            listOf(row.copy(conversation = null))
+        },
+    )
         private set
 
     /** Whether the conversation's own pages have loaded, or failed to. */
