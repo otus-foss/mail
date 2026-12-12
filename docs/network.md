@@ -218,7 +218,7 @@ Mail in Spam shows no Unsubscribe.
 ## Package tracking
 
 [Package tracking](tracking.md) runs on the device. Mail makes no tracking request when it
-lists or opens mail. Tapping the truck in the inbox or **Open tracking** in Read hands the browser a fixed
+lists or opens mail. Tap the inbox parcel shortcut or **Open tracking** in Read to open a fixed
 [carrier address](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/tracking/domain/Carrier.kt)
 with the tracking number. Some [carriers](tracking-coverage.md) open a form without it.
 Mail removes routing data such as a postcode from supported barcodes. It builds the address
