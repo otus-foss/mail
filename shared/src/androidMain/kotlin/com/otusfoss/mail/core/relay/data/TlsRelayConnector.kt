@@ -10,6 +10,7 @@ import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.GeneralSecurityException
+import javax.net.SocketFactory
 import javax.net.ssl.SNIHostName
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
@@ -25,15 +26,16 @@ import kotlin.coroutines.resumeWithException
  * on Android 10 and later (earlier versions offer none, which the relay accepts), and checks the
  * relay's certificate and host name against [trust], or the system's roots when it is null. [trust]
  * is an [X509ExtendedTrustManager] because only that kind checks the host name. Connecting and the
- * handshake together end within their two timeouts.
+ * handshake together end within their two timeouts. Its TCP sockets come from [sockets].
  */
 class TlsRelayConnector(
     private val trust: X509ExtendedTrustManager? = null,
     private val connectTimeoutMillis: Int = DEFAULT_TIMEOUT_MILLIS,
     private val handshakeTimeoutMillis: Int = DEFAULT_TIMEOUT_MILLIS,
+    private val sockets: SocketFactory = SocketFactory.getDefault(),
 ) : RelayConnector {
     override suspend fun connect(endpoint: RelayEndpoint): RelayConnection {
-        val raw = Socket()
+        val raw = sockets.createSocket()
         val connection =
             try {
                 withTimeoutOrNull(connectTimeoutMillis.toLong() + handshakeTimeoutMillis) {

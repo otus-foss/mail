@@ -2,7 +2,8 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.messages.domain.NetworkCost
-import com.otusfoss.mail.core.remoteimages.domain.MessageImageFetcher
+import com.otusfoss.mail.core.relay.data.InMemoryRelayTokenStore
+import com.otusfoss.mail.core.relay.domain.RelayTokenStore
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
@@ -18,11 +19,10 @@ import kotlin.time.Instant
  * new-mail alerts, which go with their account; null where the platform posts none. [network] is
  * what the device says its connection costs, which holds downloads ahead of need back.
  * [readBehavior] reads the saved Read settings, whose image route and remote images rule decide
- * the relay route's background fetches. [imageFetcher] fetches images through the relay; null
- * leaves the relay route unavailable, never direct. [wakeImages] runs the relay route's
- * background fetches at a time, or stops them with null; without it they run from a timer while
- * the process lives. [refillRelayTokens] tops up the relay's Privacy Pass tokens when few are left,
- * before a background run fetches.
+ * the relay route's background fetches. [relayTokens] keeps the static token of the user's own
+ * relay, protected like login passwords where the platform can; one for the process. [wakeImages]
+ * runs the relay route's background fetches at a time, or stops them with null; without it they
+ * run from a timer while the process lives.
  */
 class MailPlatform(
     internal val nightly: NightlyUpdates = NightlyUpdates(),
@@ -33,7 +33,6 @@ class MailPlatform(
     internal val alerts: MailAlerts? = null,
     internal val network: NetworkCost = NetworkCost.Free,
     internal val readBehavior: () -> ReadBehavior = { ReadBehavior() },
-    internal val imageFetcher: MessageImageFetcher? = null,
+    internal val relayTokens: RelayTokenStore = InMemoryRelayTokenStore(),
     internal val wakeImages: ((Instant?) -> Unit)? = null,
-    internal val refillRelayTokens: suspend () -> Unit = {},
 )

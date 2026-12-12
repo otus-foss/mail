@@ -7,6 +7,30 @@ never starts, speeds up, or retries a fetch. `ImagePrefetcher` in `core/remoteim
 the background fetches; see [network destinations](network.md) for which mail qualifies and what
 the fetches send.
 
+## How the pieces connect
+
+`RemoteImageServices` in `app` builds the route once per process. `ImageRelay` reads the route
+from the saved Read settings at each fetch: the Otus relay with Privacy Pass tokens, the user's own
+relay with the token from the platform's `RelayTokenStore` (Android Keystore, iOS Keychain), read
+off the main thread and only for that route, or nothing for **Directly**, which fails every fetch
+untried. The device stores open at start like the others, but the relay clients are built on the
+first fetch with a relay route, and the Privacy Pass pool, which then reads its stored tokens, on
+the first use of the Otus relay; an own relay never builds it.
+`RelayImageFetcher` sends each message's images through `RelayTunnels`, the loopback CONNECT bridge
+on the platform's TLS connector and HTTP engine; see [network destinations](network.md#the-relay)
+for what the relay sees.
+
+The Otus relay's key mirror is not fetched yet: the token pool checks only the issuer directory's
+own rules (at most 3 keys, every key remembered), and skips the mirror rules of the protocol.
+
+Fetched images go to `FileRemoteImageCache`, sealed with the device storage cipher like the other
+stores, in `files/remote-images` on Android and `Application Support/remote-images` on iOS; see
+[storage](storage.md). A write for a login that is no longer saved keeps nothing. Removing an
+account deletes its images before and after its credentials go, and each start deletes the images
+of logins no longer saved, which a removal that could not delete a file leaves behind, unless no
+login is saved or the list cannot be read. The reader
+only reads this cache and the queue through `MessageImages`.
+
 ## Background limits
 
 Neither platform promises that images download when mail arrives. The prefetch runs when the

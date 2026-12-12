@@ -237,9 +237,18 @@ class FileRemoteImageCacheTest {
             assertContentEquals(image.bytes, restarted.read("alice", URL)?.bytes)
             assertFalse(restarted.write("bob", OTHER_URL, image))
             assertFalse(fileOf("bob", OTHER_URL).exists())
-            assertTrue(restarted.forgetAllBut(logins))
+            assertTrue(restarted.forgetAllBut { logins })
             assertFalse(File(root, storedName("bob")).exists())
             assertTrue(restarted.contains("alice", URL))
+        }
+
+    @Test
+    fun aSweepWithoutTheSavedLoginsDeletesNothing() =
+        runTest {
+            cache().write("alice", URL, image)
+            assertTrue(cache().forgetAllBut { null })
+            assertTrue(cache().forgetAllBut { throw IllegalStateException("locked") })
+            assertTrue(fileOf("alice", URL).exists())
         }
 
     @Test
