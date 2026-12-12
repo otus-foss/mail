@@ -1,0 +1,33 @@
+package com.otusfoss.mail.core.remoteimages.domain
+
+/**
+ * The device's copy of remote images, by login and image address. Entries of one login never serve
+ * another. The cache is app-private and sealed with the device storage key; it keeps at most its
+ * byte budget and drops the least recently used images first.
+ */
+interface RemoteImageCache {
+    /** The image kept for [url] under [loginId], or null; a read counts as a use. */
+    suspend fun read(
+        loginId: String,
+        url: String,
+    ): CachedImage?
+
+    /** Whether an image for [url] is kept under [loginId], without counting as a use. */
+    suspend fun contains(
+        loginId: String,
+        url: String,
+    ): Boolean
+
+    /**
+     * Keeps [image] for [url] under [loginId]. Returns false and keeps nothing when the login was
+     * removed, even if its removal raced this write.
+     */
+    suspend fun write(
+        loginId: String,
+        url: String,
+        image: CachedImage,
+    ): Boolean
+
+    /** Deletes every image of [loginId], and refuses later writes for it. */
+    suspend fun forget(loginId: String)
+}
