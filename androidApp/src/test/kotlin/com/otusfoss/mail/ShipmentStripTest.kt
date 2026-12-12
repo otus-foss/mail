@@ -2,15 +2,29 @@ package com.otusfoss.mail
 
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import com.otusfoss.core.designsystem.mail.read.components.ShipmentProgress
+import com.otusfoss.core.designsystem.mail.read.components.ShipmentStrip
+import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
@@ -82,6 +96,9 @@ class ShipmentStripTest {
         compose.withStatusBar()
     }
 
+    private fun copyAction(label: String = "Copy tracking number") =
+        compose.onNode(SemanticsMatcher(label) { it.config.getOrNull(SemanticsActions.OnClick)?.label == label })
+
     private fun assertCopied(number: String) {
         val clipboard = compose.activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val copied =
@@ -93,12 +110,40 @@ class ShipmentStripTest {
     }
 
     @Test
+    fun onlyTheTrackingButtonOpensTheCarrierAndNoTapReachesTheMail() {
+        val taps = mutableListOf<String>()
+        compose.show {
+            OtusTheme {
+                Box {
+                    Box(Modifier.fillMaxSize().clickable { taps += "mail" })
+                    ShipmentStrip(
+                        number = "12345.0012345678",
+                        progress = ShipmentProgress("In transit", 2, 4),
+                        copy = UiAction("Copy tracking number") { taps += "copy" },
+                        track = UiAction("Open tracking") { taps += "track" },
+                        modifier = Modifier.testTag("shipment"),
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("In transit", useUnmergedTree = true).performTouchInput { click() }
+        compose.onNodeWithText("12345.0012345678", useUnmergedTree = true).performTouchInput { click() }
+        compose.onNodeWithTag("shipment").performTouchInput {
+            click(Offset(width * 0.02f, centerY))
+            click(Offset(centerX, height * 0.05f))
+        }
+        compose.onNodeWithText("Open tracking").performTouchInput { click() }
+        compose.waitForIdle()
+        assertEquals(listOf("copy", "copy", "copy", "copy", "track"), taps)
+    }
+
+    @Test
     fun copyingKeepsTheTrackingButtonAvailable() {
         show(post, ThemeBase.Otus)
         compose.onNodeWithText("Out for delivery").assertIsDisplayed()
         compose.screenshot("read/shipment")
-        compose.onNodeWithContentDescription("Copy tracking number").performClick()
-        compose.onNodeWithContentDescription("Copied").assertIsDisplayed()
+        copyAction().performClick()
+        copyAction("Copied").assertIsDisplayed()
         assertCopied("993512345612345678")
         assertNull(opened)
         compose.screenshot("read/shipment_copied")
@@ -160,7 +205,7 @@ class ShipmentStripTest {
         compose.onNodeWithText("In transit").assertIsDisplayed()
         compose.onNodeWithText("12345.0012345678").assertIsDisplayed()
         compose.screenshot("read/shipment_planzer")
-        compose.onNodeWithContentDescription("Copy tracking number").performClick()
+        copyAction().performClick()
         assertCopied("12345.0012345678")
         compose.onNodeWithText("Open tracking").performClick()
         assertEquals("https://www.planzer-paket.ch/de/empfangen/", opened)

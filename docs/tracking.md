@@ -1,8 +1,8 @@
 # Package tracking
 
 **Track** in the inbox opens the carrier's site. The Read view shows delivery progress above
-the tracking number. Tap the number to copy it, or **Open tracking** to check the
-carrier's latest update. For [Planzer Paket](https://www.planzer-paket.ch/de/empfangen/), copy
+the tracking number. Tap **Open tracking** to check the carrier's latest update.
+Tap anywhere else on the card to copy the number. For [Planzer Paket](https://www.planzer-paket.ch/de/empfangen/), copy
 the number first and paste it into the tracking form. Mail keeps the dot in numbers such as
 `12345.0012345678`.
 
