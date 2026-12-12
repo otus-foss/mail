@@ -10,10 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import com.otusfoss.core.avatar.ui.presentation.toChipAvatar
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactContentRow
+import com.otusfoss.core.designsystem.mail.inbox.components.CompactRowText
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_content_copy
-import com.otusfoss.core.designsystem.resources.symbol_link
+import com.otusfoss.core.designsystem.resources.symbol_local_shipping
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.people.components.PersonBadge
 import com.otusfoss.core.designsystem.shared.people.elements.BadgedAvatar
@@ -24,6 +25,7 @@ import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.components.SenderAvatar
 import com.otusfoss.mail.core.text.presentation.openLink
+import com.otusfoss.mail.core.tracking.domain.Shipment
 import com.otusfoss.mail.core.tracking.presentation.dateLabel
 import com.otusfoss.mail.feature.inbox.presentation.ConversationRowModel
 import kotlinx.coroutines.delay
@@ -34,7 +36,7 @@ import kotlin.time.Duration.Companion.seconds
  * place of the sender's avatar and its badge; a null [selection] means the list is not selecting.
  * [neighbors] rounds the card less where other rows touch it. A row with a one-time code ends its
  * second line with the code as a quick use; a tap copies it, says "Copied" for a moment, and runs
- * [onCodeCopied].
+ * [onCodeCopied]. A shipping notice can use the same spot to open tracking.
  */
 @Composable
 fun ConversationRow(
@@ -53,9 +55,8 @@ fun ConversationRow(
         delay(COPIED_SHOWN)
         copied = false
     }
-    val handler = LocalUriHandler.current
     val shipment = rememberCachedShipment(message, model.shipment, model.cachedShipment)
-    val quickUse =
+    val codeAction =
         model.code?.let { code ->
             if (copied) {
                 UiAction(COPIED, Res.drawable.symbol_check) {}
@@ -66,13 +67,15 @@ fun ConversationRow(
                     onCodeCopied()
                 }
             }
-        } ?: shipment?.let { parcel ->
-            val estimate = parcel.expectedArrival?.dateLabel(LocalDateFormatter.current)
-            val label = if (estimate == null) "Track" else "Track · $estimate"
-            UiAction(label, Res.drawable.symbol_link) { openLink(handler::openUri, parcel.url) }
+        }
+    val text =
+        when {
+            codeAction != null -> model.text.copy(quickUse = codeAction)
+            shipment != null -> model.text.withTracking(shipment)
+            else -> model.text
         }
     CompactContentRow(
-        text = model.text.copy(quickUse = quickUse),
+        text = text,
         read = model.read,
         onClick = onClick,
         modifier = modifier,
@@ -85,6 +88,19 @@ fun ConversationRow(
             SenderAvatar(message.sender, size = model.size.avatarSize)
         }
     }
+}
+
+@Composable
+private fun CompactRowText.withTracking(shipment: Shipment): CompactRowText {
+    val handler = LocalUriHandler.current
+    val estimate = shipment.expectedArrival?.dateLabel(LocalDateFormatter.current)
+    return copy(
+        quickUse =
+            UiAction(estimate ?: "Track", Res.drawable.symbol_local_shipping) {
+                openLink(handler::openUri, shipment.url)
+            },
+        quickUseDescription = if (estimate == null) "Track package" else "Track package, expected $estimate",
+    )
 }
 
 /** How long the quick use says "Copied" before it shows the code again. */

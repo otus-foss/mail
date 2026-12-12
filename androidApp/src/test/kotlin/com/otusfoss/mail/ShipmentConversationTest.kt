@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -85,10 +86,10 @@ class ShipmentConversationTest {
 
     @Test
     @Config(qualifiers = "w320dp-h800dp-mdpi")
-    fun monthFirstDateIsPartOfTheShortcutEvenOnNarrowScreens() {
+    fun tappingTheDateOpensTrackingOnNarrowScreens() {
         showDeliveries(ThemeBase.Light)
         compose.screenshot("inbox/track_date_narrow")
-        compose.onNodeWithText("Track · Dec 10").performTouchInput { click(percentOffset(0.8f, 0.5f)) }
+        compose.onNodeWithText("Dec 10").performTouchInput { click(percentOffset(0.8f, 0.5f)) }
         compose.waitForIdle()
         assertEquals(listOf("https://quickpac.ch/de/tracking?identcode=440012345612345678"), opened)
         compose.onNodeWithText("Ihr Paket ist unterwegs").performClick()
@@ -107,6 +108,9 @@ class ShipmentConversationTest {
     @Test
     fun theDeliveryRangeInReadMatchesTheInbox() {
         showDeliveries(ThemeBase.Otus)
+        compose.onNodeWithText("Dec 12–15").performTouchInput { click(percentOffset(0.15f, 0.5f)) }
+        compose.waitForIdle()
+        assertEquals(listOf("https://www.sypost.net/search?orderNo=SY12345678901"), opened)
         compose.onNodeWithText("Your order has shipped").performClick()
         compose.onNodeWithText("Expected Dec 12–15").assertIsDisplayed()
         compose.screenshot("read/shipment_range")
@@ -162,10 +166,16 @@ class ShipmentConversationTest {
             }
         }
         compose.withStatusBar()
-        compose.onNodeWithText("Track · Dec 10").assertIsDisplayed()
-        compose.onNodeWithText("Track · Dec 12–15").assertIsDisplayed()
-        compose.onNodeWithText("Track").assertIsDisplayed()
-        compose.onNodeWithText("Track · Dec 9").assertDoesNotExist()
+        compose
+            .onNodeWithText("Dec 10")
+            .assertIsDisplayed()
+            .assertContentDescriptionEquals("Track package, expected Dec 10")
+        compose
+            .onNodeWithText("Dec 12–15")
+            .assertIsDisplayed()
+            .assertContentDescriptionEquals("Track package, expected Dec 12–15")
+        compose.onNodeWithText("Track").assertIsDisplayed().assertContentDescriptionEquals("Track package")
+        compose.onNodeWithText("Dec 9").assertDoesNotExist()
         assertEquals(emptyList<String>(), opened)
     }
 
@@ -180,12 +190,8 @@ class ShipmentConversationTest {
     }
 
     @Test
-    fun aCachedConflictStaysHiddenWhenAReadFlagRebuildsTheRow() {
-        val parcel =
-            older.copy(
-                location = older.location.copy(mailboxRole = MailboxRole.Archive),
-                preview = "Expected delivery: 10 December. Planzer tracking: $number.",
-            )
+    fun aCachedEstimateReplacesTrackAndAConflictStaysHiddenAfterMarkingRead() {
+        val parcel = older.copy(location = older.location.copy(mailboxRole = MailboxRole.Archive))
         val row = mutableStateOf(parcel)
         val cache = MutableStateFlow(parcel.previewShipment())
         var subscriptions = 0
@@ -205,11 +211,18 @@ class ShipmentConversationTest {
                 OtusTheme { InboxScreen(listOf(row.value), context = context) }
             }
         }
-        compose.onNodeWithText("Track · 10 Dec").assertIsDisplayed()
+        compose.onNodeWithText("Track").assertIsDisplayed()
+        cache.value = content(parcel).shipment
+        compose.onNodeWithText("Track").assertDoesNotExist()
+        compose
+            .onNodeWithText("10 Dec")
+            .assertIsDisplayed()
+            .assertContentDescriptionEquals("Track package, expected 10 Dec")
         cache.value = null
-        compose.onNodeWithText("Track · 10 Dec").assertDoesNotExist()
+        compose.onNodeWithText("10 Dec").assertDoesNotExist()
         row.value = parcel.copy(attributes = parcel.attributes.copy(unread = !parcel.attributes.unread))
-        compose.onNodeWithText("Track · 10 Dec").assertDoesNotExist()
+        compose.onNodeWithText("10 Dec").assertDoesNotExist()
+        compose.onNodeWithText("Track").assertDoesNotExist()
         assertEquals(1, subscriptions)
     }
 
@@ -240,7 +253,7 @@ class ShipmentConversationTest {
         compose.onNodeWithText(older.subject).assertIsDisplayed()
         saved.value = content(latest).shipment
         compose.onNodeWithText(older.subject).assertDoesNotExist()
-        compose.onNodeWithText("Track · 10 Dec").assertIsDisplayed()
+        compose.onNodeWithText("10 Dec").assertIsDisplayed()
         compose.screenshot("inbox/shipment_group")
         compose.onNodeWithText(latest.subject).performClick()
         compose.onNodeWithText("Expected Thu, 10 Dec · 14:00–16:00").assertIsDisplayed()

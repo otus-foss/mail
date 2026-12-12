@@ -1,6 +1,6 @@
 # Package tracking
 
-**Track** in the inbox opens the carrier's site. The Read view shows delivery progress above
+Tap the truck in the inbox to open the carrier's site. The Read view shows delivery progress above
 the tracking number. Tap **Open tracking** to check the carrier's latest update.
 Tap anywhere else on the card to copy the number. Some carriers ask you to paste the number
 into a form. Mail keeps the dot in [Planzer Paket](https://www.planzer-paket.ch/de/empfangen/)
@@ -13,7 +13,8 @@ on an estimated date or a later message.
 
 ## Delivery estimates
 
-The inbox shows the date or date range beside **Track**, for example **Track · 10–12 Dec**.
+The inbox shows the delivery date or range beside the truck, for example **10–12 Dec**.
+If there is no estimate, the button says **Track**.
 The Read card also shows a time window when the email gives one. Mail reads labelled dates
 and the two arrival fields in structured delivery data. It keeps the sender's local clock
 times and uses the day and month order chosen in Settings.
