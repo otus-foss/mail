@@ -119,10 +119,10 @@ fun MessageScreen(
     val index = pager.currentPage.coerceIn(0, state.pages.lastIndex)
     val page = state.pages[index].withContent(parts.content(state.pages[index]))
     SideEffect { state.shownId = page.id }
-    val look = rememberPageLook(parts)
+    val confirmation = rememberConfirmation()
+    val look = rememberPageLook(parts, confirmation::run)
     val zen = ZenSwitch(read.display.zen(), parts::toggleZen)
     val readActions = rememberReadActions(parts, page, zen)
-    val confirmation = rememberConfirmation()
     val menu =
         rememberReadMenu(parts, look, readActions, page, index) { action ->
             confirmation.run(action.confirm) { parts.perform(action) }

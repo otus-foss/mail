@@ -17,6 +17,7 @@ import com.otusfoss.mail.core.settings.presentation.AddressPinsState
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
+import com.otusfoss.mail.feature.read.presentation.ReadRelay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 
@@ -103,6 +104,8 @@ internal class MailStates(
             folders,
             edits,
             folderActions(folders.all, folders.colors, folders.rules) { knownAddresses(it) },
+            // On the relay route pages show images from the prefetch's cache, by its states.
+            ReadRelay(services.remoteImages.images, services.stores.images.cache),
         )
 
     /** The message's body without waiting for its inline images, which a reply does not quote. */

@@ -23,6 +23,7 @@ import com.otusfoss.mail.feature.read.presentation.ReadEffects
 import com.otusfoss.mail.feature.read.presentation.ReadFiles
 import com.otusfoss.mail.feature.read.presentation.ReadLoads
 import com.otusfoss.mail.feature.read.presentation.ReadPrivacy
+import com.otusfoss.mail.feature.read.presentation.ReadRelay
 import com.otusfoss.mail.feature.read.presentation.ReadReplies
 import com.otusfoss.mail.feature.read.presentation.ReadSender
 import com.otusfoss.mail.feature.read.presentation.ReadSenderMail
@@ -37,7 +38,8 @@ import kotlinx.coroutines.launch
  * Connects the Read view to the app: the services behind its pages, strips, and menu, the saved
  * privacy setting, and the folders of each account. Its changes are [edits] on behalf of the list
  * it opened from. Its toasts and their work belong to the process, see [MailServices.work].
- * [folderActions] make the folders that the folders sheet starts. One per [MailStates].
+ * [folderActions] make the folders that the folders sheet starts. On the relay image route, pages
+ * show images from [relay]'s cache and states. One per [MailStates].
  */
 internal class ReadWiring(
     private val services: MailServices,
@@ -45,6 +47,7 @@ internal class ReadWiring(
     private val folders: FolderStates,
     private val edits: MailEdits,
     private val folderActions: FolderActions,
+    private val relay: ReadRelay = ReadRelay(),
 ) {
     private val effects =
         ReadEffects(edits.toasts.toasts, launch = { task -> services.work.launch { task() } }, services.newsletterSteps)
@@ -54,6 +57,8 @@ internal class ReadWiring(
             allowed = { behavior.behavior.read.allowedSenders },
             known = services.knownPeople,
             allowSender = { address -> behavior.updateRead { it.allowingSender(address) } },
+            route = { behavior.behavior.read.imageRoute },
+            relay = relay,
         )
     private val files =
         ReadFiles(services.attachments, services.pickers.savedFiles, services.pickers.printer, services.network)
