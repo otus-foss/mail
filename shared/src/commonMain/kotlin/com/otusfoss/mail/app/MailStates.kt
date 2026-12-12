@@ -66,6 +66,8 @@ internal class MailStates(
 
     val addressPins = AddressPinsState(services.stores.addressPins)
 
+    fun cachedShipment(message: MailMessage) = services.bodies.cachedShipment(message)
+
     val trackForwards: Boolean get() = services.trackForwards
     val devicePrivacy: DevicePrivacy get() = services.devicePrivacy
 

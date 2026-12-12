@@ -19,9 +19,12 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.presentation.components.LocalToday
+import com.otusfoss.mail.core.tracking.domain.Shipment
 import com.otusfoss.mail.core.tracking.domain.previewShipment
+import com.otusfoss.mail.feature.inbox.presentation.ShipmentLookup
 import com.otusfoss.mail.feature.inbox.presentation.screens.InboxScreen
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -141,18 +144,19 @@ class ShipmentStripTest {
         compose.screenshot("read/shipment_transit")
     }
 
+    private val planzer =
+        post.copy(
+            sender = MailSender("Planzer Paket", "no-reply@planzergroup.com", brandDomain = "planzergroup.com"),
+            subject = "Ihre Sendung ist unterwegs zu Ihnen",
+            preview = "Sendungsnummer: 12345.0012345678. Ihre Zustellung",
+            body =
+                "Grüezi Alex\n\nIhre Sendung ist unterwegs zu Ihnen.\n\n" +
+                    "Zustelltag: Donnerstag, 10. Dezember\n\nSendungsnummer: 12345.0012345678",
+        )
+
     @Test
     fun aPlanzerNoticeKeepsItsDottedNumber() {
-        val message =
-            post.copy(
-                sender = MailSender("Planzer Paket", "paket@planzer.ch", brandDomain = "planzer.ch"),
-                subject = "Ihre Sendung ist unterwegs zu Ihnen",
-                preview = "Sendungsnummer: 12345.0012345678. Ihre Zustellung",
-                body =
-                    "Grüezi Alex\n\nIhre Sendung ist unterwegs zu Ihnen.\n\n" +
-                        "Zustelltag: Donnerstag, 10. Dezember\n\nSendungsnummer: 12345.0012345678",
-            )
-        show(message, ThemeBase.Otus)
+        show(planzer, ThemeBase.Otus)
         compose.onNodeWithText("In transit").assertIsDisplayed()
         compose.onNodeWithText("12345.0012345678").assertIsDisplayed()
         compose.screenshot("read/shipment_planzer")
@@ -160,6 +164,22 @@ class ShipmentStripTest {
         assertCopied("12345.0012345678")
         compose.onNodeWithText("Open tracking").performClick()
         assertEquals("https://www.planzer-paket.ch/de/empfangen/", opened)
+    }
+
+    @Test
+    fun trackingAppearsWhenTheBodyArrivesAfterThePreview() {
+        val cache = MutableStateFlow<Shipment?>(null)
+        val short = planzer.copy(preview = "Grüezi Alex, Ihre Sendung ist unterwegs zu Ihnen.")
+        showInbox(short, trackForwards = false) { row ->
+            assertEquals(short.id, row.id)
+            cache
+        }
+        compose.onNodeWithText("Track").assertDoesNotExist()
+        cache.value = planzer.previewShipment()
+        compose.onNodeWithText("Track").assertIsDisplayed()
+        compose.screenshot("inbox/track_cached")
+        compose.onNodeWithText("Track").performClick()
+        assertEquals(cache.value!!.url, opened)
     }
 
     @Test
@@ -206,12 +226,17 @@ class ShipmentStripTest {
     private fun showInbox(
         message: MailMessage,
         trackForwards: Boolean,
+        cachedShipment: ShipmentLookup? = null,
     ) {
         val junk = message.copy(id = "spam", location = message.location.copy(mailboxRole = MailboxRole.Junk))
         val first = ControlPanelFixtures.messages.first()
         val latest = message.copy(received = first.received.copy(time = "12:15"))
         val messages = listOf(latest) + ControlPanelFixtures.messages + junk
-        val context = inboxContext { rowLook = rowLook.copy(trackForwards = trackForwards) }
+        val context =
+            inboxContext {
+                rowLook =
+                    rowLook.copy(trackForwards = trackForwards, cachedShipment = cachedShipment)
+            }
         compose.show {
             CompositionLocalProvider(LocalToday provides PinnedToday, LocalUriHandler provides browser) {
                 OtusTheme { InboxScreen(messages, context = context) }

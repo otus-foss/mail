@@ -2,7 +2,9 @@ package com.otusfoss.mail.feature.inbox.presentation.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,6 +54,13 @@ fun ConversationRow(
         copied = false
     }
     val handler = LocalUriHandler.current
+    val trackingUrl =
+        model.trackingUrl ?: model.cachedShipment?.let { lookup ->
+            key(message.id, message.sender.address, message.sender.brandDomain, lookup) {
+                val cached = remember { lookup(message) }
+                cached.collectAsState(initial = null).value?.url
+            }
+        }
     val quickUse =
         model.code?.let { code ->
             if (copied) {
@@ -63,7 +72,7 @@ fun ConversationRow(
                     onCodeCopied()
                 }
             }
-        } ?: model.trackingUrl?.let { url ->
+        } ?: trackingUrl?.let { url ->
             UiAction("Track", Res.drawable.symbol_link) { openLink(handler::openUri, url) }
         }
     CompactContentRow(

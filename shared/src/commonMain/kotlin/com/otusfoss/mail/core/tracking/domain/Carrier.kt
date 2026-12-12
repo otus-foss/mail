@@ -13,7 +13,12 @@ internal enum class Carrier(
         "post.ch swisspost.ch",
         "Swiss Post|Schweizerische Post|Schweizer Post|Die Post|La Poste Suisse|Posta Svizzera",
     ),
-    Planzer("Planzer Paket", "www.planzer-paket.ch/de/empfangen/", "planzer.ch planzer-paket.ch", "Planzer"),
+    Planzer(
+        "Planzer Paket",
+        "www.planzer-paket.ch/de/empfangen/",
+        "planzer.ch planzer-paket.ch planzergroup.com",
+        "Planzer",
+    ),
     Dhl(
         "DHL",
         "www.dhl.de/de/privatkunden/dhl-sendungsverfolgung.html?piececode=",
@@ -98,3 +103,23 @@ internal fun postalCarrier(number: String): Carrier? =
         "AT" -> Carrier.AustrianPost
         else -> null
     }
+
+internal fun sendingCarrier(domain: String): Carrier? = Carrier.entries.firstOrNull { it.owns(domain) }
+
+internal fun Carrier.agreesWith(other: Carrier): Boolean =
+    this == other || (this == Carrier.Dhl && other == Carrier.DhlExpress)
+
+internal fun linkedCarrier(
+    link: String,
+    number: String,
+): Carrier? {
+    val host =
+        HTTPS
+            .find(link)
+            ?.groupValues
+            ?.get(1)
+            ?.lowercase() ?: return null
+    return Carrier.entries.firstOrNull { it.owns(host) && link.contains(number, ignoreCase = true) }
+}
+
+private val HTTPS = Regex("""(?i)^https://([a-z0-9.-]+)/""")

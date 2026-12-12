@@ -2,6 +2,15 @@ package com.otusfoss.mail.core.tracking.domain
 
 enum class DeliveryStage { Announced, InTransit, OutForDelivery, Delivered }
 
+internal fun reportedStage(
+    status: String?,
+    subject: String,
+    context: String?,
+): DeliveryStage? {
+    val stages = listOfNotNull(status, subject, context).mapNotNull(::deliveryStage).distinct()
+    return stages.singleOrNull()
+}
+
 /** A forecast, failed attempt or list of several milestones does not say where the package is. */
 internal fun deliveryStage(text: String): DeliveryStage? {
     if (UNCERTAIN.containsMatchIn(text)) return null

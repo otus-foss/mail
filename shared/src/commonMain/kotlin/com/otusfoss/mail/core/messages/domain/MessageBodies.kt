@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.messages.domain
 import com.otusfoss.mail.core.codes.domain.SignInCode
 import com.otusfoss.mail.core.tracking.domain.Shipment
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * A message's HTML body. [remoteContent] tells whether it refers to images, styles, or fonts on
@@ -39,6 +40,12 @@ interface MessageBodies {
      * once they download. A single null when the server could not be reached.
      */
     fun content(message: MailMessage): Flow<MessageContent?>
+
+    /**
+     * Reports tracking once this email is cached by an open or prefetch. Never downloads mail or images.
+     * The caller excludes Junk using the current folder roles, which the body cache does not store.
+     */
+    fun cachedShipment(message: MailMessage): Flow<Shipment?> = emptyFlow()
 
     /**
      * Brings the bodies of the first of [messages] to the device ahead of their opening, so a

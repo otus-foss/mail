@@ -28,12 +28,20 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageBodies
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
+import com.otusfoss.mail.core.tracking.domain.Shipment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.onSubscription
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -58,6 +66,8 @@ class JmapMessageBodies(
     private val trackForwards: Boolean = false,
     private val saving: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) : MessageBodies {
+    private val savedBodies = MutableSharedFlow<Pair<String, String>>()
+
     override fun content(message: MailMessage): Flow<MessageContent?> =
         flow {
             val loginId = message.location.accountId
@@ -65,18 +75,43 @@ class JmapMessageBodies(
                 jmapCallOr(null) {
                     cache.withAccount(loginId) { it.cached(loginId, message.emailId) ?: it.fetched(loginId, message) }
                 }
-            // Bodies saved before the subject was fetched take it from the list.
-            val body =
-                email
-                    ?.let { found -> if (found.subject == null) found.copy(subject = message.subject) else found }
-                    ?.let { found ->
-                        jmapCallOr(null) { jmapDecoding { found.toMessageContent(message.sender, trackForwards) } }
-                    }
+            val body = email?.decoded(message)
             emit(body)
             if (email == null || body == null) return@flow
             val parts = email.inlineParts(body.html?.html)
             if (parts.isNotEmpty()) emit(withImages(loginId, body, parts))
         }.flowOn(parsing)
+
+    override fun cachedShipment(message: MailMessage): Flow<Shipment?> {
+        val loginId = message.location.accountId
+        val key = loginId to message.emailId
+        // Subscribe before the first read so a prefetch finishing during that read cannot be missed.
+        return savedBodies
+            .onSubscription { emit(key) }
+            .filter { it == key }
+            .mapNotNull { cachedBody(loginId, message.emailId) }
+            .take(1)
+            .map { email -> email.decoded(message)?.takeIf { it.signInCode == null }?.shipment }
+            // An unreadable cached message must not keep the inbox from opening.
+            .catch { emit(null) }
+            .flowOn(parsing)
+    }
+
+    private suspend fun cachedBody(
+        loginId: String,
+        emailId: String,
+    ): EmailObject? =
+        try {
+            cache.withAccount(loginId) { it.cached(loginId, emailId) }
+        } catch (expected: CacheStorageException) {
+            null
+        }
+
+    private fun EmailObject.decoded(message: MailMessage): MessageContent? {
+        // Bodies saved before the subject was fetched take it from the list.
+        val email = if (subject == null) copy(subject = message.subject) else this
+        return jmapCallOr(null) { jmapDecoding { email.toMessageContent(message.sender, trackForwards) } }
+    }
 
     override suspend fun prefetch(messages: List<MailMessage>) {
         messages
@@ -165,6 +200,7 @@ class JmapMessageBodies(
                 // A body may hold markup the headers lacked, so the Inbox sorts the email again.
                 remove(CacheKind.Category, emails.map { it.id })
             }
+            emails.forEach { savedBodies.emit(loginId to it.id) }
         } catch (expected: CacheStorageException) {
             // A fetched body can still be opened without a persistent copy.
         }

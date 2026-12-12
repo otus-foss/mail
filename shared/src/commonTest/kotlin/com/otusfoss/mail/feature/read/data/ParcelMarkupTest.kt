@@ -7,7 +7,9 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.tracking.domain.DeliveryStage
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ParcelMarkupTest {
     private val shop = MailSender("Shop", "orders@digitec.ch", brandDomain = "digitec.ch")
@@ -21,6 +23,41 @@ class ParcelMarkupTest {
         htmlBody = listOf(EmailBodyPart("1", type = "text/html")),
         bodyValues = mapOf("1" to EmailBodyValue(html)),
     ).toMessageContent(sender).shipment
+
+    @Test
+    fun planzerGroupTrackingWorksWithRemoteImagesAndListHeaders() {
+        val sender = MailSender("Planzer Paket", "no-reply@planzergroup.com", brandDomain = "planzergroup.com")
+        val part = EmailBodyPart("1", type = "text/html")
+        val html = """
+            <img src="https://images.example.org/truck.jpg">
+            <h2>Ihre Sendung ist unterwegs zu Ihnen</h2>
+            <p>Grüezi</p><p>Ihre Sendung von example.org ist unterwegs zu Ihnen.</p>
+            <p>Zustelltag: Donnerstag, 10. Dezember 2026</p>
+            <p>Zustelladresse: Beispielweg 1, 8000 Zürich</p>
+            <p>Zustellmethode: Gemäss Absender ohne Unterschrift</p>
+            <p><b>Sendungsnummer:</b></p><p>12345.0012345678</p>
+            <a href="https://example.org/portal">Empfängerportal</a>
+        """
+        val email =
+            EmailObject(
+                id = "1",
+                receivedAt = "2026-12-10T09:30:00Z",
+                subject = "Ihre Sendung ist unterwegs zu Ihnen",
+                textBody = listOf(part),
+                htmlBody = listOf(part),
+                bodyValues = mapOf("1" to EmailBodyValue(html)),
+                listUnsubscribe = listOf("https://example.org/unsubscribe"),
+            )
+        val content = email.toMessageContent(sender)
+        assertTrue(assertNotNull(content.html).remoteContent)
+        assertNotNull(content.unsubscribe)
+        assertNull(content.signInCode)
+        val shipment = assertNotNull(content.shipment)
+        assertEquals("12345.0012345678", shipment.number)
+        assertEquals(DeliveryStage.InTransit, shipment.stage)
+        assertEquals("https://www.planzer-paket.ch/de/empfangen/", shipment.url)
+        assertNull(email.toMessageContent(sender.copy(brandDomain = null)).shipment)
+    }
 
     @Test
     fun nestedOrderUsesStructuredDetailsButNeverOpensTheSuppliedUrl() {

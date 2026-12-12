@@ -18,8 +18,10 @@ on an estimated date or a later message.
 - Only Android Dev checks forwards with Fwd, FW or WG prefixes. The forwarder's address must
   pass the same checks as a direct sender. A quoted From address cannot establish trust.
 - The inbox uses the subject and preview. A number at the very end of the preview may be cut
-  short, so the shortcut waits for evidence that the number ends there. Opening the email also
-  checks the plain and HTML bodies and reads [schema.org ParcelDelivery](https://schema.org/ParcelDelivery)
+  short, so the shortcut waits for evidence that the number ends there. When the preview has no
+  complete number, visible rows for likely shipments check the body as soon as Mail saves it
+  through normal prefetch or a message open. Tracking downloads no mail or images.
+- Mail checks the plain and HTML bodies and reads [schema.org ParcelDelivery](https://schema.org/ParcelDelivery)
   and Order data in JSON-LD and microdata. Mail reads the carrier, tracking number, tracking link,
   delivery event and expected arrival. Conflicting numbers hide the strip.
 - In ordinary text, the number needs a nearby shipment label. Mail checks for other labels such

@@ -30,9 +30,20 @@ fun MailMessage.previewShipment(
     junk: Set<String> = emptySet(),
     trackForwards: Boolean = false,
 ): Shipment? {
-    if (location.mailboxRole == MailboxRole.Junk || location.mailboxIds.any(junk::contains)) return null
+    if (inJunk(junk)) return null
     val texts = listOf(preview.ifBlank { body })
     return findShipment(sender, subject, texts, preview = true, trackForwards = trackForwards)
+}
+
+private fun MailMessage.inJunk(junk: Set<String>): Boolean =
+    location.mailboxRole == MailboxRole.Junk || location.mailboxIds.any(junk::contains)
+
+/** Limit body reads to plausible shipment mail. The full parser still checks the sender and number. */
+internal fun MailMessage.mayHaveShipment(junk: Set<String>): Boolean {
+    if (!sender.isVerified || inJunk(junk) || emailId.isEmpty()) return false
+    val domain = sender.brandDomain.orEmpty().lowercase()
+    return sendingCarrier(domain) != null || domain.isShop() ||
+        LABEL.containsMatchIn(subject) || LABEL.containsMatchIn(preview.take(TEXT_LIMIT))
 }
 
 /** A check digit says nothing about who sent the message. Both entry points need a verified sender. */
@@ -59,40 +70,14 @@ private fun Parcel.shipment(
     context: String?,
 ): Shipment? {
     val id = number.trackingId()
-    val origin = Carrier.entries.firstOrNull { it.owns(domain) }
-    val shop = SHOPS.any { domain == it || domain.endsWith(".$it") }
+    val origin = sendingCarrier(domain)
     val named = carrier?.let(::namedCarrier) ?: context?.let(::namedCarrier) ?: namedCarrier(subject.take(CONTEXT))
     val linked = link?.let { linkedCarrier(it, id) }
-    val trusted = shop || origin != null
+    val trusted = origin != null || domain.isShop()
     val match = checkedCarrier(id, named ?: linked ?: origin, trusted) ?: return null
     val agreed = listOfNotNull(named, linked, origin).all { it.agreesWith(match) }
     val stage = reportedStage(status, subject.take(STATUS_LIMIT), context)
     return Shipment(match.label, id, match.url(id), stage, arrival).takeIf { agreed }
-}
-
-private fun reportedStage(
-    status: String?,
-    subject: String,
-    context: String?,
-): DeliveryStage? {
-    val stages = listOfNotNull(status, subject, context).mapNotNull(::deliveryStage).distinct()
-    return stages.singleOrNull()
-}
-
-private fun Carrier.agreesWith(other: Carrier): Boolean =
-    this == other || (this == Carrier.Dhl && other == Carrier.DhlExpress)
-
-private fun linkedCarrier(
-    link: String,
-    number: String,
-): Carrier? {
-    val host =
-        HTTPS
-            .find(link)
-            ?.groupValues
-            ?.get(1)
-            ?.lowercase() ?: return null
-    return Carrier.entries.firstOrNull { it.owns(host) && link.contains(number, ignoreCase = true) }
 }
 
 private fun String.hasEnoughDigits(): Boolean {
@@ -140,7 +125,6 @@ private const val CONTEXT = 100
 private const val MAX_GAP = 32
 private const val MAX_CANDIDATES = 80
 private const val MIN_DIGITS = 4
-private val HTTPS = Regex("""(?i)^https://([a-z0-9.-]+)/""")
 private val LINK = Regex("""(?i)(?:https?://|www\.)\S+""")
 
 // Planzer puts this heading above the address, well before the tracking number.
@@ -164,6 +148,8 @@ private val OTHER_NUMBER =
         """(?i)\d|\+|order|bestell|invoice|rechnung|referen|telefon|tel\b|phone|mobile|customer|kunden|account|""" +
             """facture|commande|fattura|ordine|订单""",
     )
+
+private fun String.isShop(): Boolean = SHOPS.any { this == it || endsWith(".$it") }
 
 // These are merchant domains, not shared newsletter, payment or storefront hosts.
 private val SHOPS =

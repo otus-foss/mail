@@ -33,6 +33,6 @@ internal fun rememberRowLook(states: MailStates): RowLook {
                         .toSet()
             }
         val own = OwnAddresses(accounts.associate { it.id to it.ownAddresses })
-        RowLook(layout, own, avatars, junk, states.trackForwards)
+        RowLook(layout, own, avatars, junk, states.trackForwards, states::cachedShipment)
     }
 }
