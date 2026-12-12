@@ -28,10 +28,10 @@ import com.otusfoss.mail.testing.STALWART_SESSION
 import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.stalwartLike
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.random.Random
 import kotlin.test.assertEquals
@@ -214,9 +214,24 @@ internal suspend fun TestScope.queued(vararg mail: TestMail): PrefetchHarness {
     return harness
 }
 
-/** Reports a finished sync to [harness] and runs everything it started, in virtual time. */
-@OptIn(ExperimentalCoroutinesApi::class)
-internal fun TestScope.syncAndWait(harness: PrefetchHarness) {
+/** Reports a finished sync to [harness] and waits for everything it started. */
+internal suspend fun TestScope.syncAndWait(harness: PrefetchHarness) {
     harness.prefetcher.syncFinished()
-    advanceUntilIdle()
+    awaitLaunched()
+}
+
+/**
+ * Waits for the runs launched in this test's scope, and for those they launch in turn. Joining,
+ * not advanceUntilIdle: cache reads decode on Dispatchers.Default, and virtual time does not wait
+ * for a coroutine parked there.
+ */
+internal suspend fun TestScope.awaitLaunched() {
+    while (true) {
+        val launched =
+            coroutineContext.job.children
+                .filter { it.isActive }
+                .toList()
+        if (launched.isEmpty()) return
+        launched.joinAll()
+    }
 }

@@ -1,8 +1,6 @@
 package com.otusfoss.mail.core.remoteimages.data
 
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,7 +59,6 @@ class PrefetchChangesTest {
             assertEquals(setOf(MessageKey("ada", "inbox")), harness.jobs.keys)
         }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun aSyncDuringARunIsNotLost() =
         runTest {
@@ -71,7 +68,7 @@ class PrefetchChangesTest {
                 harness.prefetcher.syncFinished()
             }
             harness.runLater()
-            advanceUntilIdle()
+            awaitLaunched()
             assertEquals(setOf(MessageKey("ada", "m1"), MessageKey("ada", "m2")), harness.jobs.keys)
         }
 }
