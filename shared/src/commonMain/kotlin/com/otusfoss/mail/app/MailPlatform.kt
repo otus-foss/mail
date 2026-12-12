@@ -24,4 +24,5 @@ class MailPlatform(
     internal val categoriesOn: () -> Boolean = { false },
     internal val alerts: MailAlerts? = null,
     internal val network: NetworkCost = NetworkCost.Free,
+    internal val trackForwards: Boolean = false,
 )

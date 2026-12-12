@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.isVerified
 import com.otusfoss.mail.core.messages.domain.threadSubject
+import com.otusfoss.mail.core.messages.domain.withoutForwardPrefixes
 
 /** One shipment reported in this message. The arrival estimate never advances the stage. */
 class Shipment internal constructor(
@@ -25,9 +26,13 @@ internal data class Parcel(
 )
 
 /** The server can cut a preview in the middle of a number, so require a visible boundary after it. */
-fun MailMessage.previewShipment(junk: Set<String> = emptySet()): Shipment? {
+fun MailMessage.previewShipment(
+    junk: Set<String> = emptySet(),
+    trackForwards: Boolean = false,
+): Shipment? {
     if (location.mailboxRole == MailboxRole.Junk || location.mailboxIds.any(junk::contains)) return null
-    return findShipment(sender, subject, listOf(preview.ifBlank { body }), preview = true)
+    val texts = listOf(preview.ifBlank { body })
+    return findShipment(sender, subject, texts, preview = true, trackForwards = trackForwards)
 }
 
 /** A check digit says nothing about who sent the message. Both entry points need a verified sender. */
@@ -37,12 +42,14 @@ internal fun findShipment(
     texts: List<String>,
     parcels: List<Parcel> = emptyList(),
     preview: Boolean = false,
+    trackForwards: Boolean = false,
 ): Shipment? {
-    if (sender?.isVerified != true || threadSubject(subject) != subject.trim()) return null
-    val visible = subject.labeledNumbers() + texts.flatMap { it.labeledNumbers(preview) }
+    val title = if (trackForwards) subject.withoutForwardPrefixes() else subject.trim()
+    if (sender?.isVerified != true || threadSubject(title) != title) return null
+    val visible = title.labeledNumbers() + texts.flatMap { it.labeledNumbers(preview) }
     val candidates = parcels + visible
-    return candidates.distinctBy { it.number.compact() }.singleOrNull()?.let { parcel ->
-        parcel.shipment(sender.brandDomain.orEmpty().lowercase(), subject, visible.firstOrNull()?.nearby)
+    return candidates.distinctBy { it.number.trackingId() }.singleOrNull()?.let { parcel ->
+        parcel.shipment(sender.brandDomain.orEmpty().lowercase(), title, visible.firstOrNull()?.nearby)
     }
 }
 
@@ -51,12 +58,13 @@ private fun Parcel.shipment(
     subject: String,
     context: String?,
 ): Shipment? {
-    val id = number.compact()
+    val id = number.trackingId()
     val origin = Carrier.entries.firstOrNull { it.owns(domain) }
     val shop = SHOPS.any { domain == it || domain.endsWith(".$it") }
     val named = carrier?.let(::namedCarrier) ?: context?.let(::namedCarrier) ?: namedCarrier(subject.take(CONTEXT))
     val linked = link?.let { linkedCarrier(it, id) }
-    val match = checkedCarrier(id, named ?: linked ?: origin, shop || origin != null) ?: return null
+    val trusted = shop || origin != null
+    val match = checkedCarrier(id, named ?: linked ?: origin, trusted) ?: return null
     val agreed = listOfNotNull(named, linked, origin).all { it.agreesWith(match) }
     val stage = reportedStage(status, subject.take(STATUS_LIMIT), context)
     return Shipment(match.label, id, match.url(id), stage, arrival).takeIf { agreed }
@@ -93,7 +101,8 @@ private fun String.hasEnoughDigits(): Boolean {
     return false
 }
 
-private fun String.compact(): String = filterNot { it in " .-" }.uppercase()
+private fun String.trackingId(): String =
+    if (PLANZER_NUMBER.matches(this)) this else filterNot { it in " .-" }.uppercase()
 
 private fun String.labeledNumbers(preview: Boolean = false): List<Parcel> {
     val source = take(TEXT_LIMIT)
@@ -112,11 +121,17 @@ private fun String.labeledNumbers(preview: Boolean = false): List<Parcel> {
             val between = label?.let { before.substring(it.range.last + 1) }
             val nearby = between != null && between.length <= MAX_GAP && !OTHER_NUMBER.containsMatchIn(between)
             if (nearby || AFTER.containsMatchIn(after)) {
-                Parcel(match.value, nearby = before + " " + after)
+                Parcel(match.value, status = text.planzerHeading(match), nearby = before + " " + after)
             } else {
                 null
             }
         }.toList()
+}
+
+private fun String.planzerHeading(match: MatchResult): String? {
+    if (!PLANZER_NUMBER.matches(match.value)) return null
+    val end = match.range.first
+    return PLANZER_HEADING.find(substring(maxOf(0, end - PLANZER_CONTEXT), end))?.value
 }
 
 private const val TEXT_LIMIT = 100_000
@@ -127,9 +142,13 @@ private const val MAX_CANDIDATES = 80
 private const val MIN_DIGITS = 4
 private val HTTPS = Regex("""(?i)^https://([a-z0-9.-]+)/""")
 private val LINK = Regex("""(?i)(?:https?://|www\.)\S+""")
+
+// Planzer puts this heading above the address, well before the tracking number.
+private const val PLANZER_CONTEXT = 600
+private val PLANZER_HEADING = Regex("""(?i)Ihre Sendung ist unterwegs zu Ihnen""")
 private val CANDIDATE =
     Regex(
-        """(?i)(?<![a-z0-9])(?:99[. -]\d{2}[. -]\d{6}[. -]\d{8}|1Z(?:[ -]?[a-z0-9]){16}|""" +
+        """(?i)(?<![a-z0-9])(?:${PLANZER_NUMBER.pattern}|99[. -]\d{2}[. -]\d{6}[. -]\d{8}|1Z(?:[ -]?[a-z0-9]){16}|""" +
             """[a-z]{2} \d{9} [a-z]{2}|[a-z0-9]{8,30})(?![a-z0-9])""",
     )
 private const val SHIPMENT =

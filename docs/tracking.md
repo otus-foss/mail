@@ -3,7 +3,8 @@
 **Track** in the inbox opens the carrier's site. The Read view shows the carrier and tracking
 number above the action bar. Tap the number to copy it, or **Open tracking** to check the
 carrier's latest update. For [Planzer Paket](https://www.planzer-paket.ch/de/empfangen/), copy
-the number first and paste it into the tracking form.
+the number first and paste it into the tracking form. Mail keeps the dot in numbers such as
+`12345.0012345678`.
 
 The dots and label show what the email reported when it arrived. Mail recognizes four stages,
 from label creation through transit and local delivery to delivery confirmation. If the stage is
@@ -12,8 +13,10 @@ on an estimated date or a later message.
 
 ## Which messages qualify
 
-- Mail requires a [DMARC pass](avatars.md) for the From domain. Spam, replies and forwards get
-  no shortcut. A one-time code takes priority over tracking.
+- Mail requires a [DMARC pass](avatars.md) for the From domain. Spam and replies get no shortcut.
+  A one-time code takes priority over tracking.
+- Only Android Dev checks forwards with Fwd, FW or WG prefixes. The forwarder's address must
+  pass the same checks as a direct sender. A quoted From address cannot establish trust.
 - The inbox uses the subject and preview. A number at the very end of the preview may be cut
   short, so the shortcut waits for evidence that the number ends there. Opening the email also
   checks the plain and HTML bodies and reads [schema.org ParcelDelivery](https://schema.org/ParcelDelivery)
@@ -38,6 +41,6 @@ Mail relies on the receiving server to add its own authentication result first. 
 doesn't do this can leave a forged result at the top. A shop can also relay a seller's text.
 A tracking strip cannot prove a parcel belongs to the recipient.
 
-The two shortcuts use a fixed HTTPS destination and an alphanumeric number. A link in the
+Both shortcuts use a fixed HTTPS destination. Only letters and digits can enter the URL. A link in the
 message can help identify a carrier, but Mail discards the address. The original links in the
 message body still work as usual. See [network destinations](network.md).

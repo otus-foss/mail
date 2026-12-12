@@ -43,13 +43,14 @@ data class RowLook(
     /** The avatar of each own address, by login id and address. */
     val ownAvatars: Map<Pair<String, EmailAddressKey>, ResolvedAvatar> = emptyMap(),
     val junk: Map<String, Set<String>> = emptyMap(),
+    val trackForwards: Boolean = false,
 ) {
     internal fun trackingUrl(
         message: MailMessage,
         code: SignInCode?,
     ): String? {
         if (code != null) return null
-        return message.previewShipment(junk[message.location.accountId].orEmpty())?.url
+        return message.previewShipment(junk[message.location.accountId].orEmpty(), trackForwards)?.url
     }
 }
 

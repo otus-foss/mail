@@ -181,7 +181,8 @@ class MailServices(
             CategoryRecords(::senderCategories, host.categoriesOn),
         )
     }
-    internal val bodies: MessageBodies by lazy { JmapMessageBodies(connections, cache) }
+    internal val trackForwards: Boolean get() = host.trackForwards
+    internal val bodies: MessageBodies by lazy { JmapMessageBodies(connections, cache, trackForwards = trackForwards) }
     private val compose by lazy {
         JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox)
     }

@@ -51,4 +51,9 @@ private val MailSender.key: String
 /** Names the recipient of a note the user wrote only to themselves. */
 const val SELF_NAME = "yourself"
 
-private val REPLY_PREFIXES = Regex("""(?i)^\s*(?:(?:re|fwd|fw|aw|wg|antw)\s*(?:\[\d+]|\(\d+\))?\s*:\s*)+""")
+internal fun String.withoutForwardPrefixes(): String = replace(FORWARD_PREFIXES, "").trim()
+
+private const val FORWARD = "fwd?|wg"
+private const val PREFIX_END = """\s*(?:\[\d+]|\(\d+\))?\s*:\s*"""
+private val FORWARD_PREFIXES = Regex("""(?i)^\s*(?:(?:$FORWARD)$PREFIX_END)+""")
+private val REPLY_PREFIXES = Regex("""(?i)^\s*(?:(?:re|$FORWARD|aw|antw)$PREFIX_END)+""")

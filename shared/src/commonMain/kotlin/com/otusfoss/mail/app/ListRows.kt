@@ -23,7 +23,7 @@ internal fun rememberRowLook(states: MailStates): RowLook {
                 }
             }.toMap()
     val folders = states.folders.all.accounts
-    return remember(layout, accounts, avatars, folders) {
+    return remember(layout, accounts, avatars, folders, states.trackForwards) {
         val junk =
             folders.associate { account ->
                 account.accountId to
@@ -32,6 +32,7 @@ internal fun rememberRowLook(states: MailStates): RowLook {
                         .map { it.id }
                         .toSet()
             }
-        RowLook(layout, OwnAddresses(accounts.associate { it.id to it.ownAddresses }), avatars, junk)
+        val own = OwnAddresses(accounts.associate { it.id to it.ownAddresses })
+        RowLook(layout, own, avatars, junk, states.trackForwards)
     }
 }

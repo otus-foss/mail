@@ -23,6 +23,7 @@ import com.otusfoss.mail.core.files.FileDownloadFolder
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.notifications.domain.MailPush
+import com.otusfoss.mail.feature.updates.domain.ReleaseChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -93,6 +94,7 @@ open class OtusMailApplication :
                     categoriesOn = { behavior.behavior.list.categories.enabled },
                     alerts = MailNotifications(this),
                     network = AndroidNetworkCost(this),
+                    trackForwards = BuildConfig.CHANNEL == ReleaseChannel.Dev.name,
                 ),
         )
     }

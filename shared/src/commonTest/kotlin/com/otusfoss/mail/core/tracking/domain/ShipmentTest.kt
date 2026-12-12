@@ -129,6 +129,42 @@ class ShipmentTest {
     }
 
     @Test
+    fun planzerKeepsTheDotAndNeedsAKnownSender() {
+        val text = "Sendungsnummer:\n12345.0012345678"
+        val planzer = verified("mail.planzer.ch")
+        val shipment = find(text, planzer)
+        assertEquals("12345.0012345678", shipment?.number)
+        assertEquals("Planzer Paket", shipment?.carrier)
+        assertEquals("https://www.planzer-paket.ch/de/empfangen/", shipment?.url)
+        assertNull(find(text, verified("example.org")))
+        assertNull(find(text, verified("ups.com")))
+        assertNull(find(text + "9", planzer))
+        assertNull(find("Bestellnummer: 12345.0012345678", planzer))
+        assertNull(findShipment(planzer, "", listOf(text), preview = true))
+    }
+
+    @Test
+    fun forwardsKeepTheActualSendersTrustAndRejectReplies() {
+        val personal = verified("example.org")
+        val ups = listOf("UPS Tracking: 1Z999AA10123456784")
+        val unchecked = listOf("From: Planzer <mail@planzer.ch>\nSendungsnummer: 12345.0012345678")
+        listOf("Fwd:", "FW:", "Wg:", "WG: Fwd[2]:").forEach { prefix ->
+            val subject = "$prefix Your parcel has shipped"
+            assertNull(findShipment(personal, subject, ups))
+            val parcel = findShipment(personal, subject, ups, trackForwards = true)
+            assertEquals("UPS", parcel?.carrier)
+            assertEquals(DeliveryStage.InTransit, parcel?.stage)
+            assertNull(findShipment(personal.copy(brandDomain = null), subject, ups, trackForwards = true))
+            assertNull(findShipment(personal, subject, unchecked, trackForwards = true))
+            val shop = verified("galaxus.ch")
+            assertEquals("Planzer Paket", findShipment(shop, subject, unchecked, trackForwards = true)?.carrier)
+        }
+        listOf("RE:", "AW: WG:", "Fwd: Re:").forEach {
+            assertNull(findShipment(personal, it, ups, trackForwards = true))
+        }
+    }
+
+    @Test
     fun progressUsesTheStageInTheMessage() {
         mapOf(
             "Die Sendung wurde elektronisch angekündigt" to DeliveryStage.Announced,

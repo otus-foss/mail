@@ -18,7 +18,10 @@ import com.otusfoss.mail.core.tracking.domain.findShipment
  * shows where it is; a cut at the end sets [MessageContent.truncated] instead. The files leave out
  * the images the HTML shows, and the list fields come from the message's list headers.
  */
-internal fun EmailObject.toMessageContent(sender: MailSender? = null): MessageContent {
+internal fun EmailObject.toMessageContent(
+    sender: MailSender? = null,
+    trackForwards: Boolean = false,
+): MessageContent {
     val values = textBodyValues()
     val lastText = values.indexOfLast { it.value.isNotBlank() }
     val text =
@@ -39,7 +42,8 @@ internal fun EmailObject.toMessageContent(sender: MailSender? = null): MessageCo
         signInCode = findSignInCode(CodeMail(subject.orEmpty(), sources, fromList = listId != null)),
         shipment =
             sender?.takeIf { it.isVerified }?.let {
-                findShipment(it, subject.orEmpty(), sources, html?.html?.let(::parcelMarkup).orEmpty())
+                val parcels = html?.html?.let(::parcelMarkup).orEmpty()
+                findShipment(it, subject.orEmpty(), sources, parcels, trackForwards = trackForwards)
             },
     )
 }

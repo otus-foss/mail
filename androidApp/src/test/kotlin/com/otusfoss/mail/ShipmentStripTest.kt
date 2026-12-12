@@ -79,6 +79,16 @@ class ShipmentStripTest {
         compose.withStatusBar()
     }
 
+    private fun assertCopied(number: String) {
+        val clipboard = compose.activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val copied =
+            clipboard.primaryClip!!
+                .getItemAt(0)
+                .text
+                .toString()
+        assertEquals(number, copied)
+    }
+
     @Test
     fun copyingKeepsTheTrackingButtonAvailable() {
         show(post, ThemeBase.Otus)
@@ -86,14 +96,7 @@ class ShipmentStripTest {
         compose.screenshot("read/shipment")
         compose.onNodeWithContentDescription("Copy tracking number").performClick()
         compose.onNodeWithContentDescription("Copied").assertIsDisplayed()
-        val clipboard = compose.activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        assertEquals(
-            "993512345612345678",
-            clipboard.primaryClip!!
-                .getItemAt(0)
-                .text
-                .toString(),
-        )
+        assertCopied("993512345612345678")
         assertNull(opened)
         compose.screenshot("read/shipment_copied")
         compose.onNodeWithText("Open tracking").performClick()
@@ -139,6 +142,41 @@ class ShipmentStripTest {
     }
 
     @Test
+    fun aPlanzerNoticeKeepsItsDottedNumber() {
+        val message =
+            post.copy(
+                sender = MailSender("Planzer Paket", "paket@planzer.ch", brandDomain = "planzer.ch"),
+                subject = "Ihre Sendung ist unterwegs zu Ihnen",
+                preview = "Sendungsnummer: 12345.0012345678. Ihre Zustellung",
+                body =
+                    "Grüezi Alex\n\nIhre Sendung ist unterwegs zu Ihnen.\n\n" +
+                        "Zustelltag: Donnerstag, 10. Dezember\n\nSendungsnummer: 12345.0012345678",
+            )
+        show(message, ThemeBase.Otus)
+        compose.onNodeWithText("In transit").assertIsDisplayed()
+        compose.onNodeWithText("12345.0012345678").assertIsDisplayed()
+        compose.screenshot("read/shipment_planzer")
+        compose.onNodeWithContentDescription("Copy tracking number").performClick()
+        assertCopied("12345.0012345678")
+        compose.onNodeWithText("Open tracking").performClick()
+        assertEquals("https://www.planzer-paket.ch/de/empfangen/", opened)
+    }
+
+    @Test
+    fun devInboxTracksACheckedNumberFromAPersonalForward() {
+        val message =
+            post.copy(
+                sender = MailSender("Alex", "alex@example.org", brandDomain = "example.org"),
+                subject = "Fwd: Your UPS parcel is on the way",
+                preview = "UPS tracking: 1Z999AA10123456784. View your delivery",
+            )
+        showInbox(message, trackForwards = true)
+        compose.screenshot("inbox/track_forward")
+        compose.onNodeWithText("Track").performClick()
+        assertEquals("https://www.ups.com/track?tracknum=1Z999AA10123456784", opened)
+    }
+
+    @Test
     fun completedDelivery() {
         val delivered =
             post.copy(
@@ -158,19 +196,27 @@ class ShipmentStripTest {
 
     @Test
     fun inboxOpensTheCarrierWithoutOpeningTheMessage() {
-        val junk = post.copy(id = "spam", location = post.location.copy(mailboxRole = MailboxRole.Junk))
-        val first = ControlPanelFixtures.messages.first()
-        val messages =
-            listOf(post.copy(received = first.received.copy(time = "12:15"))) + ControlPanelFixtures.messages + junk
-        compose.show {
-            CompositionLocalProvider(LocalToday provides PinnedToday, LocalUriHandler provides browser) {
-                OtusTheme { InboxScreen(messages, context = inboxContext()) }
-            }
-        }
-        compose.withStatusBar()
+        showInbox(post, trackForwards = false)
         compose.screenshot("inbox/track")
         assertNull(opened)
         compose.onNodeWithText("Track").performClick()
         assertEquals(post.previewShipment()!!.url, opened)
+    }
+
+    private fun showInbox(
+        message: MailMessage,
+        trackForwards: Boolean,
+    ) {
+        val junk = message.copy(id = "spam", location = message.location.copy(mailboxRole = MailboxRole.Junk))
+        val first = ControlPanelFixtures.messages.first()
+        val latest = message.copy(received = first.received.copy(time = "12:15"))
+        val messages = listOf(latest) + ControlPanelFixtures.messages + junk
+        val context = inboxContext { rowLook = rowLook.copy(trackForwards = trackForwards) }
+        compose.show {
+            CompositionLocalProvider(LocalToday provides PinnedToday, LocalUriHandler provides browser) {
+                OtusTheme { InboxScreen(messages, context = context) }
+            }
+        }
+        compose.withStatusBar()
     }
 }

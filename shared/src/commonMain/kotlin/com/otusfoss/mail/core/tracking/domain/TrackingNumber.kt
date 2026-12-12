@@ -6,9 +6,10 @@ internal fun checkedCarrier(
     hint: Carrier?,
     trusted: Boolean,
 ): Carrier? {
-    if (!IDENTIFIER.matches(number) || number.none(Char::isDigit) || number.all { it == number.first() }) return null
     val postal = if (POSTAL.matches(number)) postalCarrier(number) else null
     return when {
+        PLANZER_NUMBER.matches(number) -> Carrier.Planzer.takeIf { trusted }
+        !IDENTIFIER.matches(number) || number.none(Char::isDigit) || number.all { it == number.first() } -> null
         UPS.matches(number) -> Carrier.Ups.takeIf { number.validUps() }
         postal != null -> postal.takeIf { number.validPostal() }
         number.all(Char::isDigit) -> number.numericCarrier(hint, trusted)
@@ -77,6 +78,7 @@ private fun String.validFedEx(): Boolean {
 
 private fun String.validExpress(): Boolean = dropLast(1).toLong() % EXPRESS_MODULUS == last().digitToInt().toLong()
 
+internal val PLANZER_NUMBER = Regex("""[0-9]{5}\.[0-9]{10}""")
 private val IDENTIFIER = Regex("[A-Z0-9]{8,30}")
 private val UPS = Regex("1Z[A-Z0-9]{15}[0-9]")
 private val POSTAL = Regex("[A-Z]{2}[0-9]{9}[A-Z]{2}")

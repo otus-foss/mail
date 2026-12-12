@@ -66,6 +66,7 @@ internal class MailStates(
 
     val addressPins = AddressPinsState(services.stores.addressPins)
 
+    val trackForwards: Boolean get() = services.trackForwards
     val devicePrivacy: DevicePrivacy get() = services.devicePrivacy
 
     /** The avatars of the user's own addresses; a change redraws the mail that shows them. */
