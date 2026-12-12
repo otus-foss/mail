@@ -53,6 +53,38 @@ class ShipmentGroupsTest {
 
     private fun List<MailMessage>.grouped() = groupShipments(associate { it.id to it.previewShipment() })
 
+    private fun upsUpdate(
+        id: String,
+        domain: String,
+    ) = shop.copy(
+        id = "a/$id",
+        emailId = id,
+        sender = MailSender("UPS", "$id@$domain", brandDomain = domain),
+        body = "UPS tracking: 1Z999AA10123456784.",
+    )
+
+    @Test
+    fun onlyKnownSendersCanShareAParcelAcrossDomains() {
+        val order = upsUpdate("order", "galaxus.ch")
+        val delivery = upsUpdate("delivery", "notify.ups.com").copy(received = carrier.received)
+        val other = upsUpdate("other", "ups.com.example").copy(received = ReceivedAt("2026-12-11", "10:00"))
+        val rows = listOf(other, delivery, order).grouped()
+        assertEquals("UPS", other.previewShipment()?.carrier)
+        assertEquals(other, rows.first())
+        assertEquals(listOf(delivery, order), rows.last().shipmentPages)
+        assertEquals(setOf("delivery", "order"), rows.last().memberMailboxes.keys)
+    }
+
+    @Test
+    fun otherVerifiedSendersGroupOnlyWithinTheSameDomainIgnoringCase() {
+        val first = upsUpdate("first", "shop.example")
+        val second = upsUpdate("second", "SHOP.EXAMPLE").copy(received = carrier.received)
+        val subdomain = upsUpdate("third", "news.shop.example")
+        val rows = listOf(second, first, subdomain).grouped()
+        assertEquals(listOf(second, first), rows.first().shipmentPages)
+        assertEquals(subdomain, rows.last())
+    }
+
     @Test
     fun newestUpdateRepresentsBothAndEachPageKeepsItsOwnSender() {
         val row = messages.grouped().single()

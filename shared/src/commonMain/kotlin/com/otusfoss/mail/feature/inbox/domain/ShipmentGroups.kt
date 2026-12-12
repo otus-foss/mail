@@ -15,6 +15,7 @@ private data class ParcelKey(
     val login: String,
     val carrier: String,
     val number: String,
+    val senderDomain: String?,
 )
 
 /** Never fold an existing discussion into a parcel on the evidence of just its first email. */
@@ -29,7 +30,7 @@ internal fun List<MailMessage>.groupShipments(shipments: Map<String, Shipment?>)
         filter { shipments[it.id] != null && it.canGroupShipment() }
             .groupBy { row ->
                 val shipment = checkNotNull(shipments[row.id])
-                ParcelKey(row.location.accountId, shipment.carrier, shipment.number)
+                ParcelKey(row.location.accountId, shipment.carrier, shipment.number, shipment.groupingDomain)
             }.values
             .filter { it.size > 1 }
     if (groups.isEmpty()) return this

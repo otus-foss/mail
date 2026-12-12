@@ -14,6 +14,8 @@ class Shipment internal constructor(
     val url: String,
     val stage: DeliveryStage?,
     val expectedArrival: ArrivalEstimate?,
+    /** Only known shops and carriers share a group across sender domains. */
+    internal val groupingDomain: String?,
 )
 
 internal data class Parcel(
@@ -82,7 +84,7 @@ private fun Parcel.shipment(
         } ?: return null
     val stage = reportedStage(status, subject.take(STATUS_LIMIT), context)
     val arrival = if (stage == DeliveryStage.Delivered) null else estimate(listOf(subject) + texts)
-    return Shipment(match.label, id, match.url(id), stage, arrival)
+    return Shipment(match.label, id, match.url(id), stage, arrival, groupingDomain = domain.takeUnless { trusted })
 }
 
 private fun String.hasEnoughDigits(): Boolean {

@@ -93,6 +93,7 @@ class CachedShipmentTest {
             val opened = assertNotNull(reader.content(shop).single()?.shipment)
             val cached = assertNotNull(reader.cachedShipment(shop).single())
             assertEquals("UPS", cached.carrier)
+            assertEquals("shop.example", cached.groupingDomain)
             assertEquals(opened.url, cached.url)
             assertFalse(unrelated.isCompleted)
             assertEquals(1, requests.size)

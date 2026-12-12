@@ -149,13 +149,14 @@ class ShipmentTest {
     @Test
     fun forwardsKeepTheActualSendersTrustAndRejectReplies() {
         val personal = verified("example.org")
-        val ups = listOf("UPS Tracking: 1Z999AA10123456784")
+        val ups = listOf("From: UPS <info@ups.com>\nUPS Tracking: 1Z999AA10123456784")
         val unchecked = listOf("From: Planzer <mail@planzer.ch>\nSendungsnummer: 12345.0012345678")
         listOf("Fwd:", "FW:", "Wg:", "WG: Fwd[2]:").forEach { prefix ->
             val subject = "$prefix Your parcel has shipped"
             assertNull(findShipment(personal, subject, ups))
             val parcel = findShipment(personal, subject, ups, trackForwards = true)
             assertEquals("UPS", parcel?.carrier)
+            assertEquals("example.org", parcel?.groupingDomain)
             assertEquals(DeliveryStage.InTransit, parcel?.stage)
             assertNull(findShipment(personal.copy(brandDomain = null), subject, ups, trackForwards = true))
             assertNull(findShipment(personal, subject, unchecked, trackForwards = true))

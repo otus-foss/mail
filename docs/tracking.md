@@ -21,7 +21,11 @@ Swiping to an earlier email shows the estimate that email gave.
 ## Parcel conversations
 
 The inbox combines separate verified updates when the account, carrier and tracking number
-match. The newest update represents the group. Its count includes the earlier emails, which
+match. Mail combines different sender domains only when each belongs to a known shop or
+carrier. Other verified senders keep their tracking cards and group only within the same
+From domain.
+
+The newest update represents the group. Its count includes the earlier emails, which
 you can reach by swiping left in Read. Mail leaves existing multi-message threads intact.
 Only loaded inbox rows can join a group. A number below the preview can join once the body
 is saved. Search, server threads and phone alerts stay unchanged.
