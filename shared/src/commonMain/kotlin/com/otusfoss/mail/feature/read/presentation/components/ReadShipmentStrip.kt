@@ -43,19 +43,24 @@ internal fun ReadShipmentStrip(
                 copied = true
             }
         }
+    val arrival = shipment.expectedArrival
     ShipmentStrip(
         number = shipment.number,
         progress = shipment.stage?.let { ShipmentProgress(it.label, it.ordinal + 1, DeliveryStage.entries.size) },
         copy = copy,
         track = UiAction("Open tracking") { openLink(shipment.url) },
-        estimate = shipment.expectedArrival?.label(LocalDateFormatter.current),
+        estimate = arrival?.label(LocalDateFormatter.current),
+        weekday =
+            arrival
+                ?.takeIf { it.lastDay == null }
+                ?.day
+                ?.date
+                ?.let { shortWeekday(it.dayOfWeek) },
     )
 }
 
 private fun ArrivalEstimate.label(dates: DateFormatter): String {
-    val dateOfArrival = day.date
-    val weekday = if (lastDay == null && dateOfArrival != null) "${shortWeekday(dateOfArrival.dayOfWeek)}, " else ""
-    val date = "Expected $weekday${dateLabel(dates)}"
+    val date = dateLabel(dates)
     return if (start != null && end != null) "$date · ${clockTime(start)}–${clockTime(end)}" else date
 }
 

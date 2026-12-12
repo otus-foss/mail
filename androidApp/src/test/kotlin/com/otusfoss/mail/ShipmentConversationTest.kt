@@ -93,7 +93,7 @@ class ShipmentConversationTest {
         compose.waitForIdle()
         assertEquals(listOf("https://quickpac.ch/de/tracking?identcode=440012345612345678"), opened)
         compose.onNodeWithText("Ihr Paket ist unterwegs").performClick()
-        compose.onNodeWithText("Expected Dec 10").assertIsDisplayed()
+        compose.onNodeWithText("Dec 10").assertIsDisplayed()
         compose.screenshot("read/shipment_day_month")
     }
 
@@ -112,7 +112,7 @@ class ShipmentConversationTest {
         compose.waitForIdle()
         assertEquals(listOf("https://www.sypost.net/search?orderNo=SY12345678901"), opened)
         compose.onNodeWithText("Your order has shipped").performClick()
-        compose.onNodeWithText("Expected Dec 12–15").assertIsDisplayed()
+        compose.onNodeWithText("Dec 12–15").assertIsDisplayed()
         compose.screenshot("read/shipment_range")
     }
 
@@ -256,10 +256,10 @@ class ShipmentConversationTest {
         compose.onNodeWithText("10 Dec").assertIsDisplayed()
         compose.screenshot("inbox/shipment_group")
         compose.onNodeWithText(latest.subject).performClick()
-        compose.onNodeWithText("Expected Thu, 10 Dec · 14:00–16:00").assertIsDisplayed()
+        compose.onNodeWithText("Thu 10 Dec · 14:00–16:00").assertIsDisplayed()
         compose.screenshot("read/shipment_window")
         compose.onNodeWithText("Grüezi Alex", substring = true).performTouchInput { swipeLeft() }
-        compose.onNodeWithText("Expected Thu, 10 Dec").assertIsDisplayed()
+        compose.onNodeWithText("Thu 10 Dec").assertIsDisplayed()
         compose.onNodeWithText(older.subject).assertIsDisplayed()
         compose.screenshot("read/shipment_date")
     }

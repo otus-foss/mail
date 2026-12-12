@@ -1,21 +1,22 @@
 # Package tracking
 
-Tap the parcel shortcut in the inbox to open the carrier's site. The Read view shows delivery
-progress above the tracking number. Tap **Open tracking** to check the carrier's latest update.
-Tap anywhere else on the card to copy the number. Some carriers ask you to paste the number
+The Read card shows delivery progress and the estimated arrival above the tracking number.
+Tap **Open tracking** beside the number or the parcel shortcut in the inbox to visit the
+carrier's site. Tap anywhere else on the card to copy the number. Some carriers ask you to paste it
 into a form. Mail keeps the dot in [Planzer Paket](https://www.planzer-paket.ch/de/empfangen/)
 numbers such as `12345.0012345678`.
 
 The dots and label show what the email reported when it arrived. Mail recognizes four stages,
 from label creation through transit and local delivery to delivery confirmation. If the stage is
-unclear, the strip shows only the number and actions. Mail never advances the dots based
+unclear, Mail hides the dots and label but keeps any estimate. Mail never advances the dots based
 on an estimated date or a later message.
 
 ## Delivery estimates
 
 The inbox shows the delivery date or range beside the parcel icon, for example **10–12 Dec**.
 If there is no estimate, the button says **Track**.
-The Read card also shows a time window when the email gives one. Mail reads labelled dates
+The Read card also shows a time window when the email gives one. On narrow screens, Mail can
+omit the weekday to keep the date and time together. Mail reads labelled dates
 and the two arrival fields in structured delivery data. It keeps the sender's local clock
 times and uses the day and month order chosen in Settings.
 

@@ -122,19 +122,22 @@ class ShipmentStripTest {
                         copy = UiAction("Copy tracking number") { taps += "copy" },
                         track = UiAction("Open tracking") { taps += "track" },
                         modifier = Modifier.testTag("shipment"),
+                        estimate = "10 Dec · 14:00–16:00",
                     )
                 }
             }
         }
         compose.onNodeWithText("In transit", useUnmergedTree = true).performTouchInput { click() }
+        compose.onNodeWithText("10 Dec · 14:00–16:00", useUnmergedTree = true).performTouchInput { click() }
         compose.onNodeWithText("12345.0012345678", useUnmergedTree = true).performTouchInput { click() }
         compose.onNodeWithTag("shipment").performTouchInput {
             click(Offset(width * 0.02f, centerY))
             click(Offset(centerX, height * 0.05f))
+            click(center)
         }
         compose.onNodeWithText("Open tracking").performTouchInput { click() }
         compose.waitForIdle()
-        assertEquals(listOf("copy", "copy", "copy", "copy", "track"), taps)
+        assertEquals(List(6) { "copy" } + "track", taps)
     }
 
     @Test
