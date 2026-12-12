@@ -88,7 +88,8 @@ left, the control on the right, and large section titles. Search covers every pa
     never loads remote images. **Allowed senders** names how many there are and
     opens their page (`AllowedSendersScreen`); while Load images is not In your contacts, its
     summary says the list only counts with that choice. The page stays open so senders can still
-    be removed.
+    be removed. **Load images through** names how those images travel and opens its sheet; see
+    [Load images through](#load-images-through).
   - Under **Photos you attach**, **Photo details** opens a `ChoiceSheet`: **Ask each time** (the
     default), **Always remove details**, or **Keep details**; see [attachments](compose.md).
   - Under **Avatars**, the **Website icons** switch, off by default, lets avatars load website
@@ -139,6 +140,66 @@ search results say it too. Settings that do this today: Order and Preview (wait 
 Quick filters (wait on the panel's Quick filters section), Mailboxes and folders (wait on the
 Pinned section), and Icons from (waits on Website icons).
 
+## Load images through
+
+The row sits under **Load remote images** and decides how the images that Load images allows
+travel; see [image relay](image-relay.md). Its `ChoiceSheet` offers **Directly** (the default,
+alone at the top: senders can see the IP address and when their mail is opened), **Otus relay**,
+and **My own relay**. The relay options say what a relay changes and what it does not: images
+download when mail arrives, senders see the relay's address instead of the device's and may count
+an open the user never made, and the relay sees the device's IP address, which image hosts are
+contacted, and when, but never the images. My own relay adds that a relay only one person uses
+links that person's mail across senders, and that at home its address is the user's own. The
+sheet's footnote and the section's info button add that only mail arriving after the choice is
+covered and that a device that is asleep or offline may not have the images ready.
+
+Directly and Otus relay apply at once. **My own relay** opens a second sheet (`OwnRelaySheet`, a
+`SheetFrame`) over the first, and nothing is saved before its Done:
+
+- **Relay address** takes an `https://` origin, or a bare host, with an optional port.
+  `parseRelayUrl` refuses `http://`, a user name, a path, a query, and a fragment rather than
+  dropping them, keeps a name in another script in its `xn--` form, and takes a host that ends in
+  a number only as a dotted IPv4 address. Done stays off while the address names no relay.
+- **Access token** is optional and masked like a password, with the field's Show button. A saved
+  token is never put back into the field: the field reads "Saved. Type to replace.", typing
+  replaces it, **Remove saved token** forgets it on Done, and an untouched field keeps it. A token
+  belongs to the relay it was saved for, so changing the address forgets it unless a new one is
+  typed; one relay's token is never sent to another.
+- **Test connection** sends one `GET /healthz` to the typed address over a connection of its own
+  (`RelayHttpHealth` on the transport's `RelayHttp`): no token, cookies, cache, or redirects, and
+  at most five seconds. The line under the address then says whether a relay answered (`200` with
+  the body `ok`), another server answered, or no relay did. Typing in the address clears the
+  result.
+
+The row then names the relay by its host. The route is saved with the other Mail behavior settings
+under `image_route`, as `direct`, `otus`, or `own:` before the origin. Only a missing value and
+`direct` read as Directly. Any other value, or an own relay whose address names no relay, reads as
+an own relay that needs an address: the row says so, and no images load until the user names one,
+so a damaged setting never makes messages load images straight from senders.
+
+The token is a credential and never goes into those settings, a log, or saved screen state.
+`RelayTokenStore` keeps it the way the platform keeps login passwords, tied to its relay's origin:
+on Android sealed with AES-256-GCM by a key that never leaves the Android Keystore, with the origin
+as associated data, in preferences of its own (`AndroidRelayTokenStore`); on iOS as a Keychain
+item under the service `com.otusfoss.mail.relay-token` with the origin as its account, on this
+device only and readable after the first unlock (`IosRelayTokenStore`). Picking Directly or Otus
+relay forgets it, and so does the next start if no route uses it. The store is read and written
+off the main thread. If the device refuses to store or forget a token, the route stays as it was
+and the form comes back with its address and says so under the token field, where screen readers
+announce it.
+
+After a relay is picked in place of Directly while Load images is not Always, a dialog offers
+**Switch to Always** and says what that means: senders see the relay's address and the time mail
+arrived instead of the device's address and the time it was read, every sender whose mail is not
+in Spam can still tell the address receives mail, and loading images by hand shows the sender
+when. **Not now** keeps the rule. Switching between relays, or changing a relay's address, does
+not ask again.
+
+`ImageRouteState` and `OwnRelayForm` in `feature/mailsettings/presentation` hold this behavior, so
+the sheets only draw it. The open form, its address, and the offer survive a recreated screen,
+such as a rotation; a typed token does not and is typed again. The first run does not show the
+row, and no preset changes the route.
+
 ## Start page
 
 The choice is saved as its `SidebarPin` under `start_page` with the other Mail behavior settings,
@@ -167,7 +228,7 @@ repeated in `writingRows` for search. The top-level pages and the Notifications 
 rows are listed by hand in `app/MailSettings.kt`.
 
 A search finds a page, setting, option, or keyword, such as "Dark mode" for Theme, "drawer" for
-Sidebar, or "screenshots" for Screen security, and a query of several words finds a setting that
+Sidebar, "proxy" for Load images through, or "screenshots" for Screen security, and a query of several words finds a setting that
 holds each word somewhere, such as "swipe archive". Opening a result opens its page with the row
 flashed, and Back returns to the results. `MailSettingsIndexTest` checks where moved settings
 live.
@@ -219,6 +280,10 @@ metadata cannot be read.
 ## Checks
 
 The account library's `JmapServerAddressTest` covers address resolution and that drafts never print passwords.
+`ImageRouteStateTest` covers choosing a route and the Always offer; `OwnRelayFormTest` the own
+relay's form, its token, and Test connection; `RelayAddressTest` the address rules;
+`RelayHttpHealthTest` the health check; `ImageRouteStorageTest` the saved value;
+`AndroidRelayTokenStoreTest` the sealed token; and `ImageRouteSettingsTest` the sheets.
 `SettingsPagesTest` covers the popup, dismissal, subpage back navigation, server hints, and password
 semantics. `AccountConnectionTest` covers connecting, listing, and the filled inbox. Settings pages were checked on a Pixel 9a; iOS runtime
 validation requires macOS/Xcode.

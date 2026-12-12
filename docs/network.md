@@ -14,7 +14,10 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | --- | --- | --- | --- |
 | The account's JMAP server | Sign-in and all mail work | On | Only by removing the account |
 | Hosts the user approved at sign-in | API or blob calls the session points there | Off | Not approved means not contacted |
-| Remote content in a message | Opening a message that may load it | Contacts only | Load images › Never |
+| Remote content in a message | Opening a message that may load it, with Load images through › Directly | Contacts only | Load images › Never |
+| Message images, through the image relay | New mail syncing, never opening it, with a relay chosen | Off | Load images through › Directly, or Load images › Never |
+| The Otus relay, `relay.otusfoss.com` | Image tunnels from the background prefetch or a tap on Load images; Privacy Pass tokens at random times | Off | Load images through › not Otus relay |
+| The user's own relay | Image tunnels from the background prefetch or a tap on Load images; Test connection on a tap | Off | Load images through › not My own relay |
 | Sender websites | Inbox avatars | Off | Website icons switch |
 | Contact card photo hosts | Avatars of contacts with linked photos | Off | Website icons switch |
 | `icons.duckduckgo.com` | Inbox avatars with that source | Off | Icons from, or Website icons |
@@ -40,7 +43,10 @@ Every account talks to one JMAP server (RFC 8620), at the address typed on the s
   in the background: the Android check about every 15 minutes
   ([`JmapNewMailChecker.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/notifications/data/JmapNewMailChecker.kt)),
   [`OutboxWorker`](../androidApp/src/main/kotlin/com/otusfoss/mail/OutboxWorker.kt) once the network
-  is back, and push subscription upkeep. See [JMAP](jmap.md) and [notifications](notifications.md).
+  is back, push subscription upkeep, and with an image relay chosen
+  [`ImagePrefetchWorker`](../androidApp/src/main/kotlin/com/otusfoss/mail/ImagePrefetchWorker.kt) on
+  Android and the background refresh on iOS, which find new mail and ask again about queued mail
+  right before its images are fetched. See [JMAP](jmap.md) and [notifications](notifications.md).
 - **Sends:** nothing but the request itself on the sign-in page's check. After that, the username
   and password as HTTP Basic on every request, or a stored bearer token
   ([`JmapAuth.kt`](https://github.com/otus-foss/core/blob/main/jmap/src/commonMain/kotlin/com/otusfoss/core/jmap/JmapAuth.kt)),
@@ -90,6 +96,82 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
 - **Off:** Load images › **Never**. A blocked message's content-security policy allows only
   `data:` images, and Android's `blockNetworkLoads` and an iOS content rule list block every
   request beneath it.
+- **Relay route:** with Settings › Privacy & security › **Load images through** set to a relay,
+  the message view never contacts an image host, or anything else. The rule above still decides
+  which messages show images; the route decides how they travel. Images are downloaded in the
+  background at sync through the relay, and the view shows them from the device cache under a
+  per-render `otus-image:` address that the policy allows beside `data:`, served by
+  `shouldInterceptRequest` on Android and a `WKURLSchemeHandler` on iOS, only as JPEG, PNG, GIF,
+  WebP, or AVIF, with `blockNetworkLoads` and the content rule list still on. Opening, scrolling,
+  or expanding a message only reads the cache and the download states; it never starts, speeds up,
+  or retries a download. An image still waiting shows a placeholder that says so and turns into the
+  image when its download finishes; a failed one says it is unavailable. The banner says
+  **Downloading images**, **Images will retry later** (after a failed attempt, such as while the
+  relay is down), **Some images failed**, or **Images not downloaded**. Only the user's
+  **Load**, or **Show** on a blocked message, downloads through the relay at once, after a warning
+  that the sender can see when the images are requested; it never falls back to a direct
+  connection. `http:` images are never loaded on this route; a tap on one says so. Source:
+  [`RelayLook.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/presentation/components/RelayLook.kt),
+  [`LocalImages.kt`](https://github.com/otus-foss/core/blob/main/designsystem/src/commonMain/kotlin/com/otusfoss/core/designsystem/mail/read/html/LocalImages.kt).
+
+### Through the image relay
+
+With Settings › Privacy & security › **Load images through** set to a relay, the message view
+loads nothing from the network; the images come from the device. See [image relay](image-relay.md).
+
+- **When:** a sync finds the mail, never a message opening, scrolling, or expanding. Each Android
+  `NewMailWorker` check and each finished Inbox load has `ImagePrefetcher` follow each login's
+  `Email` state and queue the new mail the remote images rule allows, read or unread alike: the
+  same rule and confirmed-sender check as above, never mail in Spam or Trash or the user's own
+  drafts and sent mail, and only mail received after the relay was turned on. Only the background
+  scheduler fetches, each message 1 to 15 minutes after it was found, one message at a time, in a
+  random host order, with up to two retries within a day, after asking the server again whether
+  the message still qualifies. On iOS the scheduler is mostly a timer in the open app; see
+  [image relay](image-relay.md#background-limits). The **Load images** banner action in this mode
+  fetches at once through the relay, so the sender sees its timing. Source:
+  [`ImagePrefetcher.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/ImagePrefetcher.kt),
+  [`JmapImageDiscovery.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/JmapImageDiscovery.kt).
+- **Sends:** the JMAP server gets `Email/changes` and `Email/get` for the new mail's sender, folders,
+  `Authentication-Results`, and HTML. The image hosts get only `https` requests through the relay,
+  so they see the relay's address and the download time, not the device or the open time. There
+  is never a direct fallback.
+- **Off:** Load images through › **Directly**, which also forgets the queue, or Load images ›
+  **Never**. Android's Data Saver and iOS's Low Data Mode hold the downloads; metered networks stop
+  at 100 MB a day.
+
+### The relay
+
+The relay is the only host the relay route connects to; the image hosts are reached through it. A
+direct route builds no relay client and contacts no relay. Source:
+[`ImageRelay.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/app/ImageRelay.kt),
+[`RelayTunnels.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/relay/data/RelayTunnels.kt),
+[`PrivacyPassTokens.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/relay/data/privacypass/PrivacyPassTokens.kt).
+
+- **Host:** `relay.otusfoss.com` on port 443 with **Otus relay**, or the address saved under
+  **My own relay**. Every connection is new TLS to the relay, its certificate checked against the
+  system's roots, without session resumption.
+- **Tunnels, from the background prefetch:** for each image host connection a scheduled fetch,
+  or the **Load images** action in this mode, opens, the app sends `CONNECT host:443` with only `Host` and
+  `Proxy-Authorization`: one Privacy Pass token for the Otus relay, the saved token as `Bearer` for
+  an own relay, or nothing when none is saved. TLS with the image host then runs inside the tunnel.
+  The relay sees the device's IP address, the image host's name, the time, and the bytes each way;
+  it never sees the image address, cookies, the images, or mailbox credentials. Tunnels of two
+  accounts never share a connection.
+- **Privacy Pass tokens, Otus relay only:** on separate connections, the app reads
+  `/.well-known/private-token-issuer-directory`, asks `/v1/pow-challenge` for proof-of-work, and
+  posts blinded requests to `/v1/token-batch`. The relay sees the device's IP address, the time,
+  and how many tokens were asked; blinding keeps it from linking a token to the tunnel that spends
+  it. A refill starts at a random time 2 to 30 minutes after the pool fell below 20 tokens, or
+  right before a scheduled fetch when the pool is low; only an empty pool, at first use or after
+  it ran dry, refills at once. A refused token reads the directory again.
+- **Test connection, own relay only:** a tap sends one `GET /healthz` to the typed address over a
+  TLS connection of its own, with a `Host` header and nothing else: no token, cookies, or
+  credentials. It keeps no cookies or cache and follows no redirect
+  ([`RelayHttpHealth.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/relay/data/RelayHttpHealth.kt)).
+- **A token goes only to its relay.** The own relay's token is sent only to the origin it was
+  saved for. A relay only one person uses gives every image host the same address, and one hosted
+  at home gives them the user's own.
+- **Off:** Load images through › **Directly**.
 
 Printing on Android renders in a separate WebView with network loads off
 ([`AndroidMessagePrinter.kt`](../androidApp/src/main/kotlin/com/otusfoss/mail/AndroidMessagePrinter.kt)).

@@ -28,11 +28,15 @@ class JmapKnownPeopleTest {
                     "\"urn:ietf:params:jmap:contacts\": \"d333333\"}",
             )
 
+    /** Makes every contacts request fail. */
+    private var contactsFail = false
+
     private fun people(session: String = contactsSession): JmapKnownPeople {
         val connections =
             adaConnections(session) { body ->
                 requests += body
                 when {
+                    "ContactCard/query" in body && contactsFail -> FAILED
                     "ContactCard/query" in body -> CARDS
                     "Mailbox/get" in body -> SENT_FOLDER
                     "Email/query" in body -> SENT_QUERY
@@ -71,6 +75,17 @@ class JmapKnownPeopleTest {
             assertEquals(asked, requests.size, "The second open asks nothing")
         }
 
+    @Test
+    fun aFailedContactsRequestKnowsNobodyAndIsNotKept() =
+        runTest {
+            val people = people()
+            contactsFail = true
+            assertEquals(null, people.loaded("ada"))
+            assertEquals(emptySet(), people.addresses("ada"))
+            contactsFail = false
+            assertEquals(5, people.loaded("ada")?.size)
+        }
+
     /** The sent emails an `Email/get` [body] names, in one response. */
     private fun sentMail(body: String): String {
         val list = listOfNotNull(M1.takeIf { "\"m1\"" in body }, M2.takeIf { "\"m2\"" in body })
@@ -79,6 +94,7 @@ class JmapKnownPeopleTest {
 
     private companion object {
         const val CORE = "\"urn:ietf:params:jmap:core\""
+        const val FAILED = """{"methodResponses": [["error", {"type": "serverFail"}, "c0"]]}"""
         const val CARDS = """{"methodResponses": [
             ["ContactCard/query", {"queryState": "q", "ids": ["c1"]}, "c0"],
             ["ContactCard/get", {"state": "c", "list": [

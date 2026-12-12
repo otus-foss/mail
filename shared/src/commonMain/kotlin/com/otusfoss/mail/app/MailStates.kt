@@ -16,7 +16,9 @@ import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.core.settings.presentation.AddressPinsState
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
+import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
+import com.otusfoss.mail.feature.read.presentation.ReadRelay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 
@@ -71,6 +73,10 @@ internal class MailStates(
     val trackForwards: Boolean get() = services.trackForwards
     val devicePrivacy: DevicePrivacy get() = services.devicePrivacy
 
+    /** How remote images travel. The health check is built on the first tap on Test connection. */
+    val imageRoute =
+        ImageRouteState(behavior, services.host.relayTokens, { services.host.relayHealth.check(it) }, scope)
+
     /** The avatars of the user's own addresses; a change redraws the mail that shows them. */
     val ownAvatars =
         OwnAvatarsState(services.ownAvatars(behavior::avatarOptions), services.pickers.avatarPhotos, scope) {
@@ -106,6 +112,8 @@ internal class MailStates(
             folders,
             edits,
             folderActions(folders.all, folders.colors, folders.rules) { knownAddresses(it) },
+            // On the relay route pages show images from the prefetch's cache, by its states.
+            ReadRelay(services.remoteImages.images, services.stores.images.cache),
         )
 
     /** The message's body without waiting for its inline images, which a reply does not quote. */

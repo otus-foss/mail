@@ -15,6 +15,7 @@ import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.presentation.actions.ScheduledActions
 import com.otusfoss.mail.core.messages.presentation.empty
+import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.Deliveries
 import com.otusfoss.mail.feature.read.domain.KnownPeople
@@ -94,13 +95,16 @@ class ReadFolders(
 
 /**
  * When remote images load: the saved [setting], the [allowed] senders, and the [known] people of
- * an account. [allowSender] adds an address to the allowed senders.
+ * an account. [allowSender] adds an address to the allowed senders. The saved [route] says how
+ * they travel; on a relay route the page shows them from the device, through [relay].
  */
 class ReadPrivacy(
     val setting: () -> RemoteImages,
     val allowed: () -> List<String>,
     val known: KnownPeople,
     val allowSender: (String) -> Unit,
+    val route: () -> ImageRoute = { ImageRoute.Direct },
+    val relay: ReadRelay = ReadRelay(),
 )
 
 /**

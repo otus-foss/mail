@@ -14,7 +14,13 @@ import com.otusfoss.mail.core.messages.domain.MailSender
  * (RFC 9610, section 3). Empty when the server has no contacts or cannot list them, so callers
  * still work from mail alone.
  */
-internal suspend fun MailAccount.contactCards(limit: Int): List<MailSender> {
+internal suspend fun MailAccount.contactCards(limit: Int): List<MailSender> = contactCardsOrNull(limit).orEmpty()
+
+/**
+ * [contactCards], but null when the server offers contacts and the request failed, for callers that
+ * must not take a failure for an empty address book. Empty when the server has no contacts.
+ */
+internal suspend fun MailAccount.contactCardsOrNull(limit: Int): List<MailSender>? {
     val books = session.accountFor(JmapCapability.CONTACTS) ?: return emptyList()
     return try {
         val cards =
@@ -31,7 +37,7 @@ internal suspend fun MailAccount.contactCards(limit: Int): List<MailSender> {
             }
         }
     } catch (expected: JmapException) {
-        emptyList()
+        null
     }
 }
 

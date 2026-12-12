@@ -12,7 +12,7 @@ import com.otusfoss.mail.core.mail.inMailbox
 import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
-import com.otusfoss.mail.core.messages.data.contactCards
+import com.otusfoss.mail.core.messages.data.contactCardsOrNull
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.feature.read.domain.KnownPeople
 import kotlinx.coroutines.sync.Mutex
@@ -25,7 +25,8 @@ import kotlin.time.TimeSource
 /**
  * The people the user knows on an account: the addresses on its contact cards (RFC 9610) and the
  * recipients of its newest [SENT_SCAN] sent emails (RFC 8621, section 4.4). Remote images load for
- * them, so a failed load gives none and the next call tries again. Each account's set is kept for
+ * them, so a failed load, including a failed contacts request on a server that offers contacts,
+ * gives none, is not kept, and the next call tries again. Each account's set is kept for
  * [maxAge], since every opened message asks. The lock guards only the kept sets, so a slow server
  * holds up no other account.
  */
@@ -38,17 +39,24 @@ class JmapKnownPeople(
     private val lock = Mutex()
     private var known: Map<String, Known> = emptyMap()
 
-    override suspend fun addresses(accountId: String): Set<EmailAddressKey> {
+    override suspend fun addresses(accountId: String): Set<EmailAddressKey> = loaded(accountId).orEmpty()
+
+    /**
+     * The people the user knows on [accountId], or null when they could not be read, for work that
+     * must tell "nobody" from "not known yet", such as the relay route's choice at sync time.
+     */
+    suspend fun loaded(accountId: String): Set<EmailAddressKey>? {
         val cached = lock.withLock { known[accountId] }?.takeIf { it.loadedAt.elapsedNow() < maxAge }
         if (cached != null) return cached.addresses
         val loaded = load(accountId)
         if (loaded != null) lock.withLock { known += accountId to Known(loaded, timeSource.markNow()) }
-        return loaded.orEmpty()
+        return loaded
     }
 
     private suspend fun load(accountId: String): Set<EmailAddressKey>? =
         connections.withMailAccount(accountId) { account ->
-            (account.contactCards(CONTACT_SCAN).map { it.address } + account.sentTo())
+            val cards = account.contactCardsOrNull(CONTACT_SCAN) ?: return@withMailAccount null
+            (cards.map { it.address } + account.sentTo())
                 .map { EmailAddressKey(it) }
                 .filter { it.value.isNotEmpty() }
                 .toSet()
