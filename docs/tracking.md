@@ -1,14 +1,14 @@
 # Package tracking
 
-**Track** in the inbox opens the carrier's site. The Read view shows the carrier and tracking
-number above the action bar. Tap the number to copy it, or **Open tracking** to check the
+**Track** in the inbox opens the carrier's site. The Read view shows delivery progress above
+the tracking number. Tap the number to copy it, or **Open tracking** to check the
 carrier's latest update. For [Planzer Paket](https://www.planzer-paket.ch/de/empfangen/), copy
 the number first and paste it into the tracking form. Mail keeps the dot in numbers such as
 `12345.0012345678`.
 
 The dots and label show what the email reported when it arrived. Mail recognizes four stages,
 from label creation through transit and local delivery to delivery confirmation. If the stage is
-unclear, the strip shows only the carrier, number and actions. Mail never advances the dots based
+unclear, the strip shows only the number and actions. Mail never advances the dots based
 on an estimated date or a later message.
 
 ## Which messages qualify

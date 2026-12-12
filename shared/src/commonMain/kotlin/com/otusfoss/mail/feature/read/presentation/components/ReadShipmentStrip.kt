@@ -38,7 +38,6 @@ internal fun ReadShipmentStrip(
             }
         }
     ShipmentStrip(
-        carrier = shipment.carrier,
         number = shipment.number,
         progress = shipment.stage?.let { ShipmentProgress(it.label, it.ordinal + 1, DeliveryStage.entries.size) },
         copy = copy,
