@@ -2,6 +2,9 @@ package com.otusfoss.mail.core.remoteimages.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 class ImageReferencesTest {
     @Test
@@ -22,5 +25,35 @@ class ImageReferencesTest {
     fun ignoresInlineAndCidImages() {
         val html = """<img src="data:image/png;base64,AAAA"><img src="cid:logo@x">"""
         assertEquals(emptyList(), remoteImageUrls(html))
+    }
+
+    @Test
+    fun aQuotedGreaterThanSignDoesNotEndTheTag() {
+        val html =
+            """<img alt="a > b" src="https://a.example/1.png">""" +
+                "<img alt='>' srcset=\"https://b.example/2.png\t2x\">"
+        assertEquals(listOf("https://a.example/1.png", "https://b.example/2.png"), remoteImageUrls(html))
+    }
+
+    @Test
+    fun aTruncatedBodyKeepsTheTagsBeforeTheCut() {
+        val html = """<img src="https://a.example/1.png"><p>text<img src="https://a.example/2"""
+        assertEquals(listOf("https://a.example/1.png"), remoteImageUrls(html))
+    }
+
+    @Test
+    fun otherTagsAndOverlongTagsAreSkipped() {
+        val long = "x".repeat(MAX_TAG_CHARS)
+        val html =
+            """<image src="https://a.example/no.png"><img alt="$long" src="https://a.example/long.png">""" +
+                """<img src="https://a.example/yes.png">"""
+        assertEquals(listOf("https://a.example/yes.png"), remoteImageUrls(html))
+    }
+
+    @Test
+    fun unclosedTagsTakeLinearTime() {
+        val hostile = "<img ".repeat(80_000) + "<img src=\"" + "a".repeat(400_000)
+        val elapsed = measureTime { assertEquals(emptyList(), remoteImageUrls(hostile)) }
+        assertTrue(elapsed < 5.seconds, "took $elapsed")
     }
 }
