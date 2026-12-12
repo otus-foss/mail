@@ -89,6 +89,13 @@ put back an older sealed copy of a store, such as the outbox, and it opens. Seal
 that; it stops reading and planting values. Login secrets never go in the cache; they stay in the platform's
 protected login store.
 
+The token of the user's own image relay is a credential too and is kept the same way, apart from
+the cache and the stores. Android keeps it in the `otus_relay_token` preferences, sealed with
+AES-256-GCM by the Keystore key `otus.relay.token`, with the relay's origin as associated data.
+iOS keeps it as one Keychain item under the service `com.otusfoss.mail.relay-token`, whose account
+is the relay's origin, on this device only and readable after the first unlock. Either way it
+opens only for the relay it was saved for. See [settings](settings.md#load-images-through).
+
 A release before encryption kept the cache unsealed in `otus_mail_cache.db`. The first start
 deletes that file, on iOS from Caches, and sync fills the sealed cache again. A device store saved
 before encryption is taken in and sealed when it is built on the first start with a key, which is

@@ -1,11 +1,15 @@
 package com.otusfoss.mail.core.settings.data
 
 import com.otusfoss.core.storage.InMemoryKeyValueStore
+import com.otusfoss.mail.core.relay.domain.relayEndpoint
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
+import com.otusfoss.mail.core.settings.domain.usesRelay
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** How the image route is saved with the Mail behavior, and what each saved text reads as. */
 class ImageRouteStorageTest {
@@ -34,11 +38,32 @@ class ImageRouteStorageTest {
     }
 
     @Test
-    fun aRouteNoBuildSavedReadsAsDirect() {
-        // A damaged value never sends images through a relay the user did not name.
-        listOf("", "relay", "OTUS", "own:", "own:http://relay.example.org", "own:https://relay.example.org/path")
-            .forEach { saved -> assertEquals(ImageRoute.Direct, read("image_route" to saved), saved) }
+    fun aRouteNoBuildSavedNeverReadsAsDirect() {
+        // A damaged value is a relay with no relay to use, so nothing loads; it never loads directly.
+        listOf("", "relay", "OTUS", "Direct", "tor:relay.example.org").forEach { saved ->
+            val route = read("image_route" to saved)
+            assertEquals(ImageRoute.OwnRelay(""), route, saved)
+            assertTrue(route.usesRelay)
+            assertNull(route.relayEndpoint(token = null))
+        }
     }
+
+    @Test
+    fun anOwnRelayKeepsAnAddressThatNamesNoRelay() {
+        listOf("", "http://relay.example.org", "https://relay.example.org/path").forEach { address ->
+            val route = read("image_route" to "own:$address")
+            assertEquals(ImageRoute.OwnRelay(address), route)
+            assertNull(route.relayEndpoint(token = null))
+            // It reads back the same after the next save.
+            val values = InMemoryKeyValueStore()
+            KeyValueMailBehaviorStore(values).write(MailBehavior(read = ReadBehavior(imageRoute = route)))
+            assertEquals(route, KeyValueMailBehaviorStore(values).read().read.imageRoute)
+        }
+    }
+
+    @Test
+    fun anOwnRelaySavedAsABareHostReadsAsItsOrigin() =
+        assertEquals(ImageRoute.OwnRelay("https://relay.example.org"), read("image_route" to "own:Relay.Example.org/"))
 
     @Test
     fun anOwnRelaySavesOnlyItsAddress() {

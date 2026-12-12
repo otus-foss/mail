@@ -16,6 +16,7 @@ import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.core.settings.presentation.AddressPinsState
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
+import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
 import com.otusfoss.mail.feature.read.presentation.ReadRelay
 import kotlinx.coroutines.CoroutineScope
@@ -68,6 +69,10 @@ internal class MailStates(
     val addressPins = AddressPinsState(services.stores.addressPins)
 
     val devicePrivacy: DevicePrivacy get() = services.devicePrivacy
+
+    /** How remote images travel. The health check is built on the first tap on Test connection. */
+    val imageRoute =
+        ImageRouteState(behavior, services.host.relayTokens, { services.host.relayHealth.check(it) }, scope)
 
     /** The avatars of the user's own addresses; a change redraws the mail that shows them. */
     val ownAvatars =
