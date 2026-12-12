@@ -15,6 +15,7 @@ import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.core.settings.domain.AvatarBehavior
 import com.otusfoss.mail.core.settings.domain.FilterLayout
+import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.core.settings.domain.InboxContents
 import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.core.settings.domain.ListBehavior
@@ -31,6 +32,7 @@ import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.domain.WriteBehavior
 import com.otusfoss.mail.core.settings.domain.decodeNotificationActions
 import com.otusfoss.mail.core.settings.domain.encodeNotificationActions
+import com.otusfoss.mail.core.settings.domain.parseRelayUrl
 import com.otusfoss.mail.core.storage.TextCodec
 
 /** Keeps [MailBehavior] in [values], one key per setting; each group reads and writes its own keys. */
@@ -105,6 +107,7 @@ private fun KeyValueStore.readBehavior(): ReadBehavior {
                 ?: defaults.remoteImages,
         allowedSenders = string(ALLOWED_SENDERS)?.let(TextCodec.Lines.decode).orEmpty(),
         prefetch = BodyPrefetch.entries.firstOrNull { it.storageValue == string(PREFETCH) } ?: defaults.prefetch,
+        imageRoute = decodeImageRoute(string(IMAGE_ROUTE)),
     )
 }
 
@@ -115,6 +118,7 @@ private fun KeyValueEditor.put(read: ReadBehavior) {
     put(REMOTE_IMAGES, read.remoteImages.storageValue)
     put(ALLOWED_SENDERS, TextCodec.Lines.encode(read.allowedSenders))
     put(PREFETCH, read.prefetch.storageValue)
+    put(IMAGE_ROUTE, read.imageRoute.storageValue)
 }
 
 private fun KeyValueStore.writeBehavior(): WriteBehavior {
@@ -152,6 +156,34 @@ internal fun decodeRemoteImages(
 ): RemoteImages? =
     RemoteImages.entries.firstOrNull { it.storageValue == stored }
         ?: RemoteImages.Never.takeIf { it.storageValue in earlier }
+
+private val ImageRoute.storageValue: String
+    get() =
+        when (this) {
+            ImageRoute.Direct -> DIRECT_ROUTE
+            ImageRoute.OtusRelay -> OTUS_ROUTE
+            is ImageRoute.OwnRelay -> OWN_ROUTE + url
+        }
+
+/**
+ * The image route saved as [stored]: `direct`, `otus`, or `own:` before the relay's origin. Anything
+ * else, and an own relay whose address is not an `https://` origin, reads as the direct route, so a
+ * damaged value never sends images through a relay the user did not name.
+ */
+internal fun decodeImageRoute(stored: String?): ImageRoute =
+    when {
+        stored == OTUS_ROUTE -> ImageRoute.OtusRelay
+        stored?.startsWith(OWN_ROUTE) == true -> ownRelay(stored.removePrefix(OWN_ROUTE))
+        else -> ImageRoute.Direct
+    }
+
+private fun ownRelay(url: String): ImageRoute =
+    parseRelayUrl(url)?.let { ImageRoute.OwnRelay(it.url) } ?: ImageRoute.Direct
+
+private const val DIRECT_ROUTE = "direct"
+private const val OTUS_ROUTE = "otus"
+private const val OWN_ROUTE = "own:"
+private const val IMAGE_ROUTE = "image_route"
 
 private const val MARK_READ_ON_OPEN = "mark_read_on_open"
 private const val READ_LATER = "read_later"
