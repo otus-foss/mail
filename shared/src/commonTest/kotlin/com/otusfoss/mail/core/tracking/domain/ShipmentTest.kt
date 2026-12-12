@@ -1,0 +1,154 @@
+package com.otusfoss.mail.core.tracking.domain
+
+import com.otusfoss.mail.core.messages.domain.MailSender
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class ShipmentTest {
+    private fun verified(domain: String) = MailSender("Sender", "mail@$domain", brandDomain = domain)
+
+    private fun find(
+        text: String,
+        sender: MailSender? = verified("shop.example"),
+    ) = findShipment(sender, "", listOf(text))
+
+    @Test
+    fun checkedNumbersWorkInShopMailAndRejectAnIncorrectDigit() {
+        listOf(
+            "UPS" to "1Z999AA10123456784",
+            "DHL" to "123456789016",
+            "DHL" to "00340434161094000007",
+            "DHL Express" to "3318810025",
+            "FedEx" to "986578788855",
+            "USPS" to "03071790000523483741",
+        ).forEach { (carrier, id) ->
+            val label = "$carrier tracking number: "
+            assertEquals(carrier, find(label + id)?.carrier, id)
+            val wrong = id.dropLast(1) + (id.last().digitToInt() + 1) % 10
+            assertNull(find(label + wrong, verified("amazon.de")), wrong)
+        }
+    }
+
+    @Test
+    fun internationalPostUsesTheIssuerAndValidatesThePostalCheckDigit() {
+        mapOf(
+            "CH" to "Swiss Post",
+            "CN" to "China Post",
+            "GB" to "Royal Mail",
+            "DE" to "DHL",
+            "US" to "USPS",
+            "CA" to "Canada Post",
+            "AT" to "Austrian Post",
+            "FR" to "La Poste",
+        ).forEach { (country, carrier) ->
+            assertEquals(carrier, find("Numéro de suivi : RB123456785$country")?.carrier, country)
+            assertNull(find("Sendungsnummer: RB123456786$country"))
+        }
+        assertNull(find("Tracking: RB123456785XX"))
+    }
+
+    @Test
+    fun aKnownShopCanNameARegionalOrCrossBorderCarrier() {
+        mapOf(
+            "Planzer" to "0815471108154711",
+            "DPD" to "01234567890123",
+            "GLS" to "12345678901",
+            "Hermes" to "H1234567890123456789",
+            "DHL" to "JJD0099999999",
+            "Cainiao" to "LP00123456789012",
+            "YunExpress" to "YT2621200705470145",
+            "4PX" to "4PX3001234567890CN",
+            "Yanwen" to "UH183870291YP",
+            "SF Express" to "SF3133990083993",
+        ).forEach { (carrier, id) ->
+            val text = "$carrier Tracking-ID: $id"
+            val found = find(text, verified("mail.aliexpress.com"))
+            assertEquals(id, found?.number, carrier)
+            assertTrue(found!!.url.startsWith("https://"))
+            assertNull(find(text), carrier)
+            assertNull(find(text, verified("aliexpress.com.fake.example")), carrier)
+        }
+    }
+
+    @Test
+    fun aCarrierCanOmitItsNameButAFromAddressAloneDoesNotProveIt() {
+        val text = "Ihre Sendungsnummer: 99.35.123456.12345678"
+        val post = verified("info.post.ch")
+        assertEquals(
+            "https://www.post.ch/swisspost-tracking?formattedParcelCodes=993512345612345678",
+            find(text, post)?.url,
+        )
+        assertNull(find(text, post.copy(brandDomain = null)))
+        assertNull(find(text, post.copy(address = "user@evil.example")))
+        assertNull(find(text, verified("notpost.ch")))
+        assertNull(find(text, verified("ups.com")))
+        assertEquals("Planzer Paket", find("Sendungsnummer: 0815471108154711", verified("planzer-paket.ch"))?.carrier)
+    }
+
+    @Test
+    fun everyNumberNeedsDmarcAndPreviewNumbersNeedAnEnd() {
+        val ups = "UPS tracking: 1Z999AA10123456784"
+        assertNull(find(ups, null))
+        assertNull(find(ups, verified("ups.com").copy(brandDomain = null)))
+        val sender = verified("aliexpress.com")
+        val text = "Tracking: LP00123456789012"
+        assertNull(findShipment(sender, "", listOf(text), preview = true))
+        assertEquals("Cainiao", findShipment(sender, "", listOf("$text."), preview = true)?.carrier)
+        assertEquals("UPS", find("international ".repeat(100) + ups)?.carrier)
+    }
+
+    @Test
+    fun unrelatedNumbersAndAmbiguousShipmentsStayOut() {
+        listOf(
+            "Order number: 1Z999AA10123456784",
+            "Invoice RB123456785CH",
+            "Sendung: Rechnung 99.35.123456.12345678",
+            "DHL parcel phone: +3318810025",
+            "FedEx package order #986578788855",
+            "DHL tracking: 33188100250",
+            "Track your package https://evil.example/1Z999AA10123456784",
+            "Sendung RB123456785CH und Sendung RB123456785CN",
+            "Tracking: 1Z999AA10123456784XXX",
+            "DHL Tracking: 0000000000",
+        ).forEach { assertNull(find(it, verified("galaxus.ch")), it) }
+        assertNull(findShipment(verified("shop.example"), "AW: Sendungsnummer RB123456785CH", emptyList()))
+    }
+
+    @Test
+    fun localLabelsAndGroupedNumbers() {
+        val shop = verified("galaxus.ch")
+        assertEquals("Swiss Post", find("Sendungs-Nr.: 99.35.123456.12345678", shop)?.carrier)
+        assertEquals("China Post", find("运单号：RB123456785CN", shop)?.carrier)
+        assertEquals("Royal Mail", find("Numero di spedizione: RB 123456785 GB", shop)?.carrier)
+        assertEquals("UPS", find("UPS Tracking: 1Z 999 AA1 01 2345 6784", shop)?.carrier)
+        assertNull(find("Shipment: ABCD1234", shop))
+        val conflict = findShipment(shop, "Your package was delivered", listOf("Tracking: RB123456785CN. In transit."))
+        assertNull(conflict?.stage)
+    }
+
+    @Test
+    fun progressUsesTheStageInTheMessage() {
+        mapOf(
+            "Die Sendung wurde elektronisch angekündigt" to DeliveryStage.Announced,
+            "Ihre Sendung ist unterwegs" to DeliveryStage.InTransit,
+            "Your package is out for delivery" to DeliveryStage.OutForDelivery,
+            "Le colis a été livré" to DeliveryStage.Delivered,
+            "Il pacco è in consegna" to DeliveryStage.OutForDelivery,
+            "包裹已签收" to DeliveryStage.Delivered,
+        ).forEach { (text, stage) ->
+            val mail = findShipment(verified("shop.example"), text, listOf("Tracking: RB123456785CN"))
+            assertEquals(stage, mail?.stage, text)
+        }
+        listOf(
+            "Not delivered",
+            "Wird morgen zugestellt",
+            "Once delivered",
+            "Out for delivery or in transit",
+            "未签收",
+        ).forEach {
+            assertNull(deliveryStage(it), it)
+        }
+    }
+}

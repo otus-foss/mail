@@ -31,6 +31,7 @@ import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
+import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PlainPage
 import com.otusfoss.mail.feature.read.presentation.QuoteLevelText
@@ -200,18 +201,6 @@ private fun QuoteLevelText.shown(showPerson: (address: String) -> (() -> Unit)?)
         header?.address?.let(showPerson),
         header?.fullDate.orEmpty(),
     )
-
-/** Opens [url] outside the app; a link no installed app opens does nothing. */
-internal fun openLink(
-    open: (String) -> Unit,
-    url: String,
-) {
-    try {
-        open(url)
-    } catch (expected: IllegalArgumentException) {
-        // No installed app opens this link, so the tap does nothing.
-    }
-}
 
 private val textSide = PageTokens.pageInset + PageTokens.textInset
 

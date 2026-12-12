@@ -68,7 +68,7 @@ class JmapMessageBodies(
             val body =
                 email
                     ?.let { found -> if (found.subject == null) found.copy(subject = message.subject) else found }
-                    ?.let { found -> jmapCallOr(null) { jmapDecoding { found.toMessageContent() } } }
+                    ?.let { found -> jmapCallOr(null) { jmapDecoding { found.toMessageContent(message.sender) } } }
             emit(body)
             if (email == null || body == null) return@flow
             val parts = email.inlineParts(body.html?.html)

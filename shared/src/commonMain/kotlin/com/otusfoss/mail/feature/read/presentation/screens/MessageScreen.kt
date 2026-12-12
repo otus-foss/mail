@@ -48,6 +48,7 @@ import com.otusfoss.mail.core.messages.presentation.actions.ZenSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.rememberMoveChoice
 import com.otusfoss.mail.core.messages.presentation.shortLabel
+import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import com.otusfoss.mail.feature.read.presentation.components.ReadActionBar
@@ -66,7 +67,6 @@ import com.otusfoss.mail.feature.read.presentation.components.ReadTopText
 import com.otusfoss.mail.feature.read.presentation.components.StripFolds
 import com.otusfoss.mail.feature.read.presentation.components.StripGestures
 import com.otusfoss.mail.feature.read.presentation.components.UnsubscribeWebPrompt
-import com.otusfoss.mail.feature.read.presentation.components.openLink
 import com.otusfoss.mail.feature.read.presentation.components.readDetailsHeight
 import com.otusfoss.mail.feature.read.presentation.components.rememberFoldSwipe
 import com.otusfoss.mail.feature.read.presentation.components.rememberPageLook

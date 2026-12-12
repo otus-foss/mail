@@ -1,14 +1,16 @@
 package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.mail.core.codes.domain.CodeMail
-import com.otusfoss.mail.core.codes.domain.SignInCode
 import com.otusfoss.mail.core.codes.domain.findSignInCode
 import com.otusfoss.mail.core.mail.EmailBodyValue
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.htmlToText
 import com.otusfoss.mail.core.messages.data.isHtml
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.displayText
+import com.otusfoss.mail.core.messages.domain.isVerified
+import com.otusfoss.mail.core.tracking.domain.findShipment
 
 /**
  * The open message's text and HTML bodies. The text loses hidden characters, and an HTML-only body
@@ -16,7 +18,7 @@ import com.otusfoss.mail.core.messages.domain.displayText
  * shows where it is; a cut at the end sets [MessageContent.truncated] instead. The files leave out
  * the images the HTML shows, and the list fields come from the message's list headers.
  */
-internal fun EmailObject.toMessageContent(): MessageContent {
+internal fun EmailObject.toMessageContent(sender: MailSender? = null): MessageContent {
     val values = textBodyValues()
     val lastText = values.indexOfLast { it.value.isNotBlank() }
     val text =
@@ -25,6 +27,8 @@ internal fun EmailObject.toMessageContent(): MessageContent {
         }
     val html = toMessageHtml()
     val shown = text.displayText()
+    val htmlText = html?.html?.takeUnless { textBody.orEmpty().any { it.isHtml } }?.htmlToText()
+    val sources = listOfNotNull(shown, htmlText)
     return MessageContent(
         text = shown,
         truncated = values.drop(maxOf(lastText, 0)).any { it.isTruncated },
@@ -32,20 +36,12 @@ internal fun EmailObject.toMessageContent(): MessageContent {
         attachments = files(html?.html),
         unsubscribe = unsubscribe(),
         listName = listName(listId),
-        signInCode = signInCode(shown, html?.html),
+        signInCode = findSignInCode(CodeMail(subject.orEmpty(), sources, fromList = listId != null)),
+        shipment =
+            sender?.takeIf { it.isVerified }?.let {
+                findShipment(it, subject.orEmpty(), sources, html?.html?.let(::parcelMarkup).orEmpty())
+            },
     )
-}
-
-/**
- * The one-time code the message gives, from its subject, its text, and its HTML read as text, each
- * checked on its own. The HTML is read again only when the text is not already it.
- */
-private fun EmailObject.signInCode(
-    text: String,
-    html: String?,
-): SignInCode? {
-    val htmlText = html?.takeUnless { textBody.orEmpty().any { it.isHtml } }?.htmlToText()
-    return findSignInCode(CodeMail(subject.orEmpty(), listOfNotNull(text, htmlText), fromList = listId != null))
 }
 
 /**

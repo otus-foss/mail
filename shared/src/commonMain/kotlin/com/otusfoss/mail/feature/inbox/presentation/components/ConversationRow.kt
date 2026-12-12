@@ -7,11 +7,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import com.otusfoss.core.avatar.ui.presentation.toChipAvatar
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactContentRow
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_content_copy
+import com.otusfoss.core.designsystem.resources.symbol_link
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.people.components.PersonBadge
 import com.otusfoss.core.designsystem.shared.people.elements.BadgedAvatar
@@ -20,6 +22,7 @@ import com.otusfoss.core.designsystem.shared.rows.components.RowSelection
 import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.components.SenderAvatar
+import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.feature.inbox.presentation.ConversationRowModel
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
@@ -48,6 +51,7 @@ fun ConversationRow(
         delay(COPIED_SHOWN)
         copied = false
     }
+    val handler = LocalUriHandler.current
     val quickUse =
         model.code?.let { code ->
             if (copied) {
@@ -59,6 +63,8 @@ fun ConversationRow(
                     onCodeCopied()
                 }
             }
+        } ?: model.trackingUrl?.let { url ->
+            UiAction("Track", Res.drawable.symbol_link) { openLink(handler::openUri, url) }
         }
     CompactContentRow(
         text = model.text.copy(quickUse = quickUse),

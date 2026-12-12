@@ -215,6 +215,14 @@ Mail in Spam shows no Unsubscribe.
 - **Web page.** A list with neither route opens its page in another app, like any link. When the
   request does not go through, Mail asks first and opens the page only on Open site.
 
+## Package tracking
+
+[Package tracking](tracking.md) runs on the device. Mail makes no tracking request when it
+lists or opens mail. Tapping **Track** or **Open tracking** hands the browser a fixed
+[carrier address](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/tracking/domain/Carrier.kt)
+with the tracking number. Planzer opens its lookup form without the number. Mail uses no
+tracking service or background status checks.
+
 ## Keeping this page current
 
 A change that adds a network client, a host, or a new trigger for an existing one updates this

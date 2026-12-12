@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.otusfoss.core.accounts.domain.ownAddresses
 import com.otusfoss.mail.core.mail.EmailAddressKey
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
 
@@ -21,7 +22,16 @@ internal fun rememberRowLook(states: MailStates): RowLook {
                     states.ownAvatars.avatar(account.own, email)?.let { (account.id to EmailAddressKey(email)) to it }
                 }
             }.toMap()
-    return remember(layout, accounts, avatars) {
-        RowLook(layout, OwnAddresses(accounts.associate { it.id to it.ownAddresses }), avatars)
+    val folders = states.folders.all.accounts
+    return remember(layout, accounts, avatars, folders) {
+        val junk =
+            folders.associate { account ->
+                account.accountId to
+                    account.folders
+                        .filter { it.role == MailboxRole.Junk }
+                        .map { it.id }
+                        .toSet()
+            }
+        RowLook(layout, OwnAddresses(accounts.associate { it.id to it.ownAddresses }), avatars, junk)
     }
 }

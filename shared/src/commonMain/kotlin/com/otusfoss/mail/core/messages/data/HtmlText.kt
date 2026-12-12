@@ -87,7 +87,7 @@ private fun String.hiddenContentEnd(
 }
 
 /** The index after the comment at [start], which `-->` closes, also as in `<!-->`; the end when none does. */
-private fun String.commentEnd(start: Int): Int =
+internal fun String.commentEnd(start: Int): Int =
     indexOf(COMMENT_END, start + 2).let { if (it < 0) length else it + COMMENT_END.length }
 
 /** Appends the character reference at [start], or `&` itself when there is none, and returns where text resumes. */
@@ -206,7 +206,7 @@ private val LINES =
     )
 
 /** Elements that never have content, so hiding one hides nothing after it. */
-private val VOID = setOf("area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr")
+internal val VOID = setOf("area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr")
 
 /** Table cells, kept apart by a space. */
 private val CELLS = setOf("td", "th")

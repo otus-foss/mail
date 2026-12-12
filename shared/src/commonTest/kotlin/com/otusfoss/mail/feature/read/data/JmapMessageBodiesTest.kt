@@ -3,8 +3,13 @@ package com.otusfoss.mail.feature.read.data
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.mail.EmailAddress
+import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.receivedAt
+import com.otusfoss.mail.core.messages.data.toMessage
 import com.otusfoss.mail.core.messages.domain.withContent
+import com.otusfoss.mail.core.tracking.domain.DeliveryStage
+import com.otusfoss.mail.core.tracking.domain.previewShipment
 import com.otusfoss.mail.testing.DOWNLOAD_SESSION
 import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.CoroutineDispatcher
@@ -14,6 +19,7 @@ import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,6 +46,36 @@ class JmapMessageBodiesTest {
     }
 
     private val opened = OPENED_MESSAGE
+
+    @Test
+    fun theListingAndLoadedBodyUseTheSameServerVerdict() =
+        runTest {
+            val listed =
+                EmailObject(
+                    id = "e1",
+                    receivedAt = "2026-10-04T09:30:00Z",
+                    subject = "Eine Sendung ist unterwegs für Sie",
+                    from = listOf(EmailAddress(email = "paket@planzer-paket.ch")),
+                    authenticationResults = listOf("mx.example.org; dmarc=pass header.from=planzer-paket.ch"),
+                    preview = "Sendungsnummer: 0815471108154711. Ihr Planzer-Team",
+                )
+            val email = """{"id":"e1","receivedAt":"2026-10-04T09:30:00Z","attachments":[],
+            "textBody":[{"partId":"1","type":"text/plain"}],
+            "bodyValues":{"1":{"value":"Sendungsnummer: 0815471108154711"}}}"""
+            val reader = bodies(email)
+            val trusted = listed.toMessage(opened.location, TimeZone.UTC, "example.org")
+            val shipment = assertNotNull(reader.content(trusted).single()?.shipment)
+            assertEquals("Planzer Paket", shipment.carrier)
+            assertEquals(DeliveryStage.InTransit, shipment.stage)
+            assertEquals(trusted.previewShipment()?.url, shipment.url)
+            val spam = trusted.copy(location = trusted.location.copy(mailboxIds = setOf("in", "spam")))
+            assertNull(spam.previewShipment(setOf("spam")))
+            val other = listed.toMessage(opened.location, TimeZone.UTC, "another.example")
+            assertNull(other.previewShipment())
+            val body = assertNotNull(reader.content(other).single())
+            assertNull(body.shipment)
+            assertTrue(body.text.contains("0815471108154711"))
+        }
 
     @Test
     fun aPlainMessageLoadsItsWholeTextAndNoHtml() =

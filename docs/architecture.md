@@ -50,6 +50,8 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   The classifier that makes verdicts stays in `inbox`; see [categories](categories.md).
 - `core/codes`: finding the one-time code a message gives, which the Read view and alerts share;
   see [one-time codes](codes.md).
+- `core/tracking` checks [package tracking](tracking.md) numbers and delivery stages for the inbox
+  and Read view. The Read feature extracts structured data from HTML.
 - `core/cache`, `core/files`, `core/text`: the mail cache, picked, saved, and downloaded files,
   size text, and clipboard text.
 - `core/storage`: `StoreSpec` and `DeviceStore`, the typed app-private stores each feature

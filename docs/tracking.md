@@ -1,0 +1,43 @@
+# Package tracking
+
+**Track** in the inbox opens the carrier's site. The Read view shows the carrier and tracking
+number above the action bar. Tap the number to copy it, or **Open tracking** to check the
+carrier's latest update. For [Planzer Paket](https://www.planzer-paket.ch/de/empfangen/), copy
+the number first and paste it into the tracking form.
+
+The dots and label show what the email reported when it arrived. Mail recognizes four stages,
+from label creation through transit and local delivery to delivery confirmation. If the stage is
+unclear, the strip shows only the carrier, number and actions. Mail never advances the dots based
+on an estimated date or a later message.
+
+## Which messages qualify
+
+- Mail requires a [DMARC pass](avatars.md) for the From domain. Spam, replies and forwards get
+  no shortcut. A one-time code takes priority over tracking.
+- The inbox uses the subject and preview. A number at the very end of the preview may be cut
+  short, so the shortcut waits for evidence that the number ends there. Opening the email also
+  checks the plain and HTML bodies and reads [schema.org ParcelDelivery](https://schema.org/ParcelDelivery)
+  and Order data in JSON-LD and microdata. Mail reads the carrier, tracking number, tracking link,
+  delivery event and expected arrival. Conflicting numbers hide the strip.
+- In ordinary text, the number needs a nearby shipment label. Mail checks for other labels such
+  as order, invoice and phone. It recognizes phrases in German, English, French, Italian and
+  Chinese, among others.
+- Mail checks the digits of UPS 1Z, DHL Express, DHL Identcode, SSCC, FedEx Express, USPS and
+  international postal S10 numbers. It maps S10 suffixes for Switzerland, Germany, Austria,
+  France, the UK, Canada, the US and China to the issuing postal service.
+- Formats without a check digit that Mail can verify also need a known carrier or shop domain.
+  These include domestic Swiss Post and Planzer numbers, DPD, GLS, Hermes, some DHL numbers,
+  Cainiao, YunExpress, 4PX, Yanwen and SF Express. See the
+  [carrier directory](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/tracking/domain/Carrier.kt)
+  and [shop list](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/tracking/domain/Shipment.kt).
+  The list covers specific formats. Some messages from these senders will have no shortcut.
+
+## What the checks mean
+
+Mail relies on the receiving server to add its own authentication result first. A server that
+doesn't do this can leave a forged result at the top. A shop can also relay a seller's text.
+A tracking strip cannot prove a parcel belongs to the recipient.
+
+The two shortcuts use a fixed HTTPS destination and an alphanumeric number. A link in the
+message can help identify a carrier, but Mail discards the address. The original links in the
+message body still work as usual. See [network destinations](network.md).

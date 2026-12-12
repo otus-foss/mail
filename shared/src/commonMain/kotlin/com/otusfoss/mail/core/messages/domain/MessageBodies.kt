@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.messages.domain
 
 import com.otusfoss.mail.core.codes.domain.SignInCode
+import com.otusfoss.mail.core.tracking.domain.Shipment
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -28,6 +29,7 @@ data class MessageContent(
     val unsubscribe: Unsubscribe? = null,
     val listName: String? = null,
     val signInCode: SignInCode? = null,
+    val shipment: Shipment? = null,
 )
 
 /** Loads the full body of an open message, since the list loads only previews. */

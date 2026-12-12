@@ -33,6 +33,7 @@ import com.otusfoss.mail.core.settings.domain.ListOrder
 import com.otusfoss.mail.core.settings.domain.MailListLayout
 import com.otusfoss.mail.core.settings.domain.PreviewLines
 import com.otusfoss.mail.core.settings.domain.RowSize
+import com.otusfoss.mail.core.tracking.domain.previewShipment
 import kotlinx.datetime.LocalDate
 
 /** How a list draws its rows: the user's Mail list settings and the user's own addresses. */
@@ -41,7 +42,16 @@ data class RowLook(
     val own: OwnAddresses = OwnAddresses(emptyMap()),
     /** The avatar of each own address, by login id and address. */
     val ownAvatars: Map<Pair<String, EmailAddressKey>, ResolvedAvatar> = emptyMap(),
-)
+    val junk: Map<String, Set<String>> = emptyMap(),
+) {
+    internal fun trackingUrl(
+        message: MailMessage,
+        code: SignInCode?,
+    ): String? {
+        if (code != null) return null
+        return message.previewShipment(junk[message.location.accountId].orEmpty())?.url
+    }
+}
 
 /**
  * One conversation row, worked out before composition so scrolling only draws. [read] rows step
@@ -55,6 +65,7 @@ data class ConversationRowModel(
     val badge: ResolvedAvatar?,
     val size: EntrySize,
     val code: SignInCode? = null,
+    val trackingUrl: String? = null,
 )
 
 /**
@@ -128,6 +139,7 @@ private fun MailMessage.rowModel(
             description = description(shownSubject, count, people, date, rowMarks, shownFolders, receivedOn),
             stateLabel = if (attributes.unread) "Unread" else "Read",
         )
+    val code = findSignInCode(CodeMail(subject, listOf(previewText)))
     return ConversationRowModel(
         text,
         read = looksRead,
@@ -137,7 +149,8 @@ private fun MailMessage.rowModel(
                 look.ownAvatars[location.accountId to EmailAddressKey(it)]
                     ?: ResolvedAvatar(generatedAvatar(location.account, it))
             },
-        code = findSignInCode(CodeMail(subject, listOf(previewText))),
+        code = code,
+        trackingUrl = look.trackingUrl(this, code),
     )
 }
 
