@@ -19,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -48,7 +47,6 @@ import com.otusfoss.mail.core.messages.presentation.actions.ZenSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.rememberMoveChoice
 import com.otusfoss.mail.core.messages.presentation.shortLabel
-import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import com.otusfoss.mail.feature.read.presentation.components.ReadActionBar
@@ -67,6 +65,7 @@ import com.otusfoss.mail.feature.read.presentation.components.ReadTopText
 import com.otusfoss.mail.feature.read.presentation.components.StripFolds
 import com.otusfoss.mail.feature.read.presentation.components.StripGestures
 import com.otusfoss.mail.feature.read.presentation.components.UnsubscribeWebPrompt
+import com.otusfoss.mail.feature.read.presentation.components.pageExtras
 import com.otusfoss.mail.feature.read.presentation.components.readDetailsHeight
 import com.otusfoss.mail.feature.read.presentation.components.rememberFoldSwipe
 import com.otusfoss.mail.feature.read.presentation.components.rememberPageLook
@@ -74,6 +73,7 @@ import com.otusfoss.mail.feature.read.presentation.components.rememberReadAction
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadExpansion
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadMenu
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadSwipes
+import com.otusfoss.mail.feature.read.presentation.components.rememberStripActions
 import com.otusfoss.mail.feature.read.presentation.components.rememberStripFolds
 import com.otusfoss.mail.feature.read.presentation.components.rememberUnfoldDrag
 import kotlinx.coroutines.launch
@@ -111,8 +111,9 @@ fun MessageScreen(
     SideEffect { state.shownId = page.id }
     val confirmation = rememberConfirmation()
     val look = rememberPageLook(parts, confirmation::run)
+    val strips = rememberStripActions(read)
     val zen = ZenSwitch(read.display.zen(), parts::toggleZen)
-    val readActions = rememberReadActions(parts, page, zen)
+    val readActions = rememberReadActions(parts, page, zen, parts.pageExtras(page, look, strips))
     val menu =
         rememberReadMenu(parts, look, readActions, page, index) { action ->
             confirmation.run(action.confirm) { parts.perform(action) }
@@ -135,7 +136,7 @@ fun MessageScreen(
             Modifier.belowControlPanel(),
         ) { padding ->
             SideEffect { barPadding = padding }
-            ReadLayout(parts, ReadLayoutState(pager, index, look, menu, today, folds, source), notice, padding)
+            ReadLayout(parts, ReadLayoutState(pager, index, look, menu, today, folds, source), strips, notice, padding)
         }
         // Over the bar too, which dims with the page while the grown list sits above it.
         if (!read.display.zen()) {
@@ -167,21 +168,20 @@ private class ReadLayoutState(
 
 /**
  * The pages over the whole screen, with the header floating over their top and the strips over
- * their bottom, above the bar's [padding]. A page leaves room for them around its text, so it
+ * their bottom, which run [strips], above the bar's [padding]. A page leaves room for them around its text, so it
  * scrolls clear of them while using the space around them.
  */
 @Composable
 private fun ReadLayout(
     parts: ReadParts,
     layout: ReadLayoutState,
+    strips: ReadStripActions,
     notice: String?,
     padding: PaddingValues,
 ) {
     val state = parts.state
     val read = parts.read
     val page = state.pages[layout.index]
-    val uriHandler = LocalUriHandler.current
-    val strips = remember(read) { ReadStripActions(read) { openLink(uriHandler::openUri, it) } }
     val date = LocalDateFormatter.current.shortLabel(page.received, layout.today)
     val zen = read.display.zen()
     var stripsHeight by remember { mutableStateOf(0.dp) }

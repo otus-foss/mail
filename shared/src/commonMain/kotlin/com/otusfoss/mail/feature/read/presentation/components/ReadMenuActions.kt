@@ -2,7 +2,6 @@ package com.otusfoss.mail.feature.read.presentation.components
 
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_all_inbox
-import com.otusfoss.core.designsystem.resources.symbol_block
 import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.resources.symbol_group
 import com.otusfoss.core.designsystem.resources.symbol_info
@@ -12,11 +11,9 @@ import com.otusfoss.core.designsystem.resources.symbol_person_add
 import com.otusfoss.core.designsystem.resources.symbol_print
 import com.otusfoss.core.designsystem.resources.symbol_verified_user
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
-import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.mail.core.categories.presentation.label
 import com.otusfoss.mail.core.mailbox.MailboxRole
-import com.otusfoss.mail.core.messages.domain.BlockOutcome
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageContent
@@ -50,7 +47,6 @@ internal class ReadMenuActions(
     private val row = subject.messages.single()
     private val edits = read.services.edits
     private val headers = read.services.headers != null
-    private val blocks = read.services.sender.blocks
 
     /** Whether the app offers something for a person: their card, or ways to save the address. */
     private val people = read.services.person != null
@@ -120,10 +116,6 @@ internal class ReadMenuActions(
                 }
             }
 
-            ReadMenuEntry.BlockSender -> {
-                blocks?.let { action("Block sender", Res.drawable.symbol_block, run = ::block) }
-            }
-
             is ReadMenuEntry.Mute -> {
                 mute(entry)
             }
@@ -162,9 +154,9 @@ internal class ReadMenuActions(
         }
 
     private fun mute(entry: ReadMenuEntry.Mute): OptionsItem? =
-        state.muted?.takeIf { edits != null }?.let {
+        subject.page?.extras?.mute?.let { switch ->
             OptionsItem.Toggle("Mute conversation", Res.drawable.symbol_notifications_off, entry.on) {
-                mute(!entry.on)
+                switch.set(!entry.on)
             }
         }
 
@@ -181,24 +173,6 @@ internal class ReadMenuActions(
 
     private fun offer(action: MailAction): OfferedAction? =
         if (action == MailAction.Read || action == MailAction.Flag) pageSubject.offer(action) else subject.offer(action)
-
-    /** Saves the block, then says whether it worked, so "Sender blocked" is never shown for a block not saved. */
-    private fun block() {
-        val senderBlocks = blocks ?: return
-        val toasts = read.effects.toasts
-        read.effects.launch { toasts.show(ToastMessage(senderBlocks.block(page).message)) }
-    }
-
-    private fun mute(on: Boolean) {
-        val edits = edits ?: return
-        state.muted = on
-        read.effects.launch {
-            if (!edits.setMuted(row, on)) {
-                state.muted = !on
-                read.effects.toasts.show(ToastMessage("Couldn't change mute. Try again."))
-            }
-        }
-    }
 }
 
 private fun action(
@@ -217,15 +191,3 @@ private fun printable(
         ?: (content?.text ?: page.body)
             .escapeHtml()
             .replace("\n", "<br>")
-
-private val BlockOutcome.message: String
-    get() =
-        when (this) {
-            BlockOutcome.Blocked -> "Sender blocked"
-            BlockOutcome.UnusableAddress -> "This sender's address can't be blocked."
-            BlockOutcome.EditedElsewhere -> EDITED_ELSEWHERE_NOTICE
-            BlockOutcome.Failed -> "Couldn't block. Try again."
-        }
-
-private const val EDITED_ELSEWHERE_NOTICE =
-    "Not blocked: the rules were edited in another app. Change them on a folder's page first."

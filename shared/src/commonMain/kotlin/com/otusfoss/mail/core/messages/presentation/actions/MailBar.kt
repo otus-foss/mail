@@ -59,14 +59,14 @@ private fun ActionBarLayout.following(reply: MailAction): ActionBarLayout {
 }
 
 /**
- * The swipe that runs [action] on what this subject holds, then [onDone] unless the action asks
+ * The swipe that runs [button] on what this subject holds, then [onDone] unless the action asks
  * first; null when there is none or it cannot take it.
  */
 internal fun ActionSubject.swipe(
-    action: MailAction?,
+    button: BarButton?,
     onDone: () -> Unit = {},
 ): SwipeAction? =
-    action
+    button
         ?.takeIf { it.swipeable }
         ?.let(::offer)
         ?.let { offered ->

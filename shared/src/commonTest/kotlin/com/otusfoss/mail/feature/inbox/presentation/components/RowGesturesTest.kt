@@ -30,7 +30,7 @@ class RowGesturesTest {
         assertNull(gestures(listOf(first, second)).swiped(other))
     }
 
-    private fun gestures(selected: List<MailMessage>) = RowGestures(null, selected, {}, {}, {})
+    private fun gestures(selected: List<MailMessage>) = RowGestures(null, selected, { _, _ -> }, {}, {}, {})
 
     private fun message(id: String) =
         MailMessage(
