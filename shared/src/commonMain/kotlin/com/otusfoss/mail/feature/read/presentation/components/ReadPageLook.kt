@@ -16,7 +16,6 @@ import com.otusfoss.core.designsystem.resources.symbol_hide_image
 import com.otusfoss.core.designsystem.resources.symbol_image
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
-import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmQuestion
 import com.otusfoss.core.designsystem.shared.pages.elements.holdsSpace
 import com.otusfoss.core.designsystem.shared.rows.components.DetailLine
 import com.otusfoss.core.designsystem.shared.swipe.components.SwipeToDismiss
@@ -40,8 +39,7 @@ import com.otusfoss.mail.feature.read.presentation.ReadState
  * How the Read view's pages look: whether each one's remote images load, by the privacy setting,
  * the account's [known] people, still loading while null, and whether the page or the [row] is in
  * Spam; and every folder of the account by id, [folders], for the sender details. On the relay
- * route the images come from the device instead, and [ask] warns before the user loads them
- * through the relay; without it, the relay route offers no load.
+ * route the images come from the device instead, and Show loads them through the relay.
  */
 internal class ReadPageLook(
     private val read: ReadContext,
@@ -49,9 +47,8 @@ internal class ReadPageLook(
     private val row: MailMessage,
     private val known: Set<EmailAddressKey>?,
     val folders: Map<String, MessageFolder>,
-    ask: ((ConfirmQuestion, () -> Unit) -> Unit)? = null,
 ) {
-    private val relay = RelayLook(read, state, ask)
+    private val relay = RelayLook(read, state)
 
     /**
      * Whether [page]'s remote images may load without asking; null while the known people that
@@ -134,10 +131,10 @@ internal class ReadPageLook(
      * but keeps its space, so the text does not move and reload; there a tap on an image's
      * placeholder asks in a toast, whose Show loads them.
      *
-     * On the relay route, given [relayImages], Show loads them through the relay after a warning,
-     * and appears only when there is something to load. Shown images that are not all on the device
-     * get a banner of their status instead, such as Downloading images, and a shown page waits for
-     * its images' states before it shows any banner. Each kind of banner swipes away on its own.
+     * On the relay route, given [relayImages], Show loads them through the relay, and appears only
+     * when there is something to load. Shown images that are not all on the device get a banner of
+     * their status instead, such as Downloading images, and a shown page waits for its images'
+     * states before it shows any banner. Each kind of banner swipes away on its own.
      */
     @Composable
     fun Banner(

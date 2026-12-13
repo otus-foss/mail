@@ -110,7 +110,7 @@ fun MessageScreen(
     val page = state.pages[index].withContent(parts.content(state.pages[index]))
     SideEffect { state.shownId = page.id }
     val confirmation = rememberConfirmation()
-    val look = rememberPageLook(parts, confirmation::run)
+    val look = rememberPageLook(parts)
     val strips = rememberStripActions(read)
     val zen = ZenSwitch(read.display.zen(), parts::toggleZen)
     val readActions = rememberReadActions(parts, page, zen, parts.pageExtras(page, look, strips))

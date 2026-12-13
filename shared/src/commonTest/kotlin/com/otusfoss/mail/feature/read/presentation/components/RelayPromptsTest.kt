@@ -13,7 +13,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** What a tap on a relay page's placeholder offers, and that only a confirmed load reaches the relay. */
+/** What a tap on a relay page's placeholder offers, and that Show loads through the relay at once. */
 class RelayPromptsTest {
     private val fixture = RelayFixture()
     private val page = fixture.page
@@ -23,59 +23,42 @@ class RelayPromptsTest {
     private fun tap(
         setting: RemoteImages,
         images: RelayImages,
-        warns: Boolean = true,
         relay: ReadRelay = ReadRelay(fixture.images, fixture.cache),
     ) = fixture
-        .look(setting, relay = relay, warns = warns)
+        .look(setting, relay = relay)
         .images(page, body, images)
         .onPlaceholder!!
         .invoke()
 
     @Test
-    fun aFailedImageLoadsOnlyAfterTheWarning() =
+    fun aFailedImageLoadsOnShow() =
         runTest {
             tap(RemoteImages.Always, RelayImages(all, mapOf(CACHED to ImageState.Cached, FAILED to ImageState.Failed)))
             assertEquals("Some images couldn't be downloaded", fixture.toast.text)
+            assertEquals("Show", fixture.toast.action!!.label)
             fixture.toast.action!!.onClick()
-            assertEquals(emptyList(), fixture.images.loads, "Nothing loads before the warning is confirmed")
-            assertEquals(
-                "Load through relay",
-                fixture.asked
-                    .single()
-                    .first.label,
-            )
-            fixture.confirm()
+            fixture.runWork()
             assertEquals(listOf(fixture.key to all), fixture.images.loads)
         }
 
     @Test
-    fun anUnqueuedImageLoadsAfterTheWarning() =
+    fun anUnqueuedImageLoadsOnShow() =
         runTest {
             tap(RemoteImages.Always, RelayImages(all, emptyMap()))
             assertEquals("Images not downloaded", fixture.toast.text)
             fixture.toast.action!!.onClick()
-            fixture.confirm()
+            fixture.runWork()
             assertEquals(listOf(fixture.key to all), fixture.images.loads)
         }
-
-    @Test
-    fun cancellingTheWarningLoadsAndShowsNothing() {
-        tap(RemoteImages.Never, RelayImages(all, states = null))
-        assertEquals("Images blocked", fixture.toast.text)
-        fixture.toast.action!!.onClick()
-        assertEquals(1, fixture.asked.size)
-        assertFalse(fixture.state.bodies.imagesShown(page))
-        assertTrue(fixture.work.isEmpty())
-        assertEquals(emptyList(), fixture.images.loads)
-    }
 
     @Test
     fun aBlockedMessageShowsThroughTheRelayNeverTheWebView() =
         runTest {
             tap(RemoteImages.Never, RelayImages(all, states = null))
+            assertEquals("Images blocked", fixture.toast.text)
             fixture.toast.action!!.onClick()
-            fixture.confirm()
             assertTrue(fixture.state.bodies.imagesShown(page))
+            fixture.runWork()
             assertEquals(listOf(fixture.key to all), fixture.images.loads)
             val shown = fixture.look(RemoteImages.Never).images(page, body, RelayImages(all, emptyMap()))
             assertFalse(shown.load)
@@ -89,15 +72,14 @@ class RelayPromptsTest {
     }
 
     @Test
-    fun queuedImagesWaitingForARetryOfferALoadAfterTheWarning() =
+    fun queuedImagesWaitingForARetryOfferAShow() =
         runTest {
             val retrying = RelayImages(all, mapOf(QUEUED to ImageState.Queued), retrying = true)
             assertEquals(RelayBanner.Retrying, fixture.relay(RemoteImages.Always).status(page, retrying)!!.kind)
             tap(RemoteImages.Always, retrying)
             assertEquals("The relay couldn't be reached; images will retry later", fixture.toast.text)
             fixture.toast.action!!.onClick()
-            assertEquals(emptyList(), fixture.images.loads, "Nothing loads before the warning is confirmed")
-            fixture.confirm()
+            fixture.runWork()
             assertEquals(listOf(fixture.key to all), fixture.images.loads)
         }
 
@@ -110,18 +92,16 @@ class RelayPromptsTest {
         tap(RemoteImages.Never, RelayImages(listOf("//p.example/r.png"), states = null))
         assertEquals("Insecure images aren't loaded through the relay", fixture.toast.text)
         assertNull(fixture.toast.action)
-        assertEquals(emptyList(), fixture.asked)
+        assertTrue(fixture.work.isEmpty())
     }
 
     @Test
-    fun withoutAWarningOrARelayNothingOffersALoad() {
-        val failed = RelayImages(all, all.associateWith { ImageState.Failed })
-        tap(RemoteImages.Always, failed, warns = false)
+    fun withoutARelayNothingOffersALoad() {
+        val none = ReadRelay(images = null, cache = null)
+        tap(RemoteImages.Always, RelayImages(all, all.associateWith { ImageState.Failed }), relay = none)
         assertNull(fixture.toast.action)
-        tap(RemoteImages.Never, RelayImages(all, states = null), warns = false)
+        tap(RemoteImages.Never, RelayImages(all, states = null), relay = none)
         assertEquals("Images blocked", fixture.toast.text)
-        assertNull(fixture.toast.action)
-        tap(RemoteImages.Never, RelayImages(all, states = null), relay = ReadRelay(images = null, cache = null))
         assertNull(fixture.toast.action)
         assertNull(fixture.relay(RemoteImages.Never).show(page, RelayImages(listOf("http://h.example/i.png"), null)))
     }
@@ -132,7 +112,7 @@ class RelayPromptsTest {
             fixture.images.failure = IllegalStateException("relay down")
             tap(RemoteImages.Always, RelayImages(all, emptyMap()))
             fixture.toast.action!!.onClick()
-            fixture.confirm()
+            fixture.runWork()
             assertEquals(
                 "Images couldn't be loaded",
                 fixture.toasts.messages

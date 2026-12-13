@@ -2,7 +2,6 @@ package com.otusfoss.mail.feature.read.presentation.components
 
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
-import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmQuestion
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -42,14 +41,13 @@ import kotlinx.coroutines.flow.flowOf
 
 /**
  * A Read view page of three remote images for the relay route's tests, with recording message
- * images and cache, the toasts, the warnings asked, and the work launched.
+ * images and cache, the toasts, and the work launched.
  */
 internal class RelayFixture {
     val toasts = ToastState()
     val images = RecordingImages()
     val cache = RecordingCache()
     val work = mutableListOf<suspend () -> Unit>()
-    val asked = mutableListOf<Pair<ConfirmQuestion, () -> Unit>>()
     val page =
         MailMessage(
             "ada/e1",
@@ -66,29 +64,22 @@ internal class RelayFixture {
     val state = ReadState(page)
     private val inbox = MessageFolder("a", listOf("Inbox"), role = MailboxRole.Inbox)
 
-    /** The look of the page under [setting] on [route], warning through [asked] unless not [warns]. */
+    /** The look of the page under [setting] on [route]. */
     fun look(
         setting: RemoteImages,
         route: ImageRoute = ImageRoute.OtusRelay,
         relay: ReadRelay = ReadRelay(images, cache),
-        warns: Boolean = true,
-    ): ReadPageLook =
-        ReadPageLook(context(setting, route, relay), state, page, emptySet(), mapOf("a" to inbox), ask.takeIf { warns })
+    ): ReadPageLook = ReadPageLook(context(setting, route, relay), state, page, emptySet(), mapOf("a" to inbox))
 
     /** The relay route's look of the page's images under [setting]. */
     fun relay(setting: RemoteImages): RelayLook =
-        RelayLook(context(setting, ImageRoute.OtusRelay, ReadRelay(images, cache)), state, ask)
-
-    private val ask = { question: ConfirmQuestion, run: () -> Unit -> asked += question to run }
+        RelayLook(context(setting, ImageRoute.OtusRelay, ReadRelay(images, cache)), state)
 
     /** The only toast on screen. */
     val toast: ToastMessage get() = toasts.messages.single()
 
-    /** Confirms the only warning asked and runs the work it launched. */
-    suspend fun confirm() {
-        asked.single().second()
-        work.forEach { it() }
-    }
+    /** Runs the work launched, such as a load through the relay. */
+    suspend fun runWork() = work.forEach { it() }
 
     private fun context(
         setting: RemoteImages,

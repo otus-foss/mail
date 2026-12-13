@@ -92,7 +92,7 @@ class RelayImagesTest {
             .invoke()
         fixture.toast.action!!.onClick()
         assertTrue(fixture.state.bodies.imagesShown(page))
-        assertEquals(emptyList(), fixture.asked)
+        assertTrue(fixture.work.isEmpty())
         assertEquals(emptyList(), fixture.images.loads)
     }
 }
