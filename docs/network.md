@@ -297,6 +297,16 @@ Mail in Spam shows no Unsubscribe.
 - **Web page.** A list with neither route opens its page in another app, like any link. When the
   request does not go through, Mail asks first and opens the page only on Open site.
 
+## Package tracking
+
+[Package tracking](tracking.md) runs on the device. Mail makes no tracking request when it
+lists or opens mail. Tap the inbox parcel shortcut or **Open tracking** in Read to open a fixed
+[carrier address](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/tracking/domain/Carrier.kt)
+with the tracking number. Some [carriers](tracking-coverage.md) open a form without it.
+Mail removes routing data such as a postcode from supported barcodes. It builds the address
+locally, even when it found the number inside a tracking button. It never follows redirects
+to look for a number or contacts a carrier for background updates.
+
 ## Keeping this page current
 
 A change that adds a network client, a host, or a new trigger for an existing one updates this

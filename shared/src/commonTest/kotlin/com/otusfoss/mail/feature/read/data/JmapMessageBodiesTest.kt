@@ -3,8 +3,13 @@ package com.otusfoss.mail.feature.read.data
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.mail.EmailAddress
+import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.receivedAt
+import com.otusfoss.mail.core.messages.data.toMessage
 import com.otusfoss.mail.core.messages.domain.withContent
+import com.otusfoss.mail.core.tracking.domain.DeliveryStage
+import com.otusfoss.mail.core.tracking.domain.previewShipment
 import com.otusfoss.mail.testing.DOWNLOAD_SESSION
 import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.CoroutineDispatcher
@@ -14,6 +19,7 @@ import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,16 +36,80 @@ class JmapMessageBodiesTest {
         cache: MailCache = InMemoryMailCache(),
         files: Map<String, ByteArray> = emptyMap(),
         parsing: CoroutineContext = Dispatchers.Default,
+        trackForwards: Boolean = false,
     ): JmapMessageBodies {
         val connections =
             adaConnections(DOWNLOAD_SESSION, files = files) { body ->
                 requests += body
                 """{"methodResponses": [["Email/get", {"state": "e", "list": [$email]}, "c0"]]}"""
             }
-        return JmapMessageBodies(connections, cache, parsing)
+        return JmapMessageBodies(connections, cache, parsing, trackForwards = trackForwards)
     }
 
     private val opened = OPENED_MESSAGE
+
+    @Test
+    fun theListingAndLoadedBodyUseTheSameServerVerdict() =
+        runTest {
+            val listed =
+                EmailObject(
+                    id = "e1",
+                    receivedAt = "2026-10-04T09:30:00Z",
+                    subject = "Eine Sendung ist unterwegs für Sie",
+                    from = listOf(EmailAddress(email = "paket@planzer-paket.ch")),
+                    authenticationResults = listOf("mx.example.org; dmarc=pass header.from=planzer-paket.ch"),
+                    preview = "Sendungsnummer: 0815471108154711. Ihr Planzer-Team",
+                )
+            val email = """{"id":"e1","receivedAt":"2026-10-04T09:30:00Z","attachments":[],
+            "textBody":[{"partId":"1","type":"text/plain"}],
+            "bodyValues":{"1":{"value":"Sendungsnummer: 0815471108154711"}}}"""
+            val reader = bodies(email)
+            val trusted = listed.toMessage(opened.location, TimeZone.UTC, "example.org")
+            val shipment = assertNotNull(reader.content(trusted).single()?.shipment)
+            assertEquals("Planzer Paket", shipment.carrier)
+            assertEquals(DeliveryStage.InTransit, shipment.stage)
+            assertEquals(trusted.previewShipment()?.url, shipment.url)
+            val spam = trusted.copy(location = trusted.location.copy(mailboxIds = setOf("in", "spam")))
+            assertNull(spam.previewShipment(setOf("spam")))
+            val other = listed.toMessage(opened.location, TimeZone.UTC, "another.example")
+            assertNull(other.previewShipment())
+            val body = assertNotNull(reader.content(other).single())
+            assertNull(body.shipment)
+            assertTrue(body.text.contains("0815471108154711"))
+        }
+
+    @Test
+    fun aForwardedPlanzerNoticeNeedsTheVerifiedOuterSenderInBothViews() =
+        runTest {
+            val listed =
+                EmailObject(
+                    id = "e1",
+                    receivedAt = "2026-10-04T09:30:00Z",
+                    subject = "WG: Paket",
+                    from = listOf(EmailAddress(email = "mail@galaxus.ch")),
+                    authenticationResults = listOf("mx.example.org; dmarc=pass header.from=galaxus.ch"),
+                    preview = "Sendungsnummer: 12345.0012345678. Empfängerportal",
+                )
+            val header = "<p>From: Planzer Paket</p><p>Subject: Paket</p><p>To: Alex</p>"
+            val note = "Weitergeleitete Nachricht. ".repeat(12)
+            val email =
+                """{"id":"e1","receivedAt":"2026-10-04T09:30:00Z","attachments":[],
+                "htmlBody":[{"partId":"1","type":"text/html"}],
+                "bodyValues":{"1":{"value":"$note$header<h2>Ihre Sendung ist unterwegs zu Ihnen</h2><p>Grüezi</p>""" +
+                    """<p>Zustelltag: Donnerstag, 10. Dezember</p><p>Zustelladresse: Beispielweg 1, Zürich</p>""" +
+                    """<p>Zustellmethode: Ohne Unterschrift</p><b>Sendungsnummer:</b><p>12345.0012345678</p>"}}}"""
+            val message = listed.toMessage(opened.location, TimeZone.UTC, "example.org")
+            assertNull(message.previewShipment())
+            assertNull(bodies(email).content(message).single()?.shipment)
+            val dev = bodies(email, trackForwards = true)
+            val shipment = assertNotNull(dev.content(message).single()?.shipment)
+            assertEquals("12345.0012345678", shipment.number)
+            assertEquals(DeliveryStage.InTransit, shipment.stage)
+            assertEquals(shipment.url, message.previewShipment(trackForwards = true)?.url)
+            val other = listed.toMessage(opened.location, TimeZone.UTC, "another.example")
+            assertNull(other.previewShipment(trackForwards = true))
+            assertNull(dev.content(other).single()?.shipment)
+        }
 
     @Test
     fun aPlainMessageLoadsItsWholeTextAndNoHtml() =

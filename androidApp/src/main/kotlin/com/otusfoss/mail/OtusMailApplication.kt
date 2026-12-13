@@ -26,6 +26,7 @@ import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
 import com.otusfoss.mail.core.remoteimages.data.REMOTE_IMAGES_FOLDER
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.notifications.domain.MailPush
+import com.otusfoss.mail.feature.updates.domain.ReleaseChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -114,6 +115,7 @@ open class OtusMailApplication :
                     readBehavior = { behavior.behavior.read },
                     relayTokens = AndroidRelayTokenStore(this),
                     wakeImages = { ImagePrefetchWorker.wake(this, it) },
+                    trackForwards = BuildConfig.CHANNEL == ReleaseChannel.Dev.name,
                 ),
         )
     }

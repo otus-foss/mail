@@ -40,6 +40,7 @@ class MailPlatform(
     internal val relayTokens: RelayTokenStore = InMemoryRelayTokenStore(),
     internal val wakeImages: ((Instant?) -> Unit)? = null,
     relayHealth: RelayHealth? = null,
+    internal val trackForwards: Boolean = false,
 ) {
     /** Answers Settings' Test connection; nothing of it is built before the first tap. */
     internal val relayHealth: RelayHealth by lazy { relayHealth ?: RelayHttpHealth(platformRelayHttp()) }

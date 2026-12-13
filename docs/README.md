@@ -109,7 +109,7 @@ See [First run](onboarding.md) for the setup a new device opens on,
 [Context panel](context-panel.md) for the reusable API and component test playground, and
 [Sidebar](sidebar.md) for page navigation, [Notifications](notifications.md) for instant
 delivery and the new-mail check, [One-time codes](codes.md) for finding and copying sign-in
-codes, and [Settings](settings.md) for subpages and
+codes, [Package tracking](tracking.md) for shipping mail, and [Settings](settings.md) for subpages and
 JMAP account setup, and [JMAP](jmap.md) for the protocol client.
 
 See [image relay](image-relay.md) for loading remote images in the background through a blind

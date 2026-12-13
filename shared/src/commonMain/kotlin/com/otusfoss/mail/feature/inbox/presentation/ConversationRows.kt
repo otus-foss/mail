@@ -33,7 +33,13 @@ import com.otusfoss.mail.core.settings.domain.ListOrder
 import com.otusfoss.mail.core.settings.domain.MailListLayout
 import com.otusfoss.mail.core.settings.domain.PreviewLines
 import com.otusfoss.mail.core.settings.domain.RowSize
+import com.otusfoss.mail.core.tracking.domain.Shipment
+import com.otusfoss.mail.core.tracking.domain.mayHaveShipment
+import com.otusfoss.mail.core.tracking.domain.previewShipment
+import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
+
+typealias ShipmentLookup = (MailMessage) -> Flow<Shipment?>
 
 /** How a list draws its rows: the user's Mail list settings and the user's own addresses. */
 data class RowLook(
@@ -41,7 +47,33 @@ data class RowLook(
     val own: OwnAddresses = OwnAddresses(emptyMap()),
     /** The avatar of each own address, by login id and address. */
     val ownAvatars: Map<Pair<String, EmailAddressKey>, ResolvedAvatar> = emptyMap(),
-)
+    val junk: Map<String, Set<String>> = emptyMap(),
+    val trackForwards: Boolean = false,
+    val cachedShipment: ShipmentLookup? = null,
+    val inboxShipments: Map<String, Shipment?> = emptyMap(),
+) {
+    internal fun previewCode(message: MailMessage) =
+        findSignInCode(CodeMail(message.subject, listOf(message.preview.ifBlank { message.body })))
+
+    internal fun previewShipment(
+        message: MailMessage,
+        code: SignInCode?,
+    ): Shipment? =
+        when {
+            code != null -> null
+            message.id in inboxShipments -> inboxShipments[message.id]
+            else -> message.previewShipment(junk[message.location.accountId].orEmpty(), trackForwards)
+        }
+
+    internal fun bodyLookup(
+        message: MailMessage,
+        code: SignInCode?,
+    ): ShipmentLookup? =
+        cachedShipment?.takeIf {
+            code == null && message.id !in inboxShipments &&
+                message.mayHaveShipment(junk[message.location.accountId].orEmpty())
+        }
+}
 
 /**
  * One conversation row, worked out before composition so scrolling only draws. [read] rows step
@@ -55,6 +87,8 @@ data class ConversationRowModel(
     val badge: ResolvedAvatar?,
     val size: EntrySize,
     val code: SignInCode? = null,
+    val shipment: Shipment? = null,
+    val cachedShipment: ShipmentLookup? = null,
 )
 
 /**
@@ -128,6 +162,8 @@ private fun MailMessage.rowModel(
             description = description(shownSubject, count, people, date, rowMarks, shownFolders, receivedOn),
             stateLabel = if (attributes.unread) "Unread" else "Read",
         )
+    val code = look.previewCode(this)
+    val shipment = look.previewShipment(this, code)
     return ConversationRowModel(
         text,
         read = looksRead,
@@ -137,7 +173,9 @@ private fun MailMessage.rowModel(
                 look.ownAvatars[location.accountId to EmailAddressKey(it)]
                     ?: ResolvedAvatar(generatedAvatar(location.account, it))
             },
-        code = findSignInCode(CodeMail(subject, listOf(previewText))),
+        code = code,
+        shipment = shipment,
+        cachedShipment = look.bodyLookup(this, code),
     )
 }
 

@@ -68,6 +68,9 @@ internal class MailStates(
 
     val addressPins = AddressPinsState(services.stores.addressPins)
 
+    fun cachedShipment(message: MailMessage) = services.bodies.cachedShipment(message)
+
+    val trackForwards: Boolean get() = services.trackForwards
     val devicePrivacy: DevicePrivacy get() = services.devicePrivacy
 
     /** How remote images travel. The health check is built on the first tap on Test connection. */

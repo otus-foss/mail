@@ -34,7 +34,7 @@ import com.otusfoss.mail.feature.read.presentation.subtitle
 
 /**
  * The context strip above the action bar; the page's files are in the control panel. A page with
- * a one-time code shows its code strip, with the source's Delete. Otherwise a
+ * a one-time code shows its code strip, then shipment mail offers tracking. Otherwise a
  * conversation shows its thread strip; a single message its newsletter strip when it can be left
  * and is not spam, else the folders it is also in, else nothing. Until the pages load, the row's
  * message count tells a conversation from a single message, so the strip does not change kind
@@ -63,10 +63,14 @@ internal fun ReadBottomStack(
     ) {
         DeliveryStrip(page, source, actions)
         val code = content?.signInCode
-        if (code != null) {
-            CodeStrip(page, code, source.onDelete)
-        } else {
-            ContextStrip(state, current, source, content, actions, slide)
+        val shipment =
+            content?.shipment?.takeUnless {
+                page.location.mailboxRole == MailboxRole.Junk || inJunk(page.location.mailboxIds, source.folders)
+            }
+        when {
+            code != null -> CodeStrip(page, code, source.onDelete)
+            shipment != null -> ReadShipmentStrip(page.id, shipment, actions.openLink)
+            else -> ContextStrip(state, current, source, content, actions, slide)
         }
     }
 }

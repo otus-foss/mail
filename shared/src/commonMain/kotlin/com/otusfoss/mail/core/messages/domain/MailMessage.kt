@@ -38,7 +38,12 @@ data class MailMessage(
     val conversation: MailConversation? = null,
     /** The Inbox category the device sorted the row's email into, with why; null when it has not. */
     val category: CategoryVerdict? = null,
-)
+) {
+    /** Source rows stay separate in the feed so a later match cannot widen a pending action. */
+    internal val sourceRowIds: List<String> get() = shipmentPages.map { it.id }.ifEmpty { listOf(id) }
+
+    internal val shipmentPages: List<MailMessage> get() = conversation?.shipmentPages.orEmpty()
+}
 
 /**
  * When the conversation's newest email arrived, a reply the user just sent among them. It dates and

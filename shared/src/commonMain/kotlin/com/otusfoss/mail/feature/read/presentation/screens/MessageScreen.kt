@@ -48,6 +48,7 @@ import com.otusfoss.mail.core.messages.presentation.actions.ZenSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.rememberMoveChoice
 import com.otusfoss.mail.core.messages.presentation.shortLabel
+import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import com.otusfoss.mail.feature.read.presentation.components.ReadActionBar
@@ -66,7 +67,6 @@ import com.otusfoss.mail.feature.read.presentation.components.ReadTopText
 import com.otusfoss.mail.feature.read.presentation.components.StripFolds
 import com.otusfoss.mail.feature.read.presentation.components.StripGestures
 import com.otusfoss.mail.feature.read.presentation.components.UnsubscribeWebPrompt
-import com.otusfoss.mail.feature.read.presentation.components.openLink
 import com.otusfoss.mail.feature.read.presentation.components.readDetailsHeight
 import com.otusfoss.mail.feature.read.presentation.components.rememberFoldSwipe
 import com.otusfoss.mail.feature.read.presentation.components.rememberPageLook
@@ -99,17 +99,7 @@ fun MessageScreen(
 ) {
     val state = rememberSaveable(message.id, saver = ReadState.saver(message)) { ReadState(message) }
     val pager = rememberPagerState { state.pages.size }
-    val edits = read.services.edits
-    LaunchedEffect(message.id) {
-        val checkpoint = edits?.checkpoint()
-        val found = read.loads.pages.messages(message)
-        state.showPages(found, checkpoint?.let(edits::since).orEmpty())?.let { pager.scrollToPage(it) }
-    }
-    LaunchedEffect(message.id) { state.muted = edits?.isMuted(message) }
-    DisposableEffect(state, edits) {
-        val stop = edits?.observe(state)
-        onDispose { stop?.invoke() }
-    }
+    ObserveConversation(message, read, state, pager)
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
         onBackCompleted = { if (!state.back()) onClose() },
@@ -259,5 +249,28 @@ private fun ZenTurnDots(
 ) {
     swipes.turn()?.let {
         TurnDotsPill(swipes.pager.pageCount, current, it, modifier.padding(PageTokens.pageInset * 2))
+    }
+}
+
+@Composable
+private fun ObserveConversation(
+    message: MailMessage,
+    read: ReadContext,
+    state: ReadState,
+    pager: PagerState,
+) {
+    val edits = read.services.edits
+    val updates = message.shipmentPages
+    LaunchedEffect(message.id, updates.map { it.id }) {
+        val checkpoint = edits?.checkpoint()
+        val found = updates.ifEmpty { read.loads.pages.messages(message) }
+        state.showPages(found, checkpoint?.let(edits::since).orEmpty())?.let { pager.scrollToPage(it) }
+    }
+    LaunchedEffect(message.id, updates.isEmpty()) {
+        state.muted = if (updates.isEmpty()) edits?.isMuted(message) else null
+    }
+    DisposableEffect(state, edits) {
+        val stop = edits?.observe(state)
+        onDispose { stop?.invoke() }
     }
 }
