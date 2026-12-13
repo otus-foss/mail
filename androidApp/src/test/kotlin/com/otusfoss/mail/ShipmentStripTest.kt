@@ -22,7 +22,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import com.otusfoss.core.designsystem.mail.read.components.ShipmentProgress
 import com.otusfoss.core.designsystem.mail.read.components.ShipmentStrip
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.theme.OtusTheme
@@ -118,7 +117,7 @@ class ShipmentStripTest {
                     Box(Modifier.fillMaxSize().clickable { taps += "mail" })
                     ShipmentStrip(
                         number = "12345.0012345678",
-                        progress = ShipmentProgress("In transit", 2, 4),
+                        status = "In transit",
                         copy = UiAction("Copy tracking number") { taps += "copy" },
                         track = UiAction("Open tracking") { taps += "track" },
                         modifier = Modifier.testTag("shipment"),
@@ -165,7 +164,7 @@ class ShipmentStripTest {
     }
 
     @Test
-    fun theFirstStepOnlyFillsOneDot() {
+    fun anAnnouncedParcelShowsLabelCreated() {
         val announced =
             post.copy(
                 subject = "Sendung elektronisch angekündigt",
