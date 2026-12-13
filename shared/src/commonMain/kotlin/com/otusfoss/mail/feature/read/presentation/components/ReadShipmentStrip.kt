@@ -10,7 +10,6 @@ import androidx.compose.ui.platform.LocalClipboard
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.dateformat.clockTime
 import com.otusfoss.core.dateformat.shortWeekday
-import com.otusfoss.core.designsystem.mail.read.components.ShipmentProgress
 import com.otusfoss.core.designsystem.mail.read.components.ShipmentStrip
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
@@ -46,7 +45,7 @@ internal fun ReadShipmentStrip(
     val arrival = shipment.expectedArrival
     ShipmentStrip(
         number = shipment.number,
-        progress = shipment.stage?.let { ShipmentProgress(it.label, it.ordinal + 1, DeliveryStage.entries.size) },
+        status = shipment.stage?.label,
         copy = copy,
         track = UiAction("Open tracking") { openLink(shipment.url) },
         estimate = arrival?.label(LocalDateFormatter.current),
