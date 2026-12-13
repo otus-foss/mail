@@ -8,7 +8,6 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.SendIdentityKey
 import com.otusfoss.mail.feature.compose.presentation.ComposeExits
-import com.otusfoss.mail.feature.compose.presentation.DISCARD_UNDO_MILLIS
 import com.otusfoss.mail.feature.compose.presentation.Outgoing
 import com.otusfoss.mail.feature.compose.presentation.OutgoingDraft
 import com.otusfoss.mail.feature.compose.presentation.SignatureEditorState
@@ -21,8 +20,9 @@ import kotlinx.datetime.LocalDateTime
 
 /**
  * A draft for the page's request; without an account there is nothing to write from. A discarded
- * draft offers Undo, which opens it again, and its saved copy is deleted once the toast leaves. The
- * toasts can outlive this composition, so they open the draft through [MailStates.requests].
+ * draft offers Undo, which opens it again, and its saved copy is deleted once the toast leaves; a
+ * discarded edit of a scheduled mail keeps that mail and its send. The toasts can outlive this
+ * composition, so they open the draft through [MailStates.requests].
  */
 @Composable
 internal fun ComposePage(
@@ -38,20 +38,17 @@ internal fun ComposePage(
                 override fun close() = onClose()
 
                 override fun discarded(delete: () -> Unit) {
-                    // A scheduled send the draft edited is canceled by a timer, not by the toast's leaving.
-                    val keepSend = resumed?.held?.let(states.compose.heldDiscards::discard)
                     val undo =
                         UiAction("Undo") {
-                            states.requests.pages.showLater {
-                                val request = compose.reopeningSaved()
-                                page.copy(request = keepSend?.invoke(request) ?: request)
-                            }
+                            states.requests.pages.showLater { page.copy(request = compose.reopeningSaved()) }
                         }
+                    // An edit of a scheduled mail saves nothing, and its stored copy is the scheduled
+                    // mail itself, so discarding the edit leaves that mail and its send as they were.
                     val toast =
-                        if (keepSend == null) {
+                        if (resumed?.held == null) {
                             ToastMessage("Draft discarded", undo, onClose = delete)
                         } else {
-                            ToastMessage("Draft discarded", undo, durationMillis = DISCARD_UNDO_MILLIS)
+                            ToastMessage("Edit discarded", undo)
                         }
                     states.moveToasts.toasts.show(toast)
                     onClose()

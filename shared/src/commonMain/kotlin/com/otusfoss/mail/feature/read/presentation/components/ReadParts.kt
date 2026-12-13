@@ -1,8 +1,11 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentKind
+import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmQuestion
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.FolderChange
@@ -43,6 +46,13 @@ internal class ReadParts(
 
     fun close() = onClose()
 
+    /** Turns zen mode on or off; it hides the strips, so their message list folds first. */
+    fun toggleZen() {
+        val on = !read.display.zen()
+        if (on) state.threadOpen = false
+        read.display.setZen(on)
+    }
+
     /**
      * Files the conversation as [change] says. A change that takes the row off the list closes the
      * page first, as filing does; otherwise the pages show it at once and go back if it is refused.
@@ -75,10 +85,19 @@ fun interface NewFolderSheet {
     )
 }
 
-/** How the pages look, once the account's known people have loaded for the image rule. */
+/**
+ * How the pages look, once the account's known people have loaded for the image rule; [ask] warns
+ * before the user loads images through the relay.
+ */
 @Composable
-internal fun rememberPageLook(parts: ReadParts): ReadPageLook {
+internal fun rememberPageLook(
+    parts: ReadParts,
+    ask: (ConfirmQuestion, () -> Unit) -> Unit,
+): ReadPageLook {
     val account = parts.row.location.accountId
+    val toasts = parts.read.effects.toasts
+    // The images toast's Show and Load open this screen's dialog, so the toast leaves with the screen.
+    DisposableEffect(toasts) { onDispose { toasts.dismiss(ImagesPrompt) } }
     val known by produceState<Set<EmailAddressKey>?>(null, account) {
         value =
             parts.read.privacy.known
@@ -92,6 +111,7 @@ internal fun rememberPageLook(parts: ReadParts): ReadPageLook {
         parts.read.folders
             .of(parts.row)
             .associateBy { it.id },
+        ask,
     )
 }
 
@@ -187,29 +207,31 @@ internal fun ReadSheets(
 /**
  * What the Read view's header does: Back, the sender and date pills, which show or hide the
  * details with [onDetails] and mark them [senderOpen], [readLater] for the bookmark, which is null
- * while Read later is off, the zen pill, which [onZen] turns on or off while the view is [zen], and
- * the ⋯ [menu].
+ * while Read later is off, the files pill for the kind of each of the page's [files], which
+ * [onFiles] shows in the panel, and the ⋯ [menu].
  */
 internal class ReadHeaderActions(
     val onBack: () -> Unit,
     val senderOpen: Boolean,
     val onDetails: () -> Unit,
     val readLater: ReadLaterChange?,
-    val zen: Boolean,
-    val onZen: () -> Unit,
+    val files: List<AttachmentKind>,
+    val onFiles: () -> Unit,
     val menu: List<OptionsItem>,
 )
 
 /**
  * Where the Read view's strips come from: the [row] the list shows, every folder of its account by
- * id, the folders the list the user [cameFrom] shows it from, and [today], which each page's short
- * date is shown against.
+ * id, the folders the list the user [cameFrom] shows it from, [today], which each page's short
+ * date is shown against, and how a code strip's Delete deletes the conversation ([onDelete]),
+ * null where it cannot.
  */
 internal class ReadStripSource(
     val row: MailMessage,
     val folders: Map<String, MessageFolder>,
     val cameFrom: Set<String>,
     val today: LocalDate,
+    val onDelete: (() -> Unit)?,
 )
 
 /** Where the thread strip stands: [page], at [current] of [count] messages, received on [date]. */

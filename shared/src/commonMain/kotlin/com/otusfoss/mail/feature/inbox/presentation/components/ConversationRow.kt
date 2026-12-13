@@ -1,22 +1,42 @@
 package com.otusfoss.mail.feature.inbox.presentation.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import com.otusfoss.core.avatar.ui.presentation.toChipAvatar
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactContentRow
+import com.otusfoss.core.designsystem.mail.inbox.components.CompactRowText
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_check
+import com.otusfoss.core.designsystem.resources.symbol_content_copy
+import com.otusfoss.core.designsystem.resources.symbol_local_shipping
+import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.people.components.PersonBadge
 import com.otusfoss.core.designsystem.shared.people.elements.BadgedAvatar
+import com.otusfoss.core.designsystem.shared.rows.components.EntryNeighbors
 import com.otusfoss.core.designsystem.shared.rows.components.RowSelection
-import com.otusfoss.core.designsystem.theme.tokens.rows.InboxTokens
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.components.SenderAvatar
+import com.otusfoss.mail.core.text.presentation.openLink
+import com.otusfoss.mail.core.tracking.domain.Shipment
+import com.otusfoss.mail.core.tracking.presentation.dateLabel
 import com.otusfoss.mail.feature.inbox.presentation.ConversationRowModel
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 
 /**
- * One conversation in a list, drawn from its prepared [model]. Read rows dim, also while the list is
- * selecting, so read and unread mail still look apart; only a selected row shows at full strength.
- * A selected row shows a check in place of the sender's avatar and its badge; a null [selection]
- * means the list is not selecting.
+ * One conversation in a list, drawn from its prepared [model]. A selected row shows a check in
+ * place of the sender's avatar and its badge; a null [selection] means the list is not selecting.
+ * [neighbors] rounds the card less where other rows touch it. A row with a one-time code ends its
+ * second line with the code as a quick use; a tap copies it, says "Copied" for a moment, and runs
+ * [onCodeCopied]. A shipping notice can use the same spot to open tracking.
  */
 @Composable
 fun ConversationRow(
@@ -24,19 +44,65 @@ fun ConversationRow(
     model: ConversationRowModel,
     modifier: Modifier = Modifier,
     selection: RowSelection? = null,
+    neighbors: EntryNeighbors = EntryNeighbors(),
     onLongClick: (() -> Unit)? = null,
+    onCodeCopied: () -> Unit = {},
     onClick: () -> Unit,
 ) {
+    val copyCode = rememberCodeCopy()
+    var copied by remember(message.id) { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        delay(COPIED_SHOWN)
+        copied = false
+    }
+    val shipment = rememberCachedShipment(message, model.shipment, model.cachedShipment)
+    val codeAction =
+        model.code?.let { code ->
+            if (copied) {
+                UiAction(COPIED, Res.drawable.symbol_check) {}
+            } else {
+                UiAction(code.shown, Res.drawable.symbol_content_copy) {
+                    copyCode(code)
+                    copied = true
+                    onCodeCopied()
+                }
+            }
+        }
+    val text =
+        when {
+            codeAction != null -> model.text.copy(quickUse = codeAction)
+            shipment != null -> model.text.withTracking(shipment)
+            else -> model.text
+        }
     CompactContentRow(
-        text = model.text,
-        dimmed = model.read && selection?.selected != true,
+        text = text,
+        read = model.read,
         onClick = onClick,
         modifier = modifier,
         selection = selection,
+        neighbors = neighbors,
+        size = model.size,
         onLongClick = onLongClick,
     ) {
         BadgedAvatar(model.badge?.let { badge -> { PersonBadge(badge.toChipAvatar()) } }) {
-            SenderAvatar(message.sender, size = InboxTokens.compactAvatarSize)
+            SenderAvatar(message.sender, size = model.size.avatarSize)
         }
     }
 }
+
+@Composable
+private fun CompactRowText.withTracking(shipment: Shipment): CompactRowText {
+    val handler = LocalUriHandler.current
+    val estimate = shipment.expectedArrival?.dateLabel(LocalDateFormatter.current)
+    return copy(
+        quickUse =
+            UiAction(estimate ?: "Track", Res.drawable.symbol_local_shipping) {
+                openLink(handler::openUri, shipment.url)
+            },
+        quickUseDescription = if (estimate == null) "Track package" else "Track package, expected $estimate",
+    )
+}
+
+/** How long the quick use says "Copied" before it shows the code again. */
+private val COPIED_SHOWN = 2.seconds
+private const val COPIED = "Copied"

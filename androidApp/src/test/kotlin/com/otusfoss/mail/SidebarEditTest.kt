@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -28,22 +27,16 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** "Show mail from" and the Sidebar settings page. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SidebarEditTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
     private val behavior = MailBehaviorState()
 
     private fun openSidebar(withBob: Boolean = false) {
-        compose.runOnUiThread {
-            compose.activity.setContent { App(services = server.services(withBob = withBob), behaviorState = behavior) }
-        }
+        compose.show { App(services = server.services(withBob = withBob), behaviorState = behavior) }
         compose.onNodeWithContentDescription("Open navigation").performClick()
         compose.waitForNode(hasText("Receipts") and isSelectable())
     }
@@ -177,10 +170,6 @@ class SidebarEditTest {
 
     private fun closeChoice() {
         compose.onNodeWithText("Done").performClick()
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Done")).fetchSemanticsNodes().isEmpty() }
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
+        compose.waitForNoNode(hasText("Done"))
     }
 }

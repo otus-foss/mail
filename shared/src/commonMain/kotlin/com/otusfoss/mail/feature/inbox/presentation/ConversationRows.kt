@@ -12,7 +12,11 @@ import com.otusfoss.core.designsystem.mail.inbox.components.RowTextPart
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_inbox
 import com.otusfoss.core.designsystem.resources.symbol_reply
+import com.otusfoss.core.designsystem.shared.rows.components.EntrySize
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
+import com.otusfoss.mail.core.codes.domain.CodeMail
+import com.otusfoss.mail.core.codes.domain.SignInCode
+import com.otusfoss.mail.core.codes.domain.findSignInCode
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.FolderKind
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -28,7 +32,14 @@ import com.otusfoss.mail.core.messages.presentation.listDateLabel
 import com.otusfoss.mail.core.settings.domain.ListOrder
 import com.otusfoss.mail.core.settings.domain.MailListLayout
 import com.otusfoss.mail.core.settings.domain.PreviewLines
+import com.otusfoss.mail.core.settings.domain.RowSize
+import com.otusfoss.mail.core.tracking.domain.Shipment
+import com.otusfoss.mail.core.tracking.domain.mayHaveShipment
+import com.otusfoss.mail.core.tracking.domain.previewShipment
+import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
+
+typealias ShipmentLookup = (MailMessage) -> Flow<Shipment?>
 
 /** How a list draws its rows: the user's Mail list settings and the user's own addresses. */
 data class RowLook(
@@ -36,17 +47,48 @@ data class RowLook(
     val own: OwnAddresses = OwnAddresses(emptyMap()),
     /** The avatar of each own address, by login id and address. */
     val ownAvatars: Map<Pair<String, EmailAddressKey>, ResolvedAvatar> = emptyMap(),
-)
+    val junk: Map<String, Set<String>> = emptyMap(),
+    val trackForwards: Boolean = false,
+    val cachedShipment: ShipmentLookup? = null,
+    val inboxShipments: Map<String, Shipment?> = emptyMap(),
+) {
+    internal fun previewCode(message: MailMessage) =
+        findSignInCode(CodeMail(message.subject, listOf(message.preview.ifBlank { message.body })))
+
+    internal fun previewShipment(
+        message: MailMessage,
+        code: SignInCode?,
+    ): Shipment? =
+        when {
+            code != null -> null
+            message.id in inboxShipments -> inboxShipments[message.id]
+            else -> message.previewShipment(junk[message.location.accountId].orEmpty(), trackForwards)
+        }
+
+    internal fun bodyLookup(
+        message: MailMessage,
+        code: SignInCode?,
+    ): ShipmentLookup? =
+        cachedShipment?.takeIf {
+            code == null && message.id !in inboxShipments &&
+                message.mayHaveShipment(junk[message.location.accountId].orEmpty())
+        }
+}
 
 /**
- * One conversation row, worked out before composition so scrolling only draws. [read] rows dim
- * unless they are selected. [badge] is the address the conversation came to, shown only
- * when the list mixes addresses.
+ * One conversation row, worked out before composition so scrolling only draws. [read] rows step
+ * back unless they are selected. [size] is how tall the row is. [badge] is the address the
+ * conversation came to, shown only when the list mixes addresses. [code] is the one-time code its
+ * subject and preview give.
  */
 data class ConversationRowModel(
     val text: CompactRowText,
     val read: Boolean,
     val badge: ResolvedAvatar?,
+    val size: EntrySize,
+    val code: SignInCode? = null,
+    val shipment: Shipment? = null,
+    val cachedShipment: ShipmentLookup? = null,
 )
 
 /**
@@ -120,14 +162,20 @@ private fun MailMessage.rowModel(
             description = description(shownSubject, count, people, date, rowMarks, shownFolders, receivedOn),
             stateLabel = if (attributes.unread) "Unread" else "Read",
         )
+    val code = look.previewCode(this)
+    val shipment = look.previewShipment(this, code)
     return ConversationRowModel(
         text,
         read = looksRead,
+        size = layout.size.entrySize,
         badge =
             receivedOn?.let {
                 look.ownAvatars[location.accountId to EmailAddressKey(it)]
                     ?: ResolvedAvatar(generatedAvatar(location.account, it))
             },
+        code = code,
+        shipment = shipment,
+        cachedShipment = look.bodyLookup(this, code),
     )
 }
 
@@ -213,9 +261,16 @@ private val PreviewLines.lines: Int
             PreviewLines.Two -> 2
         }
 
+private val RowSize.entrySize: EntrySize
+    get() =
+        when (this) {
+            RowSize.Compact -> EntrySize.Compact
+            RowSize.Comfortable -> EntrySize.Comfortable
+        }
+
 private const val MAX_FOLDERS = 2
 private const val NO_SUBJECT = "(No subject)"
 
-/** Whether the row fades as read mail does; drafts and mail in Drafts, Scheduled, and Sent never fade. */
+/** Whether the row steps back as read mail does; drafts and mail in Drafts, Scheduled, and Sent never do. */
 private val MailMessage.looksRead: Boolean
     get() = !attributes.unread && !attributes.draft && location.mailboxRole?.holdsOwnMail != true

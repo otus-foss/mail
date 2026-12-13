@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.settings.domain.AvatarBehavior
 import com.otusfoss.mail.core.settings.domain.DateStyle
 import com.otusfoss.mail.core.settings.domain.FilterLayout
 import com.otusfoss.mail.core.settings.domain.FilterSection
+import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.core.settings.domain.InboxContents
 import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.core.settings.domain.ListBehavior
@@ -27,6 +28,7 @@ import com.otusfoss.mail.core.settings.domain.PreviewLines
 import com.otusfoss.mail.core.settings.domain.PrivacyBehavior
 import com.otusfoss.mail.core.settings.domain.QuickViewModule
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
+import com.otusfoss.mail.core.settings.domain.RowSize
 import com.otusfoss.mail.core.settings.domain.SidebarBehavior
 import com.otusfoss.mail.core.settings.domain.SidebarCount
 import com.otusfoss.mail.core.settings.domain.SidebarLayout
@@ -76,6 +78,7 @@ class MailBehaviorRoundTripTest {
                             false,
                             DateStyle.Full,
                             false,
+                            RowSize.Compact,
                         ),
                 ),
             read =
@@ -85,6 +88,7 @@ class MailBehaviorRoundTripTest {
                     zen = true,
                     remoteImages = RemoteImages.Never,
                     allowedSenders = listOf("grace@example.org"),
+                    imageRoute = ImageRoute.OwnRelay("https://relay.example.org:8443"),
                 ),
             write = WriteBehavior(listOf("me@example.org"), signatureInReplies = false, 0, PhotoCleaning.Always),
             actions =
@@ -95,7 +99,6 @@ class MailBehaviorRoundTripTest {
                         ActionBarPlace.entries.associateWith { it.defaultLayout } +
                             (ActionBarPlace.Message to ActionBarLayout(listOf(MailAction.Spam), MailAction.ReadLater)),
                     barMode = ActionBarMode.Fixed,
-                    minimizedBar = true,
                     notificationActions = listOf(MailAction.Reply),
                 ),
             avatars = AvatarBehavior(true, IconSource.DuckDuckGo, "bulwark.example.net", allAccountPhotos = false),

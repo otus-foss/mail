@@ -27,12 +27,22 @@ class StartPageStorageTest {
 
     @Test
     fun aValueThisVersionDoesNotKnowOpensTheInbox() {
-        values.edit { put("start_page", "calendar") }
+        store.write(MailBehavior())
+        val before = values.snapshot()
+        val folder = SidebarPin.Folder(listOf("clients"))
+        store.write(MailBehavior(sidebar = SidebarBehavior(startPage = folder)))
+        assertEquals(folder, store.read().sidebar.startPage)
+        // The key the store saves the start page under, whatever it is named.
+        val after = values.snapshot()
+        val key = after.keys.single { after[it] != before[it] }
+        values.edit { put(key, "calendar") }
         assertEquals(SidebarPin.Inbox, store.read().sidebar.startPage)
     }
 
     private class MapValues : KeyValueStore {
         private val saved = mutableMapOf<String, Any>()
+
+        fun snapshot(): Map<String, Any> = saved.toMap()
 
         override fun string(key: String): String? = saved[key] as? String
 

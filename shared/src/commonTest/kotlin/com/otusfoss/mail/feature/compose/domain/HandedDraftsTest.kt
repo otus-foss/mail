@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.compose.domain
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.data.DeviceDrafts
 import com.otusfoss.mail.core.messages.data.FakeDraftServer
@@ -11,7 +12,6 @@ import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.testing.FakeScheduledSends
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -26,8 +26,8 @@ import kotlin.time.Instant
 /** A draft written offline stays in the waiting drafts or the outbox while it is sent or taken back. */
 class HandedDraftsTest {
     private val server = FakeDraftServer().apply { failure = MailFailure.Unreachable }
-    private val draftsMap = MemoryMapStore()
-    private val outboxMap = MemoryMapStore()
+    private val draftsMap = InMemoryStringMapStore()
+    private val outboxMap = InMemoryStringMapStore()
     private val drafts = DeviceDrafts(server, DeviceStore(draftsMap, WaitingDraftStore), io = Dispatchers.Unconfined)
     private val gate = CompletableDeferred<Unit>()
     private var gated = false

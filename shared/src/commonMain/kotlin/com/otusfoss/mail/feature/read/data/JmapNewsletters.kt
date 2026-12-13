@@ -9,7 +9,7 @@ import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.allOf
 import com.otusfoss.core.jmap.filterCondition
-import com.otusfoss.core.jmap.jmapCallOr
+import com.otusfoss.core.jmap.getFound
 import com.otusfoss.mail.core.mail.EmailFolders
 import com.otusfoss.mail.core.mail.EmailFoldersType
 import com.otusfoss.mail.core.mail.EmailObject
@@ -18,8 +18,8 @@ import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_PROPERTY
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
-import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.received
+import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.boxes
@@ -53,9 +53,7 @@ class JmapNewsletters(
     private val unsubscriber = ListUnsubscriber(drafts, sender, domains, OneClickPost())
 
     override suspend fun list(message: MailMessage): MailingList? =
-        jmapCallOr(null) {
-            connections.mailAccount(message.location.accountId)?.list(message)
-        }
+        connections.withMailAccount(message.location.accountId) { it.list(message) }
 
     override suspend fun unsubscribe(
         message: MailMessage,
@@ -67,7 +65,7 @@ class JmapNewsletters(
         emailIds: List<String>,
     ): Boolean {
         if (emailIds.isEmpty()) return true
-        val archived = jmapCallOr(null) { connections.mailAccount(accountId)?.archived(emailIds) }
+        val archived = connections.withMailAccount(accountId) { it.archived(emailIds) }
         return archived != null &&
             (
                 archived.after.isEmpty() ||
@@ -117,7 +115,7 @@ class JmapNewsletters(
         return connection
             .request {
                 val query = call(QueryMethod(EmailType, id, filter, NEWEST_FIRST, SCAN))
-                call(GetMethod(EmailType, id, JmapIds.Result(query.resultOf("/ids")), OLDER_PROPERTIES))
+                getFound(query, EmailType, OLDER_PROPERTIES)
             }.list
             .filter { it.sameList(listId, address) }
     }

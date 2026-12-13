@@ -13,9 +13,12 @@ import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.stalwartLike
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class JmapSenderMailsTest {
     private val requests = mutableListOf<String>()
@@ -68,7 +71,9 @@ class JmapSenderMailsTest {
             assertEquals(listOf("g8", "g7", "g2"), mails.map { it.emailId })
             assertEquals(listOf(true, false, true), mails.map { it.unread })
             assertEquals("Subject g8", mails.first().subject)
-            assertEquals(ReceivedAt("2026-11-10", "09:00"), mails.first().received.copy(time = "09:00"))
+            val local = Instant.parse("2026-11-10T09:00:00Z").toLocalDateTime(TimeZone.currentSystemDefault())
+            val time = "${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}"
+            assertEquals(ReceivedAt(local.date.toString(), time), mails.first().received, "In the device's time zone")
         }
 
     @Test

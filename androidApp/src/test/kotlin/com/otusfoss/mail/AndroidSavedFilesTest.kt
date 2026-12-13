@@ -16,12 +16,12 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /** Saving and opening an attachment use the type of its name, never an app package's type. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
 class AndroidSavedFilesTest {
     private val app = ApplicationProvider.getApplicationContext<OtusMailApplication>()
 

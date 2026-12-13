@@ -12,6 +12,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.ForegroundInfo
 import com.otusfoss.mail.core.messages.domain.MailAction
+import com.otusfoss.mail.core.settings.domain.NOTIFICATION_ACTION_LIMIT
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.feature.notifications.domain.NewMail
@@ -24,10 +25,10 @@ import com.otusfoss.core.designsystem.R as DesignR
 
 /**
  * Posts one notification per new message, grouped by account, showing what [previews] allows for
- * its account and addresses: by default the sender, subject, preview and account. On the lock
- * screen the device's setting decides whether such an alert shows in full or only "New mail".
- * [NotificationPreviews.Hidden] says only "New mail" everywhere, without the account. An account's
- * summary goes once its last message notification is cleared. Tapping an alert opens its message,
+ * its account and addresses: by default the sender, subject and preview, never the account. On
+ * the lock screen the device's setting decides whether such an alert shows in full or only "New
+ * mail". [NotificationPreviews.Hidden] says only "New mail" everywhere, as does each account's
+ * summary, which goes once its last message notification is cleared. Tapping an alert opens its message,
  * and an alert that shows the message offers the buttons the user chose, [chosenActions], that its
  * account can run; tapping a summary opens Mail.
  */
@@ -106,15 +107,11 @@ class MailNotifications(
         val choices = previews()
         val buttons = Buttons(chosenActions(), failed)
         mail.groupBy { it.loginId }.forEach { (loginId, messages) ->
-            val shown = messages.map { choices.forMail(loginId, it.recipients) }
-            messages.zip(shown).forEach { (arrival, preview) ->
+            messages.forEach { arrival ->
                 val tag = AlertedMail(loginId, arrival.emailId).tag
-                manager.notify(tag, MESSAGE_ID, message(arrival, preview, buttons))
+                manager.notify(tag, MESSAGE_ID, message(arrival, choices.forMail(loginId, arrival.recipients), buttons))
             }
-            // The account's name shows only if every message in the group may show its details.
-            val summary =
-                if (NotificationPreviews.Hidden in shown) NotificationPreviews.Hidden else NotificationPreviews.Device
-            manager.notify(loginId, SUMMARY_ID, summary(messages.last(), summary))
+            manager.notify(loginId, SUMMARY_ID, summary(messages.last()))
         }
     }
 
@@ -130,23 +127,15 @@ class MailNotifications(
         .setShowWhen(true)
         .build()
 
-    private fun summary(
-        latest: NewMail,
-        shown: NotificationPreviews,
-    ) = when (shown) {
-        NotificationPreviews.Hidden -> context.newMail(latest).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-        NotificationPreviews.Device -> accountSummary(latest)
-    }.setContentIntent(context.openApp())
-        .setGroupSummary(true)
-        .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
-        .build()
-
-    private fun accountSummary(latest: NewMail) =
+    /** The account's group: "New mail" alone, so nothing in it needs hiding on a locked device. */
+    private fun summary(latest: NewMail) =
         context
-            .mailAlert(latest)
-            .setContentTitle(latest.accountName)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(context.newMail(latest).build())
+            .newMail(latest)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(context.openApp())
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .build()
 
     private companion object {
         const val BACKGROUND_CHANNEL = "background"
@@ -172,7 +161,8 @@ private fun Context.detailedMessage(
 ) = mailAlert(mail)
     .setContentTitle(mail.sender)
     .setContentText(mail.subject(this))
-    .setSubText(buttons.failed?.let(::alertFailure) ?: mail.accountName)
+    // The header stays app name and time, unless a button failed.
+    .setSubText(buttons.failed?.let(::alertFailure))
     .setStyle(NotificationCompat.BigTextStyle().bigText("${mail.subject(this)}\n${mail.preview}"))
     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
     .setPublicVersion(newMail(mail).build())
@@ -182,16 +172,27 @@ private fun Context.detailedMessage(
 /** "New mail" alone: a hidden alert, and what a locked device shows when it hides details. */
 private fun Context.newMail(mail: NewMail) = mailAlert(mail).setContentTitle(getString(R.string.notification_new_mail))
 
-/** The [chosen] buttons that [mail]'s account can run, in order. */
+/**
+ * The [chosen] buttons that [mail]'s account can run, in order, and Copy code when [mail] gives a
+ * code. A chip takes no button's place, so Copy code is the first button only where Android has no
+ * chips. It marks the mail read too, so such an alert has no Mark read button. Mail's chip stands
+ * in for the system's own suggestions, which would offer to copy the code a second time.
+ */
 private fun NotificationCompat.Builder.addButtons(
     context: Context,
     mail: NewMail,
     chosen: List<MailAction>,
 ): NotificationCompat.Builder {
-    chosen
-        .alertButtons(AlertAccount(mail.mailboxRoles, mail.canSend))
-        .forEach { addAction(context.alertAction(mail, it)) }
-    return this
+    val copy = context.copyCodeAction(mail)
+    val picked =
+        chosen
+            .alertButtons(AlertAccount(mail.mailboxRoles, mail.canSend))
+            .filterNot { copy != null && it == MailAction.Read }
+            .map { context.alertAction(mail, it) }
+    val (chips, buttons) = (listOfNotNull(copy) + picked).partition { it.isContextual }
+    // Chips last, so a watch that lists every action still starts with the chosen buttons.
+    (buttons.take(NOTIFICATION_ACTION_LIMIT) + chips).forEach(::addAction)
+    return setAllowSystemGeneratedContextualActions(copy == null)
 }
 
 /** The parts every alert about [mail] shares: its channel, icon, and account group. */

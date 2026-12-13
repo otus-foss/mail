@@ -180,7 +180,7 @@ mail, unread counts, and the pills. `SenderDirectoryTest`, `StructuredMarkupTest
 `CategoryLabelsTest` cover the sender list, the markup scan and its time bound, and the reason
 sentences. `CategoryRecordsTest` and `CategorizedMailSourceTest` cover the cache, versions, and
 list reads, `CategoryPagingTest` a quiet pill's paging, `ReadMenuCategoriesTest` the ⋯ menu
-entries, `CategoryPersistenceTest` the Android settings store, and
+entries, `AndroidMailBehaviorStoreTest` the Android settings store, and
 `tools/tests/test_sender_categories.py` the shipped sender list's format. `CategoriesScreenshotTest`
 records the pills in the Otus, Light, and Black themes, the Categories sheet, and the Read view's
 category sheet.

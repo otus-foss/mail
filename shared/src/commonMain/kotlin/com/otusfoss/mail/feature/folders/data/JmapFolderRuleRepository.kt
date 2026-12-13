@@ -94,22 +94,27 @@ class JmapFolderRuleRepository(
     override suspend fun save(
         account: AccountFolderRules,
         rules: Map<String, List<FolderRule>>,
+        replaceEdits: Boolean,
     ): RuleOutcome {
         val support = account.support ?: return RuleOutcome.Failed(RuleFailure.Mail(MailFailure.NotPermitted))
         return try {
             folderStorage { connections.mailAccount(account.accountId) }
-                ?.let { write(it, support, account.script?.state, rules) }
+                ?.let { write(it, support, account.script?.state, rules, replaceEdits) }
                 ?: RuleOutcome.Failed(RuleFailure.NotFound)
         } catch (error: JmapException) {
             RuleOutcome.Failed(error.toRuleFailure())
+        } catch (expected: UnwritableRuleText) {
+            RuleOutcome.Failed(RuleFailure.UnwritableText)
         }
     }
 
+    /** The guard against replacing edits made elsewhere reads the block fresh, so no caller can skip it. */
     private suspend fun write(
         account: MailAccount,
         support: RuleSupport,
         state: String?,
         rules: Map<String, List<FolderRule>>,
+        replaceEdits: Boolean,
     ): RuleOutcome {
         val read = read(account, support)
         val plan = read.plan
@@ -118,6 +123,7 @@ class JmapFolderRuleRepository(
         return when {
             plan == null || bytes == null -> RuleOutcome.Failed(RuleFailure.VacationActive)
             state != null && read.state != state -> RuleOutcome.Failed(RuleFailure.ChangedElsewhere)
+            plan.changedElsewhere && !replaceEdits -> RuleOutcome.EditedElsewhere
             support.maxScriptBytes?.let { bytes.size > it } == true -> RuleOutcome.Failed(RuleFailure.TooLarge)
             else -> store(account, plan.target, bytes, read.state)
         }

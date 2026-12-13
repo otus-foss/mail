@@ -128,11 +128,12 @@ internal fun markEdit(
     on: Boolean,
 ): MailEdit {
     val before = message.hasFlag(flag)
+    val previous = message.shipmentPages.associate { it.id to it.hasFlag(flag) }
     return MailEdit(
-        message.id,
+        message,
         message.memberMailboxes.keys,
         row = { it.withFlag(flag, on) },
-        undo = { it.withFlag(flag, before) },
+        undo = { it.withFlag(flag, previous[it.id] ?: before) },
         page = { it.withFlag(flag, on) },
         counts = flag == MessageFlag.Read,
     )

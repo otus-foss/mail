@@ -16,7 +16,6 @@ import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
-import com.otusfoss.core.designsystem.shared.rows.elements.Caption
 import com.otusfoss.core.designsystem.shared.settings.components.PreviewCard
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.core.messages.domain.ActionBarLayout
@@ -64,7 +63,6 @@ internal fun ActionBarEditSheet(
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
             PreviewCard(place.marker) { ActionBarPreview(layout, { picking = it }, addSlot = true) }
-            Caption("Tap a button to change it.", RowTextInset, heading = false)
         }
     }
     val slot = picking ?: return

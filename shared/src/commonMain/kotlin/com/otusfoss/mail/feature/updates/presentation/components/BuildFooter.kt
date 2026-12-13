@@ -2,18 +2,21 @@ package com.otusfoss.mail.feature.updates.presentation.components
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarFooter
+import com.otusfoss.core.designsystem.theme.brand.AppIconStyle
 import com.otusfoss.mail.feature.updates.domain.InstalledBuild
 import com.otusfoss.mail.feature.updates.domain.ReleaseChannel
 import com.otusfoss.mail.feature.updates.presentation.NightlyUpdateState
 
 /**
- * The sidebar footer for the installed [build]. A newer nightly in [update] marks the version, and
- * tapping the version runs [onOpenUpdate]. The footer shows the download's progress.
+ * The sidebar footer for the installed [build], with the mascot drawn in [iconStyle]. A newer
+ * nightly in [update] marks the version, and tapping the version runs [onOpenUpdate]. The footer
+ * shows the download's progress.
  */
 @Composable
 fun BuildFooter(
     build: InstalledBuild,
     update: NightlyUpdateState?,
+    iconStyle: AppIconStyle = AppIconStyle.Accent,
     onOpenUpdate: () -> Unit,
 ) {
     SidebarFooter(
@@ -21,6 +24,7 @@ fun BuildFooter(
         build.versionLabel,
         onUpdate = update?.available?.let { { onOpenUpdate() } },
         updateProgress = update?.progress,
+        iconStyle = iconStyle,
     )
 }
 

@@ -12,7 +12,11 @@ import com.otusfoss.mail.core.messages.domain.MessageFlag
 internal fun ActionSubject.offerChain(button: BarButton.Chain): OfferedAction? {
     val steps = button.steps.mapNotNull(::chainStep)
     if (steps.isEmpty()) return null
-    return OfferedAction(button.name, button.symbol, leaves = steps.any { it.leaves }) { steps.forEach { it.run() } }
+    return OfferedAction(
+        button.name,
+        button.symbol,
+        OfferEffect.of(steps.any { it.leaves }),
+    ) { steps.forEach { it.run() } }
 }
 
 private fun ActionSubject.chainStep(step: BarButton): OfferedAction? =

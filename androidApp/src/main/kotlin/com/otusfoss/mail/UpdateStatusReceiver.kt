@@ -17,15 +17,9 @@ class UpdateStatusReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                openConfirmation(context, intent)
-            }
-
-            PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> {}
-
-            else -> {
-                Toast.makeText(context, "Couldn't install the update", Toast.LENGTH_LONG).show()
-            }
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> openConfirmation(context, intent)
+            PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> Unit
+            else -> Toast.makeText(context, "Couldn't install the update", Toast.LENGTH_LONG).show()
         }
     }
 

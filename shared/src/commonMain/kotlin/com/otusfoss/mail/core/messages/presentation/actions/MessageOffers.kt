@@ -26,7 +26,7 @@ internal fun MessageMarks.offer(
             on -> Res.drawable.symbol_mark_email_unread
             else -> Res.drawable.symbol_mark_email_read
         }
-    return OfferedAction(flag.label(on), symbol, leaves = false) { set(markable, flag, !on) }
+    return OfferedAction(flag.label(on), symbol, OfferEffect.Stays) { set(markable, flag, !on) }
 }
 
 /** Turns [flag] on for the [messages] that lack it and may take it, as a chain does; null when none does. */
@@ -37,7 +37,7 @@ internal fun MessageMarks.offerOn(
     val lacking = messages.filter { can(it, flag) && !it.hasFlag(flag) }
     if (lacking.isEmpty()) return null
     val symbol = if (flag == MessageFlag.Flagged) Res.drawable.symbol_flag else Res.drawable.symbol_mark_email_read
-    return OfferedAction(flag.label(on = false), symbol, leaves = false) { set(lacking, flag, true) }
+    return OfferedAction(flag.label(on = false), symbol, OfferEffect.Stays) { set(lacking, flag, true) }
 }
 
 /** Saves the messages not saved yet; once all are saved, removes them. */
@@ -45,12 +45,12 @@ internal fun MessageActions.offerReadLater(messages: List<MailMessage>): Offered
     val changes = messages.mapNotNull(readLater)
     val saving = changes.filter { it.saves }
     val chosen = saving.ifEmpty { changes }.ifEmpty { return null }
-    return OfferedAction(chosen.first().label, Res.drawable.symbol_bookmark, chosen.any { it.leaves }) {
+    return OfferedAction(chosen.first().label, Res.drawable.symbol_bookmark, OfferEffect.of(chosen.any { it.leaves })) {
         chosen.forEach { it.apply() }
     }
 }
 
 internal fun MessageActions.offerRule(messages: List<MailMessage>): OfferedAction? =
     messages.singleOrNull()?.let(ruleForSender)?.let { start ->
-        OfferedAction(MailAction.RuleForSender.label, MailAction.RuleForSender.symbol, leaves = true, run = start)
+        OfferedAction(MailAction.RuleForSender.label, MailAction.RuleForSender.symbol, OfferEffect.Leaves, run = start)
     }

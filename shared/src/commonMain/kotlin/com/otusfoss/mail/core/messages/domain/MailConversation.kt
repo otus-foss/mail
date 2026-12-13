@@ -29,6 +29,8 @@ data class MailConversation(
     val reply: ReplyState = ReplyState(),
     /** Whether any counted email carries a calendar invitation, which the row marks apart from files. */
     val invite: Boolean = false,
+    /** Verified shipment emails grouped locally across separate server threads, newest first. */
+    val shipmentPages: List<MailMessage> = emptyList(),
 ) {
     /** The user wrote the newest email, so the thread waits for someone else. */
     val awaitingReply: Boolean

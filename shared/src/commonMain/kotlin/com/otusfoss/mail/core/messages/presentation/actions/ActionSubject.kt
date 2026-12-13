@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.BarButton
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailAction
+import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageFlag
@@ -39,15 +40,24 @@ internal class MoveOptions(
 
 /**
  * The open [message] replies answer, in a folder of [role]; drafts start through [onCompose], and
- * a message in Scheduled is edited or sent through [scheduled]. [extras] is what only its screen
- * can do with it, such as muting its conversation.
+ * a message in Scheduled is edited or sent through [scheduled]. [zen] turns zen mode on or off.
+ * A forward carries the message's [files]. [extras] is what only its screen can do with it, such
+ * as muting its conversation.
  */
 internal class PageSubject(
     val message: MailMessage,
     val role: MailboxRole?,
     val onCompose: (ComposeRequest) -> Unit,
     val scheduled: ScheduledActions? = null,
+    val zen: ZenSwitch? = null,
+    val files: List<MailAttachment> = emptyList(),
     val extras: PageExtras = PageExtras(),
+)
+
+/** Zen mode, which keeps the Read view to the message while it is [on]; [toggle] turns it on or off. */
+internal class ZenSwitch(
+    val on: Boolean,
+    val toggle: () -> Unit,
 )
 
 /**
@@ -124,8 +134,20 @@ private fun ActionSubject.offer(action: MailAction): OfferedAction? =
             draft?.offer(action)
         }
 
-        MailAction.EditScheduled, MailAction.SendNow -> {
+        MailAction.EditScheduled, MailAction.SendNow, MailAction.CancelSend -> {
             page?.offerScheduled(action)
+        }
+
+        MailAction.Zen -> {
+            page?.zen?.let {
+                OfferedAction(
+                    if (it.on) "Leave zen mode" else "Zen mode",
+                    action.symbol,
+                    OfferEffect.Stays,
+                    on = it.on,
+                    run = it.toggle,
+                )
+            }
         }
 
         MailAction.AllActions -> {
@@ -136,70 +158,49 @@ private fun ActionSubject.offer(action: MailAction): OfferedAction? =
 /** The actions on [ActionSubject.messages], which [offer] routes here. */
 private fun ActionSubject.offerOnMessages(action: MailAction): OfferedAction? =
     when (action) {
-        MailAction.Read -> {
-            marks?.offer(messages, MessageFlag.Read)
-        }
-
-        MailAction.Flag -> {
-            marks?.offer(messages, MessageFlag.Flagged)
-        }
-
-        MailAction.ReadLater -> {
-            actions?.offerReadLater(messages)
-        }
-
-        MailAction.Archive, MailAction.Trash, MailAction.Spam -> {
-            actions?.offerFiling(messages, filingRole(action), action)
-        }
-
-        MailAction.NotSpam -> {
-            actions?.offerNotSpam(messages)
-        }
-
-        MailAction.Restore -> {
-            actions?.offerRestore(messages)
-        }
-
-        MailAction.DeleteForever -> {
-            actions?.offerDeleteForever(messages)
-        }
-
-        MailAction.Move -> {
-            actions?.offerMove(messages, moves.choose)
-        }
-
-        MailAction.SuggestedMove -> {
-            moves.suggestion?.let { actions?.offerFolder(messages, it) }
-        }
-
-        MailAction.RuleForSender -> {
-            actions?.offerRule(messages)
-        }
-
-        else -> {
-            null
-        }
+        MailAction.Read -> marks?.offer(messages, MessageFlag.Read)
+        MailAction.Flag -> marks?.offer(messages, MessageFlag.Flagged)
+        MailAction.ReadLater -> actions?.offerReadLater(messages)
+        MailAction.Archive, MailAction.Trash -> actions?.offerFiling(messages, action.shortcut, action)
+        MailAction.Spam -> actions?.offerFiling(spamTargets, action.shortcut, action)
+        MailAction.NotSpam -> actions?.offerNotSpam(messages)
+        MailAction.Restore -> actions?.offerRestore(messages)
+        MailAction.DeleteForever -> actions?.offerDeleteForever(messages)
+        MailAction.Move -> actions?.offerMove(messages, moves.choose)
+        MailAction.SuggestedMove -> moves.suggestion?.let { actions?.offerFolder(messages, it) }
+        MailAction.RuleForSender -> actions?.offerRule(messages)
+        else -> null
     }
+
+/** In Read, Spam is under the current sender. A parcel can include other senders. */
+private val ActionSubject.spamTargets: List<MailMessage>
+    get() =
+        if (page != null && messages.singleOrNull()?.shipmentPages?.isNotEmpty() == true) {
+            listOf(page.message)
+        } else {
+            messages
+        }
 
 /** The folder Archive, Trash, and Spam file into. */
-private fun filingRole(action: MailAction): MailboxRole =
-    when (action) {
-        MailAction.Trash -> MailboxRole.Trash
-        MailAction.Spam -> MailboxRole.Junk
-        else -> MailboxRole.Archive
-    }
+private val MailAction.shortcut: MailboxRole
+    get() =
+        when (this) {
+            MailAction.Trash -> MailboxRole.Trash
+            MailAction.Spam -> MailboxRole.Junk
+            else -> MailboxRole.Archive
+        }
 
 /** The draft's actions, which [offer] routes here. */
 private fun DraftSubject.offer(action: MailAction): OfferedAction? =
     when (action) {
         MailAction.Send -> {
-            val symbol = if (scheduled) Res.drawable.symbol_schedule_send else action.symbol
-            onSend?.let { draftOffer(action, it, symbol) }
+            offerSend(action)
         }
 
         MailAction.ScheduleSend -> {
-            val label = scheduleLabel(scheduled)
-            onSchedule?.let { OfferedAction(label, action.symbol, leaves = false, asks = true, run = it) }
+            onSchedule?.let {
+                OfferedAction(scheduleLabel(scheduled), action.symbol, OfferEffect.Asks, run = it)
+            }
         }
 
         MailAction.Attach -> {
@@ -214,6 +215,12 @@ private fun DraftSubject.offer(action: MailAction): OfferedAction? =
             null
         }
     }
+
+/** Send, with the schedule-send symbol while the draft is [DraftSubject.scheduled]. */
+private fun DraftSubject.offerSend(action: MailAction): OfferedAction? {
+    val symbol = if (scheduled) Res.drawable.symbol_schedule_send else action.symbol
+    return onSend?.let { draftOffer(action, it, symbol) }
+}
 
 /**
  * New mail [to] these people from the open message's account, or the list's; a list of all
@@ -234,4 +241,4 @@ private fun draftOffer(
     button: BarButton,
     run: () -> Unit,
     symbol: DrawableResource = button.symbol,
-) = OfferedAction(button.buttonLabel(), symbol, leaves = true, run = run)
+) = OfferedAction(button.buttonLabel(), symbol, OfferEffect.Leaves, run = run)

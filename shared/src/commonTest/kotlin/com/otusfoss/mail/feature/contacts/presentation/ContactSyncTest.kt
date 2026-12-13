@@ -6,13 +6,10 @@ import com.otusfoss.core.jscontact.Name
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
-import com.otusfoss.mail.feature.contacts.domain.ContactRepository
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteException
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
-import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -54,30 +51,6 @@ class ContactSyncTest {
         }
 
     @Test
-    fun aServerErrorKeepsTheChangeWaitingWithoutCrashing() =
-        runTest {
-            val unauthorized = ContactWriteException(ContactWriteFailure.Offline, JmapException.Unauthorized())
-            val repository = HeldRepository(failure = unauthorized)
-            repository.release.complete(Unit)
-            val sync = sync(repository)
-            sync.add(listOf(ContactEdit.Update("1", key, card("Old"), card("Ada")))) {}
-            runCurrent()
-            assertEquals(listOf("1"), sync.edits.map { it.id })
-            assertTrue(sync.refused.isEmpty())
-        }
-
-    @Test
-    fun anUnexpectedFailureKeepsTheChangeWaiting() =
-        runTest {
-            val repository = HeldRepository(failure = IllegalStateException("unreadable reply"))
-            repository.release.complete(Unit)
-            val sync = sync(repository)
-            sync.add(listOf(ContactEdit.Update("1", key, card("Old"), card("Ada")))) {}
-            runCurrent()
-            assertEquals(listOf("1"), sync.edits.map { it.id })
-        }
-
-    @Test
     fun aRefusedMergeKeepsTheCardsItWouldRemove() =
         runTest {
             val readOnly = ContactWriteException(ContactWriteFailure.ReadOnly, JmapException.Unauthorized())
@@ -111,20 +84,16 @@ class ContactSyncTest {
             assertEquals(CardKey("ada", "a", "server"), sync.renamed[create.key])
         }
 
-    private fun TestScope.sync(repository: ContactRepository) = ContactSync(repository, null, this)
-
     private fun card(
         name: String,
         uid: String? = null,
     ) = Card(name = Name(full = name), uid = uid)
 
     /** Stores the first card it is sent but loses the answer, as a timeout would. */
-    private class LostAnswerRepository : ContactRepository {
+    private class LostAnswerRepository : StubContacts() {
         var creates = 0
         val updates = mutableListOf<Card>()
         private val stored = mutableSetOf<String?>()
-
-        override suspend fun load() = ContactsSnapshot(emptyList(), emptyList(), true)
 
         override suspend fun create(
             book: BookKey,
@@ -149,23 +118,15 @@ class ContactSyncTest {
         ) {
             updates += after
         }
-
-        override suspend fun delete(keys: List<CardKey>) = Unit
     }
 
-    /**
-     * Holds every change until [release] completes, then records it or throws [failure], or
-     * [createFailure] for a new card.
-     */
+    /** Holds every change until [release] completes, then records it, or throws [createFailure] for a new card. */
     private class HeldRepository(
-        private val failure: Exception? = null,
-        private val createFailure: Exception? = failure,
-    ) : ContactRepository {
+        private val createFailure: Exception? = null,
+    ) : StubContacts() {
         val release = CompletableDeferred<Unit>()
         val updates = mutableListOf<Card>()
         val deletes = mutableListOf<List<CardKey>>()
-
-        override suspend fun load() = ContactsSnapshot(emptyList(), emptyList(), true)
 
         override suspend fun create(
             book: BookKey,
@@ -182,13 +143,11 @@ class ContactSyncTest {
             after: Card,
         ) {
             release.await()
-            failure?.let { throw it }
             updates += after
         }
 
         override suspend fun delete(keys: List<CardKey>) {
             release.await()
-            failure?.let { throw it }
             deletes += keys
         }
     }

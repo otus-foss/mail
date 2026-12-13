@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.otusfoss.mail.core.messages.domain.ActionBarMode
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehavior
@@ -19,13 +20,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The message list's bar with nothing selected, and one fixed bar on every screen. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class InboxActionBarTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
@@ -35,11 +32,17 @@ class InboxActionBarTest {
 
     private fun button(label: String) = compose.onNode(hasContentDescription(label) and hasClickAction())
 
+    private fun allActions(entry: String) {
+        button("All actions").performClick()
+        compose.onNodeWithText(entry).performScrollTo().performClick()
+    }
+
     @Test
     fun theListShowsItsDefaultButtonsAndSearchOpensTheSearchField() {
         start()
-        listOf("Search", "Filters", "Mark all read", "New mail").forEach { button(it).assertIsEnabled() }
-        button("Search").performClick()
+        listOf("All actions", "Mark all read", "New mail").forEach { button(it).assertIsEnabled() }
+        listOf("Search", "Filters").forEach { button(it).assertDoesNotExist() }
+        allActions("Search")
         compose.searchField().assertIsFocused()
         button("New mail").assertDoesNotExist()
         compose.onNodeWithContentDescription("Back to inbox").performClick()
@@ -49,7 +52,7 @@ class InboxActionBarTest {
     @Test
     fun filtersOpensTheFilterPanel() {
         start()
-        button("Filters").performClick()
+        allActions("Filters")
         // The Show button in the bar reads "Show mails" while it counts and "Show 1 mail" after.
         compose.onNodeWithContentDescription("Show ", substring = true).assertExists()
     }
@@ -58,8 +61,7 @@ class InboxActionBarTest {
     fun markAllReadMarksTheUnreadMessagesOnTheServer() {
         start()
         button("Mark all read").performClick()
-        compose.waitForCall(server, "Email/set")
-        val read = server.calls.last { "Email/set" in it }
+        val read = compose.callsWith(server, "Email/set").last()
         assertTrue(read, "\"update\":{\"m1\":{\"keywords/\$seen\":true}}" in read)
         button("Mark all read").assertIsNotEnabled()
     }
@@ -73,12 +75,11 @@ class InboxActionBarTest {
                 actions = ActionBehavior(barMode = ActionBarMode.Fixed),
             ),
         )
-        button("Search").assertIsEnabled()
+        button("All actions").assertIsEnabled()
         button("New mail").assertIsEnabled()
         listOf("Archive", "Delete").forEach { button(it).assertIsNotEnabled() }
 
         compose.onNodeWithText("Welcome").performClick()
-        button("Search").assertIsNotEnabled()
         button("Archive").assertIsEnabled()
         button("New mail").assertIsEnabled()
         button("Mark all read").assertDoesNotExist()

@@ -39,9 +39,12 @@ import com.otusfoss.core.designsystem.theme.motion.MotionSpeed
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.withContent
 import com.otusfoss.mail.core.messages.presentation.MessageActions
+import com.otusfoss.mail.core.messages.presentation.actions.ZenSwitch
+import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.rememberMoveChoice
 import com.otusfoss.mail.core.messages.presentation.shortLabel
 import com.otusfoss.mail.feature.read.presentation.ReadContext
@@ -61,6 +64,7 @@ import com.otusfoss.mail.feature.read.presentation.components.ReadTop
 import com.otusfoss.mail.feature.read.presentation.components.ReadTopText
 import com.otusfoss.mail.feature.read.presentation.components.StripFolds
 import com.otusfoss.mail.feature.read.presentation.components.StripGestures
+import com.otusfoss.mail.feature.read.presentation.components.UnsubscribeWebPrompt
 import com.otusfoss.mail.feature.read.presentation.components.pageExtras
 import com.otusfoss.mail.feature.read.presentation.components.readDetailsHeight
 import com.otusfoss.mail.feature.read.presentation.components.rememberFoldSwipe
@@ -80,8 +84,8 @@ import kotlinx.datetime.LocalDate
  * page, newest first. Filing acts on the whole conversation and closes the page first, while
  * replies and the ⋯ menu's message entries follow the page on screen. A [notice], such as a
  * refused mark, shows under the header. [cameFrom] is the folders the list shows the message from,
- * which the strips leave out; empty without a folder context. Back folds the message list, then the files, then the
- * details, then runs [onClose]. The details and the page on screen survive a recreated screen. Zen
+ * which the strips leave out; empty without a folder context. Back folds the message list, then the details, then
+ * runs [onClose]. The details and the page on screen survive a recreated screen. Zen
  * mode leaves out the strips, the message list they open, and the images banner.
  */
 @Composable
@@ -95,17 +99,7 @@ fun MessageScreen(
 ) {
     val state = rememberSaveable(message.id, saver = ReadState.saver(message)) { ReadState(message) }
     val pager = rememberPagerState { state.pages.size }
-    val edits = read.services.edits
-    LaunchedEffect(message.id) {
-        val checkpoint = edits?.checkpoint()
-        val found = read.loads.pages.messages(message)
-        state.showPages(found, checkpoint?.let(edits::since).orEmpty())?.let { pager.scrollToPage(it) }
-    }
-    LaunchedEffect(message.id) { state.muted = edits?.isMuted(message) }
-    DisposableEffect(state, edits) {
-        val stop = edits?.observe(state)
-        onDispose { stop?.invoke() }
-    }
+    ObserveConversation(message, read, state, pager)
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
         onBackCompleted = { if (!state.back()) onClose() },
@@ -115,11 +109,11 @@ fun MessageScreen(
     val index = pager.currentPage.coerceIn(0, state.pages.lastIndex)
     val page = state.pages[index].withContent(parts.content(state.pages[index]))
     SideEffect { state.shownId = page.id }
-    val look = rememberPageLook(parts)
-    val strips = rememberStripActions(read)
-    val readActions =
-        rememberReadActions(message, page, read.replies, actions, moveChoice, parts.pageExtras(page, look, strips))
     val confirmation = rememberConfirmation()
+    val look = rememberPageLook(parts, confirmation::run)
+    val strips = rememberStripActions(read)
+    val zen = ZenSwitch(read.display.zen(), parts::toggleZen)
+    val readActions = rememberReadActions(parts, page, zen, parts.pageExtras(page, look, strips))
     val menu =
         rememberReadMenu(parts, look, readActions, page, index) { action ->
             confirmation.run(action.confirm) { parts.perform(action) }
@@ -130,10 +124,14 @@ fun MessageScreen(
     // A tapped message's page arrives like a swiped one, on the design system's easing.
     val turn = motionTween<Float>(MotionSpeed.Normal, MotionCurve.Enter)
     val folds = rememberStripFolds(state)
-    val source = ReadStripSource(parts.row, look.folders, cameFrom, today)
+    val delete =
+        readActions.subject.offer(MailAction.Trash)?.let { action ->
+            { confirmation.run(action.confirm) { parts.perform(action) } }
+        }
+    val source = ReadStripSource(parts.row, look.folders, cameFrom, today, delete)
     PageSurface {
         ActionBarHost(
-            bar = readActions.bar?.let { bar -> { ReadActionBar(bar, page, parts::perform) } },
+            bar = readActions.bar?.let { bar -> { ReadActionBar(bar, page, read.replies.own, parts::perform) } },
             // The control panel draws behind the status bar and pads itself.
             Modifier.belowControlPanel(),
         ) { padding ->
@@ -207,7 +205,6 @@ private fun ReadLayout(
             PaddingValues(top = headerHeight.value, bottom = bottomInset),
         )
 
-        val pager = layout.pager
         val threadSwipe =
             swipes.strip.then(rememberFoldSwipe(rememberUnfoldDrag(layout.folds.thread) { state.threadOpen = it }))
         val slide =
@@ -240,6 +237,7 @@ private fun ReadLayout(
             headerHeight,
         )
     }
+    strips.UnsubscribeWebPrompt()
 }
 
 /** The dots of the page at [current] while a drag of [swipes] is turning the page; nothing otherwise. */
@@ -251,5 +249,28 @@ private fun ZenTurnDots(
 ) {
     swipes.turn()?.let {
         TurnDotsPill(swipes.pager.pageCount, current, it, modifier.padding(PageTokens.pageInset * 2))
+    }
+}
+
+@Composable
+private fun ObserveConversation(
+    message: MailMessage,
+    read: ReadContext,
+    state: ReadState,
+    pager: PagerState,
+) {
+    val edits = read.services.edits
+    val updates = message.shipmentPages
+    LaunchedEffect(message.id, updates.map { it.id }) {
+        val checkpoint = edits?.checkpoint()
+        val found = updates.ifEmpty { read.loads.pages.messages(message) }
+        state.showPages(found, checkpoint?.let(edits::since).orEmpty())?.let { pager.scrollToPage(it) }
+    }
+    LaunchedEffect(message.id, updates.isEmpty()) {
+        state.muted = if (updates.isEmpty()) edits?.isMuted(message) else null
+    }
+    DisposableEffect(state, edits) {
+        val stop = edits?.observe(state)
+        onDispose { stop?.invoke() }
     }
 }

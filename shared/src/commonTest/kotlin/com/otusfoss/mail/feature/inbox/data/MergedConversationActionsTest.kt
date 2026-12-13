@@ -1,6 +1,5 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
@@ -11,12 +10,11 @@ import com.otusfoss.mail.core.messages.domain.leavingFolders
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.connections
 import com.otusfoss.mail.testing.emailWriter
 import com.otusfoss.mail.testing.source
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,13 +24,16 @@ import kotlin.test.assertTrue
 
 /** Actions on a conversation row merged from several folders of one account. */
 class MergedConversationActionsTest {
-    private val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
+    private val store = adaLogins()
 
     private class Mail(
         val server: FakeMailServer,
         val source: MailSource,
         val writer: EmailWriter,
-    )
+    ) {
+        /** The one row [scope] lists. */
+        suspend fun row(scope: MailScope): MailMessage = source.messages(scope).messages.single()
+    }
 
     private fun mail(emails: String): Mail {
         val server = FakeMailServer(MAILBOXES, emails)
@@ -54,23 +55,11 @@ class MergedConversationActionsTest {
     private fun FakeMailServer.emailField(
         id: String,
         field: String,
-    ): Set<String>? {
-        val body = """{"methodCalls": [["Email/get", {"ids": ["$id"], "properties": ["id", "$field"]}, "c0"]]}"""
-        return Json
-            .parseToJsonElement(answer(body))
-            .jsonObject
-            .getValue("methodResponses")
-            .jsonArray[0]
-            .jsonArray[1]
-            .jsonObject
-            .getValue("list")
-            .jsonArray
-            .firstOrNull()
-            ?.jsonObject
+    ): Set<String>? =
+        email(id)
             ?.getValue(field)
             ?.jsonObject
             ?.keys
-    }
 
     private fun leaving(
         row: MailMessage,
@@ -82,11 +71,7 @@ class MergedConversationActionsTest {
         runTest {
             val mail = mail("${received("r1", 1, INBOX)}, ${received("r2", 3, INBOX)}, ${received("x1", 5, TRASH)}")
             val scope = MailScope.Roles(listOf(MailboxRole.Inbox, MailboxRole.Trash))
-            val row =
-                mail.source
-                    .messages(scope)
-                    .messages
-                    .single()
+            val row = mail.row(scope)
             assertEquals(MailboxRole.Trash, row.location.mailboxRole)
             assertEquals(listOf("x1", "r2", "r1"), row.conversation!!.members.map { it.emailId })
 
@@ -101,11 +86,7 @@ class MergedConversationActionsTest {
     fun deletingARowForGoodKeepsItsEmailsInCustomFolders() =
         runTest {
             val mail = mail("${received("r1", 1, RECEIPTS)}, ${received("x1", 5, TRASH)}")
-            val row =
-                mail.source
-                    .messages(MailScope.AllMailboxes)
-                    .messages
-                    .single()
+            val row = mail.row(MailScope.AllMailboxes)
             assertEquals(MailboxRole.Trash, row.location.mailboxRole)
 
             mail.writer.delete(listOf(row))
@@ -132,11 +113,7 @@ class MergedConversationActionsTest {
         runTest {
             val mail = mail("${received("r1", 1, INBOX)}, ${received("r2", 3, INBOX)}, ${reply("s1", 4)}")
             val scope = MailScope.Roles(listOf(MailboxRole.Inbox, MailboxRole.Sent))
-            val row =
-                mail.source
-                    .messages(scope)
-                    .messages
-                    .single()
+            val row = mail.row(scope)
             assertEquals(SENT, row.location.mailboxId)
             val left = leaving(row, shortcut = null)
 
@@ -158,11 +135,7 @@ class MergedConversationActionsTest {
         runTest {
             val mail = mail("${received("r1", 1, INBOX)}, ${reply("s1", 4)}")
             val scope = MailScope.Roles(listOf(MailboxRole.Inbox, MailboxRole.Sent))
-            val row =
-                mail.source
-                    .messages(scope)
-                    .messages
-                    .single()
+            val row = mail.row(scope)
             assertEquals(SENT, row.location.mailboxId)
             val left = leaving(row, MailboxRole.Archive)
 
@@ -182,11 +155,7 @@ class MergedConversationActionsTest {
         runTest {
             val mail = mail("${received("x0", 1, TRASH)}, ${received("r3", 6, INBOX)}")
             val scope = MailScope.Roles(listOf(MailboxRole.Inbox, MailboxRole.Trash))
-            val row =
-                mail.source
-                    .messages(scope)
-                    .messages
-                    .single()
+            val row = mail.row(scope)
             assertEquals(INBOX, row.location.mailboxId)
             assertEquals(listOf("r3", "x0"), row.conversation!!.members.map { it.emailId })
             val left = leaving(row, MailboxRole.Archive)
@@ -207,11 +176,7 @@ class MergedConversationActionsTest {
         runTest {
             val mail = mail("${received("a1", 1, ARCHIVE)}, ${received("x1", 5, TRASH)}")
             val scope = MailScope.Roles(listOf(MailboxRole.Archive, MailboxRole.Trash))
-            val row =
-                mail.source
-                    .messages(scope)
-                    .messages
-                    .single()
+            val row = mail.row(scope)
             assertEquals(TRASH, row.location.mailboxId)
             val left = leaving(row, MailboxRole.Inbox)
 
@@ -231,11 +196,7 @@ class MergedConversationActionsTest {
         runTest {
             val mail = mail("${received("a1", 1, ARCHIVE)}, ${received("j1", 5, JUNK)}")
             val scope = MailScope.Roles(listOf(MailboxRole.Archive, MailboxRole.Junk))
-            val row =
-                mail.source
-                    .messages(scope)
-                    .messages
-                    .single()
+            val row = mail.row(scope)
             assertEquals(JUNK, row.location.mailboxId)
 
             assertTrue(mail.writer.notSpam(row, INBOX, keywords = true))

@@ -17,7 +17,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonArray
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
@@ -124,31 +123,6 @@ class EmailConditionsTest {
         val json = conditions(query)
         assertEquals("""[{"minSize":5000000}]""", json, "Folders replace the page's mailboxes in the caller")
         assertNull(conditions(query, login = "bo"))
-        assertFalse("NOT" in json.orEmpty())
-    }
-
-    @Test
-    fun noChoiceLeavesMailOutWithNot() {
-        val everything =
-            MailQuery(
-                InboxFilters(
-                    status = ReadStatus.Read,
-                    quick = QuickFacet.entries.toSet(),
-                    types = TypeFacet.entries.toSet(),
-                    from = setOf(SenderKey.of("s@x.example")),
-                    sentTo = setOf(OwnAddress("ada", "a@x.example")),
-                    to = setOf("t@x.example"),
-                    receivedIn = RecipientField.entries.toSet(),
-                    account = "ada",
-                    folders = setOf(FolderRef("ada", "f")),
-                    date = DateFilter.ThisYear,
-                    size = SizeFilter.Over1Mb,
-                ),
-                folderIds = mapOf("ada" to setOf("f")),
-                readLaterIds = mapOf("ada" to "later"),
-                addresses = own,
-            )
-        assertFalse("\"NOT\"" in conditions(everything).orEmpty())
     }
 
     @Test

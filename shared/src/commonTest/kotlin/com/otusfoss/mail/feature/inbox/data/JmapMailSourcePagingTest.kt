@@ -1,16 +1,16 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
-import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.DateFilter
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.INBOX_AND_RECEIPTS
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.at
 import com.otusfoss.mail.testing.connections
+import com.otusfoss.mail.testing.emailAt
 import com.otusfoss.mail.testing.emailWriter
 import com.otusfoss.mail.testing.source
 import kotlinx.coroutines.test.runTest
@@ -23,9 +23,9 @@ import kotlin.test.assertNull
 
 /** Next pages that start right after the rows the list shows, whatever changed since. */
 class JmapMailSourcePagingTest {
-    private val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
+    private val store = adaLogins()
     private val cache = InMemoryMailCache()
-    private val server = FakeMailServer(INBOX, (1..6).joinToString { email("m$it", 10 - it) })
+    private val server = FakeMailServer(INBOX_AND_RECEIPTS, (1..6).joinToString { emailAt("m$it", 10 - it) })
     private val source = server.source(store, cache, limit = 2)
 
     private suspend fun shown() = source.messages(MailScope.Inbox, MailQuery()).messages.map { it.emailId }
@@ -79,14 +79,4 @@ class JmapMailSourcePagingTest {
             assertEquals(JsonPrimitive("m2"), anchored["anchor"])
             assertEquals(JsonPrimitive(4), reloaded["limit"])
         }
-
-    private companion object {
-        const val INBOX = """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "r", "name": "Receipts"}"""
-
-        fun email(
-            id: String,
-            hour: Int,
-        ) = """{"id": "$id", "threadId": "t-$id", "subject": "Hi", "mailboxIds": {"a": true}, "keywords": {},
-            "receivedAt": "2026-10-18T${hour.toString().padStart(2, '0')}:00:00Z"}"""
-    }
 }

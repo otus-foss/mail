@@ -1,12 +1,12 @@
 package com.otusfoss.mail.feature.folders.domain
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.sharedFolders
 import com.otusfoss.mail.core.storage.DeviceStore
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -14,7 +14,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FolderColorsTest {
-    private fun store(saved: Map<String, String> = emptyMap()) = DeviceStore(MemoryMapStore(saved), FolderColorStore)
+    private fun store(saved: Map<String, String> = emptyMap()) =
+        DeviceStore(InMemoryStringMapStore(saved), FolderColorStore)
 
     private val adaClients = MailFolder("ada login", "M1", "Clients")
     private val bobClients = MailFolder("bob login", "M1", "Clients")

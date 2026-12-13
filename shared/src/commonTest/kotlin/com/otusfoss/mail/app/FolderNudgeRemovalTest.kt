@@ -1,10 +1,10 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.folders.domain.FolderNudgeStore
 import com.otusfoss.mail.feature.folders.domain.FolderNudges
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -15,7 +15,7 @@ class FolderNudgeRemovalTest {
 
     @Test
     fun removingAnAccountForgetsOnlyItsNudges() {
-        val store = DeviceStore(MemoryMapStore(), FolderNudgeStore)
+        val store = DeviceStore(InMemoryStringMapStore(), FolderNudgeStore)
         store.write(FolderNudges(setOf(FolderKey(ada, "M1"), FolderKey(bob, "M1"))).byLogin())
 
         MailDeviceStores(FolderStores(nudges = store)).forgetAccount(ada)

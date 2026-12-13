@@ -38,7 +38,12 @@ data class MailMessage(
     val conversation: MailConversation? = null,
     /** The Inbox category the device sorted the row's email into, with why; null when it has not. */
     val category: CategoryVerdict? = null,
-)
+) {
+    /** Source rows stay separate in the feed so a later match cannot widen a pending action. */
+    internal val sourceRowIds: List<String> get() = shipmentPages.map { it.id }.ifEmpty { listOf(id) }
+
+    internal val shipmentPages: List<MailMessage> get() = conversation?.shipmentPages.orEmpty()
+}
 
 /**
  * When the conversation's newest email arrived, a reply the user just sent among them. It dates and
@@ -78,14 +83,21 @@ internal val MailSender.shownName: String
 
 /**
  * The name to show for [address]: the [name], or the address when the name is blank or is itself
- * a different address, so a name cannot pass for someone else's address.
+ * a different address, so a name cannot pass for someone else's address, also not with a
+ * look-alike of `@`.
  */
 internal fun shownName(
     name: String,
     address: String,
 ): String =
-    name.takeUnless { it.isBlank() || ('@' in it && !it.trim().equals(address.trim(), ignoreCase = true)) }
+    name.takeUnless {
+        it.isBlank() ||
+            (it.any(AT_SIGNS::contains) && !it.trim().equals(address.trim(), ignoreCase = true))
+    }
         ?: address
+
+/** `@` and the characters that look like it: small `﹫` (U+FE6B) and fullwidth `＠` (U+FF20). */
+private const val AT_SIGNS = "@\uFE6B\uFF20"
 
 /** ISO calendar date (YYYY-MM-DD) and 24-hour time (HH:mm), supplied by the data source. */
 data class ReceivedAt(

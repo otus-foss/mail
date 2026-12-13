@@ -16,10 +16,11 @@ import com.otusfoss.core.designsystem.shared.settings.components.SettingPageRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingsSection
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
+import com.otusfoss.mail.core.text.ALL_ACCOUNTS
+import com.otusfoss.mail.core.text.accountLabel
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
 import com.otusfoss.mail.feature.notifications.domain.PreviewChoices
 import com.otusfoss.mail.feature.notifications.domain.PushDeliveryStatus
-import com.otusfoss.mail.feature.notifications.domain.PushDistributor
 import com.otusfoss.mail.feature.notifications.presentation.ButtonsInfo
 import com.otusfoss.mail.feature.notifications.presentation.CHECKS
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
@@ -121,13 +122,14 @@ private fun NotInstantSection(
     val troubled = accounts.filter { account -> state.statuses[account.id].let { it != null && it !in healthy } }
     if (troubled.isEmpty()) return
     SettingsSection("Not instant", info = notInstantInfo(state.periodicChecks)) {
-        troubled.forEach { account ->
-            SettingRow(
-                account.name,
-                onClick = null,
-                description = state.statuses[account.id].label(state.periodicChecks),
-            )
-        }
+        troubled
+            .groupBy { state.statuses[it.id].label(state.periodicChecks) }
+            .forEach { (reason, group) ->
+                val names =
+                    accountLabel(group.map { it.name }, accounts.size)
+                        ?: ALL_ACCOUNTS.takeIf { accounts.size > 1 }
+                SettingRow(names ?: reason, onClick = null, description = reason.takeIf { names != null })
+            }
     }
 }
 
@@ -147,33 +149,13 @@ private fun PushDeliveryStatus?.label(periodicChecks: Boolean): String {
     // user has to act, so the row says so.
     val fallback = if (periodicChecks) "" else " Open Mail to retry."
     return when (this) {
-        PushDeliveryStatus.Active -> {
-            "Instant"
-        }
-
-        PushDeliveryStatus.ServerRefused -> {
-            "The server can't push.$fallback"
-        }
-
-        PushDeliveryStatus.VapidRequired -> {
-            "The server doesn't support Google delivery.$fallback"
-        }
-
-        PushDeliveryStatus.InvalidKey -> {
-            "The server's push signing key is invalid.$fallback"
-        }
-
-        PushDeliveryStatus.Unavailable -> {
-            "Couldn't connect.$fallback"
-        }
-
-        PushDeliveryStatus.RegistrationFailed -> {
-            "Push registration failed.$fallback"
-        }
-
-        PushDeliveryStatus.Connecting, null -> {
-            "Connecting"
-        }
+        PushDeliveryStatus.Active -> "Instant"
+        PushDeliveryStatus.ServerRefused -> "The server can't push.$fallback"
+        PushDeliveryStatus.VapidRequired -> "The server doesn't support Google delivery.$fallback"
+        PushDeliveryStatus.InvalidKey -> "The server's push signing key is invalid.$fallback"
+        PushDeliveryStatus.Unavailable -> "Couldn't connect.$fallback"
+        PushDeliveryStatus.RegistrationFailed -> "Push registration failed.$fallback"
+        PushDeliveryStatus.Connecting, null -> "Connecting"
     }
 }
 

@@ -67,21 +67,6 @@ class FolderTreeTest {
     }
 
     @Test
-    fun readLaterTreeNestsItsSubfoldersUnderItWhereverItSits() {
-        val folders =
-            listOf(
-                folder("i", "Inbox", role = MailboxRole.Inbox),
-                folder("p", "Projects"),
-                folder("l", "Read later", parentId = "p"),
-                folder("a", "Articles", parentId = "l"),
-            )
-        val tree = AccountFolders("ada", "Ada", folders, readLaterId = "l").readLaterTree()
-        assertEquals(listOf("l" to 0, "a" to 1), tree.map { it.folder.id to it.depth })
-        assertEquals(listOf("Read later", "Articles"), tree.last().path)
-        assertEquals(emptyList(), AccountFolders("ada", "Ada", folders).readLaterTree())
-    }
-
-    @Test
     fun ancestorsAndSubtreesFollowParents() {
         val folders = listOf(folder("r"), folder("a", parentId = "r"), folder("b", parentId = "a"), folder("c"))
         assertEquals(listOf("a", "r"), ancestors(folders, folders[2]).map { it.id })

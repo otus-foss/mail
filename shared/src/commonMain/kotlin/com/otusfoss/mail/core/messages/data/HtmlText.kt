@@ -2,13 +2,13 @@ package com.otusfoss.mail.core.messages.data
 
 /**
  * Readable plain text from an HTML body part, which the app shows and quotes as text and never
- * renders. Drops what a browser does not show: comments, declarations, and the content of script,
- * style, template, and title elements, which leaves nothing of the head. Blocks and `<br>` break
- * lines, other tags go, and character references are decoded. It reads the markup once, so
+ * renders. Drops what a browser does not show: comments, declarations, the content of script,
+ * style, template, and title elements, which leaves nothing of the head, and elements a tag hides.
+ * Blocks and `<br>` break lines, other tags go, and character references are decoded. It reads the markup once, so
  * malformed or cut-off markup costs no more than its length; a tag left open at the end is dropped.
  */
-internal fun String.htmlToText(): String {
-    val text = PlainText()
+internal fun String.htmlToText(onLink: ((address: String, label: String) -> Unit)? = null): String {
+    val text = PlainText(onLink)
     var index = 0
     while (index < length) {
         val char = this[index]
@@ -27,7 +27,10 @@ internal fun String.htmlToText(): String {
 private fun String.opensTag(index: Int): Boolean =
     getOrNull(index)?.let { it in 'a'..'z' || it in 'A'..'Z' || it in "/!?" } == true
 
-/** Lays out the tag at [start] and returns where text resumes, after the content of a hidden element. */
+/**
+ * Lays out the tag at [start] and returns where text resumes, after the content of an element a
+ * browser never shows, or one the tag hides.
+ */
 private fun String.tag(
     start: Int,
     text: PlainText,
@@ -37,17 +40,17 @@ private fun String.tag(
     val nameEnd = (nameStart until length).firstOrNull { !this[it].isLetterOrDigit() } ?: length
     val name = substring(nameStart, nameEnd).lowercase()
     val end = tagEnd(nameEnd)
-    when (name) {
-        "br" -> text.lineBreak()
-        in PARAGRAPHS -> text.paragraph()
-        in LINES -> text.line()
-        in CELLS -> text.space()
-    }
+    val attributes = substring(nameEnd, maxOf(nameEnd, end - 1)).trimEnd()
+    val hides = !closing && name !in VOID && !attributes.endsWith('/') && hidesElement(attributes)
+    // A hidden element with no end tag to find keeps its content rather than taking the rest away.
+    val hiddenEnd = if (hides) hiddenElementEnd(end, name) else null
+    if (hiddenEnd != null) return hiddenEnd
+    text.tag(name, closing, attributes)
     return if (!closing && name in HIDDEN) hiddenContentEnd(end, name) else end
 }
 
 /** The index after the `>` that closes a tag, skipping quoted attribute values; the end when none does. */
-private fun String.tagEnd(from: Int): Int {
+internal fun String.tagEnd(from: Int): Int {
     var quote: Char? = null
     var valueStarts = false
     for (index in from until length) {
@@ -79,7 +82,7 @@ private fun String.hiddenContentEnd(
 }
 
 /** The index after the comment at [start], which `-->` closes, also as in `<!-->`; the end when none does. */
-private fun String.commentEnd(start: Int): Int =
+internal fun String.commentEnd(start: Int): Int =
     indexOf(COMMENT_END, start + 2).let { if (it < 0) length else it + COMMENT_END.length }
 
 /** Appends the character reference at [start], or `&` itself when there is none, and returns where text resumes. */
@@ -118,10 +121,44 @@ private fun String.numericReference(start: Int): Pair<String, Int>? {
  * Text as a browser lays it out: each run of whitespace is one space, no line starts or ends with
  * one, and breaks never leave more than one blank line.
  */
-private class PlainText {
+private class PlainText(
+    private val onLink: ((String, String) -> Unit)?,
+) {
     private val text = StringBuilder()
     private var space = false
     private var breaks = 0
+    private var href: String? = null
+    private var start = 0
+
+    fun tag(
+        name: String,
+        closing: Boolean,
+        attributes: String,
+    ) {
+        when (name) {
+            "a" -> anchor(closing, attributes)
+            "br" -> lineBreak()
+            in PARAGRAPHS -> paragraph()
+            in LINES -> line()
+            in CELLS -> space()
+        }
+    }
+
+    /** A closed link gets only its visible text, including nested formatting and decoded entities. */
+    private fun anchor(
+        closing: Boolean,
+        attributes: String,
+    ) {
+        val report = onLink ?: return
+        if (closing) {
+            val address = href
+            if (address != null && text.length > start) report(address, text.substring(start).trim())
+            href = null
+        } else {
+            href = htmlAttributes(attributes).singleOrNull { it.first == "href" }?.second
+            start = text.length
+        }
+    }
 
     fun append(char: Char) {
         if (char.isWhitespace()) {
@@ -143,18 +180,18 @@ private class PlainText {
     }
 
     /** A space before the next text, unless that text starts a line. */
-    fun space() {
+    private fun space() {
         space = text.isNotEmpty() && breaks == 0
     }
 
     /** A `<br>`: one more line break, short of a second blank line. */
-    fun lineBreak() = breakTo(minOf(breaks + 1, 2))
+    private fun lineBreak() = breakTo(minOf(breaks + 1, 2))
 
     /** The edge of a block such as a list item: the next text starts a new line. */
-    fun line() = breakTo(1)
+    private fun line() = breakTo(1)
 
     /** The edge of a paragraph-like block: a blank line before the next text. */
-    fun paragraph() = breakTo(2)
+    private fun paragraph() = breakTo(2)
 
     private fun breakTo(count: Int) {
         if (text.isEmpty()) return
@@ -166,8 +203,8 @@ private class PlainText {
     override fun toString() = text.toString().trimEnd()
 }
 
-private const val COMMENT_START = "<!--"
-private const val COMMENT_END = "-->"
+internal const val COMMENT_START = "<!--"
+internal const val COMMENT_END = "-->"
 private const val DECIMAL = 10
 private const val HEX = 16
 private const val MAX_DIGITS = 8
@@ -196,6 +233,9 @@ private val LINES =
         "section",
         "tr",
     )
+
+/** Elements that never have content, so hiding one hides nothing after it. */
+internal val VOID = setOf("area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr")
 
 /** Table cells, kept apart by a space. */
 private val CELLS = setOf("td", "th")

@@ -24,8 +24,12 @@ import com.otusfoss.mail.core.messages.domain.FilterSort
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.messages.domain.TypeFacet
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
@@ -48,8 +52,9 @@ private fun MailFolder.listing(
 /**
  * [login]'s lists of [scope] among its kept [mailboxes] as the cache holds them, one page per
  * mailbox, mapped like loaded rows, trusting DMARC results only from [serverSite] (see
- * [ServerSites]). A mailbox without a saved list for [query] shows the rows of its unfiltered list
- * that the device can check against [query] at [now], or nothing when it cannot. None show when
+ * [ServerSites]). A mailbox without a saved list for [query], or whose list the server ignored
+ * (see [ignoredByServer]), shows the rows of its unfiltered list that the device can check against
+ * [query] at [now], or nothing when it cannot. None show when
  * the query reads none of the login's mail. A row whose email has left the mailbox since, such
  * as after a move, is left out. A row that no longer reads leaves the login out. The Drafts list
  * also shows the [waiting] drafts, which the server does not have yet, in place of the copies
@@ -70,9 +75,10 @@ internal suspend fun MailCache.cachedPages(
     val queries = scope.listingQueries(mailboxes, login.id, query, conditions)
     val unfiltered = chosen.map { it.listing(mailFilter(listOf(it.id), emptyList()), query.filters.sort) }
     val saved = listings(login.id, queries)
+    val unanswered = queries.map { saved[it.key]?.let { listing -> query.ignoredByServer(listing) } ?: true }
     // Each read waits its turn with a running sync, so only mailboxes without a list of their own
     // read the unfiltered one.
-    val missing = unfiltered.filterIndexed { index, _ -> check != null && queries[index].key !in saved }
+    val missing = unfiltered.filterIndexed { index, _ -> check != null && unanswered[index] }
     val listings = saved + listings(login.id, missing)
     val held = heldMail(login.id, listings.values.flatMap { it.ids }.toSet())
     val view =
@@ -83,28 +89,63 @@ internal suspend fun MailCache.cachedPages(
             own = query.addresses[login.id].orEmpty() + login.username,
         )
     return try {
-        jmapDecoding {
-            chosen.indices.mapNotNull { index ->
-                val mailbox = chosen[index]
-                val list = ListedMailbox(login, mailbox, scope.nameOf(mailbox), view, zone, serverSite)
-                val listing = listings[queries[index].key]
-                val page =
-                    when {
-                        listing != null -> held.page(listing, list)
-                        check != null -> listings[unfiltered[index].key]?.let { held.page(it, list, check) }
-                        else -> null
-                    }
-                // Only a list the device can check shows the drafts the server never saw.
-                val checked = conditions.isEmpty() || check != null
-                val ownDrafts = waiting.takeIf { mailbox.role == MailboxRole.Drafts && checked }
-                val sort = query.filters.sort
-                if (ownDrafts.isNullOrEmpty()) page else held.withWaiting(page, ownDrafts, list, check, sort)
+        // Mapping hundreds of rows with their threads is too much work for the UI thread that asks.
+        withContext(Dispatchers.Default) {
+            jmapDecoding {
+                chosen.indices.mapNotNull { index ->
+                    // A list left while it loads stops mapping its rows.
+                    ensureActive()
+                    val list = ListedMailbox(login, chosen[index], scope.nameOf(chosen[index]), view, zone, serverSite)
+                    val local = listings[unfiltered[index].key]?.takeIf { check != null && unanswered[index] }
+                    val shown = MailboxListings(listings[queries[index].key], local)
+                    held.shownPage(list, shown, query, check, waiting.takeIf { conditions.isEmpty() || check != null })
+                }
             }
         }
     } catch (expected: JmapException.NotJmap) {
         emptyList()
     }
 }
+
+/**
+ * A mailbox's saved list for the query, and its unfiltered list when the device narrows that one
+ * instead, as before the server answers or where it ignores the query.
+ */
+private class MailboxListings(
+    val filtered: Listing?,
+    val local: Listing?,
+)
+
+/**
+ * The page [list] shows from [shown]: the unfiltered list narrowed by [check] where the device
+ * narrows it, or else the query's own list. A Drafts list adds the [waiting] drafts, given only
+ * where the device can check them.
+ */
+private fun HeldMail.shownPage(
+    list: ListedMailbox,
+    shown: MailboxListings,
+    query: MailQuery,
+    check: ((ListedRow) -> Boolean)?,
+    waiting: List<WaitingDraft>?,
+): ListingPage<ListedRow>? {
+    val page =
+        when {
+            shown.local != null -> page(shown.local, list, check, more = shown.filtered == null)
+            shown.filtered != null -> page(shown.filtered, list)
+            else -> null
+        }
+    val ownDrafts = waiting.takeIf { list.mailbox.role == MailboxRole.Drafts }
+    return if (ownDrafts.isNullOrEmpty()) page else withWaiting(page, ownDrafts, list, check, query.filters.sort)
+}
+
+/**
+ * Whether the server's [listing] for this query is an empty Newsletters list, which a server that
+ * ignores `header` conditions (RFC 8621, section 4.4.1), such as Stalwart, always answers. Its
+ * newsletters then come from the rows the device holds, as before the server answers, and the
+ * list ends there.
+ */
+private fun MailQuery.ignoredByServer(listing: Listing): Boolean =
+    TypeFacet.Newsletters in filters.types && listing.ids.isEmpty()
 
 /**
  * When and where cached rows are read: [now] and [zone] decide what a date filter keeps and how
@@ -120,6 +161,8 @@ internal data class CachedView(
 internal class ListedRow(
     val message: MailMessage,
     val receivedAt: Instant,
+    /** Whether a mailing list or newsletter sent it, from its list headers. */
+    val fromList: Boolean = false,
 )
 
 /** The mailbox a list shows, and what its rows are mapped with. */
@@ -138,16 +181,18 @@ private class HeldMail(
     val threads: Map<String, ThreadObject>,
     val members: Map<String, EmailObject>,
 ) {
+    /** [listing]'s rows that pass [check]; it has more when it does and [more] allows. */
     fun page(
         listing: Listing,
         list: ListedMailbox,
         check: ((ListedRow) -> Boolean)? = null,
+        more: Boolean = true,
     ): ListingPage<ListedRow> =
         ListingPage(
             listing.ids
                 .mapNotNull { row(it, list) }
                 .filter { check?.invoke(it) ?: true },
-            listing.hasMore,
+            listing.hasMore && more,
         )
 
     fun row(
@@ -177,7 +222,7 @@ private class HeldMail(
                     list.zone,
                     list.serverSite,
                 ).inConversation(row, thread, list.mailbox.id, list.view, list.zone)
-        return ListedRow(message, row.receivedTime)
+        return ListedRow(message, row.receivedTime, row.fromList)
     }
 }
 

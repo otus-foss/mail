@@ -71,8 +71,13 @@ android {
 }
 
 tasks.withType<Test>().configureEach {
-    // Keep native UI-test memory bounded on shared machines.
-    maxParallelForks = 2
+    // Keep native UI-test memory bounded on shared machines unless overridden in gradle.properties.
+    maxParallelForks =
+        providers
+            .gradleProperty("otus.test.maxParallelForks")
+            .map(String::toInt)
+            .orElse(2)
+            .get()
     jvmArgs(
         "--add-opens=java.base/java.lang=ALL-UNNAMED",
         "--add-opens=java.base/java.util=ALL-UNNAMED",

@@ -3,7 +3,6 @@ package com.otusfoss.mail.app
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_alternate_email
 import com.otusfoss.core.designsystem.resources.symbol_folder
@@ -13,12 +12,15 @@ import com.otusfoss.core.designsystem.resources.symbol_tune
 import com.otusfoss.core.designsystem.resources.symbol_visibility_off
 import com.otusfoss.core.settings.presentation.SettingsIndexScope
 import com.otusfoss.core.settings.presentation.SettingsItem
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.core.settings.presentation.components.PageRowSpec
 import com.otusfoss.core.settings.presentation.components.row
 import com.otusfoss.core.settings.presentation.components.sections
 import com.otusfoss.core.settings.presentation.settingsIndex
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.settings.presentation.PRIVACY_TITLE
+import com.otusfoss.mail.feature.compose.presentation.components.SENDER_NAME_ROW
+import com.otusfoss.mail.feature.compose.presentation.name
 import com.otusfoss.mail.feature.folders.presentation.screens.FOLDERS_TITLE
 import com.otusfoss.mail.feature.mailsettings.presentation.components.BehaviorPages
 import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButtonsRow
@@ -42,10 +44,10 @@ import com.otusfoss.mail.feature.notifications.presentation.title
 internal fun mailSettingsIndex(
     states: MailStates,
     settings: SharedSettings,
-    dateFormatter: DateFormatter,
     navigation: MailNavigation,
 ): List<SettingsItem> {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val dateFormatter = LocalDateFormatter.current
     val folderPills = rememberFolderPills(states)
     val open = navigation::finder
     return settingsIndex {
@@ -54,7 +56,19 @@ internal fun mailSettingsIndex(
             open(MailPage.EmailAccounts),
             Res.drawable.symbol_alternate_email,
             summary = accountsSummary(states.accounts.accounts.size),
-        ) { keywords("JMAP", "Server", "Sign in") }
+        ) {
+            keywords("JMAP", "Server", "Sign in")
+            if (states.accounts.accounts.isNotEmpty()) {
+                setting(
+                    SENDER_NAME_ROW,
+                    states.compose.senderNames.identities
+                        .singleOrNull()
+                        ?.name
+                        ?.ifEmpty { null },
+                    keywords = listOf("Sender name", "Your name", "From"),
+                )
+            }
+        }
         states.notifications?.let { notifications(it, states.behavior, states.accounts.accounts.isNotEmpty(), open) }
         appearance(settings, mailListRow(states.behavior, dateFormatter, open(MailPage.MailListSettings)), open)
         page(
@@ -73,9 +87,8 @@ internal fun mailSettingsIndex(
             summary = "Remote images, avatars, and this device",
         ) {
             keywords("Security")
-            sections(
-                privacySettings(states.behavior, states.devicePrivacy, openAllowed = open(MailPage.AllowedSenders)),
-            )
+            val allowed = open(MailPage.AllowedSenders)
+            sections(privacySettings(states.behavior, states.devicePrivacy, states.imageRoute, openAllowed = allowed))
         }
         page(
             FOLDERS_TITLE,

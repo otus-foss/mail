@@ -1,6 +1,9 @@
 package com.otusfoss.mail.core.messages.domain
 
+import com.otusfoss.mail.core.codes.domain.SignInCode
+import com.otusfoss.mail.core.tracking.domain.Shipment
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * A message's HTML body. [remoteContent] tells whether it refers to images, styles, or fonts on
@@ -17,6 +20,7 @@ data class MessageHtml(
  * no plain part; [truncated] when the server sent only its start. [html] is null for plain mail.
  * [attachments] are its files, without the images its HTML shows inline. [unsubscribe] is set for
  * mail from a list that can be left, and [listName] names that list when its header does.
+ * [signInCode] is the one-time code the message gives, if any.
  */
 data class MessageContent(
     val text: String,
@@ -25,6 +29,8 @@ data class MessageContent(
     val attachments: List<MailAttachment> = emptyList(),
     val unsubscribe: Unsubscribe? = null,
     val listName: String? = null,
+    val signInCode: SignInCode? = null,
+    val shipment: Shipment? = null,
 )
 
 /** Loads the full body of an open message, since the list loads only previews. */
@@ -34,6 +40,12 @@ interface MessageBodies {
      * once they download. A single null when the server could not be reached.
      */
     fun content(message: MailMessage): Flow<MessageContent?>
+
+    /**
+     * Reports tracking once this email is cached by an open or prefetch. Never downloads mail or images.
+     * The caller excludes Junk using the current folder roles, which the body cache does not store.
+     */
+    fun cachedShipment(message: MailMessage): Flow<Shipment?> = emptyFlow()
 
     /**
      * Brings the bodies of the first of [messages] to the device ahead of their opening, so a

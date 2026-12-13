@@ -1,15 +1,8 @@
 package com.otusfoss.mail.feature.notifications.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
-import com.otusfoss.mail.core.cache.InMemoryMailCache
-import com.otusfoss.mail.core.mailbox.Mailboxes
-import com.otusfoss.mail.feature.notifications.domain.AlertedMail
-import com.otusfoss.mail.feature.notifications.domain.MailAlerts
-import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.testing.ADA_LOGIN
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.adaConnections
+import com.otusfoss.mail.testing.adaLogins
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,21 +12,11 @@ class NewMailAccountRemovalTest {
     @Test
     fun anAccountRemovedDuringTheCheckGetsNoAlert() =
         runTest {
-            val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
+            val store = adaLogins()
             val states = States(mapOf("ada" to "e1"))
-            val shown = mutableListOf<NewMail>()
-            val alerts =
-                object : MailAlerts {
-                    override fun showing() = emptySet<AlertedMail>()
-
-                    override fun show(mail: List<NewMail>) {
-                        shown += mail
-                    }
-
-                    override fun clear(mail: List<AlertedMail>) = Unit
-                }
-            val server =
-                stalwartLike(api = { body ->
+            val alerts = Alerts()
+            val connections =
+                adaConnections(store = store) { body ->
                     if ("Email/changes" in body) {
                         """{"methodResponses": [["Email/changes", {"oldState": "e1", "newState": "e2",
                            "hasMoreChanges": false, "created": ["m1"]}, "c0"]]}"""
@@ -46,13 +29,9 @@ class NewMailAccountRemovalTest {
                              "keywords": {}, "from": [{"email": "grace@example.org"}], "subject": "Hello",
                              "preview": "Preview", "receivedAt": "2026-10-14T08:00:00Z"}]}, "c1"]]}"""
                     }
-                })
-            JmapNewMailChecker(
-                JmapConnections(JmapClient(server), store),
-                Mailboxes(InMemoryMailCache()),
-                states.typed,
-            ).check(alerts)
-            assertEquals(emptyList(), shown)
+                }
+            newMailChecker(connections, states).check(alerts)
+            assertEquals(emptyList(), alerts.shown)
             assertEquals(emptyMap(), states.saved)
         }
 }

@@ -42,7 +42,7 @@ private fun PageSubject.offerReply(action: MailAction): OfferedAction? {
         when (action) {
             MailAction.Reply -> ComposeRequest.Reply(message.original(), all = false)
             MailAction.ReplyAll -> ComposeRequest.Reply(message.original(), all = true)
-            MailAction.Forward -> ComposeRequest.Forward(message.original())
+            MailAction.Forward -> ComposeRequest.Forward(message.original(), files)
             MailAction.FollowUp -> ComposeRequest.FollowUp(message.original()).takeIf { role == MailboxRole.Sent }
             else -> null
         }
@@ -57,4 +57,4 @@ private fun ActionSwitch.offer(
     action: MailAction,
     label: (on: Boolean) -> String,
     off: DrawableResource,
-): OfferedAction = OfferedAction(label(on), if (on) off else action.symbol, leaves = false) { set(!on) }
+): OfferedAction = OfferedAction(label(on), if (on) off else action.symbol, OfferEffect.Stays) { set(!on) }

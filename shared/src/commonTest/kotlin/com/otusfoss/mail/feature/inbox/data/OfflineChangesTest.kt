@@ -1,12 +1,11 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.merged
-import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.EmailChangeStore
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MessageFlag
@@ -14,8 +13,10 @@ import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
-import com.otusfoss.mail.testing.MemoryMapStore
+import com.otusfoss.mail.testing.INBOX_AND_RECEIPTS
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.connections
+import com.otusfoss.mail.testing.emailAt
 import com.otusfoss.mail.testing.emailWriter
 import com.otusfoss.mail.testing.id
 import com.otusfoss.mail.testing.source
@@ -33,14 +34,14 @@ import kotlin.test.assertTrue
 
 /** Marks and moves made offline wait on the device, show at once, and reach the server later. */
 class OfflineChangesTest {
-    private class Store : MemoryMapStore() {
+    private class Store : InMemoryStringMapStore() {
         val typed = DeviceStore(this, EmailChangeStore)
     }
 
-    private val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
+    private val store = adaLogins()
     private val cache = InMemoryMailCache()
     private val changes = Store()
-    private val server = FakeMailServer(INBOX, email("m1", 10))
+    private val server = FakeMailServer(INBOX_AND_RECEIPTS, emailAt("m1", 10))
     private val queue = EmailChangeQueue(server.connections(store), cache, changes.typed)
     private val source = server.source(store, cache, queue = queue)
     private val writer = emailWriter(server.connections(store), cache, queue)
@@ -195,7 +196,7 @@ class OfflineChangesTest {
     fun aDeletedEmailLeavesTheDevicesCopy() =
         runTest {
             val trash = MailScope.Role(MailboxRole.Trash)
-            val trashServer = FakeMailServer(MAILBOXES, email("m1", 10, box = "t"))
+            val trashServer = FakeMailServer(MAILBOXES, emailAt("m1", 10, box = "t"))
             val trashCache = InMemoryMailCache()
             val trashQueue = EmailChangeQueue(trashServer.connections(store), trashCache, changes.typed)
             val trashSource = trashServer.source(store, trashCache, queue = trashQueue)
@@ -226,14 +227,6 @@ class OfflineChangesTest {
     private companion object {
         val GRACE_LOGIN = JmapLogin("grace", ADA_LOGIN.sessionUrl, "grace@example.org", "Grace")
 
-        const val INBOX = """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "r", "name": "Receipts"}"""
-        const val MAILBOXES = """$INBOX, {"id": "t", "name": "Trash", "role": "trash"}"""
-
-        fun email(
-            id: String,
-            hour: Int,
-            box: String = "a",
-        ) = """{"id": "$id", "threadId": "t-$id", "subject": "Hi", "mailboxIds": {"$box": true}, "keywords": {},
-            "receivedAt": "2026-10-18T${hour.toString().padStart(2, '0')}:00:00Z"}"""
+        const val MAILBOXES = """$INBOX_AND_RECEIPTS, {"id": "t", "name": "Trash", "role": "trash"}"""
     }
 }

@@ -23,13 +23,8 @@ internal val NotificationPreviews.short: String
 internal val NotificationPreviews.description: String
     get() =
         when (this) {
-            NotificationPreviews.Device -> {
-                "Sender and subject; the lock screen follows your phone"
-            }
-
-            NotificationPreviews.Hidden -> {
-                "Locked or unlocked"
-            }
+            NotificationPreviews.Device -> "Sender and subject; the lock screen follows your phone"
+            NotificationPreviews.Hidden -> "Locked or unlocked"
         }
 
 /** Whose previews a choice sheet sets: one login's mail, or mail sent to one address. */
@@ -62,10 +57,9 @@ internal sealed interface PreviewTarget {
     data class Address(
         val address: String,
         val loginId: String,
-        val account: String,
     ) : PreviewTarget {
         override val title = address
-        override val same = "Same as $account"
+        override val same = "Same as account"
 
         override fun current(choices: PreviewChoices) = choices.forAddress(loginId, address)
 

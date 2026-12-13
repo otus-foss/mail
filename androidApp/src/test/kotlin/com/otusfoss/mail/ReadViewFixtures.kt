@@ -3,6 +3,7 @@ package com.otusfoss.mail
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.BlockOutcome
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailConversation
 import com.otusfoss.mail.core.messages.domain.MailLocation
@@ -198,7 +199,7 @@ internal object ReadViewFixtures {
                 person = null,
                 files = photoFiles(),
                 categories = null,
-                sender = ReadSender(SenderBlocks { true }),
+                sender = ReadSender(SenderBlocks { BlockOutcome.Blocked }),
             )
         effects = ReadEffects(toasts, launch, NewsletterSteps())
         display =

@@ -45,6 +45,7 @@ import com.otusfoss.mail.feature.contacts.domain.MergePlan
 import com.otusfoss.mail.feature.contacts.presentation.icon
 import com.otusfoss.mail.feature.contacts.presentation.owner
 import com.otusfoss.mail.feature.contacts.presentation.pill
+import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * A preview of the card that merging makes, already filled in: tap the name or the book to pick
@@ -115,30 +116,12 @@ private fun NameRow(
             .firstOrNull { it.key == plan.name }
             ?.takeIf { it.hasName }
             ?.displayName ?: "No name"
-    var open by remember { mutableStateOf(false) }
-    Box {
-        ContactValueRow(
-            name,
-            "Name",
-            icon = Res.drawable.symbol_person,
-            onClick = { open = true }.takeIf { named.size > 1 },
-        )
-        if (open) {
-            OptionsMenu(
-                named.map { card ->
-                    OptionsItem.Action(
-                        UiAction(
-                            card.displayName,
-                            Res.drawable.symbol_person,
-                            onClick = { onChange(plan.copy(name = card.key)) },
-                        ),
-                        current =
-                            card.key == plan.name,
-                    )
-                },
-            ) { open = false }
+    val choices =
+        named.map { card ->
+            val choose = UiAction(card.displayName, Res.drawable.symbol_person) { onChange(plan.copy(name = card.key)) }
+            OptionsItem.Action(choose, current = card.key == plan.name)
         }
-    }
+    MenuValueRow(name, "Name", Res.drawable.symbol_person, choices.takeIf { named.size > 1 })
 }
 
 /** Every address on the cards as a chip; a tap leaves one out of the merged card or puts it back. */
@@ -174,28 +157,29 @@ private fun BookRow(
     onChange: (MergePlan) -> Unit,
 ) {
     val book = books.firstOrNull { it.key == plan.book } ?: return
+    val choices =
+        books.groupBy { it.owner() }.flatMap { (owner, owned) ->
+            listOf(OptionsItem.Caption(owner)) +
+                owned.map { other ->
+                    val choose = UiAction(other.name, other.icon) { onChange(plan.copy(book = other.key)) }
+                    OptionsItem.Action(choose, current = other.key == plan.book)
+                }
+        }
+    MenuValueRow(book.name, "Saved in · ${book.owner()}", book.icon, choices.takeIf { books.size > 1 })
+}
+
+/** A value row that opens a menu of [choices] when tapped, and does nothing on a tap without them. */
+@Composable
+private fun MenuValueRow(
+    title: String,
+    subtitle: String,
+    icon: DrawableResource,
+    choices: List<OptionsItem>?,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
-        ContactValueRow(
-            book.name,
-            "Saved in · ${book.owner()}",
-            icon = book.icon,
-            onClick = { open = true }.takeIf { books.size > 1 },
-        )
-        if (open) {
-            OptionsMenu(
-                books.groupBy { it.owner() }.flatMap { (owner, owned) ->
-                    listOf(OptionsItem.Caption(owner)) +
-                        owned.map {
-                            OptionsItem.Action(
-                                UiAction(it.name, it.icon, onClick = { onChange(plan.copy(book = it.key)) }),
-                                current =
-                                    it.key == plan.book,
-                            )
-                        }
-                },
-            ) { open = false }
-        }
+        ContactValueRow(title, subtitle, icon = icon, onClick = { open = true }.takeIf { choices != null })
+        if (open && choices != null) OptionsMenu(choices) { open = false }
     }
 }
 

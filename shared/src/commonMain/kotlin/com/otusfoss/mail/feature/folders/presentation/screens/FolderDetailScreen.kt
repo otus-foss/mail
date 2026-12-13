@@ -20,6 +20,7 @@ import com.otusfoss.mail.feature.folders.domain.RuleAvailability
 import com.otusfoss.mail.feature.folders.domain.scopeOf
 import com.otusfoss.mail.feature.folders.presentation.FolderColorsState
 import com.otusfoss.mail.feature.folders.presentation.FolderDialog
+import com.otusfoss.mail.feature.folders.presentation.FolderEdit
 import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.FoldersState
 import com.otusfoss.mail.feature.folders.presentation.KnownAddress
@@ -80,27 +81,24 @@ fun FolderDetailScreen(
     val subfolders = scope?.subfolderCount(folder) ?: 0
     val own = folder.sharedIn == null && folder.isCustom
     val id = folder.accountId
+    val edit = { change: FolderEdit -> dialog = FolderDialog.Edit(id, folder.id, change) }
     Subpage(folder.name, onBack) {
         PageNote(folder.summary(subfolders))
         listOfNotNull(folders.notice, rules.notice).forEach { PageNote(it) }
         FolderNameRow(
             folder.name,
-            { dialog = FolderDialog.Rename(id, folder.id) }.takeIf { folder.isCustom && folder.rights.mayRename },
+            { edit(FolderEdit.Rename) }.takeIf { folder.isCustom && folder.rights.mayRename },
         )
         if (own) {
             val account = folders.account(id)
             FolderParentRow(
                 account?.folder(folder.parentId.orEmpty())?.name,
-                { dialog = FolderDialog.Move(id, folder.id) }.takeIf { account?.canMove(folder) == true },
+                { edit(FolderEdit.Move) }.takeIf { account?.canMove(folder) == true },
             )
-        }
-        if (own && colors.colorable(folder)) {
-            FolderColorRow(colors.colors.of(folder)) { dialog = FolderDialog.Color(id, folder.id) }
-        }
-        if (own) {
+            if (colors.colorable(folder)) FolderColorRow(colors.colors.of(folder)) { edit(FolderEdit.Color) }
             FolderRules(folder, folders, rules, onOpenFolder) { popup = it }
         }
-        DeleteFolderRow({ dialog = FolderDialog.Delete(id, folder.id) }.takeIf { folder.deletable(subfolders) })
+        DeleteFolderRow({ edit(FolderEdit.Delete) }.takeIf { folder.deletable(subfolders) })
     }
     FolderDetailDialogs(folder, states, known, dialog, popup, onDialog = { dialog = it }, onPopup = { popup = it })
 }

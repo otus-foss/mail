@@ -41,7 +41,8 @@ class HtmlBodyTest {
                 "image/png" to null,
             )
         assertEquals(
-            "<p>Agenda</p>\n<div style=\"white-space:pre-wrap\">Answer &lt;yes&gt; &amp; sign\nbelow</div>",
+            "<p>Agenda</p>\n<div dir=\"auto\" style=\"white-space:pre-wrap;unicode-bidi:plaintext\">" +
+                "Answer &lt;yes&gt; &amp; sign\nbelow</div>",
             body?.html,
         )
         assertFalse(body!!.truncated)

@@ -13,7 +13,7 @@ import kotlinx.datetime.LocalDateTime
 
 /**
  * Send for a draft that may edit a scheduled send. That send waits unchanged until Send cancels
- * it, in [scope], which must outlive the page; [HeldDiscards] discards such a draft.
+ * it, in [scope], which must outlive the page; discarding such a draft leaves the send as it was.
  */
 internal class HeldEdits(
     private val scope: CoroutineScope,
@@ -94,6 +94,3 @@ internal const val NOT_CONFIRMED = "Couldn't confirm the send"
 
 /** What a toast adds once an edit that cannot replace its scheduled mail is saved as a new draft. */
 internal const val SAVED_EDIT = "Edit saved as draft"
-
-/** What a toast says when a discarded edit could not cancel the scheduled send. */
-internal const val MAY_STILL_SEND = "Couldn't discard. Scheduled mail may still send"

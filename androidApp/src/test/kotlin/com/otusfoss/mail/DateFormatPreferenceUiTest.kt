@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -12,25 +11,22 @@ import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.settings.presentation.DateFormatSettingsState
 import com.otusfoss.core.storage.inMemoryChoice
 import com.otusfoss.mail.app.App
+import com.otusfoss.mail.app.SharedSettings
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DateFormatPreferenceUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun changingThePreferenceUpdatesAnOpenDatePickerAndItsAppliedRange() {
         val settings = DateFormatSettingsState(inMemoryChoice(DateFormatPreference.DayMonthYearDots.storageValue))
-        compose.runOnUiThread { compose.activity.setContent { App(settings) } }
+        compose.show { App(SharedSettings(settings)) }
         openDatePicker()
         compose.onNodeWithText("Last 7 days").performClick()
         val start = LocalDate.now().minusDays(6)

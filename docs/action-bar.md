@@ -209,14 +209,12 @@ button for one folder, or a chain; see [swipe actions](inbox.md#swipe-actions).
 **All actions**, under **Anywhere** in the picker, fits every bar. It shows a ⋯ icon, and tapping it
 opens a Core `ContextMenu` above the button with every action the screen offers, including those
 already on the bar; actions the current messages cannot take are left out. It suits a bar kept to
-a few buttons. A minimized bar hides it like any secondary button and keeps its own ⋯ button.
+a few buttons.
 
 ### Settings
 
 The Mail behavior page's **Actions** section has an **Action bar** row, which opens
-**Settings › Mail behavior › Action bar** (`ActionBarSettingsScreen`). The page's **Minimize**
-switch, below **Layout**, shows only the main button, as a 62 dp round button at the bar's end, on every screen. The
-other buttons then move into the page's menu, such as an open message's **More actions**.
+**Settings › Mail behavior › Action bar** (`ActionBarSettingsScreen`).
 
 The action bar page starts with a **Layout** row that shows the mode and opens a `ChoiceSheet`
 with **Per screen** and **Same everywhere**. **Per screen** shows a card for **Message list**,
@@ -297,9 +295,7 @@ and **Copy to** leaves it out for them. Turning Read later off removes it from e
 the main button, the place's default main action takes over.
 
 The mode is saved as `adaptive` or `fixed` under `action_bar_mode` on Android and
-`otus.mail.action_bar_mode` on iOS. A missing or unknown value reads as `adaptive`. **Minimize**
-is saved as a boolean under `action_bar_minimized` on Android and `otus.mail.action_bar_minimized`
-on iOS, and is off when missing.
+`otus.mail.action_bar_mode` on iOS. A missing or unknown value reads as `adaptive`.
 
 One action model in `core/messages/presentation/actions` serves every place: `ActionSubject.offer`
 is one exhaustive `when` over `MailAction` that gives each action's label, symbol, and run for what
@@ -316,13 +312,22 @@ buttons all draw from it, so a new `MailAction` fails to compile until each of t
 
 | Place | Buttons | Main button |
 | --- | --- | --- |
-| Message list | Search, Filters, Mark all read | New mail |
-| Selected messages | Read, Flag, Trash | Move |
-| Open message | Archive, Trash, Move | Reply |
+| Message list | All actions, Mark all read | New mail |
+| Selected messages | All actions, Read, Trash | Move |
+| Open message | Trash, Move, Zen | Reply |
 | Writing | Attach, Discard | Send |
-| Every screen | Search, Archive, Trash | New mail |
+| Every screen | All actions, Archive, Trash | New mail |
 
-Flag left the open message's bar for Reply; it is in **More actions**.
+Flag left the open message's bar for Reply, and Zen took Archive's place; both are in **More
+actions**. A toggle such as Zen shows a grey fill behind its icon while it is on.
+
+**All actions** comes first on the message list, the selection, and the **Every screen** bar, so
+Search, Filters, and Flag stay one menu away. The open message leaves it out, because its header's
+**More actions** lists the same actions, and so does Writing, which has no actions beyond its bar.
+
+A bar still on its default is saved as `default`, so a later default reaches it. Builds before
+that saved every default bar as its buttons, and those earlier defaults (`EARLIER_DEFAULT_BARS`)
+still read as the default.
 
 ### Folder bars
 
@@ -332,8 +337,8 @@ folder pill all count. The open message uses the role of the folder it is shown 
 
 | Folder | Message list | Selected messages | Open message |
 | --- | --- | --- | --- |
-| Spam | Search, Filters, Empty spam; main New mail | Delete forever; main Not spam | Delete forever; main Not spam |
-| Trash | Search, Filters, Empty trash; main New mail | Delete forever; main Restore | Delete forever; main Restore |
+| Spam | All actions; main Empty spam | All actions, Delete forever; main Not spam | Delete forever; main Not spam |
+| Trash | All actions; main Empty trash | All actions, Delete forever; main Restore | Delete forever; main Restore |
 | Sent | Unchanged | Unchanged | Forward; main Follow up |
 
 These are defaults. `MailBehavior.barLayout(place, role)` shows a folder's bar only while the
@@ -355,6 +360,9 @@ Drafts has no bar of its own, because reopening a draft is not built yet.
   after a confirm dialog that gives the folders' message count. They need `mayRemoveItems`.
 - **Follow up** opens a reply to a message the account sent, to its original To and Cc, from the
   identity that sent it (`ComposeRequest.FollowUp`). Sending stays disabled.
+
+An empty Spam or Trash folder keeps **Empty spam** or **Empty trash** as its main button,
+disabled. A minimized list bar lists the other actions, such as New mail, in its menu.
 
 Each change takes the messages off the list at once. Messages the server keeps come back, and the
 list shows a notice. Deleting runs `Email/set` calls of at most `maxObjectsInSet` objects, capped

@@ -1,6 +1,5 @@
 package com.otusfoss.mail.feature.inbox.presentation
 
-import androidx.compose.runtime.saveable.SaverScope
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.DateFilter
 import com.otusfoss.mail.core.messages.domain.FilterSort
@@ -16,14 +15,8 @@ import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 class InboxFiltersSaverTest {
-    private val saveScope =
-        object : SaverScope {
-            override fun canBeSaved(value: Any) = true
-        }
-
     @Test
     fun everyChoiceSurvivesSaving() {
         val filters =
@@ -52,8 +45,7 @@ class InboxFiltersSaverTest {
             InboxFilters(date = DateFilter.ThisYear),
             InboxFilters(receivedIn = emptySet()),
         ).forEach { value ->
-            val saved = assertNotNull(with(InboxFiltersSaver) { saveScope.save(value) })
-            assertEquals(value, InboxFiltersSaver.restore(saved))
+            assertEquals(value, InboxFiltersSaver.roundTrip(value))
         }
     }
 

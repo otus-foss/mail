@@ -7,6 +7,7 @@ import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.QueryResult
 import com.otusfoss.core.jmap.filterCondition
+import com.otusfoss.core.jmap.getFound
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailSubmissionType
 import com.otusfoss.mail.core.mail.EmailType
@@ -56,8 +57,7 @@ internal suspend fun MailAccount.copyState(emailId: String): CopyState {
     val response =
         connection.send {
             query = call(QueryMethod(EmailSubmissionType, id, ofCopy))
-            val ids = JmapIds.Result(query.resultOf("/ids"))
-            submissions = call(GetMethod(EmailSubmissionType, id, ids, listOf("id", "undoStatus")))
+            submissions = getFound(query, EmailSubmissionType, listOf("id", "undoStatus"))
             found = call(GetMethod(EmailType, id, JmapIds.Of(listOf(emailId)), KEYWORD_PROPERTIES))
         }
     // The query's own error says why; the lookup that depends on it would only fail its reference.

@@ -2,7 +2,6 @@ package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.MailFolder
@@ -61,7 +60,6 @@ internal fun sidebarPinOptions(
 @Composable
 internal fun ReadLaterPage(
     states: MailStates,
-    dateFormatter: DateFormatter,
     navigation: MailNavigation,
 ) {
     val folders =
@@ -73,7 +71,6 @@ internal fun ReadLaterPage(
         folders.toScope(),
         states.folderBase(READ_LATER_TITLE),
         states,
-        dateFormatter,
         navigation,
     )
 }
@@ -81,7 +78,6 @@ internal fun ReadLaterPage(
 @Composable
 internal fun ConversationsPage(
     states: MailStates,
-    dateFormatter: DateFormatter,
     navigation: MailNavigation,
 ) {
     FeedPage(
@@ -89,7 +85,6 @@ internal fun ConversationsPage(
         conversationsScope,
         ListBase.conversations(states.behavior.behavior.list.pills),
         states,
-        dateFormatter,
         navigation,
     )
 }
@@ -99,7 +94,6 @@ internal fun ConversationsPage(
 internal fun SharedFolderPage(
     page: MailPage.Shared,
     states: MailStates,
-    dateFormatter: DateFormatter,
     navigation: MailNavigation,
 ) {
     val accounts = states.folders.all.accounts
@@ -110,7 +104,6 @@ internal fun SharedFolderPage(
         folder?.folders.orEmpty().toScope(),
         states.folderBase(folder?.name ?: "Folder"),
         states,
-        dateFormatter,
         navigation,
     )
 }

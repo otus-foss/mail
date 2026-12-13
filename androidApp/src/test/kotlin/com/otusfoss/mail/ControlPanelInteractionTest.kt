@@ -19,13 +19,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import kotlin.math.sign
 
 /** The inbox panel follows the list's scroll and settles; a subpage's search grows over its title and back. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w390dp-h844dp-xxhdpi")
 class ControlPanelInteractionTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -54,8 +52,7 @@ class ControlPanelInteractionTest {
 
     @Test
     fun searchGrowsLeftOverTheTitleAndClosesBackward() {
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.openSettings()
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         compose.onNodeWithContentDescription("Search settings").performClick()

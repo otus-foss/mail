@@ -19,15 +19,18 @@ import com.otusfoss.mail.core.messages.data.merged
 import com.otusfoss.mail.core.messages.data.mergedByThread
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.messages.domain.TypeFacet
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.InboxStorage
 import com.otusfoss.mail.feature.inbox.domain.InboxStorageException
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.domain.UnavailableAccount
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -70,18 +73,13 @@ class JmapMailSource(
     override suspend fun count(
         scope: MailScope,
         query: MailQuery,
-    ): Long? =
-        if (query.filters.clientOnly) {
-            // The server cannot tell these, so count the mail on the device. With none of it there, the
-            // device may just not have loaded it, so the count stays unknown rather than 0.
-            cached(scope, query)
-                .messages
-                .size
-                .takeIf { it > 0 }
-                ?.toLong()
-        } else {
-            counts.count(selected(scope), scope, query)
-        }
+    ): Long? {
+        if (query.filters.clientOnly) return deviceCount(scope, query)
+        val total = counts.count(selected(scope), scope, query)
+        // A server that ignores `header` conditions finds no newsletters, so the device counts them; see cachedPages.
+        val newsletters = TypeFacet.Newsletters in query.filters.types
+        return if (total == 0L && newsletters) deviceCount(scope, query) ?: total else total
+    }
 
     override suspend fun cached(
         scope: MailScope,
@@ -178,15 +176,18 @@ class JmapMailSource(
                     .awaitAll()
                     .flatten()
             }
-        val merged = pages.merged(query.filters.sort) { it.receivedAt }
-        val messages =
-            merged.rows
-                .map { it.message }
-                .groupBy { it.location.accountId }
-                .values
-                .flatMap { it.mergedByThread() }
-                .filter(query.filters::keepsLoaded)
-        return InboxSnapshot(messages, unavailable, merged.hasMore)
+        // Merging every loaded row is list-sized work, kept off the UI thread that asks for it.
+        return withContext(Dispatchers.Default) {
+            val merged = pages.merged(query.filters.sort) { it.receivedAt }
+            val messages =
+                merged.rows
+                    .map { it.message }
+                    .groupBy { it.location.accountId }
+                    .values
+                    .flatMap { it.mergedByThread() }
+                    .filter(query.filters::keepsLoaded)
+            InboxSnapshot(messages, unavailable, merged.hasMore, selected.count { query.reads(it.id) })
+        }
     }
 
     /** [login]'s cached pages for [query]; none when the query reads none of its mail. */
@@ -215,6 +216,20 @@ class JmapMailSource(
         val DRAFTS_SCOPE = MailScope.Role(MailboxRole.Drafts)
     }
 }
+
+/**
+ * The mail on the device for a choice the server cannot tell. With none of it there, the device
+ * may just not have loaded it, so the count stays unknown rather than 0.
+ */
+private suspend fun JmapMailSource.deviceCount(
+    scope: MailScope,
+    query: MailQuery,
+): Long? =
+    cached(scope, query)
+        .messages
+        .size
+        .takeIf { it > 0 }
+        ?.toLong()
 
 internal suspend fun <T> cacheErrors(operation: suspend () -> T): T =
     try {

@@ -1,13 +1,9 @@
 package com.otusfoss.mail.feature.compose.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.STALWART_SESSION
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -16,20 +12,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class JmapThreadHistoryTest {
-    private val login = ADA_LOGIN
     private val calls = mutableListOf<String>()
 
     private fun history(emails: String): JmapThreadHistory {
-        val store = InMemoryLoginStore().apply { save(login, "secret") }
-        val engine =
-            stalwartLike(STALWART_SESSION) { body ->
+        val connections =
+            adaConnections(STALWART_SESSION) { body ->
                 calls += body
                 """{"methodResponses": [
                     ["Email/get", {"state": "e", "list": [{"id": "m3", "threadId": "t1"}]}, "c0"],
                     ["Thread/get", {"state": "t", "list": [{"id": "t1", "emailIds": ["m1", "m2", "m3", "m4"]}]}, "c1"],
                     ["Email/get", {"state": "e", "list": [$emails]}, "c2"]]}"""
             }
-        return JmapThreadHistory(JmapConnections(JmapClient(engine), store)) { TimeZone.UTC }
+        return JmapThreadHistory(connections) { TimeZone.UTC }
     }
 
     @Test

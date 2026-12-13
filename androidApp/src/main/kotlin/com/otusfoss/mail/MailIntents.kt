@@ -7,6 +7,7 @@ import android.net.Uri
 import com.otusfoss.mail.app.MailRequests
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.mailtoRequest
 import com.otusfoss.mail.core.messages.domain.parseRecipients
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
@@ -49,7 +50,7 @@ internal fun Intent.mailtoDraft(): ComposeRequest.New? {
         to = link.to + addresses(Intent.EXTRA_EMAIL),
         cc = link.cc + addresses(Intent.EXTRA_CC),
         bcc = link.bcc + addresses(Intent.EXTRA_BCC),
-        subject = link.subject.ifEmpty { getStringExtra(Intent.EXTRA_SUBJECT).orEmpty() },
+        subject = link.subject.ifEmpty { getStringExtra(Intent.EXTRA_SUBJECT).orEmpty().displayLine() },
         body = link.body.ifEmpty { getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty() },
     )
 }

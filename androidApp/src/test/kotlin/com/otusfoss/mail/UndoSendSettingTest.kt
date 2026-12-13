@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -23,26 +22,22 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The Undo send delay in Mail behavior's Writing section. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w360dp-h780dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h780dp-xxhdpi")
 class UndoSendSettingTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun theDelayDefaultsToFifteenSecondsAndCanBeTurnedOff() {
         val state = MailBehaviorState()
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    Surface(Modifier.fillMaxSize(), color = OtusColors.bgRegular) {
-                        Column(
-                            Modifier.verticalScroll(rememberScrollState()),
-                        ) { SettingSections(listOf(SettingsSectionSpec("Writing", writingRows(state) {}))) }
-                    }
+        compose.show {
+            OtusTheme {
+                Surface(Modifier.fillMaxSize(), color = OtusColors.bgRegular) {
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()),
+                    ) { SettingSections(listOf(SettingsSectionSpec("Writing", writingRows(state) {}))) }
                 }
             }
         }

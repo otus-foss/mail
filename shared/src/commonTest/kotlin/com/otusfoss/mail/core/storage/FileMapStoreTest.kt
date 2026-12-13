@@ -1,6 +1,6 @@
 package com.otusfoss.mail.core.storage
 
-import com.otusfoss.mail.testing.MemoryMapStore
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
@@ -23,16 +23,16 @@ class FileMapStoreTest {
 
     @Test
     fun movesSavedValuesOutOfTheOldStoreOnce() {
-        val old = MemoryMapStore(mapOf("draft" to "Hello"))
+        val old = InMemoryStringMapStore(mapOf("draft" to "Hello"))
 
         assertEquals(mapOf("draft" to "Hello"), FileMapStore(file, old).read())
         assertEquals(emptyMap(), old.saved, "The old store keeps nothing")
-        assertEquals(mapOf("draft" to "Hello"), FileMapStore(file, MemoryMapStore()).read())
+        assertEquals(mapOf("draft" to "Hello"), FileMapStore(file, InMemoryStringMapStore()).read())
     }
 
     @Test
     fun aWriteReplacesTheFileAndEmptiesTheOldStore() {
-        val old = MemoryMapStore(mapOf("draft" to "Old"))
+        val old = InMemoryStringMapStore(mapOf("draft" to "Old"))
         val store = FileMapStore(file, old)
 
         store.write(mapOf("draft" to "New", "other" to "Two"))
@@ -47,6 +47,6 @@ class FileMapStoreTest {
     fun anUnreadableFileReadsAsEmpty() {
         SystemFileSystem.sink(file).close()
 
-        assertEquals(emptyMap(), FileMapStore(file, MemoryMapStore(mapOf("draft" to "Old"))).read())
+        assertEquals(emptyMap(), FileMapStore(file, InMemoryStringMapStore(mapOf("draft" to "Old"))).read())
     }
 }

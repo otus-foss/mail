@@ -5,7 +5,6 @@ import com.otusfoss.core.jscontact.Name
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.ContactCard
-import com.otusfoss.mail.feature.contacts.domain.ContactRepository
 import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,25 +28,12 @@ class ContactsCachedFirstTest {
             assertEquals(listOf("Ada Lovelace"), state.cards.map { it.displayName })
         }
 
-    private class SlowRepository : ContactRepository {
+    private class SlowRepository : StubContacts() {
         val answer = CompletableDeferred<ContactsSnapshot>()
 
         override suspend fun load() = answer.await()
 
         override suspend fun cached() = snapshot("Ada")
-
-        override suspend fun create(
-            book: BookKey,
-            card: Card,
-        ) = CardKey(book.loginId, book.accountId, "server")
-
-        override suspend fun update(
-            key: CardKey,
-            before: Card,
-            after: Card,
-        ) = Unit
-
-        override suspend fun delete(keys: List<CardKey>) = Unit
     }
 
     private companion object {

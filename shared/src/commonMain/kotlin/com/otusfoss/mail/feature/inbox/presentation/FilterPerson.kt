@@ -10,12 +10,14 @@ import com.otusfoss.mail.core.messages.domain.SenderKey
 import com.otusfoss.mail.core.messages.domain.lastReceived
 import com.otusfoss.mail.core.messages.presentation.avatar
 import com.otusfoss.mail.core.settings.presentation.label
+import com.otusfoss.mail.core.text.accountLabel
 
 /**
  * One person the filter panel's From or To line matches: a person with every address they use, the most
  * used first, their resolved [avatar] when loaded mail has one, and in how many [conversations]
  * of the view or of search they appear. [own] marks one of the user's addresses in the To line,
- * which the login named [accountName] receives; its [avatar] is that account's.
+ * which the login named [accountName] receives, blank when the user has one account; its [avatar]
+ * is that account's.
  */
 data class FilterPerson(
     val name: String,
@@ -43,10 +45,9 @@ fun fromPeople(
     messages: List<MailMessage>,
     found: List<FoundPerson> = emptyList(),
     query: String = "",
-    limit: Int = MAX_PEOPLE,
 ): List<FilterPerson> {
     val loaded = messages.map { FoundPerson(it.sender, conversations = 1, it.lastSeen) }
-    return ranked(loaded, found, query, avatars(messages.map { it.sender }), limit)
+    return ranked(loaded, found, query, avatars(messages.map { it.sender }))
 }
 
 /**
@@ -60,7 +61,6 @@ fun toPeople(
     accountNames: Map<String, String> = emptyMap(),
     found: List<FoundPerson> = emptyList(),
     query: String = "",
-    limit: Int = MAX_PEOPLE,
 ): List<FilterPerson> {
     val mine = own.map { EmailAddressKey(it.address) }.toSet()
     val received = messages.map { message -> message to (message.to + message.cc) }
@@ -76,7 +76,7 @@ fun toPeople(
                     avatar = accountAvatars[address.accountId],
                     conversations = received.count { (_, people) -> people.any { it.isAt(address.address) } },
                     own = address,
-                    accountName = account,
+                    accountName = accountLabel(listOf(account), accountNames.size).orEmpty(),
                 )
             }
     val loaded =
@@ -89,7 +89,6 @@ fun toPeople(
             found.filter { EmailAddressKey(it.person.address) !in mine },
             query,
             avatars(received.flatMap { (_, people) -> people }),
-            limit,
         )
     return ownPeople + others
 }
@@ -118,7 +117,6 @@ private fun ranked(
     found: List<FoundPerson>,
     query: String,
     avatars: Map<EmailAddressKey, ResolvedAvatar>,
-    limit: Int,
 ): List<FilterPerson> {
     val wanted = { candidate: FoundPerson ->
         val person = candidate.person
@@ -142,7 +140,7 @@ private fun ranked(
         .sortedWith(
             compareByDescending<List<Seen>> { group -> group.sumOf { it.conversations } }
                 .thenByDescending { group -> group.maxOf { it.lastSeen } },
-        ).take(limit)
+        ).take(MAX_PEOPLE)
         .map { group ->
             FilterPerson(
                 name = group.first().sender.name,

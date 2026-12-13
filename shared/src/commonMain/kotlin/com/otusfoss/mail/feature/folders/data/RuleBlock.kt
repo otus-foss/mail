@@ -52,8 +52,10 @@ internal fun encodeRequire(
 /**
  * Reads the rules from a block's text. The Sieve is regenerated from its JSON and compared, so an
  * edit made in another app is reported instead of being silently replaced. A block without a
- * readable JSON line yields no rules and counts as changed elsewhere. A block written before the
- * `require` moved out of it still holds one; that line is left out of the comparison.
+ * readable JSON line yields no rules and counts as changed elsewhere, and so does one whose rules
+ * hold text Otus does not write ([UnwritableRuleText]): its Sieve cannot be regenerated, and the
+ * server may run something else than the rules show. A block written before the `require` moved
+ * out of it still holds one; that line is left out of the comparison.
  */
 internal fun decodeBlock(
     text: String,
@@ -66,7 +68,13 @@ internal fun decodeBlock(
             .firstOrNull { it.startsWith(METADATA_PREFIX) }
             ?.let { parseBlockJson(it.removePrefix(METADATA_PREFIX)) }
             ?: return ReadBlock(RuleBlock(emptyList()), changedElsewhere = true)
-    return ReadBlock(block, normalized(encodeBlock(block, support)) != normalized(text))
+    val written =
+        try {
+            encodeBlock(block, support)
+        } catch (expected: UnwritableRuleText) {
+            null
+        }
+    return ReadBlock(block, written == null || normalized(written) != normalized(text))
 }
 
 /** Servers may store other line ends or trailing spaces; neither is an edit. */

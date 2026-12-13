@@ -35,7 +35,7 @@ internal fun MessageActions.offerMove(
             emptyList()
         }
     if (targets.isEmpty()) return null
-    return OfferedAction(MailAction.Move.label, MailAction.Move.symbol, leaves = false, asks = true) {
+    return OfferedAction(MailAction.Move.label, MailAction.Move.symbol, OfferEffect.Asks) {
         chooseFolder(messages, targets)
     }
 }
@@ -67,7 +67,7 @@ internal fun MessageActions.offerLabel(
     if (chosen.isEmpty()) return null
     val name = folders.first().second.name
     val label = if (chosen.first().adds) "Label as $name" else "Remove label $name"
-    return OfferedAction(label, button.symbol, chosen.any { it.leaves }, primaryLabel = name) {
+    return OfferedAction(label, button.symbol, OfferEffect.of(chosen.any { it.leaves }), primaryLabel = name) {
         chosen.forEach { it.apply() }
     }
 }
@@ -98,7 +98,7 @@ private fun MessageActions.offerMoves(
 ): OfferedAction? {
     val moving = messages.mapNotNull { message -> target(message)?.let { message to it } }
     if (moving.isEmpty()) return null
-    return OfferedAction(label, button.symbol, leaves = true, primaryLabel = primaryLabel) {
+    return OfferedAction(label, button.symbol, OfferEffect.Leaves, primaryLabel = primaryLabel) {
         moving.forEach { (message, folder) -> moves.onMove(message, folder) }
     }
 }

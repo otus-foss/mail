@@ -56,6 +56,7 @@ enum class MailAction(
 
     /** Shows the open message's blocked remote images this time, or hides them again. */
     ShowImages("show_images", ActionTarget.OneMessage),
+    Zen("zen", ActionTarget.OneMessage),
     NewMail("new_mail", ActionTarget.Anywhere),
     Search("search", ActionTarget.List),
     Filters("filters", ActionTarget.List),
@@ -72,6 +73,7 @@ enum class MailAction(
     Discard("discard", ActionTarget.Draft),
     EditScheduled("edit_scheduled", ActionTarget.Scheduled),
     SendNow("send_now", ActionTarget.Scheduled),
+    CancelSend("cancel_send", ActionTarget.Scheduled),
 
     /** Lists every action the screen offers in a menu, so a bar can reach those it leaves out. */
     AllActions("all_actions", ActionTarget.Anywhere),

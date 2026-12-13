@@ -49,13 +49,17 @@ internal fun ListFilters.offer(button: BarButton.Filter): OfferedAction {
     val on = isOn(button.filter)
     val name = button.label.replaceFirstChar { it.lowercase() }
     val symbol = if (on) Res.drawable.symbol_filter_list_off else button.symbol
-    return OfferedAction(if (on) "Clear $name" else "Apply $name", symbol, leaves = false) { onSet(button.filter, !on) }
+    return OfferedAction(
+        if (on) "Clear $name" else "Apply $name",
+        symbol,
+        OfferEffect.Stays,
+    ) { onSet(button.filter, !on) }
 }
 
 /** Opens the page of [button]'s folder; null while no account has it. */
 internal fun ListSubject.offerGoTo(button: BarButton.GoTo): OfferedAction? =
     extras.folderPage(button.key)?.let { open ->
-        OfferedAction(button.buttonLabel(), button.symbol, leaves = false, primaryLabel = button.name, run = open)
+        OfferedAction(button.buttonLabel(), button.symbol, OfferEffect.Stays, primaryLabel = button.name, run = open)
     }
 
 private fun ActionSubject.offerMarkAllRead(list: ListSubject): OfferedAction? {

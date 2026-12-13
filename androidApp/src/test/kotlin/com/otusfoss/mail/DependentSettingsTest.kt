@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -22,26 +21,19 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /**
  * Settings that only apply while another one is set stay on their page, disabled with the reason,
  * and come back as soon as that setting changes.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DependentSettingsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
 
     private fun openSettings(behavior: MailBehaviorState) {
-        compose.runOnUiThread {
-            compose.activity.setContent { App(services = server.services(), behaviorState = behavior) }
-        }
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.show { App(services = server.services(), behaviorState = behavior) }
+        compose.openSettings()
     }
 
     private fun row(title: String) = compose.onNode(hasText(title) and hasClickAction())

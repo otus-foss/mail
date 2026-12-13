@@ -5,7 +5,7 @@ import com.otusfoss.mail.core.files.UploadException
 import com.otusfoss.mail.core.files.UploadFailure
 import kotlin.random.Random
 
-/** Whether this is a JPEG, PNG, or WebP image, whose metadata [cleaned] can remove. */
+/** Whether this is a JPEG, PNG, WebP, HEIF, or AVIF image, whose metadata [cleaned] can remove. */
 val PickedFile.cleanable: Boolean get() = type.lowercase() in CLEANABLE_TYPES
 
 /**
@@ -25,7 +25,8 @@ fun PickedFile.cleaned(): PickedFile {
     }
 }
 
-private val CLEANABLE_TYPES = setOf("image/jpeg", "image/jpg", "image/png", "image/webp")
+private val CLEANABLE_TYPES =
+    setOf("image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif", "image/avif")
 private const val NAME_DIGITS = 8
 private const val MAX_EXTENSION = 4
 private const val HEX = 16

@@ -1,10 +1,6 @@
 package com.otusfoss.mail.feature.folders.presentation
 
 import com.otusfoss.mail.core.mailbox.AccountFolders
-import com.otusfoss.mail.core.mailbox.MailFolder
-import com.otusfoss.mail.feature.folders.domain.FolderOutcome
-import com.otusfoss.mail.feature.folders.domain.FolderPlacement
-import com.otusfoss.mail.feature.folders.domain.FolderRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
@@ -21,26 +17,6 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FoldersStateTest {
-    /** Every change works, and a new folder gets the id M9. The list comes from [SlowLoads]. */
-    private class FakeFolders : FolderRepository {
-        override suspend fun accounts(): List<AccountFolders> = emptyList()
-
-        override suspend fun create(
-            accountId: String,
-            name: String,
-            parentId: String?,
-        ): FolderOutcome = FolderOutcome.Done("M9")
-
-        override suspend fun rename(
-            folder: MailFolder,
-            name: String,
-        ): FolderOutcome = FolderOutcome.Done(folder.id)
-
-        override suspend fun place(placement: FolderPlacement): FolderOutcome = FolderOutcome.Done(placement.folder.id)
-
-        override suspend fun delete(folder: MailFolder): FolderOutcome = FolderOutcome.Done(folder.id)
-    }
-
     /**
      * Each load waits for its own entry in [answers] and, like a request already sent, finishes
      * when replaced. Tests answer every load before asserting, so a failure cannot leave one waiting.
@@ -54,11 +30,6 @@ class FoldersStateTest {
             return withContext(NonCancellable) { answer.await() }
         }
     }
-
-    private fun folders(
-        vararg ids: String,
-        unread: Long = 0,
-    ) = listOf(AccountFolders("ada", "Ada", ids.map { MailFolder("ada", it, it, unread = unread) }))
 
     private fun FoldersState.folderIds() = accounts.single().folders.map { it.id }
 

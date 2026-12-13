@@ -8,6 +8,7 @@ import com.otusfoss.core.designsystem.resources.symbol_block
 import com.otusfoss.core.designsystem.resources.symbol_bolt
 import com.otusfoss.core.designsystem.resources.symbol_bookmark
 import com.otusfoss.core.designsystem.resources.symbol_check_circle
+import com.otusfoss.core.designsystem.resources.symbol_close
 import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.resources.symbol_drive_file_move
 import com.otusfoss.core.designsystem.resources.symbol_edit
@@ -28,8 +29,10 @@ import com.otusfoss.core.designsystem.resources.symbol_reply_all
 import com.otusfoss.core.designsystem.resources.symbol_report
 import com.otusfoss.core.designsystem.resources.symbol_schedule_send
 import com.otusfoss.core.designsystem.resources.symbol_search
+import com.otusfoss.core.designsystem.resources.symbol_self_improvement
 import com.otusfoss.core.designsystem.resources.symbol_send
 import com.otusfoss.core.designsystem.resources.symbol_unsubscribe
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.pathText
 import com.otusfoss.mail.core.messages.domain.BarButton
 import com.otusfoss.mail.core.messages.domain.MailAction
@@ -67,6 +70,7 @@ internal val BarButton.label: String
             MailAction.Mute -> muteLabel(muted = false)
             MailAction.BlockSender -> "Block sender"
             MailAction.ShowImages -> imagesLabel(shown = false)
+            MailAction.Zen -> "Zen mode"
             MailAction.NewMail -> "New mail"
             MailAction.Search -> "Search"
             MailAction.Filters -> "Filters"
@@ -79,21 +83,34 @@ internal val BarButton.label: String
             MailAction.Discard -> "Discard"
             MailAction.EditScheduled -> "Edit"
             MailAction.SendNow -> "Send now"
+            MailAction.CancelSend -> "Cancel send"
             MailAction.AllActions -> "All actions"
         }
 
 /**
  * The button's name where it shows no state, such as an unavailable or previewed bar button or an
- * alert's button. On the [primary] button, Move to shows only the folder's name. Mute is one word,
- * which fits an alert.
+ * alert's button. On the [primary] button, Move to shows only the folder's name. On a page of
+ * [role] folders, Empty names the folder. Mute is one word, which fits an alert.
  */
-fun BarButton.buttonLabel(primary: Boolean = false): String =
+fun BarButton.buttonLabel(
+    primary: Boolean = false,
+    role: MailboxRole? = null,
+): String =
     when (this) {
         is BarButton.ForFolder -> if (primary) name else "$verb $name"
         MailAction.Read -> MessageFlag.Read.label(on = false)
         MailAction.Flag -> MessageFlag.Flagged.label(on = false)
         MailAction.Mute -> "Mute"
+        MailAction.EmptyFolder -> emptyLabel(role)
         else -> label
+    }
+
+/** "Empty spam" or "Empty trash" for a page of [role] folders; the settings name elsewhere. */
+internal fun emptyLabel(role: MailboxRole?): String =
+    when (role) {
+        MailboxRole.Junk -> "Empty spam"
+        MailboxRole.Trash -> "Empty trash"
+        else -> MailAction.EmptyFolder.label
     }
 
 /** The symbol settings and unavailable slots show, independent of any message. */
@@ -123,6 +140,7 @@ internal val BarButton.symbol: DrawableResource
             MailAction.ShowImages -> Res.drawable.symbol_image
             MailAction.ReplyAll -> Res.drawable.symbol_reply_all
             MailAction.Forward -> Res.drawable.symbol_forward
+            MailAction.Zen -> Res.drawable.symbol_self_improvement
             MailAction.NewMail -> Res.drawable.symbol_edit
             MailAction.Search -> Res.drawable.symbol_search
             MailAction.Filters -> Res.drawable.symbol_filter_list
@@ -133,6 +151,7 @@ internal val BarButton.symbol: DrawableResource
             MailAction.EditScheduled -> Res.drawable.symbol_edit
             MailAction.Attach -> Res.drawable.symbol_attach_file
             MailAction.Discard -> Res.drawable.symbol_delete
+            MailAction.CancelSend -> Res.drawable.symbol_close
             MailAction.AllActions -> Res.drawable.symbol_more_horiz
         }
 

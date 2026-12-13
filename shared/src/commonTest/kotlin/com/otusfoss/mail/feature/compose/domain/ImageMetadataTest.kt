@@ -49,9 +49,6 @@ class ImageMetadataTest {
             ) + "SEFT trailer from the camera".encodeToByteArray()
         val clean = assertNotNull(withoutImageMetadata(photo))
         assertContentEquals(jpeg(jfif, profile, tables, scan), clean)
-        listOf("Exif", "GPS", "xmpmeta", "Photoshop", "Taken at home", "SEFT").forEach {
-            assertFalse(clean.has(it), it)
-        }
     }
 
     @Test
@@ -64,7 +61,6 @@ class ImageMetadataTest {
                     bytes(1, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0),
             )
         assertContentEquals(jpeg(jfif, orientation, tables, scan), clean)
-        assertFalse(clean.has("GPS"))
     }
 
     private fun chunk(

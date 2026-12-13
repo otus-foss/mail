@@ -8,13 +8,10 @@ import com.otusfoss.core.avatar.avatarOptions
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
-import com.otusfoss.mail.core.messages.presentation.avatar
 import com.otusfoss.mail.core.settings.presentation.icon
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
-import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.testing.photoSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -47,26 +44,23 @@ class InboxWebsiteIconsTest {
                         icon
                     },
                 )
-            val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope) = InboxSnapshot(listOf(message()))
-                }
+            val source = mailSourceOf { InboxSnapshot(listOf(message())) }
             val feed = InboxFeedState(source, this, avatars, { avatarOptions(websiteIcons) })
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             assertSame(icon, feed.senderAvatar?.image)
             assertSame(icon, feed.accountAvatar?.image)
 
             websiteIcons = false
             urls.clear()
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             // The contact lookups on the user's own server are still pending.
             assertNull(feed.senderAvatar, "The sender's website icon is not restored")
             assertNull(feed.accountAvatar, "The account's website icon is not carried over")
 
             ownServer.complete(Unit)
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             assertNotNull(feed.senderAvatar)
             assertNull(feed.senderAvatar?.image)
             assertNull(feed.accountAvatar?.image)
@@ -87,21 +81,18 @@ class InboxWebsiteIconsTest {
                             icon
                         },
                 )
-            val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope) = InboxSnapshot(listOf(message()))
-                }
+            val source = mailSourceOf { InboxSnapshot(listOf(message())) }
             val feed = InboxFeedState(source, this, avatars, { avatarOptions(websiteIcons) })
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             websiteIcons = false
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             assertNull(feed.senderAvatar?.image)
 
             websiteIcons = true
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             assertSame(icon, feed.senderAvatar?.image)
             assertSame(icon, feed.accountAvatar?.image)
             assertEquals(2, iconCalls, "Each website was asked once, before icons were turned off")
@@ -114,7 +105,7 @@ class InboxWebsiteIconsTest {
             var websiteIcons = true
             val feed = InboxFeedState(websites.source, this, websites.avatars, { avatarOptions(websiteIcons) })
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             val asked = websites.urls.size
             assertTrue(asked > 0, "Websites are being asked when the switch changes")
 
@@ -134,7 +125,7 @@ class InboxWebsiteIconsTest {
             val feed =
                 InboxFeedState(websites.source, page, websites.avatars, { avatarOptions(websiteIcons = true) })
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             val asked = websites.urls.size
             assertTrue(asked > 0, "Websites are being asked when the page leaves")
 
@@ -143,9 +134,6 @@ class InboxWebsiteIconsTest {
             testScheduler.advanceUntilIdle()
             assertEquals(asked, websites.urls.size, "No website is asked after the page left")
         }
-
-    private val InboxFeedState.senderAvatar: ResolvedAvatar?
-        get() = messages.single().sender.avatar
 
     private val InboxFeedState.accountAvatar: ResolvedAvatar?
         get() = messages.single().location.accountAvatar
@@ -164,11 +152,7 @@ private class SlowWebsites {
                     null
                 },
         )
-    val source =
-        object : MailSource {
-            override suspend fun messages(scope: MailScope) =
-                InboxSnapshot((1..SENDERS).map { message("$it", "sender@site$it.example") })
-        }
+    val source = mailSourceOf { InboxSnapshot((1..SENDERS).map { message("$it", "sender@site$it.example") }) }
 
     fun answer() = reply.complete(Unit)
 

@@ -4,12 +4,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
+import com.otusfoss.mail.core.messages.domain.BlockOutcome
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.inJunk
 import com.otusfoss.mail.core.messages.domain.isOwn
-import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.PageExtras
+import com.otusfoss.mail.core.settings.domain.usesRelay
+import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.feature.read.presentation.NewsletterStep
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 
@@ -32,7 +34,7 @@ internal fun ReadParts.pageExtras(
 ): PageExtras =
     PageExtras(
         mute = muteSwitch(),
-        images = look.imagesSwitch(page, state.bodies.body(page)),
+        images = imagesSwitch(page, look),
         onBlock = blockSender(page),
         onUnsubscribe = unsubscribe(page, look, strips),
     )
@@ -56,24 +58,36 @@ private fun ReadParts.muteSwitch(): ActionSwitch? {
     }
 }
 
-/** Sends mail from [page]'s sender to Spam from now on, and says how it went; null for the user's own message. */
-private fun ReadParts.blockSender(page: MailMessage): (() -> Unit)? {
-    val blocks = read.services.sender.blocks
-    if (blocks == null || page.isOwn(read.replies.own, page.sender)) return null
-    return {
-        val name = page.sender.shownName
-        read.effects.launch {
-            val blocked = blocks.block(page)
-            val text = if (blocked) "Mail from $name now goes to Spam" else "Couldn't block $name. Try again."
-            read.effects.toasts.show(ToastMessage(text))
-        }
+/**
+ * Showing [page]'s blocked remote images this time, or hiding them again, as its banner does;
+ * null while it has none or its sender may show them. Not on the relay route, whose Show warns
+ * before it loads them.
+ */
+private fun ReadParts.imagesSwitch(
+    page: MailMessage,
+    look: ReadPageLook,
+): ActionSwitch? {
+    val bodies = state.bodies
+    if (read.privacy.route().usesRelay || !look.blocked(page, bodies.body(page))) return null
+    return ActionSwitch(bodies.imagesShown(page)) { show ->
+        if (show) bodies.showImages(page) else bodies.hideImages(page)
     }
 }
 
 /**
+ * Sends mail from [page]'s sender to Spam from now on, then says whether it worked, so "Sender
+ * blocked" is never shown for a block not saved; null for the user's own message.
+ */
+private fun ReadParts.blockSender(page: MailMessage): (() -> Unit)? {
+    val blocks = read.services.sender.blocks
+    if (blocks == null || page.isOwn(read.replies.own, page.sender)) return null
+    val toasts = read.effects.toasts
+    return { read.effects.launch { toasts.show(ToastMessage(blocks.block(page).message)) } }
+}
+
+/**
  * Leaves [page]'s mailing list, as its newsletter strip does, also on a page of a conversation,
- * which shows no such strip. Null once it is left, in Spam, or for mail from no list. The toast
- * names the list as the message does, or else its sender.
+ * which shows no such strip. Null once it is left, in Spam, or for mail from no list.
  */
 private fun ReadParts.unsubscribe(
     page: MailMessage,
@@ -83,5 +97,17 @@ private fun ReadParts.unsubscribe(
     val content = content(page)
     val how = content?.unsubscribe?.takeUnless { inJunk(page.location.mailboxIds, look.folders) }
     if (how == null || strips.step(page) != NewsletterStep.Subscribed) return null
-    return { strips.unsubscribe(page, how, content.listName ?: page.sender.shownName) }
+    return { strips.unsubscribe(page, how) }
 }
+
+private val BlockOutcome.message: String
+    get() =
+        when (this) {
+            BlockOutcome.Blocked -> "Sender blocked"
+            BlockOutcome.UnusableAddress -> "This sender's address can't be blocked."
+            BlockOutcome.EditedElsewhere -> EDITED_ELSEWHERE_NOTICE
+            BlockOutcome.Failed -> "Couldn't block. Try again."
+        }
+
+private const val EDITED_ELSEWHERE_NOTICE =
+    "Not blocked: the rules were edited in another app. Change them on a folder's page first."

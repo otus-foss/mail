@@ -1,15 +1,10 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.JmapEmailByIdWriter
-import com.otusfoss.mail.testing.ADA_LOGIN
-import com.otusfoss.mail.testing.STALWART_SESSION
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,33 +18,23 @@ class EmailShortcutsTest {
     private var heldIn = "i"
 
     private fun shortcuts(mailboxes: String = MAILBOXES): JmapEmailByIdWriter {
-        val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
-        val server =
-            stalwartLike(STALWART_SESSION) { body ->
+        val connections =
+            adaConnections { body ->
                 sent += body
                 when {
-                    "Mailbox/get" in body -> {
-                        """{"methodResponses": [["Mailbox/get", $mailboxes, "c0"]]}"""
-                    }
-
-                    "Email/get" in body -> {
-                        """{"methodResponses": [["Email/get", {"state": "e1", "list": [""" +
-                            """{"id": "m1", "mailboxIds": {"$heldIn": true}}], "notFound": []}, "c0"]]}"""
-                    }
-
-                    "\"m2\"" in body -> {
-                        REFUSED
-                    }
-
-                    else -> {
-                        UPDATED
-                    }
+                    "Mailbox/get" in body -> """{"methodResponses": [["Mailbox/get", $mailboxes, "c0"]]}"""
+                    "Email/get" in body -> heldInReply()
+                    "\"m2\"" in body -> REFUSED
+                    else -> UPDATED
                 }
             }
-        val connections = JmapConnections(JmapClient(server), store)
         val cache = InMemoryMailCache()
         return JmapEmailByIdWriter(connections, EmailChangeQueue(connections, cache, store = null), Mailboxes(cache))
     }
+
+    private fun heldInReply() =
+        """{"methodResponses": [["Email/get", {"state": "e1", "list": [""" +
+            """{"id": "m1", "mailboxIds": {"$heldIn": true}}], "notFound": []}, "c0"]]}"""
 
     @Test
     fun markReadAddsSeenToTheEmail() =

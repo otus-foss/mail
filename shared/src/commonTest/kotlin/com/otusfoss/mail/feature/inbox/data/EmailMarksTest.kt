@@ -1,32 +1,24 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
-import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.data.JmapEmailWriter
 import com.otusfoss.mail.core.messages.domain.MailAttributes
-import com.otusfoss.mail.core.messages.domain.MailLocation
-import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageFlag
-import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.messages.presentation.MarkOutcome
-import com.otusfoss.mail.testing.ADA_LOGIN
+import com.otusfoss.mail.testing.ADA_INBOX
 import com.otusfoss.mail.testing.STALWART_SESSION
+import com.otusfoss.mail.testing.adaConnections
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.conversationOf
 import com.otusfoss.mail.testing.emailWriter
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.mailMessage
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class EmailMarksTest {
-    private val login = ADA_LOGIN
-
     /** A second login on another server, with the same credentials so the mock server accepts it. */
     private val work = JmapLogin("work", "https://work.example.org/.well-known/jmap", "ada@example.org", "Work")
     private val message = message("m1")
@@ -42,38 +34,28 @@ class EmailMarksTest {
     private fun message(
         id: String,
         loginId: String = "ada",
-    ) = MailMessage(
-        "$loginId/$id",
-        MailSender("Grace", "grace@example.org"),
-        "Order",
-        "",
-        ReceivedAt("2026-10-04", "09:30"),
-        MailLocation("Inbox", "Ada", loginId, mailboxId = "a", mailboxRole = MailboxRole.Inbox),
-        emailId = id,
-    )
+    ) = mailMessage("$loginId/$id", subject = "Order", location = ADA_INBOX.copy(accountId = loginId), emailId = id)
 
+    private val sent = mutableListOf<String>()
+
+    /** A writer for Ada and [work] whose server records each request in [sent] and answers it with [reply]. */
     private fun marker(
         session: String = STALWART_SESSION,
         reply: (String) -> String,
-    ): JmapEmailWriter {
-        val store =
-            InMemoryLoginStore().apply {
-                save(login, "secret")
-                save(work, "secret")
-            }
-        return emailWriter(JmapConnections(JmapClient(stalwartLike(session, reply)), store))
-    }
+    ): JmapEmailWriter =
+        emailWriter(
+            adaConnections(session, adaLogins(work)) {
+                sent += it
+                reply(it)
+            },
+        )
 
     private suspend fun sentFor(
         flag: MessageFlag,
         on: Boolean,
     ): String {
-        val sent = mutableListOf<String>()
-        val marked =
-            marker {
-                sent += it
-                updated
-            }.mark(listOf(message), flag, on)
+        sent.clear()
+        val marked = marker { updated }.mark(listOf(message), flag, on)
         assertEquals(setOf("ada/m1"), marked)
         return sent.single()
     }
@@ -131,13 +113,8 @@ class EmailMarksTest {
     @Test
     fun manyMessagesTakeOneCallPerAccountWithinMaxObjectsInSet() =
         runTest {
-            val sent = mutableListOf<String>()
             val messages = listOf(message("m1"), message("w1", "work"), message("m2"), message("m3"))
-            val marked =
-                marker(smallBatches) {
-                    sent += it
-                    setReply(it)
-                }.mark(messages, MessageFlag.Read, true)
+            val marked = marker(smallBatches) { setReply(it) }.mark(messages, MessageFlag.Read, true)
             assertEquals(messages.map { it.id }.toSet(), marked)
             // Accounts are asked at the same time, so only each account's own batches keep their order.
             val batches = sent.map(::updateIds)
@@ -169,14 +146,11 @@ class EmailMarksTest {
     @Test
     fun aMarkAppliesToEveryEmailOfAConversationInTheMailbox() =
         runTest {
-            val sent = mutableListOf<String>()
             val members = listOf("m1", "m2", "m3").map { ThreadMember(it, setOf("a"), "a") }
             val thread = message("m1").copy(conversation = conversationOf(members))
             val marked =
-                marker(smallBatches) {
-                    sent += it
-                    setReply(it, refused = setOf("m2"))
-                }.mark(listOf(thread, message("m4")), MessageFlag.Read, true)
+                marker(smallBatches) { setReply(it, refused = setOf("m2")) }
+                    .mark(listOf(thread, message("m4")), MessageFlag.Read, true)
             assertEquals(setOf("ada/m4"), marked, "A conversation succeeds only when every member changed")
             assertEquals(listOf(listOf("m1", "m2"), listOf("m3", "m4")), sent.map(::updateIds))
         }
@@ -195,7 +169,6 @@ class EmailMarksTest {
     @Test
     fun undoOfAMarkOnAConversationSetsBackOnlyTheEmailsItChanged() =
         runTest {
-            val sent = mutableListOf<String>()
             val read = ThreadMember("m1", setOf("a"), "a", setOf(MessageFlag.Read))
             val unread = ThreadMember("m2", setOf("a"), "a")
             val row =
@@ -203,11 +176,7 @@ class EmailMarksTest {
                     attributes = MailAttributes(unread = true),
                     conversation = conversationOf(listOf(read, unread)),
                 )
-            val writer =
-                marker {
-                    sent += it
-                    setReply(it)
-                }
+            val writer = marker { setReply(it) }
             val marked = writer.mark(listOf(row), MessageFlag.Read, true)
             writer.mark(MarkOutcome(listOf(row), marked, MessageFlag.Read, on = true).changed, MessageFlag.Read, false)
             assertEquals(listOf(listOf("m1", "m2"), listOf("m2")), sent.map(::updateIds), "m1 was read before")

@@ -1,10 +1,11 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -20,13 +21,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
-/** Zen mode in the Read view: the panel's pill hides the banners and strips, and shows them again. */
+/**
+ * Zen mode in the Read view: the bar's Zen button shows it is on, hides the banners and strips,
+ * and shows them again.
+ */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ReadZenTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val fixtures = ReadViewFixtures
@@ -43,38 +43,26 @@ class ReadZenTest {
                         today = display.today,
                     )
             }
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    ProvideTextStyle(panelTextStyle()) {
-                        MessageScreen(fixtures.digest, fixtures.actions(), null, context, emptySet(), onClose = {})
-                    }
-                }
-            }
-        }
-        compose.waitForIdle()
+        compose.showRead(fixtures.digest, fixtures.actions(), context, cameFrom = emptySet())
     }
 
     private fun exists(text: String) =
         compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test
-    fun zenModeHidesTheBannerAndStripsUntilItIsLeft() {
+    fun theZenButtonShowsItIsOnAndHidesTheBannerAndStripsUntilLeft() {
         showDigest()
-        compose.waitUntil(TIMEOUT) { exists("Images blocked for privacy") && exists("Mailing list") }
-        compose.onNodeWithContentDescription("Zen mode").performClick()
+        compose.waitFor { exists("Images blocked for privacy") && exists("Mailing list") }
+        compose.onNodeWithContentDescription("Zen mode").assertIsNotSelected().performClick()
         compose.waitForIdle()
         assertTrue(zen.value)
+        compose.onNodeWithContentDescription("Leave zen mode").assertIsSelected()
         compose.onNodeWithText("Images blocked for privacy", substring = true).assertIsNotDisplayed()
         compose.onNodeWithText("Mailing list", substring = true).assertIsNotDisplayed()
         compose.screenshot("read/zen")
         compose.onNodeWithContentDescription("Leave zen mode").performClick()
-        compose.waitUntil(TIMEOUT) { exists("Images blocked for privacy") && exists("Mailing list") }
+        compose.waitFor { exists("Images blocked for privacy") && exists("Mailing list") }
         compose.onNodeWithText("Images blocked for privacy", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Mailing list", substring = true).assertIsDisplayed()
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
     }
 }

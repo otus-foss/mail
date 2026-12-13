@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -32,6 +32,7 @@ import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.rows.components.FoldingSection
 import com.otusfoss.core.designsystem.shared.rows.components.LocalEntriesOnRaised
 import com.otusfoss.core.designsystem.shared.rows.components.SectionFold
+import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
 import com.otusfoss.core.designsystem.shared.rows.components.rememberSectionFold
 import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
@@ -84,7 +85,7 @@ internal fun SearchMatches(
             // A search in the subject or body is not looking for anyone.
             if (field != SearchField.Anywhere) return@remember emptyList()
             val addresses = accounts.flatMap { it.addresses }.map { EmailAddressKey(it) }.toSet()
-            matchingPeople(hits, query, limit = Int.MAX_VALUE).filterNot {
+            matchingPeople(hits, query).filterNot {
                 own.isMineAnywhere(it.address) || EmailAddressKey(it.address) in addresses
             }
         }
@@ -156,9 +157,14 @@ private fun SearchMail(
                     ) { PageNote("No matching mail") }
                 }
             }
-            items(hits, key = { it.id }) { message ->
+            itemsIndexed(hits, key = { _, message -> message.id }) { index, message ->
                 rows[message.id]?.let {
-                    ConversationRow(message, it) {
+                    ConversationRow(
+                        message,
+                        it,
+                        neighbors = entryNeighbors(index, hits.size),
+                        onCodeCopied = { room.gestures.codeCopied(message, it.read) },
+                    ) {
                         // The message opens over the room, without the keyboard.
                         focus.clearFocus()
                         room.gestures.tap(message)
@@ -208,20 +214,16 @@ private fun keyboardHolds(): Boolean {
 
 private const val EMPTY_KEY = "empty"
 
-/** The senders of [hits] whose name or address holds every term of [query], at most [limit] of them. */
+/** The senders of [hits] whose name or address holds every term of [query]. */
 internal fun matchingPeople(
     hits: List<MailMessage>,
     query: String,
-    limit: Int = FIRST_PEOPLE,
-): List<MailSender> =
-    hits
+): List<MailSender> {
+    val terms = query.trim().split(WHITESPACE)
+    return hits
         .map { it.sender }
         .distinctBy { EmailAddressKey(it.address) }
-        .filter { sender ->
-            query
-                .trim()
-                .split(Regex("\\s+"))
-                .all { sender.name.contains(it, true) || sender.address.contains(it, true) }
-        }.take(limit)
+        .filter { sender -> terms.all { sender.name.contains(it, true) || sender.address.contains(it, true) } }
+}
 
-private const val FIRST_PEOPLE = 2
+private val WHITESPACE = Regex("\\s+")

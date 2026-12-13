@@ -32,6 +32,7 @@ class LocalConditionsTest {
         attributes: MailAttributes = MailAttributes(),
         to: String = "ada@example.org",
         hoursAgo: Int = 1,
+        fromList: Boolean = false,
     ) = ListedRow(
         MailMessage(
             id = "m",
@@ -44,6 +45,7 @@ class LocalConditionsTest {
             to = listOf(MailSender("Ada", to)),
         ),
         now - hoursAgo.hours,
+        fromList,
     )
 
     @Test
@@ -65,9 +67,15 @@ class LocalConditionsTest {
     }
 
     @Test
+    fun newslettersAreTheRowsWithListHeaders() {
+        val newsletters = requireNotNull(check(InboxFilters(types = setOf(TypeFacet.Newsletters))))
+        assertTrue(newsletters(row(fromList = true)))
+        assertFalse(newsletters(row()))
+    }
+
+    @Test
     fun whatTheDeviceDoesNotKeepWaitsForTheServer() {
         assertNull(check(InboxFilters(size = SizeFilter.Over1Mb)))
-        assertNull(check(InboxFilters(types = setOf(TypeFacet.Newsletters))))
         assertNull(check(InboxFilters(quick = setOf(QuickFacet.AwaitingReply))))
         assertNull(check(InboxFilters(to = setOf("ada@example.org"), receivedIn = setOf(RecipientField.Bcc))))
     }

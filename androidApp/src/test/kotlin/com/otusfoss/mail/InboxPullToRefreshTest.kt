@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,12 +25,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class InboxPullToRefreshTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -89,20 +84,18 @@ class InboxPullToRefreshTest {
     }
 
     private fun show(messages: List<MailMessage>) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                CompositionLocalProvider(LocalHapticFeedback provides RecordingHaptics(haptics)) {
-                    OtusTheme {
-                        InboxScreen(
-                            messages,
-                            status = InboxStatus(connected = true, loading = loading),
-                            context = inboxContext(),
-                            onRefresh = {
-                                refreshes++
-                                loading = true
-                            },
-                        )
-                    }
+        compose.show {
+            CompositionLocalProvider(LocalHapticFeedback provides RecordingHaptics(haptics)) {
+                OtusTheme {
+                    InboxScreen(
+                        messages,
+                        status = InboxStatus(connected = true, loading = loading),
+                        context = inboxContext(),
+                        onRefresh = {
+                            refreshes++
+                            loading = true
+                        },
+                    )
                 }
             }
         }

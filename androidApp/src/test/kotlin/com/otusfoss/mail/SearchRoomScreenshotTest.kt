@@ -11,12 +11,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
-/** The search room's filter chips and the People and Accounts sheets they open. */
+/** The search room's filter chips, the People and Accounts sheets they open, and the Folders filter sheet. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w390dp-h844dp-xxhdpi")
 class SearchRoomScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -49,5 +47,13 @@ class SearchRoomScreenshotTest {
         compose.onNodeWithText("All accounts").performScrollTo().performClick()
         compose.pickRow("florian@rubylabs.design").performClick()
         compose.screenshot("search_room/accounts")
+    }
+
+    @Test
+    fun foldersSheet() {
+        compose.onNodeWithContentDescription("All filters").performClick()
+        compose.onNodeWithContentDescription("Folders, Any, opens page").performScrollTo().performClick()
+        compose.waitForText("Spam")
+        compose.screenshot("search_room/folders_sheet")
     }
 }

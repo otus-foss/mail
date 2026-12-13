@@ -64,6 +64,9 @@ class FakeFolderServer {
     /** Ids of older inbox messages from the sender that only a rule's inbox check sees. */
     val olderMail = mutableListOf<String>()
 
+    /** The address books the account offers; null leaves contacts out of the session. */
+    var contacts: FakeContactBooks? = null
+
     /** Whether the account offers JMAP for Sieve; without it the app runs no rules. */
     var sieve = true
 
@@ -85,6 +88,7 @@ class FakeFolderServer {
         instantPush: InstantPush? = null,
         folderColorStore: DeviceStore<FolderKey, String>? = null,
         withBob: Boolean = false,
+        host: MailPlatform = MailPlatform(instantPush = instantPush),
     ): MailServices {
         val store = InMemoryLoginStore()
         store.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
@@ -94,7 +98,7 @@ class FakeFolderServer {
         return MailServices(
             store,
             stores = MailDeviceStores(FolderStores(colors = folderColorStore)),
-            host = MailPlatform(instantPush = instantPush),
+            host = host,
         ) {
             JmapClient(engine)
         }
@@ -138,6 +142,7 @@ class FakeFolderServer {
             "SieveScript/get" -> scripts()
             "SieveScript/set" -> saveScript(arguments)
             "SieveScript/validate" -> buildJsonObject { put("error", JsonNull) }
+            in CONTACT_METHODS -> contacts?.answer(method, arguments)
             else -> mail.answer(method, arguments)
         }
 
@@ -176,7 +181,8 @@ class FakeFolderServer {
     private fun session(adaSignedIn: Boolean): String {
         val shared = if (adaSignedIn && sharedFolders.isNotEmpty()) SHARED_SESSION_ACCOUNT else ""
         val withSieve = if (sieve) SESSION else SESSION.replace(SIEVE_SESSION, "").replace(SIEVE_ACCOUNT, "")
-        return withSieve.replace(SHARED_SLOT, shared)
+        val withContacts = if (contacts == null) withSieve else withSieve.replace(SUBMISSION, "$SUBMISSION, $CONTACTS")
+        return withContacts.replace(SHARED_SLOT, shared)
     }
 
     private fun scripts(): JsonObject {
@@ -219,6 +225,16 @@ class FakeFolderServer {
         val SIGN_INS = setOf("Basic YWRhQGV4YW1wbGUub3JnOnNlY3JldA==", "Basic Ym9iQGV4YW1wbGUub3JnOnNlY3JldA==")
         const val SHARED_ACCOUNT = "g1"
         const val SHARED_SLOT = "/*shared*/"
+        val CONTACT_METHODS =
+            setOf(
+                "AddressBook/get",
+                "AddressBook/changes",
+                "ContactCard/query",
+                "ContactCard/get",
+                "ContactCard/changes",
+            )
+        const val SUBMISSION = """"urn:ietf:params:jmap:submission": {}"""
+        const val CONTACTS = """"urn:ietf:params:jmap:contacts": {}"""
         const val SIEVE_SESSION = """, "urn:ietf:params:jmap:sieve": {"implementation": "Stalwart"}"""
         const val SIEVE_EXTENSIONS = """["fileinto", "mailbox", "mailboxid", "include"]"""
         const val SIEVE_ACCOUNT =

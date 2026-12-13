@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -33,21 +32,19 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showFilterPanel(
     options: FilterOptions = FilterPanelFixtures.options,
     palette: OtusPalette = OtusPalette.Otus,
 ) {
-    runOnUiThread {
-        activity.setContent {
-            val scope = rememberCoroutineScope()
-            val filters = remember { InboxFilterState(applied, scope, counter = { _, _ -> total }) }
-            OtusTheme(palette) {
-                CompositionLocalProvider(LocalToday provides PinnedToday) {
-                    InboxScreen(
-                        FilterPanelFixtures.messages,
-                        context =
-                            inboxContext {
-                                this.filters = filters
-                                filterOptions = options
-                            },
-                    )
-                }
+    show {
+        val scope = rememberCoroutineScope()
+        val filters = remember { InboxFilterState(applied, scope, counter = { _, _ -> total }) }
+        OtusTheme(palette) {
+            CompositionLocalProvider(LocalToday provides PinnedToday) {
+                InboxScreen(
+                    FilterPanelFixtures.messages,
+                    context =
+                        inboxContext {
+                            this.filters = filters
+                            filterOptions = options
+                        },
+                )
             }
         }
     }

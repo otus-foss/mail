@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -21,30 +20,22 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Settings › Folders & rules: the account picker, folding, shared mailboxes, and dragging folders. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FolderListUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
 
     private fun openFolders(withBob: Boolean = false) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                App(
-                    services = server.services(withBob = withBob),
-                    behaviorState = MailBehaviorState(),
-                )
-            }
+        compose.show {
+            App(
+                services = server.services(withBob = withBob),
+                behaviorState = MailBehaviorState(),
+            )
         }
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Folders & rules").performClick()
-        compose.waitUntil(TIMEOUT) { count("Amazon") > 0 }
+        compose.openSettings("Folders & rules")
+        compose.waitFor { count("Amazon") > 0 }
     }
 
     private fun count(text: String) = compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().size
@@ -58,7 +49,7 @@ class FolderListUiTest {
         assertEquals("Each account lists its folders", 2, count("Amazon"))
         compose.screenshot("folders/list_all_accounts")
         compose.onNodeWithText("Ada").performClick()
-        compose.waitUntil(TIMEOUT) { count("Amazon") == 1 }
+        compose.waitFor { count("Amazon") == 1 }
 
         compose.onNodeWithContentDescription("All accounts").performClick()
         compose.onNode(hasText("Bob") and isSelectable()).performClick()
@@ -72,9 +63,9 @@ class FolderListUiTest {
     fun theParentIconFoldsItsSubfolders() {
         openFolders()
         compose.onNodeWithContentDescription("Collapse Receipts").performClick()
-        compose.waitUntil(TIMEOUT) { count("Amazon") == 0 }
+        compose.waitFor { count("Amazon") == 0 }
         compose.onNodeWithContentDescription("Expand Receipts").performClick()
-        compose.waitUntil(TIMEOUT) { count("Amazon") == 1 }
+        compose.waitFor { count("Amazon") == 1 }
         assertTrue("Folding opens nothing", server.calls.none { "Mailbox/set" in it })
     }
 
@@ -82,7 +73,7 @@ class FolderListUiTest {
     fun aSharedMailboxShowsWhoSharesItOnce() {
         server.sharedFolders += """{"id": "r", "name": "Design reviews", "myRights": {"mayAddItems": false}}"""
         openFolders(withBob = true)
-        compose.waitUntil(TIMEOUT) { count("Design reviews") > 0 }
+        compose.waitFor { count("Design reviews") > 0 }
         compose.screenshot("folders/list_shared")
         assertEquals(1, count("Design reviews"))
         assertEquals(1, count("Shared by grace@example.org · can read"))
@@ -134,8 +125,8 @@ class FolderListUiTest {
         compose.onNodeWithText("Rename Amazon").assertExists()
         compose.onNode(hasSetTextAction()).performTextReplacement("Shopping")
         compose.onNodeWithText("Rename").performClick()
-        compose.waitUntil(TIMEOUT) { server.calls.any { "Mailbox/set" in it && "Shopping" in it } }
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Rename Amazon")).fetchSemanticsNodes().isEmpty() }
+        compose.waitForCall(server, "Mailbox/set", "Shopping")
+        compose.waitForNoNode(hasText("Rename Amazon"))
     }
 
     /** Drags [name]'s handle so the row's center lands at [share] of [to]'s row height, and lifts. */
@@ -159,15 +150,11 @@ class FolderListUiTest {
         compose.waitForIdle()
     }
 
-    private fun lastMailboxUpdate(): String {
-        compose.waitUntil(TIMEOUT) { server.calls.any { "Mailbox/set" in it && "\"update\"" in it } }
-        return server.calls.last { "Mailbox/set" in it && "\"update\"" in it }
-    }
+    private fun lastMailboxUpdate() = compose.callsWith(server, "Mailbox/set", "\"update\"").last()
 
     /** Saves the screen to build/reports/folders for review. */
 
     private companion object {
-        const val TIMEOUT = 5_000L
         const val STEPS = 4
 
         /** A share of a row's height in its upper quarter, which drops into the gap above it. */

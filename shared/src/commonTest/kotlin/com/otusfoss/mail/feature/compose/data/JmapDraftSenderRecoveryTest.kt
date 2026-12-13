@@ -1,8 +1,5 @@
 package com.otusfoss.mail.feature.compose.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.MailSender
@@ -11,8 +8,8 @@ import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SendTime
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.SUBMISSION_SESSION
+import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.composeMail
-import com.otusfoss.mail.testing.stalwartLike
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -42,9 +39,8 @@ class JmapDraftSenderRecoveryTest {
 
     /** A server that stores the copy as `e9` and answers the submission with [submitted]. */
     private fun sender(submitted: (callId: String) -> String): JmapDraftSender {
-        val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
-        val engine =
-            stalwartLike(SUBMISSION_SESSION) { body ->
+        val connections =
+            adaConnections(SUBMISSION_SESSION) { body ->
                 val responses =
                     Json.parseToJsonElement(body).jsonObject.getValue("methodCalls").jsonArray.map { call ->
                         val (name, arguments, id) = call.jsonArray
@@ -52,7 +48,7 @@ class JmapDraftSenderRecoveryTest {
                     }
                 """{"methodResponses": [${responses.joinToString()}]}"""
             }
-        return composeMail(JmapConnections(JmapClient(engine), store)).sender
+        return composeMail(connections).sender
     }
 
     private fun answer(

@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.compose.data
 
 import com.otusfoss.mail.core.messages.domain.Draft
+import com.otusfoss.mail.core.text.escapeHtml
 import com.otusfoss.mail.feature.compose.domain.QUOTE
 import com.otusfoss.mail.feature.compose.domain.QUOTE_CLASS
 import com.otusfoss.mail.feature.compose.domain.SIGNATURE_CLASS
@@ -55,6 +56,3 @@ private fun List<String>.chunkedBy(key: (String) -> Boolean): List<Pair<Boolean,
     val starts = indices.filter { it == 0 || keys[it] != keys[it - 1] }
     return starts.mapIndexed { run, start -> keys[start] to subList(start, starts.getOrElse(run + 1) { size }) }
 }
-
-private fun String.escapeHtml(): String =
-    replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

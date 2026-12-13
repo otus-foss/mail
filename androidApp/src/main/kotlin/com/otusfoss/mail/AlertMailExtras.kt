@@ -52,7 +52,6 @@ private fun AlertFields.legacyMail(): NewMail? {
     if (loginId == null || emailId == null) return null
     return NewMail(
         loginId = loginId,
-        accountName = string(LEGACY_ACCOUNT).orEmpty(),
         emailId = emailId,
         sender = string(LEGACY_SENDER).orEmpty(),
         subject = string(LEGACY_SUBJECT).orEmpty(),
@@ -65,7 +64,6 @@ private fun AlertFields.legacyMail(): NewMail? {
 }
 
 // The extras builds before EXTRA_MAIL wrote, beside the ids; the roles are JMAP role names.
-internal const val LEGACY_ACCOUNT = "com.otusfoss.mail.extra.ACCOUNT"
 internal const val LEGACY_SENDER = "com.otusfoss.mail.extra.SENDER"
 internal const val LEGACY_SUBJECT = "com.otusfoss.mail.extra.SUBJECT"
 internal const val LEGACY_PREVIEW = "com.otusfoss.mail.extra.PREVIEW"

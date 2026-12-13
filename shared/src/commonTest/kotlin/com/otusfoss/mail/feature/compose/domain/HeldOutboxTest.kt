@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.compose.domain
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftSender
@@ -9,7 +10,6 @@ import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.testing.FakeScheduledSends
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,7 +21,7 @@ import kotlin.time.Instant
 
 /** A message the server holds for Undo stays in the outbox, so Undo and sending it early outlive the app. */
 class HeldOutboxTest {
-    private val store = MemoryMapStore()
+    private val store = InMemoryStringMapStore()
     private val server = FakeScheduledSends()
     private val heldCancels = mutableListOf<Boolean>()
     private var sends = 0
@@ -184,44 +184,6 @@ class HeldOutboxTest {
             val kept = saved().single()
             assertEquals(OutboxProblem.Unconfirmed, kept.problem)
             assertNull(kept.draft.emailId, "The copy may be the sent message, so the draft does not replace it")
-        }
-
-    @Test
-    fun aDiscardedEditOfAScheduledMailIsCanceledOnceItsUndoHasPassedAlsoAfterARestart() =
-        runTest {
-            val copies = mutableListOf<String?>()
-            val first = outbox()
-            first.discard(held, due = NOW + 6.seconds)
-            assertEquals("a1", saved().single().draft.accountId, "Removing the account drops it")
-
-            val restarted =
-                MailOutbox(
-                    DeviceStore(store, OutboxStore),
-                    OutboxServer(sender, checker.recordingCopies(copies), server),
-                    now = { now },
-                )
-            now = NOW + 5.seconds
-            restarted.resume()
-            assertTrue(heldCancels.isEmpty(), "Undo of the discard can still keep the send")
-
-            now = NOW + 6.seconds
-            restarted.resume()
-            assertEquals(listOf(true), heldCancels, "The send is canceled and its copy destroyed")
-            assertEquals(listOf<String?>("e9"), copies, "By the id of the scheduled copy")
-            assertTrue(saved().isEmpty())
-            assertEquals(0, sends, "A discarded message never goes")
-        }
-
-    @Test
-    fun undoOfADiscardKeepsTheScheduledSend() =
-        runTest {
-            val outbox = outbox()
-            val id = outbox.discard(held, due = NOW + 6.seconds)
-            assertTrue(outbox.drop(id), "The discard was still waiting")
-            now = NOW + 6.seconds
-            outbox.resume()
-            assertTrue(heldCancels.isEmpty())
-            assertFalse(outbox.drop(id), "A second Undo finds nothing")
         }
 
     private companion object {

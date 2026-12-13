@@ -47,7 +47,6 @@ class ActionBehaviorTest {
                     ActionBehavior().bars +
                         mapOf(ActionBarPlace.Message to message, ActionBarPlace.Everywhere to everywhere),
             )
-        assertEquals(ActionBarMode.Adaptive, ActionBehavior().barMode)
         assertEquals(message, adaptive.barLayout(ActionBarPlace.Message))
         assertEquals(ActionBarPlace.Inbox.defaultLayout, adaptive.barLayout(ActionBarPlace.Inbox))
         val fixed = adaptive.copy(barMode = ActionBarMode.Fixed)
@@ -71,8 +70,8 @@ class ActionBehaviorTest {
     @Test
     fun aCopiedBarKeepsWhatTheTargetOffersAndItsOwnMainButtonOtherwise() {
         val actions = ActionBehavior()
-        val selection =
-            ActionBarLayout(listOf(MailAction.Archive, MailAction.Trash), MailAction.Move)
+        // Zen needs one open message, so a selection leaves it out.
+        val selection = ActionBarLayout(listOf(MailAction.Trash), MailAction.Move)
         assertEquals(selection, actions.copiedBar(ActionBarPlace.Message, ActionBarPlace.Selection, readLater = false))
         assertEquals(
             ActionBarPlace.Message.defaultLayout,

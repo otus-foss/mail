@@ -1,8 +1,13 @@
 package com.otusfoss.mail.core.cache
 
 import com.otusfoss.core.storage.MarkingTextCipher
+import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.core.storage.isSealedText
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -48,4 +53,47 @@ class SealedMailCacheTest : MailCacheContractTest() {
             assertEquals(emptyMap(), cache.readAll("bob", CacheKind.Email))
             assertNull(cache.value("ada", "Thread"))
         }
+
+    @Test
+    fun rowsAndValuesOpenOnTheGivenContextNotTheCallers() =
+        runTest {
+            val opening = MarkingDispatcher(StandardTestDispatcher(testScheduler))
+            val openedThere = mutableListOf<Boolean>()
+            val watching =
+                object : TextCipher by cipher {
+                    override fun open(
+                        sealed: String,
+                        context: String,
+                    ): String? = cipher.open(sealed, context).also { openedThere += opening.running }
+                }
+            val cache = SealedMailCache(kept, watching, opening)
+            cache.write("ada") {
+                put(CacheKind.Email, "e1", "row")
+                putValue("Email", "s1")
+            }
+
+            assertEquals(mapOf("e1" to "row"), cache.read("ada", CacheKind.Email, listOf("e1")))
+            assertEquals("s1", cache.value("ada", "Email"))
+            assertEquals(listOf(true, true), openedThere)
+        }
+}
+
+/** Runs on [inner] and says whether a block it dispatched is [running] now. */
+private class MarkingDispatcher(
+    private val inner: CoroutineDispatcher,
+) : CoroutineDispatcher() {
+    var running = false
+        private set
+
+    override fun dispatch(
+        context: CoroutineContext,
+        block: Runnable,
+    ) = inner.dispatch(context) {
+        running = true
+        try {
+            block.run()
+        } finally {
+            running = false
+        }
+    }
 }

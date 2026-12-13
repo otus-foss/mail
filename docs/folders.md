@@ -414,14 +414,26 @@ if address :is "from" "jana@website-agency.example" {
   spaces.
 - A difference means someone edited the block in another app. The folder page then asks
   "Replace edits made elsewhere?" before any change saves. A block without a readable JSON line
-  counts as edited too.
-- The move sheet's **Also sort future mail** never replaces such edits. It reports that the rules
-  changed elsewhere and asks the user to change them on the folder's page.
+  counts as edited too, and so does one whose rules hold `${` (see Saving), because the app cannot
+  write it again.
+- The repository enforces this: a save reads the block again and, when it was edited elsewhere,
+  saves nothing and answers `RuleOutcome.EditedElsewhere`, unless the caller passes
+  `replaceEdits`. Only the folder page's "Replace edits made elsewhere?" passes it.
+- The move sheet's **Also sort future mail** and the Read view's **Block sender** never replace
+  such edits. They report that the rules changed elsewhere and ask the user to change them on the
+  folder's page; Block sender then does not say "Sender blocked".
 
 ### Saving
 
 - A save reads the scripts again, splices the new block into the target script, and checks the
   size against `maxSizeScript`.
+- Sieve expands `${…}` inside a string (RFC 5228 encoded characters, RFC 5229 variables), and
+  Stalwart does so even when the script requires neither extension, so `boss${1}@corp.example`
+  would match `boss@corp.example` and `${hex:2a}` a `*`. Sieve has no escape for it, so the writer
+  refuses any rule value or folder path that holds `$` and `{` with only backslashes or control
+  characters between them (`isRuleText`). Such a save fails with "A rule or folder name holds
+  “${”…" and changes nothing. A stored rule like that is shown as it is and is never rewritten
+  into something else; deleting it lets the rules save again.
 - It uploads the script as a blob (RFC 8620, section 6.1) and calls `SieveScript/validate` first.
   When the server refuses the script, the page shows its explanation and the old script keeps
   running.
@@ -472,6 +484,9 @@ line, get those rules converted on the first load. The first save writes them in
   subjects, and groups) open a popup with **Delete rule** only.
 - An open message's **Rule for sender** lists the account's own folders, then opens that folder's
   sheet with a From rule for the sender selected.
+- Suggestions, typed text, **Rule for sender**, **Block sender**, and **Also sort future mail**
+  leave out any address, domain, or text that holds `${` (see Saving), as they leave out an
+  unusable address. Block sender then says "This sender's address can't be blocked."
 
 ### Move the mail already here
 
@@ -513,6 +528,8 @@ Rule for sender flow. Chips, the Add rule chip, and the sheet come from the desi
 ## Checks
 
 - Domain: `FolderTreeTest`, `FolderChangesTest`, `RuleSendersTest`, `SortConditionsTest`,
+  `RuleSenderBlocksTest` (Block sender adds a Junk rule, never replaces edits made elsewhere, and
+  refuses an address holding `${`),
   `ReadLaterFoldersTest` (saved, adopted, and created folders; saved folders moved into Trash or
   given a role; overlapping and replaced loads; the switch turning off during a load),
   `MessageFoldersTest` (saving, removing, or moving into Read later; which folders label a row),
@@ -527,7 +544,9 @@ Rule for sender flow. Chips, the Add rule chip, and the sheet come from the desi
   read-back, hand edits), `BlockSpliceTest` (the block at the end and its `require` after the
   leading ones, a block at the top moved, other bytes kept, CRLF), `LegacyRulesTest` (what the v1 migration converts and drops),
   `JmapFolderRuleRepositoryTest` (validate before save, `ifInState`, activation, the vacation
-  script, migration), `ExistingMailTest` (the `Email/query` filters and batched moves),
+  script, migration, edits made elsewhere kept unless replaced, `${` refused),
+  `ExpandingRuleTextTest` (no `${` written in any condition or folder path, stored ones not
+  rewritten), `ExistingMailTest` (the `Email/query` filters and batched moves),
   `EmailMovesTest`.
 - Folder colors: `FolderColorsTest` (keys, shared-folder groups, defaults for unknown names),
   `FolderColorsStateTest` (the switch hides colors without forgetting them, role folders and Read

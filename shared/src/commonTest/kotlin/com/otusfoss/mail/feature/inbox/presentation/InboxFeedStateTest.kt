@@ -5,11 +5,9 @@ import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.core.messages.domain.MailboxScope
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.InboxStorageException
-import com.otusfoss.mail.feature.inbox.domain.MailSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
@@ -29,22 +27,12 @@ class InboxFeedStateTest {
     @Test
     fun storageFailurePreservesMessagesAndRetryClearsTheError() =
         runTest {
-            val message =
-                MailMessage(
-                    "a",
-                    MailSender("Ada", "ada@example.org"),
-                    "Subject",
-                    "Body",
-                    ReceivedAt("2026-10-01", "12:00"),
-                    MailLocation("Inbox", "Ada", mailboxRole = MailboxRole.Inbox),
-                )
+            val message = message("a")
             var fail = false
             val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope): InboxSnapshot {
-                        if (fail) throw InboxStorageException(IllegalStateException("read failed"))
-                        return InboxSnapshot(listOf(message))
-                    }
+                mailSourceOf {
+                    if (fail) throw InboxStorageException(IllegalStateException("read failed"))
+                    InboxSnapshot(listOf(message))
                 }
             val state = InboxFeedState(source, this)
             state.refresh()
@@ -67,11 +55,9 @@ class InboxFeedStateTest {
         runTest {
             val requested = mutableListOf<MailScope>()
             val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope): InboxSnapshot {
-                        requested += scope
-                        return InboxSnapshot(listOf(message(if (scope == MailScope.Inbox) "inbox" else "later")))
-                    }
+                mailSourceOf { scope ->
+                    requested += scope
+                    InboxSnapshot(listOf(message(if (scope == MailScope.Inbox) "inbox" else "later")))
                 }
             val later = MailScope.Folders(setOf(MailScope.Folder("ada", "l")))
             val state = InboxFeedState(source, this)
@@ -106,17 +92,15 @@ class InboxFeedStateTest {
             var calls = 0
             var cancelled = false
             val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope): InboxSnapshot {
-                        if (++calls == 1) {
-                            try {
-                                awaitCancellation()
-                            } finally {
-                                cancelled = true
-                            }
+                mailSourceOf {
+                    if (++calls == 1) {
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            cancelled = true
                         }
-                        return InboxSnapshot(emptyList())
                     }
+                    InboxSnapshot(emptyList())
                 }
             val state = InboxFeedState(source, this)
             state.refresh()
@@ -129,25 +113,18 @@ class InboxFeedStateTest {
         }
 
     @Test
-    fun showLoadsAnotherScopeOnceAndNullReturnsToThePageScope() =
+    fun showingThePageScopeBeforeAnyLoadLoadsNothing() =
         runTest {
             val loaded = mutableListOf<MailScope>()
             val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope): InboxSnapshot {
-                        loaded += scope
-                        return InboxSnapshot(emptyList())
-                    }
+                mailSourceOf { scope ->
+                    loaded += scope
+                    InboxSnapshot(emptyList())
                 }
             val state = InboxFeedState(source, this)
-            val archive = MailScope.Mailboxes(setOf(MailboxScope(null, "Archive")))
-            state.show(null)
-            state.show(archive)
-            state.show(archive)
-            runCurrent()
             state.show(null)
             runCurrent()
-            assertEquals(listOf(archive, MailScope.Inbox), loaded)
+            assertEquals(emptyList(), loaded)
         }
 
     @Test
@@ -156,11 +133,8 @@ class InboxFeedStateTest {
             val old = CompletableDeferred<InboxSnapshot>()
             val next = CompletableDeferred<InboxSnapshot>()
             val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope): InboxSnapshot =
-                        withContext(NonCancellable) {
-                            if (scope == MailScope.Inbox) old.await() else next.await()
-                        }
+                mailSourceOf { scope ->
+                    withContext(NonCancellable) { if (scope == MailScope.Inbox) old.await() else next.await() }
                 }
             val state = InboxFeedState(source, this)
             state.refresh()
@@ -181,9 +155,8 @@ class InboxFeedStateTest {
     fun aFailedRemovalCannotRestoreMailInsideAnotherFolder() =
         runTest {
             val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope) =
-                        InboxSnapshot(listOf(message(if (scope == MailScope.Inbox) "inbox" else "folder")))
+                mailSourceOf { scope ->
+                    InboxSnapshot(listOf(message(if (scope == MailScope.Inbox) "inbox" else "folder")))
                 }
             val state = InboxFeedState(source, this)
             state.refresh()

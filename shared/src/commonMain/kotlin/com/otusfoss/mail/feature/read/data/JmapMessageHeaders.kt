@@ -3,9 +3,8 @@ package com.otusfoss.mail.feature.read.data
 import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapIds
-import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.mail.core.mail.EmailType
-import com.otusfoss.mail.core.mail.mailAccount
+import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.feature.read.domain.MailHeader
@@ -19,16 +18,14 @@ class JmapMessageHeaders(
     private val connections: JmapConnections,
 ) : MessageHeaders {
     override suspend fun headers(message: MailMessage): List<MailHeader>? =
-        jmapCallOr(null) {
-            connections.mailAccount(message.location.accountId)?.let { account ->
-                account.connection
-                    .call(GetMethod(EmailType, account.id, JmapIds.Of(listOf(message.emailId)), PROPERTIES))
-                    .list
-                    .firstOrNull()
-                    ?.headers
-                    .orEmpty()
-                    .map { MailHeader(it.name, it.value.replace(FOLD, " ").trim()) }
-            }
+        connections.withMailAccount(message.location.accountId) { account ->
+            account.connection
+                .call(GetMethod(EmailType, account.id, JmapIds.Of(listOf(message.emailId)), PROPERTIES))
+                .list
+                .firstOrNull()
+                ?.headers
+                .orEmpty()
+                .map { MailHeader(it.name, it.value.replace(FOLD, " ").trim()) }
         }
 
     private companion object {

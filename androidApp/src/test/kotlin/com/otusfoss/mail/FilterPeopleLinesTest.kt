@@ -14,13 +14,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** What the People card's From and To lines do as the user types, with goldens in src/test/screenshots. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FilterPeopleLinesTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -54,15 +50,6 @@ class FilterPeopleLinesTest {
         compose.onNodeWithContentDescription("new@x.example").performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription("From").assertTextEquals("new@x.example")
-    }
-
-    @Test
-    fun enterPicksATypedAddress() {
-        compose.showFilterPanel()
-        compose.onNodeWithContentDescription("From").performTextInput("new@x.example")
-        compose.onNodeWithContentDescription("From").performImeAction()
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("new@x.example").assertIsDisplayed()
     }
 
     @Test

@@ -11,21 +11,21 @@ import com.otusfoss.mail.core.messages.domain.barLayout
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 
 /**
- * One place's bar: its [layout], each button as [offer] gives it, whether it is [minimized] to its
- * primary, and [every] action the place offers, for the All actions menu.
+ * One place's bar on a page of [role] folders: its [layout], each button as [offer] gives it,
+ * and [every] action the place offers, for the All actions menu.
  */
 internal class MailBar(
+    val role: MailboxRole?,
     val layout: ActionBarLayout,
     val offer: (BarButton) -> OfferedAction?,
-    val minimized: Boolean,
     val every: List<OfferedAction>,
     private val offBar: List<BarButton>,
 ) {
     /**
-     * What the place offers that the bar does not show, for a menu: the secondary buttons while it
-     * is minimized, then the actions it has no slot for, without those the menu shows elsewhere.
+     * What the place offers that the bar has no slot for, for a menu, without those the menu shows
+     * elsewhere.
      */
-    fun more(shownElsewhere: Set<BarButton> = emptySet()): List<OfferedAction> =
+    fun more(shownElsewhere: Set<BarButton>): List<OfferedAction> =
         offBar.filter { it !in shownElsewhere }.mapNotNull(offer)
 }
 
@@ -42,13 +42,12 @@ internal fun ActionBehavior.barFor(
 ): MailBar {
     val layout = barLayout(place, role).let { if (reply == null) it else it.following(reply) }
     val choices = place.actions.filter { it != MailAction.AllActions }
-    val hidden = if (minimizedBar) layout.secondary else emptyList()
     return MailBar(
+        role,
         layout,
         offer,
-        minimizedBar,
         every = choices.mapNotNull(offer),
-        offBar = hidden + choices.filter { it !in layout.buttons },
+        offBar = choices.filter { it !in layout.buttons },
     )
 }
 
@@ -59,12 +58,26 @@ private fun ActionBarLayout.following(reply: MailAction): ActionBarLayout {
     return copy(primary = reply, secondary = secondary.map { if (it == reply) old else it })
 }
 
-/** The swipe that runs [button] on what this subject holds; null when there is none or it cannot take it. */
-internal fun ActionSubject.swipe(button: BarButton?): SwipeAction? =
+/**
+ * The swipe that runs [button] on what this subject holds, then [onDone] unless the action asks
+ * first; null when there is none or it cannot take it.
+ */
+internal fun ActionSubject.swipe(
+    button: BarButton?,
+    onDone: () -> Unit = {},
+): SwipeAction? =
     button
         ?.takeIf { it.swipeable }
         ?.let(::offer)
-        ?.let { SwipeAction(UiAction(it.label, it.symbol, onClick = it.run), dismisses = it.leaves) }
+        ?.let { offered ->
+            SwipeAction(UiAction(offered.label, offered.symbol) { offered.runThen(onDone) }, offered.leaves)
+        }
+
+/** Runs this action, then [onDone] unless it opens a choice first, as the selection bar does. */
+private fun OfferedAction.runThen(onDone: () -> Unit) {
+    run()
+    if (!asks) onDone()
+}
 
 /** Whether [place]'s bar on a page of [role] folders has Suggested move, which asks the server for its folder. */
 internal fun ActionBehavior.showsSuggestedMove(

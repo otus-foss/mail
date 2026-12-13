@@ -53,26 +53,15 @@ class JmapEmailWriter(
         leaving: Set<String>,
     ): Boolean {
         val left = leaving - folderId - ""
-        return when {
-            left.isEmpty() || message.emailId.isEmpty() -> {
-                false
-            }
-
-            // A draft that waits on the device is in no folder yet, so it cannot move.
-            isDeviceDraftId(message.emailId) -> {
-                false
-            }
-
-            else -> {
-                val patches =
-                    message.memberMailboxes
-                        .mapNotNull { (emailId, before) ->
-                            val removed = if (before.isEmpty()) left else left.intersect(before)
-                            removed.takeIf { it.isNotEmpty() }?.let { emailId to movePatch(it, folderId) }
-                        }.toMap()
-                patches.isNotEmpty() && queue.update(message.location.accountId, patches).containsAll(patches.keys)
-            }
-        }
+        // A draft that waits on the device is in no folder yet, so it cannot move either.
+        if (left.isEmpty() || message.emailId.isEmpty() || isDeviceDraftId(message.emailId)) return false
+        val patches =
+            message.memberMailboxes
+                .mapNotNull { (emailId, before) ->
+                    val removed = if (before.isEmpty()) left else left.intersect(before)
+                    removed.takeIf { it.isNotEmpty() }?.let { emailId to movePatch(it, folderId) }
+                }.toMap()
+        return patches.isNotEmpty() && queue.update(message.location.accountId, patches).containsAll(patches.keys)
     }
 
     /**

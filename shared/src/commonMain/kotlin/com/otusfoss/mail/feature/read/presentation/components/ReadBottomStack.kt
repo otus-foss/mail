@@ -1,15 +1,11 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -17,13 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.otusfoss.core.designsystem.mail.read.components.AlsoInStrip
-import com.otusfoss.core.designsystem.shared.rows.components.rememberUnfold
-import com.otusfoss.core.designsystem.theme.tokens.content.ReadTokens
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
-import com.otusfoss.mail.core.messages.domain.MailAttachment
+import com.otusfoss.mail.core.codes.domain.SignInCode
+import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailingList
 import com.otusfoss.mail.core.messages.domain.MessageContent
@@ -31,20 +26,23 @@ import com.otusfoss.mail.core.messages.domain.folderHint
 import com.otusfoss.mail.core.messages.domain.inJunk
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.shortLabel
+import com.otusfoss.mail.feature.read.domain.FailedDelivery
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadSheet
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import com.otusfoss.mail.feature.read.presentation.subtitle
 
 /**
- * The strips above the action bar, from the bottom up: one context strip, then the page's files.
- * A conversation shows its thread strip; a single message its newsletter strip when it can be left
+ * The context strip above the action bar; the page's files are in the control panel. A page with
+ * a one-time code shows its code strip, then shipment mail offers tracking. Otherwise a
+ * conversation shows its thread strip; a single message its newsletter strip when it can be left
  * and is not spam, else the folders it is also in, else nothing. Until the pages load, the row's
- * message count tells a conversation from a single message, so the strip does not change kind.
+ * message count tells a conversation from a single message, so the strip does not change kind
+ * until the page's body shows a code, whose strip then takes the thread strip's place on that page.
+ * Above them, a page in Sent names the recipients it did not reach.
  * The thread strip follows the pages as [slide] turns them, and a drag on it turns them too. A
- * swipe up opens the thread strip's list, the files, or the folders sheet, and a swipe down folds
- * the files. [onFoldedHeight] gets the stack's height with the files folded, which the page leaves
- * room for under its text.
+ * swipe up opens the thread strip's list or the folders sheet. [onFoldedHeight] gets the stack's
+ * height, which the page leaves room for under its text.
  */
 @Composable
 internal fun ReadBottomStack(
@@ -59,20 +57,21 @@ internal fun ReadBottomStack(
     val page = state.pages.getOrNull(current) ?: return
     val content = (state.bodies.body(page) as? PageBody.Loaded)?.content
     val density = LocalDensity.current
-    var height by remember { mutableIntStateOf(0) }
-    var filesHeight by remember { mutableIntStateOf(0) }
-    val files = content?.attachments?.takeIf { it.isNotEmpty() }
-    // The files count as folded, so the page's room under its text stays put while they unfold over it.
-    val folded = with(density) { (height - if (files != null) filesHeight else 0).toDp() }
-    SideEffect { onFoldedHeight(folded + if (files != null) ReadTokens.attachmentHeight else 0.dp) }
-    Column(modifier.fillMaxWidth().onSizeChanged { height = it.height }, Arrangement.spacedBy(PageTokens.rowGap)) {
-        files?.let {
-            LaunchedEffect(page.id, it) { state.thumbnails.load(page, it) { file -> actions.thumbnail(page, file) } }
-            Box(Modifier.onSizeChanged { size -> filesHeight = size.height }) {
-                key(page.id) { FilesStrip(state, page, it, actions) }
+    Column(
+        modifier.fillMaxWidth().onSizeChanged { onFoldedHeight(with(density) { it.height.toDp() }) },
+        Arrangement.spacedBy(PageTokens.rowGap),
+    ) {
+        DeliveryStrip(page, source, actions)
+        val code = content?.signInCode
+        val shipment =
+            content?.shipment?.takeUnless {
+                page.location.mailboxRole == MailboxRole.Junk || inJunk(page.location.mailboxIds, source.folders)
             }
+        when {
+            code != null -> CodeStrip(page, code, source.onDelete)
+            shipment != null -> ReadShipmentStrip(page.id, shipment, actions.openLink)
+            else -> ContextStrip(state, current, source, content, actions, slide)
         }
-        ContextStrip(state, current, source, content, actions, slide)
     }
 }
 
@@ -102,7 +101,7 @@ private fun ContextStrip(
                 list?.subtitle() ?: "Mailing list",
                 actions.step(page),
                 list?.olderIds?.size ?: 0,
-                onUnsubscribe = { actions.unsubscribe(page, unsubscribe, title) },
+                onUnsubscribe = { actions.unsubscribe(page, unsubscribe) },
                 onArchive = { list?.let { actions.archiveOlder(page, it) } },
             )
         }
@@ -116,28 +115,44 @@ private fun ContextStrip(
     }
 }
 
-/** The page's files, which a tap or a drag unfolds; the drag moves them with the finger. */
+/**
+ * The recipients [page] did not reach, read once when it opens and only for mail in Sent; nothing
+ * when it reached everyone or the server cannot say.
+ */
 @Composable
-private fun FilesStrip(
-    state: ReadState,
+private fun DeliveryStrip(
     page: MailMessage,
-    files: List<MailAttachment>,
+    source: ReadStripSource,
     actions: ReadStripActions,
 ) {
-    val open = state.filesOpen(page)
-    val unfold = rememberUnfold(open)
-    LaunchedEffect(open) { unfold.animateTo(open) }
-    val drag = rememberUnfoldDrag(unfold) { if (it != state.filesOpen(page)) state.toggleFiles(page) }
-    LaunchedEffect(page.id, files) { actions.loadKept(page, files) }
-    ReadAttachmentStrip(
-        files,
-        unfold,
-        { state.toggleFiles(page) },
-        actions.files(page, files),
-        { state.thumbnails.of(page, it) },
-        rememberFoldSwipe(drag),
-        kept = { actions.isKept(page, it) },
-    )
+    val sent = page.location.mailboxIds.any { source.folders[it]?.role == MailboxRole.Sent }
+    val failed by produceState(emptyList<FailedDelivery>(), page.id, sent) {
+        if (sent) value = actions.deliveries?.failed(page).orEmpty()
+    }
+    if (failed.isEmpty()) return
+    val recipients = page.to + page.cc + page.bcc
+    val names =
+        failed.map { failure ->
+            recipients.firstOrNull { it.address.equals(failure.address, ignoreCase = true) }?.shownName
+                ?: failure.address
+        }
+    ReadDeliveryStrip(names, failed.first().reply)
+}
+
+/** The [page]'s one-time [code], copied without its spaces and kept out of the system's copy preview. */
+@Composable
+private fun CodeStrip(
+    page: MailMessage,
+    code: SignInCode,
+    onDelete: (() -> Unit)?,
+) {
+    val copyCode = rememberCodeCopy()
+    var copied by remember(page.id) { mutableStateOf(false) }
+    val copy: () -> Unit = {
+        copied = true
+        copyCode(code)
+    }
+    ReadCodeStrip(code, copied, copy, onDelete)
 }
 
 /** How many messages [row]'s Read view pages through; until the pages load, the row's count says. */

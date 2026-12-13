@@ -2,15 +2,15 @@ package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.InMemoryMailCache
-import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MessageFlag
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.INBOX_AND_RECEIPTS
+import com.otusfoss.mail.testing.adaLogins
+import com.otusfoss.mail.testing.emailAt
 import com.otusfoss.mail.testing.emailWriter
 import com.otusfoss.mail.testing.mailSource
 import com.otusfoss.mail.testing.stalwartLike
@@ -24,16 +24,12 @@ import kotlin.test.assertTrue
 
 /** Marks and moves that reach the cache at once, and lists of two accounts loaded a page at a time. */
 class MailCacheWritesTest {
-    private val ada = ADA_LOGIN
     private val work = JmapLogin("work", "https://work.example.org/.well-known/jmap", "ada@example.org", "Work")
-    private val store =
-        InMemoryLoginStore().apply {
-            save(ada, "secret")
-            save(work, "secret")
-        }
+    private val store = adaLogins(work)
     private val cache = InMemoryMailCache()
-    private val home = FakeMailServer(INBOX, email("h1", 10) + ", " + email("h2", 8) + ", " + email("h3", 6))
-    private val office = FakeMailServer(INBOX, email("w1", 9) + ", " + email("w2", 5))
+    private val home =
+        FakeMailServer(INBOX_AND_RECEIPTS, emailAt("h1", 10) + ", " + emailAt("h2", 8) + ", " + emailAt("h3", 6))
+    private val office = FakeMailServer(INBOX_AND_RECEIPTS, emailAt("w1", 9) + ", " + emailAt("w2", 5))
 
     /** Each login's host reaches its own server. */
     private val connections: JmapConnections
@@ -81,14 +77,4 @@ class MailCacheWritesTest {
             assertTrue("w1" !in cached, "The moved message has left the cached inbox")
             assertTrue(cached.getValue("h2").attributes.unread)
         }
-
-    private companion object {
-        const val INBOX = """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "r", "name": "Receipts"}"""
-
-        fun email(
-            id: String,
-            hour: Int,
-        ) = """{"id": "$id", "threadId": "t-$id", "subject": "Hi", "mailboxIds": {"a": true}, "keywords": {},
-            "receivedAt": "2026-10-18T${hour.toString().padStart(2, '0')}:00:00Z"}"""
-    }
 }

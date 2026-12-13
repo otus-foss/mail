@@ -8,8 +8,15 @@ import com.otusfoss.core.jmap.category
 import com.otusfoss.core.jmap.isTemporary
 import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.core.jmap.login.LoginStoreException
+import com.otusfoss.mail.core.mail.BAD_GATEWAY
+import com.otusfoss.mail.core.mail.GATEWAY_TIMEOUT
+import com.otusfoss.mail.core.mail.MAX_CONCURRENT_REQUESTS
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.MailboxType
+import com.otusfoss.mail.core.mail.QUEUE_MAX_TRIES
+import com.otusfoss.mail.core.mail.REQUEST_TIMEOUT
+import com.otusfoss.mail.core.mail.SERVER_UNAVAILABLE
+import com.otusfoss.mail.core.mail.TOO_MANY_REQUESTS
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.LoginLocks
@@ -91,7 +98,7 @@ class WaitingFolderChanges(
 
     /**
      * Sends one waiting change. It keeps waiting, and this throws, while the server cannot take it
-     * now, and for [MAX_TRIES] failures that say nothing clear; a refusal counts as answered.
+     * now, and for [QUEUE_MAX_TRIES] failures that say nothing clear; a refusal counts as answered.
      */
     private suspend fun sendOne(
         account: MailAccount,
@@ -107,7 +114,7 @@ class WaitingFolderChanges(
                     tries = tries + (loginId to count)
                     count
                 }
-            if (failure.waits || tried < MAX_TRIES) throw failure
+            if (failure.waits || tried < QUEUE_MAX_TRIES) throw failure
         }
         storeLock.withLock { tries = tries - loginId }
     }
@@ -193,15 +200,7 @@ private val JmapException.unclear: Boolean
             else -> false
         }
 
-private const val MAX_TRIES = 3
 private const val SERVER_ERROR = 500
-private const val SERVER_UNAVAILABLE = "serverUnavailable"
-private const val MAX_CONCURRENT_REQUESTS = "maxConcurrentRequests"
-
-private const val REQUEST_TIMEOUT = 408
-private const val TOO_MANY_REQUESTS = 429
-private const val BAD_GATEWAY = 502
-private const val GATEWAY_TIMEOUT = 504
 
 private val TRY_LATER_STATUSES = setOf(REQUEST_TIMEOUT, TOO_MANY_REQUESTS) + (BAD_GATEWAY..GATEWAY_TIMEOUT)
 

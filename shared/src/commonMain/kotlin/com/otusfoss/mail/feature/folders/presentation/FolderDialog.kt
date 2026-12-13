@@ -12,26 +12,11 @@ sealed interface FolderDialog {
         val parentId: String?,
     ) : FolderDialog
 
-    data class Rename(
+    /** The [edit] of the folder [folderId]. */
+    data class Edit(
         override val accountId: String,
         val folderId: String,
-    ) : FolderDialog
-
-    data class Delete(
-        override val accountId: String,
-        val folderId: String,
-    ) : FolderDialog
-
-    /** The folder the folder moves into, or the top level. */
-    data class Move(
-        override val accountId: String,
-        val folderId: String,
-    ) : FolderDialog
-
-    /** The folder's icon color, kept on this device. */
-    data class Color(
-        override val accountId: String,
-        val folderId: String,
+        val edit: FolderEdit,
     ) : FolderDialog
 
     companion object {
@@ -40,30 +25,34 @@ sealed interface FolderDialog {
                 save = { dialog ->
                     when (dialog) {
                         is Create -> listOf(CREATE, dialog.accountId, dialog.parentId.orEmpty())
-                        is Rename -> listOf(RENAME, dialog.accountId, dialog.folderId)
-                        is Delete -> listOf(DELETE, dialog.accountId, dialog.folderId)
-                        is Color -> listOf(COLOR, dialog.accountId, dialog.folderId)
-                        is Move -> listOf(MOVE, dialog.accountId, dialog.folderId)
+                        is Edit -> listOf(dialog.edit.key, dialog.accountId, dialog.folderId)
                         null -> null
                     }
                 },
                 restore = { (kind, accountId, target) ->
-                    when (kind) {
-                        CREATE -> Create(accountId, target.ifEmpty { null })
-                        RENAME -> Rename(accountId, target)
-                        DELETE -> Delete(accountId, target)
-                        COLOR -> Color(accountId, target)
-                        MOVE -> Move(accountId, target)
-                        else -> null
+                    if (kind == CREATE) {
+                        Create(accountId, target.ifEmpty { null })
+                    } else {
+                        FolderEdit.entries.firstOrNull { it.key == kind }?.let { Edit(accountId, target, it) }
                     }
                 },
             )
 
-        // Fixed keys: release builds rename classes.
+        // A fixed key, as each edit's: release builds rename classes.
         private const val CREATE = "create"
-        private const val RENAME = "rename"
-        private const val DELETE = "delete"
-        private const val COLOR = "color"
-        private const val MOVE = "move"
     }
+}
+
+/** What a [FolderDialog.Edit] changes, saved by its fixed [key]. */
+enum class FolderEdit(
+    val key: String,
+) {
+    Rename("rename"),
+    Delete("delete"),
+
+    /** The folder the folder moves into, or the top level. */
+    Move("move"),
+
+    /** The folder's icon color, kept on this device. */
+    Color("color"),
 }

@@ -1,9 +1,5 @@
 package com.otusfoss.mail.feature.folders.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
-import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
@@ -16,12 +12,7 @@ import com.otusfoss.mail.feature.folders.domain.TextField
 import com.otusfoss.mail.feature.folders.domain.TextOperator
 import com.otusfoss.mail.feature.folders.domain.WEEKEND
 import com.otusfoss.mail.testing.UNCHANGED_MAILBOXES
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.content.TextContent
-import io.ktor.http.headersOf
+import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -93,51 +84,20 @@ class ExistingMailTest {
     fun theCountComesFromTheQueryTotalAndMatchesMoveInBatches() =
         runTest {
             val calls = mutableListOf<String>()
-            var left = 3
-            val json = headersOf(HttpHeaders.ContentType, "application/json")
-            val engine =
-                MockEngine { request ->
-                    if (request.url.encodedPath == "/jmap/session") {
-                        return@MockEngine respond(SESSION, HttpStatusCode.OK, json)
-                    }
-                    val body = (request.body as TextContent).text
+            val connections =
+                adaConnections(SESSION) { body ->
                     calls += body
                     val reply =
                         when {
-                            "Mailbox/changes" in body -> {
-                                UNCHANGED_MAILBOXES
-                            }
-
-                            "Mailbox/get" in body -> {
-                                """["Mailbox/get", {"state": "m", "list": [{"id": "I", "role": "inbox"},
-                                {"id": "A", "role": "archive"}, {"id": "P"}]}, "c0"]"""
-                            }
-
-                            "calculateTotal" in body -> {
-                                """["Email/query", {"ids": ["e1"], "total": 14}, "c0"]"""
-                            }
-
-                            "Email/query" in body && "\"inMailbox\":\"I\"" in body -> {
-                                val ids = (1..minOf(left, 2)).map { "\"i$left$it\"" }
-                                """["Email/query", {"ids": $ids}, "c0"]"""
-                            }
-
-                            "Email/query" in body -> {
-                                """["Email/query", {"ids": []}, "c0"]"""
-                            }
-
-                            else -> {
-                                val ids = Regex("\"(i\\d+)\":").findAll(body).map { it.groupValues[1] }.toList()
-                                left -= ids.size
-                                val updated = ids.joinToString { "\"$it\": null" }
-                                """["Email/set", {"newState": "e", "updated": {$updated}}, "c0"]"""
-                            }
+                            "Mailbox/changes" in body -> UNCHANGED_MAILBOXES
+                            "Mailbox/get" in body -> MAILBOXES
+                            "calculateTotal" in body -> """["Email/query", {"ids": ["e1"], "total": 14}, "c0"]"""
+                            "Email/query" in body && "\"inMailbox\":\"I\"" in body -> inboxPage()
+                            "Email/query" in body -> """["Email/query", {"ids": []}, "c0"]"""
+                            else -> moved(body)
                         }
-                    respond("""{"methodResponses": [$reply]}""", HttpStatusCode.OK, json)
+                    """{"methodResponses": [$reply]}"""
                 }
-            val login = JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada")
-            val store = InMemoryLoginStore().apply { save(login, "secret") }
-            val connections = JmapConnections(JmapClient(engine), store)
             val cache = InMemoryMailCache()
             val changes = EmailChangeQueue(connections, cache, store = null)
             val repository = JmapFolderRuleRepository(connections, Mailboxes(cache), changes, cache)
@@ -153,7 +113,26 @@ class ExistingMailTest {
             assertNull(repository.existingCount("ada", "P", FolderRule(RuleCondition.Spam(5))))
         }
 
+    // The Inbox emails that still match, for the batch move test.
+    private var left = 3
+
+    /** The next page of the Inbox, while [left] of its emails still match. */
+    private fun inboxPage(): String {
+        val ids = (1..minOf(left, 2)).map { "\"i$left$it\"" }
+        return """["Email/query", {"ids": $ids}, "c0"]"""
+    }
+
+    /** Moves the emails an `Email/set` names out of the matching ones. */
+    private fun moved(body: String): String {
+        val ids = Regex("\"(i\\d+)\":").findAll(body).map { it.groupValues[1] }.toList()
+        left -= ids.size
+        val updated = ids.joinToString { "\"$it\": null" }
+        return """["Email/set", {"newState": "e", "updated": {$updated}}, "c0"]"""
+    }
+
     private companion object {
+        const val MAILBOXES = """["Mailbox/get", {"state": "m", "list": [{"id": "I", "role": "inbox"},
+                                {"id": "A", "role": "archive"}, {"id": "P"}]}, "c0"]"""
         const val SESSION =
             """{"capabilities": {"urn:ietf:params:jmap:core": {"maxObjectsInSet": 2}, "urn:ietf:params:jmap:mail": {}},
             "accounts": {"d1": {"name": "Ada", "accountCapabilities": {"urn:ietf:params:jmap:mail": {}}}},
