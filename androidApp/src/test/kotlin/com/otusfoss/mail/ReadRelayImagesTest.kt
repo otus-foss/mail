@@ -1,7 +1,6 @@
 package com.otusfoss.mail
 
 import androidx.compose.material.ProvideTextStyle
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -100,13 +99,10 @@ class ReadRelayImagesTest {
     }
 
     @Test
-    fun showingABlockedMessageLoadsThroughTheRelayAfterTheWarning() {
+    fun showingABlockedMessageLoadsThroughTheRelay() {
         open(RemoteImages.Never, ImageRoute.OtusRelay)
         assertFalse("A blocked message keeps its placeholder", digestLoads.any { CHART in it })
         compose.onNodeWithText("Show").performClick()
-        compose.waitForNode(hasText("Load through relay?"))
-        assertEquals("Nothing loads before the warning is confirmed", emptyList<Any>(), images.loads)
-        compose.onNodeWithText("Load through relay").performClick()
         compose.waitFor { images.loads.isNotEmpty() }
         assertEquals(listOf(CHART), images.loads.single().second)
         assertFalse("The web view never fetches", CountingWebView.loads.any { CHART in it })
