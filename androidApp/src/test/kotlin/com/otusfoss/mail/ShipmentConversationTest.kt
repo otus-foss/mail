@@ -9,6 +9,8 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -259,8 +261,9 @@ class ShipmentConversationTest {
         compose.onNodeWithText("Thu 10 Dec · 14:00–16:00").assertIsDisplayed()
         compose.screenshot("read/shipment_window")
         compose.onNodeWithText("Grüezi Alex", substring = true).performTouchInput { swipeLeft() }
-        compose.onNodeWithText("Thu 10 Dec").assertIsDisplayed()
-        compose.onNodeWithText(older.subject).assertIsDisplayed()
+        // The card keeps the newest update while the older shop email is on screen.
+        compose.onNodeWithText("Thu 10 Dec · 14:00–16:00").assertIsDisplayed()
+        compose.onAllNodesWithText(older.subject).onFirst().assertIsDisplayed()
         compose.screenshot("read/shipment_date")
     }
 }
