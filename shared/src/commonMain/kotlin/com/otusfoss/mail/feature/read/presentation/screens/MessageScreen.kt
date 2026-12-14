@@ -120,9 +120,7 @@ fun MessageScreen(
         }
     val today = remember { read.display.today() }
     var barPadding by remember { mutableStateOf(PaddingValues()) }
-    val scope = rememberCoroutineScope()
-    // A tapped message's page arrives like a swiped one, on the design system's easing.
-    val turn = motionTween<Float>(MotionSpeed.Normal, MotionCurve.Enter)
+    val turnTo = rememberPageTurn(pager)
     val folds = rememberStripFolds(state)
     val delete =
         readActions.subject.offer(MailAction.Trash)?.let { action ->
@@ -140,9 +138,7 @@ fun MessageScreen(
         }
         // Over the bar too, which dims with the page while the grown list sits above it.
         if (!read.display.zen()) {
-            ReadThreadOverlay(state, index, source, read.replies.own, barPadding, folds.thread) {
-                scope.launch { pager.animateScrollToPage(it, animationSpec = turn) }
-            }
+            ReadThreadOverlay(state, index, source, read.replies.own, barPadding, folds.thread, turnTo)
         }
     }
     // A drag on the folders strip pulls the folders sheet up with the finger.
@@ -219,6 +215,7 @@ private fun ReadLayout(
             layout.source,
             strips,
             slide,
+            rememberPageTurn(layout.pager),
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(padding)
@@ -238,6 +235,14 @@ private fun ReadLayout(
         )
     }
     strips.UnsubscribeWebPrompt()
+}
+
+/** Turns [pager] to a tapped page, which arrives like a swiped one, on the design system's easing. */
+@Composable
+private fun rememberPageTurn(pager: PagerState): (Int) -> Unit {
+    val scope = rememberCoroutineScope()
+    val turn = motionTween<Float>(MotionSpeed.Normal, MotionCurve.Enter)
+    return { page -> scope.launch { pager.animateScrollToPage(page, animationSpec = turn) } }
 }
 
 /** The dots of the page at [current] while a drag of [swipes] is turning the page; nothing otherwise. */
