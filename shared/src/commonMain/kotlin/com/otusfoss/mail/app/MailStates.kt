@@ -17,6 +17,7 @@ import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.core.settings.presentation.AddressPinsState
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
@@ -74,6 +75,9 @@ internal class MailStates(
         ) { list.refreshAll() }
 
     val addressPins = AddressPinsState(services.stores.addressPins)
+
+    /** The templates Write inserts and Settings edits. */
+    val templates = TemplatesState(services.stores.templates)
 
     fun cachedShipment(message: MailMessage) = services.bodies.cachedShipment(message)
 

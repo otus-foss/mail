@@ -20,6 +20,7 @@ import com.otusfoss.mail.core.remoteimages.domain.PrefetchQueueStore
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchStateStore
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
 import com.otusfoss.mail.core.settings.domain.AddressPinStore
+import com.otusfoss.mail.core.settings.domain.TemplateStore
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.core.storage.StoreSpec
 import com.otusfoss.mail.feature.compose.domain.OutboxStore
@@ -37,7 +38,7 @@ import kotlinx.serialization.json.JsonObject
  * App-private settings and mail kept on this device only; null where a platform keeps none. The
  * [cache], the [downloads] folder of attachments, and the relay route's [images] stay in memory
  * where a platform has no database, folder, or stores. [relayTokens] holds each image relay's
- * unspent Privacy Pass tokens, which no account owns.
+ * unspent Privacy Pass tokens, and [templates] the saved templates, which no account owns.
  */
 class MailDeviceStores(
     val folders: FolderStores = FolderStores(),
@@ -49,6 +50,7 @@ class MailDeviceStores(
     val downloads: DownloadFolder = InMemoryDownloadFolder(),
     val images: ImageStores = ImageStores(),
     val relayTokens: DeviceStore<String, RelayTokenRecord>? = null,
+    val templates: DeviceStore<String, String>? = null,
 ) {
     /**
      * What each store keeps of one login, dropped when its account is removed. Every store that
@@ -103,6 +105,7 @@ class MailDeviceStores(
                     imageCache,
                 ),
                 opened(RelayTokenStore),
+                opened(TemplateStore),
             )
         }
     }
