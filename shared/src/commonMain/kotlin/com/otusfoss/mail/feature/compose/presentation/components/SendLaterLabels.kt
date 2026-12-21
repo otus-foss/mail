@@ -7,6 +7,7 @@ import com.otusfoss.core.dateformat.formatRelative
 import com.otusfoss.core.dateformat.shortWeekday
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 
 /**
@@ -30,6 +31,22 @@ internal fun DateFormatter.sendLaterLabel(
 internal fun DateFormatter.scheduledLabel(at: LocalDateTime): String =
     "Scheduled for ${datedDay(at)}, ${clockTime(at.time)}"
 
+/**
+ * When a mail without a reply comes back, as the Remind if no reply sheet shows it: the weekday
+ * within the next six days, such as "Mon, 8:00", or a date such as "Fri Nov 6, 8:00".
+ */
+internal fun DateFormatter.replyWaitLabel(
+    at: LocalDateTime,
+    now: LocalDateTime,
+): String {
+    val soon = now.date.daysUntil(at.date) in 1..<DAYS_IN_WEEK
+    val day = if (soon) shortWeekday(at.dayOfWeek) else datedDay(at)
+    return "$day, ${clockTime(at.time)}"
+}
+
+/** The day a mail without a reply comes back, as the notice says: "Reminds Fri Nov 6 if no reply". */
+internal fun DateFormatter.remindsLabel(at: LocalDateTime): String = "Reminds ${datedDay(at)} if no reply"
+
 /** The toast after scheduling for [at]: an edit that kept its time, [before], says only that. */
 internal fun DateFormatter.scheduledToast(
     at: LocalDateTime,
@@ -38,3 +55,5 @@ internal fun DateFormatter.scheduledToast(
 
 private fun DateFormatter.datedDay(at: LocalDateTime): String =
     "${shortWeekday(at.dayOfWeek)} ${formatNamedDay(at.date)}"
+
+private const val DAYS_IN_WEEK = 7

@@ -18,6 +18,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_delete
+import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_schedule_send
 import com.otusfoss.core.designsystem.resources.symbol_signature
 import com.otusfoss.core.designsystem.resources.symbol_visibility_off
@@ -40,6 +41,7 @@ import com.otusfoss.mail.feature.compose.presentation.RecipientField
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeBottom
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeContent
 import com.otusfoss.mail.feature.compose.presentation.components.ComposePanel
+import com.otusfoss.mail.feature.compose.presentation.components.ReplyWaitSheet
 import com.otusfoss.mail.feature.compose.presentation.components.SendLaterSheet
 import com.otusfoss.mail.feature.compose.presentation.recipients
 import kotlinx.datetime.LocalDateTime
@@ -77,6 +79,7 @@ fun ComposeScreen(
     var shown by remember { mutableStateOf(draft.copyLines()) }
     var askingSubject by remember { mutableStateOf(false) }
     var schedulingAt by remember { mutableStateOf(false) }
+    var settingReminder by remember { mutableStateOf(false) }
     val discard = { exits.discarded(state.discard()) }
     val sendNow = { at: LocalDateTime? -> state.handOff()?.let { exits.send(it, at) } }
     val send: () -> Unit = { if (draft.subject.isBlank()) askingSubject = true else sendNow(state.sendAt) }
@@ -90,6 +93,7 @@ fun ComposeScreen(
                     onSend = send.takeIf { state.canSend },
                     onDiscard = discard,
                     onChangeSchedule = { schedulingAt = true },
+                    onChangeReminder = { settingReminder = true },
                 )
             },
             Modifier.belowControlPanel(),
@@ -105,6 +109,7 @@ fun ComposeScreen(
                         state,
                         RecipientField.Bcc in shown,
                         onSchedule = { schedulingAt = true },
+                        onRemind = { settingReminder = true },
                         onToggleBcc = { shown = shown.toggled(RecipientField.Bcc, state) },
                         onDiscard = discard,
                     ),
@@ -116,6 +121,7 @@ fun ComposeScreen(
     if (schedulingAt) {
         SendLaterPrompt(state.maxDelaySeconds, state.sendAt, { state.sendAt = it }) { schedulingAt = false }
     }
+    if (settingReminder) ReplyWaitSheet(state.reminder) { settingReminder = false }
 }
 
 /** The panel, any notice, and the page's lines and body; [shown] says which copy lines show. */
@@ -184,11 +190,15 @@ private fun SubjectPrompt(
     )
 }
 
-/** The ⋯ menu: Schedule send where the server can, Bcc, the signature switch, then discard. */
+/**
+ * The ⋯ menu: Schedule send where the server can, Remind if no reply where Mail can, Bcc, the
+ * signature switch, then discard.
+ */
 private fun options(
     state: ComposeState,
     bcc: Boolean,
     onSchedule: () -> Unit,
+    onRemind: () -> Unit,
     onToggleBcc: () -> Unit,
     onDiscard: () -> Unit,
 ): List<OptionsItem> =
@@ -196,6 +206,9 @@ private fun options(
         OptionsItem
             .Action(UiAction("Schedule send", Res.drawable.symbol_schedule_send, onClick = onSchedule), opens = true)
             .takeIf { state.maxDelaySeconds > 0 },
+        OptionsItem
+            .Action(UiAction("Remind if no reply", Res.drawable.symbol_notifications, onClick = onRemind), opens = true)
+            .takeIf { state.reminder.offered },
         OptionsItem.Action(
             UiAction(if (bcc) "Remove Bcc" else "Add Bcc", Res.drawable.symbol_visibility_off, onClick = onToggleBcc),
         ),

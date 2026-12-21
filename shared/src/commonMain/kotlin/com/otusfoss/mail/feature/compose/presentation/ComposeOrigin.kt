@@ -9,6 +9,10 @@ import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.settings.domain.PhotoCleaning
 import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
 import com.otusfoss.mail.feature.compose.domain.ThreadHistory
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 
 /** An account a draft can be sent from, by its [name] in the Send-from list. */
 data class ComposeAccount(
@@ -19,7 +23,8 @@ data class ComposeAccount(
 /**
  * Where a draft saves and finds people to suggest; [scheduled] where sending later works,
  * [threads] for the earlier messages of a reply's thread, and [files] where the user can pick
- * files to attach, which [uploads] sends to the server.
+ * files to attach, which [uploads] sends to the server. [remindsReplies] where Mail can bring a
+ * mail back that nobody replied to.
  */
 class ComposeServices(
     val drafts: DraftRepository,
@@ -28,6 +33,7 @@ class ComposeServices(
     val threads: ThreadHistory? = null,
     val uploads: AttachmentUploads? = null,
     val files: AttachmentFiles? = null,
+    val remindsReplies: Boolean = false,
 )
 
 /**
@@ -36,7 +42,8 @@ class ComposeServices(
  * from all accounts. A new message always gets the identity's signature; replies and forwards
  * get it only with [signatureInReplies]. [photoCleaning] decides whether attached photos lose their
  * metadata and names; without it, files attach as picked. [ownAvatar] is the avatar the user gave
- * an account's address, which the Send-from choices show.
+ * an account's address, which the Send-from choices show. [now] is the device's local time, which
+ * the reminder counts from.
  */
 class ComposeOrigin(
     val accountId: String,
@@ -46,6 +53,7 @@ class ComposeOrigin(
     val signatureInReplies: Boolean = true,
     val photoCleaning: () -> PhotoCleaning = { PhotoCleaning.Never },
     val ownAvatar: (accountId: String, address: String) -> ResolvedAvatar? = { _, _ -> null },
+    val now: () -> LocalDateTime = { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
 )
 
 /** [identity] with the avatar the user gave its address, for the Send-from choices. */

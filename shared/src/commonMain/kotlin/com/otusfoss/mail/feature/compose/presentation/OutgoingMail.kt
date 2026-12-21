@@ -12,6 +12,7 @@ import com.otusfoss.mail.core.messages.domain.SendException
 import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.feature.compose.domain.MailOutbox
+import com.otusfoss.mail.feature.compose.domain.OutboxEntry
 import com.otusfoss.mail.feature.compose.domain.OutboxProblem
 import com.otusfoss.mail.feature.compose.domain.holdsUntil
 import com.otusfoss.mail.feature.compose.presentation.components.scheduledToast
@@ -34,7 +35,8 @@ import kotlin.time.Instant
  * it is sent, with Undo, which opens it again; a hold of 0 sends at once. Where the server can hold
  * mail that long, the message goes to the server at once and the server holds it; Undo cancels it
  * there. Elsewhere the device holds it. Swiping the toast away sends it at once. A scheduled one
- * goes to the server at once too. A failure stays as a toast with Retry.
+ * goes to the server at once too. A failure stays as a toast with Retry. When only the reminder of
+ * a message that went could not be set, a toast says so and tries just that again.
  */
 internal class OutgoingMail(
     private val scope: CoroutineScope,
@@ -46,6 +48,7 @@ internal class OutgoingMail(
     private val holdMillis: () -> Long,
 ) {
     private val undo = SendUndo(scope, toasts)
+    private val reminders = ReminderToasts(scope, toasts, outbox.reminders)
 
     fun send(outgoing: Outgoing) {
         val group = Any()
@@ -76,7 +79,7 @@ internal class OutgoingMail(
                     undo.takeBack(outgoing, sent, group) { outbox.cancel(id.await()) }
                 }
             }
-        val sentToast = { scope.launch { if (held.await()?.isSuccess == true) toasts.show(sent(group)) } }
+        val sentToast = { scope.launch { if (held.await()?.isSuccess == true) reminders.sent(id.await(), group) } }
         val send =
             UiAction("Send") {
                 early.complete(Unit)
@@ -113,11 +116,11 @@ internal class OutgoingMail(
         scope.launch {
             outbox.resume()
             outbox.offers().forEach { entry ->
-                val draft = entry.draft.copy(messageId = null)
+                if (entry.onlyReminds) return@forEach reminders.offer(entry, now())
                 val action =
                     UiAction("Open") {
                         scope.launch {
-                            open(ComposeRequest.Resume(draft, ComposeRequest.New(draft.accountId)))
+                            open(entry.reopen())
                             outbox.drop(entry.id)
                         }
                     }
@@ -130,7 +133,7 @@ internal class OutgoingMail(
         outgoing: Outgoing,
         due: Instant,
         sendAt: Instant? = null,
-    ): String = outbox.add(outgoing.draft.ready(), outgoing.draft.answered, due, sendAt)
+    ): String = outbox.add(outgoing.draft.ready(), outgoing.draft.answered, due, sendAt, outgoing.reopen.replyWait)
 
     private suspend fun schedule(
         outgoing: Outgoing,
@@ -144,8 +147,9 @@ internal class OutgoingMail(
                 val cancel = sent?.let { UiAction("Undo") { scope.launch { unschedule(outgoing, it) } } }
                 // A message whose time had passed went at once, and nothing is left to undo.
                 val waits = holdsUntil(at.toInstant(TimeZone.currentSystemDefault()), now())
-                val toast = ToastMessage(dates().scheduledToast(at, outgoing.scheduledBefore), cancel)
-                toasts.show(if (waits) toast else ToastMessage("Sent"))
+                if (!waits) return reminders.sent(id)
+                toasts.show(ToastMessage(dates().scheduledToast(at, outgoing.scheduledBefore), cancel))
+                reminders.scheduled(id)
             },
             onFailure = { error ->
                 val retry = UiAction("Retry") { scope.launch { schedule(outgoing, id, at) } }
@@ -192,7 +196,7 @@ internal class OutgoingMail(
         val first = outbox.sendNow(id)
         if (first.isOffline()) toasts.show(ToastMessage(WILL_SEND, group = group, sticky = true))
         val error = retried(first, { it.isOffline() }) { outbox.sendNow(id) }.exceptionOrNull()
-        if (error == null) return toasts.show(sent(group))
+        if (error == null) return reminders.sent(id, group)
         val copy = held.emailId.takeUnless { error.isUnconfirmed() }
         val open =
             UiAction("Open") {
@@ -212,7 +216,7 @@ internal class OutgoingMail(
         outbox.send(id).fold(
             onSuccess = {
                 outgoing.draft.sent()
-                toasts.show(sent(group))
+                reminders.sent(id, group)
             },
             onFailure = { failed(outgoing, id, group, it) },
         )
@@ -256,13 +260,19 @@ internal class OutgoingMail(
     ) = undo.takeBack(outgoing, sent) { scheduled.cancel(sent) }
 }
 
-private fun sent(group: Any) = ToastMessage("Sent", group = group)
-
 private fun Throwable.isOffline() = (this as? SendException)?.failure == SendFailure.Mail(MailFailure.Unreachable)
 
 private fun Result<*>.isOffline() = exceptionOrNull()?.isOffline() == true
 
 private fun Throwable.isUnconfirmed() = (this as? SendException)?.failure == SendFailure.Unconfirmed
+
+/** What opens a message the outbox kept, as a new one with the choices it had. */
+private fun OutboxEntry.reopen() =
+    ComposeRequest.Resume(
+        draft.copy(messageId = null),
+        ComposeRequest.New(draft.accountId),
+        replyWait = replyWait,
+    )
 
 private const val WILL_SEND = "Will send when online"
 private const val UNCONFIRMED = "Couldn't confirm sending"

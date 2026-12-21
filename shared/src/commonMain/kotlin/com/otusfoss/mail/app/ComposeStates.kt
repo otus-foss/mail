@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.HeldSend
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.messages.domain.accountId
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.compose.presentation.ComposeAccount
@@ -52,6 +53,7 @@ internal class ComposeStates(
                 services.threads,
                 services.uploads,
                 services.pickers.attachmentFiles,
+                remindsReplies = services.replyReminders != null,
             ),
             // The process's scope, so saves and a discarded copy's deletion outlive a recreated activity.
             services.work,
@@ -92,6 +94,9 @@ internal class ComposeStates(
     /** The send still waiting for [message]; null when none waits or the server cannot say. */
     suspend fun held(message: MailMessage): HeldSend? =
         services.scheduled.held(message.location.accountId, message.emailId)
+
+    /** How long the waiting send [held] waits for a reply; null when it asked for no reminder. */
+    suspend fun replyWait(held: HeldSend): ReplyWait? = services.outbox.reminders.replyWait(held.message)
 
     /** Moves scheduled mail the server has sent to Sent, in every account, in the process's scope. */
     fun fileScheduled() {

@@ -39,17 +39,17 @@ import com.otusfoss.mail.core.messages.domain.EmailWriter
 import com.otusfoss.mail.core.messages.domain.MessageBodies
 import com.otusfoss.mail.core.messages.domain.NetworkCost
 import com.otusfoss.mail.core.messages.domain.PeopleSearch
+import com.otusfoss.mail.core.messages.domain.ReplyReminders
 import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.feature.compose.data.JmapAttachmentUploads
 import com.otusfoss.mail.feature.compose.data.JmapComposeMail
 import com.otusfoss.mail.feature.compose.data.JmapIdentities
-import com.otusfoss.mail.feature.compose.data.JmapSendChecker
 import com.otusfoss.mail.feature.compose.data.JmapThreadHistory
 import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
 import com.otusfoss.mail.feature.compose.domain.MailOutbox
-import com.otusfoss.mail.feature.compose.domain.OutboxServer
+import com.otusfoss.mail.feature.compose.domain.RemindedSends
 import com.otusfoss.mail.feature.compose.domain.SavedDrafts
 import com.otusfoss.mail.feature.compose.domain.ThreadHistory
 import com.otusfoss.mail.feature.contacts.data.JmapContactRepository
@@ -186,18 +186,21 @@ class MailServices(
     }
     internal val drafts: DraftRepository get() = compose.drafts
     internal val sender: DraftSender get() = compose.sender
-    internal val scheduled: ScheduledSends get() = compose.sender
+    internal val scheduled: ScheduledSends by lazy { RemindedSends(compose.sender, outbox.reminders) }
+
+    /** Where Write sets reminders for mail nobody replied to; without it, Write does not offer them. */
+    internal val replyReminders: ReplyReminders? = null
     internal val savedDrafts: SavedDrafts get() = compose.saved
 
     /** Messages handed over for sending, kept until the server has them; see docs/compose.md. */
     internal val outbox by lazy {
-        val checker = JmapSendChecker(connections, changes)
         MailOutbox(
             stores.waiting.outbox,
-            OutboxServer(compose.sender, checker, compose.sender),
+            compose.server,
             host.wakeOutbox,
             io = io,
             drafts = compose.drafts.outbox,
+            reminders = replyReminders,
         )
     }
     internal val identities: JmapIdentities by lazy { JmapIdentities(connections) }
