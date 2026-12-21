@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.compose.domain
 
 import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.core.storage.readSettingAside
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
@@ -19,18 +20,7 @@ internal class OutboxEntries(
 
     suspend fun all(): List<OutboxEntry> {
         val saved = store ?: return memory
-        return withContext(io) {
-            val values = saved.read()
-            val text = values[OutboxStore.ENTRIES.key]
-            val entries = OutboxStore.ENTRIES.of(values)
-            // Saving over messages that no longer read would lose them, so they are set aside first,
-            // under a key of their own, beside any set aside before.
-            if (text != null && entries == null) {
-                val aside = OutboxStore.unreadableKeys().first { it !in values }
-                saved.write(values - OutboxStore.ENTRIES.key + (aside to text))
-            }
-            entries.orEmpty()
-        }
+        return withContext(io) { saved.readSettingAside(OutboxStore.ENTRIES).orEmpty() }
     }
 
     suspend fun save(entries: List<OutboxEntry>) {
