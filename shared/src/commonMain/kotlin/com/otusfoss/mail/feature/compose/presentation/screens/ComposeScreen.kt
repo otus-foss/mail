@@ -24,7 +24,6 @@ import com.otusfoss.core.designsystem.resources.symbol_visibility_off
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.input.elements.isKeyboardUp
-import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmDialog
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
 import com.otusfoss.core.designsystem.shared.pages.components.pageSideInset
@@ -34,14 +33,18 @@ import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
+import com.otusfoss.mail.feature.compose.presentation.ComposeAttachments
 import com.otusfoss.mail.feature.compose.presentation.ComposeExits
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
 import com.otusfoss.mail.feature.compose.presentation.RecipientField
+import com.otusfoss.mail.feature.compose.presentation.SendQuestion
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeBottom
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeContent
 import com.otusfoss.mail.feature.compose.presentation.components.ComposePanel
 import com.otusfoss.mail.feature.compose.presentation.components.SendLaterSheet
+import com.otusfoss.mail.feature.compose.presentation.components.SendQuestionDialog
 import com.otusfoss.mail.feature.compose.presentation.recipients
+import com.otusfoss.mail.feature.compose.presentation.sendQuestions
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -51,10 +54,10 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * A new message, reply, or forward as a page. Leaving it by Back or the chevron closes it through
  * [exits] and saves the draft if the user wrote anything. Schedule send only picks a time, which
- * shows above the bar; Send, after asking about a missing subject, hands the draft to [exits] for
- * that time or now and leaves the page. Discard stops saving and hands [exits] what deletes the
- * saved copy, to run once Undo has passed. While the keyboard is up, a formatting row takes the
- * action bar's place.
+ * shows above the bar; Send, after asking about a missing subject or file, hands the draft to
+ * [exits] for that time or now and leaves the page. Discard stops saving and hands [exits] what
+ * deletes the saved copy, to run once Undo has passed. While the keyboard is up, a formatting row
+ * takes the action bar's place.
  */
 @Composable
 fun ComposeScreen(
@@ -75,11 +78,15 @@ fun ComposeScreen(
     DisposableEffect(state) { onDispose { state.close() } }
     val draft = state.draft
     var shown by remember { mutableStateOf(draft.copyLines()) }
-    var askingSubject by remember { mutableStateOf(false) }
+    var asking by remember { mutableStateOf(emptyList<SendQuestion>()) }
     var schedulingAt by remember { mutableStateOf(false) }
     val discard = { exits.discarded(state.discard()) }
     val sendNow = { at: LocalDateTime? -> state.handOff()?.let { exits.send(it, at) } }
-    val send: () -> Unit = { if (draft.subject.isBlank()) askingSubject = true else sendNow(state.sendAt) }
+    // Asks the first question, whose answer goes on to the rest, or sends once none is left.
+    val sendAfter = { questions: List<SendQuestion> ->
+        if (questions.isEmpty()) sendNow(state.sendAt)
+        asking = questions
+    }
     PageSurface {
         ActionBarHost(
             bar = {
@@ -87,7 +94,7 @@ fun ComposeScreen(
                     state,
                     actions,
                     keyboardUp = isKeyboardUp(),
-                    onSend = send.takeIf { state.canSend },
+                    onSend = { sendAfter(state.sendQuestions()) }.takeIf { state.canSend },
                     onDiscard = discard,
                     onChangeSchedule = { schedulingAt = true },
                 )
@@ -112,7 +119,7 @@ fun ComposeScreen(
             )
         }
     }
-    if (askingSubject) SubjectPrompt({ sendNow(state.sendAt) }) { askingSubject = false }
+    SendPrompt(asking, state.attachments, onSend = sendAfter, onDismiss = { asking = emptyList() })
     if (schedulingAt) {
         SendLaterPrompt(state.maxDelaySeconds, state.sendAt, { state.sendAt = it }) { schedulingAt = false }
     }
@@ -147,6 +154,23 @@ private fun ComposePage(
     }
 }
 
+/** Asks the first of [questions], if any. [onSend] goes on with the rest once the user sends anyway. */
+@Composable
+private fun SendPrompt(
+    questions: List<SendQuestion>,
+    attachments: ComposeAttachments,
+    onSend: (List<SendQuestion>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val question = questions.firstOrNull() ?: return
+    SendQuestionDialog(
+        question,
+        onSend = { onSend(questions.drop(1)) },
+        onAttach = attachments::attach.takeIf { attachments.canAttach },
+        onDismiss = onDismiss,
+    )
+}
+
 /**
  * The Send later sheet from now until [maxDelaySeconds] ahead, in the device's time zone. Choosing
  * sets the time Send uses, [chosen] until then, or none for Send now.
@@ -166,21 +190,6 @@ private fun SendLaterPrompt(
         chosen,
         onChoose,
         onDismiss,
-    )
-}
-
-@Composable
-private fun SubjectPrompt(
-    onSend: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    ConfirmDialog(
-        "Send without a subject?",
-        "The message goes out with an empty subject line.",
-        "Send",
-        onConfirm = onSend,
-        onDismiss = onDismiss,
-        dismissLabel = "Add subject",
     )
 }
 
