@@ -340,6 +340,42 @@ A server refuses a hold in the past. So a message whose time has passed before i
 server, or is less than 2 seconds ahead, goes at once, and its toast says "Sent". That happens on
 a device that was offline over the time, and when Write stays open past it.
 
+### Remind if no reply
+
+The ⋯ menu's **Remind if no reply** picks when the mail comes back if nobody answered it: **In 3
+days**, **In a week**, **In two weeks**, each at 8:00, or **Pick date and time** within a year. A
+notice above the bar, under the scheduled one, says "Reminds Fri Nov 6 if no reply" with Change,
+which opens the sheet again. There the time in use has a check, and **Don't remind** takes it off.
+
+`ReplyWait` keeps the choice as days after sending or as a picked time, so `DraftReminder` counts
+again when the schedule changes. A picked time that a later schedule passes becomes three days after
+the new time. Undo, Edit of a scheduled mail, and an offer to open an unsent mail bring the choice
+back in Write. Drafts do not store it, as they do not store a scheduled time.
+
+`OutboxEntry.replyWait` carries the choice to the send, and `OutboxReminders` sets a `ReplyReminder`
+through the `ReplyReminders` contract:
+
+- A message that went sets it before the outbox forgets the message. One whose answer was lost sets
+  it once the lookup finds that it went, counted from the try that sent it.
+- A message the server holds, for Undo or for its scheduled time, sets it as soon as the server has
+  it, since the message then goes without the app. A scheduled mail waits from its scheduled time.
+- A send that Undo, Edit, Send now, or Cancel send stopped drops it. `RemindedSends` does that for
+  scheduled mail. Send now and Edit set it again with the next send. A cancel that came too late
+  leaves it, since the mail went.
+- When it cannot be set, the message stays in the outbox with only its reminder left and never goes
+  again. A "Sent, but couldn't set the reminder" toast offers Retry, which sets only the reminder. For
+  a scheduled mail, which has not gone, the toast says "Couldn't set the reminder" beside the one
+  with Undo. The outbox tries again when Mail starts, and the toast shows again if that fails.
+
+`JmapReplyLookup` tells whether anyone answered. Another person's message counts when it arrived in
+the thread after the mail went out, or when its `In-Reply-To` or `References` names the mail. Mail
+from any of the user's own addresses, automatic replies (RFC 3834), and delivery and read reports do
+not count. A lookup that fails is `Unknown`, never "no reply", and a mail that is a draft again or was
+deleted is `Gone`. A server that cannot search headers leaves the answer to the thread.
+
+Nothing implements `ReplyReminders` yet, so `MailServices.replyReminders` is null and Write leaves the
+menu row out. The "No reply yet" strip, `ReadNoReplyStrip`, is not on any page yet either.
+
 ### Scheduled folder
 
 Mail finds the Scheduled folder by the `scheduled` role only (IANA IMAP Mailbox Name Attributes).
@@ -483,5 +519,8 @@ a forward's quote. `ReplyThreadScreenTest` covers the thread rows, the folded th
 To line, and the quote choice in the sheet; `JmapThreadHistoryTest` the thread request and
 `ReplyQuoteTest` the quote modes. `SignatureTest`, `SignaturesStateTest`, and `SignatureScreensTest` cover the
 signature HTML and images, copying and failed saves, `SendLaterTest` the Send later times,
+`ReplyWaitTest` and `DraftReminderTest` when a mail without a reply comes back, `OutboxRemindersTest`
+setting and dropping its reminder on each way a send can end, `ReminderToastsTest` the toasts,
+`JmapReplyLookupTest` finding a reply, `RemindIfNoReplyScreenTest` the menu row, sheet, and notice,
 `OutgoingMailTest` the Undo window on the server and on the device, sending early with a swipe, and turning it off, `OfflineUndoTest` Undo and the swipe without a network, `HeldOutboxTest` Undo and the swipe finished after a restart, `SendNowAgainTest` sending a held message early a second time, `UndoSendSettingTest` the delay setting, Retry, and undoing a scheduled message, the list, the editor with its size list,
 and the copy sheet. Their screenshots of each state are written to `androidApp/build/reports/compose/`.

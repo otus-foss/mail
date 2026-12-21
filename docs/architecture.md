@@ -42,8 +42,9 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
 - `core/mail`: RFC 8621 wire objects, keywords, address keys, and `MailFailure`.
 - `core/mailbox`: folders, roles, the folder tree, shared folders, and the one `Mailboxes` source.
 - `core/messages`: the shared message model in `domain` (messages, scopes, drafts, the action
-  model, `EmailWriter`), the writer and change queue in `data`, and in `presentation` the edits
-  every list and Read view observe, the action offers and bars, toasts, and the Move sheet.
+  model, `EmailWriter`, reminders for mail without a reply), the writer, change queue, and reply
+  lookup in `data`, and in `presentation` the edits every list and Read view observe, the action
+  offers and bars, toasts, the Move sheet, and the sheet that picks a time (`TimeSheet`).
 - `core/settings`: the settings models, their store, and the labels settings and lists share.
 - `core/categories`: the Inbox's categories that the list, the Read view, and settings share: the
   categories, a message's verdict and its reasons, the user's category settings, and their labels.
