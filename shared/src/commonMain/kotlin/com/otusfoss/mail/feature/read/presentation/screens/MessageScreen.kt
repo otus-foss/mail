@@ -49,8 +49,10 @@ import com.otusfoss.mail.core.messages.presentation.components.rememberMoveChoic
 import com.otusfoss.mail.core.messages.presentation.shortLabel
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadState
+import com.otusfoss.mail.feature.read.presentation.components.InviteCalendarSheet
 import com.otusfoss.mail.feature.read.presentation.components.ReadActionBar
 import com.otusfoss.mail.feature.read.presentation.components.ReadBottomStack
+import com.otusfoss.mail.feature.read.presentation.components.ReadInviteOverlay
 import com.otusfoss.mail.feature.read.presentation.components.ReadPageLook
 import com.otusfoss.mail.feature.read.presentation.components.ReadPages
 import com.otusfoss.mail.feature.read.presentation.components.ReadParts
@@ -84,9 +86,10 @@ import kotlinx.datetime.LocalDate
  * page, newest first. Filing acts on the whole conversation and closes the page first, while
  * replies and the ⋯ menu's message entries follow the page on screen. A [notice], such as a
  * refused mark, shows under the header. [cameFrom] is the folders the list shows the message from,
- * which the strips leave out; empty without a folder context. Back folds the message list, then the details, then
- * runs [onClose]. The details and the page on screen survive a recreated screen. Zen
- * mode leaves out the strips, the message list they open, and the images banner.
+ * which the strips leave out; empty without a folder context. Back folds the message list or an
+ * invite's day, then the details, then runs [onClose]. The details and the page on screen survive
+ * a recreated screen. Zen mode leaves out the strips, the message list they open, and the images
+ * banner.
  */
 @Composable
 fun MessageScreen(
@@ -139,10 +142,12 @@ fun MessageScreen(
         // Over the bar too, which dims with the page while the grown list sits above it.
         if (!read.display.zen()) {
             ReadThreadOverlay(state, index, source, read.replies.own, barPadding, folds.thread, turnTo)
+            strips.invites.of(page.id)?.let { ReadInviteOverlay(it, state, folds, today, barPadding) }
         }
     }
     // A drag on the folders strip pulls the folders sheet up with the finger.
     CompositionLocalProvider(LocalSheetPull provides folds.folderPull) { ReadSheets(parts, look) }
+    strips.invites.of(page.id)?.let { InviteCalendarSheet(it) }
     confirmation.Dialog()
     actions?.let { moveChoice.Sheet(it) }
 }
@@ -215,6 +220,7 @@ private fun ReadLayout(
             layout.source,
             strips,
             slide,
+            layout.folds,
             rememberPageTurn(layout.pager),
             Modifier
                 .align(Alignment.BottomCenter)

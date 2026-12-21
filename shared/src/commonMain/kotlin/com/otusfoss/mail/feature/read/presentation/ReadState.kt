@@ -64,6 +64,9 @@ class ReadState(
     /** The thread strip grown into the list of messages. */
     var threadOpen by mutableStateOf(false)
 
+    /** The page's invite grown into the day it falls on. */
+    var inviteOpen by mutableStateOf(false)
+
     var sheet by mutableStateOf<ReadSheet?>(null)
 
     /** Whether the conversation is muted; null until it is known. */
@@ -142,11 +145,16 @@ class ReadState(
             }
     }
 
-    /** Folds the message list; false when it was not open. */
+    /** Folds the message list or the invite's day; false when neither was open. */
     fun back(): Boolean {
-        if (!threadOpen) return false
-        threadOpen = false
+        if (!threadOpen && !inviteOpen) return false
+        foldStrips()
         return true
+    }
+
+    fun foldStrips() {
+        threadOpen = false
+        inviteOpen = false
     }
 
     companion object {

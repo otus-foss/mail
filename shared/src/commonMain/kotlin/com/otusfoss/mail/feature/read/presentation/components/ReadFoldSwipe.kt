@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -167,27 +168,33 @@ private suspend fun AwaitPointerEventScope.followVertical(
 private const val FLICK_DP_PER_SECOND = 300
 
 /**
- * How the bottom strips open with a finger: the [thread] strip's message list, and the [folders]
- * drag, which opens the folders sheet with the [folderPull] the sheet then follows.
+ * How the bottom strips open with a finger: the [thread] strip's message list, the day of an
+ * [invite], and the [folders] drag, which opens the folders sheet with the [folderPull] the sheet
+ * then follows.
  */
 internal class StripFolds(
     val thread: Unfold,
+    val invite: Unfold,
     val folders: FoldDrag,
     private val pull: MutableState<SheetPull?>,
 ) {
     val folderPull: SheetPull?
         get() = pull.value
+
+    /** How tall the folded invite is, which its day grows from. */
+    var inviteHeight by mutableStateOf(0.dp)
 }
 
 /** The strips' folds for [state]'s Read view; a folders pull ends when its sheet closes. */
 @Composable
 internal fun rememberStripFolds(state: ReadState): StripFolds {
     val thread = rememberUnfold(state.threadOpen)
+    val invite = rememberUnfold(state.inviteOpen)
     val pull = remember { mutableStateOf<SheetPull?>(null) }
     LaunchedEffect(state.sheet) { if (state.sheet == null) pull.value = null }
     val folders =
         remember(state) {
             PullDrag { SheetPull().also { pull.value = it }.also { state.sheet = ReadSheet.Folders } }
         }
-    return remember(thread, folders) { StripFolds(thread, folders, pull) }
+    return remember(thread, invite, folders) { StripFolds(thread, invite, folders, pull) }
 }

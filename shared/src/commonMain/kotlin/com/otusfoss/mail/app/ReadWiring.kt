@@ -108,6 +108,7 @@ internal class ReadWiring(
                         ReadSenderMail(services.senderMails, services.requests::openMessage),
                     ),
                     services.deliveries,
+                    services.invites,
                 ),
             effects = effects,
             display =
