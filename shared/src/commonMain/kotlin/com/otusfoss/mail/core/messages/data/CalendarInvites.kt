@@ -2,23 +2,10 @@ package com.otusfoss.mail.core.messages.data
 
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
+import com.otusfoss.mail.core.messages.domain.isCalendarFile
 
-/**
- * A calendar invitation: a `text/calendar` part, or a file of the iCalendar type or extensions
- * (RFC 5545, section 8.1). An iTIP part's `method=` sits in its Content-Type parameters, which
- * JMAP's `type` leaves out (RFC 8621, section 4.1.4), so the type alone marks it. Some senders label
- * the file `application/ics` or only name it, which the other checks catch.
- */
-internal fun EmailBodyPart.isInvite(): Boolean {
-    val mediaType =
-        type
-            .orEmpty()
-            .substringBefore(';')
-            .trim()
-            .lowercase()
-    val extension = name.orEmpty().substringAfterLast('.', "").lowercase()
-    return mediaType in INVITE_TYPES || extension in INVITE_EXTENSIONS
-}
+/** A calendar invitation, by [isCalendarFile]. */
+internal fun EmailBodyPart.isInvite(): Boolean = isCalendarFile(type.orEmpty(), name.orEmpty())
 
 internal val EmailObject.hasInvite: Boolean
     get() = attachments.orEmpty().any { it.isInvite() }
@@ -33,6 +20,3 @@ internal val EmailObject.hasFile: Boolean
         val parts = attachments.orEmpty()
         return hasAttachment && (parts.isEmpty() || parts.any { !it.isInvite() })
     }
-
-private val INVITE_TYPES = setOf("text/calendar", "application/ics")
-private val INVITE_EXTENSIONS = setOf("ics", "ifb")

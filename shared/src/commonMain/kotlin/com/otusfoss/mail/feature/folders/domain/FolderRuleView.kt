@@ -8,8 +8,9 @@ fun List<MailRule>.folderRules(): Map<String, List<FolderRule>> =
     mapNotNull { it.folderChip() }.groupBy({ it.first }, { it.second })
 
 /**
- * These rules with each folder of [byFolder] given exactly those chips. A chip keeps the id and
- * place of the one it replaces; a new one goes after every other rule.
+ * These rules with exactly the chips of [byFolder], so a folder missing from it loses its chips. A
+ * chip keeps the id and place of the one it replaces; a new one goes after every other rule. Rules
+ * that are not chips stay.
  */
 fun List<MailRule>.withFolderRules(byFolder: Map<String, List<FolderRule>>): List<MailRule> {
     val next = generateSequence(nextOrder()) { it + 1 }.iterator()
@@ -28,8 +29,7 @@ fun List<MailRule>.withFolderRules(byFolder: Map<String, List<FolderRule>>): Lis
                     )
                 }
         }
-    val replaced = byFolder.keys
-    return (filterNot { it.folderChip()?.first in replaced } + written).sortedBy { it.order }
+    return (filter { it.folderChip() == null } + written).sortedBy { it.order }
 }
 
 /**

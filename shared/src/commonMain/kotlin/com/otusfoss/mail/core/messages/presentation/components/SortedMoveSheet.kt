@@ -48,6 +48,7 @@ internal fun SortedMoveSheet(
                 move.undo()
                 onDismiss()
             }),
+        doneIcon = null,
     ) {
         Column(
             Modifier.sheetBodyInset(),

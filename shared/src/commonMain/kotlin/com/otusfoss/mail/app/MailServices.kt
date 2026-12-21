@@ -71,7 +71,6 @@ import com.otusfoss.mail.feature.inbox.data.JmapAddressBook
 import com.otusfoss.mail.feature.inbox.data.JmapMailSource
 import com.otusfoss.mail.feature.inbox.data.JmapPeopleSearch
 import com.otusfoss.mail.feature.inbox.domain.MailSource
-import com.otusfoss.mail.feature.inbox.domain.category.SenderDirectory
 import com.otusfoss.mail.feature.notifications.data.JmapNewMailChecker
 import com.otusfoss.mail.feature.notifications.data.PushServices
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
@@ -82,6 +81,7 @@ import com.otusfoss.mail.feature.read.data.AttachmentRetention
 import com.otusfoss.mail.feature.read.data.JmapAttachmentDownloads
 import com.otusfoss.mail.feature.read.data.JmapConversationMessages
 import com.otusfoss.mail.feature.read.data.JmapDeliveries
+import com.otusfoss.mail.feature.read.data.JmapInvites
 import com.otusfoss.mail.feature.read.data.JmapKnownPeople
 import com.otusfoss.mail.feature.read.data.JmapMessageBodies
 import com.otusfoss.mail.feature.read.data.JmapMessageHeaders
@@ -92,7 +92,6 @@ import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.Newsletters
 import com.otusfoss.mail.feature.read.domain.SenderMails
 import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
-import com.otusfoss.mail.resources.Res
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -236,6 +235,7 @@ class MailServices(
     internal val senderMails: SenderMails by lazy { JmapSenderMails(connections, mailboxes) }
     internal val headers: MessageHeaders by lazy { JmapMessageHeaders(connections) }
     internal val deliveries by lazy { JmapDeliveries(connections) }
+    internal val invites by lazy { JmapInvites(connections) }
     internal val blocks: SenderBlocks by lazy { RuleSenderBlocks(rules, folders) }
 
     /**
@@ -295,7 +295,3 @@ class MailServices(
             emptyList()
         }
 }
-
-/** The curated sender list Inbox categories start from; see docs/categories.md. */
-private suspend fun senderCategories(): SenderDirectory =
-    SenderDirectory.parse(Res.readBytes("files/sender_categories.txt").decodeToString())

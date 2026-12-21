@@ -16,6 +16,7 @@ import com.otusfoss.mail.feature.folders.domain.RuleAction
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
 import com.otusfoss.mail.feature.folders.domain.scopeOf
 import com.otusfoss.mail.feature.folders.presentation.FolderColorsState
+import com.otusfoss.mail.feature.folders.presentation.FolderDetailStates
 import com.otusfoss.mail.feature.folders.presentation.FolderDialog
 import com.otusfoss.mail.feature.folders.presentation.FolderEdit
 import com.otusfoss.mail.feature.folders.presentation.FolderRulesState

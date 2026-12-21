@@ -1,0 +1,107 @@
+package com.otusfoss.mail.testing
+
+import com.otusfoss.core.jmap.JmapConnections
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/**
+ * Ada's account with calendars, for a mail whose file [file] parses to the events in it. It knows
+ * the calendars `home`, `work`, the default, and `team`, which she may only read, and keeps
+ * [stored] events. A query filters by `uid` alone, so a test stores only the events of the day it
+ * looks at. Every call is recorded in [calls].
+ */
+internal class FakeCalendarServer(
+    private val file: String,
+    vararg stored: String,
+) {
+    val calls = mutableListOf<Pair<String, JsonObject>>()
+
+    /** Methods the server refuses. */
+    var refused: Set<String> = emptySet()
+
+    private val events = stored.map { Json.parseToJsonElement(it).jsonObject }
+
+    val connections: JmapConnections =
+        adaConnections(CALENDAR_SESSION) { body ->
+            answerEach(body) { method, arguments, _ ->
+                calls += method to arguments
+                answer(method, arguments)
+            }
+        }
+
+    /** The one `CalendarEvent/set` sent. */
+    fun set(): JsonObject = calls.single { it.first == "CalendarEvent/set" }.second
+
+    private fun answer(
+        method: String,
+        arguments: JsonObject,
+    ): String =
+        when (method) {
+            "CalendarEvent/parse" -> """{"accountId": "d333333", "parsed": {"ics": [$file]}}"""
+            "Calendar/get" -> """{"state": "c", "list": [$CALENDARS], "notFound": []}"""
+            "ParticipantIdentity/get" -> """{"state": "p", "list": [$IDENTITY], "notFound": []}"""
+            "CalendarEvent/query" -> query(arguments)
+            "CalendarEvent/get" -> """{"state": "e", "list": ${JsonArray(found)}, "notFound": []}"""
+            "CalendarEvent/set" -> set(arguments)
+            else -> error("unexpected method $method")
+        }
+
+    // What the last query matched, which the /get in the same request refers to.
+    private var found = emptyList<JsonObject>()
+
+    private fun query(arguments: JsonObject): String {
+        val uid = arguments.getValue("filter").jsonObject["uid"]
+        found = events.filter { uid == null || it["uid"] == uid }
+        return """{"queryState": "q", "ids": ${JsonArray(found.map { it.getValue("id") })}, "position": 0}"""
+    }
+
+    private fun set(arguments: JsonObject): String {
+        val refusal = "CalendarEvent/set" in refused
+
+        fun outcome(
+            done: String,
+            name: String,
+            keys: Collection<String>,
+            value: String,
+        ): String {
+            val error = """{"type": "forbidden"}"""
+            val entries = keys.joinToString { "\"$it\": ${if (refusal) error else value}" }
+            return """"${if (refusal) "not$name" else done}": {$entries}"""
+        }
+        val created = outcome("created", "Created", keys(arguments, "create"), """{"id": "new"}""")
+        val updated = outcome("updated", "Updated", keys(arguments, "update"), "null")
+        val destroyed = arguments["destroy"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+        val gone =
+            if (refusal) {
+                outcome("", "Destroyed", destroyed, "")
+            } else {
+                "\"destroyed\": ${JsonArray(destroyed.map(::JsonPrimitive))}"
+            }
+        return """{"newState": "n", $created, $updated, $gone}"""
+    }
+
+    private fun keys(
+        arguments: JsonObject,
+        name: String,
+    ) = arguments[name]?.jsonObject?.keys.orEmpty()
+}
+
+private val CALENDAR_SESSION =
+    STALWART_SESSION.replace(
+        "\"urn:ietf:params:jmap:mail\": {}}",
+        "\"urn:ietf:params:jmap:mail\": {}, \"urn:ietf:params:jmap:calendars\": {}, " +
+            "\"urn:ietf:params:jmap:calendars:parse\": {}}",
+    )
+
+private const val MAY_WRITE = """"isSubscribed": true, "myRights": {"mayReadItems": true, "mayWriteAll": true}"""
+private const val CALENDARS = """
+{"id": "home", "name": "Home", "sortOrder": 1, $MAY_WRITE},
+{"id": "work", "name": "Work", "color": "#3d6fe3", "sortOrder": 2, "isDefault": true, $MAY_WRITE},
+{"id": "team", "name": "Team", "sortOrder": 3, "isSubscribed": true, "myRights": {"mayReadItems": true}}
+"""
+private const val IDENTITY = """{"id": "me", "calendarAddress": "mailto:ada@example.org"}"""

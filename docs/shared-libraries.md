@@ -14,6 +14,7 @@ Code that Mail and Calendar both use lives in
 | `com.otusfoss.core:jmap-push` | `libs.otus.jmap.push` |
 | `com.otusfoss.core:jscontact` | `libs.otus.jscontact` |
 | `com.otusfoss.core:jmap-contacts` | `libs.otus.jmap.contacts` |
+| `com.otusfoss.core:jmap-calendars` | `libs.otus.jmap.calendars` |
 
 ## Building against Core
 

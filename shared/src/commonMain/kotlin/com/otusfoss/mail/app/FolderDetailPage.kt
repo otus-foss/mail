@@ -4,9 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.mail.feature.folders.domain.AddressField
+import com.otusfoss.mail.feature.folders.presentation.FolderDetailStates
 import com.otusfoss.mail.feature.folders.presentation.KnownAddress
 import com.otusfoss.mail.feature.folders.presentation.screens.FolderDetailScreen
-import com.otusfoss.mail.feature.folders.presentation.screens.FolderDetailStates
 
 /** One folder's settings page, opened from Folders & rules. A folder that is gone leads back. */
 @Composable

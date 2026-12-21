@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Settings › Folders & rules: a folder's quick actions and their sheets, the New folder sheet, and
- * a folder's page with its rules, color, and Add rule sheet.
+ * a folder's page with its rules, color, and rule editor.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w390dp-h844dp-xxhdpi")
@@ -89,7 +89,7 @@ class FoldersScreenshotTest {
     fun theAddRuleSheet() {
         openFolder("Receipts")
         compose.onNodeWithText("Add rule").performScrollTo().performClick()
-        compose.waitForText("Sort into Receipts")
+        compose.waitForText("New rule")
         compose.screenshot("folders/add_rule_sheet")
     }
 

@@ -208,7 +208,8 @@ interface FolderRuleRepository {
     ): RuleCheck = RuleCheck.Unchecked
 
     /**
-     * Replaces each folder's own rule with [rules], keyed by folder id; other rules stay. A block
+     * Replaces every folder's own rules with [rules], keyed by folder id: a folder missing from it
+     * loses its rules, and rules of other kinds stay. A block
      * that changed elsewhere ([RuleScriptFacts.changedElsewhere], checked on a fresh read) is kept
      * and the outcome is [RuleOutcome.EditedElsewhere], unless [replaceEdits] says the user chose
      * to replace it. Rules holding text the server would expand are refused with

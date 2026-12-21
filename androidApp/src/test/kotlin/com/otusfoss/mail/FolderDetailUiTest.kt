@@ -43,7 +43,7 @@ class FolderDetailUiTest {
         openFolder("Receipts")
         compose.onNode(hasText("Name") and hasText("Receipts") and hasClickAction()).assertExists()
         compose.onNode(hasText("Color") and hasClickAction()).assertExists()
-        compose.waitForText("New mail that matches any of these goes here")
+        compose.waitForText("New mail that matches goes here")
         compose.onNodeWithText("Add rule").assertExists()
         compose.onNodeWithText("Empty its messages and subfolders first").assertExists()
         compose.onNode(hasText("Delete folder") and hasClickAction()).assertDoesNotExist()

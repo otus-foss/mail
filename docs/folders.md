@@ -189,11 +189,9 @@ and an empty folder reads "No messages". Then come these rows:
   has no subfolders yet.
 - **Color**, "Only changes the folder icon", opens the color sheet. The color stays on this device
   (see [Folder colors](#folder-colors)).
-- **Rules**, "New mail that matches any of these goes here", lists the folder's rules as
-  full-width chips and ends with a dashed **Add rule** chip. See [Rules](#rules). Below them,
-  each folder above it that has rules follows, top level first, under "From Clients, checked
-  first". Those chips are faded, and tapping one opens that
-  folder's page.
+- **Rules**, "New mail that matches goes here", lists the rules that file into the folder and ends
+  with **Add rule**, which opens the rule editor with "File into" this folder set. See
+  [Rules page and v3 rules](#rules-page-and-v3-rules).
 - **Delete folder** asks first and then deletes the folder and its rules. It stays off, with
   "Empty its messages and subfolders first", until the folder has no messages and no subfolders.
   Once the folder is gone, the page leads back to Settings › Folders & rules.
@@ -480,9 +478,10 @@ line, get those rules converted on the first load. The first save writes them in
   becomes the domain, and "starts with name@" the part before the @. Other address comparisons
   become header conditions.
 
-### Add rule
+### Rule for sender
 
-**Add rule** on the folder page opens the "Sort into <folder>" sheet (`AddRuleSheet`).
+An open message's **Rule for sender** and the New folder sheet use the "Sort into <folder>" sheet
+(`AddRuleSheet`).
 
 - Kind chips choose From, To, Subject, or Mailing list. For From and To, the search field suggests
   addresses from the account's loaded mail, each with its avatar, name, and message count, and
@@ -491,10 +490,7 @@ line, get those rules converted on the first load. The first save writes them in
   the list's id; loaded mail carries no `List-Id` yet.
 - A preview reads "New mail that matches goes to <folder>" over the chip the rule adds. **Add**
   stays off until there is a choice.
-- Tapping a chip on the folder page opens the same sheet with **Save** and **Delete rule**. Chips
-  the sheet can't show whole (Cc, Header, Body, Size, When, Spam, negated or non-"contains"
-  subjects, and groups) open a popup with **Delete rule** only.
-- An open message's **Rule for sender** lists the account's own folders, then opens that folder's
+- **Rule for sender** lists the account's own folders, then opens that folder's
   sheet with a From rule for the sender selected.
 - Suggestions, typed text, **Rule for sender**, **Block sender**, and **Also sort future mail**
   leave out any address, domain, or text that holds `${` (see Saving), as they leave out an
@@ -616,9 +612,8 @@ Rule for sender flow. Chips, the Add rule chip, and the sheet come from the desi
   once, dragging and nesting sending `Mailbox/set`).
 - UI: `FolderDetailUiTest` (the rows and summary, Delete off while the folder has mail, deleting an
   empty folder and leading back, choosing a color, Rules hidden without Sieve and for a shared
-  mailbox). `FolderRulesUiTest` (Add rule's kind chips, suggestions, preview, a saved block the
-  fake server receives, the chip after the reload, Move the N sending `Email/set`; editing and
-  deleting a chip; a chip the sheet cannot show; Rule for sender).
+  mailbox). `FolderRulesUiTest` (Add rule starting with the folder, the saved rule in the list,
+  deleting it from the editor, and Rule for sender moving the mail already there).
 - UI: `FoldersAndRulesTest` drives the app against a stateful fake server: sidebar folders and
   folder pages, creating a folder, a migrated rule shown on its folder row, and moving a message.
   It also turns on Read later and checks that its mailbox follows Inbox and that its subfolder
