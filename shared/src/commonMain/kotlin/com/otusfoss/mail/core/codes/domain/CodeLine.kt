@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.codes.domain
 
+import com.otusfoss.mail.core.text.plainLines
+
 /**
  * A token that looks like a code: its [value] to type and where it stands on its line. A
  * [reference] has letters as a booking's reference can, such as "ABC123", so a word about a booking
@@ -21,19 +23,9 @@ internal class CodeLine(
     val candidates: List<Candidate>,
 )
 
-/**
- * The non-empty lines of [text], its first [MAX_CHARS] characters, as codes see them: any script's
- * digits read as 0 to 9, every space and dash is a plain one, and invisible characters and links go.
- */
+/** The non-empty lines of [text], its first [MAX_CHARS] characters, as [plainLines] reads them. */
 internal fun codeLines(text: String): List<CodeLine> =
-    URL
-        .replace(text.take(MAX_CHARS), " ")
-        .map(::plainChar)
-        .joinToString("")
-        .lines()
-        .map { SPACES.replace(it, " ").trim() }
-        .filter { it.isNotEmpty() }
-        .map { CodeLine(it, words(it), candidates(it)) }
+    text.plainLines(MAX_CHARS).map { CodeLine(it, words(it), candidates(it)) }
 
 /**
  * Whether [code] stands beside a word on its line that names it, a few words before or after it in
@@ -110,33 +102,14 @@ private fun CodeLine.clearBetween(
         candidates.none { it.range.first in between }
 }
 
-/** [char] as codes read it: any script's digit as 0 to 9, spaces and dashes plain, invisible characters gone. */
-private fun plainChar(char: Char): String =
-    when {
-        char in '0'..'9' -> char.toString()
-        char.isDigit() -> char.digitToIntOrNull()?.toString() ?: ""
-        char in INVISIBLE -> ""
-        char == '\n' -> "\n"
-        char.isWhitespace() -> " "
-        char in DASHES -> "-"
-        char == '\uFF1A' -> ":"
-        else -> char.toString()
-    }
-
 private const val MAX_CHARS = 20_000
 private const val MAX_GAP_CHARS = 40
 private const val LABEL_GAP = 4
 private const val LABEL_AFTER_GAP = 5
 private const val COMMAND_GAP = 2
 
-private val URL = Regex("""(?:https?://|www\.)\S+""", RegexOption.IGNORE_CASE)
-private val SPACES = Regex(""" {2,}""")
-
 /** The end of a sentence, which a code and the word naming it never stand across. */
 private val SENTENCE_END = Regex("""[.!?]\s""")
-
-private const val INVISIBLE = "\u00AD\u200B\u200C\u200D\u2060\u2061\u2062\u2063\u2064\uFEFF"
-private const val DASHES = "\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE63\uFF0D"
 
 /** What may frame a code alone on its line: quotes, brackets, a colon, a full stop. */
 private const val FRAMES = " \"'“”«»()[]*:."
