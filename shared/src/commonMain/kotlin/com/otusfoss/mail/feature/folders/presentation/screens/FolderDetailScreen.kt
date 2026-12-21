@@ -35,9 +35,9 @@ import com.otusfoss.mail.feature.folders.presentation.components.RuleEditorHost
 import com.otusfoss.mail.feature.folders.presentation.components.RuleList
 import com.otusfoss.mail.feature.folders.presentation.components.RulesReplaceDialog
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
-import com.otusfoss.mail.feature.folders.presentation.components.folderChoices
 import com.otusfoss.mail.feature.folders.presentation.deletable
 import com.otusfoss.mail.feature.folders.presentation.message
+import com.otusfoss.mail.feature.folders.presentation.ruleFolders
 import com.otusfoss.mail.feature.folders.presentation.subfolderCount
 
 /** The state holders a folder page reads and changes. */
@@ -95,7 +95,7 @@ fun FolderDetailScreen(
     }
     FolderDetailDialogs(folder, states, known, dialog) { dialog = it }
     openRule?.let {
-        RuleEditorHost(it, rules, folders.account(id).folderChoices(colors::colorOf), states.addressBook) {
+        RuleEditorHost(it, rules, folders.account(id).ruleFolders(colors::colorOf), states.addressBook) {
             openRule =
                 null
         }
@@ -122,7 +122,7 @@ private fun FolderRules(
             )
             RuleList(
                 account.mailRules.filter { rule -> rule.actions.any { it.filesInto(folder.id) } },
-                folders.account(folder.accountId).folderChoices(colors::colorOf),
+                folders.account(folder.accountId).ruleFolders(colors::colorOf)::name,
                 RuleDraft(actions = listOf(RuleAction.FileInto(folder.id))),
                 onOpen,
             )

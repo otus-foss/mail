@@ -32,8 +32,8 @@ internal val ConditionKind.examples: List<InfoExample>
             ConditionKind.Subject -> {
                 listOf(
                     InfoExample("invoice", "Contains: any subject with invoice"),
-                    InfoExample("[CI] *", "Pattern: subjects that start with [CI]"),
-                    InfoExample("Run \\d+ failed", "Regex: Run 42 failed, Run 7 failed"),
+                    InfoExample("[CI] *", "Matches pattern: subjects that start with [CI]"),
+                    InfoExample("Run \\d+ failed", "Matches regex: Run 42 failed, Run 7 failed"),
                 )
             }
 
@@ -60,7 +60,7 @@ internal val ConditionKind.examples: List<InfoExample>
 
             ConditionKind.AttachmentName -> {
                 listOf(
-                    InfoExample("*.pdf", "Pattern: any PDF"),
+                    InfoExample("*.pdf", "Matches pattern: any PDF"),
                     InfoExample("invoice", "Contains: invoice-2026-11.pdf"),
                 )
             }
@@ -74,8 +74,8 @@ internal val ConditionKind.examples: List<InfoExample>
 
             ConditionKind.KnownSender -> {
                 listOf(
-                    InfoExample("Someone I know", "Mail from anyone in your contacts"),
-                    InfoExample("Doesn't match", "Mail from people you don't know yet"),
+                    InfoExample("In my contacts", "Mail from anyone in your contacts"),
+                    InfoExample("Not in my contacts", "Mail from people you don't know yet"),
                 )
             }
         }

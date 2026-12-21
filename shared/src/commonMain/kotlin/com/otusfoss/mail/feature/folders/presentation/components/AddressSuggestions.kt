@@ -43,6 +43,7 @@ typealias PeopleLookup = suspend (query: String, show: (List<MailSender>) -> Uni
 internal fun AddressField(
     value: String,
     suggest: PeopleLookup,
+    modifier: Modifier = Modifier,
     onChange: (String) -> Unit,
 ) {
     val query = value.trim()
@@ -67,7 +68,7 @@ internal fun AddressField(
             "Address",
             value,
             onChange,
-            Modifier.onFocusChanged { focused = it.hasFocus },
+            modifier.onFocusChanged { focused = it.hasFocus },
             placeholder = "name@example.org, @example.org, or billing@",
             kind = InputKind.Email,
         )

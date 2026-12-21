@@ -522,10 +522,13 @@ folder; the folder page still shows and edits it as chips.
   phone: mail would show in the Inbox and jump once the phone syncs. The editor says "Your server
   can't check In folder. Pick another condition." instead.
 - **Add rule** opens the rule sheet: conditions (From, To, Cc, Subject, any header, mailing list,
-  body, file name, size, someone I know), each with Doesn't match, and All
-  match or Any matches; then the actions. Text matches as contains, is, starts with, a `*`
-  pattern, or a regex in the portable subset. A rule mixing server and phone actions, or using a
-  test the phase cannot run, says why and does not save.
+  body, file name, size, someone I know), and All match or Any matches; then the actions. Text
+  matches as contains, is, starts with, a `*` pattern, or a regex in the portable subset, and each
+  of these has its opposite next to it, such as Doesn't contain. Addresses and lists have Is and
+  Isn't. A tap on a folder, Mark read, or Flag adds that action at once; the folders are the Move to
+  sheet's list, without Drafts and Sent. The editor closes as it saves or deletes, and the page
+  shows a refusal, so a refused edit has to be made again. A rule mixing server and phone actions,
+  or using a test the phase cannot run, says why and does not save.
 - **Someone I know** is a mail rule condition: `address :list "from" "urn:ietf:params:sieve:addrbook:default"`
   with `extlists` (RFC 6134). Stalwart answers it from every JMAP address book of the account, so
   it matches a sender who is a card in any of them. A server without `extlists` refuses the save.

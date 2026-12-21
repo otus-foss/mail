@@ -26,7 +26,7 @@ import com.otusfoss.core.designsystem.shared.overlays.components.SheetHeaderActi
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.feature.folders.domain.RuleAction
-import com.otusfoss.mail.feature.folders.presentation.label
+import com.otusfoss.mail.feature.folders.presentation.RuleFolders
 import org.jetbrains.compose.resources.DrawableResource
 
 /** The actions the Rules page offers, with icon and help; each needs [needs] filled before it can be added. */
@@ -71,42 +71,48 @@ internal enum class ActionKind(
 
 internal enum class ActionInput { Nothing, Folder, Text }
 
-/** Picks or edits one action. [onDelete] is null for a new action. */
+/**
+ * Picks or edits one action. A folder, Mark read, or Flag saves with its tap; a label or an address
+ * is typed, so it has a done action. [onDelete] is null for a new action.
+ */
 @Composable
 internal fun ActionSheet(
     start: RuleAction?,
-    folders: List<FolderChoice>,
+    folders: RuleFolders,
     onSave: (RuleAction) -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     var kind by remember { mutableStateOf(start?.kind ?: ActionKind.FileInto) }
-    var folderId by remember { mutableStateOf(start?.folderId) }
     var text by remember { mutableStateOf(start?.text.orEmpty()) }
-    val action = action(kind, folderId, text.trim())
+    val typed = kind.typed(text.trim())
     SheetFrame(
         if (start == null) "Add action" else "Action",
         onDismiss,
-        done = UiAction(if (start == null) "Add" else "Save", enabled = action != null) { action?.let(onSave) },
+        done =
+            UiAction(if (start == null) "Add" else "Save", enabled = typed != null) { typed?.let(onSave) }
+                .takeIf { kind.needs == ActionInput.Text },
         leadingAction =
             onDelete?.let { delete ->
-                { done -> SheetHeaderAction("Remove", { delete().also { done() } }, icon = Res.drawable.symbol_delete) }
+                { SheetHeaderAction("Remove", delete, icon = Res.drawable.symbol_delete) }
             },
     ) {
         Column(
             Modifier
-                .weight(1f, fill = false)
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .sheetBodyInset(),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            ChipRow(ActionKind.entries, kind, { it.label }, { chipSymbol(it.icon) }) { kind = it }
+            ChipRow(ActionKind.entries, kind, { it.label }, { chipSymbol(it.icon) }) {
+                kind = it
+                it.instant?.let(onSave)
+            }
             HelpLine(kind.label, listOf(kind.help), kind.examples)
             when (kind.needs) {
                 ActionInput.Folder -> {
-                    ChipRow(folders, folders.firstOrNull { it.id == folderId }, { it.path }, { folderGlyph(it) }) {
-                        folderId =
-                            it.id
+                    RuleFolderPicker(folders, start?.folderId?.takeIf { start.kind == kind }) {
+                        onSave(kind.filing(it))
                     }
                 }
 
@@ -126,18 +132,24 @@ internal fun ActionSheet(
     }
 }
 
-private fun action(
-    kind: ActionKind,
-    folderId: String?,
-    text: String,
-): RuleAction? =
-    when (kind) {
-        ActionKind.FileInto -> folderId?.let { RuleAction.FileInto(it) }
-        ActionKind.AlsoFile -> folderId?.let { RuleAction.AlsoFile(it) }
-        ActionKind.MarkRead -> RuleAction.MarkRead
-        ActionKind.Flag -> RuleAction.Flag
+/** The action this kind makes on its own; null when it still needs a folder or text. */
+private val ActionKind.instant: RuleAction?
+    get() =
+        when (this) {
+            ActionKind.MarkRead -> RuleAction.MarkRead
+            ActionKind.Flag -> RuleAction.Flag
+            else -> null
+        }
+
+private fun ActionKind.filing(folderId: String): RuleAction =
+    if (this == ActionKind.AlsoFile) RuleAction.AlsoFile(folderId) else RuleAction.FileInto(folderId)
+
+/** The action [text] makes for a kind that needs it; null while it is incomplete. */
+private fun ActionKind.typed(text: String): RuleAction? =
+    when (this) {
         ActionKind.Label -> text.ifEmpty { null }?.let { RuleAction.Label(it) }
         ActionKind.Forward -> text.takeIf { '@' in it }?.let { RuleAction.Forward(it) }
+        else -> null
     }
 
 /** The editor's kind for this action, or null for one the editor cannot add. */

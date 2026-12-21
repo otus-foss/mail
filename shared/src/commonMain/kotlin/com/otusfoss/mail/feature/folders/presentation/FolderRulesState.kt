@@ -108,10 +108,10 @@ class FolderRulesState(
     /** Saves the whole rule list [build] makes from [accountId]'s rules, as the Rules page edits it. */
     fun submitRules(
         accountId: String,
-        onSaved: suspend () -> Unit = {},
-        replacing: Boolean = false,
         build: (List<MailRule>) -> List<MailRule>,
-    ) = change(accountId, onSaved, replacing, onFailed = null) { repository.saveRules(it, build(it.mailRules)) }
+    ) = change(accountId, onSaved = {}, replacing = false, onFailed = null) {
+        repository.saveRules(it, build(it.mailRules))
+    }
 
     private fun change(
         accountId: String,

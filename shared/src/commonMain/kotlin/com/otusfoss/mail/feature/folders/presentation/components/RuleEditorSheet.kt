@@ -29,6 +29,7 @@ import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.domain.RuleCheck
 import com.otusfoss.mail.feature.folders.presentation.ConditionAt
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
+import com.otusfoss.mail.feature.folders.presentation.RuleFolders
 import com.otusfoss.mail.feature.folders.presentation.chipLine
 import com.otusfoss.mail.feature.folders.presentation.parts
 import com.otusfoss.mail.feature.folders.presentation.removedAt
@@ -61,7 +62,7 @@ internal data class OtherRules(
 internal fun RuleEditorSheet(
     start: RuleDraft,
     others: OtherRules,
-    folders: List<FolderChoice>,
+    folders: RuleFolders,
     suggest: PeopleLookup,
     onSave: (MailRule) -> Unit,
     onDelete: (() -> Unit)?,
@@ -69,27 +70,36 @@ internal fun RuleEditorSheet(
 ) {
     var draft by remember { mutableStateOf(start) }
     var part by remember { mutableStateOf<RulePart?>(null) }
-    val names = { id: String -> folders.firstOrNull { it.id == id }?.path }
+    var deleting by remember { mutableStateOf(false) }
     val rule = draft.toRule(others.rules)
     val check = rememberRuleCheck(rule, others.check)
     SheetFrame(
         if (start.base == null) "New rule" else "Rule",
         onDismiss,
-        done = UiAction("Save", enabled = rule != null && check.allowsSave) { rule?.let(onSave) },
+        done =
+            UiAction("Save", enabled = rule != null && check.allowsSave) {
+                if (deleting) onDelete?.invoke() else rule?.let(onSave)
+            },
         leadingAction =
-            onDelete?.let { delete ->
-                { done -> SheetHeaderAction("Delete", { delete().also { done() } }, icon = Res.drawable.symbol_delete) }
+            onDelete?.let {
+                { done ->
+                    val delete = {
+                        deleting = true
+                        done()
+                    }
+                    SheetHeaderAction("Delete", delete, icon = Res.drawable.symbol_delete)
+                }
             },
     ) {
         Column(
             Modifier
-                .weight(1f, fill = false)
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .sheetBodyInset(),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
             val note = draft.forwardNote(others.rules, others.maxForwards)
-            EditorBody(draft, names, listOfNotNull(note, check.text()), { draft = it }, { part = it })
+            EditorBody(draft, folders::name, listOfNotNull(note, check.text()), { draft = it }, { part = it })
         }
         // Opened from the editor's content, a part's sheet shows as a page of this one.
         part?.let { editing ->
@@ -103,19 +113,23 @@ internal fun RuleEditorSheet(
 private fun PartSheet(
     editing: RulePart,
     draft: RuleDraft,
-    folders: List<FolderChoice>,
+    folders: RuleFolders,
     suggest: PeopleLookup,
     onChange: (RuleDraft) -> Unit,
     onClose: () -> Unit,
 ) {
+    val save = { changed: RuleDraft ->
+        onChange(changed)
+        onClose()
+    }
     when (editing) {
         is RulePart.Condition -> {
             val at = editing.at
             ConditionSheet(
                 draft.conditionAt(at),
                 suggest,
-                onSave = { onChange(draft.with(at, it)).also { onClose() } },
-                onDelete = if (at.index >= 0) ({ onChange(draft.without(at)) }) else null,
+                onSave = { save(draft.with(at, it)) },
+                onDelete = if (at.index >= 0) ({ save(draft.without(at)) }) else null,
                 onDismiss = onClose,
             )
         }
@@ -125,8 +139,13 @@ private fun PartSheet(
             ActionSheet(
                 draft.actions.getOrNull(at),
                 folders,
-                onSave = { onChange(draft.copy(actions = draft.actions.replacedAt(at, it))).also { onClose() } },
-                onDelete = if (at >= 0) ({ onChange(draft.copy(actions = draft.actions.removedAt(at))) }) else null,
+                onSave = { save(draft.copy(actions = draft.actions.replacedAt(at, it))) },
+                onDelete =
+                    if (at >= 0) {
+                        { save(draft.copy(actions = draft.actions.removedAt(at))) }
+                    } else {
+                        null
+                    },
                 onDismiss = onClose,
             )
         }
@@ -141,7 +160,7 @@ private fun EditorBody(
     onChange: (RuleDraft) -> Unit,
     onOpen: (RulePart) -> Unit,
 ) {
-    Text("When", color = OtusColors.text2)
+    Text("If", color = OtusColors.text2)
     if (draft.conditions.size > 1) MatchRow(draft.any) { onChange(draft.copy(any = it)) }
     draft.conditions.forEachIndexed { index, condition ->
         val parts = condition.parts
@@ -169,7 +188,7 @@ private fun EditorBody(
     }
     Text("Then", color = OtusColors.text2)
     draft.actions.forEachIndexed { index, action ->
-        RuleChip(action.chipLine(names), Modifier.fillMaxWidth(), labelIcon = true) { onOpen(RulePart.Action(index)) }
+        RuleChip(action.chipLine(names), Modifier.fillMaxWidth(), sentence = true) { onOpen(RulePart.Action(index)) }
     }
     AddRuleChip("Add action", { onOpen(RulePart.Action(-1)) }, Modifier.fillMaxWidth())
     draft.problem()?.takeIf { draft.conditions.isNotEmpty() && draft.actions.isNotEmpty() }?.let {
@@ -194,5 +213,5 @@ private fun ConditionChip(
     names: (String) -> String?,
     onClick: () -> Unit,
 ) {
-    RuleChip(condition.chipLine(names), Modifier.fillMaxWidth(), labelIcon = true, onClick = onClick)
+    RuleChip(condition.chipLine(names), Modifier.fillMaxWidth(), sentence = true, onClick = onClick)
 }

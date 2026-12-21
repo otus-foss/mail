@@ -13,7 +13,7 @@ import com.otusfoss.mail.feature.folders.domain.AccountFolderRules
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
 import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
-import com.otusfoss.mail.feature.folders.presentation.components.FolderChoice
+import com.otusfoss.mail.feature.folders.presentation.RuleFolders
 import com.otusfoss.mail.feature.folders.presentation.components.OpenRule
 import com.otusfoss.mail.feature.folders.presentation.components.RuleEditorHost
 import com.otusfoss.mail.feature.folders.presentation.components.RuleList
@@ -27,7 +27,7 @@ import com.otusfoss.mail.feature.folders.presentation.message
 @Composable
 fun RulesScreen(
     rules: FolderRulesState,
-    folders: (accountId: String) -> List<FolderChoice>,
+    folders: (accountId: String) -> RuleFolders,
     addressBook: AddressBook,
     onBack: () -> Unit,
 ) {
@@ -48,7 +48,7 @@ fun RulesScreen(
 private fun AccountRules(
     account: AccountFolderRules,
     several: Boolean,
-    folders: List<FolderChoice>,
+    folders: RuleFolders,
     onOpen: (RuleDraft) -> Unit,
 ) {
     when (val availability = account.availability) {
@@ -62,9 +62,9 @@ private fun AccountRules(
 
         is RuleAvailability.Available -> {
             if (several) {
-                SettingsSection(account.accountName) { RuleList(account.mailRules, folders, RuleDraft(), onOpen) }
+                SettingsSection(account.accountName) { RuleList(account.mailRules, folders::name, RuleDraft(), onOpen) }
             } else {
-                RuleList(account.mailRules, folders, RuleDraft(), onOpen)
+                RuleList(account.mailRules, folders::name, RuleDraft(), onOpen)
             }
         }
     }

@@ -5,7 +5,6 @@ import com.otusfoss.mail.core.mailbox.FolderRights
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.folderTree
-import com.otusfoss.mail.core.mailbox.sharedFolders
 import com.otusfoss.mail.core.messages.domain.FolderKind
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
@@ -61,29 +60,7 @@ internal class MessageFiling(
     fun listedTargets(message: MailMessage): List<MoveTarget> {
         val account = folders.account(message.location.accountId)
         if (account == null || !folders.rightsOf(message).mayRemoveItems) return emptyList()
-        val own = account.folderTree { !account.isOwnFolder(it) }.associateBy { it.folder.id }
-        val paths =
-            sharedFolders(listOf(account))
-                .flatMap { it.flatten() }
-                .flatMap { shared -> shared.folders.map { it.id to shared.path } }
-                .toMap()
-        return account
-            .folderTree()
-            .filter { it.folder.id == message.location.mailboxId || it.folder.rights.mayAddItems }
-            .map { node ->
-                val ownNode = own[node.folder.id]
-                MoveTarget(
-                    node.folder.id,
-                    node.path,
-                    node.folder.role?.takeIf { it in SHORTCUTS },
-                    name = node.folder.name,
-                    depth = ownNode?.depth ?: 0,
-                    own = ownNode != null,
-                    path = paths[node.folder.id],
-                    color = colors.colorOf(node.folder),
-                    accountId = account.accountId,
-                )
-            }
+        return account.moveTargets(colors::colorOf) { it.id == message.location.mailboxId || it.rights.mayAddItems }
     }
 
     /** The user's own folder where most of the sender's recent mail is, read from the server. */
@@ -190,9 +167,6 @@ internal fun FoldersState.mayMark(
             MessageFlag.Read -> rightsOf(message).maySetSeen
             MessageFlag.Flagged -> rightsOf(message).maySetKeywords
         }
-
-/** The system folders one action files a message into. */
-private val SHORTCUTS = setOf(MailboxRole.Inbox, MailboxRole.Archive, MailboxRole.Junk, MailboxRole.Trash)
 
 /**
  * The copies [MessageFiling.labeled] made, by message id. Keep one only while the folders and their

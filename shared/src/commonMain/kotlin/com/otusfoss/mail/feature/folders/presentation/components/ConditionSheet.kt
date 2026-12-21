@@ -1,41 +1,45 @@
 package com.otusfoss.mail.feature.folders.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_delete
-import com.otusfoss.core.designsystem.resources.symbol_expand_less
-import com.otusfoss.core.designsystem.resources.symbol_expand_more
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoExample
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoText
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoTip
-import com.otusfoss.core.designsystem.shared.folders.elements.FolderGlyph
 import com.otusfoss.core.designsystem.shared.input.components.AmountField
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.input.elements.InputKind
 import com.otusfoss.core.designsystem.shared.input.elements.InputNote
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetHeaderAction
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
-import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
-import com.otusfoss.core.designsystem.theme.colors.FolderColor
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
+import com.otusfoss.core.designsystem.shared.rows.components.RowDensity
+import com.otusfoss.core.designsystem.shared.selection.components.Dropdown
+import com.otusfoss.core.designsystem.shared.selection.components.PickMark
+import com.otusfoss.core.designsystem.shared.selection.components.PickRow
+import com.otusfoss.core.designsystem.shared.selection.components.PickerChip
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.controls.ControlTokens
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
@@ -46,22 +50,13 @@ import com.otusfoss.mail.feature.folders.presentation.ConditionForm
 import com.otusfoss.mail.feature.folders.presentation.ConditionKind
 import com.otusfoss.mail.feature.folders.presentation.SizeUnit
 import com.otusfoss.mail.feature.folders.presentation.help
-import com.otusfoss.mail.feature.folders.presentation.icon
-import com.otusfoss.mail.feature.folders.presentation.label
+import com.otusfoss.mail.feature.folders.presentation.testLabel
+import com.otusfoss.mail.feature.folders.presentation.tests
 import org.jetbrains.compose.resources.DrawableResource
 
-/** A folder a condition or action can name: its id and the path the user sees. */
-data class FolderChoice(
-    val id: String,
-    val path: String,
-    val icon: DrawableResource,
-    /** The folder's color name, as the user set it; null for none or while colors are hidden. */
-    val color: String? = null,
-)
-
 /**
- * Picks or edits one condition: what it checks, how text matches, and whether it is negated.
- * [onDelete] is null for a new condition.
+ * Picks or edits one condition: what it checks, and how. [onDelete] is null for a new
+ * condition, which opens with the keyboard up.
  */
 @Composable
 internal fun ConditionSheet(
@@ -73,66 +68,73 @@ internal fun ConditionSheet(
 ) {
     var form by remember { mutableStateOf(ConditionForm.of(start)) }
     val condition = form.condition
+    val field = remember { FocusRequester() }
+    var typing by remember { mutableStateOf(start == null) }
+    val keyboard = LocalSoftwareKeyboardController.current
     SheetFrame(
         if (start == null) "Add condition" else "Condition",
         onDismiss,
         done = UiAction(if (start == null) "Add" else "Save", enabled = condition != null) { condition?.let(onSave) },
         leadingAction =
             onDelete?.let { delete ->
-                { done -> SheetHeaderAction("Remove", { delete().also { done() } }, icon = Res.drawable.symbol_delete) }
+                { SheetHeaderAction("Remove", delete, icon = Res.drawable.symbol_delete) }
             },
     ) {
         Column(
             Modifier
-                .weight(1f, fill = false)
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = SheetTokens.inset),
+                .sheetBodyInset(),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            Column(Modifier.sheetInset(), verticalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
-                ChipRow(ConditionKind.entries, form.kind, { it.label }, { chipSymbol(it.icon) }) {
-                    form =
-                        form.copy(kind = it)
-                }
-                HelpLine(
-                    form.kind.label,
-                    listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
-                    form.kind.examples,
-                )
-                ConditionFields(form, suggest) { form = it }
+            ChipRow(ConditionKind.entries, form.kind, { it.label }, { chipSymbol(it.icon) }) {
+                typing = true
+                form = form.withKind(it)
             }
-            SettingToggleRow(
-                "Doesn't match",
-                form.negated,
-                { form = form.copy(negated = it) },
-                Modifier.sheetRowInset(),
+            HelpLine(
+                form.kind.label,
+                listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
+                form.kind.examples,
             )
+            ConditionFields(form, suggest, Modifier.focusRequester(field)) { form = it }
+            // Inside the sheet's content, since a page composes after the sheet that opens it.
+            LaunchedEffect(form.kind) {
+                if (typing && form.kind.hasField) {
+                    // The field joins the layout on the next frame.
+                    withFrameNanos {}
+                    field.requestFocus()
+                    keyboard?.show()
+                }
+            }
         }
     }
 }
 
+/** The fields [form]'s kind needs, the first of them with [first], which takes the keyboard. */
 @Composable
 private fun ConditionFields(
     form: ConditionForm,
     suggest: PeopleLookup,
+    first: Modifier,
     onChange: (ConditionForm) -> Unit,
 ) {
+    if (form.kind.matchesText) {
+        TextFields(form, first, onChange)
+        return
+    }
+    TestPicker(form, onChange)
     when (form.kind) {
-        ConditionKind.From, ConditionKind.To, ConditionKind.Cc -> {
-            AddressField(form.value, suggest) { onChange(form.copy(value = it)) }
-        }
-
         ConditionKind.MailingList -> {
-            InputField("List ID", form.value, { onChange(form.copy(value = it)) }, placeholder = "releases.example.org")
+            InputField(
+                "List ID",
+                form.value,
+                { onChange(form.copy(value = it)) },
+                first,
+                placeholder = "releases.example.org",
+            )
         }
 
         ConditionKind.Size -> {
-            ChipRow(
-                listOf(true, false),
-                form.over,
-                { if (it) "Over" else "Under" },
-                { chipSymbol(if (it) Res.drawable.symbol_expand_less else Res.drawable.symbol_expand_more) },
-            ) { onChange(form.copy(over = it)) }
             AmountField(
                 "Size",
                 form.value,
@@ -141,6 +143,7 @@ private fun ConditionFields(
                 SizeUnit.entries,
                 { it.label },
                 { onChange(form.copy(sizeUnit = it)) },
+                first,
                 placeholder = "500",
             )
         }
@@ -148,7 +151,7 @@ private fun ConditionFields(
         ConditionKind.KnownSender -> {}
 
         else -> {
-            TextFields(form, onChange)
+            AddressField(form.value, suggest, first) { onChange(form.copy(value = it)) }
         }
     }
 }
@@ -156,19 +159,50 @@ private fun ConditionFields(
 @Composable
 private fun TextFields(
     form: ConditionForm,
+    first: Modifier,
     onChange: (ConditionForm) -> Unit,
 ) {
-    if (form.kind == ConditionKind.Header) {
-        InputField("Header name", form.header, { onChange(form.copy(header = it)) }, placeholder = "X-GitHub-Reason")
+    val named = form.kind == ConditionKind.Header
+    if (named) {
+        InputField(
+            "Header name",
+            form.header,
+            { onChange(form.copy(header = it)) },
+            first,
+            placeholder = "X-GitHub-Reason",
+        )
     }
-    ChipRow(MatchKind.entries, form.match, { it.label }, { chipSymbol(it.icon) }) { onChange(form.copy(match = it)) }
+    TestPicker(form, onChange)
     InputField(
         "Text",
         form.value,
         { onChange(form.copy(value = it)) },
+        if (named) Modifier else first,
         placeholder = if (form.match == MatchKind.Regex) "Run [0-9a-f]{7} failed" else "",
         note = form.patternProblem?.let { InputNote(it, valid = false) },
     )
+}
+
+/** How the value is tested, such as "Doesn't contain", as a pill that lists every way under it. */
+@Composable
+private fun TestPicker(
+    form: ConditionForm,
+    onChange: (ConditionForm) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        PickerChip(emptyList(), form.testLabel, { open = true })
+        if (open) {
+            Dropdown({ open = false }) {
+                form.tests.forEach { test ->
+                    PickRow(test.testLabel, null, PickMark(test == form), {
+                        open = false
+                        onChange(test)
+                    }, density = RowDensity.Compact)
+                }
+            }
+        }
+    }
 }
 
 /** One choice of [options] as chips that wrap, with [selected] on. */
@@ -190,10 +224,6 @@ internal fun <T> ChipRow(
 /** [resource] as a chip's leading icon. */
 internal fun chipSymbol(resource: DrawableResource): @Composable () -> Unit =
     { Symbol(resource, size = ControlTokens.chipIconSize) }
-
-/** A folder's chip icon in its color, as folder chips show it elsewhere. */
-internal fun folderGlyph(folder: FolderChoice): @Composable () -> Unit =
-    { FolderGlyph(FolderColor.named(folder.color), icon = folder.icon, size = ControlTokens.chipIconSize) }
 
 /** The selected choice's name with a help tip that explains it in [paragraphs]. */
 @Composable

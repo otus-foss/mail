@@ -9,65 +9,23 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.folders.components.AddRuleChip
 import com.otusfoss.core.designsystem.mail.folders.components.RuleSummary
 import com.otusfoss.core.designsystem.mail.folders.components.RuleTerm
-import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_archive
-import com.otusfoss.core.designsystem.resources.symbol_delete
-import com.otusfoss.core.designsystem.resources.symbol_draft
-import com.otusfoss.core.designsystem.resources.symbol_folder
-import com.otusfoss.core.designsystem.resources.symbol_inbox
-import com.otusfoss.core.designsystem.resources.symbol_report
-import com.otusfoss.core.designsystem.resources.symbol_schedule_send
-import com.otusfoss.core.designsystem.resources.symbol_send
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
-import com.otusfoss.mail.core.mailbox.AccountFolders
-import com.otusfoss.mail.core.mailbox.MailFolder
-import com.otusfoss.mail.core.mailbox.MailboxRole
-import com.otusfoss.mail.core.mailbox.folderTree
-import com.otusfoss.mail.core.mailbox.pathText
 import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.presentation.FolderNames
 import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
+import com.otusfoss.mail.feature.folders.presentation.RuleFolders
 import com.otusfoss.mail.feature.folders.presentation.chipLine
 import com.otusfoss.mail.feature.folders.presentation.parts
 import com.otusfoss.mail.feature.folders.presentation.site
-import org.jetbrains.compose.resources.DrawableResource
 
 /** The rule the editor has open: its account and draft. */
 class OpenRule(
     val accountId: String,
     val draft: RuleDraft,
 )
-
-/** Every folder of the account by its path, with its role's icon and [colorOf]'s color, for the editor's choices. */
-fun AccountFolders?.folderChoices(colorOf: (MailFolder) -> String?): List<FolderChoice> =
-    this
-        ?.let { folderTree(it.folders, it.readLaterId) }
-        .orEmpty()
-        .map { node ->
-            FolderChoice(
-                node.folder.id,
-                node.folder.role?.title ?: node.path.pathText(),
-                node.folder.role.icon,
-                colorOf(node.folder),
-            )
-        }
-
-/** The icon a folder shows in choices: its role's, or a plain folder. */
-private val MailboxRole?.icon: DrawableResource
-    get() =
-        when (this) {
-            MailboxRole.Inbox -> Res.drawable.symbol_inbox
-            MailboxRole.Drafts -> Res.drawable.symbol_draft
-            MailboxRole.Sent -> Res.drawable.symbol_send
-            MailboxRole.Scheduled -> Res.drawable.symbol_schedule_send
-            MailboxRole.Archive -> Res.drawable.symbol_archive
-            MailboxRole.Junk -> Res.drawable.symbol_report
-            MailboxRole.Trash -> Res.drawable.symbol_delete
-            else -> Res.drawable.symbol_folder
-        }
 
 /**
  * [rules] as summaries, each saying what has to match and what then happens, then Add rule, which
@@ -76,11 +34,10 @@ private val MailboxRole?.icon: DrawableResource
 @Composable
 internal fun RuleList(
     rules: List<MailRule>,
-    folders: List<FolderChoice>,
+    names: FolderNames,
     newDraft: RuleDraft,
     onOpen: (RuleDraft) -> Unit,
 ) {
-    val names = { id: String -> folders.firstOrNull { it.id == id }?.path }
     Column(
         Modifier.padding(horizontal = PageTokens.textInset),
         verticalArrangement = Arrangement.spacedBy(PageTokens.rowGap),
@@ -105,12 +62,15 @@ private fun Condition.term(names: FolderNames): RuleTerm =
     parts?.let { tests -> RuleTerm.Group(tests.map { it.chipLine(names) }, any = this is Condition.AnyOf) }
         ?: RuleTerm.Test(chipLine(names))
 
-/** The editor for [open], saving to and deleting from its account's rules. */
+/**
+ * The editor for [open], saving to and deleting from its account's rules. It closes at once, since the
+ * page shows what became of a save, such as a refusal, and a sheet that slid away cannot come back.
+ */
 @Composable
 internal fun RuleEditorHost(
     open: OpenRule,
     rules: FolderRulesState,
-    folders: List<FolderChoice>,
+    folders: RuleFolders,
     addressBook: AddressBook,
     onClose: () -> Unit,
 ) {
@@ -132,12 +92,16 @@ internal fun RuleEditorHost(
             show(addressBook.withAvatars(found))
         },
         onSave = { rule ->
-            rules.submitRules(open.accountId, onSaved = { onClose() }) { list ->
-                list.filterNot { it.id == rule.id } +
-                    rule
-            }
+            rules.submitRules(open.accountId) { list -> list.filterNot { it.id == rule.id } + rule }
+            onClose()
         },
-        onDelete = base?.let { { rules.submitRules(open.accountId) { list -> list.filterNot { it.id == base.id } } } },
+        onDelete =
+            base?.let {
+                {
+                    rules.submitRules(open.accountId) { list -> list.filterNot { it.id == base.id } }
+                    onClose()
+                }
+            },
         onDismiss = onClose,
     )
 }

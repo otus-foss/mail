@@ -114,7 +114,7 @@ fun RuleAction.chipLine(folders: FolderNames): RuleChipLine =
         RuleAction.MuteThread -> RuleChipLine("Mute conversation", words())
     }.copy(icon = icon)
 
-/** The icon an action's chip shows in place of its label. */
+/** The icon at the start of an action's chip. */
 private val RuleAction.icon: DrawableResource
     get() =
         kind?.icon ?: when (this) {
@@ -126,7 +126,7 @@ private val RuleAction.icon: DrawableResource
             else -> Res.drawable.symbol_notifications_off
         }
 
-/** The icon a condition's chip shows in place of its label, the condition sheet's where it has one. */
+/** The icon at the start of a condition's chip, the condition sheet's where it has one. */
 private val Condition.icon: DrawableResource
     get() =
         when (this) {
@@ -204,16 +204,6 @@ val AddressField.label: String
             AddressField.Cc -> "Cc"
         }
 
-val MatchKind.label: String
-    get() =
-        when (this) {
-            MatchKind.Contains -> "Contains"
-            MatchKind.Is -> "Is"
-            MatchKind.StartsWith -> "Starts with"
-            MatchKind.Wildcard -> "Pattern"
-            MatchKind.Regex -> "Regex"
-        }
-
 private val CategoryPath.text: String get() = listOfNotNull(group, subgroup).joinToString(" › ")
 
 private fun AddressMatch.segments(): RuleChipValue =
@@ -256,7 +246,7 @@ private fun Condition.Attachment.attachmentValue(): RuleChipValue =
     RuleChipValue(
         listOfNotNull(
             type?.let { listOf(faint("type ")) + it.segments().segments },
-            name?.let { listOf(faint(" named ")) + it.segments().segments },
+            name?.let { listOf(faint(if (type == null) "named " else " named ")) + it.segments().segments },
         ).flatten(),
     )
 

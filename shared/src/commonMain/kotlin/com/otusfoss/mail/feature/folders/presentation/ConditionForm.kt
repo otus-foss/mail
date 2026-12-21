@@ -2,21 +2,15 @@ package com.otusfoss.mail.feature.folders.presentation
 
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_attach_file
-import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_code
 import com.otusfoss.core.designsystem.resources.symbol_contacts
-import com.otusfoss.core.designsystem.resources.symbol_draft
-import com.otusfoss.core.designsystem.resources.symbol_folder
 import com.otusfoss.core.designsystem.resources.symbol_group
 import com.otusfoss.core.designsystem.resources.symbol_newspaper
 import com.otusfoss.core.designsystem.resources.symbol_notes
 import com.otusfoss.core.designsystem.resources.symbol_person
-import com.otusfoss.core.designsystem.resources.symbol_search
 import com.otusfoss.core.designsystem.resources.symbol_send
 import com.otusfoss.core.designsystem.resources.symbol_short_text
-import com.otusfoss.core.designsystem.resources.symbol_star
 import com.otusfoss.core.designsystem.resources.symbol_straighten
-import com.otusfoss.core.designsystem.resources.symbol_terminal
 import com.otusfoss.mail.feature.folders.domain.AddressField
 import com.otusfoss.mail.feature.folders.domain.AddressMatch
 import com.otusfoss.mail.feature.folders.domain.Condition
@@ -51,7 +45,7 @@ enum class ConditionKind(
     AttachmentName(
         "File name",
         Res.drawable.symbol_attach_file,
-        "An attachment's file name, such as invoice*.pdf with Pattern.",
+        "An attachment's file name, such as invoice*.pdf with Matches pattern.",
     ),
     Size("Size", Res.drawable.symbol_straighten, "Mail over or under a size, attachments included."),
     KnownSender(
@@ -64,6 +58,9 @@ enum class ConditionKind(
 
     /** Kinds whose value is text matched by one of [MatchKind]. */
     val matchesText: Boolean get() = this in TEXT_KINDS
+
+    /** Kinds with something to type; the others are a choice alone. */
+    val hasField: Boolean get() = this != KnownSender
 }
 
 /** The units a size condition is typed in. */
@@ -85,43 +82,6 @@ enum class SizeUnit(
     }
 }
 
-/** The icon on each way of matching text. */
-val MatchKind.icon: DrawableResource
-    get() =
-        when (this) {
-            MatchKind.Is -> Res.drawable.symbol_check
-            MatchKind.Contains -> Res.drawable.symbol_search
-            MatchKind.StartsWith -> Res.drawable.symbol_short_text
-            MatchKind.Wildcard -> Res.drawable.symbol_star
-            MatchKind.Regex -> Res.drawable.symbol_terminal
-        }
-
-/** What each way of matching text does, for the help tip. */
-val MatchKind.help: String
-    get() =
-        when (this) {
-            MatchKind.Contains -> {
-                "Contains: the text appears anywhere. Case doesn't matter."
-            }
-
-            MatchKind.Is -> {
-                "Is: the whole value is exactly this text."
-            }
-
-            MatchKind.StartsWith -> {
-                "Starts with: the value begins with this text."
-            }
-
-            MatchKind.Wildcard -> {
-                "Pattern: * stands for any text and ? for one character, across the whole value."
-            }
-
-            MatchKind.Regex -> {
-                "Regex: a regular expression found anywhere in the value. Works: . [abc] [a-z] \\d \\s \\w * + ? " +
-                    "{2,5} | ( ) ^ \$. Not supported: lazy repeats, lookaround, backreferences, and \\b."
-            }
-        }
-
 private const val ADDRESS_HELP =
     "Type a full address, @example.org for everyone at a domain, or billing@ for that name at any domain."
 
@@ -135,6 +95,13 @@ data class ConditionForm(
     val over: Boolean = true,
     val sizeUnit: SizeUnit = SizeUnit.KB,
 ) {
+    /**
+     * This form for [kind], keeping what was typed. The opposite is dropped, since a size has none and
+     * it would change what the new kind means without the user picking it.
+     */
+    fun withKind(kind: ConditionKind): ConditionForm =
+        if (kind == this.kind) this else copy(kind = kind, negated = false)
+
     val condition: Condition?
         get() = positive()?.let { if (negated) Condition.Not(it) else it }
 
