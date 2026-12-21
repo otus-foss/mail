@@ -1,14 +1,21 @@
 package com.otusfoss.mail
 
+import android.os.Looper
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import org.robolectric.Shadows.shadowOf
 
 /** How long a UI test waits for the app, such as for a fake server's answer to show. */
 internal const val WAIT_MILLIS = 5_000L
 
 /** Waits until [condition] holds. */
-internal fun ComposeTestRule.waitFor(condition: () -> Boolean) = waitUntil(WAIT_MILLIS, condition)
+internal fun ComposeTestRule.waitFor(condition: () -> Boolean) =
+    waitUntil(WAIT_MILLIS) {
+        // Work that belongs to the process runs on the main looper, which a condition without nodes never idles.
+        shadowOf(Looper.getMainLooper()).idle()
+        condition()
+    }
 
 /** Waits until some node matches [matcher]. */
 internal fun ComposeTestRule.waitForNode(matcher: SemanticsMatcher) =

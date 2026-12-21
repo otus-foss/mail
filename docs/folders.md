@@ -537,9 +537,18 @@ folder; the folder page still shows and edits it as chips.
   matches as contains, is, starts with, a `*` pattern, or a regex in the portable subset, and each
   of these has its opposite next to it, such as Doesn't contain. Addresses and lists have Is and
   Isn't. A tap on a folder, Mark read, or Flag adds that action at once; the folders are the Move to
-  sheet's list, without Drafts and Sent. The editor closes as it saves or deletes, and the page
-  shows a refusal, so a refused edit has to be made again. A rule mixing server and phone actions,
-  or using a test the phase cannot run, says why and does not save.
+  sheet's list, without Drafts and Sent. A rule mixing server and phone actions, or using a test
+  the phase cannot run, says why and does not save.
+- The address field suggests people and, nearest the field, "Anyone at @domain": the domain most of
+  the people found are at, or the typed one.
+- When a rule files into a folder, the editor offers "Move the N that are already here" for the
+  Inbox and Archive mail it matches, on for a new rule and off for a changed one. A rule that
+  matches any of several conditions does not offer it, since the count takes one chip's conditions.
+- The editor closes as it saves or deletes. A refused save, or keeping edits made in another app,
+  opens it again with the draft and the reason. `RuleEditorState` holds the open rule, and pages
+  `retain` it, so the draft also survives a recreated activity. The system ending the app loses it.
+- Deleting a rule shows "Rule deleted" with Undo. Undo saves the rule two revs higher, past the
+  delete's tombstone. `FolderRulesState` belongs to the process, so saves and Undo outlive the page.
 - **Someone I know** is a mail rule condition: `address :list "from" "urn:ietf:params:sieve:addrbook:default"`
   with `extlists` (RFC 6134). Stalwart answers it from every JMAP address book of the account, so
   it matches a sender who is a card in any of them. A server without `extlists` refuses the save.
@@ -604,6 +613,8 @@ Rule for sender flow. Chips, the Add rule chip, and the sheet come from the desi
   first and reads names, a choice is saved at once, system folders offer no **Color**, the switch
   keeps colors).
 - Presentation: `FolderRulesStateTest` (saving, edits made elsewhere, refusals),
+  `RuleEditorStateTest` (drafts that open again, Undo, moving the mail already here),
+  `RuleDraftRecreationTest` (an open rule through a recreated activity, on both pages),
   `RuleChipTextTest` (every example on the "Every kind of rule" board), `RuleSuggestionsTest`
   (suggestion order and counts, typed addresses, which rules the sheet can edit),
   `FolderPlacementStateTest` (a drop shows at once, a refusal puts the list back, an older load
