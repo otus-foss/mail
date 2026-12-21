@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextDirection
 import com.otusfoss.core.designsystem.mail.read.components.QuoteFold
 import com.otusfoss.core.designsystem.mail.read.components.QuotedLevel
@@ -31,7 +30,7 @@ import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
-import com.otusfoss.mail.core.text.presentation.openLink
+import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PlainPage
 import com.otusfoss.mail.feature.read.presentation.QuoteLevelText
@@ -44,13 +43,14 @@ import kotlinx.coroutines.withContext
  * above the [message]'s text, which scrolls up behind it and behind whatever floats over the
  * page's edges, leaving [insets] of room at its top and bottom so it can scroll clear of them. Its
  * quoted part folds under it as [quotes] says, and levels quoted inside it fold to a row each.
- * While the [body] loads, the preview shows; when it failed, the preview stays with a note.
+ * [links] checks where its links go. While the [body] loads, the preview shows; when it failed, the preview stays with a note.
  */
 @Composable
 internal fun ReadPageBody(
     message: MailMessage,
     body: PageBody,
     images: PageImages,
+    links: LinkCheck,
     modifier: Modifier = Modifier,
     quotes: PageQuotes = PageQuotes(),
     insets: PaddingValues = PaddingValues(),
@@ -78,7 +78,7 @@ internal fun ReadPageBody(
             )
         val bodies =
             subcompose(BODY) {
-                MessageText(message, body, images, quotes, room, textInset)
+                MessageText(message, body, images, links, quotes, room, textInset)
             }.map { it.measure(constraints) }
         layout(constraints.maxWidth, constraints.maxHeight) {
             bodies.forEach { it.place(0, 0) }
@@ -93,6 +93,7 @@ private fun MessageText(
     message: MailMessage,
     body: PageBody,
     images: PageImages,
+    links: LinkCheck,
     quotes: PageQuotes,
     room: PaddingValues,
     textInset: Modifier,
@@ -101,7 +102,7 @@ private fun MessageText(
     val html = content?.html
     if (html != null) {
         // Designed HTML runs edge to edge; HtmlView keeps only HTML without a layout off the sides.
-        HtmlBody(html, images, quotes.hide, room, Modifier.fillMaxSize())
+        HtmlBody(html, images, rememberPageLinks(message.sender, links), quotes.hide, room, Modifier.fillMaxSize())
     } else {
         val text = content?.text?.ifBlank { null } ?: message.preview.ifBlank { message.body }
         val note =
@@ -123,11 +124,11 @@ private fun MessageText(
 private fun HtmlBody(
     html: MessageHtml,
     images: PageImages,
+    links: PageLinks,
     hideQuote: Boolean,
     room: PaddingValues,
     modifier: Modifier,
 ) {
-    val uriHandler = LocalUriHandler.current
     val quick = remember(html.html) { html.html.takeIf { it.length <= QUICK_FOLD_CHARS }?.let(::htmlFold) }
     val slow by produceState<Pair<String, HtmlFold>?>(null, html.html) {
         if (quick == null) value = html.html to withContext(Dispatchers.Default) { htmlFold(html.html) }
@@ -138,13 +139,15 @@ private fun HtmlBody(
     HtmlView(
         shown.main,
         images.load,
-        { url -> openLink(uriHandler::openUri, url) },
+        links::tap,
         modifier.fillMaxWidth(),
+        onHoldLink = links::hold,
         onShowRemote = images.onPlaceholder,
         quote = shown.quote?.takeUnless { hideQuote },
         insets = room,
         localImages = images.local,
     )
+    links.Sheet()
 }
 
 /**

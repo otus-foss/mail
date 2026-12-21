@@ -200,6 +200,7 @@ internal object ReadViewFixtures {
                 files = photoFiles(),
                 categories = null,
                 sender = ReadSender(SenderBlocks { BlockOutcome.Blocked }),
+                links = demoLinks,
             )
         effects = ReadEffects(toasts, launch, NewsletterSteps())
         display =

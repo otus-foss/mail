@@ -21,6 +21,7 @@ import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
+import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
@@ -97,6 +98,7 @@ internal class RelayFixture {
             files = ReadFiles(downloads = null, saved = null, printer = null),
             categories = null,
             sender = ReadSender(blocks = null),
+            links = LinkCheck { null },
         ),
         ReadEffects(toasts, launch = { work += it }, NewsletterSteps()),
         ReadDisplay(showQuotes = { false }, zen = { false }, setZen = {}),

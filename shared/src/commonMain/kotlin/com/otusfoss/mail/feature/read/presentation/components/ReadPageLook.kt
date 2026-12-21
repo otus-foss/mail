@@ -29,6 +29,7 @@ import com.otusfoss.mail.core.messages.domain.isVerified
 import com.otusfoss.mail.core.messages.domain.orderedFolders
 import com.otusfoss.mail.core.messages.domain.showsRemoteImages
 import com.otusfoss.mail.core.messages.presentation.fullLabel
+import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.presentation.PageBodies
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
@@ -49,6 +50,9 @@ internal class ReadPageLook(
     val folders: Map<String, MessageFolder>,
 ) {
     private val relay = RelayLook(read, state)
+
+    /** Checks where the pages' links go. */
+    val links: LinkCheck get() = read.services.links
 
     /**
      * Whether [page]'s remote images may load without asking; null while the known people that

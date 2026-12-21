@@ -107,6 +107,7 @@ internal class ReadWiring(
                         services.blocks,
                         ReadSenderMail(services.senderMails, services.requests::openMessage),
                     ),
+                    services.links,
                     services.deliveries,
                     services.invites,
                 ),
