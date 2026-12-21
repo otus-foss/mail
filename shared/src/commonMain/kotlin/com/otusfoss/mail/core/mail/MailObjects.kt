@@ -174,6 +174,14 @@ data class EmailObject(
     val giteaReason: String? = null,
     @SerialName(FORGEJO_PROPERTY)
     val forgejoReason: String? = null,
+    /** The Message-IDs of the messages this one answers. */
+    val inReplyTo: List<String>? = null,
+    /** The whole message's media type, raw, such as `multipart/report` for a delivery report. */
+    @SerialName(CONTENT_TYPE_PROPERTY)
+    val contentType: String? = null,
+    /** Where failure notices go, raw; `<>` on a message that is itself such a notice. */
+    @SerialName(RETURN_PATH_PROPERTY)
+    val returnPath: String? = null,
 ) {
     /** Whether a mailing list or newsletter sent it. */
     val fromList: Boolean
@@ -200,6 +208,10 @@ const val LIST_UNSUBSCRIBE_PROPERTY = "header:List-Unsubscribe:asURLs"
 /** The `Email/get` properties that read the delivery headers behind [EmailObject.deliveredAddresses]. */
 const val DELIVERED_TO_PROPERTY = "header:Delivered-To:asAddresses:all"
 const val ORIGINAL_TO_PROPERTY = "header:X-Original-To:asAddresses:all"
+
+/** The `Email/get` properties that, beside `Auto-Submitted`, tell automatic mail by [EmailObject.isAutomatic]. */
+const val CONTENT_TYPE_PROPERTY = "header:Content-Type:asRaw"
+const val RETURN_PATH_PROPERTY = "header:Return-Path:asRaw"
 
 /** One header field as the message has it (RFC 8621, section 4.1.3). */
 @Serializable
