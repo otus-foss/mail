@@ -18,6 +18,7 @@ import com.otusfoss.mail.feature.folders.domain.RuleAvailability
 import com.otusfoss.mail.feature.folders.domain.folderNotifyLevel
 import com.otusfoss.mail.feature.folders.domain.withFolderNotify
 import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
+import com.otusfoss.mail.feature.folders.presentation.account
 import com.otusfoss.mail.feature.folders.presentation.label
 
 /**

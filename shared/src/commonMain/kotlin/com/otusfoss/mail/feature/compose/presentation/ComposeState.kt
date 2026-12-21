@@ -17,6 +17,7 @@ import com.otusfoss.mail.core.messages.domain.Signature
 import com.otusfoss.mail.core.messages.domain.answered
 import com.otusfoss.mail.core.messages.domain.answeredOriginal
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
+import com.otusfoss.mail.core.text.escapeHtml
 import com.otusfoss.mail.feature.compose.domain.preferredIdentity
 import com.otusfoss.mail.feature.compose.domain.startDraft
 import kotlinx.coroutines.CoroutineScope
@@ -30,7 +31,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.LocalDateTime
 
 /**
  * The draft [request] starts in the [origin] account, as the user edits it. Each change saves to the
@@ -287,7 +287,7 @@ private fun String.plainHtml(): String =
     if (isEmpty()) {
         ""
     } else {
-        lines().joinToString("") { "<p>" + it.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</p>" }
+        lines().joinToString("") { "<p>" + it.escapeHtml() + "</p>" }
     }
 
 private const val SAVE_DELAY_MILLIS = 2_000L

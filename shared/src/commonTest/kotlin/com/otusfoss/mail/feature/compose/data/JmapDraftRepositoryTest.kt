@@ -1,8 +1,5 @@
 package com.otusfoss.mail.feature.compose.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mailbox.Mailboxes
@@ -12,16 +9,15 @@ import com.otusfoss.mail.core.messages.domain.DraftFailure
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendIdentity
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.CONTACTS_ONLY_SESSION
 import com.otusfoss.mail.testing.STALWART_SESSION
 import com.otusfoss.mail.testing.SUBMISSION_SESSION
+import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.ids
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.onlyCall
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -30,22 +26,20 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class JmapDraftRepositoryTest {
-    private val login = ADA_LOGIN
     private val calls = mutableListOf<String>()
 
     private fun repository(
         session: String = STALWART_SESSION,
         api: (String) -> String,
     ): DraftRepository {
-        val store = InMemoryLoginStore().apply { save(login, "secret") }
-        val engine =
-            stalwartLike(session) { body ->
+        val connections =
+            adaConnections(session) { body ->
                 calls += body
                 api(body)
             }
         val cache = InMemoryMailCache()
         return JmapDraftRepository(
-            JmapConnections(JmapClient(engine), store),
+            connections,
             DraftCopies(Mailboxes(cache)),
             cache,
         ) { "m${++saves}@otus.mail" }
@@ -87,7 +81,7 @@ class JmapDraftRepositoryTest {
             val saved = server().save(reply)
             assertEquals("e9", saved.getOrThrow())
             assertTrue("Mailbox/get" in calls.first(), "The Drafts folder comes from the account's mailboxes")
-            val (set, destroy) = calls.drop(1).map(::method)
+            val (set, destroy) = calls.drop(1).map(::onlyCall)
             assertTrue("destroy" !in set, "The old copy stays until the new one is stored")
             assertEquals(setOf("accountId", "destroy"), destroy.keys)
             assertEquals(listOf("old"), destroy.getValue("destroy").jsonArray.map { it.toString().trim('"') })
@@ -106,7 +100,7 @@ class JmapDraftRepositoryTest {
         runTest {
             val saved = server(""""created": {"draft": {"id": "e1"}}""").save(Draft(accountId = "ada"))
             assertEquals("e1", saved.getOrThrow())
-            val set = method(calls.single { "Email/set" in it })
+            val set = onlyCall(calls.single { "Email/set" in it })
             assertTrue("destroy" !in set)
             val email =
                 set
@@ -158,7 +152,7 @@ class JmapDraftRepositoryTest {
             assertTrue(gone.isSuccess)
             assertEquals(
                 listOf("old"),
-                method(calls.last()).getValue("destroy").jsonArray.map { it.toString().trim('"') },
+                onlyCall(calls.last()).getValue("destroy").jsonArray.map { it.toString().trim('"') },
             )
             val refused =
                 server(
@@ -184,11 +178,11 @@ class JmapDraftRepositoryTest {
             assertEquals(DraftFailure.Mail(MailFailure.Unreachable), drafts.save(reply.copy(emailId = null)).failure())
             lost = false
             assertEquals("e2", drafts.save(reply.copy(emailId = null)).getOrThrow())
-            val query = method(calls.single { "Email/query" in it }).getValue("filter").toString()
+            val query = onlyCall(calls.single { "Email/query" in it }).getValue("filter").toString()
             assertTrue("m1@otus.mail" in query && "\"inMailbox\":\"dr\"" in query, query)
             assertEquals(
                 listOf("e1"),
-                method(calls.last()).getValue("destroy").jsonArray.map { it.jsonPrimitive.content },
+                onlyCall(calls.last()).getValue("destroy").jsonArray.map { it.jsonPrimitive.content },
             )
 
             calls.clear()
@@ -235,16 +229,6 @@ class JmapDraftRepositoryTest {
             assertEquals(DraftFailure.Mail(MailFailure.NoMail), contactsOnly.save(reply).failure())
             assertEquals(DraftFailure.Mail(MailFailure.NoMail), contactsOnly.discard("ada", "old").failure())
         }
-
-    private fun method(body: String): JsonObject =
-        Json
-            .parseToJsonElement(body)
-            .jsonObject
-            .getValue("methodCalls")
-            .jsonArray
-            .single()
-            .jsonArray[1]
-            .jsonObject
 
     private fun Result<*>.failure(): DraftFailure? = (exceptionOrNull() as? DraftException)?.failure
 

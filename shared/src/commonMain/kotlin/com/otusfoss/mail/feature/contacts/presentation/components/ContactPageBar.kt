@@ -53,12 +53,8 @@ internal fun ContactPageBar(
 /** A group's menu, shown only when the group can change. */
 private fun groupActions(onOverlay: (ContactOverlay) -> Unit): List<UiAction> =
     listOf(
-        UiAction("Add people", Res.drawable.symbol_group_add) {
-            onOverlay(ContactOverlay.EditGroup(GroupEdit.AddPeople))
-        },
-        UiAction("Rename", Res.drawable.symbol_person_edit) {
-            onOverlay(ContactOverlay.EditGroup(GroupEdit.Rename))
-        },
+        UiAction("Add people", Res.drawable.symbol_group_add) { onOverlay(ContactOverlay.AddPeople) },
+        UiAction("Rename", Res.drawable.symbol_person_edit) { onOverlay(ContactOverlay.Rename) },
         UiAction("Delete", Res.drawable.symbol_delete) { onOverlay(ContactOverlay.Delete) },
     )
 

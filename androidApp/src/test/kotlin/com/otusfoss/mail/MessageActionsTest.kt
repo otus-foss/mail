@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
@@ -23,22 +22,16 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The open message's bar and menu, against a server that answers like Stalwart. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MessageActionsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
 
     private fun openMessage(behavior: MailBehavior = MailBehavior()) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                App(services = server.services(), behaviorState = MailBehaviorState(initial = behavior))
-            }
+        compose.show {
+            App(services = server.services(), behaviorState = MailBehaviorState(initial = behavior))
         }
         compose.waitForText("Welcome")
         compose.onNodeWithText("Welcome").performClick()
@@ -61,7 +54,7 @@ class MessageActionsTest {
     private fun chooseFromMenu(label: String) {
         compose.onNodeWithContentDescription("More actions").performClick()
         // Background syncs can reload the message, so its read state may settle a moment late.
-        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText(label).fetchSemanticsNodes().size == 1 }
+        compose.waitFor { compose.onAllNodesWithText(label).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText(label).performClick()
     }
 
@@ -78,13 +71,13 @@ class MessageActionsTest {
 
         chooseFromMenu("Mark unread")
         assertTrue(menuOffers("Mark read"))
-        compose.waitUntil(TIMEOUT) { server.calls.count { "Email/set" in it } == 2 }
+        compose.waitFor { server.calls.count { "Email/set" in it } == 2 }
         val unread = lastUpdate()
         assertTrue(unread, "\"update\":{\"m1\":{\"keywords/\$seen\":null}}" in unread)
 
         chooseFromMenu("Flag")
         assertTrue(menuOffers("Unflag"))
-        compose.waitUntil(TIMEOUT) { server.calls.count { "Email/set" in it } == 3 }
+        compose.waitFor { server.calls.count { "Email/set" in it } == 3 }
         val flag = lastUpdate()
         assertTrue(flag, "\"update\":{\"m1\":{\"keywords/\$flagged\":true}}" in flag)
     }
@@ -107,7 +100,7 @@ class MessageActionsTest {
 
         // A successful move refreshes the folders but not the list, which this server would refill.
         val afterArchive = server.calls.indexOfFirst { "Email/set" in it }
-        compose.waitUntil(TIMEOUT) { server.calls.drop(afterArchive).any { "Mailbox/get" in it } }
+        compose.waitFor { server.calls.drop(afterArchive).any { "Mailbox/get" in it } }
         compose.waitForIdle()
         assertTrue(server.calls.drop(afterArchive).none { "Email/query" in it })
         compose.onNodeWithText("Welcome").assertDoesNotExist()
@@ -132,7 +125,7 @@ class MessageActionsTest {
 
         // The message stays open and in the inbox, now offering to leave Read later.
         button("Remove from Read later").performClick()
-        compose.waitUntil(TIMEOUT) { server.calls.count { "Email/set" in it } == 2 }
+        compose.waitFor { server.calls.count { "Email/set" in it } == 2 }
         val remove = lastUpdate()
         assertTrue(remove, "\"update\":{\"m1\":{\"mailboxIds/l\":null}}" in remove)
     }
@@ -205,9 +198,5 @@ class MessageActionsTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("More actions").assertDoesNotExist()
         compose.onNodeWithText("Welcome").assertIsDisplayed()
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
     }
 }

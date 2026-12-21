@@ -70,7 +70,7 @@ fun folderActions(
     color = { folder ->
         FolderColorChoice(
             colors.colors.of(folder),
-            colors.parentColorOf(folder),
+            colors.parentColorOf(folder.accountId, folder.parentId),
         ) { colors.setColor(listOf(folder), it) }
             .takeIf { colors.colorable(folder) && folder.sharedIn == null }
     },

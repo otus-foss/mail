@@ -63,6 +63,7 @@ internal fun AddressField(
         }
     }
     val gap = PanelTokens.cutoutGap
+    val shown = people.takeIf { focused && searchable && query != chosen }.orEmpty()
     Box {
         InputField(
             "Address",
@@ -72,9 +73,9 @@ internal fun AddressField(
             placeholder = "name@example.org, @example.org, or billing@",
             kind = InputKind.Email,
         )
-        if (focused && searchable && people.isNotEmpty() && query != chosen) {
+        if (shown.isNotEmpty()) {
             DropdownPanel(Modifier.zIndex(1f).pinnedAbove(gap)) {
-                people.forEach { person ->
+                shown.forEach { person ->
                     PersonPickRow(
                         person.shownName,
                         person.address.takeIf { person.shownName != it },

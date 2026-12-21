@@ -2,6 +2,8 @@
 <full-backup-content>
   <exclude domain="root" path="." />
   <exclude domain="file" path="." />
+  <!-- Named too, so the relay route's cached images stay out even if the line above changes. -->
+  <exclude domain="file" path="remote-images/" />
   <exclude domain="database" path="." />
   <exclude domain="sharedpref" path="." />
   <exclude domain="external" path="." />

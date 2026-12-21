@@ -70,13 +70,7 @@ internal fun PartialDate.text(): String {
 internal fun peopleCount(count: Int): String = if (count == 1) "1 person" else "$count people"
 
 /** A generated avatar for a name alone, such as a group's. */
-internal fun nameAvatar(name: String): ChipAvatar = initialsAvatar(name, name)
-
-/** Initials on a color picked from [address], as everywhere else in the app before a photo loads. */
-internal fun initialsAvatar(
-    name: String,
-    address: String,
-): ChipAvatar = ResolvedAvatar(generatedAvatar(name, address)).toChipAvatar()
+internal fun nameAvatar(name: String): ChipAvatar = ResolvedAvatar(generatedAvatar(name, name)).toChipAvatar()
 
 /** Whether one of the person's cards holds the avatar of one of the user's [own] addresses. */
 internal fun ContactPerson.isOwnAvatar(own: Set<EmailAddressKey>): Boolean =

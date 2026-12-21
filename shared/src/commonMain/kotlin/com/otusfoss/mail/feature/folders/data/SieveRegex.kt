@@ -27,9 +27,7 @@ internal fun sieveRegex(
         null
     }
 
-private object NotPortable : Exception() {
-    private fun readResolve(): Any = NotPortable
-}
+private class NotPortable : Exception()
 
 private object SieveRegexWriter {
     fun write(pattern: RulePattern): String =
@@ -48,7 +46,7 @@ private object SieveRegexWriter {
     /** A Sieve string cannot carry most control characters, so a pattern holding one is not portable. */
     private fun literal(char: Char): String =
         when {
-            char < ' ' && char != '\t' -> throw NotPortable
+            char < ' ' && char != '\t' -> throw NotPortable()
             char in META -> "\\$char"
             else -> char.toString()
         }
@@ -81,7 +79,7 @@ private object SieveRegexWriter {
         val ranges = merged(set.ranges).flatMap { it.withoutControls(spaces) }
         val plain = ranges.mapNotNull { it.withoutSpecialEnds() }
         val special = ranges.flatMap { it.specialEnds() }.distinct()
-        if (set.negated && special.isNotEmpty()) throw NotPortable
+        if (set.negated && special.isNotEmpty()) throw NotPortable()
         val prefix = if (set.negated) "^" else ""
         val classes = if (spaces) "[:space:]" else ""
         val bracket =
@@ -111,7 +109,7 @@ private fun CharRange.specialEnds(): List<Char> =
  */
 private fun CharRange.withoutControls(spaces: Boolean): List<CharRange> {
     val controls = filter { it < ' ' && it != '\t' }
-    if (controls.any { !spaces || it !in SPACE_CONTROLS }) throw NotPortable
+    if (controls.any { !spaces || it !in SPACE_CONTROLS }) throw NotPortable()
     return if (controls.isEmpty()) listOf(this) else filterNot { it in SPACE_CONTROLS }.map { it..it }.merge()
 }
 

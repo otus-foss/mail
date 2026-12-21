@@ -13,14 +13,18 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.feature.notifications.domain.PERIODIC_CHECK
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 /**
  * Looks for new mail and posts notifications for it, periodically and after each push, and clears
- * the notifications of mail handled since.
+ * the notifications of mail handled since. With the relay route on, each check also has the image
+ * prefetch find new mail.
  */
 class NewMailWorker(
     context: Context,
@@ -32,15 +36,14 @@ class NewMailWorker(
         // would post the same mail twice and bring back notifications the user dismissed.
         val pushed = inputData.getBoolean(PUSHED, false)
         checking.withLock {
-            if (pushes.start(
-                    pushed,
-                )
-            ) {
-                app.services.newMail().check(MailNotifications(app))
-            }
+            if (pushes.start(pushed)) app.services.newMail().check(MailNotifications(app))
         }
         // The periodic run also renews push subscriptions and registers new accounts.
         if (!pushed) PushSyncWorker.enqueue(app)
+        // New mail may have images the relay route fetches; this only finds them, each waits its own time.
+        if (app.behavior.behavior.read.imageRoute.usesRelay) {
+            withContext(Dispatchers.IO) { ImagePrefetchWorker.discover(app).result.get() }
+        }
         return Result.success()
     }
 

@@ -3,8 +3,8 @@ package com.otusfoss.mail.feature.notifications.domain
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.storage.StoreSpec
 import com.otusfoss.mail.core.storage.TextCodec
+import com.otusfoss.mail.core.storage.decodedOrNull
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlin.time.Instant
 
@@ -15,7 +15,6 @@ import kotlin.time.Instant
 @Serializable
 data class NewMail(
     val loginId: String,
-    val accountName: String,
     val emailId: String,
     val sender: String,
     val subject: String,
@@ -44,16 +43,7 @@ data class NewMail(
         private val lenient = Json { ignoreUnknownKeys = true }
 
         /** The alert [encoded] made, by this build or another; null for anything else. */
-        fun decoded(line: String?): NewMail? =
-            line?.let {
-                try {
-                    lenient.decodeFromString<NewMail>(it)
-                } catch (_: SerializationException) {
-                    null
-                } catch (_: IllegalArgumentException) {
-                    null
-                }
-            }
+        fun decoded(line: String?): NewMail? = line?.decodedOrNull(NewMail.serializer(), lenient)
     }
 }
 

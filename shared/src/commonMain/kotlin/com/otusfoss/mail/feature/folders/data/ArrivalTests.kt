@@ -6,6 +6,7 @@ import com.otusfoss.mail.feature.folders.domain.ParsedPattern
 import com.otusfoss.mail.feature.folders.domain.RuleCondition
 import com.otusfoss.mail.feature.folders.domain.RuleSupport
 import com.otusfoss.mail.feature.folders.domain.TextMatch
+import com.otusfoss.mail.feature.folders.domain.allOrNull
 import com.otusfoss.mail.feature.folders.domain.parseRulePattern
 
 /**
@@ -15,57 +16,28 @@ import com.otusfoss.mail.feature.folders.domain.parseRulePattern
  */
 internal fun Condition.sieveTest(zone: String): String? =
     when (this) {
-        is Condition.AllOf -> {
-            conditions.ifEmpty { return null }.map { it.sieveTest(zone) ?: return null }.let(::allOf)
-        }
+        is Condition.AllOf -> conditions.sieveTests(zone)?.let(::allOf)
+        is Condition.AnyOf -> conditions.sieveTests(zone)?.let(::anyOf)
+        is Condition.Not -> condition.sieveTest(zone)?.let { "not $it" }
+        is Condition.Leaf -> leafTest(zone)
+    }
 
-        is Condition.AnyOf -> {
-            conditions.ifEmpty { return null }.map { it.sieveTest(zone) ?: return null }.let(::anyOf)
-        }
+/** The tests of a group's conditions; null when it is empty or any of them cannot be written. */
+private fun List<Condition>.sieveTests(zone: String): List<String>? =
+    map { it.sieveTest(zone) }.allOrNull()?.takeIf { it.isNotEmpty() }
 
-        is Condition.Not -> {
-            condition.sieveTest(zone)?.let { "not $it" }
-        }
-
-        is Condition.Address -> {
-            RuleCondition.Address(field, match).test(zone)
-        }
-
-        is Condition.Header -> {
-            match.sieve()?.let { (tag, key) -> "header $tag ${sieveString(oneLine(name))} ${sieveString(key)}" }
-        }
-
-        is Condition.MailingList -> {
-            RuleCondition.MailingList(listId).test(zone)
-        }
-
-        is Condition.Body -> {
-            match.sieve()?.let { (tag, key) -> "body :text $tag ${sieveString(key)}" }
-        }
-
-        is Condition.Attachment -> {
-            attachmentTest()
-        }
-
-        is Condition.Size -> {
-            RuleCondition.Size(over, bytes).test(zone)
-        }
-
-        is Condition.When -> {
-            RuleCondition.When(days, range, outside).test(zone)
-        }
-
-        Condition.KnownSender -> {
-            "address :list \"from\" ${sieveString(ALL_CONTACTS)}"
-        }
-
-        is Condition.SpamScore -> {
-            RuleCondition.Spam(minScore).test(zone)
-        }
-
-        is Condition.InFolder, is Condition.InCategory, is Condition.HasRelevance -> {
-            null
-        }
+private fun Condition.Leaf.leafTest(zone: String): String? =
+    when (this) {
+        is Condition.Address -> RuleCondition.Address(field, match).test(zone)
+        is Condition.Header -> match.test("header", " ${sieveString(oneLine(name))}")
+        is Condition.MailingList -> RuleCondition.MailingList(listId).test(zone)
+        is Condition.Body -> match.test("body :text")
+        is Condition.Attachment -> attachmentTest()
+        is Condition.Size -> RuleCondition.Size(over, bytes).test(zone)
+        is Condition.When -> RuleCondition.When(days, range, outside).test(zone)
+        Condition.KnownSender -> "address :list \"from\" ${sieveString(ALL_CONTACTS)}"
+        is Condition.SpamScore -> RuleCondition.Spam(minScore).test(zone)
+        is Condition.InFolder, is Condition.InCategory, is Condition.HasRelevance -> null
     }
 
 /** The Sieve extensions a leaf's test needs (RFC 5228 and the extensions it names). */
@@ -104,25 +76,23 @@ internal fun Condition.Leaf.sieveExtensions(support: RuleSupport): List<String> 
         }
     }
 
-/** One test per attachment part (RFC 5703, section 4): its media type, its file name, or both. */
-private fun Condition.Attachment.attachmentTest(): String? {
-    // Two `:anychild` tests could each match a different part, so a type and a name together would
-    // match more mail than the rule says. They wait for `foreverypart`.
-    if (type != null && name != null) return null
-    val typeTest = type?.let { mimeTest(":contenttype", "content-type", it) ?: return null }
-    val nameTest = name?.let { mimeTest(":param \"filename\"", "content-disposition", it) ?: return null }
-    val tests = listOfNotNull(typeTest, nameTest)
-    return tests.singleOrNull() ?: allOf(tests)
-}
-
-private fun mimeTest(
-    part: String,
-    header: String,
-    match: TextMatch,
-): String? =
-    match.sieve()?.let { (tag, key) ->
-        "header :mime :anychild $part $tag ${sieveString(header)} ${sieveString(key)}"
+/**
+ * One test per attachment part (RFC 5703, section 4): its media type or its file name. Two
+ * `:anychild` tests could each match a different part, so a type and a name together would match
+ * more mail than the rule says. They wait for `foreverypart`.
+ */
+private fun Condition.Attachment.attachmentTest(): String? =
+    when {
+        type != null && name != null -> null
+        type != null -> type.test("header :mime :anychild :contenttype", " \"content-type\"")
+        else -> name?.test("header :mime :anychild :param \"filename\"", " \"content-disposition\"")
     }
+
+/** [command] with this match's tag, then [names], such as the header it reads, and the key. */
+private fun TextMatch.test(
+    command: String,
+    names: String = "",
+): String? = sieve()?.let { (tag, key) -> "$command $tag$names ${sieveString(key)}" }
 
 /** The match tag and key. Null for a pattern Sieve cannot hold the same way. */
 private fun TextMatch.sieve(): Pair<String, String>? {

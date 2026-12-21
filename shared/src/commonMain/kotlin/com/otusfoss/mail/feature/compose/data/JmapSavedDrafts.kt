@@ -3,11 +3,10 @@ package com.otusfoss.mail.feature.compose.data
 import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapIds
-import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
-import com.otusfoss.mail.core.mail.mailAccount
+import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.messages.data.htmlToText
 import com.otusfoss.mail.core.messages.data.isHtml
 import com.otusfoss.mail.core.messages.data.toSender
@@ -36,15 +35,12 @@ internal class JmapSavedDrafts(
         emailId: String,
         whole: Boolean,
     ): Draft? =
-        jmapCallOr(null) {
-            connections
-                .mailAccount(accountId)
-                ?.let { account ->
-                    account.connection
-                        .call(GetMethod(EmailType, account.id, JmapIds.Of(listOf(emailId)), PROPERTIES, ARGUMENTS))
-                        .list
-                        .firstOrNull()
-                }?.toDraft(accountId, whole)
+        connections.withMailAccount(accountId) { account ->
+            account.connection
+                .call(GetMethod(EmailType, account.id, JmapIds.Of(listOf(emailId)), PROPERTIES, ARGUMENTS))
+                .list
+                .firstOrNull()
+                ?.toDraft(accountId, whole)
         }
 }
 

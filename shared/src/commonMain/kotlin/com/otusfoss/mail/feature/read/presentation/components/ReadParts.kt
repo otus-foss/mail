@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentKind
@@ -87,6 +88,9 @@ fun interface NewFolderSheet {
 @Composable
 internal fun rememberPageLook(parts: ReadParts): ReadPageLook {
     val account = parts.row.location.accountId
+    val toasts = parts.read.effects.toasts
+    // The images toast's Show acts on this screen's pages, so the toast leaves with the screen.
+    DisposableEffect(toasts) { onDispose { toasts.dismiss(ImagesPrompt) } }
     val known by produceState<Set<EmailAddressKey>?>(null, account) {
         value =
             parts.read.privacy.known
@@ -219,7 +223,7 @@ internal class ReadStripSource(
     val folders: Map<String, MessageFolder>,
     val cameFrom: Set<String>,
     val today: LocalDate,
-    val onDelete: (() -> Unit)? = null,
+    val onDelete: (() -> Unit)?,
 )
 
 /** Where the thread strip stands: [page], at [current] of [count] messages, received on [date]. */

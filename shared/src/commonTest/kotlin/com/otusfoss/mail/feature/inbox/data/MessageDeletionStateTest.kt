@@ -1,19 +1,14 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.data.JmapEmailWriter
 import com.otusfoss.mail.core.messages.domain.MailLocation
-import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
-import com.otusfoss.mail.testing.ADA_LOGIN
+import com.otusfoss.mail.testing.adaConnections
+import com.otusfoss.mail.testing.callsIn
 import com.otusfoss.mail.testing.emailWriter
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.mailMessage
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -24,24 +19,22 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MessageDeletionStateTest {
-    private val login = ADA_LOGIN
     private val sets = mutableListOf<JsonObject>()
     private var queried = false
     private val message =
-        MailMessage(
+        mailMessage(
             "ada/m1",
-            MailSender("Grace", "grace@example.org"),
-            "Keep the archived copy",
-            "",
-            ReceivedAt("2026-10-24", "09:30"),
-            MailLocation(
-                "Trash",
-                "Ada",
-                "ada",
-                mailboxId = "trash",
-                mailboxIds = setOf("trash"),
-                mailboxRole = MailboxRole.Trash,
-            ),
+            subject = "Keep the archived copy",
+            received = ReceivedAt("2026-10-24", "09:30"),
+            location =
+                MailLocation(
+                    "Trash",
+                    "Ada",
+                    "ada",
+                    mailboxId = "trash",
+                    mailboxIds = setOf("trash"),
+                    mailboxRole = MailboxRole.Trash,
+                ),
             emailId = "m1",
         )
 
@@ -59,13 +52,7 @@ class MessageDeletionStateTest {
                     .jsonObject
             assertEquals(setOf("mailboxIds/trash"), patch.keys)
             assertFalse("destroy" in sets.single())
-            assertEquals(
-                "fresh",
-                sets
-                    .single()
-                    .getValue("ifInState")
-                    .jsonPrimitive.content,
-            )
+            assertEquals("fresh", ifInState())
         }
 
     @Test
@@ -74,13 +61,7 @@ class MessageDeletionStateTest {
             val removed = cleaner("""{"trash":true}""", stateMismatch = true).delete(listOf(message))
             assertTrue(removed.isEmpty())
             assertEquals(1, sets.size)
-            assertEquals(
-                "fresh",
-                sets
-                    .single()
-                    .getValue("ifInState")
-                    .jsonPrimitive.content,
-            )
+            assertEquals("fresh", ifInState())
             assertEquals(
                 listOf("m1"),
                 sets
@@ -106,64 +87,44 @@ class MessageDeletionStateTest {
             assertTrue(removed.complete)
             assertEquals(setOf("m1"), removed.emailIds)
             assertFalse("destroy" in sets.single())
-            assertEquals(
-                "fresh",
-                sets
-                    .single()
-                    .getValue("ifInState")
-                    .jsonPrimitive.content,
-            )
+            assertEquals("fresh", ifInState())
         }
 
     private fun cleaner(
         mailboxes: String,
         stateMismatch: Boolean = false,
-    ): JmapEmailWriter {
-        val engine =
-            stalwartLike { body ->
-                val calls =
-                    Json
-                        .parseToJsonElement(body)
-                        .jsonObject
-                        .getValue("methodCalls")
-                        .jsonArray
-                val call = calls.first().jsonArray
-                when (call[0].jsonPrimitive.content) {
-                    "Email/query" -> {
-                        queryReply()
-                    }
-
-                    "Email/get" -> {
-                        """{"methodResponses":[["Email/get",
-                    {"state":"fresh","list":[{"id":"m1","mailboxIds":$mailboxes}]},"c0"]]}"""
-                    }
-
-                    "Email/set" -> {
-                        val arguments = call[1].jsonObject
-                        sets += arguments
-                        if (stateMismatch) {
-                            """{"methodResponses":[["error",{"type":"stateMismatch"},"c0"]]}"""
-                        } else {
-                            val result =
-                                if ("destroy" in
-                                    arguments
-                                ) {
-                                    """"destroyed":["m1"]"""
-                                } else {
-                                    """"updated":{"m1":null}"""
-                                }
-                            """{"methodResponses":[["Email/set",{"newState":"next",$result},"c0"]]}"""
-                        }
-                    }
-
-                    else -> {
-                        error("Unexpected call")
-                    }
+    ): JmapEmailWriter =
+        emailWriter(
+            adaConnections { body ->
+                val (method, arguments) = callsIn(body).first()
+                when (method) {
+                    "Email/query" -> queryReply()
+                    "Email/get" -> membershipReply(mailboxes)
+                    "Email/set" -> setReply(arguments, stateMismatch)
+                    else -> error("Unexpected call")
                 }
-            }
-        val store = InMemoryLoginStore().apply { save(login, "secret") }
-        return emailWriter(JmapConnections(JmapClient(engine), store))
+            },
+        )
+
+    private fun membershipReply(mailboxes: String) =
+        """{"methodResponses":[["Email/get",
+                    {"state":"fresh","list":[{"id":"m1","mailboxIds":$mailboxes}]},"c0"]]}"""
+
+    private fun setReply(
+        arguments: JsonObject,
+        stateMismatch: Boolean,
+    ): String {
+        sets += arguments
+        if (stateMismatch) return """{"methodResponses":[["error",{"type":"stateMismatch"},"c0"]]}"""
+        val result = if ("destroy" in arguments) """"destroyed":["m1"]""" else """"updated":{"m1":null}"""
+        return """{"methodResponses":[["Email/set",{"newState":"next",$result},"c0"]]}"""
     }
+
+    private fun ifInState() =
+        sets
+            .single()
+            .getValue("ifInState")
+            .jsonPrimitive.content
 
     private fun queryReply(): String {
         val ids = if (queried) "" else """"m1""""

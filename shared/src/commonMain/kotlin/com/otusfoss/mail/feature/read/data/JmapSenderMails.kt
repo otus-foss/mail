@@ -1,22 +1,20 @@
 package com.otusfoss.mail.feature.read.data
 
-import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.GetResult
 import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapFilter
-import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.JmapRequestBuilder
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.filterCondition
-import com.otusfoss.core.jmap.jmapCallOr
+import com.otusfoss.core.jmap.getFound
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
 import com.otusfoss.mail.core.mail.isSeen
-import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.receivedTime
+import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.boxes
 import com.otusfoss.mail.core.messages.data.receivedAt
@@ -42,12 +40,7 @@ internal class JmapSenderMails(
         message: MailMessage,
         except: Set<String>,
     ): List<SenderMail> =
-        jmapCallOr(emptyList()) {
-            connections
-                .mailAccount(message.location.accountId)
-                ?.newest(message.sender.address, except)
-                .orEmpty()
-        }
+        connections.withMailAccount(message.location.accountId) { it.newest(message.sender.address, except) }.orEmpty()
 
     private suspend fun MailAccount.newest(
         address: String,
@@ -81,7 +74,7 @@ internal class JmapSenderMails(
         limit: Int,
     ): JmapCall<GetResult<EmailObject>> {
         val query = call(QueryMethod(EmailType, accountId, filter, NEWEST_FIRST, limit, COLLAPSED))
-        return call(GetMethod(EmailType, accountId, JmapIds.Result(query.resultOf("/ids")), PROPERTIES))
+        return getFound(query, EmailType, PROPERTIES)
     }
 
     private fun EmailObject.isFrom(address: String): Boolean =

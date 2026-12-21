@@ -19,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -65,7 +64,8 @@ import com.otusfoss.mail.feature.read.presentation.components.ReadTop
 import com.otusfoss.mail.feature.read.presentation.components.ReadTopText
 import com.otusfoss.mail.feature.read.presentation.components.StripFolds
 import com.otusfoss.mail.feature.read.presentation.components.StripGestures
-import com.otusfoss.mail.feature.read.presentation.components.openLink
+import com.otusfoss.mail.feature.read.presentation.components.UnsubscribeWebPrompt
+import com.otusfoss.mail.feature.read.presentation.components.pageExtras
 import com.otusfoss.mail.feature.read.presentation.components.readDetailsHeight
 import com.otusfoss.mail.feature.read.presentation.components.rememberFoldSwipe
 import com.otusfoss.mail.feature.read.presentation.components.rememberPageLook
@@ -73,6 +73,7 @@ import com.otusfoss.mail.feature.read.presentation.components.rememberReadAction
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadExpansion
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadMenu
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadSwipes
+import com.otusfoss.mail.feature.read.presentation.components.rememberStripActions
 import com.otusfoss.mail.feature.read.presentation.components.rememberStripFolds
 import com.otusfoss.mail.feature.read.presentation.components.rememberUnfoldDrag
 import kotlinx.coroutines.launch
@@ -98,17 +99,7 @@ fun MessageScreen(
 ) {
     val state = rememberSaveable(message.id, saver = ReadState.saver(message)) { ReadState(message) }
     val pager = rememberPagerState { state.pages.size }
-    val edits = read.services.edits
-    LaunchedEffect(message.id) {
-        val checkpoint = edits?.checkpoint()
-        val found = read.loads.pages.messages(message)
-        state.showPages(found, checkpoint?.let(edits::since).orEmpty())?.let { pager.scrollToPage(it) }
-    }
-    LaunchedEffect(message.id) { state.muted = edits?.isMuted(message) }
-    DisposableEffect(state, edits) {
-        val stop = edits?.observe(state)
-        onDispose { stop?.invoke() }
-    }
+    ObserveConversation(message, read, state, pager)
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
         onBackCompleted = { if (!state.back()) onClose() },
@@ -118,19 +109,18 @@ fun MessageScreen(
     val index = pager.currentPage.coerceIn(0, state.pages.lastIndex)
     val page = state.pages[index].withContent(parts.content(state.pages[index]))
     SideEffect { state.shownId = page.id }
-    val look = rememberPageLook(parts)
-    val zen = ZenSwitch(read.display.zen(), parts::toggleZen)
-    val readActions = rememberReadActions(message, page, read.replies, actions, moveChoice, zen)
     val confirmation = rememberConfirmation()
+    val look = rememberPageLook(parts)
+    val strips = rememberStripActions(read)
+    val zen = ZenSwitch(read.display.zen(), parts::toggleZen)
+    val readActions = rememberReadActions(parts, page, zen, parts.pageExtras(page, look, strips))
     val menu =
         rememberReadMenu(parts, look, readActions, page, index) { action ->
             confirmation.run(action.confirm) { parts.perform(action) }
         }
     val today = remember { read.display.today() }
     var barPadding by remember { mutableStateOf(PaddingValues()) }
-    val scope = rememberCoroutineScope()
-    // A tapped message's page arrives like a swiped one, on the design system's easing.
-    val turn = motionTween<Float>(MotionSpeed.Normal, MotionCurve.Enter)
+    val turnTo = rememberPageTurn(pager)
     val folds = rememberStripFolds(state)
     val delete =
         readActions.subject.offer(MailAction.Trash)?.let { action ->
@@ -144,13 +134,11 @@ fun MessageScreen(
             Modifier.belowControlPanel(),
         ) { padding ->
             SideEffect { barPadding = padding }
-            ReadLayout(parts, ReadLayoutState(pager, index, look, menu, today, folds, source), notice, padding)
+            ReadLayout(parts, ReadLayoutState(pager, index, look, menu, today, folds, source), strips, notice, padding)
         }
         // Over the bar too, which dims with the page while the grown list sits above it.
         if (!read.display.zen()) {
-            ReadThreadOverlay(state, index, source, read.replies.own, barPadding, folds.thread) {
-                scope.launch { pager.animateScrollToPage(it, animationSpec = turn) }
-            }
+            ReadThreadOverlay(state, index, source, read.replies.own, barPadding, folds.thread, turnTo)
         }
     }
     // A drag on the folders strip pulls the folders sheet up with the finger.
@@ -176,21 +164,20 @@ private class ReadLayoutState(
 
 /**
  * The pages over the whole screen, with the header floating over their top and the strips over
- * their bottom, above the bar's [padding]. A page leaves room for them around its text, so it
+ * their bottom, which run [strips], above the bar's [padding]. A page leaves room for them around its text, so it
  * scrolls clear of them while using the space around them.
  */
 @Composable
 private fun ReadLayout(
     parts: ReadParts,
     layout: ReadLayoutState,
+    strips: ReadStripActions,
     notice: String?,
     padding: PaddingValues,
 ) {
     val state = parts.state
     val read = parts.read
     val page = state.pages[layout.index]
-    val uriHandler = LocalUriHandler.current
-    val strips = remember(read) { ReadStripActions(read) { openLink(uriHandler::openUri, it) } }
     val date = LocalDateFormatter.current.shortLabel(page.received, layout.today)
     val zen = read.display.zen()
     var stripsHeight by remember { mutableStateOf(0.dp) }
@@ -214,7 +201,6 @@ private fun ReadLayout(
             PaddingValues(top = headerHeight.value, bottom = bottomInset),
         )
 
-        val pager = layout.pager
         val threadSwipe =
             swipes.strip.then(rememberFoldSwipe(rememberUnfoldDrag(layout.folds.thread) { state.threadOpen = it }))
         val slide =
@@ -229,6 +215,7 @@ private fun ReadLayout(
             layout.source,
             strips,
             slide,
+            rememberPageTurn(layout.pager),
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(padding)
@@ -247,6 +234,15 @@ private fun ReadLayout(
             headerHeight,
         )
     }
+    strips.UnsubscribeWebPrompt()
+}
+
+/** Turns [pager] to a tapped page, which arrives like a swiped one, on the design system's easing. */
+@Composable
+private fun rememberPageTurn(pager: PagerState): (Int) -> Unit {
+    val scope = rememberCoroutineScope()
+    val turn = motionTween<Float>(MotionSpeed.Normal, MotionCurve.Enter)
+    return { page -> scope.launch { pager.animateScrollToPage(page, animationSpec = turn) } }
 }
 
 /** The dots of the page at [current] while a drag of [swipes] is turning the page; nothing otherwise. */
@@ -258,5 +254,28 @@ private fun ZenTurnDots(
 ) {
     swipes.turn()?.let {
         TurnDotsPill(swipes.pager.pageCount, current, it, modifier.padding(PageTokens.pageInset * 2))
+    }
+}
+
+@Composable
+private fun ObserveConversation(
+    message: MailMessage,
+    read: ReadContext,
+    state: ReadState,
+    pager: PagerState,
+) {
+    val edits = read.services.edits
+    val updates = message.shipmentPages
+    LaunchedEffect(message.id, updates.map { it.id }) {
+        val checkpoint = edits?.checkpoint()
+        val found = updates.ifEmpty { read.loads.pages.messages(message) }
+        state.showPages(found, checkpoint?.let(edits::since).orEmpty())?.let { pager.scrollToPage(it) }
+    }
+    LaunchedEffect(message.id, updates.isEmpty()) {
+        state.muted = if (updates.isEmpty()) edits?.isMuted(message) else null
+    }
+    DisposableEffect(state, edits) {
+        val stop = edits?.observe(state)
+        onDispose { stop?.invoke() }
     }
 }

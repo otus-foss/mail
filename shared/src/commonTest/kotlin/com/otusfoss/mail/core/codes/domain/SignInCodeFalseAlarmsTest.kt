@@ -10,6 +10,15 @@ class SignInCodeFalseAlarmsTest {
     }
 
     @Test
+    fun aLineOfThousandsOfDashedGroupsIsReadWithoutOverflowingAndHoldsNoCode() {
+        assertEquals(null, codeIn("Your code", "Your code is " + "1a-".repeat(6_600) + "1a"))
+        assertEquals(null, codeIn("1a-".repeat(6_600) + "1a", "Your code"))
+        // What is left of a run cut off after sixteen groups is no token of its own.
+        assertEquals(null, codeIn("Your code", "Your code is " + "x-".repeat(20) + "482913"))
+        assertEquals("482913", codeIn("Your code", "Your code is 482913, ref " + "x-".repeat(20) + "y"))
+    }
+
+    @Test
     fun otherNumbersBesideTheWordCodeAreNoCodes() {
         assertEquals(null, codeIn("Your order", "Use promo code SAVE2026 for 20% off."))
         assertEquals(null, codeIn("Delivery", "Postcode 1012AB, zip code 94107."))

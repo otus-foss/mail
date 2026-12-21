@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextDirection
 import com.otusfoss.core.designsystem.mail.read.components.QuoteFold
 import com.otusfoss.core.designsystem.mail.read.components.QuotedLevel
 import com.otusfoss.core.designsystem.mail.read.elements.HtmlView
@@ -29,6 +31,7 @@ import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
+import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PlainPage
 import com.otusfoss.mail.feature.read.presentation.QuoteLevelText
@@ -130,6 +133,8 @@ private fun HtmlBody(
         if (quick == null) value = html.html to withContext(Dispatchers.Default) { htmlFold(html.html) }
     }
     val shown = quick ?: slow?.takeIf { it.first == html.html }?.second ?: return
+    // On the relay route the page waits for its images' states, so it does not load twice.
+    if (images.waiting) return
     HtmlView(
         shown.main,
         images.load,
@@ -138,6 +143,7 @@ private fun HtmlBody(
         onShowRemote = images.onPlaceholder,
         quote = shown.quote?.takeUnless { hideQuote },
         insets = room,
+        localImages = images.local,
     )
 }
 
@@ -173,7 +179,15 @@ private fun PlainBody(
                 bottom = PageTokens.contentInset + room.calculateBottomPadding(),
             ),
     ) {
-        items(page.chunks) { Text(it) }
+        // Each paragraph takes the direction of its first letter, so Arabic or Hebrew reads right to
+        // left; the full width lets it start at the right edge.
+        items(page.chunks) {
+            Text(
+                it,
+                Modifier.fillMaxWidth(),
+                style = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+            )
+        }
         if (levels.isNotEmpty()) {
             item { QuoteFold(levels.first(), expanded, { expanded = !expanded }, partTop, deeper = levels.drop(1)) }
         }
@@ -190,18 +204,6 @@ private fun QuoteLevelText.shown(showPerson: (address: String) -> (() -> Unit)?)
         header?.address?.let(showPerson),
         header?.fullDate.orEmpty(),
     )
-
-/** Opens [url] outside the app; a link no installed app opens does nothing. */
-internal fun openLink(
-    open: (String) -> Unit,
-    url: String,
-) {
-    try {
-        open(url)
-    } catch (expected: IllegalArgumentException) {
-        // No installed app opens this link, so the tap does nothing.
-    }
-}
 
 private val textSide = PageTokens.pageInset + PageTokens.textInset
 

@@ -2,10 +2,10 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.LoginStore
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.messages.domain.EmailChangeStore
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.testing.ADA_LOGIN
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +16,7 @@ class RemovedAccountChangesTest {
     fun aChangeQueuedWhileTheAccountIsRemovedGoesWithIt() =
         runTest {
             val saved = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
-            val changes = MemoryMapStore()
+            val changes = InMemoryStringMapStore()
             val store =
                 object : LoginStore by saved {
                     override fun remove(id: String) {

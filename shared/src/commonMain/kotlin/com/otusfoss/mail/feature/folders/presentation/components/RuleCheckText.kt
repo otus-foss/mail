@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.domain.RuleCheck
+import com.otusfoss.mail.feature.folders.domain.RuleFailure
+import com.otusfoss.mail.feature.folders.presentation.message
 import kotlinx.coroutines.delay
 
 /**
@@ -40,6 +42,7 @@ internal fun RuleCheck.text(): String? =
     when (this) {
         is RuleCheck.Missing -> "Your server can't ${extensions.map(::ability).distinct().joinToString(" or ")}."
         is RuleCheck.Refused -> listOfNotNull("Your server refuses this rule.", detail).joinToString(" ")
+        RuleCheck.UnwritableText -> RuleFailure.UnwritableText.message()
         RuleCheck.Fine, RuleCheck.Unchecked -> null
     }
 

@@ -64,7 +64,6 @@ internal fun EmailObject.toNewMail(account: MailAccount): NewMail {
     val from = from?.firstOrNull()
     return NewMail(
         loginId = account.login.id,
-        accountName = account.login.name,
         emailId = id,
         sender =
             shownName(

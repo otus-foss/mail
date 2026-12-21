@@ -71,7 +71,7 @@ internal fun ReadTop(
         },
     ) {
         ReadHeader(
-            parts.row.subject,
+            if (parts.row.shipmentPages.isEmpty()) parts.row.subject else page.subject,
             page,
             text.date,
             LocalDateFormatter.current.fullLabel(page.received),

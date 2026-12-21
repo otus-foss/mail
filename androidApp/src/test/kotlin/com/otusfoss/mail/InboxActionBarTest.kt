@@ -20,13 +20,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The message list's bar with nothing selected, and one fixed bar on every screen. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class InboxActionBarTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
@@ -65,8 +61,7 @@ class InboxActionBarTest {
     fun markAllReadMarksTheUnreadMessagesOnTheServer() {
         start()
         button("Mark all read").performClick()
-        compose.waitForCall(server, "Email/set")
-        val read = server.calls.last { "Email/set" in it }
+        val read = compose.callsWith(server, "Email/set").last()
         assertTrue(read, "\"update\":{\"m1\":{\"keywords/\$seen\":true}}" in read)
         button("Mark all read").assertIsNotEnabled()
     }

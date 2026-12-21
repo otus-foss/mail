@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -30,13 +29,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** New mail, reply, and forward start drafts, and the reply button names who it goes to. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ComposeActionsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val requests = mutableListOf<ComposeRequest>()
@@ -59,7 +54,12 @@ class ComposeActionsTest {
     ) {
         val messageActions =
             MessageActions(
-                moves = MessageMoves(targets = { emptyList() }, onMove = { _, _ -> }, suggested = { null }) { null },
+                moves =
+                    MessageMoves(targets = { emptyList() }, onMove = {
+                        _,
+                        _,
+                        ->
+                    }, suggested = { null }, futureSorting = { null }),
                 marks = MessageMarks(can = { _, _ -> false }, set = { _, _, _ -> }),
                 ruleForSender = { null },
                 readLater = { null },
@@ -67,30 +67,28 @@ class ComposeActionsTest {
                 markReadOnOpen = { true },
                 cleanup = null,
             )
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    InboxScreen(
-                        listOf(shown),
-                        context =
-                            inboxContext {
-                                onCompose = { requests += it }
-                                readView =
-                                    ReadView { opened ->
-                                        val read = readContext { onCompose = { requests += it } }
-                                        MessageScreen(
-                                            opened.message,
-                                            messageActions,
-                                            null,
-                                            read,
-                                            emptySet(),
-                                            opened.close,
-                                        )
-                                    }
-                            },
-                        messageActions = messageActions,
-                    )
-                }
+        compose.show {
+            OtusTheme {
+                InboxScreen(
+                    listOf(shown),
+                    context =
+                        inboxContext {
+                            onCompose = { requests += it }
+                            readView =
+                                ReadView { opened ->
+                                    val read = readContext { onCompose = { requests += it } }
+                                    MessageScreen(
+                                        opened.message,
+                                        messageActions,
+                                        null,
+                                        read,
+                                        emptySet(),
+                                        opened.close,
+                                    )
+                                }
+                        },
+                    messageActions = messageActions,
+                )
             }
         }
     }

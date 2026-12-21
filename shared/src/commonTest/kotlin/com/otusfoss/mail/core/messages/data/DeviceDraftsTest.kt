@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.messages.data
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftException
@@ -9,7 +10,6 @@ import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 import com.otusfoss.mail.core.storage.DeviceStore
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -23,7 +23,7 @@ import kotlin.time.Instant
 
 class DeviceDraftsTest {
     private val server = FakeDraftServer()
-    private val map = MemoryMapStore()
+    private val map = InMemoryStringMapStore()
     private var woken = 0
     private var clock = 1_000L
     private val drafts = deviceDrafts()

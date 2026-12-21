@@ -1,13 +1,12 @@
 package com.otusfoss.mail.feature.contacts.data
 
-import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.GetResult
 import com.otusfoss.core.jmap.JmapConnection
 import com.otusfoss.core.jmap.JmapException
-import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.contacts.ContactCardType
 import com.otusfoss.core.jmap.contacts.contactCardPropertiesWithVCard
+import com.otusfoss.core.jmap.getFound
 import com.otusfoss.core.jscontact.Card
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -61,7 +60,7 @@ private suspend fun JmapConnection.cardPage(
                     extra = mapOf("position" to JsonPrimitive(page.position)),
                 ),
             )
-        call(GetMethod(ContactCardType, account, JmapIds.Result(query.resultOf("/ids")), page.properties))
+        getFound(query, ContactCardType, page.properties)
     }
 
 /** Where a page of cards starts, how many it holds, and the properties it asks for; null asks for all. */

@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.messages.domain.MailboxScope
 import com.otusfoss.mail.feature.inbox.domain.UnavailableAccount
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.id
 import com.otusfoss.mail.testing.mailSource
 import com.otusfoss.mail.testing.source
@@ -139,12 +140,8 @@ class JmapMailSourceTest {
         runTest {
             val junk = """, {"id": "j", "name": "Junk Mail", "role": "junk"}"""
             val server = FakeMailServer(MAILBOXES + junk, email("m1", "j"))
-            val store =
-                InMemoryLoginStore().apply {
-                    save(login, "secret")
-                    save(login.copy(id = "work", name = "Work"), "secret")
-                }
-            val snapshot = server.source(store).messages(MailScope.Role(MailboxRole.Junk))
+            val work = login.copy(id = "work", name = "Work")
+            val snapshot = server.source(adaLogins(work)).messages(MailScope.Role(MailboxRole.Junk))
             assertTrue(snapshot.unavailable.isEmpty())
             assertEquals(setOf("ada", "work"), snapshot.messages.map { it.location.accountId }.toSet())
             assertTrue(snapshot.messages.all { it.location.mailbox == "Spam" && it.location.mailboxId == "j" })

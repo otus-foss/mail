@@ -2,7 +2,7 @@ package com.otusfoss.mail.core.codes.domain
 
 /** The tokens of [line] that look like codes, after those that are part of a longer number go. */
 internal fun candidates(line: String): List<Candidate> =
-    runs(TOKEN.findAll(line).toList(), line)
+    runs(tokens(line), line)
         .filterNot { group -> boxed(group.first().range.first, group.last().range.last, line) }
         .mapNotNull { group ->
             when {
@@ -120,7 +120,6 @@ private val GROUP = SMALL_GROUP..LARGE_GROUP
 private val LETTER_CODE = FEWEST_LETTERS..MOST_LETTERS
 private val CAPITALS = FEWEST_CAPITALS..MOST_LETTERS
 
-private val TOKEN = Regex("""[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*""")
 private val YEAR = Regex("""(?:19|20)\d\d""")
 private val LOWER_RUN = Regex("""[a-z]{3}""")
 

@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.folders.presentation
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.mailbox.MailFolder
@@ -8,13 +9,12 @@ import com.otusfoss.mail.core.mailbox.key
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.folders.domain.FolderNudgeStore
 import com.otusfoss.mail.feature.folders.domain.READ_LATER_NAME
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class FolderNudgeStateTest {
-    private class MemoryStore : MemoryMapStore() {
+    private class MemoryStore : InMemoryStringMapStore() {
         val typed = DeviceStore(this, FolderNudgeStore)
     }
 

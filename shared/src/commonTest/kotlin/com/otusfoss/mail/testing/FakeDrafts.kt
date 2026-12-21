@@ -13,13 +13,15 @@ internal class FakeDrafts(
     val identities: List<MailSender> = emptyList(),
     /** Holds back the answer to a save, after the copy is stored, until it completes. */
     private val answer: Deferred<Unit>? = null,
+    /** Identities with their own ids and signatures, offered after [identities]. */
+    private val signed: List<SendIdentity> = emptyList(),
 ) : DraftRepository {
     val saved = mutableListOf<Draft>()
     val discarded = mutableListOf<String>()
     var failure: DraftFailure? = null
 
     override suspend fun identities(accountId: String) =
-        identities.filter { it.accountKey == accountId }.map { SendIdentity(it.address, it) }
+        (identities.map { SendIdentity(it.address, it) } + signed).filter { it.accountId == accountId }
 
     override suspend fun save(draft: Draft): Result<String> {
         failure?.let { return Result.failure(DraftException(it)) }

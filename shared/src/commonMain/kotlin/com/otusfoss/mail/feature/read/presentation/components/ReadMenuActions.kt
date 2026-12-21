@@ -2,7 +2,6 @@ package com.otusfoss.mail.feature.read.presentation.components
 
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_all_inbox
-import com.otusfoss.core.designsystem.resources.symbol_block
 import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.resources.symbol_group
 import com.otusfoss.core.designsystem.resources.symbol_info
@@ -12,7 +11,6 @@ import com.otusfoss.core.designsystem.resources.symbol_person_add
 import com.otusfoss.core.designsystem.resources.symbol_print
 import com.otusfoss.core.designsystem.resources.symbol_verified_user
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
-import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.mail.core.categories.presentation.label
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -23,6 +21,7 @@ import com.otusfoss.mail.core.messages.presentation.MessageMarks
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
 import com.otusfoss.mail.core.messages.presentation.actions.OfferedAction
 import com.otusfoss.mail.core.messages.presentation.actions.offer
+import com.otusfoss.mail.core.text.escapeHtml
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadMenu
 import com.otusfoss.mail.feature.read.presentation.ReadMenuEntry
@@ -48,7 +47,6 @@ internal class ReadMenuActions(
     private val row = subject.messages.single()
     private val edits = read.services.edits
     private val headers = read.services.headers != null
-    private val blocks = read.services.sender.blocks
 
     /** Whether the app offers something for a person: their card, or ways to save the address. */
     private val people = read.services.person != null
@@ -118,10 +116,6 @@ internal class ReadMenuActions(
                 }
             }
 
-            ReadMenuEntry.BlockSender -> {
-                blocks?.let { action("Block sender", Res.drawable.symbol_block, run = ::block) }
-            }
-
             is ReadMenuEntry.Mute -> {
                 mute(entry)
             }
@@ -160,9 +154,9 @@ internal class ReadMenuActions(
         }
 
     private fun mute(entry: ReadMenuEntry.Mute): OptionsItem? =
-        state.muted?.takeIf { edits != null }?.let {
+        subject.page?.extras?.mute?.let { switch ->
             OptionsItem.Toggle("Mute conversation", Res.drawable.symbol_notifications_off, entry.on) {
-                mute(!entry.on)
+                switch.set(!entry.on)
             }
         }
 
@@ -179,29 +173,6 @@ internal class ReadMenuActions(
 
     private fun offer(action: MailAction): OfferedAction? =
         if (action == MailAction.Read || action == MailAction.Flag) pageSubject.offer(action) else subject.offer(action)
-
-    /** Saves the block once the toast closes, so its Undo takes nothing back from the server. */
-    private fun block() {
-        val senderBlocks = blocks ?: return
-        val toasts = read.effects.toasts
-        val save = {
-            read.effects.launch {
-                if (!senderBlocks.block(page)) toasts.show(ToastMessage("Couldn't block. Try again."))
-            }
-        }
-        toasts.show(ToastMessage("Sender blocked", UiAction("Undo") {}, onClose = save))
-    }
-
-    private fun mute(on: Boolean) {
-        val edits = edits ?: return
-        state.muted = on
-        read.effects.launch {
-            if (!edits.setMuted(row, on)) {
-                state.muted = !on
-                read.effects.toasts.show(ToastMessage("Couldn't change mute. Try again."))
-            }
-        }
-    }
 }
 
 private fun action(
@@ -218,7 +189,5 @@ private fun printable(
 ): String =
     content?.html?.html
         ?: (content?.text ?: page.body)
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
+            .escapeHtml()
             .replace("\n", "<br>")

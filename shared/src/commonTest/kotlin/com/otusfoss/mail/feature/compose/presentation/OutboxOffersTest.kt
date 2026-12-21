@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.compose.presentation
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.compose.domain.MailOutbox
@@ -7,7 +8,6 @@ import com.otusfoss.mail.feature.compose.domain.OutboxProblem
 import com.otusfoss.mail.feature.compose.domain.OutboxServer
 import com.otusfoss.mail.feature.compose.domain.OutboxStore
 import com.otusfoss.mail.testing.DAY_FIRST
-import com.otusfoss.mail.testing.MemoryMapStore
 import com.otusfoss.mail.testing.OutgoingMailFixture
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
 /** A message the outbox could not send while no toast of its own was on screen is still offered. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class OutboxOffersTest : OutgoingMailFixture() {
-    private val memory = MemoryMapStore()
+    private val memory = InMemoryStringMapStore()
 
     private fun outbox() =
         MailOutbox(

@@ -19,6 +19,7 @@ import com.otusfoss.mail.core.mail.Keywords
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mail.mailAccount
+import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.core.mail.toMailFailure
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftException
@@ -201,10 +202,6 @@ private const val IDENTITIES_VALUE = "identities"
 /** A Message-ID of its own for a saved copy of a draft. */
 @OptIn(ExperimentalUuidApi::class)
 internal fun draftMessageId(): String = "draft-${Uuid.random()}@otus.mail"
-
-/** Identities and submission must live in the account that holds the drafts. */
-internal fun MailAccount.mayUse(capability: String): Boolean =
-    capability in session.capabilities && session.accounts[id]?.capabilities?.contains(capability) == true
 
 private fun SetError.toDraftFailure(): DraftFailure = draftFailure(type)
 

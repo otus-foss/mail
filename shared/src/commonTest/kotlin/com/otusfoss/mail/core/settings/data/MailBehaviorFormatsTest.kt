@@ -176,7 +176,7 @@ class MailBehaviorFormatsTest {
     fun unknownSwipesAndBarsReadAsTheirDefaults() {
         val actions =
             read(
-                "swipe_start_to_end" to "spam",
+                "swipe_start_to_end" to "not_spam",
                 "swipe_end_to_start" to "snooze",
                 "action_bar_selection" to "reply|archive",
                 "action_bar_mode" to "bogus",
@@ -226,7 +226,6 @@ class MailBehaviorFormatsTest {
         assertEquals(IconSource.DuckDuckGo, read("duckduckgo_icons" to true).avatars.iconSource)
         val chosen = read("duckduckgo_icons" to true, "website_icon_source" to "websites")
         assertEquals(IconSource.Websites, chosen.avatars.iconSource)
-        assertEquals(false, read("website_icons" to true).avatars.websiteIcons, "The earlier key held on for everyone")
     }
 
     @Test

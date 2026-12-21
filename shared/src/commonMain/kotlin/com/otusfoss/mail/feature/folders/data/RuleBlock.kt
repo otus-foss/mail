@@ -59,28 +59,41 @@ internal fun encodeRequire(
 /**
  * Reads the rules from a block's text. The Sieve is regenerated from its JSON and compared, so an
  * edit made in another app is reported instead of being silently replaced. A block without a
- * readable JSON line yields no rules and counts as changed elsewhere. A block written before the
- * `require` moved out of it still holds one; that line is left out of the comparison. A block a
- * newer version wrote yields no rules and is marked [ReadBlock.newer].
+ * readable JSON line yields no rules and counts as changed elsewhere, and so does one whose rules
+ * hold text Otus does not write ([UnwritableRuleText]): its Sieve cannot be regenerated, and the
+ * server may run something else than the rules show. A block written before the `require` moved
+ * out of it still holds one; that line is left out of the comparison. A block a newer version wrote
+ * yields no rules and is marked [ReadBlock.newer].
  */
 internal fun decodeBlock(
     text: String,
     support: RuleSupport,
 ): ReadBlock {
-    if (blockVersion(text) >
-        LATEST_VERSION
-    ) {
-        return ReadBlock(RuleBlock(emptyList()), changedElsewhere = false, newer = true)
-    }
     val block =
         text
             .lineSequence()
             .map { it.trimEnd('\r') }
             .firstOrNull { it.startsWith(METADATA_PREFIX) }
             ?.let { parseBlockJson(it.removePrefix(METADATA_PREFIX)) }
-            ?: return ReadBlock(RuleBlock(emptyList()), changedElsewhere = true)
-    return ReadBlock(block, normalized(encodeBlock(block, support)) != normalized(text))
+    return when {
+        blockVersion(text) > LATEST_VERSION -> ReadBlock(NO_RULES, changedElsewhere = false, newer = true)
+        block == null -> ReadBlock(NO_RULES, changedElsewhere = true)
+        else -> ReadBlock(block, changedElsewhere = !block.isWrittenAs(text, support))
+    }
 }
+
+/** Whether writing this block gives [text]; false when it holds text that is never written. */
+private fun RuleBlock.isWrittenAs(
+    text: String,
+    support: RuleSupport,
+): Boolean =
+    try {
+        normalized(encodeBlock(this, support)) == normalized(text)
+    } catch (expected: UnwritableRuleText) {
+        false
+    }
+
+private val NO_RULES = RuleBlock(emptyList())
 
 /** The version on the block's JSON line; 0 without one. A number too long to read counts as newer. */
 private fun blockVersion(text: String): Long =

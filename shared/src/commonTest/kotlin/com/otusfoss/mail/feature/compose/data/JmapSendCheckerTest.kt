@@ -1,8 +1,5 @@
 package com.otusfoss.mail.feature.compose.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.receivedAt
@@ -11,13 +8,13 @@ import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.feature.compose.domain.SendCheck
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.SUBMISSION_SESSION
+import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.ids
 import com.otusfoss.mail.testing.only
 import com.otusfoss.mail.testing.receivedAt
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.strings
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -43,9 +40,8 @@ class JmapSendCheckerTest {
         queryError: String? = null,
         submitted: String? = null,
     ): JmapSendChecker {
-        val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
-        val engine =
-            stalwartLike(SUBMISSION_SESSION) { body ->
+        val connections =
+            adaConnections(SUBMISSION_SESSION) { body ->
                 val responses =
                     Json.parseToJsonElement(body).jsonObject.getValue("methodCalls").jsonArray.map { call ->
                         val (name, arguments, id) = call.jsonArray
@@ -88,7 +84,6 @@ class JmapSendCheckerTest {
                     }
                 """{"methodResponses": [${responses.joinToString()}]}"""
             }
-        val connections = JmapConnections(JmapClient(engine), store)
         return JmapSendChecker(connections, EmailChangeQueue(connections, InMemoryMailCache(), store = null))
     }
 
@@ -117,7 +112,7 @@ class JmapSendCheckerTest {
                 ).check(draft, answered, false)
             assertEquals(SendCheck.Sent, check)
             val (destroy, mark) = sets
-            assertEquals(listOf("d1"), (destroy.getValue("destroy") as JsonArray).map { it.jsonPrimitive.content })
+            assertEquals(listOf("d1"), destroy.destroyed())
             assertTrue("o1" in mark.getValue("update").jsonObject, "The answered message gets its mark")
         }
 
@@ -129,10 +124,7 @@ class JmapSendCheckerTest {
                     found = """{"id": "e9", $RECEIVED, "keywords": {"${'$'}draft": true}}""",
                 ).check(draft, answered, false)
             assertEquals(SendCheck.NotSent, check)
-            assertEquals(
-                listOf("e9"),
-                (sets.single().getValue("destroy") as JsonArray).map { it.jsonPrimitive.content },
-            )
+            assertEquals(listOf("e9"), sets.single().destroyed())
         }
 
     @Test
@@ -152,14 +144,7 @@ class JmapSendCheckerTest {
             val check = checker(found = copy, submitted = "pending").check(draft, answered, false, storedCopy = "e9")
             assertEquals(SendCheck.Sent, check)
             assertTrue("Email/query" !in methods, "A header search may not know the copy yet")
-            assertEquals(
-                listOf("d1"),
-                sets
-                    .first()
-                    .getValue("destroy")
-                    .jsonArray
-                    .map { it.jsonPrimitive.content },
-            )
+            assertEquals(listOf("d1"), sets.first().destroyed())
         }
 
     @Test
@@ -167,14 +152,7 @@ class JmapSendCheckerTest {
         runTest {
             val copy = """{"id": "e9", $RECEIVED, "keywords": {"${'$'}draft": true}}"""
             assertEquals(SendCheck.NotSent, checker(found = copy).check(draft, answered, false, storedCopy = "e9"))
-            assertEquals(
-                listOf("e9"),
-                sets
-                    .first()
-                    .getValue("destroy")
-                    .jsonArray
-                    .map { it.jsonPrimitive.content },
-            )
+            assertEquals(listOf("e9"), sets.first().destroyed())
 
             sets.clear()
             val canceled = checker(found = copy, submitted = "canceled")
@@ -204,8 +182,10 @@ class JmapSendCheckerTest {
             assertEquals(SendCheck.NotSent, check)
             val (cancel, destroy) = sets
             assertTrue("s1" in cancel.getValue("update").jsonObject)
-            assertEquals(listOf("e9"), destroy.getValue("destroy").jsonArray.map { it.jsonPrimitive.content })
+            assertEquals(listOf("e9"), destroy.destroyed())
         }
+
+    private fun JsonObject.destroyed() = getValue("destroy").jsonArray.strings()
 
     private companion object {
         const val RECEIVED = """"receivedAt": "2026-10-31T12:00:00Z""""

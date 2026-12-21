@@ -18,13 +18,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Selecting inbox rows with a long press, and the selection's bar. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MessageSelectionTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
@@ -59,8 +55,7 @@ class MessageSelectionTest {
         server.folders += """{"id": "t", "name": "Deleted", "role": "trash"}"""
         selectWelcome()
         compose.onNode(hasContentDescription("Delete") and hasClickAction()).performClick()
-        compose.waitForCall(server, "Email/set")
-        val trash = server.calls.last { "Email/set" in it }
+        val trash = compose.callsWith(server, "Email/set").last()
         assertTrue(trash, "\"update\":{\"m1\":{\"mailboxIds/a\":null,\"mailboxIds/t\":true}}" in trash)
         selectionBar.assertDoesNotExist()
     }

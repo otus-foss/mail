@@ -4,9 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.mail.core.settings.domain.SidebarPin
+import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 /** Everything the app loads and follows while it runs, for the page [current] shows, which [show] changes. */
 @Composable
@@ -25,6 +28,7 @@ internal fun AppEffects(
     LaunchedEffect(inbox) { if (inbox) states.list.feed.refresh() }
     ServerChangeEffects(services, states) { current() == MailPage.Inbox }
     AvatarEffects(states, behaviorState)
+    ImageEffects(services, states, behaviorState)
     CategoryEffects(states, behaviorState)
     PageRequestEffects(services, states, show)
     MessageOpenEffects(states, navigation::go)
@@ -67,7 +71,8 @@ private fun PageRequestEffects(
 }
 
 /**
- * Shows mail that arrives or changes elsewhere without a pull: each push reloads the folders, the
+ * Shows mail that arrives or changes elsewhere without a pull: each push, and each change a check
+ * every [SERVER_CHECK_INTERVAL] finds while Mail is on screen, reloads the folders, the
  * open list pages, and the inbox while [inboxShown]; the inbox reloads anyway when shown. While
  * Mail is off screen, pushes wait, and one reload follows when it comes back. A push often follows
  * the user's own action, so the lists keep a notice about that action's failure.
@@ -86,7 +91,16 @@ private fun ServerChangeEffects(
             if (inboxShown()) states.list.feed.refresh(keepReport = true)
         }
     }
+    // Push may not be set up or may not reach the device, so the open lists also look for changes.
+    LaunchedEffect(services) {
+        checkWhileShown(services.visibility.shown, SERVER_CHECK_INTERVAL) {
+            if (services.serverStates.changed()) services.serverChanges.changed()
+        }
+    }
 }
+
+/** How often Mail on screen asks the server whether mail changed. */
+private val SERVER_CHECK_INTERVAL = 30.seconds
 
 /** Keeps sender avatars in step with the avatar settings and the contacts' photos. */
 @Composable
@@ -107,6 +121,31 @@ private fun AvatarEffects(
         snapshotFlow { behaviorState.behavior.avatars.allAccountPhotos }
             .drop(1)
             .collect { states.contacts.avatars.apply() }
+    }
+}
+
+/**
+ * Finds the images of new mail when a sync of the Inbox ends with a relay chosen, without fetching
+ * them; only the platform's scheduler fetches, at each message's random time. A change of the image
+ * route records when the route went on, or forgets the queue at once when it went back to direct.
+ * Nothing runs when a message opens: the reader only observes the images.
+ */
+@Composable
+private fun ImageEffects(
+    services: MailServices,
+    states: MailStates,
+    behaviorState: MailBehaviorState,
+) {
+    LaunchedEffect(states) {
+        snapshotFlow { states.list.feed.loading }
+            .drop(1)
+            .filter { loading -> !loading && behaviorState.behavior.read.imageRoute.usesRelay }
+            .collect { services.remoteImages.syncFinished() }
+    }
+    LaunchedEffect(states) {
+        snapshotFlow { behaviorState.behavior.read.imageRoute }
+            .drop(1)
+            .collect { services.remoteImages.routeChanged() }
     }
 }
 

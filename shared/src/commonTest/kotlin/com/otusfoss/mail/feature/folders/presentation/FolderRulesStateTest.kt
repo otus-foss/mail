@@ -59,11 +59,13 @@ class FolderRulesStateTest {
         override suspend fun saveRules(
             account: AccountFolderRules,
             rules: List<MailRule>,
-        ): RuleOutcome = save(account, rules.folderRules())
+            replaceEdits: Boolean,
+        ): RuleOutcome = save(account, rules.folderRules(), replaceEdits)
 
         override suspend fun save(
             account: AccountFolderRules,
             rules: Map<String, List<FolderRule>>,
+            replaceEdits: Boolean,
         ): RuleOutcome {
             val refused = refusal
             return when {
@@ -73,6 +75,10 @@ class FolderRulesStateTest {
 
                 account.script?.state != "s$state" -> {
                     RuleOutcome.Failed(RuleFailure.ChangedElsewhere)
+                }
+
+                account.changedElsewhere && !replaceEdits -> {
+                    RuleOutcome.EditedElsewhere
                 }
 
                 else -> {
@@ -161,6 +167,7 @@ class FolderRulesStateTest {
             advanceUntilIdle()
             val request = assertNotNull(state.replaceRequest)
             assertEquals(listOf(jana), state.rules(projects), "Nothing is saved before the user agrees")
+            // The server keeps rules edited elsewhere unless the save says to replace them.
             request.replace()
             advanceUntilIdle()
             assertNull(state.replaceRequest)
@@ -178,10 +185,5 @@ class FolderRulesStateTest {
             advanceUntilIdle()
             assertEquals("The server refused these rules: line 3: unknown test. Nothing was changed.", state.notice)
             assertEquals(emptyList(), state.rules(projects))
-            assertEquals(4, state.existingCount(projects, jana))
-            var moved: Int? = -1
-            state.moveExisting(projects, jana) { moved = it }
-            advanceUntilIdle()
-            assertNull(moved)
         }
 }

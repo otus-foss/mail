@@ -75,6 +75,7 @@ fun App(
     val onboarding = rememberOnboarding(states, behaviorState)
     // A launch that may open on the first run plays no launch animation over it.
     val firstRun = remember(behaviorState) { !behaviorState.behavior.onboarded }
+    val iconStyle = settings.appIcon?.style ?: AppIconStyle.Accent
     AppTheme(settings, dateFormatter) {
         Box(Modifier.fillMaxSize()) {
             if (onboarding) {
@@ -87,7 +88,7 @@ fun App(
                 SidebarSwipeArea(sidebar, enabled = page.parent == null) {
                     SlidingPages(page, depth = MailPage::depth) { shown ->
                         pages.SaveableStateProvider(shown.toString()) {
-                            MailPageContent(shown, states, dateFormatter, settings, navigation)
+                            MailPageContent(shown, states, settings, navigation)
                         }
                     }
                 }
@@ -99,7 +100,7 @@ fun App(
                     sidebar,
                     current = page.root,
                     states,
-                    footer = { build?.let { BuildFooter(it, nightly) { updateOpen = true } } },
+                    footer = { build?.let { BuildFooter(it, nightly, iconStyle) { updateOpen = true } } },
                     onSelect = {
                         navigation.go(it)
                         scope.launch { sidebar.close() }
@@ -109,7 +110,7 @@ fun App(
             if (!firstRun) {
                 LaunchCover(
                     states.list.feed,
-                    settings.appIcon?.style ?: AppIconStyle.Accent,
+                    iconStyle,
                     inbox = start == SidebarPin.Inbox,
                 )
             }

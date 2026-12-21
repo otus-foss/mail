@@ -128,13 +128,8 @@ class DeviceDrafts(
                     }
                 }
             when {
-                result.isUnreachable -> {
-                    return true
-                }
-
-                result.isSuccess || waiting.discarded -> {
-                    shelf.arrive(waiting.id, result.getOrNull())
-                }
+                result.isUnreachable -> return true
+                result.isSuccess || waiting.discarded -> shelf.arrive(waiting.id, result.getOrNull())
             }
         }
         return false

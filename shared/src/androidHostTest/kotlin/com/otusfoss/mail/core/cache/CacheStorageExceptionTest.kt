@@ -8,7 +8,6 @@ import kotlinx.coroutines.CancellationException
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.sql.SQLException
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -16,7 +15,6 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [35])
 class CacheStorageExceptionTest {
     @Test
     fun androidStorageErrorsAreRecoverable() {

@@ -10,9 +10,12 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.isUsableAddress
 import com.otusfoss.mail.core.messages.presentation.avatar
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The avatars of a feed's senders and accounts. Local images come back before a load shows, and
@@ -60,8 +63,9 @@ internal class FeedAvatars(
 
     /**
      * Resolves the senders and accounts of [messages] and applies the results with [edit] while
-     * [isCurrent] says the load that asked is still the newest. Results that arrive together, such
-     * as images read from the device, go in one [edit], so the list changes once for them.
+     * [isCurrent] says the load that asked is still the newest. Results that arrive within
+     * [AVATAR_BATCH_WINDOW] of each other go in one [edit], so the list changes once for them, and
+     * whatever is left applies as soon as every lookup is done.
      */
     suspend fun resolve(
         messages: List<MailMessage>,
@@ -70,10 +74,13 @@ internal class FeedAvatars(
         edit: ((MailMessage) -> MailMessage) -> Unit,
     ) {
         val avatars = service ?: return
-        val batch = AvatarBatch(isCurrent, edit)
         coroutineScope {
-            launch { resolveAccounts(avatars, messages, options, isCurrent, batch::add) }
-            resolveSenders(avatars, messages, options, isCurrent, batch::add)
+            val batch = AvatarBatch(this, isCurrent, edit)
+            coroutineScope {
+                launch { resolveAccounts(avatars, messages, options, isCurrent, batch::add) }
+                resolveSenders(avatars, messages, options, isCurrent, batch::add)
+            }
+            batch.flush()
         }
     }
 
@@ -83,7 +90,7 @@ internal class FeedAvatars(
         messages: List<MailMessage>,
         options: AvatarOptions,
         isCurrent: () -> Boolean,
-        edit: suspend ((MailMessage) -> MailMessage) -> Unit,
+        edit: ((MailMessage) -> MailMessage) -> Unit,
     ) {
         coroutineScope {
             messages
@@ -107,7 +114,7 @@ internal class FeedAvatars(
         messages: List<MailMessage>,
         options: AvatarOptions,
         isCurrent: () -> Boolean,
-        edit: suspend ((MailMessage) -> MailMessage) -> Unit,
+        edit: ((MailMessage) -> MailMessage) -> Unit,
     ) {
         coroutineScope {
             messages
@@ -127,25 +134,44 @@ internal class FeedAvatars(
 }
 
 /**
- * Collects the edits of avatars that arrive while the feed's thread is busy, and applies them with
- * [apply] in one change once it is free, while [isCurrent]. The feed's scope runs on one thread.
+ * Collects the edits of avatars that arrive within [AVATAR_BATCH_WINDOW] of the first, and applies
+ * them with [apply] in one change, while [isCurrent]. Each change rebuilds every row of the list,
+ * so photos and icons that come from the network one by one must not each change it alone. The
+ * window's timer runs in [scope], which must run on one thread, as the feed's does.
  */
 private class AvatarBatch(
+    private val scope: CoroutineScope,
     private val isCurrent: () -> Boolean,
     private val apply: ((MailMessage) -> MailMessage) -> Unit,
 ) {
     private val pending = mutableListOf<(MailMessage) -> MailMessage>()
+    private var timer: Job? = null
 
-    suspend fun add(edit: (MailMessage) -> MailMessage) {
+    fun add(edit: (MailMessage) -> MailMessage) {
         pending += edit
-        // The first edit of a batch waits for the others that are ready, then applies them all.
-        if (pending.size > 1) return
-        yield()
+        // The first edit of a batch starts the window; the ones that arrive in it wait with it.
+        if (timer == null) {
+            timer =
+                scope.launch {
+                    delay(AVATAR_BATCH_WINDOW)
+                    flush()
+                }
+        }
+    }
+
+    /** Applies the waiting edits at once and closes the window. */
+    fun flush() {
+        timer?.cancel()
+        timer = null
+        if (pending.isEmpty()) return
         val edits = pending.toList()
         pending.clear()
         if (isCurrent()) apply { message -> edits.fold(message) { edited, next -> next(edited) } }
     }
 }
+
+/** How long avatar results gather before the list changes once for all of them. */
+private val AVATAR_BATCH_WINDOW = 200.milliseconds
 
 /** A brand logo shows only for mail that passed DMARC, so a sender's other mail looks up apart. */
 private data class SenderKey(

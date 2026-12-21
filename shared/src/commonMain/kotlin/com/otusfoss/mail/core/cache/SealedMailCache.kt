@@ -1,17 +1,23 @@
 package com.otusfoss.mail.core.cache
 
 import com.otusfoss.core.storage.TextCipher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
 
 /**
  * Seals every object and value with [cipher] before [cache] keeps it, so the mail in the device's
  * database cannot be read from its file. Ids, kinds, and received times stay as they are, so the
  * database still finds and trims rows. Each text is tied to its login, kind, and id, so a row
  * copied over another does not open. A row that does not open, as after the device's key was
- * lost, reads as missing, and sync fetches it again.
+ * lost, reads as missing, and sync fetches it again. Opening runs on [opening], never on the
+ * caller's thread, since a list reads hundreds of rows at once and its caller is often the UI.
  */
 class SealedMailCache(
     private val cache: MailCache,
     private val cipher: TextCipher,
+    private val opening: CoroutineContext = Dispatchers.Default,
 ) : MailCache {
     override suspend fun read(
         loginId: String,
@@ -27,7 +33,10 @@ class SealedMailCache(
     override suspend fun value(
         loginId: String,
         key: String,
-    ): String? = cache.value(loginId, key)?.let { cipher.open(it, valueContext(loginId, key)) }
+    ): String? =
+        cache.value(loginId, key)?.let { sealed ->
+            withContext(opening) { cipher.open(sealed, valueContext(loginId, key)) }
+        }
 
     override suspend fun write(
         loginId: String,
@@ -41,14 +50,23 @@ class SealedMailCache(
 
     override suspend fun forget(loginId: String) = cache.forget(loginId)
 
-    private fun opened(
+    private suspend fun opened(
         loginId: String,
         kind: CacheKind,
         sealed: Map<String, String>,
     ): Map<String, String> =
-        sealed
-            .mapNotNull { (id, json) -> cipher.open(json, objectContext(loginId, kind, id))?.let { id to it } }
-            .toMap()
+        if (sealed.isEmpty()) {
+            emptyMap()
+        } else {
+            withContext(opening) {
+                sealed
+                    .mapNotNull { (id, json) ->
+                        // A list left while it loads stops opening its rows.
+                        ensureActive()
+                        cipher.open(json, objectContext(loginId, kind, id))?.let { id to it }
+                    }.toMap()
+            }
+        }
 
     private inner class SealedWrite(
         private val write: CacheWrite,

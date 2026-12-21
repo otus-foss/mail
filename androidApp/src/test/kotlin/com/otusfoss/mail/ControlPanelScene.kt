@@ -1,7 +1,6 @@
 package com.otusfoss.mail
 
 import android.view.ViewGroup
-import androidx.activity.compose.setContent
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -26,10 +25,13 @@ import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.core.categories.domain.InboxCategories
+import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.components.LocalToday
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
 import com.otusfoss.mail.feature.inbox.presentation.MailboxSearch
 import com.otusfoss.mail.feature.inbox.presentation.screens.InboxScreen
+import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 
 /** The status bar of the design's phone, which Robolectric leaves out, so the panel can fill it. */
@@ -46,24 +48,22 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showControlInbox(
     mailboxSearch: MailboxSearch = MailboxSearch(),
     categories: InboxCategories? = null,
 ) {
-    runOnUiThread {
-        activity.setContent {
-            val scope = rememberCoroutineScope()
-            val filters = remember { InboxFilterState(scope = scope, counter = { _, _ -> 33 }) }
-            OtusTheme(palette) {
-                CompositionLocalProvider(LocalToday provides PinnedToday) {
-                    InboxScreen(
-                        ControlPanelFixtures.messages,
-                        context =
-                            inboxContext {
-                                this.filters = filters
-                                filterOptions = FilterPanelFixtures.options
-                                this.scope = ControlPanelFixtures.scope()
-                                this.mailboxSearch = mailboxSearch
-                                this.categories = categories
-                            },
-                    )
-                }
+    show {
+        val scope = rememberCoroutineScope()
+        val filters = remember { InboxFilterState(scope = scope, counter = { _, _ -> 33 }) }
+        OtusTheme(palette) {
+            CompositionLocalProvider(LocalToday provides PinnedToday) {
+                InboxScreen(
+                    ControlPanelFixtures.messages,
+                    context =
+                        inboxContext {
+                            this.filters = filters
+                            filterOptions = FilterPanelFixtures.options
+                            this.scope = ControlPanelFixtures.scope()
+                            this.mailboxSearch = mailboxSearch
+                            this.categories = categories
+                        },
+                )
             }
         }
     }
@@ -73,23 +73,26 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showControlInbox(
 /** The Read view of [ReadViewFixtures]' thread in [palette]. */
 internal fun AndroidComposeTestRule<*, MainActivity>.showControlRead(palette: OtusPalette = OtusPalette.Otus) {
     val fixtures = ReadViewFixtures
-    runOnUiThread {
-        activity.setContent {
-            OtusTheme(palette) {
-                ProvideTextStyle(panelTextStyle()) {
-                    MessageScreen(
-                        fixtures.threadRow,
-                        fixtures.actions(),
-                        null,
-                        fixtures.read(fixtures.thread),
-                        emptySet(),
-                        onClose = {},
-                    )
-                }
+    showRead(fixtures.threadRow, fixtures.actions(), fixtures.read(fixtures.thread), emptySet(), palette)
+    withStatusBar()
+}
+
+/** [message]'s Read view in [palette] and the panel's text style, opened from the mailboxes in [cameFrom]. */
+internal fun AndroidComposeTestRule<*, MainActivity>.showRead(
+    message: MailMessage,
+    actions: MessageActions,
+    context: ReadContext,
+    cameFrom: Set<String>,
+    palette: OtusPalette = OtusPalette.Otus,
+) {
+    show {
+        OtusTheme(palette) {
+            ProvideTextStyle(panelTextStyle()) {
+                MessageScreen(message, actions, null, context, cameFrom, onClose = {})
             }
         }
     }
-    withStatusBar()
+    waitForIdle()
 }
 
 /** Hands the window a status bar inset, as a phone has, so the full-bleed panel pads below it. */

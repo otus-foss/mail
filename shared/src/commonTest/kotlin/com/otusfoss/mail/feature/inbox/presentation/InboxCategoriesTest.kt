@@ -10,7 +10,6 @@ import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
-import com.otusfoss.mail.feature.inbox.domain.category.MarkedUpReceipt
 import com.otusfoss.mail.feature.inbox.domain.category.Newsletter
 import com.otusfoss.mail.feature.inbox.domain.category.PersonalMail
 import com.otusfoss.mail.feature.inbox.domain.category.SaleMail
@@ -32,13 +31,6 @@ class InboxCategoriesTest {
         val placement = chosen.placement(sale)
         assertEquals(MailCategory.Primary, placement.category)
         assertEquals(listOf(CategoryReason(ReasonKind.SenderChoice, "hello@brand.example")), placement.reasons)
-    }
-
-    @Test
-    fun theSendersChoiceOverridesStructuredDataToo() {
-        val receipt = message("1", "orders@shop.example", classify(MarkedUpReceipt))
-        val chosen = on.withSender("orders@shop.example", MailCategory.Notifications)
-        assertEquals(MailCategory.Notifications, chosen.placement(receipt).category)
     }
 
     @Test

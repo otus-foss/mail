@@ -36,7 +36,8 @@ class FolderColorsState(
             ?.let { colors.of(shared) }
 
     /** Whether the user may choose a color for [folder]; true even while the switch is off. */
-    fun colorable(folder: MailFolder): Boolean = accountOf(folder)?.colorable(folder) ?: folder.isCustom
+    fun colorable(folder: MailFolder): Boolean =
+        accounts().account(folder.accountId)?.colorable(folder) ?: folder.isCustom
 
     /**
      * Gives [folders] the color [name], or the default for null. A shared folder passes all its
@@ -50,9 +51,11 @@ class FolderColorsState(
     /** Forgets [folder]'s color once the server has deleted it. */
     fun forget(folder: MailFolder) = update { it.without(folder) }
 
-    /** The color name of [folder]'s parent, or null at the top level or when the parent has none. */
-    fun parentColorOf(folder: MailFolder): String? =
-        folder.parentId?.let { parentOf(folder.accountId, it) }?.let(colors::of)
+    /** The color name of the folder [parentId]; null at the top level or when it has none. */
+    fun parentColorOf(
+        accountId: String,
+        parentId: String?,
+    ): String? = parentId?.let { accounts().account(accountId)?.folder(it) }?.let(colors::of)
 
     /**
      * The color a new folder under [parentId] starts with, or null while colors are hidden: the step
@@ -63,28 +66,15 @@ class FolderColorsState(
         parentId: String?,
     ): String? {
         if (!shown()) return null
-        val parent = FolderColor.named(parentId?.let { parentOf(accountId, it) }?.let(colors::of))
-        return if (parent ==
-            FolderColor.Default
-        ) {
-            nextFolderColor(colors.names.values).name
-        } else {
-            (parent.next ?: parent).name
-        }
+        val parent = FolderColor.named(parentColorOf(accountId, parentId))
+        val color = if (parent == FolderColor.Default) nextFolderColor(colors.names.values) else parent.next ?: parent
+        return color.name
     }
 
     /** Reads the store again, as after an account is removed. */
     fun reload() {
         colors = saved() ?: colors
     }
-
-    private fun accountOf(folder: MailFolder): AccountFolders? =
-        accounts().firstOrNull { it.accountId == folder.accountId }
-
-    private fun parentOf(
-        accountId: String,
-        parentId: String,
-    ): MailFolder? = accounts().firstOrNull { it.accountId == accountId }?.folder(parentId)
 
     /** Starts from the stored colors, so it never writes back an account removed since the last read. */
     private fun update(change: (FolderColors) -> FolderColors) {
@@ -96,11 +86,4 @@ class FolderColorsState(
     private fun saved(): FolderColors? = store?.read()?.let(::FolderColors)
 }
 
-/**
- * The first color in [FolderColor] order that is used least often among the [used] color names,
- * leaving out [FolderColor.Default], so new folders get every color once before any color repeats.
- */
-fun nextFolderColor(used: Collection<String>): FolderColor {
-    val counts = used.groupingBy { it }.eachCount()
-    return FolderColor.entries.filter { it != FolderColor.Default }.minBy { counts[it.name] ?: 0 }
-}
+private fun List<AccountFolders>.account(accountId: String): AccountFolders? = firstOrNull { it.accountId == accountId }

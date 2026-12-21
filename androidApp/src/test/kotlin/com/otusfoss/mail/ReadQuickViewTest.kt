@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
@@ -24,13 +23,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The Read view's panel pulled down: the quick view with Move to, then every detail. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ReadQuickViewTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val fixtures = ReadViewFixtures
@@ -49,23 +44,7 @@ class ReadQuickViewTest {
                 setOf("in"),
                 own = OwnAddresses(mapOf("acc" to listOf(fixtures.alex.address))),
             )
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    ProvideTextStyle(panelTextStyle()) {
-                        MessageScreen(
-                            fixtures.threadRow,
-                            fixtures.actions(targets = targets),
-                            null,
-                            context,
-                            setOf("in"),
-                            onClose = {},
-                        )
-                    }
-                }
-            }
-        }
-        compose.waitForIdle()
+        compose.showRead(fixtures.threadRow, fixtures.actions(targets = targets), context, cameFrom = setOf("in"))
     }
 
     private fun pull(distance: Dp) {
@@ -82,7 +61,7 @@ class ReadQuickViewTest {
     @Test
     fun pullingDownShowsTheQuickViewThenEveryDetail() {
         showThread()
-        compose.waitUntil(TIMEOUT) { exists("Let's lock it in") }
+        compose.waitFor { exists("Let's lock it in") }
         compose.screenshot("read/quick_view_regular")
         pull(QUICK_PULL)
         compose.screenshot("read/quick_view_quick")
@@ -96,16 +75,15 @@ class ReadQuickViewTest {
     @Test
     fun allFoldersOpensTheMoveSheet() {
         showThread()
-        compose.waitUntil(TIMEOUT) { exists("Let's lock it in") }
+        compose.waitFor { exists("Let's lock it in") }
         pull(QUICK_PULL)
         compose.onNodeWithContentDescription("All folders").performClick()
-        compose.waitUntil(TIMEOUT) { exists("Projects") && !exists("Show original") }
+        compose.waitFor { exists("Projects") && !exists("Show original") }
         compose.onNodeWithText("This message has no headers", substring = true).assertDoesNotExist()
         compose.screenshot("read/quick_view_move_sheet")
     }
 
     private companion object {
-        const val TIMEOUT = 5_000L
         const val PULL_MILLIS = 600L
         val PANEL_GRIP = 60.dp
         val QUICK_PULL = 260.dp

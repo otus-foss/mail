@@ -1,8 +1,5 @@
 package com.otusfoss.mail.feature.read.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.cache.AccountMailCache
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheWrite
@@ -10,18 +7,12 @@ import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.RecoveringMailCache
 import com.otusfoss.mail.core.cache.withAccount
-import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.BodyPrefetch
-import com.otusfoss.mail.core.messages.domain.MailLocation
-import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.NetworkCost
-import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.prefetch
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.DOWNLOAD_SESSION
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,19 +32,7 @@ import kotlin.time.Duration.Companion.seconds
  * within [PATIENCE] while the cache is busy counts as stuck behind it.
  */
 class OpenSpeedTest {
-    private val login = ADA_LOGIN
-
-    private val opened =
-        MailMessage(
-            "ada/e1",
-            MailSender("Grace", "grace@example.org"),
-            "Plans",
-            "Short preview",
-            ReceivedAt("2026-10-04", "09:30"),
-            MailLocation("Inbox", "Ada", "ada", mailboxRole = MailboxRole.Inbox),
-            emailId = "e1",
-            preview = "Short preview",
-        )
+    private val opened = OPENED_MESSAGE
 
     private val requests = mutableListOf<String>()
 
@@ -62,16 +41,15 @@ class OpenSpeedTest {
         cache: MailCache,
         sizes: Map<String, Long> = mapOf("e1" to SMALL),
     ): JmapMessageBodies {
-        val api = { request: String ->
-            requests += request
-            val asked = sizes.keys.filter { "\"$it\"" in request }
-            val sized = { id: String -> """{"id": "$id", "size": ${sizes[id]}}""" }
-            val list = asked.map(if ("bodyValues" in request) ::email else sized)
-            """{"methodResponses": [["Email/get", {"state": "e", "list": [${list.joinToString()}]}, "c0"]]}"""
-        }
-        val store = InMemoryLoginStore().apply { save(login, "secret") }
-        val client = JmapClient(stalwartLike(DOWNLOAD_SESSION, emptyMap(), api))
-        return JmapMessageBodies(JmapConnections(client, store), cache)
+        val connections =
+            adaConnections(DOWNLOAD_SESSION) { request ->
+                requests += request
+                val asked = sizes.keys.filter { "\"$it\"" in request }
+                val sized = { id: String -> """{"id": "$id", "size": ${sizes[id]}}""" }
+                val list = asked.map(if ("bodyValues" in request) ::email else sized)
+                """{"methodResponses": [["Email/get", {"state": "e", "list": [${list.joinToString()}]}, "c0"]]}"""
+            }
+        return JmapMessageBodies(connections, cache)
     }
 
     private fun bodyRequests(id: String): Int = requests.count { "bodyValues" in it && "\"$id\"" in it }

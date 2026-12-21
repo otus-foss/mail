@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.compose.domain
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftSender
@@ -11,7 +12,6 @@ import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.messages.domain.accountId
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.testing.FakeScheduledSends
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +24,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class MailOutboxTest {
-    private val store = MemoryMapStore()
+    private val store = InMemoryStringMapStore()
     private val outboxStore = DeviceStore(store, OutboxStore)
     private val sent = mutableListOf<Pair<Draft, SendTime>>()
     private val checks = mutableListOf<Draft>()

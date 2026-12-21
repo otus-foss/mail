@@ -30,7 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.time.Instant
 
 /**
@@ -39,7 +39,7 @@ import kotlin.time.Instant
  * change brings the alert back unless its account is gone, and mailto: intents start drafts.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
 class AlertActionsTest {
     private val app = ApplicationProvider.getApplicationContext<OtusMailApplication>()
     private val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -47,7 +47,7 @@ class AlertActionsTest {
     private fun mail(
         id: String,
         roles: Set<MailboxRole> = setOf(MailboxRole.Inbox, MailboxRole.Archive, MailboxRole.Trash),
-    ) = NewMail("ada", "Ada", id, "Grace", "Order shipped", "On its way", Instant.parse("2026-10-14T08:00:00Z"))
+    ) = NewMail("ada", id, "Grace", "Order shipped", "On its way", Instant.parse("2026-10-14T08:00:00Z"))
         .copy(mailboxRoles = roles, canSend = true)
 
     private fun titles(notification: Notification): List<String> = notification.actions.map { it.title.toString() }
@@ -191,5 +191,11 @@ class AlertActionsTest {
         assertEquals(expected, intent.mailtoDraft())
         assertNull(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).mailtoDraft())
         assertNull(Intent(Intent.ACTION_SEND, Uri.parse("mailto:a@example.com")).mailtoDraft())
+        val extra =
+            Intent(
+                Intent.ACTION_SENDTO,
+                Uri.parse("mailto:a@example.com"),
+            ).putExtra(Intent.EXTRA_SUBJECT, "Hi\r\nBcc: x@example.com")
+        assertEquals("Hi Bcc: x@example.com", extra.mailtoDraft()?.subject)
     }
 }

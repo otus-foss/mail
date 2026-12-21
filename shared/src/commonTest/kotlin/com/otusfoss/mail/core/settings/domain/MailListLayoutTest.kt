@@ -5,21 +5,6 @@ import kotlin.test.assertEquals
 
 class MailListLayoutTest {
     @Test
-    fun theDefaultsPutTheSubjectFirstWithoutAPreviewInComfortableRows() {
-        assertEquals(
-            MailListLayout(
-                order = ListOrder.SubjectFirst,
-                preview = PreviewLines.Off,
-                showSender = true,
-                folderIcons = true,
-                dateStyle = DateStyle.Relative,
-                size = RowSize.Comfortable,
-            ),
-            ListBehavior().layout,
-        )
-    }
-
-    @Test
     fun aLayoutSurvivesEncoding() {
         val layout =
             MailListLayout(

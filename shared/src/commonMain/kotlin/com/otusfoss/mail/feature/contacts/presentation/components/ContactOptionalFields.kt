@@ -19,6 +19,7 @@ import com.otusfoss.core.jscontact.PartialDate
 import com.otusfoss.mail.feature.contacts.domain.ContactDraft
 import com.otusfoss.mail.feature.contacts.domain.DraftValue
 import com.otusfoss.mail.feature.contacts.presentation.text
+import org.jetbrains.compose.resources.DrawableResource
 
 /** Organization and title side by side like the name, once both are added; either alone takes the full width. */
 @Composable
@@ -28,25 +29,11 @@ internal fun OrganizationRow(
 ) {
     if (draft.organization == null && draft.title == null) return
     Row(horizontalArrangement = Arrangement.spacedBy(PageTokens.rowGap)) {
-        draft.organization?.let {
-            ContactInputField(
-                "Organization",
-                it,
-                { value -> onChange(draft.copy(organization = value)) },
-                Res.drawable.symbol_work,
-                { onChange(draft.copy(organization = null)) },
-                Modifier.weight(1f),
-            )
+        OptionalField("Organization", draft.organization, Res.drawable.symbol_work, onChange, Modifier.weight(1f)) {
+            draft.copy(organization = it)
         }
-        draft.title?.let {
-            ContactInputField(
-                "Title",
-                it,
-                { value -> onChange(draft.copy(title = value)) },
-                Res.drawable.symbol_badge,
-                { onChange(draft.copy(title = null)) },
-                Modifier.weight(1f),
-            )
+        OptionalField("Title", draft.title, Res.drawable.symbol_badge, onChange, Modifier.weight(1f)) {
+            draft.copy(title = it)
         }
     }
 }
@@ -96,14 +83,21 @@ internal fun NoteField(
     draft: ContactDraft,
     onChange: (ContactDraft) -> Unit,
 ) {
-    val note = draft.note ?: return
-    ContactInputField(
-        "Note",
-        note,
-        { value -> onChange(draft.copy(note = value)) },
-        Res.drawable.symbol_notes,
-        { onChange(draft.copy(note = null)) },
-    )
+    OptionalField("Note", draft.note, Res.drawable.symbol_notes, onChange) { draft.copy(note = it) }
+}
+
+/** A text field once its [value] is added, with ✕ to drop it again; [set] writes a value, or null to drop it. */
+@Composable
+private fun OptionalField(
+    label: String,
+    value: String?,
+    icon: DrawableResource,
+    onChange: (ContactDraft) -> Unit,
+    modifier: Modifier = Modifier,
+    set: (String?) -> ContactDraft,
+) {
+    if (value == null) return
+    ContactInputField(label, value, { onChange(set(it)) }, icon, { onChange(set(null)) }, modifier)
 }
 
 /**

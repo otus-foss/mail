@@ -1,16 +1,11 @@
 package com.otusfoss.mail.feature.compose.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.SUBMISSION_SESSION
+import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.composeMail
-import com.otusfoss.mail.testing.stalwartLike
 
 /** A fake server for sending tests, which keeps each request body in [calls]. */
 internal class SenderServer {
-    private val login = ADA_LOGIN
     val calls = mutableListOf<String>()
 
     /**
@@ -25,9 +20,8 @@ internal class SenderServer {
         tidied: String = """"updated": {"m1": null}, "destroyed": ["old"]""",
         originalKeywords: String = "{}",
     ): JmapDraftSender {
-        val store = InMemoryLoginStore().apply { save(login, "secret") }
-        val engine =
-            stalwartLike(session) { body ->
+        val connections =
+            adaConnections(session) { body ->
                 calls += body
                 when {
                     "Identity/get" in body -> {
@@ -74,7 +68,7 @@ internal class SenderServer {
                     }
                 }
             }
-        return composeMail(JmapConnections(JmapClient(engine), store)).sender
+        return composeMail(connections).sender
     }
 
     private fun responses(vararg items: String) = """{"methodResponses": [${items.joinToString()}]}"""

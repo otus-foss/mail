@@ -3,12 +3,12 @@ package com.otusfoss.mail.feature.inbox.domain
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailConversation
 import com.otusfoss.mail.core.messages.domain.MailLocation
-import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.messages.domain.listing
+import com.otusfoss.mail.testing.GRACE
+import com.otusfoss.mail.testing.mailMessage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -19,16 +19,12 @@ class MessageListingTest {
         login: String,
         emailId: String,
         members: List<String> = emptyList(),
-    ) = MailMessage(
+    ) = mailMessage(
         id,
-        GRACE,
-        "Order",
-        "",
-        ReceivedAt("2026-10-04", "09:30"),
-        MailLocation("Inbox", login, login, mailboxRole = MailboxRole.Inbox),
+        subject = "Order",
+        location = MailLocation("Inbox", login, login, mailboxRole = MailboxRole.Inbox),
         emailId = emailId,
-        conversation = members.takeIf { it.isNotEmpty() }?.let(::thread),
-    )
+    ).copy(conversation = members.takeIf { it.isNotEmpty() }?.let(::thread))
 
     private fun thread(members: List<String>) =
         MailConversation(
@@ -62,9 +58,5 @@ class MessageListingTest {
     fun aMissingEmailOrLoginFindsNothing() {
         assertNull(rows.listing("ada", "m9"))
         assertNull(rows.listing("cy", "m1"))
-    }
-
-    private companion object {
-        val GRACE = MailSender("Grace", "grace@example.org")
     }
 }

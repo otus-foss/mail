@@ -17,7 +17,9 @@ import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.MatchKind
 import com.otusfoss.mail.feature.folders.domain.ParsedPattern
 import com.otusfoss.mail.feature.folders.domain.PatternProblem
+import com.otusfoss.mail.feature.folders.domain.SUBJECT
 import com.otusfoss.mail.feature.folders.domain.TextMatch
+import com.otusfoss.mail.feature.folders.domain.isSubject
 import com.otusfoss.mail.feature.folders.domain.parseRulePattern
 import org.jetbrains.compose.resources.DrawableResource
 
@@ -115,130 +117,79 @@ data class ConditionForm(
 
     private fun positive(): Condition? {
         val text = value.trim()
-        val textMatch = TextMatch(match, text).takeIf { text.isNotEmpty() && patternProblem == null }
         return when (kind) {
-            ConditionKind.From -> {
-                address(AddressField.From, text)
-            }
-
-            ConditionKind.To -> {
-                address(AddressField.To, text)
-            }
-
-            ConditionKind.Cc -> {
-                address(AddressField.Cc, text)
-            }
-
-            ConditionKind.Subject -> {
-                textMatch?.let { Condition.Header("subject", it) }
-            }
-
-            ConditionKind.Header -> {
-                textMatch?.takeIf { header.isNotBlank() }?.let {
-                    Condition.Header(
-                        header.trim(),
-                        it,
-                    )
-                }
-            }
-
-            ConditionKind.MailingList -> {
-                text.ifEmpty { null }?.let { Condition.MailingList(it) }
-            }
-
-            ConditionKind.Body -> {
-                textMatch?.let { Condition.Body(it) }
-            }
-
-            ConditionKind.AttachmentName -> {
-                textMatch?.let { Condition.Attachment(name = it) }
-            }
-
-            ConditionKind.Size -> {
-                text
-                    .replace(',', '.')
-                    .toDoubleOrNull()
-                    ?.takeIf { it > 0 }
-                    ?.let { Condition.Size(over, (it * sizeUnit.bytes).toLong()) }
-            }
-
-            ConditionKind.KnownSender -> {
-                Condition.KnownSender
-            }
+            ConditionKind.From, ConditionKind.To, ConditionKind.Cc -> address(text)
+            ConditionKind.MailingList -> text.ifEmpty { null }?.let { Condition.MailingList(it) }
+            ConditionKind.Size -> size(text)
+            ConditionKind.KnownSender -> Condition.KnownSender
+            else -> TextMatch(match, text).takeIf { text.isNotEmpty() && patternProblem == null }?.let(::textCondition)
         }
+    }
+
+    /** The condition of a kind in [TEXT_KINDS]; null while a header has no name. */
+    private fun textCondition(match: TextMatch): Condition? =
+        when (kind) {
+            ConditionKind.Subject -> Condition.Header(SUBJECT, match)
+            ConditionKind.Header -> header.trim().ifEmpty { null }?.let { Condition.Header(it, match) }
+            ConditionKind.Body -> Condition.Body(match)
+            ConditionKind.AttachmentName -> Condition.Attachment(name = match)
+            else -> null
+        }
+
+    private fun size(text: String): Condition? =
+        text
+            .replace(',', '.')
+            .toDoubleOrNull()
+            ?.takeIf { it > 0 }
+            ?.let { Condition.Size(over, (it * sizeUnit.bytes).toLong()) }
+
+    /** "jana@x.org" is one address, "@x.org" everyone at a domain, and "billing@" that name at any domain. */
+    private fun address(text: String): Condition.Address? {
+        val field = AddressField.entries.firstOrNull { it.kind == kind }
+        val match =
+            when {
+                text.count { it == '@' } != 1 && !text.startsWith("@") && !text.endsWith("@") -> null
+                text.length <= 1 -> null
+                text.startsWith("@") -> AddressMatch.Domain(text.drop(1))
+                text.endsWith("@") -> AddressMatch.LocalPart(text.dropLast(1))
+                else -> AddressMatch.Exact(text)
+            }
+        return if (field == null || match == null) null else Condition.Address(field, match)
     }
 
     companion object {
         /** The form showing [condition]; a new form for conditions the sheet does not edit. */
         fun of(condition: Condition?): ConditionForm =
             when (condition) {
-                is Condition.Not -> {
-                    of(condition.condition).copy(negated = true)
-                }
-
-                is Condition.Address -> {
-                    ConditionForm(condition.field.kind, condition.match.typed)
-                }
-
-                is Condition.Header -> {
-                    if (condition.name.equals("subject", true)) {
-                        ConditionForm(ConditionKind.Subject, condition.match.value, match = condition.match.kind)
-                    } else {
-                        ConditionForm(ConditionKind.Header, condition.match.value, condition.name, condition.match.kind)
-                    }
-                }
-
-                is Condition.MailingList -> {
-                    ConditionForm(ConditionKind.MailingList, condition.listId)
-                }
-
-                is Condition.Body -> {
-                    ConditionForm(ConditionKind.Body, condition.match.value, match = condition.match.kind)
-                }
-
-                is Condition.Attachment -> {
-                    attachment(condition)
-                }
-
-                is Condition.Size -> {
-                    SizeUnit.fitting(condition.bytes).let { unit ->
-                        ConditionForm(
-                            ConditionKind.Size,
-                            unit.amount(condition.bytes),
-                            over = condition.over,
-                            sizeUnit = unit,
-                        )
-                    }
-                }
-
-                Condition.KnownSender -> {
-                    ConditionForm(ConditionKind.KnownSender)
-                }
-
-                else -> {
-                    ConditionForm()
-                }
+                is Condition.Not -> of(condition.condition).copy(negated = true)
+                is Condition.Address -> ConditionForm(condition.field.kind, condition.match.typed)
+                is Condition.Header -> header(condition)
+                is Condition.MailingList -> ConditionForm(ConditionKind.MailingList, condition.listId)
+                is Condition.Body -> text(ConditionKind.Body, condition.match)
+                is Condition.Attachment -> attachment(condition)
+                is Condition.Size -> size(condition)
+                Condition.KnownSender -> ConditionForm(ConditionKind.KnownSender)
+                else -> ConditionForm()
             }
 
+        private fun text(
+            kind: ConditionKind,
+            match: TextMatch,
+        ) = ConditionForm(kind, match.value, match = match.kind)
+
+        private fun header(condition: Condition.Header): ConditionForm =
+            text(condition.kind, condition.match).copy(header = if (condition.isSubject) "" else condition.name)
+
+        private fun size(condition: Condition.Size): ConditionForm {
+            val unit = SizeUnit.fitting(condition.bytes)
+            val amount = unit.amount(condition.bytes)
+            return ConditionForm(ConditionKind.Size, amount, over = condition.over, sizeUnit = unit)
+        }
+
         private fun attachment(condition: Condition.Attachment): ConditionForm =
-            condition.name?.let { ConditionForm(ConditionKind.AttachmentName, it.value, match = it.kind) }
+            condition.name?.let { text(ConditionKind.AttachmentName, it) }
                 ?: ConditionForm(ConditionKind.AttachmentName)
     }
-}
-
-/** "jana@x.org" is one address, "@x.org" everyone at a domain, and "billing@" that name at any domain. */
-private fun address(
-    field: AddressField,
-    text: String,
-): Condition.Address? {
-    val match =
-        when {
-            text.startsWith("@") && text.length > 1 -> AddressMatch.Domain(text.drop(1))
-            text.endsWith("@") && text.length > 1 -> AddressMatch.LocalPart(text.dropLast(1))
-            text.count { it == '@' } == 1 && !text.startsWith("@") && !text.endsWith("@") -> AddressMatch.Exact(text)
-            else -> null
-        }
-    return match?.let { Condition.Address(field, it) }
 }
 
 private val AddressMatch.typed: String
@@ -248,6 +199,10 @@ private val AddressMatch.typed: String
             is AddressMatch.Domain -> "@$domain"
             is AddressMatch.LocalPart -> "$local@"
         }
+
+/** The kind that edits this header: the subject has its own. */
+internal val Condition.Header.kind: ConditionKind
+    get() = if (isSubject) ConditionKind.Subject else ConditionKind.Header
 
 internal val AddressField.kind: ConditionKind
     get() =

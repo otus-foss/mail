@@ -6,6 +6,7 @@ import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.SetMethod
+import com.otusfoss.core.jmap.getFound
 import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheStorageException
@@ -164,7 +165,7 @@ internal suspend fun MailAccount.folderEmails(
                             extra = mapOf("position" to JsonPrimitive(found.size)),
                         ),
                     )
-                call(GetMethod(EmailFoldersType, id, JmapIds.Result(query.resultOf("/ids")), EMAIL_FOLDERS_PROPERTIES))
+                getFound(query, EmailFoldersType, EMAIL_FOLDERS_PROPERTIES)
             }
         val fresh = emails.list.filter { it.id !in found }
         if (fresh.isEmpty()) return found.values.toList()

@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -35,18 +34,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class InboxScreenTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun launchIsEmptyInboxAndSearchCanBeClearedAndClosed() {
         compose.onNodeWithText("Your inbox is empty").assertIsDisplayed()
-        compose.onNodeWithText("Context panel playground").assertDoesNotExist()
         compose.screenshot("inbox/empty")
         compose.openSearch()
         compose.searchField().assertIsFocused().performTextInput("hello")
@@ -134,12 +129,10 @@ class InboxScreenTest {
     @Test
     @Config(qualifiers = "w320dp-h480dp-mdpi")
     fun emptySearchRemainsUsableWithLargeTextAndLimitedHeight() {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                val density = LocalDensity.current.density
-                CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
-                    OtusTheme { InboxScreen(emptyList(), context = inboxContext()) }
-                }
+        compose.show {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
+                OtusTheme { InboxScreen(emptyList(), context = inboxContext()) }
             }
         }
         compose.openSearchResults()
@@ -172,12 +165,10 @@ class InboxScreenTest {
                     MailLocation("Inbox", "Personal", mailboxRole = MailboxRole.Inbox),
                 ),
             )
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                // The rows' dates read the same in every year the screenshots are compared.
-                CompositionLocalProvider(LocalToday provides PinnedToday) {
-                    OtusTheme { InboxScreen(messages, context = inboxContext()) }
-                }
+        compose.show {
+            // The rows' dates read the same in every year the screenshots are compared.
+            CompositionLocalProvider(LocalToday provides PinnedToday) {
+                OtusTheme { InboxScreen(messages, context = inboxContext()) }
             }
         }
     }

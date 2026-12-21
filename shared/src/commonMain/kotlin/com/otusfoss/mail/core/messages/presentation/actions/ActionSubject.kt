@@ -6,9 +6,10 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.BarButton
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailAction
+import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageFlag
-import com.otusfoss.mail.core.messages.domain.original
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarks
 import com.otusfoss.mail.core.messages.presentation.MoveTarget
@@ -40,6 +41,8 @@ internal class MoveOptions(
 /**
  * The open [message] replies answer, in a folder of [role]; drafts start through [onCompose], and
  * a message in Scheduled is edited or sent through [scheduled]. [zen] turns zen mode on or off.
+ * A forward carries the message's [files]. [extras] is what only its screen can do with it, such
+ * as muting its conversation.
  */
 internal class PageSubject(
     val message: MailMessage,
@@ -47,6 +50,8 @@ internal class PageSubject(
     val onCompose: (ComposeRequest) -> Unit,
     val scheduled: ScheduledActions? = null,
     val zen: ZenSwitch? = null,
+    val files: List<MailAttachment> = emptyList(),
+    val extras: PageExtras = PageExtras(),
 )
 
 /** Zen mode, which keeps the Read view to the message while it is [on]; [toggle] turns it on or off. */
@@ -57,7 +62,8 @@ internal class ZenSwitch(
 
 /**
  * The message list with nothing selected: Mark all read marks the unread [results] on screen, and
- * New mail starts through [onCompose] from [accountId] when the list shows one account.
+ * New mail starts through [onCompose] from [accountId] when the list shows one account. [extras]
+ * is what only its screen can do, such as flipping a filter.
  */
 internal class ListSubject(
     val results: List<MailMessage>,
@@ -65,14 +71,19 @@ internal class ListSubject(
     val onSearch: () -> Unit,
     val onFilters: () -> Unit,
     val onCompose: (ComposeRequest) -> Unit = {},
+    val extras: ListExtras = ListExtras(),
 )
 
-/** The draft being written: Send and Attach stay unavailable while theirs are null. */
+/**
+ * The draft being written: Send, Attach, and Schedule send stay unavailable while theirs are null.
+ * [onSchedule] opens the choice of a send time, and [scheduled] says one is chosen.
+ */
 internal class DraftSubject(
     val onSend: (() -> Unit)?,
     val onAttach: (() -> Unit)?,
     val onDiscard: () -> Unit,
     val scheduled: Boolean,
+    val onSchedule: (() -> Unit)? = null,
 )
 
 /**
@@ -83,9 +94,18 @@ internal class DraftSubject(
  */
 internal fun ActionSubject.offer(button: BarButton): OfferedAction? =
     when (button) {
-        is BarButton.MoveTo -> actions?.offerMoveTo(messages, button)
+        is BarButton.MoveTo -> actions?.takeUnless { holdsScheduled }?.offerMoveTo(messages, button)
+        is BarButton.LabelAs -> actions?.takeUnless { holdsScheduled }?.offerLabel(messages, button)
+        is BarButton.Chain -> offerChain(button).takeUnless { holdsScheduled }
+        is BarButton.GoTo -> list?.offerGoTo(button)
+        is BarButton.Filter -> list?.extras?.filters?.offer(button)
+        is BarButton.WriteTo -> newMail(button, button.addresses.map { MailSender(name = "", address = it) })
         is MailAction -> offer(button)
     }
+
+/** Whether a message here waits in Scheduled. Filing it would leave its send running; Edit and Send now handle it. */
+private val ActionSubject.holdsScheduled: Boolean
+    get() = messages.any { it.location.mailboxRole == MailboxRole.Scheduled }
 
 private fun ActionSubject.offer(action: MailAction): OfferedAction? =
     when (action) {
@@ -93,11 +113,12 @@ private fun ActionSubject.offer(action: MailAction): OfferedAction? =
         MailAction.Spam, MailAction.NotSpam, MailAction.Restore, MailAction.DeleteForever, MailAction.Move,
         MailAction.SuggestedMove, MailAction.RuleForSender,
         -> {
-            // Filing scheduled mail would leave its send running; Edit and Send now handle it.
-            if (messages.any { it.location.mailboxRole == MailboxRole.Scheduled }) null else offerOnMessages(action)
+            if (holdsScheduled) null else offerOnMessages(action)
         }
 
-        MailAction.Reply, MailAction.ReplyAll, MailAction.Forward, MailAction.FollowUp -> {
+        MailAction.Reply, MailAction.ReplyAll, MailAction.Forward, MailAction.FollowUp, MailAction.Unsubscribe,
+        MailAction.Mute, MailAction.BlockSender, MailAction.ShowImages,
+        -> {
             page?.offer(action)
         }
 
@@ -105,15 +126,15 @@ private fun ActionSubject.offer(action: MailAction): OfferedAction? =
             newMail(action)
         }
 
-        MailAction.Search, MailAction.Filters, MailAction.MarkAllRead, MailAction.EmptyFolder -> {
+        MailAction.Search, MailAction.Filters, MailAction.MarkAllRead, MailAction.SelectAll, MailAction.EmptyFolder -> {
             list?.let { offerOnList(it, action) }
         }
 
-        MailAction.Send, MailAction.Attach, MailAction.Discard -> {
+        MailAction.Send, MailAction.ScheduleSend, MailAction.Attach, MailAction.Discard -> {
             draft?.offer(action)
         }
 
-        MailAction.EditScheduled, MailAction.SendNow -> {
+        MailAction.EditScheduled, MailAction.SendNow, MailAction.CancelSend -> {
             page?.offerScheduled(action)
         }
 
@@ -137,91 +158,49 @@ private fun ActionSubject.offer(action: MailAction): OfferedAction? =
 /** The actions on [ActionSubject.messages], which [offer] routes here. */
 private fun ActionSubject.offerOnMessages(action: MailAction): OfferedAction? =
     when (action) {
-        MailAction.Read -> {
-            marks?.offer(messages, MessageFlag.Read)
-        }
-
-        MailAction.Flag -> {
-            marks?.offer(messages, MessageFlag.Flagged)
-        }
-
-        MailAction.ReadLater -> {
-            actions?.offerReadLater(messages)
-        }
-
-        MailAction.Archive, MailAction.Trash, MailAction.Spam -> {
-            actions?.offerFiling(messages, filingRole(action), action)
-        }
-
-        MailAction.NotSpam -> {
-            actions?.offerNotSpam(messages)
-        }
-
-        MailAction.Restore -> {
-            actions?.offerRestore(messages)
-        }
-
-        MailAction.DeleteForever -> {
-            actions?.offerDeleteForever(messages)
-        }
-
-        MailAction.Move -> {
-            actions?.offerMove(messages, moves.choose)
-        }
-
-        MailAction.SuggestedMove -> {
-            moves.suggestion?.let { actions?.offerFolder(messages, it) }
-        }
-
-        MailAction.RuleForSender -> {
-            actions?.offerRule(messages)
-        }
-
-        else -> {
-            null
-        }
-    }
-
-/** The folder Archive, Trash, and Spam file into. */
-private fun filingRole(action: MailAction): MailboxRole =
-    when (action) {
-        MailAction.Trash -> MailboxRole.Trash
-        MailAction.Spam -> MailboxRole.Junk
-        else -> MailboxRole.Archive
-    }
-
-/** Replies and forwards of the open page, which [offer] routes here. */
-private fun PageSubject.offer(action: MailAction): OfferedAction? {
-    val request =
-        when (action) {
-            MailAction.Reply -> ComposeRequest.Reply(message.original(), all = false)
-            MailAction.ReplyAll -> ComposeRequest.Reply(message.original(), all = true)
-            MailAction.Forward -> ComposeRequest.Forward(message.original())
-            MailAction.FollowUp -> ComposeRequest.FollowUp(message.original()).takeIf { role == MailboxRole.Sent }
-            else -> null
-        }
-    return request?.let { plainOffer(action) { onCompose(it) } }
-}
-
-/** The list's own actions, which [offer] routes here. */
-private fun ActionSubject.offerOnList(
-    list: ListSubject,
-    action: MailAction,
-): OfferedAction? =
-    when (action) {
-        MailAction.Search -> plainOffer(action, list.onSearch)
-        MailAction.Filters -> plainOffer(action, list.onFilters)
-        MailAction.MarkAllRead -> offerMarkAllRead(list)
-        MailAction.EmptyFolder -> actions?.offerEmpty()
+        MailAction.Read -> marks?.offer(messages, MessageFlag.Read)
+        MailAction.Flag -> marks?.offer(messages, MessageFlag.Flagged)
+        MailAction.ReadLater -> actions?.offerReadLater(messages)
+        MailAction.Archive, MailAction.Trash -> actions?.offerFiling(messages, action.shortcut, action)
+        MailAction.Spam -> actions?.offerFiling(spamTargets, action.shortcut, action)
+        MailAction.NotSpam -> actions?.offerNotSpam(messages)
+        MailAction.Restore -> actions?.offerRestore(messages)
+        MailAction.DeleteForever -> actions?.offerDeleteForever(messages)
+        MailAction.Move -> actions?.offerMove(messages, moves.choose)
+        MailAction.SuggestedMove -> moves.suggestion?.let { actions?.offerFolder(messages, it) }
+        MailAction.RuleForSender -> actions?.offerRule(messages)
         else -> null
     }
+
+/** In Read, Spam is under the current sender. A parcel can include other senders. */
+private val ActionSubject.spamTargets: List<MailMessage>
+    get() =
+        if (page != null && messages.singleOrNull()?.shipmentPages?.isNotEmpty() == true) {
+            listOf(page.message)
+        } else {
+            messages
+        }
+
+/** The folder Archive, Trash, and Spam file into. */
+private val MailAction.shortcut: MailboxRole
+    get() =
+        when (this) {
+            MailAction.Trash -> MailboxRole.Trash
+            MailAction.Spam -> MailboxRole.Junk
+            else -> MailboxRole.Archive
+        }
 
 /** The draft's actions, which [offer] routes here. */
 private fun DraftSubject.offer(action: MailAction): OfferedAction? =
     when (action) {
         MailAction.Send -> {
-            val symbol = if (scheduled) Res.drawable.symbol_schedule_send else action.symbol
-            onSend?.let { draftOffer(action, it, symbol) }
+            offerSend(action)
+        }
+
+        MailAction.ScheduleSend -> {
+            onSchedule?.let {
+                OfferedAction(scheduleLabel(scheduled), action.symbol, OfferEffect.Asks, run = it)
+            }
         }
 
         MailAction.Attach -> {
@@ -237,21 +216,25 @@ private fun DraftSubject.offer(action: MailAction): OfferedAction? =
         }
     }
 
-/** New mail from the open message's account, or the list's; a list of all accounts lets compose pick. */
-private fun ActionSubject.newMail(button: BarButton): OfferedAction? =
+/** Send, with the schedule-send symbol while the draft is [DraftSubject.scheduled]. */
+private fun DraftSubject.offerSend(action: MailAction): OfferedAction? {
+    val symbol = if (scheduled) Res.drawable.symbol_schedule_send else action.symbol
+    return onSend?.let { draftOffer(action, it, symbol) }
+}
+
+/**
+ * New mail [to] these people from the open message's account, or the list's; a list of all
+ * accounts lets compose pick.
+ */
+private fun ActionSubject.newMail(
+    button: BarButton,
+    to: List<MailSender> = emptyList(),
+): OfferedAction? =
     when {
-        page != null -> plainOffer(button) { page.onCompose(ComposeRequest.New(page.message.location.accountId)) }
-        list != null -> plainOffer(button) { list.onCompose(ComposeRequest.New(list.accountId)) }
+        page != null -> plainOffer(button) { page.onCompose(ComposeRequest.New(page.message.location.accountId, to)) }
+        list != null -> plainOffer(button) { list.onCompose(ComposeRequest.New(list.accountId, to)) }
         else -> null
     }
-
-private fun ActionSubject.offerMarkAllRead(list: ListSubject): OfferedAction? {
-    val marks = marks ?: return null
-    val unread = list.results.filter { it.attributes.unread && marks.can(it, MessageFlag.Read) }
-    return unread.takeIf { it.isNotEmpty() }?.let {
-        plainOffer(MailAction.MarkAllRead) { marks.set(unread, MessageFlag.Read, true) }
-    }
-}
 
 /** A draft's action, which leaves the compose page. */
 private fun draftOffer(

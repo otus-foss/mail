@@ -37,7 +37,6 @@ class AccountIdentityTest {
         val mailbox = InboxSearch(mailboxes = setOf(MailboxScope("personal", "Inbox", MailboxRole.Inbox)))
         assertEquals(listOf("personal/same-email-id"), searchMessages(messages, mailbox).map { it.id })
         assertEquals(2, searchMessages(messages, InboxSearch()).size)
-        assertEquals(listOf("Ada", "Ada"), messages.map { it.location.account })
     }
 
     @Test

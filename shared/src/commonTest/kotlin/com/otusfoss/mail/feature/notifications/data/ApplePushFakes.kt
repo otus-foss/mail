@@ -3,6 +3,9 @@ package com.otusfoss.mail.feature.notifications.data
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.jmap.login.LoginStore
+import com.otusfoss.core.jmap.login.LoginStoreException
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.stalwartLike
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -100,16 +103,14 @@ private fun pushReply(
     arguments: String,
 ): String = """{"methodResponses":[["$method",$arguments,"c0"]]}"""
 
-/** Ada's login on the [fakePushServer]. */
-internal fun adaLogins(): InMemoryLoginStore =
-    InMemoryLoginStore().apply {
-        save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
-    }
-
 /** Ada's and Bob's logins on the [fakePushServer]. */
 internal fun adaAndBobLogins(): InMemoryLoginStore =
-    adaLogins().apply {
-        save(JmapLogin("bob", "https://mail.example.org/jmap/session", "bob@example.org", "Bob"), "secret")
-    }
+    adaLogins(JmapLogin("bob", "https://mail.example.org/jmap/session", "bob@example.org", "Bob"))
 
 private const val CREATED = """{"created":{"push":{"id":"ps1","expires":"2030-01-01T00:00:00Z"}}}"""
+
+/** Login storage that is locked, so reading the logins fails. */
+internal fun lockedLogins(): LoginStore =
+    object : LoginStore by InMemoryLoginStore() {
+        override fun logins(): List<JmapLogin> = throw LoginStoreException("locked")
+    }

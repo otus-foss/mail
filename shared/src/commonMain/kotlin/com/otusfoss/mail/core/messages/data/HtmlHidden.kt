@@ -7,14 +7,19 @@ package com.otusfoss.mail.core.messages.data
  * contain those words, such as `overflow: hidden` or `class="hidden"`, hide nothing.
  */
 internal fun hidesElement(attributes: String): Boolean =
-    ATTRIBUTE.findAll(attributes).any { attribute ->
+    htmlAttributes(attributes).any { (name, value) ->
+        name == "hidden" || (name == "style" && hidingStyle(value))
+    }
+
+internal fun htmlAttributes(attributes: String): Sequence<Pair<String, String>> =
+    ATTRIBUTE.findAll(attributes).map { attribute ->
         val name = attribute.groupValues[1].lowercase()
         val value =
             attribute.groupValues
                 .drop(2)
                 .firstOrNull { it.isNotEmpty() }
                 .orEmpty()
-        name == "hidden" || (name == "style" && hidingStyle(value))
+        name to value
     }
 
 /** Whether a `style` attribute's [style] declares `display: none` or `visibility: hidden`. */

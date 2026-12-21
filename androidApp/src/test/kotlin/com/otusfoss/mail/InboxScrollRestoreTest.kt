@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.material.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,11 +22,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** The inbox keeps its place while another page is shown, as the app's pages keep their saved state. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
 class InboxScrollRestoreTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -45,17 +44,15 @@ class InboxScrollRestoreTest {
                 )
             }
         var inboxShown by mutableStateOf(true)
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    val pages = rememberSaveableStateHolder()
-                    if (inboxShown) {
-                        pages.SaveableStateProvider("inbox") {
-                            InboxScreen(messages, context = inboxContext())
-                        }
-                    } else {
-                        Text("Settings")
+        compose.show {
+            OtusTheme {
+                val pages = rememberSaveableStateHolder()
+                if (inboxShown) {
+                    pages.SaveableStateProvider("inbox") {
+                        InboxScreen(messages, context = inboxContext())
                     }
+                } else {
+                    Text("Settings")
                 }
             }
         }

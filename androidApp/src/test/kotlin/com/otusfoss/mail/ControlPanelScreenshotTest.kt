@@ -17,12 +17,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Each state of the control panel design, in the Otus theme, and the inbox and Read view in the other themes too. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w390dp-h844dp-xxhdpi")
 class ControlPanelScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -44,7 +42,6 @@ class ControlPanelScreenshotTest {
     fun inboxScrolled() {
         compose.showControlInbox()
         compose.onRoot().performTouchInput { swipeUp(startY = centerY + 300, endY = centerY - 300) }
-        compose.waitForIdle()
         compose.screenshot("control_panel/inbox_scrolled")
     }
 
@@ -53,7 +50,6 @@ class ControlPanelScreenshotTest {
         compose.showControlInbox()
         compose.onNodeWithContentDescription("Search mail").performClick()
         compose.searchField().performTextInput("launch")
-        compose.waitForIdle()
         compose.screenshot("control_panel/search")
     }
 
@@ -61,7 +57,6 @@ class ControlPanelScreenshotTest {
     fun filters() {
         compose.showControlInbox()
         compose.onNodeWithContentDescription("Open filters", substring = true).performClick()
-        compose.waitForIdle()
         compose.screenshot("control_panel/filters")
     }
 
@@ -71,7 +66,6 @@ class ControlPanelScreenshotTest {
         compose.onNodeWithText("Q4 launch plan").performTouchInput { longClick() }
         compose.onNodeWithText("Notes from Thursday").performClick()
         compose.onNodeWithText("Launch numbers").performClick()
-        compose.waitForIdle()
         compose.screenshot("control_panel/selecting")
     }
 
@@ -79,7 +73,6 @@ class ControlPanelScreenshotTest {
     fun accountSwitcher() {
         compose.showControlInbox()
         compose.onNode(hasContentDescription("Showing mail from", substring = true)).performClick()
-        compose.waitForIdle()
         compose.screenshot("control_panel/accounts")
     }
 
@@ -93,16 +86,13 @@ class ControlPanelScreenshotTest {
     @Test
     fun settingsSearch() {
         compose.withStatusBar()
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.waitForIdle()
+        compose.openSettings()
         compose.screenshot("control_panel/settings")
         compose.mainClock.autoAdvance = false
         compose.onNodeWithContentDescription("Search settings").performClick()
         compose.mainClock.advanceTimeBy(SEARCH_HALF_MILLIS)
         compose.screenshot("control_panel/settings_search_50")
         compose.mainClock.autoAdvance = true
-        compose.waitForIdle()
         compose.screenshot("control_panel/settings_search_100")
     }
 

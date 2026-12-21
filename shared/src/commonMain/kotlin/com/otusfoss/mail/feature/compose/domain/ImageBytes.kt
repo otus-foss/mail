@@ -34,7 +34,8 @@ internal class ImageBytes(
         return bytes.copyOfRange(from, to)
     }
 
-    private fun number(
+    /** The unsigned number [length] bytes long at [at]; zero when [length] is zero. */
+    fun number(
         at: Int,
         length: Int,
     ): Long =

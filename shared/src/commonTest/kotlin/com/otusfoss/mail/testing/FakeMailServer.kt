@@ -62,6 +62,9 @@ internal class FakeMailServer(
     /** Whether `Email/query` offers `Email/queryChanges` for its results. */
     var followsQueries = false
 
+    /** Whether `Email/query` finds nothing for a `header` condition, as Stalwart does. */
+    var ignoresHeaders = false
+
     // Each query state's results, by filter and sort, for `Email/queryChanges`.
     private val queries = mutableMapOf<String, List<String>>()
 
@@ -70,6 +73,9 @@ internal class FakeMailServer(
     /** The ids each `Email/get` with explicit ids asked for. */
     fun fetchedIds(): List<List<String>> =
         calls("Email/get").mapNotNull { it["ids"] as? JsonArray }.map { it.strings() }
+
+    /** The email stored as [id], with every property, or null when the account has none. */
+    fun email(id: String): JsonObject? = emails[id]
 
     fun add(email: String) {
         val added = Json.parseToJsonElement(email).jsonObject
@@ -211,7 +217,9 @@ internal class FakeMailServer(
         }
     }
 
+    /** The ids `Email/query` matches by its mailbox condition alone; every other condition is ignored. */
     private fun rows(arguments: JsonObject): List<String> {
+        if (ignoresHeaders && "\"header\"" in arguments.getValue("filter").toString()) return emptyList()
         val boxes = mailboxesIn(arguments.getValue("filter").jsonObject)
         val ascending =
             arguments["sort"]
@@ -277,14 +285,6 @@ internal class FakeMailServer(
         threads: Set<String>,
     ) {
         log += Change(++state, ids, emptySet(), threads)
-    }
-
-    private fun listResult(
-        state: String,
-        list: List<JsonElement>,
-    ) = buildJsonObject {
-        put("state", JsonPrimitive(state))
-        put("list", JsonArray(list))
     }
 
     private class Change(

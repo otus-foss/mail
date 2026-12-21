@@ -1,11 +1,31 @@
 package com.otusfoss.mail.feature.inbox.presentation.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.otusfoss.core.designsystem.shared.filters.components.FilterShowBar
 import com.otusfoss.mail.core.mailbox.MailboxRole
-import com.otusfoss.mail.core.messages.domain.ComposeRequest
+import com.otusfoss.mail.core.messages.domain.ActionBarPlace
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.MessageActions
+import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
+import com.otusfoss.mail.core.messages.presentation.actions.ChooseFolder
+import com.otusfoss.mail.core.messages.presentation.actions.ListExtras
+import com.otusfoss.mail.core.messages.presentation.actions.ListFilters
+import com.otusfoss.mail.core.messages.presentation.actions.ListSubject
+import com.otusfoss.mail.core.messages.presentation.actions.barFor
+import com.otusfoss.mail.core.messages.presentation.actions.offer
+import com.otusfoss.mail.core.messages.presentation.components.MailActionBar
+import com.otusfoss.mail.feature.inbox.domain.has
+import com.otusfoss.mail.feature.inbox.domain.searchMessages
+import com.otusfoss.mail.feature.inbox.domain.with
+import com.otusfoss.mail.feature.inbox.presentation.FilterCount
+import com.otusfoss.mail.feature.inbox.presentation.InboxContext
+import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
 import com.otusfoss.mail.feature.inbox.presentation.InboxState
+import com.otusfoss.mail.feature.inbox.presentation.showLabel
 
 /**
  * The bar under the list: the selection's while rows are selected, none while searching, and the
@@ -18,12 +38,12 @@ internal fun inboxBar(
     state: InboxState,
     rows: InboxRows,
     actions: MessageActions?,
-    onCompose: (ComposeRequest) -> Unit,
+    page: InboxContext,
     header: InboxHeaderActions,
 ): (@Composable () -> Unit)? =
     when {
         header.showsFilters -> {
-            filterBarContent(header)
+            { InboxFilterBar(header.overlays.filters, header::showFiltered) }
         }
 
         header.showsSearchBar(state) -> {
@@ -37,39 +57,82 @@ internal fun inboxBar(
         }
 
         rows.selected.isNotEmpty() -> {
-            selectionBarContent(rows, actions)
+            { SelectionBar(rows.selected, actions, rows.clearSelection) }
         }
 
         else -> {
-            inboxBarContent(listed, state, actions, header::openFilters, onCompose)
+            InboxBarActions(
+                header::openFilters,
+                header.overlays.filters::update,
+                rows.selectAll,
+                page.onCompose,
+                page.folderPage,
+            ).let { bar -> { InboxBar(listed, state, actions, bar) } }
         }
     }
 
-private fun filterBarContent(header: InboxHeaderActions): @Composable () -> Unit =
-    { InboxFilterBar(header.overlays.filters, header::showFiltered) }
+/** [state]'s Show and Reset in an action bar of their own; Show runs [onApply]. */
+@Composable
+private fun InboxFilterBar(
+    state: InboxFilterState,
+    onApply: () -> Unit,
+) {
+    // The last count stays while the next one is counted, so the label rolls from one to the other.
+    var count by remember { mutableStateOf(state.count) }
+    state.count.takeIf { it != FilterCount.Counting }?.let { count = it }
+    FilterShowBar(
+        count.showLabel,
+        onApply,
+        state::reset,
+        applyEnabled = count != FilterCount.Known(0),
+        resetEnabled = state.draft?.isDefault == false,
+    )
+}
 
-private fun selectionBarContent(
-    rows: InboxRows,
-    actions: MessageActions,
-): @Composable () -> Unit = { SelectionBar(rows.selected, actions, rows.clearSelection) }
-
-private fun inboxBarContent(
+/**
+ * The message list's bar while nothing is selected. Search opens the search field, Mark all read
+ * marks the messages [state] shows of [listed], Select all selects them, a Filter button turns its
+ * filter on or off, and a Go to button opens its folder. Actions that need a message stay
+ * disabled.
+ */
+@Composable
+private fun InboxBar(
     listed: ListedMail,
     state: InboxState,
     actions: MessageActions,
-    onFilters: () -> Unit,
-    onCompose: (ComposeRequest) -> Unit,
-): @Composable () -> Unit = { InboxBar(listed.messages, state, listed.filters, actions, onFilters, onCompose) }
+    page: InboxBarActions,
+) {
+    val matching = state.matching
+    val filters = listed.filters
+    val results = remember(listed.messages, matching, filters) { searchMessages(listed.messages, matching, filters) }
+    val extras =
+        ListExtras(
+            ListFilters(filters::has) { filter, on -> page.onFilter(filters.with(filter, on)) },
+            onSelectAll = { page.onSelectAll(results) },
+            folderPage = page.folderPage,
+        )
+    val account = matching.accounts.singleOrNull()
+    val list = ListSubject(results, account, state::startSearch, page.onFilters, page.onCompose, extras)
+    val subject = ActionSubject(actions, list = list)
+    MailActionBar(
+        actions.saved().barFor(ActionBarPlace.Inbox, actions.cleanup?.listRole?.invoke(), subject::offer),
+        onAction = { it.run() },
+    )
+}
 
-/** Row taps, long presses, and drags: opening marks a message read as the saved behavior asks. */
+/**
+ * Row taps, long presses, drags, and swipes: opening marks a message read as the saved behavior
+ * asks, and a Move swipe picks its folder through [chooseFolder].
+ */
 internal fun rowGestures(
     actions: MessageActions?,
     selected: List<MailMessage>,
+    chooseFolder: ChooseFolder,
     onToggle: (MailMessage) -> Unit,
     onSelect: (Set<String>) -> Unit,
     onOpen: (MailMessage) -> Unit,
 ): RowGestures =
-    RowGestures(actions, selected.map { it.id }.toSet(), onToggle, onSelect) { message ->
+    RowGestures(actions, selected, chooseFolder, onToggle, onSelect) { message ->
         actions?.opened(message)
         onOpen(message)
     }

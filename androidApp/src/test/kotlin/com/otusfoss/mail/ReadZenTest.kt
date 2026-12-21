@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,16 +21,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /**
  * Zen mode in the Read view: the bar's Zen button shows it is on, hides the banners and strips,
  * and shows them again.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ReadZenTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val fixtures = ReadViewFixtures
@@ -48,16 +43,7 @@ class ReadZenTest {
                         today = display.today,
                     )
             }
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    ProvideTextStyle(panelTextStyle()) {
-                        MessageScreen(fixtures.digest, fixtures.actions(), null, context, emptySet(), onClose = {})
-                    }
-                }
-            }
-        }
-        compose.waitForIdle()
+        compose.showRead(fixtures.digest, fixtures.actions(), context, cameFrom = emptySet())
     }
 
     private fun exists(text: String) =
@@ -66,7 +52,7 @@ class ReadZenTest {
     @Test
     fun theZenButtonShowsItIsOnAndHidesTheBannerAndStripsUntilLeft() {
         showDigest()
-        compose.waitUntil(TIMEOUT) { exists("Images blocked for privacy") && exists("Mailing list") }
+        compose.waitFor { exists("Images blocked for privacy") && exists("Mailing list") }
         compose.onNodeWithContentDescription("Zen mode").assertIsNotSelected().performClick()
         compose.waitForIdle()
         assertTrue(zen.value)
@@ -75,12 +61,8 @@ class ReadZenTest {
         compose.onNodeWithText("Mailing list", substring = true).assertIsNotDisplayed()
         compose.screenshot("read/zen")
         compose.onNodeWithContentDescription("Leave zen mode").performClick()
-        compose.waitUntil(TIMEOUT) { exists("Images blocked for privacy") && exists("Mailing list") }
+        compose.waitFor { exists("Images blocked for privacy") && exists("Mailing list") }
         compose.onNodeWithText("Images blocked for privacy", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Mailing list", substring = true).assertIsDisplayed()
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
     }
 }

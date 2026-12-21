@@ -2,13 +2,14 @@ package com.otusfoss.mail.feature.compose.data
 
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.Signature
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.ADA_SECRET_HEADER
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.composeMail
+import com.otusfoss.mail.testing.onlyCall
+import com.otusfoss.mail.testing.path
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -16,9 +17,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,8 +48,7 @@ class InlineImagesTest {
                     }
                 }
             }
-        val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
-        return composeMail(JmapConnections(JmapClient(engine), store)).drafts
+        return composeMail(JmapConnections(JmapClient(engine), adaLogins())).drafts
     }
 
     private fun answer(body: String): String =
@@ -117,22 +114,8 @@ class InlineImagesTest {
         }
 
     private fun createdHtml(): String =
-        Json
-            .parseToJsonElement(created.last())
-            .jsonObject
-            .getValue("methodCalls")
-            .jsonArray
-            .single()
-            .jsonArray[1]
-            .jsonObject
-            .getValue("create")
-            .jsonObject
-            .getValue("draft")
-            .jsonObject
-            .getValue("bodyValues")
-            .jsonObject
-            .getValue("html")
-            .jsonObject
+        onlyCall(created.last())
+            .path("create", "draft", "bodyValues", "html")
             .getValue("value")
             .jsonPrimitive.content
 

@@ -6,6 +6,8 @@ import com.otusfoss.mail.feature.folders.domain.AddressMatch
 import com.otusfoss.mail.feature.folders.domain.RuleCondition
 import com.otusfoss.mail.feature.folders.domain.TextField
 import com.otusfoss.mail.feature.folders.domain.TextOperator
+import com.otusfoss.mail.feature.folders.domain.isRuleText
+import com.otusfoss.mail.feature.folders.domain.isWritable
 
 /** An address seen once in loaded mail, as [field]: the sender of one message or one of its recipients. */
 data class KnownAddress(
@@ -25,7 +27,8 @@ data class RuleSuggestion(
  * Suggestions for a From or To rule that match [query]: each address whose address or name
  * matches, and "Anyone at @domain" for their domains, most messages first, from [known] mail. A
  * typed address, "@domain", or "name@" is offered too when loaded mail has none like it. Subject
- * and Mailing list rules take the typed text instead, so they get none.
+ * and Mailing list rules take the typed text instead, so they get none. Nothing a rule cannot
+ * hold ([isRuleText]) is offered.
  */
 fun ruleSuggestions(
     kind: RuleKind,
@@ -34,7 +37,7 @@ fun ruleSuggestions(
 ): List<RuleSuggestion> {
     val field = kind.field ?: return emptyList()
     val needle = query.trim().removePrefix("@")
-    val seen = known.filter { it.field == field && '@' in it.address }
+    val seen = known.filter { it.field == field && '@' in it.address && it.address.isRuleText() }
     val matches = { mail: KnownAddress ->
         mail.address.contains(needle, ignoreCase = true) ||
             mail.name.contains(needle, ignoreCase = true)
@@ -61,16 +64,21 @@ fun ruleSuggestions(
             .sortedWith(compareByDescending<Counted> { it.count }.thenBy { it.order }.thenBy { it.suggestion.title })
             .map { it.suggestion }
             .take(MAX_SUGGESTIONS)
-    val typed = typedAddress(field, query)?.takeIf { proposed -> found.none { it.condition == proposed.condition } }
+    val typed =
+        typedAddress(field, query)
+            ?.takeIf { proposed -> proposed.condition.isWritable && found.none { it.condition == proposed.condition } }
     return listOfNotNull(typed) + found
 }
 
-/** The condition a Subject or Mailing list rule makes from the typed text; null for the address kinds. */
+/**
+ * The condition a Subject or Mailing list rule makes from the typed text; null for the address
+ * kinds and for text a rule cannot hold ([isRuleText]).
+ */
 fun typedCondition(
     kind: RuleKind,
     query: String,
 ): RuleCondition? {
-    val text = query.trim().takeIf { it.isNotEmpty() } ?: return null
+    val text = query.trim().takeIf { it.isNotEmpty() && it.isRuleText() } ?: return null
     return when (kind) {
         RuleKind.Subject -> RuleCondition.Text(TextField.Subject, TextOperator.Contains, text)
         RuleKind.MailingList -> RuleCondition.MailingList(text.removePrefix("<").removeSuffix(">"))

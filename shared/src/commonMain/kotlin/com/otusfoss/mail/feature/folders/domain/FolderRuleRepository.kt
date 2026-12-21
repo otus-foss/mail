@@ -110,6 +110,9 @@ sealed interface RuleFailure {
 
     data object TooLarge : RuleFailure
 
+    /** A rule or the name of a folder it files into holds `${`, which the server would expand; see [isRuleText]. */
+    data object UnwritableText : RuleFailure
+
     data object TooMany : RuleFailure
 
     data object NotFound : RuleFailure
@@ -150,12 +153,21 @@ sealed interface RuleCheck {
         val detail: String?,
     ) : RuleCheck
 
+    /** This rule, another one, or a folder's name holds text the server would expand; see [isRuleText]. */
+    data object UnwritableText : RuleCheck
+
     /** The server could not be asked, such as while offline; saving checks again. */
     data object Unchecked : RuleCheck
 }
 
 sealed interface RuleOutcome {
     data object Saved : RuleOutcome
+
+    /**
+     * The block was edited in another app, or holds rules this version cannot read, and the save
+     * did not say to replace it. Nothing was saved; only the user can choose to replace those edits.
+     */
+    data object EditedElsewhere : RuleOutcome
 
     /** [detail] is the server's explanation, such as a Sieve syntax error. */
     data class Failed(
@@ -178,10 +190,11 @@ interface FolderRuleRepository {
      */
     suspend fun keptRules(loginId: String): List<MailRule> = emptyList()
 
-    /** Saves every v3 rule of [account] at once, as the Rules page edits them. */
+    /** Saves every v3 rule of [account] at once, as the Rules page edits them, under the same guards as [save]. */
     suspend fun saveRules(
         account: AccountFolderRules,
         rules: List<MailRule>,
+        replaceEdits: Boolean = false,
     ): RuleOutcome
 
     /**
@@ -194,10 +207,17 @@ interface FolderRuleRepository {
         others: List<MailRule>,
     ): RuleCheck = RuleCheck.Unchecked
 
-    /** Replaces each folder's own rule with [rules], keyed by folder id; other rules stay. */
+    /**
+     * Replaces each folder's own rule with [rules], keyed by folder id; other rules stay. A block
+     * that changed elsewhere ([RuleScriptFacts.changedElsewhere], checked on a fresh read) is kept
+     * and the outcome is [RuleOutcome.EditedElsewhere], unless [replaceEdits] says the user chose
+     * to replace it. Rules holding text the server would expand are refused with
+     * [RuleFailure.UnwritableText].
+     */
     suspend fun save(
         account: AccountFolderRules,
         rules: Map<String, List<FolderRule>>,
+        replaceEdits: Boolean = false,
     ): RuleOutcome
 
     /**

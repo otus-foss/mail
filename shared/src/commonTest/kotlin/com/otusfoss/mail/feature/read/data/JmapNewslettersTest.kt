@@ -37,7 +37,7 @@ class JmapNewslettersTest {
     private val newsletter =
         MailMessage(
             "ada/n5",
-            MailSender("Sentry", "weekly@sentry.example"),
+            MailSender("Sentry", "weekly@sentry.example", brandDomain = "sentry.example"),
             "Your week",
             "",
             ReceivedAt("2026-10-15", "08:00"),
@@ -161,7 +161,7 @@ class JmapNewslettersTest {
             assertEquals(UnsubscribeResult.Done, newsletters().unsubscribe(newsletter, how))
             val draft = sent.single()
             assertEquals(listOf("leave@sentry.example"), draft.to.map { it.address })
-            assertEquals("stop", draft.subject)
+            assertEquals("unsubscribe", draft.subject, "The sender's subject is not used")
             assertEquals("ada@work.example.org", draft.from?.address)
         }
 
@@ -175,13 +175,13 @@ class JmapNewslettersTest {
             val draft = sent.single()
             assertEquals(listOf("leave@sentry.example"), (draft.to + draft.cc + draft.bcc).map { it.address })
             assertEquals("", draft.body)
-            assertEquals("stop Bcc: e@z.org", draft.subject, "The subject stays on one line")
+            assertEquals("unsubscribe", draft.subject, "The sender's subject is not used")
             val web = "https://sentry.example/u/1"
             val foreign = Unsubscribe(web = web, mail = "mailto:a@x.org,b@y.org?to=c@z.org&body=hi")
             assertEquals(UnsubscribeResult.OpenLink(web), newsletters.unsubscribe(newsletter, foreign))
             val listed = Unsubscribe(mail = "mailto:leave@lists.example.net", listId = "weekly.lists.example.net")
-            assertEquals(UnsubscribeResult.Done, newsletters.unsubscribe(newsletter, listed))
-            assertEquals(2, sent.size, "Only mail on the list's or sender's domain is sent: $sent")
+            assertEquals(UnsubscribeResult.Failed, newsletters.unsubscribe(newsletter, listed))
+            assertEquals(1, sent.size, "Only mail on the confirmed sender's domain is sent: $sent")
         }
 
     @Test

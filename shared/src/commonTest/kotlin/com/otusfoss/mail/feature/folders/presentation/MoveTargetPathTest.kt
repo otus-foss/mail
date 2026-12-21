@@ -12,6 +12,7 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.testing.testEdits
+import com.otusfoss.mail.testing.testFolders
 import io.ktor.client.engine.mock.MockEngine
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -45,8 +46,7 @@ class MoveTargetPathTest {
 
     /** The message's move targets after every folder that can have a color is given [color]. */
     private fun TestScope.targets(color: String? = null): List<MoveTarget> {
-        val folders =
-            FoldersState(services.folders, this, loadCached = { emptyList() }, loadAccounts = { listOf(account) })
+        val folders = testFolders(services) { listOf(account) }
         folders.refresh()
         runCurrent()
         val colors = FolderColorsState(accounts = { folders.accounts }).apply { setColor(account.folders, color) }

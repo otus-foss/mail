@@ -1,20 +1,19 @@
 package com.otusfoss.mail.feature.folders.data
 
 import com.otusfoss.mail.feature.folders.domain.BuiltInSlot
+import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.MailRule
-import com.otusfoss.mail.feature.folders.domain.NotifyLevel
 import com.otusfoss.mail.feature.folders.domain.RuleAction
 import com.otusfoss.mail.feature.folders.domain.RulePhase
+import com.otusfoss.mail.feature.folders.domain.allOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * The rules one account's block stores as its `otus-rules-v3` JSON line. [sieveHash] is the
@@ -31,7 +30,10 @@ internal data class StoredRules(
      * unreadable tombstone, so it must not be written again.
      */
     val readOnly: Boolean = false,
-)
+) {
+    /** Whether a save would lose or weaken something this version cannot read. */
+    val unreadable: Boolean get() = readOnly || rules.any { it.rule == null && it.phase != RulePhase.Phone }
+}
 
 /**
  * One rule as stored. [rule] is null when it holds something this version does not know; such a
@@ -83,7 +85,8 @@ internal fun parseRulesJson(line: String): StoredRules? {
         } catch (expected: SerializationException) {
             null
         }
-    val rules = (json?.get("rules") as? JsonArray)?.map { (it as? JsonObject) ?: return null } ?: return null
+    val rules = (json?.get("rules") as? JsonArray)?.map { it as? JsonObject }?.allOrNull()
+    if (json == null || rules == null) return null
     val deleted = (json["deleted"] as? JsonArray).orEmpty().map { (it as? JsonObject)?.toTombstone() }
     return StoredRules(
         rules = rules.map { StoredRule(it, it.toRule()) },
@@ -108,23 +111,37 @@ private fun MailRule.toJson(): JsonObject =
 
 /** Null for anything unknown, and for a rule this version could not save, such as mixed phases. */
 private fun JsonObject.toRule(): MailRule? {
-    val known = takeIf { json -> json.keys.all { it in RULE_KEYS } } ?: return null
-    if (!known.typed("stop", JsonObject::bool) || !known.typed("builtIn", JsonObject::text)) return null
-    if (!known.typed("phase", JsonObject::text)) return null
-    val actions = (known["then"] as? JsonArray)?.map { (it as? JsonObject)?.toAction() ?: return null } ?: return null
-    val builtIn = known.text("builtIn")?.let { BuiltInSlot.entries.wired(it) ?: return null }
-    val rule =
-        MailRule(
-            id = known.text("id") ?: return null,
-            rev = known.long("rev") ?: return null,
-            order = known.text("order") ?: return null,
-            condition = known.obj("when")?.toCondition() ?: return null,
-            actions = actions,
-            builtIn = builtIn,
-            stop = known.bool("stop") ?: false,
-        )
-    return rule.storedAs(known.text("phase"))
+    val condition = obj("when")?.toCondition()
+    val actions = (this["then"] as? JsonArray)?.map { (it as? JsonObject)?.toAction() }?.allOrNull()
+    return if (!hasKnownFields() || condition == null || actions == null) {
+        null
+    } else {
+        ruleOf(condition, actions)?.storedAs(text("phase"))
+    }
 }
+
+/** Whether this rule has only fields this version knows, its optional ones with values it can read. */
+private fun JsonObject.hasKnownFields(): Boolean =
+    keys.all { it in RULE_KEYS } &&
+        typed("stop", JsonObject::bool) &&
+        typed("builtIn", JsonObject::builtInSlot) &&
+        typed("phase", JsonObject::text)
+
+private fun JsonObject.ruleOf(
+    condition: Condition,
+    actions: List<RuleAction>,
+): MailRule? {
+    val id = text("id")
+    val rev = long("rev")
+    val order = text("order")
+    return if (id == null || rev == null || order == null) {
+        null
+    } else {
+        MailRule(id, rev, order, condition, actions, builtInSlot("builtIn"), stop = bool("stop") ?: false)
+    }
+}
+
+private fun JsonObject.builtInSlot(key: String): BuiltInSlot? = text(key)?.let { BuiltInSlot.entries.wired(it) }
 
 /**
  * The rule when it can be saved and was stored in the [phase] it runs in. A phone rule saved
@@ -139,94 +156,11 @@ private fun MailRule.storedAs(phase: String?): MailRule? {
 }
 
 private fun JsonObject.toTombstone(): Tombstone? {
-    val id = text("id") ?: return null
-    val rev = long("rev") ?: return null
-    return text("on")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { Tombstone(id, rev, it) }
+    val id = text("id")
+    val rev = long("rev")
+    val deleted = text("on")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    return if (id == null || rev == null || deleted == null) null else Tombstone(id, rev, deleted)
 }
-
-private fun RuleAction.toJson(): JsonObject =
-    when (this) {
-        is RuleAction.FileInto -> {
-            action("file", "folder" to JsonPrimitive(folderId))
-        }
-
-        is RuleAction.AlsoFile -> {
-            action("alsoFile", "folder" to JsonPrimitive(folderId))
-        }
-
-        RuleAction.Spam -> {
-            action("spam")
-        }
-
-        RuleAction.MarkRead -> {
-            action("markRead")
-        }
-
-        RuleAction.Flag -> {
-            action("flag")
-        }
-
-        is RuleAction.Label -> {
-            action("label", "keyword" to JsonPrimitive(keyword))
-        }
-
-        is RuleAction.Forward -> {
-            action("forward", "address" to JsonPrimitive(address))
-        }
-
-        is RuleAction.Notify -> {
-            action("notify", "level" to JsonPrimitive(level.storageValue))
-        }
-
-        is RuleAction.PutInCategory -> {
-            buildJsonObject {
-                put("kind", "category")
-                path(path)
-            }
-        }
-
-        is RuleAction.RelevantFor.Lasting -> {
-            action("relevantFor", "seconds" to JsonPrimitive(duration.inWholeSeconds))
-        }
-
-        is RuleAction.RelevantFor.UntilField -> {
-            action("relevantUntil", "field" to JsonPrimitive(field))
-        }
-
-        is RuleAction.Extract -> {
-            action("extract", "pattern" to JsonPrimitive(pattern))
-        }
-
-        RuleAction.MuteThread -> {
-            action("muteThread")
-        }
-    }
-
-private fun action(
-    kind: String,
-    vararg fields: Pair<String, JsonPrimitive>,
-): JsonObject = JsonObject(mapOf("kind" to JsonPrimitive(kind)) + fields)
-
-private fun JsonObject.toAction(): RuleAction? =
-    when (text("kind")) {
-        "file" -> only("folder")?.text("folder")?.let { RuleAction.FileInto(it) }
-        "alsoFile" -> only("folder")?.text("folder")?.let { RuleAction.AlsoFile(it) }
-        "spam" -> only()?.let { RuleAction.Spam }
-        "markRead" -> only()?.let { RuleAction.MarkRead }
-        "flag" -> only()?.let { RuleAction.Flag }
-        "label" -> only("keyword")?.text("keyword")?.let { RuleAction.Label(it) }
-        "forward" -> only("address")?.text("address")?.let { RuleAction.Forward(it) }
-        "notify" -> only("level")?.notifyLevel()?.let { RuleAction.Notify(it) }
-        "category" -> only("group", "subgroup")?.path()?.let { RuleAction.PutInCategory(it) }
-        "relevantFor" -> only("seconds")?.long("seconds")?.let { RuleAction.RelevantFor.Lasting(it.seconds) }
-        "relevantUntil" -> only("field")?.text("field")?.let { RuleAction.RelevantFor.UntilField(it) }
-        "extract" -> only("pattern")?.text("pattern")?.let { RuleAction.Extract(it) }
-        "muteThread" -> only()?.let { RuleAction.MuteThread }
-        else -> null
-    }
-
-private fun JsonObject.notifyLevel(): NotifyLevel? =
-    text("level")?.let { level -> NotifyLevel.entries.firstOrNull { it.storageValue == level } }
 
 private val RULE_KEYS = setOf("id", "rev", "order", "phase", "builtIn", "stop", "when", "then")
 

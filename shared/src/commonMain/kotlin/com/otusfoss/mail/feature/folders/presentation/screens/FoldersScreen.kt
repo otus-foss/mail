@@ -34,24 +34,26 @@ import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.FoldersState
 import com.otusfoss.mail.feature.folders.presentation.KnownAddress
 import com.otusfoss.mail.feature.folders.presentation.account
+import com.otusfoss.mail.feature.folders.presentation.chipTexts
 import com.otusfoss.mail.feature.folders.presentation.components.AccountFolderGroup
 import com.otusfoss.mail.feature.folders.presentation.components.FolderAccountPicker
 import com.otusfoss.mail.feature.folders.presentation.components.FolderDialogs
 import com.otusfoss.mail.feature.folders.presentation.components.FolderListActions
 import com.otusfoss.mail.feature.folders.presentation.components.FolderReorderTree
 import com.otusfoss.mail.feature.folders.presentation.components.RulesReplaceDialog
+import com.otusfoss.mail.feature.folders.presentation.components.chipLine
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
 import com.otusfoss.mail.feature.folders.presentation.components.folderMenu
 import com.otusfoss.mail.feature.folders.presentation.folderRows
 import com.otusfoss.mail.feature.folders.presentation.message
 import com.otusfoss.mail.feature.folders.presentation.placement
+import com.otusfoss.mail.feature.folders.presentation.rules
 
 /**
  * Settings › Folders & rules: every account's folders as trees, or one account's when the picker
  * chooses it. Tapping a folder opens its settings through [onOpenFolder];
- * holding one opens its quick actions, and its handle drags it. [rulesOf] gives each folder's rules
- * as chip lines, first rule first. A new folder can start with [rules], suggesting an account's
- * [known] addresses.
+ * holding one opens its quick actions, and its handle drags it. Each folder shows its [rules], and a
+ * new one can start with some, suggesting an account's [known] addresses.
  */
 @Composable
 fun FoldersScreen(
@@ -59,7 +61,6 @@ fun FoldersScreen(
     colors: FolderColorsState,
     rules: FolderRulesState,
     known: (accountId: String) -> List<KnownAddress>,
-    rulesOf: (MailFolder) -> List<RuleChipLine>,
     onBack: () -> Unit,
     onOpenRules: () -> Unit,
     onOpenFolder: (MailFolder) -> Unit,
@@ -76,7 +77,14 @@ fun FoldersScreen(
             (one?.let(::listOf) ?: accounts).map { it to it.folderRows(placements, allAccounts = one == null) }
         }
     val tree =
-        FolderTreeState(collapsed, { collapsed = it }, state.listActions(colors, rulesOf, onOpenFolder) { dialog = it })
+        FolderTreeState(
+            collapsed,
+            { collapsed = it },
+            state.listActions(colors, rules::chipLines, onOpenFolder) {
+                dialog =
+                    it
+            },
+        )
     Subpage(
         FOLDERS_TITLE,
         onBack,
@@ -111,6 +119,13 @@ fun FoldersScreen(
     }
     RulesReplaceDialog(rules)
 }
+
+/**
+ * [folder]'s rules as chip lines, first rule first. Sieve files mail only into the login's own
+ * mailboxes, so a mailbox shared with it shows none.
+ */
+private fun FolderRulesState.chipLines(folder: MailFolder): List<RuleChipLine> =
+    if (folder.sharedIn == null) rules(folder).mapNotNull { it.chipTexts().firstOrNull()?.chipLine() } else emptyList()
 
 /** The collapsed rows and account groups by key, and what the folder rows do. */
 private class FolderTreeState(
@@ -203,12 +218,10 @@ private fun RulesRow(
         "Rules",
         onOpen,
         description =
-            if (count ==
-                0
-            ) {
-                "Sort, mark, and quiet new mail"
-            } else {
-                "$count ${if (count == 1) "rule" else "rules"}"
+            when (count) {
+                0 -> "Sort, mark, and quiet new mail"
+                1 -> "1 rule"
+                else -> "$count rules"
             },
         icon = Res.drawable.symbol_auto_filter,
     )

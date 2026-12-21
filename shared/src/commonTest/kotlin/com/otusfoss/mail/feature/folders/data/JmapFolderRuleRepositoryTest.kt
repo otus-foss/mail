@@ -9,8 +9,12 @@ import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.feature.folders.domain.AddressField
 import com.otusfoss.mail.feature.folders.domain.AddressMatch
+import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.FolderRule
+import com.otusfoss.mail.feature.folders.domain.MailRule
+import com.otusfoss.mail.feature.folders.domain.RuleAction
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
+import com.otusfoss.mail.feature.folders.domain.RuleCheck
 import com.otusfoss.mail.feature.folders.domain.RuleCondition
 import com.otusfoss.mail.feature.folders.domain.RuleFailure
 import com.otusfoss.mail.feature.folders.domain.RuleOutcome
@@ -40,15 +44,15 @@ class JmapFolderRuleRepositoryTest {
     private var uploaded = ""
 
     /**
-     * A fake server: [scripts] answers `SieveScript/get`, [stored] is each script's text, and
-     * [validation] is the validate error.
+     * A fake server: [scripts] answers `SieveScript/get`, [stored] is each script's text,
+     * [validation] is the validate error, and [set] is the response to `SieveScript/set`.
      */
     private fun repository(
         session: String = session(),
         scripts: String = "[]",
         stored: String = "",
         validation: String = "null",
-        set: String = """{"newState": "s2", "created": {"rules": {"id": "S9"}}}""",
+        set: String = setReply("""{"newState": "s2", "created": {"rules": {"id": "S9"}}}"""),
     ): JmapFolderRuleRepository {
         val json = headersOf(HttpHeaders.ContentType, "application/json")
         val sieve = headersOf(HttpHeaders.ContentType, "application/sieve")
@@ -76,7 +80,7 @@ class JmapFolderRuleRepositoryTest {
                             when {
                                 "SieveScript/get" in body -> scriptsReply(scripts)
                                 "SieveScript/validate" in body -> validateReply(validation)
-                                "SieveScript/set" in body -> """["SieveScript/set", $set, "c0"]"""
+                                "SieveScript/set" in body -> set
                                 "Mailbox/changes" in body -> UNCHANGED_MAILBOXES
                                 "Mailbox/get" in body -> """["Mailbox/get", {"state": "m", "list": $MAILBOXES}, "c0"]"""
                                 else -> error("Unexpected call: $body")
@@ -130,7 +134,7 @@ class JmapFolderRuleRepositoryTest {
         runTest {
             val scripts = """[{"id": "S1", "name": "Mine", "blobId": "B1", "isActive": true}]"""
             val updated = """{"newState": "s2", "updated": {"S1": null}}"""
-            val repository = repository(scripts = scripts, stored = handWritten, set = updated)
+            val repository = repository(scripts = scripts, stored = handWritten, set = setReply(updated))
             val account = repository.accounts().single()
             assertEquals("Mine", account.script?.scriptName)
             assertFalse(account.script?.hasBlock == true)
@@ -175,7 +179,7 @@ class JmapFolderRuleRepositoryTest {
             assertEquals(RuleOutcome.Failed(RuleFailure.ChangedElsewhere), repository.save(stale, emptyMap()))
             assertEquals("", uploaded, "Nothing is uploaded")
             // A change between the read and the write fails ifInState.
-            val conflicting = repositoryAnswering("""["error", {"type": "stateMismatch"}, "c0"]""")
+            val conflicting = repository(set = """["error", {"type": "stateMismatch"}, "c0"]""")
             assertEquals(
                 RuleOutcome.Failed(RuleFailure.ChangedElsewhere),
                 conflicting.save(conflicting.accounts().single(), mapOf("P" to listOf(fromJana))),
@@ -216,43 +220,74 @@ class JmapFolderRuleRepositoryTest {
             assertFalse(calls.any { "SieveScript/set" in it })
         }
 
-    private fun repositoryAnswering(setReply: String): JmapFolderRuleRepository {
-        val json = headersOf(HttpHeaders.ContentType, "application/json")
-        val engine =
-            MockEngine { request ->
-                when (request.url.encodedPath) {
-                    "/jmap/session" -> {
-                        respond(session(), HttpStatusCode.OK, json)
-                    }
+    @Test
+    fun rulesEditedElsewhereAreKeptUnlessTheSaveSaysToReplaceThem() =
+        runTest {
+            val edited = encodeBlock(RuleBlock(listOf(BlockFolder("P", "x", listOf(fromJana)))), support)
+            val stored = handWritten + edited.replace("\"jana@agency.example\" {", "\"grace@agency.example\" {")
+            val scripts = """[{"id": "S1", "name": "Mine", "blobId": "B1", "isActive": true}]"""
+            val updated = setReply("""{"newState": "s2", "updated": {"S1": null}}""")
+            val repository = repository(scripts = scripts, stored = stored, set = updated)
+            val account = repository.accounts().single()
+            assertTrue(account.changedElsewhere)
+            val junk = mapOf("I" to listOf(fromJana)) + account.rules
+            assertEquals(RuleOutcome.EditedElsewhere, repository.save(account, junk))
+            assertEquals("", uploaded, "Nothing is uploaded")
+            assertFalse(calls.any { "SieveScript/set" in it })
+            assertEquals(RuleOutcome.Saved, repository.save(account, junk, replaceEdits = true))
+            assertTrue("grace@agency.example" !in uploaded, uploaded)
+        }
 
-                    "/upload/d1/" -> {
-                        respond(UPLOADED, HttpStatusCode.OK, json)
-                    }
+    @Test
+    fun theRulesPageKeepsRulesEditedElsewhereToo() =
+        runTest {
+            val updated = setReply("""{"newState": "s2", "updated": {"S1": null}}""")
+            val scripts = """[{"id": "S1", "name": "Mine", "blobId": "B1", "isActive": true}]"""
+            val first = repository(scripts = scripts, stored = handWritten, set = updated)
+            val file = mailRule(AddressMatch.Exact("jana@agency.example"))
+            assertEquals(RuleOutcome.Saved, first.saveRules(first.accounts().single(), listOf(file)))
+            val stored = uploaded.replace("\"jana@agency.example\" {", "\"grace@agency.example\" {")
+            uploaded = ""
+            calls.clear()
+            val repository = repository(scripts = scripts, stored = stored, set = updated)
+            val account = repository.accounts().single()
+            assertTrue(account.changedElsewhere)
+            assertEquals(RuleOutcome.EditedElsewhere, repository.saveRules(account, account.mailRules))
+            assertEquals("", uploaded, "Nothing is uploaded")
+            assertFalse(calls.any { "SieveScript/set" in it })
+            assertEquals(RuleOutcome.Saved, repository.saveRules(account, account.mailRules, replaceEdits = true))
+            assertTrue("grace@agency.example" !in uploaded, uploaded)
+        }
 
-                    else -> {
-                        val body = (request.body as TextContent).text
-                        val reply =
-                            when {
-                                "SieveScript/get" in body -> scriptsReply("[]")
-                                "SieveScript/validate" in body -> validateReply("null")
-                                "SieveScript/set" in body -> setReply
-                                "Mailbox/changes" in body -> UNCHANGED_MAILBOXES
-                                else -> """["Mailbox/get", {"state": "m", "list": $MAILBOXES}, "c0"]"""
-                            }
-                        respond("""{"methodResponses": [$reply]}""", HttpStatusCode.OK, json)
-                    }
-                }
-            }
-        val store = InMemoryLoginStore().apply { save(login, "secret") }
-        val connections = JmapConnections(JmapClient(engine), store)
-        val cache = InMemoryMailCache()
-        return JmapFolderRuleRepository(
-            connections,
-            Mailboxes(cache),
-            EmailChangeQueue(connections, cache, store = null),
-            cache,
-        ) { "+0200" }
-    }
+    @Test
+    fun theEditorCheckRefusesTextTheServerWouldExpand() =
+        runTest {
+            val repository = repository()
+            val account = repository.accounts().single()
+            val hostile = mailRule(AddressMatch.Exact("boss\${1}@corp.example"))
+            assertEquals(RuleCheck.UnwritableText, repository.check(account, hostile, emptyList()))
+            assertEquals(
+                RuleOutcome.Failed(RuleFailure.UnwritableText),
+                repository.saveRules(account, listOf(hostile)),
+            )
+            assertEquals("", uploaded, "Nothing is uploaded")
+        }
+
+    private fun mailRule(from: AddressMatch) =
+        MailRule("r1", 1, "a", Condition.Address(AddressField.From, from), listOf(RuleAction.FileInto("P")))
+
+    @Test
+    fun aRuleTheServerWouldExpandIsRefused() =
+        runTest {
+            val repository = repository()
+            val boss = AddressMatch.Exact("boss\${1}@corp.example")
+            val hostile = FolderRule(RuleCondition.Address(AddressField.From, boss))
+            val outcome = repository.save(repository.accounts().single(), mapOf("P" to listOf(fromJana, hostile)))
+            assertEquals(RuleOutcome.Failed(RuleFailure.UnwritableText), outcome)
+            assertEquals("", uploaded, "Nothing is uploaded")
+        }
+
+    private fun setReply(arguments: String) = """["SieveScript/set", $arguments, "c0"]"""
 
     private val support = RuleSupport(setOf("fileinto", "mailboxid"))
 

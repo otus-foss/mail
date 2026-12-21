@@ -30,9 +30,10 @@ sealed interface ComposeRequest {
         val original: OriginalMessage,
     ) : ComposeRequest
 
-    /** [original] passed on to new recipients. */
+    /** [original] passed on to new recipients, with its [files], which the draft attaches by their blobs. */
     data class Forward(
         val original: OriginalMessage,
+        val files: List<MailAttachment> = emptyList(),
     ) : ComposeRequest
 
     /**

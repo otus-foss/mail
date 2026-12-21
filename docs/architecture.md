@@ -50,10 +50,28 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   The classifier that makes verdicts stays in `inbox`; see [categories](categories.md).
 - `core/codes`: finding the one-time code a message gives, which the Read view and alerts share;
   see [one-time codes](codes.md).
+- `core/tracking` checks [package tracking](tracking.md) numbers and delivery stages for the inbox
+  and Read view. The Read feature extracts structured data from HTML.
+- `core/relay`: the client of a blind image relay: its endpoint and credentials, the tunnel
+  transport, the health check, and the protected store of an own relay's token.
+- `core/remoteimages`: remote images fetched ahead through the relay: finding them in a message,
+  the fetcher, the cache, and their state in an open message. See [image relay](image-relay.md).
 - `core/cache`, `core/files`, `core/text`: the mail cache, picked, saved, and downloaded files,
   size text, and clipboard text.
 - `core/storage`: `StoreSpec` and `DeviceStore`, the typed app-private stores each feature
   declares.
+- `core/relay`: the client of the image privacy relay. `domain` has the relay endpoint, its
+  authentication, the own relay's token store, and the health check contract; `data` has the
+  loopback CONNECT bridge and its tunnels (`RelayTunnels`), the relay's HTTP client, the Privacy
+  Pass token pool in `privacypass`, and the blind RSA arithmetic in `crypto`. The TLS connector,
+  the bridge's HTTP engine, and the token stores are platform code. See
+  [image relay](image-relay.md).
+- `core/remoteimages`: the relay route's images. `domain` has the image limits, the prefetch plan
+  and its rule, which images a message shows, the cache and fetcher contracts, and `MessageImages`,
+  the reader's view of each message's images; `data` has the fetcher that checks every address and
+  answer (`RelayImageFetcher`), the sealed disk cache, the JMAP discovery of new mail, the
+  background prefetch (`ImagePrefetcher`), and `QueuedMessageImages`, which serves `MessageImages`
+  from its queue. `app` builds them in `RemoteImageServices` and the relay in `ImageRelay`.
 
 Features:
 

@@ -11,12 +11,10 @@ import com.otusfoss.core.avatar.StoredAvatar
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.presentation.avatar
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
-import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.testing.photoSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
@@ -33,10 +31,11 @@ class InboxAvatarTest {
         runTest {
             val image = AvatarImage(byteArrayOf(1))
             val urls = mutableListOf<String>()
+            val asked = mutableListOf<Boolean>()
             val avatars =
                 AvatarService(
                     photoSource { _, external ->
-                        assertTrue(external)
+                        asked += external
                         null
                     },
                     AvatarImageLoader {
@@ -44,28 +43,14 @@ class InboxAvatarTest {
                         image
                     },
                 )
-            val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope) = InboxSnapshot(listOf(message("one")))
-                }
+            val source = mailSourceOf { InboxSnapshot(listOf(message("one"))) }
             val feed = InboxFeedState(source, this, avatars)
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
+            assertEquals(listOf(true), asked, "contact photos may load from the web")
             assertEquals(listOf("https://example.org/apple-touch-icon.png"), urls)
-            assertSame(
-                image,
-                feed.messages
-                    .single()
-                    .sender.avatar
-                    ?.image,
-            )
-            assertEquals(
-                AvatarOrigin.Domain,
-                feed.messages
-                    .single()
-                    .sender.avatar
-                    ?.origin,
-            )
+            assertSame(image, feed.senderAvatar?.image)
+            assertEquals(AvatarOrigin.Domain, feed.senderAvatar?.origin)
         }
 
     @Test
@@ -85,10 +70,7 @@ class InboxAvatarTest {
                     },
                 )
             val messages = listOf(message("one"), message("two"))
-            val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope) = InboxSnapshot(messages)
-                }
+            val source = mailSourceOf { InboxSnapshot(messages) }
             val feed = InboxFeedState(source, this, avatars)
             feed.refresh()
             entered.await()
@@ -100,7 +82,7 @@ class InboxAvatarTest {
                     .sender.avatar,
             )
             release.complete(Unit)
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             assertEquals(1, calls)
             feed.messages.forEach { assertSame(image, it.sender.avatar?.image) }
         }
@@ -125,20 +107,17 @@ class InboxAvatarTest {
                     },
                 )
             var incoming = listOf(message("one"))
-            val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope) = InboxSnapshot(incoming)
-                }
+            val source = mailSourceOf { InboxSnapshot(incoming) }
             val feed = InboxFeedState(source, this, avatars)
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             incoming =
                 listOf(
                     message("one").copy(sender = MailSender("Augusta Ada", "ADA@example.org", "work")),
                     message("two").copy(sender = MailSender("New Person", "new@example.org", "work")),
                 )
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             // The new sender's contact lookup is pending; both rows already have the cached domain image.
             assertFalse(feed.loading)
             feed.messages.forEach { assertSame(image, it.sender.avatar?.image) }
@@ -153,9 +132,9 @@ class InboxAvatarTest {
             assertEquals(2, contactCalls)
             assertEquals(1, iconCalls)
             release.complete(Unit)
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             assertEquals(2, contactCalls)
             assertEquals(1, iconCalls)
             feed.messages.forEach { assertSame(image, it.sender.avatar?.image) }
@@ -203,27 +182,14 @@ class InboxAvatarTest {
                         },
                     cacheConfig = AvatarCacheConfig(maxEntries = 1, store = store),
                 )
-            val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope) = InboxSnapshot(listOf(message("one")))
-                }
+            val source = mailSourceOf { InboxSnapshot(listOf(message("one"))) }
             val feed = InboxFeedState(source, this, avatars)
             feed.refresh()
-            testScheduler.runCurrent()
-            val original =
-                feed.messages
-                    .single()
-                    .sender.avatar
-                    ?.image
+            testScheduler.advanceUntilIdle()
+            val original = feed.senderAvatar?.image
             feed.refresh()
-            testScheduler.runCurrent()
-            assertSame(
-                original,
-                feed.messages
-                    .single()
-                    .sender.avatar
-                    ?.image,
-            )
+            testScheduler.advanceUntilIdle()
+            assertSame(original, feed.senderAvatar?.image)
             assertEquals(1, iconCalls)
         }
 
@@ -238,13 +204,12 @@ class InboxAvatarTest {
             val location =
                 MailLocation("Inbox", "Work", accountAddress = "me@work.example", mailboxRole = MailboxRole.Inbox)
             val source =
-                object : MailSource {
-                    override suspend fun messages(scope: MailScope) =
-                        InboxSnapshot(listOf(message("one"), message("two")).map { it.copy(location = location) })
+                mailSourceOf {
+                    InboxSnapshot(listOf(message("one"), message("two")).map { it.copy(location = location) })
                 }
             val feed = InboxFeedState(source, this, avatars)
             feed.refresh()
-            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
             assertTrue(feed.messages.all { it.location.accountAvatar?.image === image })
         }
 

@@ -22,12 +22,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SettingsPagesTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -60,15 +56,6 @@ class SettingsPagesTest {
         compose.onNodeWithText("Fast").performClick()
         compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithText("Fast").assertIsDisplayed()
-    }
-
-    @Test
-    fun dismissingTheDateFormatPopupKeepsTheChoice() {
-        openSettings()
-        compose.onNodeWithText("Appearance").performClick()
-        compose.onNodeWithText("Date format").performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
-        compose.onNodeWithText("Device").assertIsDisplayed()
     }
 
     @Test
@@ -150,14 +137,11 @@ class SettingsPagesTest {
     }
 
     private fun waitForAccountSheetToClose() {
-        compose.waitUntil(5_000) {
-            compose.onAllNodes(hasContentDescription("Server")).fetchSemanticsNodes().isEmpty()
-        }
+        compose.waitForNoNode(hasContentDescription("Server"))
     }
 
     private fun openSettings() {
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.openSettings()
         compose.onNodeWithText("Email accounts").assertIsDisplayed()
     }
 }

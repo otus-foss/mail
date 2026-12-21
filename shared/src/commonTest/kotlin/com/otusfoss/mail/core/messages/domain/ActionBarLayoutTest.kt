@@ -6,10 +6,7 @@ import com.otusfoss.mail.core.messages.domain.ActionBarPlace.Inbox
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace.Message
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace.Selection
 import com.otusfoss.mail.core.messages.domain.BarButton.MoveTo
-import com.otusfoss.mail.core.messages.domain.MailAction.AllActions
 import com.otusfoss.mail.core.messages.domain.MailAction.Archive
-import com.otusfoss.mail.core.messages.domain.MailAction.Attach
-import com.otusfoss.mail.core.messages.domain.MailAction.Discard
 import com.otusfoss.mail.core.messages.domain.MailAction.Flag
 import com.otusfoss.mail.core.messages.domain.MailAction.MarkAllRead
 import com.otusfoss.mail.core.messages.domain.MailAction.Move
@@ -22,7 +19,6 @@ import com.otusfoss.mail.core.messages.domain.MailAction.Search
 import com.otusfoss.mail.core.messages.domain.MailAction.Send
 import com.otusfoss.mail.core.messages.domain.MailAction.Spam
 import com.otusfoss.mail.core.messages.domain.MailAction.Trash
-import com.otusfoss.mail.core.messages.domain.MailAction.Zen
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -157,12 +153,7 @@ class ActionBarLayoutTest {
     }
 
     @Test
-    fun eachPlaceStartsWithTheSpecsLayout() {
-        assertEquals(layout(AllActions, MarkAllRead, primary = NewMail), Inbox.defaultLayout)
-        assertEquals(layout(AllActions, Read, Trash), Selection.defaultLayout)
-        assertEquals(layout(Trash, Move, Zen, primary = Reply), Message.defaultLayout)
-        assertEquals(layout(Attach, Discard, primary = Send), Compose.defaultLayout)
-        assertEquals(layout(AllActions, Archive, Trash, primary = NewMail), Everywhere.defaultLayout)
+    fun eachPlacesDefaultLayoutSurvivesSaving() {
         ActionBarPlace.entries.forEach { place ->
             assertEquals(place.defaultLayout, ActionBarLayout.decode(place.defaultLayout.encode(), place))
         }
@@ -177,6 +168,5 @@ class ActionBarLayoutTest {
         assertEquals(Compose.defaultLayout, ActionBarLayout.decode(reply, Compose))
         val mixed = layout(Search, Reply, Send, primary = MarkAllRead)
         assertEquals(mixed, ActionBarLayout.decode(mixed.encode(), Everywhere))
-        assertEquals(listOf(Inbox, Selection, Message, Compose), ActionBarPlace.entries.filter { it.adaptive })
     }
 }

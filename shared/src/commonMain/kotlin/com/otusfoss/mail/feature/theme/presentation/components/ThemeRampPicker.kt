@@ -35,7 +35,8 @@ import com.otusfoss.mail.feature.theme.presentation.withRamp
  * at [choice]'s accent, the toggle picks dark or light mode, and the swatches show the set. Once
  * the user changes any of them, [onTry] gets each new set to preview. Shuffle draws another set
  * from the same hue; Apply runs [onSelect] with the set as a new custom theme, so the user's own
- * themes stay as they are.
+ * themes stay as they are. Apply waits for a change, and picking another theme starts the slider
+ * and toggle again from it.
  */
 @Composable
 fun ThemeRampPicker(
@@ -44,8 +45,8 @@ fun ThemeRampPicker(
     onSelect: (ThemeChoice) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var hue by rememberSaveable { mutableFloatStateOf(choice.accent.toHsl().hue) }
-    var light by rememberSaveable { mutableStateOf(choice.palette.isLight) }
+    var hue by rememberSaveable(choice) { mutableFloatStateOf(choice.accent.toHsl().hue) }
+    var light by rememberSaveable(choice) { mutableStateOf(choice.palette.isLight) }
     var seed by rememberSaveable { mutableIntStateOf(0) }
     var touched by rememberSaveable(choice) { mutableStateOf(false) }
     val generated = remember(choice, hue, light, seed) { choice.withRamp(themeRamp(hue, light, seed)) }
@@ -84,7 +85,7 @@ fun ThemeRampPicker(
                     seed++
                     touched = true
                 }),
-            primary = UiAction("Apply", onClick = { onSelect(generated) }),
+            primary = UiAction("Apply", enabled = touched, onClick = { onSelect(generated) }),
         )
     }
 }

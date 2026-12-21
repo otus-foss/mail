@@ -1,21 +1,13 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
-import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.data.JmapEmailWriter
-import com.otusfoss.mail.core.messages.domain.MailLocation
-import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.ThreadMember
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.CONTACTS_ONLY_SESSION
 import com.otusfoss.mail.testing.STALWART_SESSION
+import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.conversationOf
 import com.otusfoss.mail.testing.emailWriter
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.mailMessage
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,35 +15,25 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class EmailMovesTest {
-    private val login = ADA_LOGIN
-    private val message =
-        MailMessage(
-            "ada/m1",
-            MailSender("Grace", "grace@example.org"),
-            "Order",
-            "",
-            ReceivedAt("2026-10-04", "09:30"),
-            MailLocation("Inbox", "Ada", "ada", mailboxId = "a", mailboxRole = MailboxRole.Inbox),
-            emailId = "m1",
-        )
+    private val message = mailMessage("ada/m1", subject = "Order", emailId = "m1")
+    private val sent = mutableListOf<String>()
 
+    /** A writer whose server records each request in [sent] and answers it with [reply]. */
     private fun mover(
         session: String = STALWART_SESSION,
         reply: (String) -> String,
-    ): JmapEmailWriter {
-        val store = InMemoryLoginStore().apply { save(login, "secret") }
-        return emailWriter(JmapConnections(JmapClient(stalwartLike(session, reply)), store))
-    }
+    ): JmapEmailWriter =
+        emailWriter(
+            adaConnections(session) {
+                sent += it
+                reply(it)
+            },
+        )
 
     @Test
     fun theMessageLeavesItsMailboxAndJoinsTheFolder() =
         runTest {
-            val sent = mutableListOf<String>()
-            val moved =
-                mover {
-                    sent += it
-                    """{"methodResponses": [["Email/set", {"newState": "e2", "updated": {"m1": null}}, "c0"]]}"""
-                }.move(message, "r", leaving = setOf("a"))
+            val moved = mover { UPDATED }.move(message, "r", leaving = setOf("a"))
             assertTrue(moved)
             assertTrue(
                 "\"update\":{\"m1\":{\"mailboxIds/a\":null,\"mailboxIds/r\":true}}" in sent.single(),
@@ -62,13 +44,7 @@ class EmailMovesTest {
     @Test
     fun aMoveCanLeaveSeveralFoldersAndOnlyNamedOnesChange() =
         runTest {
-            val sent = mutableListOf<String>()
-            val updated = """{"methodResponses": [["Email/set", {"newState": "e2", "updated": {"m1": null}}, "c0"]]}"""
-            val mover =
-                mover {
-                    sent += it
-                    updated
-                }
+            val mover = mover { UPDATED }
             assertTrue(mover.move(message, "t", leaving = setOf("a", "l")))
             assertTrue(mover.setInFolder(message, "l", inFolder = true))
             assertTrue(mover.setInFolder(message, "l", inFolder = false))
@@ -83,12 +59,7 @@ class EmailMovesTest {
     @Test
     fun movingBackReturnsToEveryFolderTheMoveLeft() =
         runTest {
-            val sent = mutableListOf<String>()
-            val mover =
-                mover {
-                    sent += it
-                    """{"methodResponses": [["Email/set", {"newState": "e2", "updated": {"m1": null}}, "c0"]]}"""
-                }
+            val mover = mover { UPDATED }
             val inTwo = message.copy(location = message.location.copy(mailboxIds = setOf("a", "l")))
             assertTrue(mover.moveBack(inTwo, "t", returning = setOf("a", "l")))
             val alreadyInTarget = message.copy(location = message.location.copy(mailboxIds = setOf("a", "t")))
@@ -103,10 +74,8 @@ class EmailMovesTest {
     @Test
     fun movingAConversationBackReturnsEachEmailToItsOwnFolders() =
         runTest {
-            val sent = mutableListOf<String>()
             val mover =
                 mover {
-                    sent += it
                     """{"methodResponses": [["Email/set", {"newState": "e2",
                        "updated": {"m1": null, "m2": null}}, "c0"]]}"""
                 }
@@ -122,12 +91,7 @@ class EmailMovesTest {
     @Test
     fun refilingNamesOnlyTheFoldersThatChange() =
         runTest {
-            val sent = mutableListOf<String>()
-            val mover =
-                mover {
-                    sent += it
-                    """{"methodResponses": [["Email/set", {"newState": "e2", "updated": {"m1": null}}, "c0"]]}"""
-                }
+            val mover = mover { UPDATED }
             val before = mapOf("m1" to setOf("a", "l"), "m2" to setOf("r"))
             val after = mapOf("m1" to setOf("a", "r"), "m2" to setOf("r"))
             assertEquals(setOf("m1", "m2"), mover.setMailboxes("ada", before, after), "m2 needs no change")
@@ -138,12 +102,7 @@ class EmailMovesTest {
     @Test
     fun folderIdsAreEscapedInPatchPaths() =
         runTest {
-            val sent = mutableListOf<String>()
-            val moved =
-                mover {
-                    sent += it
-                    """{"methodResponses": [["Email/set", {"newState": "e2", "updated": {"m1": null}}, "c0"]]}"""
-                }.move(message, "r/1", leaving = setOf("a~b"))
+            val moved = mover { UPDATED }.move(message, "r/1", leaving = setOf("a~b"))
             val patch = "\"update\":{\"m1\":{\"mailboxIds/a~0b\":null,\"mailboxIds/r~11\":true}}"
             assertTrue(moved)
             assertTrue(patch in sent.single(), sent.single())
@@ -187,4 +146,9 @@ class EmailMovesTest {
             assertFalse(contactsOnly.move(message, "r", setOf("a")))
             assertFalse(contactsOnly.setInFolder(message, "r", inFolder = true))
         }
+
+    private companion object {
+        const val UPDATED =
+            """{"methodResponses": [["Email/set", {"newState": "e2", "updated": {"m1": null}}, "c0"]]}"""
+    }
 }

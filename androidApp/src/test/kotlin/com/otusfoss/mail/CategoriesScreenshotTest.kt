@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,12 +31,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The Inbox's category pills, the Categories settings sheet, and the Read view's category sheet. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w390dp-h844dp-xxhdpi")
 class CategoriesScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val categories = InboxCategories(enabled = true)
@@ -85,10 +82,8 @@ class CategoriesScreenshotTest {
     }
 
     private fun show(content: @Composable () -> Unit) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme { Box(Modifier.fillMaxSize().background(OtusColors.bgRegular)) { content() } }
-            }
+        compose.show {
+            OtusTheme { Box(Modifier.fillMaxSize().background(OtusColors.bgRegular)) { content() } }
         }
         compose.waitForIdle()
     }

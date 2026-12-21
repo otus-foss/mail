@@ -1,7 +1,5 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.messages.data.receivedAt
@@ -14,9 +12,9 @@ import com.otusfoss.mail.core.messages.domain.TypeFacet
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.mailSource
 import com.otusfoss.mail.testing.source
-import com.otusfoss.mail.testing.stalwartLike
 import kotlinx.coroutines.test.runTest
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -117,10 +115,7 @@ class JmapFilteredMailTest {
             assertEquals(7L, source.count(MailScope.Inbox, MailQuery(logins = setOf("bo"))))
         }
 
-    private fun source(respond: (String) -> String) =
-        stalwartLike(api = respond).let {
-            mailSource(JmapConnections(JmapClient(it), store))
-        }
+    private fun source(respond: suspend (String) -> String) = mailSource(adaConnections(store = store, api = respond))
 
     private companion object {
         const val MAILBOXES = """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "r", "name": "Receipts"},

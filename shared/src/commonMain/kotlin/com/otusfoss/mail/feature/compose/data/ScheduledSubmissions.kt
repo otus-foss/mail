@@ -8,6 +8,7 @@ import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.QueryResult
 import com.otusfoss.core.jmap.allOf
 import com.otusfoss.core.jmap.filterCondition
+import com.otusfoss.core.jmap.getFound
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailSubmissionType
 import com.otusfoss.mail.core.mail.EmailType
@@ -34,15 +35,7 @@ internal suspend fun MailAccount.scheduledCopies(now: Instant): Map<String, Set<
         connection.send {
             val pending =
                 call(QueryMethod(EmailSubmissionType, id, filterCondition("undoStatus", JsonPrimitive(PENDING))))
-            submissions =
-                call(
-                    GetMethod(
-                        EmailSubmissionType,
-                        id,
-                        JmapIds.Result(pending.resultOf("/ids")),
-                        listOf("emailId", "sendAt"),
-                    ),
-                )
+            submissions = getFound(pending, EmailSubmissionType, listOf("emailId", "sendAt"))
             copies =
                 call(
                     GetMethod(
@@ -99,15 +92,7 @@ internal suspend fun MailAccount.sendStates(emailIds: List<String>): Map<String,
                         filterCondition("emailIds", JsonArray(emailIds.map(::JsonPrimitive))),
                     ),
                 )
-            submissions =
-                call(
-                    GetMethod(
-                        EmailSubmissionType,
-                        id,
-                        JmapIds.Result(found.resultOf("/ids")),
-                        listOf("emailId", "undoStatus"),
-                    ),
-                )
+            submissions = getFound(found, EmailSubmissionType, listOf("emailId", "undoStatus"))
         }
     val query = response[found]
     val cutShort = query.limit?.let { query.ids.size >= it } == true
@@ -140,15 +125,7 @@ internal suspend fun MailAccount.pendingSubmission(emailId: String): PendingSubm
                         limit = 1,
                     ),
                 )
-            submissions =
-                call(
-                    GetMethod(
-                        EmailSubmissionType,
-                        id,
-                        JmapIds.Result(waiting.resultOf("/ids")),
-                        listOf("id", "identityId", "sendAt"),
-                    ),
-                )
+            submissions = getFound(waiting, EmailSubmissionType, listOf("id", "identityId", "sendAt"))
         }
     val submission = response[submissions].list.firstOrNull()
     val id = submission?.text("id")

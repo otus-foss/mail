@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
@@ -48,6 +49,7 @@ import com.otusfoss.mail.feature.inbox.presentation.components.rememberCategoryV
 import com.otusfoss.mail.feature.inbox.presentation.components.rememberFilterSelection
 import com.otusfoss.mail.feature.inbox.presentation.components.rememberHeaderActions
 import com.otusfoss.mail.feature.inbox.presentation.components.rememberInboxRows
+import com.otusfoss.mail.feature.inbox.presentation.components.rememberShipmentInbox
 import com.otusfoss.mail.feature.inbox.presentation.components.rememberUnreadCount
 import com.otusfoss.mail.feature.inbox.presentation.components.shownPage
 import com.otusfoss.mail.feature.inbox.presentation.listFrame
@@ -63,24 +65,25 @@ fun InboxScreen(
     messageActions: MessageActions? = null,
 ) {
     val state = rememberInboxState(context.defaultSearch)
-    val rows = rememberInboxRows(messages, messageActions, context.onOpenDraft, context.opening)
+    val inbox = rememberShipmentInbox(messages, context.rowLook, !state.searching && state.folderPill == null)
+    val rows = rememberInboxRows(inbox.messages, messageActions, context.onOpenDraft, context.opening)
     val filters = context.filters ?: remember { InboxFilterState() }
-    val sorted = rememberCategoryView(context, state, messages, status, filters)
-    val unreadCount = rememberUnreadCount(sorted.listed, status.loading)
+    val sorted = rememberCategoryView(context, state, inbox.messages, status, filters)
     // A search offers the folder picker, so the active filters read the shown page's options.
-    val page = shownPage(state, context, filters).sortedInto(sorted)
+    val page = shownPage(state, context, filters).sortedInto(sorted).copy(rowLook = inbox.look)
     val activeFilters = rememberActiveFilters(filters, page.filterOptions, messages, dateFormatter)
     var panelHeight by remember { mutableStateOf(0.dp) }
-    val density = LocalDensity.current
+    val measuredPanel = panelSize { panelHeight = it }
     val headerActions = rememberHeaderActions(state, page, filters, messages, rows, onOpenNavigation, dateFormatter)
     val selecting = rows.panelSelection(sorted.listed.messages)
+    val unreadCount = rememberUnreadCount(sorted.listed, status.loading)
     ProvideTextStyle(panelTextStyle()) {
         SlidingOverlay(
             rows.opened,
             Modifier.fillMaxSize(),
             base = {
                 ActionBarHost(
-                    bar = inboxBar(sorted.listed, state, rows, messageActions, context.onCompose, headerActions),
+                    bar = inboxBar(sorted.listed, state, rows, messageActions, context, headerActions),
                     Modifier
                         .fillMaxSize()
                         // The control panel draws behind the status bar and pads itself.
@@ -103,9 +106,7 @@ fun InboxScreen(
                                 dateFormatter,
                                 headerActions,
                                 PanelLook(collapse, unreadCount, activeFilters, sorted.tabs, selecting),
-                                Modifier
-                                    .onSizeChanged { panelHeight = with(density) { it.height.toDp() } }
-                                    .then(modifier),
+                                measuredPanel.then(modifier),
                             )
                         },
                     ) { topInset, collapse ->
@@ -121,8 +122,14 @@ fun InboxScreen(
         ) {
             page.readView.Show(OpenedMessage(it, status.notice, state.mixesFolders(filters, page), rows.close))
         }
-        InboxLayers(page, panelHeight, headerActions.overlays)
+        InboxLayers(page, panelHeight, headerActions.overlays, rows.moveChoice, messageActions)
     }
+}
+
+@Composable
+private fun panelSize(onHeight: (Dp) -> Unit): Modifier {
+    val density = LocalDensity.current
+    return Modifier.onSizeChanged { onHeight(with(density) { it.height.toDp() }) }
 }
 
 /** The page's search state; a new default, such as folders added to the Inbox, starts a fresh search from it. */

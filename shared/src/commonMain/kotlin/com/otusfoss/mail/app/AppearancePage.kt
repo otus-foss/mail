@@ -2,8 +2,8 @@ package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.mail.brand.elements.MailAppIcon
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.core.settings.presentation.components.PageRowSpec
 import com.otusfoss.core.settings.presentation.components.SettingsSectionSpec
 import com.otusfoss.core.settings.presentation.components.appIconRow
@@ -12,6 +12,7 @@ import com.otusfoss.core.settings.presentation.screens.AppearanceSettingsScreen
 import com.otusfoss.mail.core.mailbox.SharedFolder
 import com.otusfoss.mail.core.mailbox.sharedFolders
 import com.otusfoss.mail.feature.inbox.presentation.components.MailListPreview
+import com.otusfoss.mail.feature.mailsettings.presentation.components.FolderOption
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailListRow
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.ActionBarSettingsScreen
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.AllowedSendersScreen
@@ -24,13 +25,12 @@ import com.otusfoss.mail.feature.mailsettings.presentation.screens.PrivacyScreen
 internal fun AppearancePage(
     states: MailStates,
     settings: SharedSettings,
-    dateFormatter: DateFormatter,
     navigation: MailNavigation,
     back: () -> Unit,
 ) {
     AppearanceSettingsScreen(
         settings.mailAppearance(
-            mailListRow(states.behavior, dateFormatter) { navigation.go(MailPage.MailListSettings) },
+            mailListRow(states.behavior, LocalDateFormatter.current) { navigation.go(MailPage.MailListSettings) },
             openTheme = { navigation.go(MailPage.ThemeSettings) },
         ),
         onBack = back,
@@ -58,9 +58,9 @@ internal fun SharedSettings.mailAppearance(
 @Composable
 internal fun MailListSettingsPage(
     states: MailStates,
-    dateFormatter: DateFormatter,
     back: () -> Unit,
 ) {
+    val dateFormatter = LocalDateFormatter.current
     MailListSettingsScreen(
         states.behavior,
         dateFormatter,
@@ -69,7 +69,10 @@ internal fun MailListSettingsPage(
     )
 }
 
-/** Mail behavior, whose Sidebar, Filter panel, Action bar, and Signatures rows open their own pages. */
+/**
+ * Mail behavior, whose Sidebar, Filter panel, Action bar, and Signatures rows open their own
+ * pages, and whose swipes can move mail to any shared folder.
+ */
 @Composable
 internal fun MailBehaviorPage(
     states: MailStates,
@@ -81,6 +84,7 @@ internal fun MailBehaviorPage(
         rememberFolderPills(states),
         // Not remembered: folder colors change apart from the accounts.
         sidebarPinOptions(states.folders.all.accounts, states.folders.colors::groupColorOf),
+        rememberSharedFolders(states).map { FolderOption(it.path, states.folders.colors.groupColorOf(it)) },
         behaviorPages { page -> { navigation.go(page) } },
         onBack = back,
     )
@@ -99,6 +103,7 @@ internal fun PrivacyPage(
     } else {
         PrivacyScreen(
             states.behavior,
+            states.imageRoute,
             onOpenAllowed = { navigation.go(MailPage.AllowedSenders) },
             onBack = back,
             device = states.devicePrivacy,

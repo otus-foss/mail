@@ -16,13 +16,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CalendarDoubleTapTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -33,7 +29,7 @@ class CalendarDoubleTapTest {
 
     @Test
     fun doubleTapReplacesExistingRangeWithDateThroughToday() {
-        openCalendar()
+        compose.openDateRange()
         compose.onNodeWithText("Last 30 days").performClick()
         val today = LocalDate.now()
         // On the 7th and the 30th, the 1st starts the "This week" or "This month" preset instead of a range.
@@ -49,7 +45,7 @@ class CalendarDoubleTapTest {
 
     @Test
     fun doubleTapTodaySelectsOneDayAndHighlightsTodayShortcut() {
-        openCalendar()
+        compose.openDateRange()
         val today = LocalDate.now()
         compose.onNodeWithContentDescription(today.toString()).performScrollTo().performTouchInput { doubleClick() }
         compose.onNodeWithText("Today → Today").assertIsDisplayed()
@@ -58,14 +54,10 @@ class CalendarDoubleTapTest {
 
     @Test
     fun futureDatesAreAbsentAndTodayRemainsSelectable() {
-        openCalendar()
+        compose.openDateRange()
         val today = LocalDate.now()
         compose.onNodeWithContentDescription(today.toString()).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription(today.plusDays(1).toString()).assertDoesNotExist()
         compose.onNodeWithContentDescription("Next month").assertIsNotEnabled()
-    }
-
-    private fun openCalendar() {
-        compose.openDateRange()
     }
 }

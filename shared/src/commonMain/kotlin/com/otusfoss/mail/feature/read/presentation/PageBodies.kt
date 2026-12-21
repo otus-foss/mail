@@ -27,7 +27,7 @@ class PageBodies {
     private val bodies = mutableStateMapOf<String, PageBody>()
     private val complete = mutableSetOf<String>()
     private val imagesShown = mutableStateListOf<String>()
-    private val bannersDismissed = mutableStateListOf<String>()
+    private val bannersDismissed = mutableStateListOf<Pair<String, String>>()
 
     fun body(message: MailMessage): PageBody = bodies[message.id] ?: PageBody.Loading
 
@@ -56,10 +56,19 @@ class PageBodies {
         imagesShown -= message.id
     }
 
-    /** Whether the user swiped away [message]'s images banner. */
-    fun bannerDismissed(message: MailMessage): Boolean = message.id in bannersDismissed
+    /**
+     * Whether the user swiped away [message]'s images banner of [kind], such as the one that blocks
+     * images; a banner of another kind, such as a later status, can still show.
+     */
+    fun bannerDismissed(
+        message: MailMessage,
+        kind: String,
+    ): Boolean = (message.id to kind) in bannersDismissed
 
-    fun dismissBanner(message: MailMessage) {
-        if (message.id !in bannersDismissed) bannersDismissed += message.id
+    fun dismissBanner(
+        message: MailMessage,
+        kind: String,
+    ) {
+        if ((message.id to kind) !in bannersDismissed) bannersDismissed += message.id to kind
     }
 }

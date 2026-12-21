@@ -43,7 +43,7 @@ sealed interface Condition {
         val name: String,
         val match: TextMatch,
     ) : Leaf {
-        override val phases: Set<RulePhase> get() = if (name.equals("subject", ignoreCase = true)) BOTH else ARRIVAL
+        override val phases: Set<RulePhase> get() = if (isSubject) BOTH else ARRIVAL
     }
 
     /** Mail from one mailing list, by the id in its `List-Id` header (RFC 2919). */
@@ -174,3 +174,9 @@ const val MAX_CONDITION_DEPTH = 4
 private val BOTH = setOf(Arrival, Phone)
 private val ARRIVAL = setOf(Arrival)
 private val PHONE = setOf(Phone)
+
+/** Whether this tests the subject line, which rules treat apart from other headers. */
+internal val Condition.Header.isSubject: Boolean get() = name.equals(SUBJECT, ignoreCase = true)
+
+/** The header [Condition.Header] names for the subject line. */
+internal const val SUBJECT = "subject"

@@ -15,7 +15,9 @@ import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.presentation.actions.ScheduledActions
 import com.otusfoss.mail.core.messages.presentation.empty
+import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.Deliveries
 import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.MessagePrinter
@@ -93,13 +95,16 @@ class ReadFolders(
 
 /**
  * When remote images load: the saved [setting], the [allowed] senders, and the [known] people of
- * an account. [allowSender] adds an address to the allowed senders.
+ * an account. [allowSender] adds an address to the allowed senders. The saved [route] says how
+ * they travel; on a relay route the page shows them from the device, through [relay].
  */
 class ReadPrivacy(
     val setting: () -> RemoteImages,
     val allowed: () -> List<String>,
     val known: KnownPeople,
     val allowSender: (String) -> Unit,
+    val route: () -> ImageRoute = { ImageRoute.Direct },
+    val relay: ReadRelay = ReadRelay(),
 )
 
 /**
@@ -117,7 +122,8 @@ class ReadFiles(
  * The services behind the newsletter strip and the ⋯ menu, including the [edits] the view makes,
  * [person], what tapping a person or the menu's contact entries open, and the Inbox's
  * [categories]; each is null where none is wired, and without [person] the pills stay plain.
- * [files] handles attachments and printing, and [sender] acts on the message's sender.
+ * [files] handles attachments and printing, [sender] acts on the message's sender, and
+ * [deliveries] says which recipients a sent mail did not reach.
  */
 class ReadServices(
     val newsletters: Newsletters?,
@@ -127,6 +133,7 @@ class ReadServices(
     val files: ReadFiles,
     val categories: ReadCategories?,
     val sender: ReadSender,
+    val deliveries: Deliveries? = null,
 )
 
 /**

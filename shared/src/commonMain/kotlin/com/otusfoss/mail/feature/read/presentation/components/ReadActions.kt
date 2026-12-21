@@ -3,22 +3,21 @@ package com.otusfoss.mail.feature.read.presentation.components
 import androidx.compose.runtime.Composable
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.replyAction
-import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
 import com.otusfoss.mail.core.messages.presentation.actions.MailBar
 import com.otusfoss.mail.core.messages.presentation.actions.MoveOptions
 import com.otusfoss.mail.core.messages.presentation.actions.OfferedAction
+import com.otusfoss.mail.core.messages.presentation.actions.PageExtras
 import com.otusfoss.mail.core.messages.presentation.actions.PageSubject
 import com.otusfoss.mail.core.messages.presentation.actions.ZenSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.barFor
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.actions.showsSuggestedMove
 import com.otusfoss.mail.core.messages.presentation.components.MailActionBar
-import com.otusfoss.mail.core.messages.presentation.components.MoveChoice
 import com.otusfoss.mail.core.messages.presentation.components.rememberSuggestedMove
 import com.otusfoss.mail.core.messages.presentation.components.replyContext
-import com.otusfoss.mail.feature.read.presentation.ReadReplies
 
 /**
  * What the Read view's actions work on: filing acts on the [row], the whole conversation, while
@@ -31,18 +30,21 @@ internal class ReadActions(
 )
 
 /**
- * The Read view's actions, with the bar's big button replying to all of the [page]'s people or to
- * its sender, and Zen mode through [zen].
+ * The Read view's actions on the [parts]' row, with the bar's big button replying to all of the
+ * [page]'s people or to its sender, and Zen mode through [zen]. A forward carries the page's files.
+ * [extras] is what only this view can do with the page.
  */
 @Composable
 internal fun rememberReadActions(
-    row: MailMessage,
+    parts: ReadParts,
     page: MailMessage,
-    replies: ReadReplies,
-    actions: MessageActions?,
-    moveChoice: MoveChoice,
     zen: ZenSwitch,
+    extras: PageExtras,
 ): ReadActions {
+    val row = parts.row
+    val actions = parts.actions
+    val replies = parts.read.replies
+    val files = parts.content(page)?.attachments.orEmpty()
     val role = actions?.cleanup?.role?.invoke(row)
     val saved = actions?.saved()
     val wanted = saved?.showsSuggestedMove(ActionBarPlace.Message, role) == true
@@ -51,11 +53,22 @@ internal fun rememberReadActions(
         ActionSubject(
             actions,
             listOf(row),
-            moves = MoveOptions(moveChoice::choose, suggestion),
-            page = PageSubject(page, role, replies.onCompose, replies.scheduled, zen),
+            moves = MoveOptions(parts.moveChoice::choose, suggestion),
+            page = PageSubject(page, role, replies.onCompose, replies.scheduled, zen, files, extras),
         )
     return ReadActions(
         subject,
         saved?.barFor(ActionBarPlace.Message, role, subject::offer, page.replyAction(replies.own)),
     )
+}
+
+/** The [bar], with the big button saying who the reply to the [page] goes to, leaving out the [own] addresses. */
+@Composable
+internal fun ReadActionBar(
+    bar: MailBar,
+    page: MailMessage,
+    own: OwnAddresses,
+    onAction: (OfferedAction) -> Unit,
+) {
+    MailActionBar(bar, onAction, context = replyContext(page, bar.layout.primary, own))
 }

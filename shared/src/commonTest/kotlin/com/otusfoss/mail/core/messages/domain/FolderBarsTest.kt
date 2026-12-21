@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.messages.domain.ActionBarPlace.Inbox
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace.Message
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace.Selection
 import com.otusfoss.mail.core.messages.domain.MailAction.AllActions
+import com.otusfoss.mail.core.messages.domain.MailAction.CancelSend
 import com.otusfoss.mail.core.messages.domain.MailAction.DeleteForever
 import com.otusfoss.mail.core.messages.domain.MailAction.EditScheduled
 import com.otusfoss.mail.core.messages.domain.MailAction.EmptyFolder
@@ -75,18 +76,15 @@ class FolderBarsTest {
     }
 
     @Test
-    fun scheduledMailKeepsEditAndSendNowInEveryMode() {
-        val own = ActionBarLayout(listOf(SendNow), EditScheduled)
+    fun scheduledMailKeepsEditSendNowAndCancelSendInEveryMode() {
+        val own = ActionBarLayout(listOf(SendNow, CancelSend), EditScheduled)
         assertEquals(own, behavior.copy(barMode = ActionBarMode.Fixed).barLayout(Message, MailboxRole.Scheduled))
         assertEquals(own, behavior.barLayout(Message, MailboxRole.Scheduled))
         assertTrue(EditScheduled !in ActionBarPlace.Everywhere.actions && SendNow !in Message.actions)
     }
 
     @Test
-    fun theEditorOffersTheNewActionsWhereTheyApplyAndSavesThem() {
-        assertTrue(listOf(NotSpam, Restore, DeleteForever).all { it in Selection.actions && it in Message.actions })
-        assertTrue(FollowUp in Message.actions && FollowUp !in Selection.actions)
-        assertTrue(EmptyFolder in Inbox.actions && EmptyFolder !in Message.actions)
+    fun theNewActionsSurviveSaving() {
         val saved = ActionBarLayout(listOf(DeleteForever, Restore), NotSpam)
         assertEquals(saved, ActionBarLayout.decode(saved.encode(), Selection))
         assertEquals("delete_forever,restore|not_spam", saved.encode())

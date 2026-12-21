@@ -1,7 +1,7 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -17,27 +17,19 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** A folder's page from Settings › Folders & rules: its rows, its color, deleting it, and when Rules hides. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FolderDetailUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
     private val store = inMemoryFolderColorStore()
 
     private fun openFolder(name: String) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                App(services = server.services(folderColorStore = store), behaviorState = MailBehaviorState())
-            }
+        compose.show {
+            App(services = server.services(folderColorStore = store), behaviorState = MailBehaviorState())
         }
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Folders & rules").performClick()
+        compose.openSettings("Folders & rules")
         val row = hasText(name) and hasClickAction() and !isSelectable()
         compose.waitForNode(row)
         compose.onNode(row).performClick()
@@ -64,9 +56,9 @@ class FolderDetailUiTest {
         compose.onNode(hasText("Delete folder") and hasClickAction()).performScrollTo().performClick()
         compose.onNodeWithText("Delete Travel?").assertExists()
         compose.onNodeWithText("Delete").performClick()
-        compose.waitUntil(TIMEOUT) { server.calls.any { "Mailbox/set" in it && "\"destroy\":[\"t\"]" in it } }
+        compose.waitForCall(server, "Mailbox/set", "\"destroy\":[\"t\"]")
         compose.waitForText("Drag to reorder.")
-        compose.waitUntil(TIMEOUT) { count("Travel") == 0 }
+        compose.waitFor { count("Travel") == 0 }
     }
 
     @Test
@@ -76,7 +68,7 @@ class FolderDetailUiTest {
         compose.onNode(hasText("Green") and isSelectable()).performClick()
         assertEquals(mapOf("r" to "Green"), store.read().mapKeys { it.key.mailboxId })
         compose.onNodeWithContentDescription("Done").performClick()
-        compose.waitUntil(TIMEOUT) { count("Done") == 0 }
+        compose.waitForNoNode(hasContentDescription("Done"))
         compose.onNode(hasText("Color") and hasText("Green") and hasClickAction()).assertExists()
         assertTrue("Colors stay off the server", server.calls.none { "Mailbox/set" in it })
     }
@@ -107,10 +99,6 @@ class FolderDetailUiTest {
         compose.onNodeWithText("Top level").performClick()
         compose.onNodeWithText("Receipts / Amazon").assertExists()
         compose.onNode(hasText("Receipts") and isSelectable()).performClick()
-        compose.waitUntil(TIMEOUT) { server.calls.any { "Mailbox/set" in it && "\"parentId\":\"r\"" in it } }
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
+        compose.waitForCall(server, "Mailbox/set", "\"parentId\":\"r\"")
     }
 }

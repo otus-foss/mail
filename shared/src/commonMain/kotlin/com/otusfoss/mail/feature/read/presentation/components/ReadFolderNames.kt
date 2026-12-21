@@ -19,7 +19,5 @@ internal fun folderName(
     )
 
 /** [folders] named as a strip names several: leaves only, or full paths where leaves clash. */
-internal fun folderNames(
-    folders: List<MessageFolder>,
-    full: Boolean = false,
-): List<FolderName> = folders.zip(folders.displayPaths(full), ::folderName)
+internal fun folderNames(folders: List<MessageFolder>): List<FolderName> =
+    folders.zip(folders.displayPaths(full = false), ::folderName)

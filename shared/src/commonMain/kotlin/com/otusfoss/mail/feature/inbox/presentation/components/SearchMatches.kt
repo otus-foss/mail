@@ -85,7 +85,7 @@ internal fun SearchMatches(
             // A search in the subject or body is not looking for anyone.
             if (field != SearchField.Anywhere) return@remember emptyList()
             val addresses = accounts.flatMap { it.addresses }.map { EmailAddressKey(it) }.toSet()
-            matchingPeople(hits, query, limit = Int.MAX_VALUE).filterNot {
+            matchingPeople(hits, query).filterNot {
                 own.isMineAnywhere(it.address) || EmailAddressKey(it.address) in addresses
             }
         }
@@ -214,20 +214,16 @@ private fun keyboardHolds(): Boolean {
 
 private const val EMPTY_KEY = "empty"
 
-/** The senders of [hits] whose name or address holds every term of [query], at most [limit] of them. */
+/** The senders of [hits] whose name or address holds every term of [query]. */
 internal fun matchingPeople(
     hits: List<MailMessage>,
     query: String,
-    limit: Int = FIRST_PEOPLE,
-): List<MailSender> =
-    hits
+): List<MailSender> {
+    val terms = query.trim().split(WHITESPACE)
+    return hits
         .map { it.sender }
         .distinctBy { EmailAddressKey(it.address) }
-        .filter { sender ->
-            query
-                .trim()
-                .split(Regex("\\s+"))
-                .all { sender.name.contains(it, true) || sender.address.contains(it, true) }
-        }.take(limit)
+        .filter { sender -> terms.all { sender.name.contains(it, true) || sender.address.contains(it, true) } }
+}
 
-private const val FIRST_PEOPLE = 2
+private val WHITESPACE = Regex("\\s+")

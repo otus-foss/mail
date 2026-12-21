@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.folders.data
 
+import com.otusfoss.mail.core.storage.decodedOrNull
 import com.otusfoss.mail.feature.folders.domain.AddressField
 import com.otusfoss.mail.feature.folders.domain.AddressMatch
 import com.otusfoss.mail.feature.folders.domain.FolderRule
@@ -12,7 +13,6 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /** The rules as one JSON line in the block, so the app reads them back without parsing Sieve. */
@@ -28,17 +28,7 @@ internal fun blockJson(block: RuleBlock): String =
     )
 
 /** Null when the line is not valid, or a newer app version wrote something this one does not know. */
-internal fun parseBlockJson(line: String): RuleBlock? {
-    val dto =
-        try {
-            json.decodeFromString(BlockDto.serializer(), line)
-        } catch (expected: SerializationException) {
-            null
-        } catch (expected: IllegalArgumentException) {
-            null
-        }
-    return dto?.toBlock()
-}
+internal fun parseBlockJson(line: String): RuleBlock? = line.decodedOrNull(BlockDto.serializer(), json)?.toBlock()
 
 private fun BlockDto.toBlock(): RuleBlock? {
     val read = folders.map { it.toFolder() }

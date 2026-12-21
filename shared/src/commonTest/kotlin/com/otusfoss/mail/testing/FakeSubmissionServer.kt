@@ -1,8 +1,5 @@
 package com.otusfoss.mail.testing
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
 import kotlinx.serialization.json.Json
@@ -44,10 +41,7 @@ internal class FakeSubmissionServer(
     val updates = mutableMapOf<String, JsonElement>()
     val folderChanges = mutableListOf<JsonObject>()
 
-    suspend fun account(): MailAccount {
-        val store = InMemoryLoginStore().apply { save(ADA_LOGIN, "secret") }
-        return JmapConnections(JmapClient(stalwartLike(SUBMISSION_SESSION, ::reply)), store).mailAccount(ADA_LOGIN)
-    }
+    suspend fun account(): MailAccount = adaConnections(SUBMISSION_SESSION, api = ::reply).mailAccount(ADA_LOGIN)
 
     private fun reply(body: String): String {
         calls += body

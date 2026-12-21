@@ -12,12 +12,12 @@ import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.mail.core.mailbox.MailFolder
-import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.feature.folders.domain.RuleAction
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
 import com.otusfoss.mail.feature.folders.domain.scopeOf
 import com.otusfoss.mail.feature.folders.presentation.FolderColorsState
 import com.otusfoss.mail.feature.folders.presentation.FolderDialog
+import com.otusfoss.mail.feature.folders.presentation.FolderEdit
 import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.FoldersState
 import com.otusfoss.mail.feature.folders.presentation.KnownAddress
@@ -39,15 +39,6 @@ import com.otusfoss.mail.feature.folders.presentation.deletable
 import com.otusfoss.mail.feature.folders.presentation.message
 import com.otusfoss.mail.feature.folders.presentation.ruleFolders
 import com.otusfoss.mail.feature.folders.presentation.subfolderCount
-
-/** The state holders a folder page reads and changes. */
-class FolderDetailStates(
-    val folders: FoldersState,
-    val colors: FolderColorsState,
-    val rules: FolderRulesState,
-    /** The people search the rule sheet suggests addresses from. */
-    val addressBook: AddressBook,
-)
 
 /**
  * One folder's settings from Settings › Folders & rules: its counts, name, icon color, the rules that sort
@@ -71,33 +62,31 @@ fun FolderDetailScreen(
     val subfolders = scope?.subfolderCount(folder) ?: 0
     val own = folder.sharedIn == null && folder.isCustom
     val id = folder.accountId
+    val edit = { change: FolderEdit -> dialog = FolderDialog.Edit(id, folder.id, change) }
     Subpage(folder.name, onBack) {
         listOfNotNull(folders.notice, rules.notice).forEach { PageNote(it) }
         FolderNameRow(
             folder.name,
-            { dialog = FolderDialog.Rename(id, folder.id) }.takeIf { folder.isCustom && folder.rights.mayRename },
+            { edit(FolderEdit.Rename) }.takeIf { folder.isCustom && folder.rights.mayRename },
         )
         if (own) {
             val account = folders.account(id)
             FolderParentRow(
                 account?.folder(folder.parentId.orEmpty())?.name,
-                { dialog = FolderDialog.Move(id, folder.id) }.takeIf { account?.canMove(folder) == true },
+                { edit(FolderEdit.Move) }.takeIf { account?.canMove(folder) == true },
             )
-        }
-        if (own && colors.colorable(folder)) {
-            FolderColorRow(colors.colors.of(folder)) { dialog = FolderDialog.Color(id, folder.id) }
+            if (colors.colorable(folder)) FolderColorRow(colors.colors.of(folder)) { edit(FolderEdit.Color) }
         }
         if (folder.sharedIn == null) FolderNotifyRow(folder, rules)
         if (own) {
             FolderRules(folder, folders, colors, rules) { openRule = OpenRule(folder.accountId, it) }
         }
-        DeleteFolderRow({ dialog = FolderDialog.Delete(id, folder.id) }.takeIf { folder.deletable(subfolders) })
+        DeleteFolderRow({ edit(FolderEdit.Delete) }.takeIf { folder.deletable(subfolders) })
     }
     FolderDetailDialogs(folder, states, known, dialog) { dialog = it }
     openRule?.let {
         RuleEditorHost(it, rules, folders.account(id).ruleFolders(colors::colorOf), states.addressBook) {
-            openRule =
-                null
+            openRule = null
         }
     }
 }

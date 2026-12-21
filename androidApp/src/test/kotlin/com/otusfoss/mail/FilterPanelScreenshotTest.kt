@@ -19,13 +19,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** The filter panel's main page in each theme, and the pill row it fills, compared with src/test/screenshots. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FilterPanelScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 

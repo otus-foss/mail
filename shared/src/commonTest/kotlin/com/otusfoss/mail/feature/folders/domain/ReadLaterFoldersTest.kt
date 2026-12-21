@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.folders.domain
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.FolderFailure
@@ -7,7 +8,6 @@ import com.otusfoss.mail.core.mailbox.FolderLimits
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.storage.DeviceStore
-import com.otusfoss.mail.testing.MemoryMapStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -78,7 +78,7 @@ class ReadLaterFoldersTest {
 
     private class MemoryStore(
         saved: Map<String, String> = emptyMap(),
-    ) : MemoryMapStore(saved) {
+    ) : InMemoryStringMapStore(saved) {
         val typed = DeviceStore(this, ReadLaterStore)
     }
 

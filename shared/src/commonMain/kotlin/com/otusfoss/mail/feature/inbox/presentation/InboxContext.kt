@@ -6,8 +6,6 @@ import com.otusfoss.mail.core.messages.domain.FolderRef
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.ListNudge
 import com.otusfoss.mail.core.messages.presentation.components.MailScopeSwitch
-import com.otusfoss.mail.core.messages.presentation.empty
-import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.core.settings.presentation.FolderPillOption
 import com.otusfoss.mail.core.settings.presentation.InboxPills
 import com.otusfoss.mail.core.settings.presentation.title
@@ -50,6 +48,8 @@ data class InboxContext(
     val categories: InboxCategories?,
     /** The folder pill the screen shows in place of the page's own mail; none until the user picks one. */
     val folderPill: FolderPillOption? = null,
+    /** Opens the page of the shared folder at a lower-case path; null while no account has that folder. */
+    val folderPage: (key: List<String>) -> (() -> Unit)? = { null },
     /** The search pill's prompt, such as "Search mail" on Inbox or "Search <folder>" on a folder page. */
     val searchPrompt: String = "Search $title",
     /** Folders a search starts scoped to on this page; empty on Inbox to search all non-bin mail. */

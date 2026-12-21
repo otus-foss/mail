@@ -17,15 +17,10 @@ import com.otusfoss.mail.feature.folders.presentation.FolderNames
 import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
 import com.otusfoss.mail.feature.folders.presentation.RuleFolders
+import com.otusfoss.mail.feature.folders.presentation.account
 import com.otusfoss.mail.feature.folders.presentation.chipLine
 import com.otusfoss.mail.feature.folders.presentation.parts
 import com.otusfoss.mail.feature.folders.presentation.site
-
-/** The rule the editor has open: its account and draft. */
-class OpenRule(
-    val accountId: String,
-    val draft: RuleDraft,
-)
 
 /**
  * [rules] as summaries, each saying what has to match and what then happens, then Add rule, which

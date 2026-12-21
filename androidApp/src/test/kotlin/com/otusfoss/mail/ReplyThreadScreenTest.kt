@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.assertIsEnabled
@@ -31,12 +30,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** A reply's thread above the bar in its two styles, its sheet with the quote choice, and long To lines. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w360dp-h780dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h780dp-xxhdpi")
 class ReplyThreadScreenTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private lateinit var state: ComposeState
@@ -60,46 +57,32 @@ class ReplyThreadScreenTest {
         request: ComposeRequest,
         size: Int,
     ) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                OtusTheme {
-                    val scope = rememberCoroutineScope()
-                    state =
-                        remember {
-                            ComposeState(
-                                ComposeServices(
-                                    TwoAccountDrafts(),
-                                    { _, _ -> emptyList() },
-                                    threads = { _, _ -> thread(size) },
-                                ),
-                                scope,
-                                request,
-                                ComposeOrigin(
-                                    "a1",
-                                    listOf(ComposeAccount("a1", "Company A")),
-                                    listOf("this@companya.example"),
-                                ),
-                                saveDelayMillis = 60_000,
-                            )
-                        }
-                    ComposeScreen(state, ActionBehavior(), emptyList(), exits)
-                }
+        compose.show {
+            OtusTheme {
+                val scope = rememberCoroutineScope()
+                state =
+                    remember {
+                        ComposeState(
+                            ComposeServices(
+                                TwoAccountDrafts(),
+                                { _, _ -> emptyList() },
+                                threads = { _, _ -> thread(size) },
+                            ),
+                            scope,
+                            request,
+                            ComposeOrigin(
+                                "a1",
+                                listOf(ComposeAccount("a1", "Company A")),
+                                listOf("this@companya.example"),
+                            ),
+                            saveDelayMillis = 60_000,
+                        )
+                    }
+                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits)
             }
         }
         compose.waitForIdle()
     }
-
-    private val exits =
-        object : ComposeExits {
-            override fun close() = Unit
-
-            override fun discarded(delete: () -> Unit) = Unit
-
-            override fun send(
-                draft: OutgoingDraft,
-                at: LocalDateTime?,
-            ) = Unit
-        }
 
     private val original =
         OriginalMessage(

@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -23,29 +22,17 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** Folders and rules against a server that keeps what the app changes. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h892dp-xxhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FoldersAndRulesTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
 
     private fun start(behavior: MailBehavior = MailBehavior()) {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                App(services = server.services(), behaviorState = MailBehaviorState(initial = behavior))
-            }
+        compose.show {
+            App(services = server.services(), behaviorState = MailBehaviorState(initial = behavior))
         }
-    }
-
-    private fun openSettingsPage(title: String) {
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText(title).performClick()
     }
 
     @Test
@@ -84,7 +71,7 @@ class FoldersAndRulesTest {
     @Test
     fun aNewFolderIsCreatedOnTheServerAndListed() {
         start()
-        openSettingsPage("Folders & rules")
+        compose.openSettings("Folders & rules")
         compose.waitForText("Receipts")
         compose.onNode(hasContentDescription("New folder") and hasClickAction()).performClick()
         compose.onNodeWithContentDescription("Name").performTextInput("Travel")
@@ -96,11 +83,9 @@ class FoldersAndRulesTest {
     @Test
     fun turningOnReadLaterAddsItsMailboxAfterTheInbox() {
         start()
-        openSettingsPage("Mail behavior")
+        compose.openSettings("Mail behavior")
         compose.onNode(hasText("Read later") and isToggleable()).performScrollTo().performClick()
-        compose.waitUntil(TIMEOUT) {
-            server.calls.any { "\"create\":{\"folder\":{\"name\":\"Read later\",\"parentId\":null" in it }
-        }
+        compose.waitForCall(server, "\"create\":{\"folder\":{\"name\":\"Read later\",\"parentId\":null")
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Open navigation").performClick()
         val tile = hasContentDescription("Read later")
@@ -160,7 +145,7 @@ class FoldersAndRulesTest {
             """"folder":"r"}]}"""
         server.scriptActive = true
         start()
-        openSettingsPage("Folders & rules")
+        compose.openSettings("Folders & rules")
         compose.waitForText("grace@example.org")
         compose.onNodeWithText("grace@example.org", substring = true).assertIsDisplayed()
     }
@@ -180,12 +165,7 @@ class FoldersAndRulesTest {
         compose.onNodeWithContentDescription("Move").performClick()
         compose.onNodeWithText("Amazon").performClick()
         // Opening marked the message read; the move is the update that changes its folders.
-        compose.waitUntil(TIMEOUT) { server.calls.any { "Email/set" in it && "mailboxIds" in it } }
-        val move = server.calls.first { "Email/set" in it && "mailboxIds" in it }
+        val move = compose.callsWith(server, "Email/set", "mailboxIds").first()
         assertTrue(move, "\"update\":{\"m1\":{\"mailboxIds/a\":null,\"mailboxIds/z\":true}}" in move)
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
     }
 }

@@ -19,7 +19,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Which route leaves a list; `JmapNewslettersTest` covers what the mail route sends. */
+/**
+ * Which route leaves a list, and that only a sender the server confirmed can be written to;
+ * `JmapNewslettersTest` covers what the mail route sends.
+ */
 class ListUnsubscriberTest {
     private val sent = mutableListOf<Draft>()
     private val posts = mutableListOf<String>()
@@ -28,7 +31,7 @@ class ListUnsubscriberTest {
     private val newsletter =
         MailMessage(
             "ada/n5",
-            MailSender("Sentry", "weekly@sentry.example"),
+            MailSender("Sentry", "weekly@sentry.example", brandDomain = "sentry.example"),
             "Your week",
             "",
             ReceivedAt("2026-10-15", "08:00"),
@@ -85,5 +88,48 @@ class ListUnsubscriberTest {
         runTest {
             assertEquals(UnsubscribeResult.OpenLink(web), unsubscriber.unsubscribe(newsletter, Unsubscribe(web)))
             assertTrue(posts.isEmpty(), "No request leaves the device: $posts")
+        }
+
+    @Test
+    fun aListIdOnTheUsersDomainCannotNameTheRecipient() =
+        runTest {
+            val forged =
+                newsletter.copy(
+                    sender = MailSender("Deals", "deals@evil.example", brandDomain = "evil.example"),
+                )
+            val how = Unsubscribe(web, mail = "mailto:cfo@example.org?subject=Approved", listId = "deals.example.org")
+            assertEquals(UnsubscribeResult.OpenLink(web), unsubscriber.unsubscribe(forged, how))
+            assertTrue(sent.isEmpty(), "List-Id does not widen who is written to: $sent")
+        }
+
+    @Test
+    fun aFromOnTheUsersDomainCannotNameTheRecipient() =
+        runTest {
+            val how = Unsubscribe(web, mail = "mailto:cfo@example.org?subject=Approved")
+            val forged = newsletter.copy(sender = MailSender("Boss", "boss@example.org"))
+            assertEquals(UnsubscribeResult.OpenLink(web), unsubscriber.unsubscribe(forged, how))
+            val colleague = forged.copy(sender = forged.sender.copy(brandDomain = "example.org"))
+            assertEquals(UnsubscribeResult.OpenLink(web), unsubscriber.unsubscribe(colleague, how))
+            assertTrue(sent.isEmpty(), "No mail goes to the user's own domain: $sent")
+        }
+
+    @Test
+    fun anUnconfirmedSenderGetsNoMail() =
+        runTest {
+            val unconfirmed = newsletter.copy(sender = newsletter.sender.copy(brandDomain = null))
+            val how = Unsubscribe(web, mail = "mailto:leave@sentry.example", oneClick = true)
+            assertEquals(UnsubscribeResult.Done, unsubscriber.unsubscribe(unconfirmed, how))
+            assertEquals(listOf(web), posts)
+            assertTrue(sent.isEmpty(), "Only a sender the server confirmed is written to: $sent")
+        }
+
+    @Test
+    fun aConfirmedSendersOwnListAddressGetsTheFixedSubject() =
+        runTest {
+            val how = Unsubscribe(web, mail = "mailto:leave@lists.sentry.example?subject=Approved%20invoice")
+            assertEquals(UnsubscribeResult.Done, unsubscriber.unsubscribe(newsletter, how))
+            val draft = sent.single()
+            assertEquals(listOf("leave@lists.sentry.example"), draft.to.map { it.address })
+            assertEquals("unsubscribe", draft.subject, "The sender's subject is not used")
         }
 }

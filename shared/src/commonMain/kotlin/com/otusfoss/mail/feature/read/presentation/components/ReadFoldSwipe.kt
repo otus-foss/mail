@@ -3,7 +3,10 @@ package com.otusfoss.mail.feature.read.presentation.components
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -14,7 +17,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -23,6 +25,9 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetPull
 import com.otusfoss.core.designsystem.shared.rows.components.Unfold
+import com.otusfoss.core.designsystem.shared.rows.components.rememberUnfold
+import com.otusfoss.mail.feature.read.presentation.ReadSheet
+import com.otusfoss.mail.feature.read.presentation.ReadState
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
@@ -135,14 +140,8 @@ private class FoldScrollConnection(
 
 private suspend fun AwaitPointerEventScope.awaitVerticalDrag(drag: FoldDrag) {
     val down = awaitFirstDown(requireUnconsumed = false)
-    var travel = Offset.Zero
-    var change: PointerInputChange?
-    // Children, such as a list's scroll, see each move first until the drag counts.
-    do {
-        change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }?.takeIf { it.pressed && !it.isConsumed }
-        change?.let { travel += it.positionChange() }
-    } while (change != null && travel.getDistance() < viewConfiguration.touchSlop)
-    if (change == null || abs(travel.y) <= abs(travel.x)) return
+    val (change, travel) = awaitPastSlop(down.id) ?: return
+    if (abs(travel.y) <= abs(travel.x)) return
     change.consume()
     drag.dragBy(travel.y - sign(travel.y) * viewConfiguration.touchSlop)
     drag.release(followVertical(down.id, drag))
@@ -166,3 +165,29 @@ private suspend fun AwaitPointerEventScope.followVertical(
 
 /** How fast a drag must be let go to open or fold the rest of the way from wherever it is. */
 private const val FLICK_DP_PER_SECOND = 300
+
+/**
+ * How the bottom strips open with a finger: the [thread] strip's message list, and the [folders]
+ * drag, which opens the folders sheet with the [folderPull] the sheet then follows.
+ */
+internal class StripFolds(
+    val thread: Unfold,
+    val folders: FoldDrag,
+    private val pull: MutableState<SheetPull?>,
+) {
+    val folderPull: SheetPull?
+        get() = pull.value
+}
+
+/** The strips' folds for [state]'s Read view; a folders pull ends when its sheet closes. */
+@Composable
+internal fun rememberStripFolds(state: ReadState): StripFolds {
+    val thread = rememberUnfold(state.threadOpen)
+    val pull = remember { mutableStateOf<SheetPull?>(null) }
+    LaunchedEffect(state.sheet) { if (state.sheet == null) pull.value = null }
+    val folders =
+        remember(state) {
+            PullDrag { SheetPull().also { pull.value = it }.also { state.sheet = ReadSheet.Folders } }
+        }
+    return remember(thread, folders) { StripFolds(thread, folders, pull) }
+}

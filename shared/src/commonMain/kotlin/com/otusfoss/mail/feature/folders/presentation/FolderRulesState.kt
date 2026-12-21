@@ -41,17 +41,8 @@ class FolderRulesState(
         private set
     private val loads = LatestLoad(scope)
 
-    fun account(accountId: String): AccountFolderRules? = accounts.firstOrNull { it.accountId == accountId }
-
-    /** The folder's rules in order; empty while they load or when the server has none. */
-    fun rules(folder: MailFolder): List<FolderRule> = account(folder.accountId)?.rulesFor(folder.id).orEmpty()
-
     fun refresh() {
         loads.start(::load)
-    }
-
-    fun dismissNotice() {
-        notice = null
     }
 
     /** How many Inbox and Archive messages [rule] matches; null hides "Move the N that are already here". */
@@ -96,7 +87,9 @@ class FolderRulesState(
         replacing: Boolean = false,
         onFailed: ((String) -> Unit)? = null,
         build: (Map<String, List<FolderRule>>) -> Map<String, List<FolderRule>>,
-    ) = change(accountId, onSaved, replacing, onFailed) { repository.save(it, build(it.rules)) }
+    ) = change(accountId, onSaved, replacing, onFailed) { account, replaceEdits ->
+        repository.save(account, build(account.rules), replaceEdits)
+    }
 
     /** Whether [accountId]'s server would run [rule] next to [others]; see [FolderRuleRepository.check]. */
     suspend fun check(
@@ -109,8 +102,8 @@ class FolderRulesState(
     fun submitRules(
         accountId: String,
         build: (List<MailRule>) -> List<MailRule>,
-    ) = change(accountId, onSaved = {}, replacing = false, onFailed = null) {
-        repository.saveRules(it, build(it.mailRules))
+    ) = change(accountId, onSaved = {}, replacing = false, onFailed = null) { account, replaceEdits ->
+        repository.saveRules(account, build(account.mailRules), replaceEdits)
     }
 
     private fun change(
@@ -118,7 +111,7 @@ class FolderRulesState(
         onSaved: suspend () -> Unit,
         replacing: Boolean,
         onFailed: ((String) -> Unit)?,
-        write: suspend (AccountFolderRules) -> RuleOutcome,
+        write: suspend (AccountFolderRules, replaceEdits: Boolean) -> RuleOutcome,
     ) {
         val account = account(accountId)
         val refusal =
@@ -141,7 +134,7 @@ class FolderRulesState(
             return
         }
         replaceRequest = null
-        save(account, onSaved, onFailed, write)
+        save(account, replacing, onSaved, onFailed, write)
     }
 
     fun dismissReplace() {
@@ -150,21 +143,27 @@ class FolderRulesState(
 
     private fun save(
         account: AccountFolderRules,
+        replacing: Boolean,
         onSaved: suspend () -> Unit,
         onFailed: ((String) -> Unit)?,
-        write: suspend (AccountFolderRules) -> RuleOutcome,
+        write: suspend (AccountFolderRules, replaceEdits: Boolean) -> RuleOutcome,
     ) {
         busy = true
         notice = null
         scope.launch {
             try {
-                val outcome = write(account)
-                if (outcome is RuleOutcome.Failed) {
-                    val reason = outcome.reason.message(outcome.detail)
-                    notice = reason
-                    onFailed?.invoke(reason)
-                } else {
+                val outcome = write(account, replacing)
+                val refusal =
+                    when (outcome) {
+                        RuleOutcome.Saved -> null
+                        RuleOutcome.EditedElsewhere -> EDITED_ELSEWHERE_NOTICE
+                        is RuleOutcome.Failed -> outcome.reason.message(outcome.detail)
+                    }
+                if (refusal == null) {
                     onSaved()
+                } else {
+                    notice = refusal
+                    onFailed?.invoke(refusal)
                 }
                 refresh()
                 loads.awaitLatest()
@@ -190,6 +189,15 @@ class FolderRulesState(
         }
     }
 }
+
+fun FolderRulesState.account(accountId: String): AccountFolderRules? =
+    accounts.firstOrNull {
+        it.accountId == accountId
+    }
+
+/** The folder's rules in order; empty while they load or when the server has none. */
+fun FolderRulesState.rules(folder: MailFolder): List<FolderRule> =
+    account(folder.accountId)?.rulesFor(folder.id).orEmpty()
 
 /** Asks before a change replaces rules edited in another app; [replace] saves it anyway. */
 class ReplaceRequest(

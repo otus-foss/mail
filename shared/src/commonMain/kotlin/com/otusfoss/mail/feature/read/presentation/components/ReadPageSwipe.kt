@@ -142,14 +142,23 @@ private suspend fun AwaitPointerEventScope.awaitSideways(
     id: PointerId,
     ratio: Float,
 ): Float? {
+    val (_, travel) = awaitPastSlop(id) ?: return null
+    val sideways = abs(travel.x) >= abs(travel.y) * ratio
+    return if (sideways) travel.x - sign(travel.x) * viewConfiguration.touchSlop else null
+}
+
+/**
+ * Pointer [id]'s move that took it past the touch slop, with its whole travel so far; null once it
+ * lifts or a child, such as a scroll, takes it. Children see each move first until then.
+ */
+internal suspend fun AwaitPointerEventScope.awaitPastSlop(id: PointerId): Pair<PointerInputChange, Offset>? {
     var travel = Offset.Zero
     var change: PointerInputChange?
     do {
         change = awaitPointerEvent().changes.firstOrNull { it.id == id }?.takeIf { it.pressed && !it.isConsumed }
         change?.let { travel += it.positionChange() }
     } while (change != null && travel.getDistance() < viewConfiguration.touchSlop)
-    val sideways = change != null && abs(travel.x) >= abs(travel.y) * ratio
-    return if (sideways) travel.x - sign(travel.x) * viewConfiguration.touchSlop else null
+    return change?.let { it to travel }
 }
 
 /**

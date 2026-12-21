@@ -1,23 +1,17 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.core.jmap.JmapClient
-import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.data.JmapEmailWriter
 import com.otusfoss.mail.core.messages.data.boxes
 import com.otusfoss.mail.core.messages.domain.Deletion
 import com.otusfoss.mail.core.messages.domain.MailLocation
-import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.ThreadMember
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.CONTACTS_ONLY_SESSION
 import com.otusfoss.mail.testing.STALWART_SESSION
+import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.conversationOf
 import com.otusfoss.mail.testing.emailWriter
-import com.otusfoss.mail.testing.stalwartLike
+import com.otusfoss.mail.testing.mailMessage
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -29,8 +23,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class EmailCleanupTest {
-    private val login = ADA_LOGIN
-
     /** A session that takes two objects per `/get` and `/set` call. */
     private val smallBatches =
         STALWART_SESSION.replace(
@@ -42,35 +34,39 @@ class EmailCleanupTest {
         id: String,
         folder: String = "t",
         alsoIn: Set<String> = emptySet(),
-    ) = MailMessage(
+    ) = mailMessage(
         "ada/$id",
-        MailSender("Grace", "grace@example.org"),
-        "Order",
-        "",
-        ReceivedAt("2026-10-04", "09:30"),
-        MailLocation(
-            "Trash",
-            "Ada",
-            "ada",
-            mailboxId = folder,
-            mailboxIds = setOf(folder) + alsoIn,
-            mailboxRole = BINS[folder],
-        ),
+        subject = "Order",
+        location =
+            MailLocation(
+                "Trash",
+                "Ada",
+                "ada",
+                mailboxId = folder,
+                mailboxIds = setOf(folder) + alsoIn,
+                mailboxRole = BINS[folder],
+            ),
         emailId = id,
     )
 
+    private val sent = mutableListOf<String>()
+
+    /** A writer whose server answers membership reads from [mailboxes], and records in [sent] what [reply] answers. */
     private fun cleaner(
         session: String = smallBatches,
         mailboxes: Map<String, Set<String>> = mapOf("m2" to setOf("t", "p")),
         reply: (String) -> String,
-    ): JmapEmailWriter {
-        val store = InMemoryLoginStore().apply { save(login, "secret") }
-        val engine =
-            stalwartLike(session) { body ->
-                if ("Email/get" in body && "Email/query" !in body) membershipReply(body, mailboxes) else reply(body)
-            }
-        return emailWriter(JmapConnections(JmapClient(engine), store))
-    }
+    ): JmapEmailWriter =
+        emailWriter(
+            adaConnections(session) { body ->
+                if ("Email/get" in body && "Email/query" !in body) {
+                    membershipReply(body, mailboxes)
+                } else {
+                    sent += body
+                    reply(body)
+                }
+            },
+        )
 
     private fun membershipReply(
         body: String,
@@ -126,10 +122,8 @@ class EmailCleanupTest {
     @Test
     fun notSpamMovesToTheInboxAndSwapsTheSpamKeywords() =
         runTest {
-            val sent = mutableListOf<String>()
             val cleaner =
                 cleaner {
-                    sent += it
                     """{"methodResponses": [["Email/set", {"newState": "e2", "updated": {"m1": null}}, "c0"]]}"""
                 }
             val spam = message("m1", folder = "j")
@@ -146,12 +140,9 @@ class EmailCleanupTest {
     @Test
     fun deletingDestroysInBatchesAndOnlyTakesSharedMessagesOutOfTheFolder() =
         runTest {
-            val sent = mutableListOf<String>()
             val deleted =
-                cleaner {
-                    sent += it
-                    setReply(it)
-                }.delete(listOf(message("m1"), message("m2", alsoIn = setOf("p")), message("m3")))
+                cleaner { setReply(it) }
+                    .delete(listOf(message("m1"), message("m2", alsoIn = setOf("p")), message("m3")))
             assertEquals(setOf("ada/m1", "ada/m2", "ada/m3"), deleted)
             assertEquals(2, sent.size, "Two objects per call")
             assertTrue("\"update\":{\"m2\":{\"mailboxIds/t\":null}},\"destroy\":[\"m1\"]" in sent[0], sent[0])
@@ -161,14 +152,9 @@ class EmailCleanupTest {
     @Test
     fun notSpamMovesEveryEmailOfTheConversation() =
         runTest {
-            val sent = mutableListOf<String>()
             val members = listOf(ThreadMember("m1", setOf("j"), "j"), ThreadMember("m2", setOf("j"), "j"))
             val spam = message("m1", folder = "j").copy(conversation = conversationOf(members))
-            val cleaner =
-                cleaner {
-                    sent += it
-                    setReply(it)
-                }
+            val cleaner = cleaner { setReply(it) }
             assertTrue(cleaner.notSpam(spam, "i", keywords = false))
             val moved = "{\"mailboxIds/j\":null,\"mailboxIds/i\":true}"
             assertTrue("\"m1\":$moved" in sent.single() && "\"m2\":$moved" in sent.single(), sent.single())
@@ -210,14 +196,10 @@ class EmailCleanupTest {
     @Test
     fun emptyingFindsEveryPageFirstAndThenDeletesInBatches() =
         runTest {
-            val sent = mutableListOf<String>()
             val folder = listOf("m1", "m2", "m3")
             val deletion =
                 cleaner { body ->
-                    sent += body
-                    if ("Email/query" in
-                        body
-                    ) {
+                    if ("Email/query" in body) {
                         page(folder, POSITION.find(body)!!.groupValues[1].toInt())
                     } else {
                         setReply(body)

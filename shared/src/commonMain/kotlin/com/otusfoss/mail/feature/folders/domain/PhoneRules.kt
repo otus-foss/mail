@@ -1,33 +1,20 @@
 package com.otusfoss.mail.feature.folders.domain
 
-/** What the device knows of one message when its phone rules run. */
-data class MailFacts(
-    val mailboxIds: Set<String>,
-    val from: List<String>,
-    val to: List<String>,
-    val cc: List<String>,
-    val subject: String,
-    val listId: String?,
-    /** Its keywords, which hold the markers the server adds for rules the phone cannot check itself. */
-    val keywords: Set<String> = emptySet(),
-)
-
 /**
  * The notification level the first matching phone rule with a Notify action gives, in order; null
  * when none does. A rule whose result is unknown does not act, and `stop` ends the phone rules.
  */
-fun List<MailRule>.notifyLevel(facts: MailFacts): NotifyLevel? {
-    for (rule in filter { it.hasPhoneActions }.sortedBy { it.order }) {
-        val matched = if (rule.phoneUsesMarker) rule.marker in facts.keywords else rule.condition.matches(facts) == true
-        if (!matched) continue
-        rule.actions
-            .filterIsInstance<RuleAction.Notify>()
-            .firstOrNull()
-            ?.let { return it.level }
-        if (rule.stop) return null
-    }
-    return null
-}
+fun List<MailRule>.notifyLevel(facts: MailFacts): NotifyLevel? =
+    filter { it.hasPhoneActions && it.actsOn(facts) }
+        .sortedBy { it.order }
+        .firstOrNull { it.stop || it.notifyLevel != null }
+        ?.notifyLevel
+
+private fun MailRule.actsOn(facts: MailFacts): Boolean =
+    if (phoneUsesMarker) marker in facts.keywords else condition.matches(facts) == true
+
+private val MailRule.notifyLevel: NotifyLevel?
+    get() = actions.filterIsInstance<RuleAction.Notify>().firstOrNull()?.level
 
 /** Whether [facts] match; null when they lack what a test needs, such as a header the check did not read. */
 fun Condition.matches(facts: MailFacts): Boolean? =
@@ -36,7 +23,7 @@ fun Condition.matches(facts: MailFacts): Boolean? =
         is Condition.AnyOf -> conditions.map { it.matches(facts) }.decided(by = true)
         is Condition.Not -> condition.matches(facts)?.not()
         is Condition.Address -> facts.addresses(field).any { match.matches(it) }
-        is Condition.Header -> if (name.equals("subject", true)) match.matches(facts.subject) else null
+        is Condition.Header -> if (isSubject) match.matches(facts.subject) else null
         is Condition.MailingList -> facts.listId?.contains(listId, ignoreCase = true) ?: false
         is Condition.InFolder -> folderId in facts.mailboxIds
         else -> null
