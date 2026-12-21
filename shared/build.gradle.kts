@@ -24,6 +24,7 @@ kotlin {
             api(libs.otus.accounts)
             api(libs.otus.jmap.push)
             implementation(libs.otus.jscontact)
+            implementation(libs.otus.jmap.calendars)
             implementation(libs.otus.jmap.contacts)
             implementation(libs.ktor.client.core)
             implementation(appLibs.ktor.network)

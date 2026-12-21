@@ -7,7 +7,8 @@ Kotlin Multiplatform + Compose app for Android and iOS, intended as the mail cli
 suite. Mail starts with an empty inbox and working local search/filter UI over supplied messages.
 No sample mail is shipped. JMAP account connection, a cached inbox kept in sync with the server,
 and sending are implemented; see [storage](storage.md) and [compose](compose.md).
-Calendar operations remain unimplemented. Read-only JMAP contact-photo lookup is available for
+Invitations in mail can be answered into a JMAP calendar of the same account; see
+[JMAP](jmap.md#invitations). Other calendar operations remain unimplemented. Read-only JMAP contact-photo lookup is available for
 sender avatars. Folders (JMAP mailboxes) can
 be browsed and managed, and Sieve rules (RFC 9661) file arriving mail into them on servers that
 support it; see [Folders and rules](folders.md).

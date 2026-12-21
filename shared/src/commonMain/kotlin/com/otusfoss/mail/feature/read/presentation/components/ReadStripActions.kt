@@ -15,6 +15,7 @@ import com.otusfoss.mail.core.messages.domain.Unsubscribe
 import com.otusfoss.mail.core.messages.presentation.drawable
 import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
 import com.otusfoss.mail.feature.read.presentation.AttachmentTransfers
+import com.otusfoss.mail.feature.read.presentation.InviteCards
 import com.otusfoss.mail.feature.read.presentation.NewsletterStep
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import kotlinx.coroutines.Dispatchers
@@ -81,6 +82,9 @@ internal class ReadStripActions(
         get() =
             read.services.files.network
                 .let { if (it.metered || it.dataSaver) METERED_THUMBNAIL_MAX_BYTES else THUMBNAIL_MAX_BYTES }
+
+    /** The pages' calendar invitations, once found. */
+    internal val invites = InviteCards(read.services.invites, read.effects)
 
     /** Which recipients a sent mail did not reach; null when the server cannot say. */
     val deliveries get() = read.services.deliveries

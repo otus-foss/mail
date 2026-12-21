@@ -45,10 +45,10 @@ internal class ReadParts(
 
     fun close() = onClose()
 
-    /** Turns zen mode on or off; it hides the strips, so their message list folds first. */
+    /** Turns zen mode on or off; it hides the strips, so what they opened folds first. */
     fun toggleZen() {
         val on = !read.display.zen()
-        if (on) state.threadOpen = false
+        if (on) state.foldStrips()
         read.display.setZen(on)
     }
 

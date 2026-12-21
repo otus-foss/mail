@@ -187,6 +187,25 @@ the cached emails at once and keeps it in the change queue until the server answ
 before the next refresh reads the change back. Deleting for good asks the server first and then
 takes the destroyed emails out of the cache.
 
+## Invitations
+
+A mail with an invitation shows a card above the action bar (`JmapInvites`, JMAP Calendars, IETF
+draft 32). The server reads the file with `CalendarEvent/parse`, which takes a blob of its own
+account, so the card needs calendars and `urn:ietf:params:jmap:calendars:parse` in the account that
+holds the mail. Without them, for mail in Junk, for a file with several events, and for replies to
+the user's own events, the mail shows as before. Opening a mail never writes to a calendar.
+
+- The event on the server with the same `uid` is compared with the file by `sequence`, then
+  `updated`, and the newer one shows. A higher sequence with a new time says where it moved from
+  and asks again.
+- The event goes to the calendar that already has it, else the account's default, else the first
+  the user can write to. The card names it, and tapping the name picks another.
+- Answering sets the user's `participationStatus` with `CalendarEvent/set` and
+  `sendSchedulingMessages`, so the server replies to the organizer. An event the user is not asked
+  about is only added.
+- The day comes from `CalendarEvent/query` with `expandRecurrences`. When it cannot be read, the
+  card still takes an answer.
+
 ## Checks
 
 Mail's tests use Ktor's mock engine for the inbox, draft, folder, rule, and account flows, including

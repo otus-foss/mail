@@ -35,7 +35,8 @@ import com.otusfoss.mail.feature.read.presentation.subtitle
 /**
  * The context strip above the action bar; the page's files are in the control panel. A page with
  * a one-time code shows its code strip, then shipment mail offers tracking, and a parcel's grouped
- * mails list there as its updates, each turning to its page with [onTurn]. Otherwise a
+ * mails list there as its updates, each turning to its page with [onTurn], and a calendar
+ * invitation shows its card, which [folds] open into the day. Otherwise a
  * conversation shows its thread strip; a single message its newsletter strip when it can be left
  * and is not spam, else the folders it is also in, else nothing. Until the pages load, the row's
  * message count tells a conversation from a single message, so the strip does not change kind
@@ -52,6 +53,7 @@ internal fun ReadBottomStack(
     source: ReadStripSource,
     actions: ReadStripActions,
     slide: StripGestures,
+    folds: StripFolds,
     onTurn: (Int) -> Unit,
     modifier: Modifier = Modifier,
     onFoldedHeight: (Dp) -> Unit = {},
@@ -67,14 +69,15 @@ internal fun ReadBottomStack(
         val code = content?.signInCode
         // A grouped parcel's card always shows its newest update, whichever of its mails is on screen.
         val reported = if (source.row.shipmentPages.isEmpty()) null else state.parcelShipments()
+        val junk = page.location.mailboxRole == MailboxRole.Junk || inJunk(page.location.mailboxIds, source.folders)
         val shipment =
-            (reported?.values?.firstNotNullOfOrNull { it } ?: content?.shipment)?.takeUnless {
-                page.location.mailboxRole == MailboxRole.Junk || inJunk(page.location.mailboxIds, source.folders)
-            }
+            (reported?.values?.firstNotNullOfOrNull { it } ?: content?.shipment)?.takeUnless { junk }
+        val invite = pageInvite(page, if (junk) emptyList() else content?.attachments.orEmpty(), actions)
         val updates = reported?.let { state.shipmentUpdates(it, current, source.today, onTurn) }.orEmpty()
         when {
             code != null -> CodeStrip(page, code, source.onDelete)
             shipment != null -> ReadShipmentStrip(page.id, shipment, actions.openLink, updates)
+            invite != null -> ReadInviteStrip(invite, state, folds, source.today)
             else -> ContextStrip(state, current, source, content, actions, slide)
         }
     }
