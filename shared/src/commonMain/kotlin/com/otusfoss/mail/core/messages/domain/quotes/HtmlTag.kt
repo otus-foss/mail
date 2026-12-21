@@ -1,4 +1,4 @@
-package com.otusfoss.mail.feature.read.presentation
+package com.otusfoss.mail.core.messages.domain.quotes
 
 /** A tag found in markup: from its `<` at [start] to after its `>` at [end]; [closing] for an end tag. */
 internal class HtmlTag(

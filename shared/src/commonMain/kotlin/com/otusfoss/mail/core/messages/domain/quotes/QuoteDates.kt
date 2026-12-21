@@ -1,4 +1,4 @@
-package com.otusfoss.mail.feature.read.presentation
+package com.otusfoss.mail.core.messages.domain.quotes
 
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter

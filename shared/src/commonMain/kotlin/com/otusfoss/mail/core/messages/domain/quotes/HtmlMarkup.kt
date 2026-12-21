@@ -1,4 +1,4 @@
-package com.otusfoss.mail.feature.read.presentation
+package com.otusfoss.mail.core.messages.domain.quotes
 
 /**
  * The visible text of a short piece of HTML, such as a quote's header: breaks and block ends become

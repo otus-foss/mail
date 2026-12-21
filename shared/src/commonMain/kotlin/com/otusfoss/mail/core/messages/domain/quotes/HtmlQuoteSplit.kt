@@ -1,4 +1,4 @@
-package com.otusfoss.mail.feature.read.presentation
+package com.otusfoss.mail.core.messages.domain.quotes
 
 /**
  * An HTML reply split for the Read view's quote fold: the [main] part the sender wrote, the

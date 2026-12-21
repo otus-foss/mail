@@ -1,6 +1,4 @@
-package com.otusfoss.mail.feature.read.presentation
-
-import com.otusfoss.mail.core.messages.presentation.kind
+package com.otusfoss.mail.core.messages.domain.quotes
 
 /**
  * Who wrote a quoted message and when, read from the line above the quote. [date] is as written,

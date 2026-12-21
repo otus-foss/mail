@@ -1,4 +1,4 @@
-package com.otusfoss.mail.feature.read.presentation
+package com.otusfoss.mail.core.messages.domain.quotes
 
 /**
  * Outlook: a `divRplyFwdMsg` div, or a div with a top border, holds the From and Sent lines; the
