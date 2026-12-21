@@ -33,7 +33,10 @@ class MailSettingsIndexTest {
     private val opened = mutableListOf<String>()
     private val scope = CoroutineScope(EmptyCoroutineContext)
 
-    private fun index(behavior: MailBehavior = MailBehavior()): List<SettingsItem> {
+    private fun index(
+        behavior: MailBehavior = MailBehavior(),
+        outOfOffice: OutOfOfficeRow? = null,
+    ): List<SettingsItem> {
         val state = MailBehaviorState(initial = behavior)
         val pages =
             BehaviorPages(
@@ -42,6 +45,7 @@ class MailSettingsIndexTest {
                 filterPanel = { opened += "Filter panel: $it" },
                 actionBar = { opened += "Action bar: $it" },
                 signatures = { opened += "Signatures: $it" },
+                outOfOffice = outOfOffice,
             )
         return settingsIndex {
             page("Appearance", { opened += "Appearance: $it" }) {
@@ -109,6 +113,14 @@ class MailSettingsIndexTest {
         assertEquals("Screen security", found.search("screenshots").single().title)
         assertEquals("Sidebar", found.search("drawer").single().title)
         assertEquals("Photo details", found.search("location").single().title)
+    }
+
+    @Test
+    fun outOfOfficeIsFoundOnlyWhereAServerCanReply() {
+        val found = index(outOfOffice = OutOfOfficeRow("Until Nov 13") { opened += "Out of office: $it" })
+        assertEquals(listOf("Mail behavior"), found.path("Out of office"))
+        assertEquals("Out of office", found.search("vacation").single().title)
+        assertTrue(index().search("vacation").isEmpty())
     }
 
     @Test

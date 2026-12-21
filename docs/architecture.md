@@ -79,6 +79,8 @@ Features:
 - `read`: the Read view, bodies and HTML, headers, unsubscribe, newsletters, invitations, CID
   images, and attachment downloads. The inbox shows it through a `ReadView` the app supplies.
 - `compose`: drafts, sending, the outbox, signatures, and inline images.
+- `outofoffice`: each account's automatic reply. The folders feature keeps the rules running beside
+  it through core's `RulesBesideReply`, and `app` puts its strip in the inbox as a `ListStrip`.
 - `mailsettings`: the Mail settings screens and the rows they declare once for the screens and
   settings search.
 - `sidebar`: sidebar mailboxes, counts, and the folder tree; destinations are `SidebarPin`s, which

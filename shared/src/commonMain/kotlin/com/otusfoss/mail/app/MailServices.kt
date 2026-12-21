@@ -256,6 +256,9 @@ class MailServices(
         JmapFolderRuleRepository(connections, mailboxes, changes, cache)
     }
 
+    /** Each account's automatic reply, which still saves an edit after its page closed. */
+    internal val outOfOffice by lazy { outOfOfficeState(connections, mailboxes, work, moveToasts.toasts) }
+
     /** Finds mail that arrived since the last check, for notifications, on a platform that keeps their state. */
     fun newMail(): NewMailChecker =
         JmapNewMailChecker(connections, mailboxes, checkNotNull(stores.alerts.mailStates), phoneAlertRules(rules))
