@@ -460,6 +460,13 @@ nothing.
 
 Older Stalwart versions name the script `vacation` and always get that message.
 
+When Mail itself turns the reply on ([Out of office](out-of-office.md)), a running script gets the
+include first, even without any rules in it. `SieveRulesBesideReply` does this through
+`RuleScripts`, the same path as a save: it validates the script, names the state it was read in,
+and never replaces a block from a newer Mail or one edited elsewhere. A block that already has the
+include is not written again. After the reply is on, Mail reads the scripts once more. If the rules
+stopped, it starts them again, and if it can't, it turns the reply off and starts them without it.
+
 ### Migration from the old Rules page
 
 Accounts that still run the old separate "Otus Mail" script, with its `# otus-rules-v1 {...}`
@@ -593,6 +600,8 @@ Rule for sender flow. Chips, the Add rule chip, and the sheet come from the desi
   leading ones, a block at the top moved, other bytes kept, CRLF), `LegacyRulesTest` (what the v1 migration converts and drops),
   `JmapFolderRuleRepositoryTest` (validate before save, `ifInState`, activation, the vacation
   script, migration, edits made elsewhere kept unless replaced, `${` refused),
+  `OutOfOfficeRulesTest` (the include written before the reply turns on, stopped rules started
+  again, or else the reply turned off),
   `ExpandingRuleTextTest` (no `${` written in any condition or folder path, stored ones not
   rewritten), `ExistingMailTest` (the `Email/query` filters and batched moves),
   `EmailMovesTest`.
