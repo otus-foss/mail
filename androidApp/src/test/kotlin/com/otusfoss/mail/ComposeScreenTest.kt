@@ -28,8 +28,8 @@ import com.otusfoss.mail.core.messages.domain.OriginalMessage
 import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.core.messages.domain.SendCancel
 import com.otusfoss.mail.core.messages.domain.SentMessage
+import com.otusfoss.mail.core.messages.domain.earliestPick
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
-import com.otusfoss.mail.feature.compose.domain.earliestPick
 import com.otusfoss.mail.feature.compose.presentation.ComposeAccount
 import com.otusfoss.mail.feature.compose.presentation.ComposeExits
 import com.otusfoss.mail.feature.compose.presentation.ComposeOrigin
