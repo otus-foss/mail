@@ -15,6 +15,12 @@ internal data class ScriptPlan(
     val hasBlock: Boolean,
     val changedElsewhere: Boolean = false,
     val migrated: Boolean = false,
+    /** A newer Otus Mail wrote the block; this version must not replace it. */
+    val newer: Boolean = false,
+    /** The v3 rules when the block holds them; null for a v2 block or old script, whose [rules] migrate. */
+    val stored: StoredRules? = null,
+    /** The block runs Stalwart's `managed` script first, so its vacation reply and rules keep running. */
+    val includesManaged: Boolean = false,
 ) {
     /** The new script: [block] at its end and [require] at its top, everything else as it was. */
     fun withBlock(
@@ -25,8 +31,14 @@ internal data class ScriptPlan(
 
 /**
  * Plans where the rules live among [scripts], reading a script's Sieve with [read] only when
- * needed. Null when Stalwart's reserved `vacation` script is the active one: it cannot be edited
+ * needed. Null when Stalwart's reserved vacation script is the active one: it cannot be edited
  * through `SieveScript/set`, so the vacation reply must be turned off before rules can run.
+ *
+ * Stalwart 1.2 and later keep the vacation reply and their own mail rules in a script named
+ * `managed`. When it is the active one and the server has `include` (RFC 6609), the block goes
+ * into "Otus Mail" instead and runs `managed` first. Stalwart counts an included `managed` as
+ * running, so it keeps the vacation reply on and never takes the active slot back. Once a block
+ * includes it, every later save keeps the include.
  *
  * The block goes into the active script. Without one, it goes into "Otus Mail", which is created
  * when missing. An account that still runs the old "Otus Mail" script (`# otus-rules-v1`) has its
@@ -40,28 +52,88 @@ internal suspend fun planScript(
     read: suspend (SieveScriptObject) -> String,
 ): ScriptPlan? {
     val active = scripts.firstOrNull { it.isActive }
-    val base = active ?: scripts.firstOrNull { it.name == RULES_SCRIPT }
+    val runsManaged = active?.isManaged == true
+    val base = active?.takeUnless { runsManaged } ?: scripts.firstOrNull { it.name == RULES_SCRIPT }
     return when {
-        active?.isVacation == true -> null
-        base == null -> ScriptPlan(null, "", emptyMap(), hasBlock = false)
-        else -> planFor(base, scripts, support, read)
+        active?.isVacation == true -> {
+            null
+        }
+
+        runsManaged && !support.canInclude -> {
+            null
+        }
+
+        base == null -> {
+            ScriptPlan(null, "", emptyMap(), hasBlock = false, includesManaged = runsManaged)
+        }
+
+        else -> {
+            planFor(base, scripts, support, read, runsManaged).let { plan ->
+                plan.copy(
+                    includesManaged =
+                        runsManaged || (support.canInclude && (plan.includesManaged || plan.includedManaged)),
+                )
+            }
+        }
     }
 }
+
+/** The block already runs `managed`, from a save while it was the active script. */
+private val ScriptPlan.includedManaged: Boolean
+    get() = blockText(text)?.lineSequence()?.any { it.trimEnd() == MANAGED_INCLUDE } == true
+
+/** [sieve] with `managed` run first when the plan includes it. */
+internal fun ScriptPlan.withManaged(sieve: ArrivalSieve): ArrivalSieve =
+    if (includesManaged) {
+        sieve.copy(
+            lines = listOf(MANAGED_INCLUDE) + sieve.lines,
+            extensions = (sieve.extensions + "include").distinct().sorted(),
+        )
+    } else {
+        sieve
+    }
 
 private suspend fun planFor(
     base: SieveScriptObject,
     scripts: List<SieveScriptObject>,
     support: RuleSupport,
     read: suspend (SieveScriptObject) -> String,
+    runsManaged: Boolean,
 ): ScriptPlan {
     val text = read(base)
-    val legacy = readLegacyRules(text)?.takeIf { base.name == RULES_SCRIPT && base.isActive }
-    val kept = legacy?.let { old -> scripts.firstOrNull { it.name == old.keep && it.id != base.id && !it.isVacation } }
+    // Turning on the vacation reply makes `managed` the active script in place of the old one.
+    val legacy = readLegacyRules(text)?.takeIf { base.name == RULES_SCRIPT && (base.isActive || runsManaged) }
+    val kept =
+        legacy?.let { old ->
+            scripts.firstOrNull {
+                it.name == old.keep && it.id != base.id && !it.isVacation &&
+                    !it.isManaged
+            }
+        }
     return when {
-        findBlock(text) != null -> blockPlan(base, text, support)
-        legacy == null -> ScriptPlan(base, text, emptyMap(), hasBlock = false)
-        kept == null -> ScriptPlan(base, "", legacy.rules, hasBlock = false, migrated = true)
-        else -> migrationInto(kept, read(kept), legacy, support)
+        findBlock(text) != null -> {
+            blockPlan(base, text, support)
+        }
+
+        legacy == null -> {
+            ScriptPlan(base, text, emptyMap(), hasBlock = false)
+        }
+
+        // The old script ran `managed` through `include`; the block keeps running it.
+        kept == null -> {
+            ScriptPlan(
+                base,
+                "",
+                legacy.rules,
+                hasBlock = false,
+                migrated = true,
+                includesManaged = legacy.keepsManaged,
+            )
+        }
+
+        else -> {
+            migrationInto(kept, read(kept), legacy, support)
+        }
     }
 }
 
@@ -83,9 +155,28 @@ private fun blockPlan(
     text: String,
     support: RuleSupport,
 ): ScriptPlan {
-    val read = decodeBlock(blockText(text).orEmpty(), support)
+    val block = blockText(text).orEmpty()
+    if (RULES_PREFIX in block) {
+        val v3 = decodeRulesBlock(block)
+        return ScriptPlan(
+            script,
+            text,
+            emptyMap(),
+            hasBlock = true,
+            changedElsewhere = v3?.changedElsewhere ?: true,
+            stored = v3?.rules ?: StoredRules(emptyList()),
+        )
+    }
+    val read = decodeBlock(block, support)
     val rules = read.block.folders.associate { it.id to it.rules }
-    return ScriptPlan(script, text, rules, hasBlock = true, changedElsewhere = read.changedElsewhere)
+    return ScriptPlan(
+        script,
+        text,
+        rules,
+        hasBlock = true,
+        changedElsewhere = read.changedElsewhere,
+        newer = read.newer,
+    )
 }
 
 /** Stalwart turns its vacation reply into a script with this name. */
@@ -93,3 +184,18 @@ private val SieveScriptObject.isVacation: Boolean
     get() = name.equals(VACATION_SCRIPT, ignoreCase = true)
 
 internal const val VACATION_SCRIPT = "vacation"
+
+/** Stalwart 1.2 and later reserve this name for the script they build from the vacation reply and `x:MailRule`s. */
+private val SieveScriptObject.isManaged: Boolean
+    get() = name.equals(MANAGED_SCRIPT, ignoreCase = true)
+
+internal const val MANAGED_SCRIPT = "managed"
+
+private val LegacyRules.keepsManaged: Boolean
+    get() = keep.equals(MANAGED_SCRIPT, ignoreCase = true)
+
+/**
+ * `:once` skips it when the user's own Sieve already ran it (RFC 6609, section 3.1), and
+ * `:optional` keeps the rules running if the server ever drops the script.
+ */
+internal const val MANAGED_INCLUDE = "include :personal :once :optional \"$MANAGED_SCRIPT\";"

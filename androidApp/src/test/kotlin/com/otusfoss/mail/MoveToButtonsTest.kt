@@ -5,7 +5,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -39,7 +39,7 @@ class MoveToButtonsTest {
 
     private fun pick(text: String) = compose.pickLastText(text)
 
-    private fun done() = compose.onAllNodesWithText("Done").onLast().performClick()
+    private fun done() = compose.onAllNodesWithContentDescription("Done").onLast().performClick()
 
     @Test
     fun twoMoveToButtonsKeepTheirOwnFoldersAndOneMovesTheMessage() {

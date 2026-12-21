@@ -142,7 +142,7 @@ class InviteStripTest {
         compose.onNodeWithText("Work").performClick()
         compose.screenshot("read/invite_calendars")
         compose.onNodeWithText("Exhibitions").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         tap("Accept")
         assertEquals(listOf("exhibitions ${InviteAnswer.Accepted}"), invites.sent)
     }

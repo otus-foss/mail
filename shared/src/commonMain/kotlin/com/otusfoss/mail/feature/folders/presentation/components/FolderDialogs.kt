@@ -91,6 +91,6 @@ private fun ChangeFolderColor(
     if (color == null) {
         LaunchedEffect(dialog) { onDismiss() }
     } else {
-        FolderColorSheet(color.current, color.onPick, onDismiss = onDismiss)
+        FolderColorSheet(color.current, color.onPick, onDismiss = onDismiss, parent = color.parent)
     }
 }

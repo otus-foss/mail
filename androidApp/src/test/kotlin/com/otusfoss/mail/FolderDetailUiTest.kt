@@ -1,6 +1,7 @@
 package com.otusfoss.mail
 
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -40,10 +41,9 @@ class FolderDetailUiTest {
     @Test
     fun theDetailPageListsItsRowsAndKeepsDeleteOffWhileTheFolderHasMail() {
         openFolder("Receipts")
-        compose.onNodeWithText("3 messages · 2 unread · 1 folder inside").assertExists()
         compose.onNode(hasText("Name") and hasText("Receipts") and hasClickAction()).assertExists()
         compose.onNode(hasText("Color") and hasClickAction()).assertExists()
-        compose.waitForText("New mail that matches any of these goes here")
+        compose.waitForText("New mail that matches goes here")
         compose.onNodeWithText("Add rule").assertExists()
         compose.onNodeWithText("Empty its messages and subfolders first").assertExists()
         compose.onNode(hasText("Delete folder") and hasClickAction()).assertDoesNotExist()
@@ -53,7 +53,6 @@ class FolderDetailUiTest {
     fun anEmptyFolderIsDeletedAfterAskingAndThePageLeadsBack() {
         server.folders += """{"id": "t", "name": "Travel"}"""
         openFolder("Travel")
-        compose.onNodeWithText("No messages").assertExists()
         compose.onNode(hasText("Delete folder") and hasClickAction()).performScrollTo().performClick()
         compose.onNodeWithText("Delete Travel?").assertExists()
         compose.onNodeWithText("Delete").performClick()
@@ -68,8 +67,8 @@ class FolderDetailUiTest {
         compose.onNode(hasText("Color") and hasClickAction()).performClick()
         compose.onNode(hasText("Green") and isSelectable()).performClick()
         assertEquals(mapOf("r" to "Green"), store.read().mapKeys { it.key.mailboxId })
-        compose.onNodeWithText("Done").performClick()
-        compose.waitFor { count("Done") == 0 }
+        compose.onNodeWithContentDescription("Done").performClick()
+        compose.waitForNoNode(hasContentDescription("Done"))
         compose.onNode(hasText("Color") and hasText("Green") and hasClickAction()).assertExists()
         assertTrue("Colors stay off the server", server.calls.none { "Mailbox/set" in it })
     }

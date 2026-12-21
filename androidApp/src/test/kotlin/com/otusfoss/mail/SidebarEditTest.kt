@@ -169,7 +169,7 @@ class SidebarEditTest {
     }
 
     private fun closeChoice() {
-        compose.onNodeWithText("Done").performClick()
-        compose.waitForNoNode(hasText("Done"))
+        compose.onNodeWithContentDescription("Done").performClick()
+        compose.waitForNoNode(hasContentDescription("Done"))
     }
 }

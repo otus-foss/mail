@@ -41,6 +41,12 @@ class RuleSenderBlocksTest {
             return if (account.changedElsewhere && !replaceEdits) RuleOutcome.EditedElsewhere else RuleOutcome.Saved
         }
 
+        override suspend fun saveRules(
+            account: AccountFolderRules,
+            rules: List<MailRule>,
+            replaceEdits: Boolean,
+        ): RuleOutcome = error("Block sender saves folder rules")
+
         override suspend fun existingCount(
             accountId: String,
             folderId: String,

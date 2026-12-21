@@ -15,10 +15,12 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.folders.components.RuleChipLine
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_add
+import com.otusfoss.core.designsystem.resources.symbol_auto_filter
 import com.otusfoss.core.designsystem.shared.actionbar.elements.BarIconButton
 import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.rows.components.TrailingIcons
+import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.feature.folders.domain.canCreateIn
@@ -32,24 +34,26 @@ import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.FoldersState
 import com.otusfoss.mail.feature.folders.presentation.KnownAddress
 import com.otusfoss.mail.feature.folders.presentation.account
+import com.otusfoss.mail.feature.folders.presentation.chipTexts
 import com.otusfoss.mail.feature.folders.presentation.components.AccountFolderGroup
 import com.otusfoss.mail.feature.folders.presentation.components.FolderAccountPicker
 import com.otusfoss.mail.feature.folders.presentation.components.FolderDialogs
 import com.otusfoss.mail.feature.folders.presentation.components.FolderListActions
 import com.otusfoss.mail.feature.folders.presentation.components.FolderReorderTree
 import com.otusfoss.mail.feature.folders.presentation.components.RulesReplaceDialog
+import com.otusfoss.mail.feature.folders.presentation.components.chipLine
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
 import com.otusfoss.mail.feature.folders.presentation.components.folderMenu
 import com.otusfoss.mail.feature.folders.presentation.folderRows
 import com.otusfoss.mail.feature.folders.presentation.message
 import com.otusfoss.mail.feature.folders.presentation.placement
+import com.otusfoss.mail.feature.folders.presentation.rules
 
 /**
  * Settings › Folders & rules: every account's folders as trees, or one account's when the picker
  * chooses it. Tapping a folder opens its settings through [onOpenFolder];
- * holding one opens its quick actions, and its handle drags it. [rulesOf] gives each folder's rules
- * as chip lines, first rule first. A new folder can start with [rules], suggesting an account's
- * [known] addresses.
+ * holding one opens its quick actions, and its handle drags it. Each folder shows its [rules], and a
+ * new one can start with some, suggesting an account's [known] addresses.
  */
 @Composable
 fun FoldersScreen(
@@ -57,8 +61,8 @@ fun FoldersScreen(
     colors: FolderColorsState,
     rules: FolderRulesState,
     known: (accountId: String) -> List<KnownAddress>,
-    rulesOf: (MailFolder) -> List<RuleChipLine>,
     onBack: () -> Unit,
+    onOpenRules: () -> Unit,
     onOpenFolder: (MailFolder) -> Unit,
 ) {
     var dialog by rememberSaveable(stateSaver = FolderDialog.Saver) { mutableStateOf<FolderDialog?>(null) }
@@ -73,13 +77,21 @@ fun FoldersScreen(
             (one?.let(::listOf) ?: accounts).map { it to it.folderRows(placements, allAccounts = one == null) }
         }
     val tree =
-        FolderTreeState(collapsed, { collapsed = it }, state.listActions(colors, rulesOf, onOpenFolder) { dialog = it })
+        FolderTreeState(
+            collapsed,
+            { collapsed = it },
+            state.listActions(colors, rules::chipLines, onOpenFolder) {
+                dialog =
+                    it
+            },
+        )
     Subpage(
         FOLDERS_TITLE,
         onBack,
         chips = { if (accounts.size > 1) FolderAccountPicker(accounts, one) { chosen = it } },
     ) {
         listOfNotNull(state.notice, rules.notice).forEach { PageNote(it) }
+        RulesRow(rules.accounts.sumOf { it.mailRules.size }, onOpenRules)
         if (accounts.isEmpty()) {
             PageNote(if (state.loading) "Loading folders…" else "Connect an account in Settings.")
         }
@@ -107,6 +119,13 @@ fun FoldersScreen(
     }
     RulesReplaceDialog(rules)
 }
+
+/**
+ * [folder]'s rules as chip lines, first rule first. Sieve files mail only into the login's own
+ * mailboxes, so a mailbox shared with it shows none.
+ */
+private fun FolderRulesState.chipLines(folder: MailFolder): List<RuleChipLine> =
+    if (folder.sharedIn == null) rules(folder).mapNotNull { it.chipTexts().firstOrNull()?.chipLine() } else emptyList()
 
 /** The collapsed rows and account groups by key, and what the folder rows do. */
 private class FolderTreeState(
@@ -188,3 +207,22 @@ private val KeysSaver = listSaver<Set<String>, String>(save = { it.toList() }, r
 
 /** The page's title, which the settings home and search also show. */
 const val FOLDERS_TITLE = "Folders & rules"
+
+/** The row that opens Settings › Rules, with how many rules there are. */
+@Composable
+private fun RulesRow(
+    count: Int,
+    onOpen: () -> Unit,
+) {
+    SettingRow(
+        "Rules",
+        onOpen,
+        description =
+            when (count) {
+                0 -> "Sort, mark, and quiet new mail"
+                1 -> "1 rule"
+                else -> "$count rules"
+            },
+        icon = Res.drawable.symbol_auto_filter,
+    )
+}

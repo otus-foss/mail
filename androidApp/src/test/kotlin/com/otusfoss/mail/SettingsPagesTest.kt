@@ -38,7 +38,7 @@ class SettingsPagesTest {
         compose.onNodeWithText("YYYY-MM-DD").performClick()
         // Choosing applies at once; the sheet stays open with the check moved until Done.
         compose.onNodeWithContentDescription("Dismiss Date format").assertExists()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithContentDescription("Dismiss Date format").assertDoesNotExist()
         compose.onNodeWithText("YYYY-MM-DD", substring = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
@@ -54,7 +54,7 @@ class SettingsPagesTest {
         compose.onNodeWithText("Animations").performClick()
         listOf("Instant", "Slow", "Fast", "No animations").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithText("Fast").performClick()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         compose.onNodeWithText("Fast").assertIsDisplayed()
     }
 
@@ -131,7 +131,7 @@ class SettingsPagesTest {
         compose.onNodeWithText("mail.example.org").assertDoesNotExist()
         compose.onNodeWithText("ada@example.org").assertDoesNotExist()
         compose.onNodeWithText("Connect").assertIsNotEnabled()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Done").performClick()
         waitForAccountSheetToClose()
         compose.onNodeWithContentDescription("Server").assertDoesNotExist()
     }

@@ -52,8 +52,8 @@ class FolderColorsUiTest {
     }
 
     private fun closeSheet() {
-        compose.onNodeWithText("Done").performClick()
-        compose.waitForNoNode(hasText("Done"))
+        compose.onNodeWithContentDescription("Done").performClick()
+        compose.waitForNoNode(hasContentDescription("Done"))
     }
 
     private fun storedColors() = store.read().mapKeys { it.key.mailboxId }

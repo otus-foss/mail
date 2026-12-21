@@ -64,7 +64,7 @@ internal fun Map<String, List<FolderRule>>.inFolderOrder(folders: List<MailFolde
 private const val SIEVE_INBOX = "INBOX"
 
 /** Each mailbox's names from the top down, joined by [FOLDER_PATH_SEPARATOR]; a parent cycle stops the walk. */
-private fun mailboxPaths(mailboxes: List<MailFolder>): Map<String, String> {
+internal fun mailboxPaths(mailboxes: List<MailFolder>): Map<String, String> {
     val byId = mailboxes.associateBy { it.id }
     return mailboxes.associate { mailbox ->
         val seen = mutableSetOf<String>()

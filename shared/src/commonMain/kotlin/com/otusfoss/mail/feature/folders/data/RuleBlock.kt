@@ -8,16 +8,26 @@ internal data class RuleBlock(
     val zone: String = UTC,
 )
 
-/** The rules read from a block. [changedElsewhere] when its Sieve no longer matches its JSON line. */
+/**
+ * The rules read from a block. [changedElsewhere] when its Sieve no longer matches its JSON line.
+ * [newer] when a newer Otus Mail wrote it in a format this version cannot read; it must not be
+ * replaced, since this version would drop every rule it does not understand.
+ */
 internal data class ReadBlock(
     val block: RuleBlock,
     val changedElsewhere: Boolean,
+    val newer: Boolean = false,
 )
 
 internal const val BLOCK_BEGIN = "# BEGIN otus-rules"
 internal const val BLOCK_END = "# END otus-rules"
-private const val NOTE = "# Otus Mail writes this block. Change these rules in Otus Mail; edits here are replaced."
-private const val METADATA_PREFIX = "# otus-rules-v2 "
+internal const val NOTE = "# Otus Mail writes this block. Change these rules in Otus Mail; edits here are replaced."
+private const val BLOCK_VERSION = 2L
+
+/** The newest block this version reads; v3 blocks go to [decodeRulesBlock] before this reader sees them. */
+private const val LATEST_VERSION = 3L
+private const val METADATA_PREFIX = "# otus-rules-v$BLOCK_VERSION "
+private val VERSION_LINE = Regex("""^# otus-rules-v(\d+) """)
 internal const val CRLF = "\r\n"
 
 /** Ends the `require` line the app writes, so it can find that line again. */
@@ -44,10 +54,7 @@ internal fun encodeBlock(
 internal fun encodeRequire(
     block: RuleBlock,
     support: RuleSupport,
-): String? =
-    blockExtensions(block.folders, support)
-        .takeIf { it.isNotEmpty() }
-        ?.let { "require ${sieveList(it)}; $REQUIRE_MARK$CRLF" }
+): String? = requireLine(blockExtensions(block.folders, support))
 
 /**
  * Reads the rules from a block's text. The Sieve is regenerated from its JSON and compared, so an
@@ -55,7 +62,8 @@ internal fun encodeRequire(
  * readable JSON line yields no rules and counts as changed elsewhere, and so does one whose rules
  * hold text Otus does not write ([UnwritableRuleText]): its Sieve cannot be regenerated, and the
  * server may run something else than the rules show. A block written before the `require` moved
- * out of it still holds one; that line is left out of the comparison.
+ * out of it still holds one; that line is left out of the comparison. A block a newer version wrote
+ * yields no rules and is marked [ReadBlock.newer].
  */
 internal fun decodeBlock(
     text: String,
@@ -67,15 +75,33 @@ internal fun decodeBlock(
             .map { it.trimEnd('\r') }
             .firstOrNull { it.startsWith(METADATA_PREFIX) }
             ?.let { parseBlockJson(it.removePrefix(METADATA_PREFIX)) }
-            ?: return ReadBlock(RuleBlock(emptyList()), changedElsewhere = true)
-    val written =
-        try {
-            encodeBlock(block, support)
-        } catch (expected: UnwritableRuleText) {
-            null
-        }
-    return ReadBlock(block, written == null || normalized(written) != normalized(text))
+    return when {
+        blockVersion(text) > LATEST_VERSION -> ReadBlock(NO_RULES, changedElsewhere = false, newer = true)
+        block == null -> ReadBlock(NO_RULES, changedElsewhere = true)
+        else -> ReadBlock(block, changedElsewhere = !block.isWrittenAs(text, support))
+    }
 }
+
+/** Whether writing this block gives [text]; false when it holds text that is never written. */
+private fun RuleBlock.isWrittenAs(
+    text: String,
+    support: RuleSupport,
+): Boolean =
+    try {
+        normalized(encodeBlock(this, support)) == normalized(text)
+    } catch (expected: UnwritableRuleText) {
+        false
+    }
+
+private val NO_RULES = RuleBlock(emptyList())
+
+/** The version on the block's JSON line; 0 without one. A number too long to read counts as newer. */
+private fun blockVersion(text: String): Long =
+    text
+        .lineSequence()
+        .firstNotNullOfOrNull { VERSION_LINE.find(it.trimEnd('\r')) }
+        ?.let { it.groupValues[1].toLongOrNull() ?: Long.MAX_VALUE }
+        ?: 0L
 
 /** Servers may store other line ends or trailing spaces; neither is an edit. */
 private fun normalized(text: String): String =

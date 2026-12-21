@@ -13,6 +13,7 @@ import com.otusfoss.mail.core.messages.domain.displayAddress
 import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.displayText
 import com.otusfoss.mail.core.messages.domain.shownName
+import com.otusfoss.mail.feature.notifications.domain.AlertFacts
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import kotlin.time.Clock
 
@@ -21,6 +22,36 @@ internal fun inboxIds(folders: List<MailFolder>): Set<String> =
         .filter { it.role == MailboxRole.Inbox }
         .map { it.id }
         .toSet()
+
+/**
+ * The mailboxes whose unread mail may alert: every one but Sent, Drafts, Scheduled, Spam, and
+ * Trash. The phone rules then decide; without a rule, only the inbox alerts.
+ */
+internal fun alertableIds(folders: List<MailFolder>): Set<String> =
+    folders
+        .filterNot { it.role in QUIET_ROLES }
+        .map { it.id }
+        .toSet()
+
+/** What the phone rules read of this email. */
+internal fun EmailObject.alertFacts(
+    loginId: String,
+    inboxes: Set<String>,
+): AlertFacts =
+    AlertFacts(
+        loginId = loginId,
+        mailboxIds = mailboxIds.filterValues { it }.keys,
+        inInbox = mailboxIds.any { it.value && it.key in inboxes },
+        from = from.orEmpty().map { it.email },
+        to = to.orEmpty().map { it.email },
+        cc = cc.orEmpty().map { it.email },
+        subject = subject.orEmpty(),
+        listId = listId,
+        keywords = keywords.filterValues { it }.keys,
+    )
+
+private val QUIET_ROLES =
+    setOf(MailboxRole.Sent, MailboxRole.Drafts, MailboxRole.Scheduled, MailboxRole.Junk, MailboxRole.Trash)
 
 /** Unread, not a draft, and in one of [inboxes]: mail worth an alert. */
 internal fun EmailObject.waitsIn(inboxes: Set<String>): Boolean =

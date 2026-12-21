@@ -1,25 +1,20 @@
 package com.otusfoss.mail
 
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.otusfoss.mail.app.App
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,80 +50,44 @@ class FolderRulesUiTest {
         server.scriptActive = true
     }
 
-    private fun count(text: String) = compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().size
+    private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
 
-    private fun chip(value: String) = compose.onNode(hasText(value) and hasClickAction() and !isSelectable())
-
-    private fun savedScript(): String {
+    private fun waitForSave(done: (script: String) -> Boolean) {
         compose.waitForCall(server, "SieveScript/set")
-        compose.waitForIdle()
-        return server.script.orEmpty()
+        compose.waitFor { done(server.script.orEmpty()) }
     }
 
     @Test
-    fun addingARuleSavesItMovesTheMailAlreadyThereAndShowsTheChip() {
-        server.olderMail += "o1"
+    fun addRuleStartsWithFilingIntoTheFolder() {
         openReceipts()
-        compose.onNodeWithText("Add rule").performScrollTo().performClick()
-        compose.onNodeWithText("Sort into Receipts").assertExists()
-        listOf("From", "To", "Subject", "Mailing list").forEach { compose.onNodeWithText(it).assertExists() }
-        compose.onNodeWithText("Add").assertIsNotEnabled()
-
-        compose.onNode(hasSetTextAction()).performTextInput("grace")
-        compose.onNodeWithText("Anyone at @example.org").assertExists()
-        compose.onNodeWithText("Grace Hopper · 1 message").assertExists()
-        compose.onNode(hasText("grace@example.org") and isSelectable()).performClick().assertIsSelected()
-        compose.onNodeWithText("New mail that matches goes to Receipts").assertExists()
-        compose.onNode(hasText("From") and hasText("grace@example.org") and !isSelectable()).assertExists()
-
-        compose.waitForText("Move the 1 that are already here")
-        compose.onNode(hasText("From Inbox and Archive") and isToggleable()).performScrollTo().assertIsOn()
-        compose.onNodeWithText("Add").assertIsEnabled().performClick()
-
-        assertTrue(savedScript(), "grace@example.org" in server.script.orEmpty())
-        compose.waitForCall(server, "Email/set", "\"mailboxIds/r\":true")
-        compose.waitForNoNode(hasText("Sort into Receipts"))
-        // The save closes the sheet before the rules finish reloading.
-        compose.waitForNode(hasText("grace@example.org") and hasClickAction() and !isSelectable())
-        chip("grace@example.org").assertExists()
+        tap("Add rule")
+        compose.waitForNode(hasText("File into") and hasText("Receipts"))
+        compose.onNodeWithContentDescription("Save").assertIsNotEnabled()
+        tap("Add condition")
+        compose.waitForNode(hasSetTextAction())
+        compose.onNode(hasSetTextAction()).performTextInput("grace@example.org")
+        compose.onNodeWithContentDescription("Add").performClick()
+        compose.waitForNode(hasContentDescription("Save") and isEnabled())
+        compose.onNodeWithContentDescription("Save").performClick()
+        waitForSave { "grace@example.org" in it && "\"r\"" in it }
+        compose.waitForNode(hasText("grace@example.org") and hasClickAction())
     }
 
     @Test
-    fun aChipOpensTheSheetToChangeOrDeleteItsRule() {
+    fun aFoldersRuleOpensInTheEditorAndCanBeDeleted() {
         seedRule("""{"field":"from","operator":"is","value":"grace@example.org"}""")
         openReceipts()
-        chip("grace@example.org").performClick()
-        compose.onNodeWithText("Save").assertExists()
-        compose.onNode(hasSetTextAction()).performTextClearance()
-        compose.onNode(hasSetTextAction()).performTextInput("@example.org")
-        compose.onNode(hasText("Anyone at @example.org") and isSelectable()).performClick()
-        compose.onNodeWithText("Save").performClick()
-
-        val changed = savedScript()
-        assertTrue(changed, "example.org" in changed)
-        assertFalse(changed, "grace@example.org" in changed)
-        compose.waitForNode(hasText("@example.org") and hasClickAction())
-
-        server.calls.clear()
-        chip("@example.org").performClick()
-        compose.onNodeWithText("Delete rule").performClick()
-        assertFalse(savedScript(), "example.org" in server.script.orEmpty())
-        compose.waitFor { count("@example.org") == 0 }
+        compose.waitForText("grace@example.org")
+        tap("grace@example.org")
+        compose.waitForNode(hasContentDescription("Delete"))
+        compose.onNodeWithContentDescription("Delete").performClick()
+        waitForSave { "grace@example.org" !in it }
+        compose.waitForNoNode(hasText("grace@example.org"))
     }
 
     @Test
-    fun aRuleTheSheetCannotShowOffersOnlyDelete() {
-        seedRule("""{"field":"subject","operator":"startsWith","value":"[Acme]"}""")
-        openReceipts()
-        compose.waitForText("[Acme]")
-        compose.onNode(hasText("starts with “[Acme]”", substring = true) and hasClickAction()).performClick()
-        compose.onNodeWithText("Can't edit this rule here").assertExists()
-        compose.onNodeWithText("Delete rule").performClick()
-        assertFalse(savedScript(), "[Acme]" in server.script.orEmpty())
-    }
-
-    @Test
-    fun ruleForSenderPicksAFolderAndOpensItsSheet() {
+    fun ruleForSenderPicksAFolderAndMovesTheMailAlreadyThere() {
+        server.olderMail += "o1"
         start()
         compose.onNodeWithText("Welcome").performClick()
         compose.onNodeWithContentDescription("More actions").performClick()
@@ -137,18 +96,9 @@ class FolderRulesUiTest {
         compose.onNode(hasText("Receipts") and isSelectable()).performClick()
         compose.onNodeWithText("Sort into Receipts").assertExists()
         compose.onNode(hasText("grace@example.org") and isSelectable()).assertIsSelected()
-        compose.onNodeWithText("Add").performClick()
-        assertTrue(savedScript(), "grace@example.org" in server.script.orEmpty())
-    }
-
-    @Test
-    fun aSubfolderShowsItsParentsRulesAsCheckedFirst() {
-        seedRule("""{"field":"from","operator":"is","value":"grace@example.org"}""")
-        openFolder("Amazon")
-        compose.onNodeWithText("From Receipts, checked first").performScrollTo()
-        chip("grace@example.org").performScrollTo().performClick()
-        // The parent's own page lists the rule as its own, with nothing checked before it.
-        compose.waitFor { count("checked first") == 0 }
-        chip("grace@example.org").assertExists()
+        compose.waitForText("Move the 1 that are already here")
+        compose.onNodeWithContentDescription("Add").performClick()
+        waitForSave { "grace@example.org" in it }
+        compose.waitForCall(server, "Email/set", "\"mailboxIds/r\":true")
     }
 }

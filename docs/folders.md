@@ -189,11 +189,9 @@ and an empty folder reads "No messages". Then come these rows:
   has no subfolders yet.
 - **Color**, "Only changes the folder icon", opens the color sheet. The color stays on this device
   (see [Folder colors](#folder-colors)).
-- **Rules**, "New mail that matches any of these goes here", lists the folder's rules as
-  full-width chips and ends with a dashed **Add rule** chip. See [Rules](#rules). Below them,
-  each folder above it that has rules follows, top level first, under "From Clients, checked
-  first". Those chips are faded, and tapping one opens that
-  folder's page.
+- **Rules**, "New mail that matches goes here", lists the rules that file into the folder and ends
+  with **Add rule**, which opens the rule editor with "File into" this folder set. See
+  [Rules page and v3 rules](#rules-page-and-v3-rules).
 - **Delete folder** asks first and then deletes the folder and its rules. It stays off, with
   "Empty its messages and subfolders first", until the folder has no messages and no subfolders.
   Once the folder is gone, the page leads back to Settings › Folders & rules.
@@ -416,9 +414,13 @@ if address :is "from" "jana@website-agency.example" {
   "Replace edits made elsewhere?" before any change saves. A block without a readable JSON line
   counts as edited too, and so does one whose rules hold `${` (see Saving), because the app cannot
   write it again.
+- A block whose JSON line says `otus-rules-v3` or later comes from a newer Otus Mail. This
+  version cannot read it and would drop its rules by saving, so the folder page says "A newer Otus
+  Mail saved these rules. Update Otus Mail to see and change them." and nothing saves, even from a
+  cached copy of the rules. See Core decision 0021.
 - The repository enforces this: a save reads the block again and, when it was edited elsewhere,
   saves nothing and answers `RuleOutcome.EditedElsewhere`, unless the caller passes
-  `replaceEdits`. Only the folder page's "Replace edits made elsewhere?" passes it.
+  `replaceEdits`. Only "Replace edits made elsewhere?" on the folder and Rules pages passes it.
 - The move sheet's **Also sort future mail** and the Read view's **Block sender** never replace
   such edits. They report that the rules changed elsewhere and ask the user to change them on the
   folder's page; Block sender then does not say "Sender blocked".
@@ -446,9 +448,17 @@ if address :is "from" "jana@website-agency.example" {
 
 ### The vacation reply
 
-Stalwart builds its vacation reply into a reserved script named `vacation`, which
-`SieveScript/set` cannot edit. While that script is the active one, the folder page says "Your
-vacation reply is on. Turn it off to use rules" and saves nothing.
+Stalwart 1.2 and later build the vacation reply and their own `x:MailRule`s into a reserved,
+read-only script named `managed`, which becomes the active one when the reply is turned on.
+`SieveScript/set` cannot edit it. On a server with `include` (RFC 6609), a save then writes the
+block into "Otus Mail" and activates it. The block's first line is
+`include :personal :once :optional "managed";`, so the vacation reply runs before the rules.
+Stalwart treats an included `managed` script as running: the reply stays on, and turning it off
+and on again does not take the active slot back. Later saves keep the include. Without
+`include`, the Rules page says "Your vacation reply is on. Turn it off to use rules" and saves
+nothing.
+
+Older Stalwart versions name the script `vacation` and always get that message.
 
 ### Migration from the old Rules page
 
@@ -468,9 +478,10 @@ line, get those rules converted on the first load. The first save writes them in
   becomes the domain, and "starts with name@" the part before the @. Other address comparisons
   become header conditions.
 
-### Add rule
+### Rule for sender
 
-**Add rule** on the folder page opens the "Sort into <folder>" sheet (`AddRuleSheet`).
+An open message's **Rule for sender** and the New folder sheet use the "Sort into <folder>" sheet
+(`AddRuleSheet`).
 
 - Kind chips choose From, To, Subject, or Mailing list. For From and To, the search field suggests
   addresses from the account's loaded mail, each with its avatar, name, and message count, and
@@ -479,10 +490,7 @@ line, get those rules converted on the first load. The first save writes them in
   the list's id; loaded mail carries no `List-Id` yet.
 - A preview reads "New mail that matches goes to <folder>" over the chip the rule adds. **Add**
   stays off until there is a choice.
-- Tapping a chip on the folder page opens the same sheet with **Save** and **Delete rule**. Chips
-  the sheet can't show whole (Cc, Header, Body, Size, When, Spam, negated or non-"contains"
-  subjects, and groups) open a popup with **Delete rule** only.
-- An open message's **Rule for sender** lists the account's own folders, then opens that folder's
+- **Rule for sender** lists the account's own folders, then opens that folder's
   sheet with a From rule for the sender selected.
 - Suggestions, typed text, **Rule for sender**, **Block sender**, and **Also sort future mail**
   leave out any address, domain, or text that holds `${` (see Saving), as they leave out an
@@ -504,6 +512,46 @@ lists to `header`, sizes to `minSize` and `maxSize`, and negation to `NOT`. JMAP
 filter (the part before the @, "starts with", wildcards, header "is", When, Spam), when the server
 can't be read, or when nothing matches. The move sheet's **Also sort future mail** offers the same
 move for older mail after it saves its rule.
+
+## Rules page and v3 rules
+
+Core decision 0021 replaces the per-folder model with one rule list per account. Since v3, the
+block's JSON line is `# otus-rules-v3 {...}`, and a v2 block or old script turns into v3 rules on
+load. Each folder's rules on the folder page are one v3 rule, `folder-<id>`, that files into the
+folder; the folder page still shows and edits it as chips.
+
+- **Settings › Rules** lists each account's rules in one list; with several accounts, each has
+  its own section. The user never picks where a rule runs. The editor offers mail actions (File into,
+  Also file into, Mark read, Flag, Label, Forward), which run in Sieve on the server. Alerts are
+  set per folder with its Notifications row, a phone rule the list shows too. One
+  rule can hold both, such as "File into CI, Notify: Never". Each row ends with where it runs: On
+  server, On this phone, or Server and phone.
+- When a rule's alert depends on a test the phone cannot check, such as the body or Someone I
+  know, the server adds the keyword `$otus-<rule id>` to matching mail, and the phone alerts by
+  that keyword. Other mail apps may show the keyword as a tag.
+- A mail action whose test the server cannot run, such as In folder, does not fall back to the
+  phone: mail would show in the Inbox and jump once the phone syncs. The editor says "Your server
+  can't check In folder. Pick another condition." instead.
+- **Add rule** opens the rule sheet: conditions (From, To, Cc, Subject, any header, mailing list,
+  body, file name, size, someone I know), and All match or Any matches; then the actions. Text
+  matches as contains, is, starts with, a `*` pattern, or a regex in the portable subset, and each
+  of these has its opposite next to it, such as Doesn't contain. Addresses and lists have Is and
+  Isn't. A tap on a folder, Mark read, or Flag adds that action at once; the folders are the Move to
+  sheet's list, without Drafts and Sent. The editor closes as it saves or deletes, and the page
+  shows a refusal, so a refused edit has to be made again. A rule mixing server and phone actions,
+  or using a test the phase cannot run, says why and does not save.
+- **Someone I know** is a mail rule condition: `address :list "from" "urn:ietf:params:sieve:addrbook:default"`
+  with `extlists` (RFC 6134). Stalwart answers it from every JMAP address book of the account, so
+  it matches a sender who is a card in any of them. A server without `extlists` refuses the save.
+  Named address books are not offered: Stalwart matches them by the address book's DAV path,
+  which JMAP does not give the app.
+- A folder's own rule opens its folder page from the Rules page. A rule with nested groups shows
+  but does not open.
+- The server rules compile in two passes: marks, flags, and labels first, then everything else in
+  order, where filing and Spam stop. A rule the server cannot run refuses the save.
+- **Notifications** on a folder's page sets that folder's level: Default, Normal, Quietly, Never,
+  or With priority. It saves the phone rule `notify-<id>`, "In folder → Notify". See
+  [notifications](notifications.md).
 
 ## Stalwart notes
 
@@ -564,9 +612,8 @@ Rule for sender flow. Chips, the Add rule chip, and the sheet come from the desi
   once, dragging and nesting sending `Mailbox/set`).
 - UI: `FolderDetailUiTest` (the rows and summary, Delete off while the folder has mail, deleting an
   empty folder and leading back, choosing a color, Rules hidden without Sieve and for a shared
-  mailbox). `FolderRulesUiTest` (Add rule's kind chips, suggestions, preview, a saved block the
-  fake server receives, the chip after the reload, Move the N sending `Email/set`; editing and
-  deleting a chip; a chip the sheet cannot show; Rule for sender).
+  mailbox). `FolderRulesUiTest` (Add rule starting with the folder, the saved rule in the list,
+  deleting it from the editor, and Rule for sender moving the mail already there).
 - UI: `FoldersAndRulesTest` drives the app against a stateful fake server: sidebar folders and
   folder pages, creating a folder, a migrated rule shown on its folder row, and moving a message.
   It also turns on Read later and checks that its mailbox follows Inbox and that its subfolder

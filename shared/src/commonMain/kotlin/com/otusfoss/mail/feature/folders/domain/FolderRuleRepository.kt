@@ -7,10 +7,19 @@ data class RuleSupport(
     val extensions: Set<String>,
     /** The largest script the server stores, in octets; null when unlimited. */
     val maxScriptBytes: Long? = null,
+    /**
+     * How many times one mail may be forwarded (RFC 9661, `maxNumberRedirects`); null when
+     * unlimited. Stalwart skips any forward past it without an error.
+     */
+    val maxForwards: Int? = null,
 ) {
     /** Filing by folder id (RFC 9042) keeps rules working after a folder is renamed or moved. */
     val filesById: Boolean
         get() = MAILBOX_ID in extensions
+
+    /** Running another script with `include` (RFC 6609), which keeps Stalwart's `managed` script on. */
+    val canInclude: Boolean
+        get() = "include" in extensions
 
     val canMatchBody: Boolean
         get() = "body" in extensions
@@ -80,6 +89,8 @@ data class AccountFolderRules(
     val availability: RuleAvailability,
     val rules: Map<String, List<FolderRule>> = emptyMap(),
     val script: RuleScriptFacts? = null,
+    /** Every v3 rule of the account, in order; [rules] shows the folder page's part of them. */
+    val mailRules: List<MailRule> = emptyList(),
 ) {
     val support: RuleSupport?
         get() = (availability as? RuleAvailability.Available)?.support
@@ -107,14 +118,46 @@ sealed interface RuleFailure {
     data object NotFound : RuleFailure
 
     /**
-     * Stalwart's vacation reply is the active script. It is reserved and cannot be edited over
-     * JMAP, so rules need the vacation reply turned off first.
+     * Stalwart's vacation reply is the active script, and the server cannot run it from the
+     * rules' script with `include`. It is reserved and cannot be edited over JMAP, so rules need
+     * the vacation reply turned off first.
      */
     data object VacationActive : RuleFailure
+
+    /**
+     * A newer Otus Mail saved the rules in a format this version cannot read. Saving would drop
+     * them, so this version only says to update.
+     */
+    data object NewerVersion : RuleFailure
+
+    /** The server lacks an extension a rule needs, or a pattern cannot be written for it. */
+    data object Unwritable : RuleFailure
 
     data class Mail(
         val failure: MailFailure,
     ) : RuleFailure
+}
+
+/** What the server says about a rule before it is saved. */
+sealed interface RuleCheck {
+    /** The server accepts the script with the rule in it. */
+    data object Fine : RuleCheck
+
+    /** The Sieve extensions the rule needs that the server does not list, such as `body`. */
+    data class Missing(
+        val extensions: List<String>,
+    ) : RuleCheck
+
+    /** The server's validation refused the script; [detail] is its explanation, if it gave one. */
+    data class Refused(
+        val detail: String?,
+    ) : RuleCheck
+
+    /** This rule, another one, or a folder's name holds text the server would expand; see [isRuleText]. */
+    data object UnwritableText : RuleCheck
+
+    /** The server could not be asked, such as while offline; saving checks again. */
+    data object Unchecked : RuleCheck
 }
 
 sealed interface RuleOutcome {
@@ -142,10 +185,34 @@ interface FolderRuleRepository {
     suspend fun accounts(): List<AccountFolderRules>
 
     /**
-     * Replaces [account]'s whole block with [rules], keyed by folder id. A block that changed
-     * elsewhere ([RuleScriptFacts.changedElsewhere], checked on a fresh read) is kept and the
-     * outcome is [RuleOutcome.EditedElsewhere], unless [replaceEdits] says the user chose to
-     * replace it. Rules holding text the server would expand are refused with
+     * The rules kept on this device for the login [loginId], as the last load saw them, without
+     * asking the server. The new-mail check runs the phone rules from these.
+     */
+    suspend fun keptRules(loginId: String): List<MailRule> = emptyList()
+
+    /** Saves every v3 rule of [account] at once, as the Rules page edits them, under the same guards as [save]. */
+    suspend fun saveRules(
+        account: AccountFolderRules,
+        rules: List<MailRule>,
+        replaceEdits: Boolean = false,
+    ): RuleOutcome
+
+    /**
+     * Whether [account]'s server would run [rule] next to [others], without saving: first the
+     * extensions it lists, then its validation of the whole script.
+     */
+    suspend fun check(
+        account: AccountFolderRules,
+        rule: MailRule,
+        others: List<MailRule>,
+    ): RuleCheck = RuleCheck.Unchecked
+
+    /**
+     * Replaces every folder's own rules with [rules], keyed by folder id: a folder missing from it
+     * loses its rules, and rules of other kinds stay. A block
+     * that changed elsewhere ([RuleScriptFacts.changedElsewhere], checked on a fresh read) is kept
+     * and the outcome is [RuleOutcome.EditedElsewhere], unless [replaceEdits] says the user chose
+     * to replace it. Rules holding text the server would expand are refused with
      * [RuleFailure.UnwritableText].
      */
     suspend fun save(

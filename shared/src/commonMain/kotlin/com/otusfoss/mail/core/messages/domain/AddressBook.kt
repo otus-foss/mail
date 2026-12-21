@@ -10,4 +10,10 @@ fun interface AddressBook {
         accountId: String,
         query: String,
     ): List<MailSender>
+
+    /**
+     * [people] with the avatars that need the network, such as contact photos and website
+     * icons, for a list that showed them first with what the device had.
+     */
+    suspend fun withAvatars(people: List<MailSender>): List<MailSender> = people
 }

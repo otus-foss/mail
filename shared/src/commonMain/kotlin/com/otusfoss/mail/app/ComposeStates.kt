@@ -4,6 +4,7 @@ import com.otusfoss.core.accounts.domain.ownAddresses
 import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.avatar.ui.presentation.OwnAvatarsState
 import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.mail.core.messages.data.AvatarAddressBook
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.HeldSend
@@ -46,7 +47,7 @@ internal class ComposeStates(
         return ComposeState(
             ComposeServices(
                 services.drafts,
-                services.addressBook,
+                AvatarAddressBook(services.addressBook, services.avatars, behavior::avatarOptions),
                 services.scheduled,
                 services.threads,
                 services.uploads,

@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.feature.folders.domain.AccountFolderRules
+import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
 import com.otusfoss.mail.feature.folders.domain.RuleFailure
 import com.otusfoss.mail.feature.folders.domain.RuleScriptFacts
@@ -51,10 +52,13 @@ internal class KeptFolderRules(
                 Kept(
                     support.extensions,
                     support.maxScriptBytes,
+                    support.maxForwards,
                     blockJson(RuleBlock(account.rules.map { (id, rules) -> BlockFolder(id, "", rules) })),
-                    script?.run {
-                        KeptScript(scriptId, scriptName, active, hasBlock, changedElsewhere, migrated, state)
-                    },
+                    StoredRules(account.mailRules.map { it.toStored() }).toJsonLine(),
+                    script =
+                        script?.run {
+                            KeptScript(scriptId, scriptName, active, hasBlock, changedElsewhere, migrated, state)
+                        },
                 ),
             )
         try {
@@ -66,23 +70,46 @@ internal class KeptFolderRules(
         }
     }
 
+    /** The rules kept for [loginId], without asking the server; empty when none are kept. */
+    suspend fun rules(loginId: String): List<MailRule> =
+        cache
+            .withAccount(loginId) { held ->
+                read(held, loginId)?.mailRules?.let(::parseRulesJson)?.rules?.mapNotNull {
+                    it.rule
+                }
+            }.orEmpty()
+
+    private suspend fun read(
+        held: MailCache,
+        loginId: String,
+    ): Kept? =
+        try {
+            held.value(loginId, RULES_VALUE)?.let { JmapJson.decodeFromString(Kept.serializer(), it) }
+        } catch (expected: CacheStorageException) {
+            null
+        } catch (expected: SerializationException) {
+            null
+        }
+
     private suspend fun kept(
         held: MailCache,
         account: AccountFolderRules,
     ): AccountFolderRules? {
-        val kept =
-            try {
-                held.value(account.accountId, RULES_VALUE)?.let { JmapJson.decodeFromString(Kept.serializer(), it) }
-            } catch (expected: CacheStorageException) {
-                null
-            } catch (expected: SerializationException) {
-                null
-            }
+        val kept = read(held, account.accountId)
         val block = kept?.let { parseBlockJson(it.rules) }
         return block?.let {
             account.copy(
-                availability = RuleAvailability.Available(RuleSupport(kept.extensions, kept.maxScriptBytes)),
+                availability =
+                    RuleAvailability.Available(
+                        RuleSupport(kept.extensions, kept.maxScriptBytes, kept.maxForwards),
+                    ),
                 rules = block.folders.associate { it.id to it.rules },
+                mailRules =
+                    kept.mailRules
+                        ?.let(::parseRulesJson)
+                        ?.rules
+                        ?.mapNotNull { it.rule }
+                        .orEmpty(),
                 script =
                     kept.script?.run {
                         RuleScriptFacts(scriptId, scriptName, active, hasBlock, changedElsewhere, migrated, state)
@@ -102,8 +129,11 @@ internal class KeptFolderRules(
 private class Kept(
     val extensions: Set<String>,
     val maxScriptBytes: Long? = null,
+    val maxForwards: Int? = null,
     /** The rules by folder, as the JSON line of the script's block holds them. */
     val rules: String,
+    /** Every v3 rule, as the block's `otus-rules-v3` line holds them; null in copies kept before v3. */
+    val mailRules: String? = null,
     val script: KeptScript? = null,
 )
 
