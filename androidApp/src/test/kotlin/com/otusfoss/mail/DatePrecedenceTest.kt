@@ -117,22 +117,17 @@ class DatePrecedenceTest {
         CountingWebView.loads.clear()
         compose.showDated(bill, context)
         compose.waitFor { pageLoads() > 0 }
-        settle()
+        compose.settlePages()
         val before = pageLoads()
 
         compose.runOnUiThread { dates.keep("bill", DateScene.due) }
         shows("Due Fri 29 Jan")
-        settle()
+        compose.settlePages()
 
         assertEquals(before + 1, pageLoads())
     }
 
     private fun pageLoads() = CountingWebView.loads.count { "Rechnung" in it }
-
-    private fun settle() {
-        repeat(FRAMES) { compose.mainClock.advanceTimeByFrame() }
-        compose.waitForIdle()
-    }
 
     /** A server out of reach: the mail's file gives no card. */
     private object NoInvite : Invites {
@@ -154,6 +149,5 @@ class DatePrecedenceTest {
 
     private companion object {
         const val PAGE = "<p>Guten Tag</p><p>Ihre Rechnung.</p>"
-        const val FRAMES = 60
     }
 }

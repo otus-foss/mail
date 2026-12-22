@@ -69,12 +69,7 @@ class ReadRelayImagesTest {
             }
         }
         compose.waitFor { CountingWebView.loads.isNotEmpty() }
-        repeat(SETTLE_ROUNDS) {
-            compose.mainClock.advanceTimeBy(ROUND_MILLIS)
-            compose.waitForIdle()
-            Thread.sleep(ROUND_SLEEP_MILLIS)
-        }
-        compose.waitForIdle()
+        compose.settlePages()
     }
 
     private val digestLoads get() = CountingWebView.loads.filter { "Your weekly digest" in it }
@@ -151,8 +146,5 @@ class ReadRelayImagesTest {
 
     private companion object {
         const val CHART = "https://sentry.example/chart.png"
-        const val SETTLE_ROUNDS = 12
-        const val ROUND_MILLIS = 100L
-        const val ROUND_SLEEP_MILLIS = 25L
     }
 }

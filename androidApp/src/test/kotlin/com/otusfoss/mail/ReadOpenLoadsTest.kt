@@ -80,13 +80,7 @@ class ReadOpenLoadsTest {
             }
         }
         compose.waitFor { CountingWebView.loads.isNotEmpty() }
-        // Later loads start off the main thread, so the clock and real time both get to pass.
-        repeat(SETTLE_ROUNDS) {
-            compose.mainClock.advanceTimeBy(ROUND_MILLIS)
-            compose.waitForIdle()
-            Thread.sleep(ROUND_SLEEP_MILLIS)
-        }
-        compose.waitForIdle()
+        compose.settlePages()
     }
 
     private fun loadsOf(marker: String): Int = CountingWebView.loads.count { marker in it }
@@ -125,9 +119,6 @@ class ReadOpenLoadsTest {
         const val BODY_MILLIS = 40L
         const val PAGES_MILLIS = 150L
         const val KNOWN_MILLIS = 250L
-        const val SETTLE_ROUNDS = 12
-        const val ROUND_MILLIS = 100L
-        const val ROUND_SLEEP_MILLIS = 25L
         const val REPLY =
             "<div>Thursday at 10 works for me.</div><div class=\"gmail_quote\">" +
                 "<div>On 10 Oct 2026, Margaret Knuth &lt;margaret@legal.example&gt; wrote:</div>" +

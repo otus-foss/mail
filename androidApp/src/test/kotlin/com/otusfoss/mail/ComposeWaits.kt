@@ -17,6 +17,19 @@ internal fun ComposeTestRule.waitFor(condition: () -> Boolean) =
         condition()
     }
 
+/**
+ * Lets every page load that is still to come start. A page is built off the main thread, so both the
+ * test's clock and real time get to pass.
+ */
+internal fun ComposeTestRule.settlePages() {
+    repeat(SETTLE_ROUNDS) {
+        mainClock.advanceTimeBy(SETTLE_ROUND_MILLIS)
+        waitForIdle()
+        Thread.sleep(SETTLE_SLEEP_MILLIS)
+    }
+    waitForIdle()
+}
+
 /** Waits until some node matches [matcher]. */
 internal fun ComposeTestRule.waitForNode(matcher: SemanticsMatcher) =
     waitFor { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
@@ -42,3 +55,7 @@ internal fun ComposeTestRule.callsWith(
     waitForCall(server, *mentions)
     return server.calls.filter { call -> mentions.all { it in call } }
 }
+
+private const val SETTLE_ROUNDS = 12
+private const val SETTLE_ROUND_MILLIS = 100L
+private const val SETTLE_SLEEP_MILLIS = 25L
