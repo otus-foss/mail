@@ -162,4 +162,16 @@ class TicketLeavingTest {
             scene.shows("old", "m1", "paid", "m2")
             assertNull(scene.putAway("m1"))
         }
+
+    @Test
+    fun aTrashRowDoesNotKeepTheTicketOfItsConversationOffTheTop() =
+        runTest {
+            val contents = InboxContents(trash = true)
+            val scene = TicketScene(backgroundScope, behavior = MailBehavior(list = ListBehavior(inbox = contents)))
+            scene.reply("re", to = "old", box = "t")
+
+            scene.open("old", "m1", "paid")
+
+            assertEquals(listOf("old", "m1", "paid", "m2"), scene.ids(), "The conversation shows once")
+        }
 }

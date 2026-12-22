@@ -91,15 +91,17 @@ class DatedMailSource(
         val days = now..now.plus(1, DateTimeUnit.DAY)
         val coming = dates.withEventOn(days)
         if (coming.isEmpty()) return this
-        val listed = messages.flatMap { it.threadMails }.toSet()
-        val beyond =
-            rowsBeyond(coming - listed, cached).filterNot { found -> messages.any { it.sharesThread(found) } }
+        // A row listed quietly may not go on top, so it must not keep its conversation's ticket off it.
+        val (quiet, open) = messages.partition { it.listedQuietly }
+        val listed = open.flatMap { it.threadMails }.toSet()
+        val beyond = rowsBeyond(coming - listed, cached).filterNot { found -> open.any { it.sharesThread(found) } }
         val counting = coming.map { it.loginId }.distinct().associateWith { folders(it) }
         val onTop = { row: MailMessage ->
             row.takeIf { it.threadMails.any(coming::contains) }?.onTop(counting[row.location.accountId].orEmpty(), days)
         }
         val tickets = beyond.mapNotNull(onTop)
-        return copy(messages = (messages.map { onTop(it) ?: it } + tickets).upcomingFirst())
+        val below = quiet.filterNot { row -> tickets.any { it.sharesThread(row) } }
+        return copy(messages = (open.map { onTop(it) ?: it } + below + tickets).upcomingFirst())
     }
 
     private suspend fun rowsBeyond(
