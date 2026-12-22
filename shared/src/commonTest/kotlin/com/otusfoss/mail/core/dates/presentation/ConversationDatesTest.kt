@@ -59,6 +59,21 @@ class ConversationDatesTest {
     }
 
     @Test
+    fun theReturnFlightStaysInEveryOrderOfArrival() {
+        listOf(12, 13).forEach { moved ->
+            listOf(
+                "booked" to record(0, seats(12, part = 1), seats(15, part = 2)),
+                "moved" to record(0, seats(moved, part = 1, hour = 8)),
+                "reminder" to record(0, said(moved)),
+            ).orders().forEach { order ->
+                val shown = Conversation(*order.toTypedArray()).on(14)
+
+                assertEquals(15, shown?.second, "Moved to $moved, arrived ${order.map { it.first }}")
+            }
+        }
+    }
+
+    @Test
     fun partsOfOneNumberInTwoMailsAreOneBooking() {
         val conversation =
             Conversation(
