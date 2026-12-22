@@ -65,7 +65,8 @@ internal class JmapRemindedMails(
             mailboxes.send(account) {
                 emails = call(GetMethod(EmailType, account.id, JmapIds.Of(listOf(reminder.emailId)), PROPERTIES))
             }
-        return response[emails].list.firstOrNull()?.lookup(reminder, folders, account.mayUse(JmapCapability.SUBMISSION))
+        val canSend = account.mayUse(JmapCapability.SUBMISSION)
+        return response[emails].list.firstOrNull()?.lookup(reminder, folders, canSend, fromServer = true)
             ?: MailLookup.Gone
     }
 
@@ -75,7 +76,8 @@ internal class JmapRemindedMails(
                 .objects(reminder.loginId, CacheKind.Email, EmailObject.serializer(), listOf(reminder.emailId))
                 .values
                 .firstOrNull()
-                ?.lookup(reminder, mailboxes.cached(reminder.loginId), canSend = false) ?: MailLookup.Unknown
+                ?.lookup(reminder, mailboxes.cached(reminder.loginId), canSend = false, fromServer = false)
+                ?: MailLookup.Unknown
         } catch (expected: CacheStorageException) {
             MailLookup.Unknown
         }
@@ -91,6 +93,7 @@ private fun EmailObject.lookup(
     reminder: Reminder,
     folders: List<MailFolder>,
     canSend: Boolean,
+    fromServer: Boolean,
 ): MailLookup {
     val holding = folders.filter { it.id in boxes }
     // Sending a draft keeps its id (RFC 8621, section 7.5), so only its keyword or its folder tells that it went.
@@ -110,7 +113,9 @@ private fun EmailObject.lookup(
                 canSend,
                 arrived = received,
                 fromList = listId != null,
-                recipientsPartial = deliveredTo == null && originalTo == null,
+                // As the mail's first alert does, take the server's word that there is no such header.
+                // The device's copy may have been read without asking for them.
+                recipientsPartial = !fromServer && deliveredTo == null && originalTo == null,
             ),
         )
     }

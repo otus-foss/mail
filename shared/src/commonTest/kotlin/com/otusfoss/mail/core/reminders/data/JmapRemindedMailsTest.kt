@@ -107,6 +107,16 @@ class JmapRemindedMailsTest {
         }
 
     @Test
+    fun aMailTheServerNamesNoDeliveryHeaderForHidesNoMoreThanItsFirstAlert() =
+        runTest {
+            val asNull = email("a").replace("{\"id\"", """{"header:Delivered-To:asAddresses:all": null, "id"""")
+
+            for (answered in listOf(email("a"), asNull)) {
+                assertFalse(assertIs<MailLookup.Found>(holding(answered).find(due)).mail.recipientsPartial)
+            }
+        }
+
+    @Test
     fun aDraftKeptOnTheDeviceIsFoundThereUntilItIsDiscarded() =
         runTest {
             val id = "device-draft:1"
