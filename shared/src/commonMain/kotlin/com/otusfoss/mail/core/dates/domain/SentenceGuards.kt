@@ -88,11 +88,11 @@ private fun DateLine.meets(
         }
 
         Need.Asking -> {
-            isAsked(cue, context.below)
+            isAsked(cue, context)
         }
 
         Need.Ask -> {
-            isValueLabel(cue.range, date) || isAsked(cue, context.below)
+            isValueLabel(cue.range, date) || isAsked(cue, context)
         }
 
         Need.Subscription -> {
@@ -134,12 +134,13 @@ private fun isStillAhead(
 
 private fun DateLine.isAsked(
     cue: Cue,
-    below: String,
+    context: SourceContext,
 ): Boolean {
     val around = sentence(cue.range)
     val sentence = folded.substring(around)
-    val before = if (around.first > 1) sentenceText(around.first - 2..around.first - 2) else ""
-    return asks(sentence, cue.range.first - around.first, before) && !isAnswered(around, below)
+    // "Va versata entro …" that opens its paragraph stands for what the subject names.
+    val before = if (around.first > 1) sentenceText(around.first - 2..around.first - 2) else context.subject
+    return asks(sentence, cue.range.first - around.first, before) && !isAnswered(around, context.below)
 }
 
 /** Whether the phrase at [range] labels [date]: a colon follows it, or the two are all the line says. */

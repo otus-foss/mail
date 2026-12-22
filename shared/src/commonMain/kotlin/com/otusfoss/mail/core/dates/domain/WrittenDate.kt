@@ -3,12 +3,19 @@ package com.otusfoss.mail.core.dates.domain
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
-/** One way to read a written date. [year] is null when the date is written without one. */
+/**
+ * One way to read a written date. [year] is null when the date is written without one, and [month]
+ * too when a weekday and a day of the month are all there is.
+ */
 internal data class Reading(
     val year: Int?,
-    val month: Int,
+    val month: Int?,
     val day: Int,
 )
+
+/** The day this gives when what it leaves out is as on [other], if there is such a day. */
+internal fun Reading.near(other: LocalDate): LocalDate? =
+    dateOrNull(year ?: other.year, month ?: (other.month.ordinal + 1), day)
 
 /**
  * A date written at [range] of a line, which includes a weekday before it. It has two [readings]
@@ -33,7 +40,7 @@ internal fun writtenDate(
     readings: List<Reading>,
 ): WrittenDate? =
     readings
-        .filter { dateOrNull(it.year ?: LEAP_YEAR, it.month, it.day) != null }
+        .filter { dateOrNull(it.year ?: LEAP_YEAR, it.month ?: 1, it.day) != null }
         .distinct()
         .takeIf { it.isNotEmpty() }
         ?.let { WrittenDate(range, it) }
@@ -43,7 +50,7 @@ internal fun writtenDates(
     line: String,
     folded: String,
 ): List<WrittenDate> =
-    (numericDates(folded) + namedDates(line, folded))
+    (numericDates(folded) + namedDates(line, folded) + weekdayDates(folded))
         .filter { standsAlone(line, folded, it.range) }
         .sortedBy { it.range.first }
         .let(::apart)

@@ -97,12 +97,18 @@ private fun startsAParagraph(
     start: String,
 ): Boolean =
     BULLET.containsMatchIn(start) ||
-        LABEL.containsMatchIn(start) ||
+        (LABEL.containsMatchIn(start) && !runsOn(end, start)) ||
         (end.last() in ENDINGS && NUMBERED.containsMatchIn(start)) ||
         hasCells(end) ||
         hasCells(start) ||
         end.startsWith('>') ||
         start.startsWith('>')
+
+/** "could you send the" over "following by Monday:" is one sentence, though the colon makes a label of it. */
+private fun runsOn(
+    end: String,
+    start: String,
+): Boolean = end.last().isLowerCase() && start.first().isLowerCase()
 
 private fun hasCells(line: String): Boolean = '\t' in line || COLUMNS.containsMatchIn(line.trim())
 

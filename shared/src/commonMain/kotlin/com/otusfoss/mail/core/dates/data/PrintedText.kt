@@ -3,7 +3,7 @@ package com.otusfoss.mail.core.dates.data
 import com.otusfoss.mail.core.dates.domain.DateLine
 import com.otusfoss.mail.core.dates.domain.clockTimes
 import com.otusfoss.mail.core.dates.domain.dateLines
-import com.otusfoss.mail.core.dates.domain.dateOrNull
+import com.otusfoss.mail.core.dates.domain.near
 import com.otusfoss.mail.core.dates.domain.partRead
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -88,7 +88,7 @@ private class PrintedLine(
  */
 private fun DateLine.writes(day: LocalDate): Boolean =
     dates.any { date ->
-        date.readings.any { dateOrNull(it.year ?: day.year, it.month, it.day) == day } &&
+        date.readings.any { it.near(day) == day } &&
             !endsCancelling(sentenceText(date.range))
     }
 

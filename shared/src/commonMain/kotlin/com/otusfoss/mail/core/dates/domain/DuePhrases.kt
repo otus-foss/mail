@@ -96,9 +96,14 @@ private val FIRST_ON =
 private val OTHER_SENTENCE_PART = Regex("""[;:]""")
 
 private val ITALIAN = overlappingWords(listOf("scadenza", "data di scadenza", "scade il"))
+
+/** French drops its article before a weekday: "avant vendredi". */
+private const val BEFORE_A_DAY = "(?= (?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))"
+
 private val PREPOSITIONS =
     overlappingWords(
-        listOf("by", "before", "bis", "bis am", "bis zum", "avant le", "d'ici au", "d'ici le", "entro", "pour le"),
+        listOf("by", "before", "bis", "bis am", "bis zum", "avant le", "d'ici au", "d'ici le", "entro", "pour le") +
+            listOf("avant$BEFORE_A_DAY", "d'ici$BEFORE_A_DAY"),
     )
 private val AFTER =
     overlappingWords(listOf("is due", "is the deadline", "fällig", "zahlbar", "date limite"))

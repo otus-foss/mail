@@ -170,7 +170,7 @@ private fun DateLine.paidDay(arrived: LocalDate): LocalDate? {
     val label =
         (PAID_LABEL.find(folded) ?: PAID_WITH.find(folded))?.takeUnless { EARLIER_PAYMENT.containsMatchIn(folded) }
     val date = label?.let { found -> dates.firstOrNull { it.range.first > found.range.last } } ?: return null
-    val days = date.readings.map { dateOrNull(it.year ?: arrived.year, it.month, it.day) }
+    val days = date.readings.map { it.near(arrived) }
     return days.firstOrNull()?.takeIf { days.all { day -> day != null && day <= arrived } }
 }
 
@@ -180,7 +180,7 @@ private fun List<DateLine>.billedOn(arrived: LocalDate): LocalDate? =
         ?.dates
         ?.firstOrNull()
         ?.readings
-        ?.firstNotNullOfOrNull { dateOrNull(it.year ?: arrived.year, it.month, it.day) }
+        ?.firstNotNullOfOrNull { it.near(arrived) }
 
 private val BILL_DATE =
     Regex(

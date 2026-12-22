@@ -19,7 +19,7 @@ internal fun DateLine.isNotTheReaders(
         (said == "einsendeschluss" && !HANDED_IN.containsMatchIn(sentence)) ||
         (context.words.order && SENT_BACK.containsMatchIn(sentence)) ||
         takenOn(cue, context) ||
-        asksForNothingOwed("${context.subject} $sentence") ||
+        asksForNothingOwed("${context.subject} $sentence", "$folded ${context.below}") ||
         (context.words.deposit && said.isAMaturity())
 }
 
@@ -33,9 +33,26 @@ private fun DateLine.takenOn(
     return SEEN_TO.containsMatchIn(rest) || NAMED_PAYS.containsMatchIn(text.substring(from))
 }
 
-/** A survey, a contest, a gift to make, a vote, a paper to offer, or a reminder somebody else got. */
-private fun asksForNothingOwed(words: String): Boolean =
-    NOTHING_OWED.containsMatchIn(words) || SOMEBODY_ELSES.containsMatchIn(words)
+/**
+ * A survey, a contest, a gift to make, a vote, a paper to offer, or a reminder somebody else got. A
+ * questionnaire is a form when [around] says what cannot be done without it.
+ */
+private fun asksForNothingOwed(
+    words: String,
+    around: String,
+): Boolean {
+    val asked = if (NEEDED_WITHOUT.containsMatchIn(around)) QUESTIONNAIRE.replace(words, " ") else words
+    return NOTHING_OWED.containsMatchIn(asked) || SOMEBODY_ELSES.containsMatchIn(asked)
+}
+
+private val QUESTIONNAIRE = wholeWords(listOf("fragebogen", "questionnaire"))
+
+/** "Without your details we cannot process the invoice." */
+private val NEEDED_WITHOUT =
+    Regex(
+        """(?<![\p{L}])(?:ohne|without|sans|senza) [^.!?]{0,60}?(?<![\p{L}])""" +
+            """(?:konnen wir|we (?:can ?not|can't|are unable)|nous ne|non (?:possiamo|potremo))(?![\p{L}])""",
+    )
 
 private val NOTHING_OWED =
     wholeWords(

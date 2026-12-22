@@ -110,7 +110,7 @@ private const val CLAUSE = 120
 private val CLAUSE_OPENING = Regex("""^|[;:!?,.] """)
 
 /** A comma or a word such as "so" or "damit" starts another clause, with its own "can". */
-private val CLAUSE_END = Regex("""[,;!?]|\. (?!\d)| (?:so|damit|afin|pour que|cosi|perche) """)
+private val CLAUSE_END = Regex("""[,;!?]|\. (?!\d)| (?:so|damit|afin|pour que|cosi|perche|whether|if|ob) """)
 
 /** Questions a sender would like answered, and no deadline. */
 private val NOTHING_DUE =

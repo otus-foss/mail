@@ -173,8 +173,10 @@ internal val PAYING_NOUN =
 /** "Let us know by Friday if you are coming" asks whether, which is no condition. */
 internal val WHETHER =
     Regex(
-        """(?<![\p{L}])(?:let (?:me|us) know|dites-(?:moi|nous)|dis-(?:moi|nous)|""" +
-            """(?:faites|fais)[- ](?:moi|nous) savoir|fatemi sapere|fateci sapere|fammi sapere)""" +
+        """(?<![\p{L}])(?:(?:let|tell) (?:me|us)(?: know)?|me dire|dis-(?:moi|nous)|dites-(?:moi|nous)|""" +
+            """(?:faites|fais)[- ](?:moi|nous) savoir|fatemi sapere|fateci sapere|fammi sapere|""" +
+            """confermami|confermatemi|dimmi|ditemi|mi (?:dici|conferm[ia])|""" +
+            """sag(?:t|en sie)? (?:mir|uns)|gebt? (?:mir|uns) bescheid)""" +
             """[^.!?,;]{0,40}(?<![\p{L}])(?:if|si|se)(?![\p{L}])(?! (?:we|i|nous|je|noi|io)(?![\p{L}]))|""" +
             """(?<![\p{L}])whether(?![\p{L}])[^.!?;]{0,60}?(?<![\p{L}])(?:and|or) if(?![\p{L}])""",
     )
@@ -203,5 +205,6 @@ internal val NO_CONDITION =
             listOf("vergessen sie nicht", "nicht vergessen", "n'oubliez pas", "pas plus tard que") +
             listOf("entro e non oltre", "non dimenticare", "non dimentichi", "si prega", "s'il vous plaît") +
             listOf("grateful if you (?:could|would)", "(?:dankbar|froh),? wenn (?:sie|du)", "saremmo grati se") +
-            listOf("s'il te plaît", "if (?:at all )?possible", "wenn (?:es )?möglich", "si possible", "se possibile"),
+            listOf("s'il te plaît", "if (?:at all )?possible", "wenn (?:es )?möglich", "si possible", "se possibile") +
+            listOf("even (?:if|though|when)", "auch wenn", "selbst wenn", "même si", "anche se"),
     )

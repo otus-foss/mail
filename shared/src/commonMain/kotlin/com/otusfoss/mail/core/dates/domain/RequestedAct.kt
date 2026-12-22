@@ -49,7 +49,12 @@ private val COMMANDS =
 private const val GRANTING =
     "(?:können|könnten|dürfen|dürften|wollen|möchten|haben|hätten|werden|würden|sollten|brauchen|sind|waren) "
 
-private val CLAUSE_STOP = Regex("""[;!?]|, |\. (?!\d)| (?:and|und|et) """)
+private val CLAUSE_STOP =
+    Regex(
+        """[;!?]|, |\. (?!\d)| (?:and|und|et) |""" +
+            // What the act is good for is no part of it: "so the kitchen can order in".
+            """ (?:so (?:that )?(?:we|the|they|it)|damit|sodass|afin que?|pour que|cosi|in modo) """,
+    )
 
 /** "Please do not submit after": the request is one to leave something be. */
 private val REFUSES =
@@ -81,7 +86,16 @@ internal val LURES =
             listOf("see", "cancel", "vote", "donate", "win", "take part", "hesitate", "contact us if") +
             listOf("(?:collect|pick up) (?:your |the )?(?:parcel|package|order)") +
             // German
-            listOf("bestell(?:en|e|t)", "buchen", "kauf(?:en|e|t)", "spar(?:en|e|t)", "sichern", "einlösen", "nutzen") +
+            listOf(
+                "bestell(?:en|e|t)",
+                "buchen",
+                "kauf(?:en|e|t)",
+                "spar(?:en|t)",
+                "spare (?:jetzt|dir|bis|\\d{1,3} ?%)",
+                "sichern",
+                "einlösen",
+                "nutzen",
+            ) +
             listOf("genie(?:ss|ß)en", "besuchen", "ankommen", "entdecken", "freuen", "profitieren", "erleben") +
             listOf("feiern", "shoppen", "kündigen", "stornieren", "abstimmen", "spenden", "gewinnen", "sehen") +
             listOf("rechnen sie", "haben", "werden", "seien", "lassen sie sich", "holen sie sich", "schenken") +
