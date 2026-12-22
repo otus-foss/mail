@@ -49,4 +49,31 @@ class EndedPlanDatesTest {
         check(
             DateCase("cancelled", "Your free trial ends on 29 January. You've cancelled your trial."),
         )
+
+    @Test
+    fun aPlansNameOrALabelStillEndsIt() =
+        check(
+            *listOf(
+                "We've cancelled your Cadence Pro subscription.",
+                "Auto-renewal: Off",
+                "Automatische Verlängerung: Aus",
+                "Renouvellement automatique : désactivé",
+                "Rinnovo automatico: disattivato",
+                "Wir bestätigen die Kündigung deines Abos.",
+                "Nous confirmons la résiliation de votre abonnement.",
+                "Confermiamo la disdetta del tuo abbonamento.",
+                "Abbiamo annullato il tuo abbonamento.",
+                "This is your cancellation confirmation for your membership.",
+            ).map { DateCase(it, "$it\n$RENEWS") }.toTypedArray(),
+        )
+
+    @Test
+    fun howToCancelAndAnOrderKeepThePlan() =
+        check(
+            *listOf(
+                "Kündigung bis 20. Januar möglich.",
+                "To cancel, visit your account.",
+                "Your order for a phone case has been cancelled.",
+            ).map { DateCase(it, "$it\n$RENEWS", RENEWAL) }.toTypedArray(),
+        )
 }

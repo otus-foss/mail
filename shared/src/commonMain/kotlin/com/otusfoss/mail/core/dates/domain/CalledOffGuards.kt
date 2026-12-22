@@ -10,7 +10,17 @@ import com.otusfoss.mail.core.text.wholeWords
 internal fun saysCalledOff(sentence: String): Boolean {
     if (!mayCallOff(sentence)) return false
     val words = if (VISIT_WORDS.containsMatchIn(sentence)) sentence else PLACE_MOVED.replace(sentence, " ")
-    return happened(words) && !DENIED.containsMatchIn(words) && !isHouseRule(words) && !saysOfAny(words)
+    // "There is no class" reads like a house rule's "no", and is none. The sender's own jazz night
+    // and anyone's booking are not the reader's visit.
+    return if (NO_CLASS.containsMatchIn(words)) {
+        !isHypothetical(words)
+    } else {
+        happened(words) &&
+            !DENIED.containsMatchIn(words) &&
+            !isHouseRule(words) &&
+            !OWN_NEWS.containsMatchIn(words) &&
+            !saysOfAny(words)
+    }
 }
 
 /** Whether [text], folded, holds any of the words this is about, which most sentences and mails do not. */
@@ -25,14 +35,13 @@ private fun happened(sentence: String): Boolean =
     CALLED_OFF.containsMatchIn(sentence) ||
         OFF_ALONE.matches(sentence) ||
         (MUST.containsMatchIn(sentence) && SORRY.containsMatchIn(sentence)) ||
-        UNCONFIRMED.containsMatchIn(sentence) ||
+        // "Your e-mail address is not confirmed" is about no booking.
+        (NEEDS_A_BOOKING.any { it.containsMatchIn(sentence) } && namesABooking(sentence)) ||
         (saysDoesNotHappen(sentence) && pointsAtOne(sentence))
 
 /** "It will not go ahead" needs something to be: a thing that is booked, the reader's, or a day. */
 private fun pointsAtOne(sentence: String): Boolean =
-    ONE_BOOKED.containsMatchIn(sentence) ||
-        WHOLE_BOOKING.containsMatchIn(sentence) ||
-        VISIT_WORDS.containsMatchIn(sentence) ||
+    namesABooking(sentence) ||
         THE_READERS.containsMatchIn(sentence) ||
         SORRY.containsMatchIn(sentence) ||
         writtenDates(sentence, sentence).isNotEmpty()
@@ -73,7 +82,9 @@ private val STEMS =
     listOf("cancel", "called off", "move", "moving", "schedul", "postpon", "absag", "abgesagt", "storn") +
         listOf("verschob", "verschieb", "gestrichen", "annul", "disdett", "rinvi", "spostat", "report", "deplac") +
         listOf("supprim", "soppress", "statt", " aus", "ahead", "place", "lieu", "luogo", "terr", "entfall") +
-        listOf("confirm", "bestatig", "bestaetig", "confermat")
+        listOf("confirm", "bestatig", "bestaetig", "confermat", "honou", "honor", "host", "seat", "accommodate") +
+        listOf("another", "new ", "nuova", "autre", "nouvelle", "anderen", "neuen", "salta", "someone else") +
+        listOf("there ", "there's", "kein", "pas de", "non c")
 
 /** The dot in "27. Januar" ends no sentence. */
 private const val DROPPED =
@@ -108,14 +119,27 @@ private val OFF_ALONE =
 private const val WORD = """\p{L}{1,20}"""
 private const val ITALIAN = """(?:è|è(?: $WORD)? stat[oa](?: $WORD)?)"""
 
+private const val DONE = "(?:cancell?ed|moved|rescheduled|postponed|called off)"
+
 private val CALLED_OFF =
     Regex(
         wholeWords(
-            listOf("(?:was|were|is|are|got)(?: \\p{L}{1,14})? (?:cancell?ed|moved|rescheduled|postponed|called off)") +
-                listOf("(?:has|have)(?: \\p{L}{1,14})? been (?:cancell?ed|moved|rescheduled|postponed|called off)") +
+            listOf("(?:was|were|is|are|got)(?: \\p{L}{1,14})? $DONE") +
+                listOf("(?:has|have)(?: \\p{L}{1,14})? been $DONE") +
                 listOf("(?:had|have) to (?:cancel|move|reschedule|postpone)", "müssen(?: wir)? leider absagen") +
                 listOf("we(?: have|'ve)? (?:cancell?ed|moved|rescheduled|postponed) your") +
                 listOf("we(?: have|'ve)? cancell?ed (?:the|this)") +
+                listOf(
+                    "unable to honou?r (?:this|your|the)",
+                    "(?:given|gave) (?:your|the) (?:slot|place) to someone else",
+                ) +
+                listOf("(?:can ?not|can't|won't be able to|are unable to) (?:host|seat|accommodate) you") +
+                listOf("we(?:'ll| will)? (?:need|have) to (?:find|arrange|agree) (?:a new|another) (?:date|day|time)") +
+                listOf(
+                    "mussen(?: wir)?(?: leider)? einen (?:neuen|anderen) (?:termin|tag) (?:finden|vereinbaren|suchen)",
+                ) +
+                listOf("nous devons (?:convenir d'|trouver |fixer )(?:une )?(?:autre|nouvelle) date") +
+                listOf("dobbiamo (?:fissare|trovare|concordare) (?:un'altra|una nuova) data") +
                 listOf("received your cancellation", "ihre absage erhalten", "bien reçu votre annulation") +
                 listOf("ricevuto la tua disdetta", "ricevuto la sua disdetta") +
                 listOf("a(?: $WORD)? été(?: $WORD)? (?:annulée?|reportée?|déplacée?|supprimée?)") +
@@ -141,7 +165,32 @@ private val NOT_HAPPENING =
             """ne (?:pourra|pourront|peut|peuvent) (?:pas|plus) avoir lieu|""" +
             """n'au(?:ra|ront|rait) (?:pas|plus) lieu|""" +
             """non (?:potra(?:nno)? (?:avere|aver) (?:piu )?luogo|avra(?:nno)? (?:piu )?luogo|""" +
-            """si terra(?:nno)?))(?![\p{L}])""",
+            """si terra(?:nno)?)|e saltat[oa])(?![\p{L}])""",
+    )
+
+private val YOU_CANCELLED =
+    Regex(
+        wholeWords(
+            listOf("you(?: have|'ve)? cancell?ed (?:your|the|this)", "vous avez annulé", "tu as annulé") +
+                listOf("(?:hai|ha|avete) (?:annullato|disdetto)"),
+        ).pattern + """|(?<![\p{L}])(?:du hast|sie haben)(?![\p{L}])$DROPPED""",
+    )
+
+private val NEEDS_A_BOOKING by lazy { listOf(UNCONFIRMED, YOU_CANCELLED) }
+
+private val NO_CLASS =
+    wholeWords(
+        listOf("there (?:is|will be) no (?:class|lesson|course|session|training)(?! fee| charge)") +
+            listOf("there's no (?:class|lesson|course|session|training)(?! fee| charge)") +
+            listOf("(?:es gibt|findet) (?:[^ .]{1,20} ){0,2}kein(?:en)? (?:kurs|training|unterricht)") +
+            listOf("il n'y (?:a|aura) pas de cours", "non (?:c'è|ci sarà) (?:lezione|corso)"),
+    )
+
+private val OWN_NEWS =
+    Regex(
+        """(?<![\p{L}])(?:our|unser(?:e[mnrs]?)?|notre|(?:la )?nostra|il nostro) (?:[\p{L}-]{1,20} )?""" +
+            """\p{L}{0,20}(?:night|evening|quiz|party|market|brunch|open day|tasting|abend|fest|markt|soiree|""" +
+            """marche|serata|festa)(?![\p{L}])""",
     )
 
 /** "Your appointment has not been moved" says that everything stays. */

@@ -35,10 +35,14 @@ internal fun withdrawals(
     val body = texts.flatMap(::dateLines)
     val lines = body + dateLines(subject)
     val sentences = lines.flatMap { it.sentences() }
-    val visits = if (callsOff) visitsOff(title, body.said(), arrived) else emptyList()
     val plans = listOf(DateKind.Renewal, DateKind.TrialEnd).takeIf { endsAPlan(sentences) }.orEmpty()
+    val visits = if (callsOff) visitsOff(title, body.said(), arrived, endsAPlan = plans.isNotEmpty()) else emptyList()
     return visits +
-        listOfNotNull(Withdrawal(DateKind.Due).takeIf { takesBackABill(title, lines, sentences) }) +
+        listOfNotNull(
+            Withdrawal(DateKind.Due).takeIf {
+                takesBackABill(title, lines, sentences, paidOn = saysPaidOn(texts, arrived))
+            },
+        ) +
         plans.map { Withdrawal(it) }
 }
 
@@ -51,21 +55,28 @@ private fun visitsOff(
     title: String,
     body: List<Said>,
     arrived: LocalDate,
+    endsAPlan: Boolean,
 ): List<Withdrawal> {
     val heading = datedSentences(title)
+    val all = body + heading
     // One part of several leaves the others standing.
-    val partOnly = (body + heading).any { keepsAPart(it.words) }
-    val said =
-        (body + heading).filter { saysCalledOff(asDone(it.words)) && namesWhatIsBooked(asDone(it.words)) } +
-            heading.filter { saysInASubject(it.words) }
-    val taken = said.takeUnless { partOnly }.orEmpty().map { it.takenDays(arrived) }
+    if (all.any { keepsAPart(it.words) }) return emptyList()
+    val booked = all.any { namesAVisit(it.words) }
+    // "Subscription cancelled" heads news of a plan, which is no visit.
+    val cancelledAbove = heading.filter { saysInASubject(it.words) && (booked || !endsAPlan) }
+    val said = all.filter { saysCalledOff(asDone(it.words)) && namesAVisit(asDone(it.words)) } + cancelledAbove
+    val taken = said.map { it.takenDays(arrived) }
     val days = taken.flatMap { it.days }.distinct()
     return when {
         days.isNotEmpty() -> days.map { Withdrawal(DateKind.Event, it) }
-        taken.any { it.all } -> listOf(Withdrawal(DateKind.Event))
+        taken.any { it.all } || (booked && saysNeedsNewDay(body.map { it.words })) -> listOf(Withdrawal(DateKind.Event))
         else -> emptyList()
     }
 }
+
+/** An order of goods is no visit, and a sender who cannot host the reader names one without the word. */
+private fun namesAVisit(sentence: String): Boolean =
+    namesWhatIsBooked(ORDER_WORDS.replace(sentence, " ")) || HOSTING.containsMatchIn(sentence)
 
 /** What one sentence takes: the [days] it names, or [all] when it names none it could mean. */
 private class Taken(
@@ -96,13 +107,15 @@ private fun takesBackABill(
     title: String,
     lines: List<DateLine>,
     sentences: List<String>,
+    paidOn: Boolean,
 ): Boolean {
     val folded = lines.map { it.folded }
     val page = folded.joinToString(" ")
     return saysBillOff(title, sentences, folded) ||
         (
             sentences.none(UNSETTLED::containsMatchIn) &&
-                saysPaid(title, sentences, page, dueAhead = ASKS_TO_PAY.containsMatchIn(page))
+                !leavesARest(page) &&
+                (paidOn || saysPaid(title, sentences, page, dueAhead = ASKS_TO_PAY.containsMatchIn(page)))
         )
 }
 
@@ -165,4 +178,6 @@ private val CHANGED =
             listOf("gewechselt", "umgestellt", "êtes passée? à", "a été modifiée?", "sei passat[oa]"),
     )
 
+private val ORDER_WORDS = Regex("""(?<![\p{L}])(?:order|\p{L}{0,20}bestellung|commande|ordine)(?![\p{L}])""")
+private val HOSTING = Regex("""(?<![\p{L}])(?:host|seat|accommodate) you(?![\p{L}])""")
 private val WE_MUST_CANCEL = Regex("""(?<![\p{L}])we (?:have|had) to cancel your(?![\p{L}])""")

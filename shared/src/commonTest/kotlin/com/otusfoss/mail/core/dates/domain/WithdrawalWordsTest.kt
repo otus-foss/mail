@@ -108,4 +108,18 @@ class WithdrawalWordsTest {
             "You've upgraded your plan. Your old plan has been cancelled.",
             "Du hast gewechselt. Dein altes Abo ist gekündigt.",
         )
+
+    @Test
+    fun aReaderWhoCancelledAndASenderWhoCannotHostTakeTheVisit() =
+        check(
+            "Event",
+            "You have cancelled your appointment.",
+            "Vous avez annulé votre rendez-vous.",
+            "Hai annullato la tua prenotazione.",
+            "Sorry, we have to close that evening and can't host you.",
+            "Your dentist has fallen ill, unfortunately. Please call us to arrange another day for your appointment.",
+        )
+
+    @Test
+    fun aCancelledOrderTakesNoVisit() = check("", "Your order has been cancelled.", "Die Bestellung wurde storniert.")
 }

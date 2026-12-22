@@ -95,4 +95,49 @@ class CalledOffDatesTest {
             DateCase("if", VISIT, VISITED, "What happens if your show is cancelled"),
             DateCase("news", VISIT, "", "Cancelled: your appointment"),
         )
+
+    @Test
+    fun aSenderWhoCannotHaveTheReaderCallsItOff() =
+        off(
+            "Unfortunately Dr Hill has fallen ill, so please call us to arrange another day.",
+            "Leider ist Frau Keller krank, wir müssen einen neuen Termin finden.",
+            "Malheureusement nous devons convenir d'une autre date.",
+            "Purtroppo dobbiamo fissare un'altra data.",
+            "We are unable to honour this booking.",
+            "There is no class.",
+            "La lezione è saltata.",
+            "You have cancelled your appointment.",
+            "Sie haben Ihren Termin storniert.",
+            "Vous avez annulé votre rendez-vous.",
+            "Hai annullato la tua prenotazione.",
+        )
+
+    @Test
+    fun smallPrintAboutAnotherDayOrAnotherThingKeepsIt() =
+        stands(
+            "Need another day? Call us.",
+            "To arrange another day, call 044 000 00 00.",
+            "Sorry, we can't answer by e-mail. To arrange another day, call us.",
+            "Our jazz night was cancelled.",
+            "Your e-mail address is not confirmed yet.",
+            "There is no class fee for members.",
+        )
+
+    @Test
+    fun whatIsOnlySupposedKeepsIt() =
+        stands(
+            "In the event that your flight is cancelled, we will rebook you.",
+            "Provided your flight has been cancelled by us, you get a refund.",
+            "Should your class be cancelled, we tell you.",
+            "Were the show to be cancelled, you get your money back.",
+            "In case of a cancelled flight, ask at the desk.",
+            "Im Falle, dass Ihr Flug annulliert wird, buchen wir um.",
+            "Falls Ihr Termin abgesagt wird, melden wir uns.",
+            "Dans le cas où votre vol est annulé, nous vous informons.",
+            "Au cas où le spectacle est annulé, vous êtes remboursé.",
+            "En cas de vol annulé, adressez-vous au guichet.",
+            "Nel caso in cui il volo sia annullato, sarà avvisato.",
+            "Qualora il concerto venga annullato, sarà rimborsato.",
+            "Se il volo è annullato, sarà avvisato.",
+        )
 }

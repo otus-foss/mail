@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.folded
+import com.otusfoss.mail.core.text.wholeWords
 
 /** One place where a mail says that something it books was cancelled. */
 internal class Cancellation(
@@ -43,6 +44,42 @@ private fun cancellations(
         }
 }
 
+/**
+ * Whether one of the [sentences] of a line asks for another day and it or the one before says why:
+ * "Dr Hill has fallen ill. Please call us to arrange another day." Without a reason it stands on
+ * every confirmation, for a reader who cannot come.
+ */
+internal fun saysNeedsNewDay(sentences: List<String>): Boolean =
+    sentences.indices.any { index ->
+        val asked = sentences[index]
+        ANOTHER_DAY.containsMatchIn(asked) &&
+            !isHypothetical(asked) &&
+            // "To arrange another day, call us" is for a reader who cannot come.
+            !FOR_A_PURPOSE.containsMatchIn(asked) &&
+            !asked.endsWith('?') &&
+            !DENIED.containsMatchIn(asked) &&
+            sentences.subList(maxOf(0, index - 1), index + 1).any(REASON::containsMatchIn)
+    }
+
+private val FOR_A_PURPOSE = Regex("""^(?:to|um|pour|per)(?![\p{L}])""")
+
+private val ANOTHER_DAY =
+    wholeWords(
+        listOf(
+            "(?:arrange|find|agree|fix|book|pick|choose) (?:another|a new|an alternative|a different) " +
+                "(?:day|date|time|appointment|slot)",
+        ) +
+            listOf("(?:neuen|anderen) (?:termin|tag)", "(?:une )?(?:autre|nouvelle) date") +
+            listOf("(?:un'altra|una nuova) data"),
+    )
+
+private val REASON =
+    wholeWords(
+        listOf("unfortunately", "sorry", "afraid", "apologi[sz]e", "ill", "sick", "unwell", "called away", "leider") +
+            listOf("krank", "erkrankt", "verhindert", "malheureusement", "désolée?s?", "souffrante?", "malade") +
+            listOf("purtroppo", "dispiace", "malat[oa]", "assente"),
+    )
+
 /** How a subject says that something is cancelled, and is no rule about cancelling. */
 internal fun saysInASubject(title: String): Boolean =
     TITLE.containsMatchIn(title) && !isHouseRule(title) && !DENIED.containsMatchIn(title)
@@ -61,6 +98,12 @@ internal fun keepsAPart(sentence: String): Boolean = cancels(sentence) && PART.c
 private fun keepsSomething(sentence: String): Boolean =
     keepsAPart(sentence) ||
         (BOOKED_ANEW.containsMatchIn(sentence) && !OFFER.containsMatchIn(sentence))
+
+/** A booked thing, one or all of them, or a word that only a visit has. */
+internal fun namesABooking(sentence: String): Boolean =
+    ONE_BOOKED.containsMatchIn(sentence) ||
+        WHOLE_BOOKING.containsMatchIn(sentence) ||
+        VISIT_WORDS.containsMatchIn(sentence)
 
 internal fun namesWhatIsBooked(sentence: String): Boolean =
     WHOLE_BOOKING.containsMatchIn(sentence) || ONE_BOOKED.containsMatchIn(sentence) || ALONE.matches(sentence)

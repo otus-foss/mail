@@ -42,4 +42,15 @@ class MinutesDatesTest {
             "Your bill",
         ).forEach { assertEquals(1, dates(it), it) }
     }
+
+    @Test
+    fun aRecapIsMinutesOnlyOfAMeeting() {
+        listOf(
+            "Recap of our meeting",
+            "Zusammenfassung der Sitzung",
+            "Récapitulatif de la réunion",
+            "Riepilogo della riunione",
+        ).forEach { assertEquals(0, dates(it), it) }
+        listOf("Zusammenfassung Ihrer Bestellung", "Recap of your order").forEach { assertEquals(1, dates(it), it) }
+    }
 }
