@@ -8,7 +8,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** The Upcoming page, as the design's frames 19 and 20 draw it. */
@@ -30,9 +29,10 @@ class UpcomingScreenshotTest {
     }
 
     @Test
+    @Config(fontScale = 2f)
     fun largeType() {
-        RuntimeEnvironment.setFontScale(2f)
-        compose.showUpcoming(UpcomingScene.long)
+        // Without the bar: at this size its height depends on the bars earlier tests showed.
+        compose.showUpcoming(UpcomingScene.long, actions = null)
         compose.screenshot("upcoming/large_type")
     }
 

@@ -2,6 +2,8 @@ package com.otusfoss.mail
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -9,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
+import com.github.takahirom.roborazzi.captureRoboImage
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
@@ -26,7 +29,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** Upcoming in the sidebar, as the design's frame 21 draws it, and the ways to its page and back. */
@@ -52,10 +54,14 @@ class UpcomingSidebarTest {
     }
 
     @Test
+    @Config(fontScale = 2f)
     fun theTileInLargeType() {
-        RuntimeEnvironment.setFontScale(2f)
         openSidebar()
-        compose.screenshot("upcoming/sidebar_large_type")
+        compose.waitForIdle()
+        // The sidebar alone: at this size the bar behind it has a height that depends on earlier tests.
+        compose
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
+            .captureRoboImage("src/test/screenshots/upcoming/sidebar_large_type.png")
     }
 
     @Test

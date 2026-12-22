@@ -12,6 +12,7 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.RowPlacement
+import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
 import com.otusfoss.mail.feature.inbox.presentation.ListBase
@@ -90,12 +91,13 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showUpcoming(
     list: DateList = UpcomingScene.coming,
     base: ThemeBase = ThemeBase.Otus,
     direction: LayoutDirection = LayoutDirection.Ltr,
+    actions: MessageActions? = ReadViewFixtures.actions(),
 ) = showDateList(
     list,
     base,
     direction,
     status = InboxStatus(connected = true),
-    actions = ReadViewFixtures.actions(),
+    actions = actions,
 ) { upcomingPage() }
 
 private fun InboxContextBuilder.upcomingPage() {
