@@ -18,6 +18,8 @@ It does not check who sent the mail; its caller does.
   fields, in English, German, French, or Italian. Lines that start with `>` are left out. A block of
   fields is a header only when a line says when it was sent ("Sent:", or "Date:" beside a subject),
   so an invoice that opens with "From:", "To:" and "Subject:" is read.
+- Some senders indent a whole mail with a blockquote. It is read as their own only when the mail is
+  no reply, nothing in it announces a quote, and hardly a word stands outside the blockquote.
 - When a text was cut and the HTML shows no quote, the booking data in the HTML is not read.
 - A mail with a calendar file has no event from its words: the invite card speaks for it. The
   file's own event is read by the server, see [calendar files](#calendar-files).
@@ -294,20 +296,29 @@ whether the sender can be trusted.
     - a due date beside money that comes in or is taken without the reader, a moved deadline, or
       turned round ("nothing is due");
     - a due date on a bill that was cancelled or voided, needs no payment, or is taken back by a
-      credit note named in the subject or a heading;
-    - a due date on a paid bill. A subject that says a payment arrived counts, and so does a status
-      or a balance of zero, or an amount paid that equals the total. In a body only a sentence
-      about this bill counts while a due date is still ahead. News of a payment that names another
-      time ("last month", a day, a month), or stands in a mail that still states an open amount, is
-      about an earlier one. A subject that only thanks gives way to an open bill;
-    - a due date in the minutes of a meeting, as the subject or a heading names them;
-    - a renewal or trial that was cancelled or will not renew, whoever ended it. "You can turn off
+      credit note named in the subject or a heading. It counts for this bill only: another number,
+      or "this one replaces it", leaves the new bill due;
+    - a due date on a paid bill, also one that still prints a due date ahead. A subject that says a
+      payment arrived counts, and so does "Invoice 42 was paid", "paid in full", "Paid on" with a
+      day that is past, a balance of zero, or an amount paid that equals the total. News of a
+      payment that names another time ("last month", a month), or stands in a mail that still states
+      an open amount, is about an earlier one. So is a zero beside an old or past due balance. A
+      subject that only thanks gives way to an open bill;
+    - a due date in the minutes of a meeting, as the subject or a heading names them. "Recap" and
+      "Zusammenfassung" name minutes only beside a word for a meeting;
+    - a renewal or trial that was cancelled or will not renew, whoever ended it, also in a label
+      ("Auto-renewal: Off") or a noun ("la résiliation de votre abonnement"). "You can turn off
       auto-renew" ends nothing;
     - an event that was cancelled, not confirmed, or said not to take place ("findet nicht statt",
-      "won't go ahead"), unless the mail names its new day. A delay leaves the day. A rule is not
-      news: a condition, "when", "where", "any", "every" and their kin, "a booking is cancelled",
-      and a cancellation policy in the subject silence nothing, and neither does a practice that
-      moved;
+      "won't go ahead", "there is no class"), unless the mail names its new day. A sender who asks
+      for another day and says why (illness, "unfortunately") calls it off too, while "To arrange
+      another day, call us" does not. A delay leaves the day. A rule is not news: a condition ("in
+      the event", "falls", "au cas où", "qualora"), "when", "where", "any", "every" and their kin,
+      "a booking is cancelled", and a cancellation policy in the subject silence nothing, and
+      neither does a practice that moved or the sender's own party;
+    - an event from a request, an offer, a quote, a price alert, a basket, a booking left
+      unfinished or one that waits for a yes. The subject or heading must say so, or a sentence
+      about this booking. A mail that says it is confirmed keeps its day beside any offer;
     - from a mailing list, any event, and any deadline unless the subject speaks of a bill, a
       payment, a subscription, or a trial.
 15. **Agreement.** All mentions of a kind must fit one day. Two different times leave an event
@@ -387,13 +398,14 @@ must be cancelled reads in English ("we have to cancel your appointment") and in
 A withdrawal takes the **day** its sentence names, so a visit on another day stays. A day the
 sentence says stays, moves to, or was cancelled on is not it, and two named days give two. A day
 without a year is read as the finder reads it. Without a day it can mean, every event goes. One leg
-of a trip goes only by its day.
+of a trip goes only by its day. A cancelled order takes no visit, and a mail that ends a plan takes
+none by its subject.
 
 A newer mail also takes back:
 
 - **The due date**, when it says that this bill is cancelled, credited, settled or paid. A mail that
   itself asks for money is a new bill, so there only news of this payment counts. A failed or part
-  payment, a deposit and thanks in advance take nothing.
+  payment, a rest that is still open, a deposit and thanks in advance take nothing.
 - **The renewal and the trial's end**, when it says that a plan or a trial was cancelled or has
   ended, or no longer renews. "You can cancel" and a changed or upgraded plan do not.
 

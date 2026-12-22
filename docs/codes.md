@@ -59,7 +59,8 @@ says nothing about the code or names two different lifetimes, also of other thin
 - The code must be what the lifetime speaks of: a code word, a PIN or a one-time password, "it"
   after a sentence about the code, or no subject at all ("Valid for 10 minutes"). A ticket, a pass,
   a reservation, an offer, the mail itself ("This email is valid for"), or a link that works for a
-  while gives the code no lifetime. "The code and link" speak of the code.
+  while gives the code no lifetime. "The code and link" speak of the code. A sentence that only
+  warns ("Do not share it with anyone") may stand between the code and its lifetime.
 - The lifetime of a temporary password, a password reset, a login, a session, an invitation, a
   trial, or a download is not the code's, unless the sentence names the code.
 
