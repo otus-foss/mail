@@ -11,7 +11,7 @@ internal fun DateLine.allows(
     context: SourceContext,
 ): Boolean {
     val offers = OFFER.containsMatchIn(sentence.replace(HANDING_IN, " "))
-    if (offers || !meets(cue, date, sentence, context)) return false
+    if (offers || !meets(cue, date, context)) return false
     return when (cue.kind) {
         DateKind.Due -> {
             stillDue(cue, sentence)
@@ -74,7 +74,7 @@ private fun DateLine.stillDue(
     cue: Cue,
     sentence: String,
 ): Boolean =
-    !grantsOnly(sentence) &&
+    !isGranted(cue.range) &&
         !MONEY_BACK.containsMatchIn(sentence) &&
         !MOVED.containsMatchIn(sentence) &&
         !NEGATED.containsMatchIn(folded.substring(maxOf(0, cue.range.first - NEGATION_REACH), cue.range.first)) &&
@@ -87,7 +87,6 @@ private fun elsewise(sentence: String): Boolean =
 private fun DateLine.meets(
     cue: Cue,
     date: WrittenDate,
-    sentence: String,
     context: SourceContext,
 ): Boolean =
     when (cue.need) {
@@ -95,12 +94,12 @@ private fun DateLine.meets(
             true
         }
 
-        Need.PayingVerb -> {
-            asksToPay(sentence)
+        Need.Asking -> {
+            isAsked(cue)
         }
 
         Need.Ask -> {
-            asksReader(sentence) || isValueLabel(cue.range, date)
+            isValueLabel(cue.range, date) || isAsked(cue)
         }
 
         Need.Bill -> {
@@ -108,6 +107,11 @@ private fun DateLine.meets(
                 !TRIAL.containsMatchIn(folded)
         }
     }
+
+private fun DateLine.isAsked(cue: Cue): Boolean {
+    val around = sentence(cue.range)
+    return asks(folded.substring(around), cue.range.first - around.first)
+}
 
 /** Whether the phrase at [range] labels [date]: a colon follows it, or the two are all the line says. */
 private fun DateLine.isValueLabel(
@@ -134,7 +138,7 @@ private val OFFER =
     )
 
 /** Words that show a sentence is about money to pay. */
-internal val PAYS =
+private val PAYS =
     wholeWords(
         listOf("pay", "pays", "payment", "payable", "paid", "invoice", "bill", "amount", "balance") +
             listOf("\\p{L}{0,12}zahlen", "\\p{L}{0,20}zahlung(?:s\\p{L}{0,12})?", "zahlbar", "\\p{L}{0,20}rechnung") +

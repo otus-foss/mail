@@ -7,12 +7,18 @@ private val DUE =
     overlappingWords(
         listOf("due", "due on", "due by", "due date", "is due", "payment due", "amount due", "balance due") +
             listOf("due on or before") +
-            listOf("payable by", "payable on", "pay by", "pay before", "to be paid by", "must be paid by") +
-            listOf("deadline", "submission deadline", "respond by", "reply by", "rsvp by", "submit by") +
-            listOf("return by", "register by") +
+            listOf("payable by", "payable on") +
+            listOf("deadline", "submission deadline") +
             listOf("zahlbar bis", "zahlbar am", "zu zahlen bis", "zu bezahlen bis", "zu begleichen bis") +
             listOf("zu überweisen bis", "fällig am", "fällig bis", "fällig per", "fällig zum", "fälligkeit") +
-            listOf("fälligkeitsdatum", "zahlungsfrist", "zahlungsziel", "zahlungstermin", "zahlung bis") +
+            listOf(
+                "fälligkeitsdatum",
+                "fälligkeitstermin",
+                "zahlungsfrist",
+                "zahlungsziel",
+                "zahlungstermin",
+                "zahlung bis",
+            ) +
             listOf("frist", "abgabefrist", "abgabetermin") +
             listOf("einsendeschluss", "anmeldeschluss", "einreichfrist", "rückmeldung bis", "antwort bis") +
             listOf("à payer avant le", "à payer au plus tard le", "à payer jusqu'au", "à régler avant le") +
@@ -20,7 +26,7 @@ private val DUE =
             listOf("payable au plus tard le", "exigible le", "date limite") +
             listOf("date limite de paiement", "date limite de réponse", "date limite d'inscription") +
             listOf("délai de paiement", "date limite de remise") +
-            listOf("da pagare entro", "pagabile entro", "pagare entro", "pagamento entro", "termine di pagamento") +
+            listOf("da pagare entro", "pagabile entro", "pagamento entro", "termine di pagamento") +
             listOf("termine ultimo"),
     )
 
@@ -31,13 +37,14 @@ private val LABELS = overlappingWords(listOf("échéance"))
 /** A contract's end is worded like a bill's due day, so these need a word about a bill. */
 private val ENDS = overlappingWords(listOf("date d'échéance"))
 
-/** Worded the same whoever is to act, so the sentence has to ask the reader. */
-private val PROMISES =
+/** Worded the same whoever is to act, so the sentence has to ask the reader, or the phrase label. */
+private val ASKED =
     overlappingWords(
-        listOf("bis spätestens", "spätestens bis", "spätestens am", "au plus tard le", "entro e non oltre") +
+        listOf("pay by", "pay before", "to be paid by", "must be paid by", "respond by", "reply by", "rsvp by") +
+            listOf("submit by", "return by", "register by", "pagare entro") +
+            listOf("bis spätestens", "spätestens bis", "spätestens am", "au plus tard le", "entro e non oltre") +
             listOf("no later than"),
     )
-private val ANSWERS = setOf("reply by", "respond by")
 private val ITALIAN = overlappingWords(listOf("scadenza", "data di scadenza", "scade il"))
 private val PREPOSITIONS = overlappingWords(listOf("by", "before", "bis", "avant le", "entro"))
 private val AFTER =
@@ -61,16 +68,15 @@ internal fun DateLine.dueCues(): List<Cue> =
     places(DUE)
         .filterNot(::meansTwo)
         .filterNot { folded.substring(it).endsWith("due") && DUE_TO.matchesAt(folded, it.last + 1) }
-        .filterNot { folded.substring(it) in ANSWERS && isSendersOwn(folded, it.first) }
         .map { Cue(DateKind.Due, it, amount = AMOUNT.matches(folded.substring(it))) } +
         places(WITH_COLON).filter { hasColonAfter(it) || isRightBeforeADate(it) }.map { Cue(DateKind.Due, it) } +
         places(LABELS).filter(::isLabel).map { Cue(DateKind.Due, it, Need.Bill) } +
         cues(DateKind.Due, ENDS, Need.Bill) +
-        cues(DateKind.Due, PROMISES, Need.Ask) +
+        cues(DateKind.Due, ASKED, Need.Ask) +
         cues(DateKind.Due, ITALIAN, Need.Bill) +
         places(PREPOSITIONS)
             .filterNot { NO_DEADLINE.containsMatchIn(wordBefore(it)) }
-            .map { Cue(DateKind.Due, it, Need.PayingVerb) }
+            .map { Cue(DateKind.Due, it, Need.Asking) }
 
 /** The phrases on this line that a due date may stand before. */
 internal fun DateLine.dueAfterCues(): List<Cue> = cues(DateKind.Due, AFTER)

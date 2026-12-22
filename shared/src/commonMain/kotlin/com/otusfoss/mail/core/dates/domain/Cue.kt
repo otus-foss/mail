@@ -5,9 +5,9 @@ internal enum class Need {
     Nothing,
 
     /** A sentence that asks to pay or hand in by then, as "by" and "bis" do. */
-    PayingVerb,
+    Asking,
 
-    /** A sentence that asks the reader for something, or a phrase that stands as a label. */
+    /** As [Asking], or a phrase that stands as a label: "Reply by: 29 January". */
     Ask,
 
     /** A word about a bill on the line or in the subject, since "scadenza" also means expiry. */
