@@ -22,9 +22,35 @@ internal fun leaveEdit(
         message.memberMailboxes.keys,
         leaves = feed.mailScope,
         row = filed,
-        undo = { it.withMailboxes(message.memberMailboxes).copy(location = message.location) },
+        undo = filed?.let { takingBack(message, it(message)) } ?: { it },
         discards = discards,
     )
+
+/**
+ * Takes back what filing the row [before] as [filed] did to a row, and nothing changed since: a Read
+ * later chosen while the server still answers a move it then refuses stays chosen.
+ */
+private fun takingBack(
+    before: MailMessage,
+    filed: MailMessage,
+): (MailMessage) -> MailMessage {
+    val was = before.memberMailboxes
+    val made = filed.memberMailboxes
+    return { row ->
+        val mails =
+            row.memberMailboxes.mapValues { (id, boxes) -> boxes.takingBack(was[id].orEmpty(), made[id].orEmpty()) }
+        // After a later move, that one says where the row shows from.
+        val shown = if (row.location.mailboxId == filed.location.mailboxId) before.location else row.location
+        val folders = row.location.mailboxIds.takingBack(before.location.mailboxIds, filed.location.mailboxIds)
+        row.withMailboxes(mails).copy(location = shown.copy(mailboxIds = folders))
+    }
+}
+
+/** These folders with the step from [was] to [made] taken back. */
+private fun Set<String>.takingBack(
+    was: Set<String>,
+    made: Set<String>,
+): Set<String> = this - (made - was) + (was - made)
 
 /**
  * Moves [message] out of [leaving] into [target]: it leaves [feed] at once and comes back if the

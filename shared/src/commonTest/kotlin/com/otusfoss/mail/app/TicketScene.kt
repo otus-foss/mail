@@ -58,7 +58,14 @@ internal class TicketScene(
             // A JVM test has no main thread.
             main = Dispatchers.Unconfined,
             domains = testSuffixes(),
-            createClient = { JmapClient(stalwartLike(api = server::answer)) },
+            createClient = {
+                JmapClient(
+                    stalwartLike {
+                        device.held(it)
+                        server.answer(it)
+                    },
+                )
+            },
         )
     val states =
         MailStates(services, scope, behavior, { MailScopeChoice.All }, {}) { error("no dates") }
@@ -156,5 +163,8 @@ internal class TicketDevice {
                 .joinToString(),
         )
     val cache = InMemoryMailCache()
+
+    /** What an answer waits for, by request body; a test holds one back with it. */
+    var held: suspend (String) -> Unit = {}
     val decisions = InMemoryStringMapStore()
 }

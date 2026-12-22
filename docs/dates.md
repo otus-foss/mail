@@ -677,9 +677,9 @@ headings and no count, and the date sheet opens from the open mail.
 Upcoming is not a folder, so filing leaves a row where it is. Archive, Move, and Read later do their
 work, and the row shows its new folder at once, so Archive is not offered again. Once the server has
 saved the change the page loads again, and the row shows from wherever the mail now is. A refused
-change puts the row back as it was, and so does Undo. A swipe settles back. Mail opened from the
-page closes when it is filed, as from any list. Lists say whether they keep filed mail with
-`MailScope.keepsFiled`.
+change takes back only what it did, so a Read later chosen meanwhile stays, and so does Undo. A
+swipe settles back. Mail opened from the page closes when it is filed, as from any list. Lists say
+whether they keep filed mail with `MailScope.keepsFiled`.
 
 Trash, Spam, and deleting take the row off for good. The mail of its conversation that stays where
 it is, such as a booking behind the reply that was deleted, loses its coming dates as with [**Remove

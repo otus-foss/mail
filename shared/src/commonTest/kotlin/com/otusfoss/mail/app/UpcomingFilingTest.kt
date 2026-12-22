@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -136,6 +137,32 @@ class UpcomingFilingTest {
 
             scene.await { page.notice != null && scene.row("m1", page).location.mailboxIds == setOf("a") }
             assertEquals(all, scene.ids(page))
+        }
+
+    @Test
+    fun aRefusedArchiveKeepsAReadLaterChosenMeanwhile() =
+        runTest {
+            val device = TicketDevice()
+            val scene = TicketScene(backgroundScope, device, behavior = readLaterOn())
+            val page = scene.upcoming(backgroundScope)
+            val answer = CompletableDeferred<Unit>()
+            var changes = 0
+            // The server refuses the Archive, the first change, and saves the other.
+            device.held = { body ->
+                if ("Email/set" in body) {
+                    val archive = changes++ == 0
+                    if (archive) answer.await()
+                    scene.server.refusedUpdates = if (archive) setOf("m1") else emptySet()
+                }
+            }
+
+            assertNotNull(scene.offer(MailAction.Archive, "m1", list = page)).run()
+            assertNotNull(scene.offer(MailAction.ReadLater, "m1", list = page)).run()
+            answer.complete(Unit)
+
+            scene.await { page.notice != null && scene.mailboxes("m1") == """{"a":true,"l":true}""" }
+            assertEquals(setOf("a", "l"), scene.row("m1", page).location.mailboxIds)
+            assertEquals(MailboxRole.Inbox, scene.role("m1", page))
         }
 
     private fun readLaterOn() = MailBehaviorState(initial = MailBehavior(readLater = true))
