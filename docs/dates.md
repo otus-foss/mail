@@ -204,8 +204,10 @@ whether the sender can be trusted.
 3. **Written dates.** `2027-01-29`, dotted day first (`29.01.2027`, `29.01.`), slashed or dashed
    with a four-digit year, and month names. `10/12/2027` keeps both readings until another mention
    or a weekday settles it. A date without a year is the next such day within 184 days, or 366 for
-   a renewal. A renewal date without a year that passed within the last 31 days gives nothing. A
-   date before the arrival, more than five years after it, or on the wrong weekday does not count.
+   a renewal and for a date with its weekday. A renewal date without a year that passed within the
+   last 31 days gives nothing. A date before the arrival, more than five years after it, or on the
+   wrong weekday does not count. A weekday and a day of the month with no month ("Thursday the
+   14th", "den 29.") is the next such day that falls on that weekday (`WeekdayDates.kt`).
 4. **Phrases.** Each kind has its own phrases, in `DuePhrases.kt`, `LimitLabels.kt`,
    `RenewalPhrases.kt`, `TrialPhrases.kt`, `EventPhrases.kt`, `TravelLabels.kt`, and
    `ComingPhrases.kt`. Only a colon, a dash, a weekday, an amount, a time, and up to three small
@@ -227,12 +229,16 @@ whether the sender can be trusted.
    verb that opens its clause ("let us know"), paying as a noun ("payment by"), a filled-in paper
    the sender waits for ("we need the signed form by"), and a question to the reader ("Can you
    transfer it by …?", "Schickst du mir … bis …?", "Me li mandi entro …?"), which may end in a
-   colon when a list follows. "It must be paid" asks when the sentence before names the bill. The
+   colon when a list follows. "It must be paid" asks when the sentence before names the bill, or
+   the subject does when the sentence opens its paragraph. The
    same holds for "pay by", "reply by", "no later than", and their kin when they are no label. In
    "let us know by Friday if you are coming" and in "whether … and if", "if" asks nothing, "if
-   possible" is no condition, and "if you could … that would be great" asks. A parted German verb
-   may end past a comma ("bis Freitag, 29. Januar, wieder mit"). These ask nothing:
-   - "please note that" and its likes;
+   possible" and "even if" are no condition, and "if you could … that would be great" asks. A
+   purpose ("so the kitchen can order") belongs to nothing that is asked, and a request does not
+   reach past a semicolon. A parted German verb may end past a comma ("bis Freitag, 29. Januar,
+   wieder mit"). A questionnaire counts when the mail says what cannot happen without it. These ask
+   nothing:
+   - "please note that" and its likes, and a day until which the sender stays closed;
    - someone else who acts ("we will send it by"), a condition, a word for cancelling, or a
      negation beside the verb;
    - "must be filed" and its likes without "your", "this", or a form in the sentence;
@@ -273,17 +279,23 @@ whether the sender can be trusted.
    "auto-renews" needs "your", a word of a subscription, or a plan. A phrase about a charge ("next
    payment", "will be charged", "we'll charge your card … on") needs a word that only a
    subscription has, anywhere in the mail, or a word such as "plan" or "Tarif" in the same sentence
-   or the subject. A trial may carry its length or the product's name. "The trial ends" needs a
+   or the subject. A trial may carry its length or the product's name. "You're trying … free
+   until" and "Du testest … bis … gratis" end a trial too, when the clause says it costs nothing.
+   "The trial ends" needs a
    mail about an account, an app, or a subscription, since a court holds trials too.
 10. **Visits in sentences.** A date in a sentence is a visit's when the sentence shows these,
     whatever other words stand in it (`VisitShape.kt`):
     - what: something one is booked for, also inside a longer German word, or words such as "see
       you" or "wir erwarten dich";
     - whose: it speaks to the reader ("your", "Sie", "votre", "tuo"), or it confirms, reminds, or
-      invites, and it gives the visit to nobody else ("Dad has", "my appointment", "Tom's lesson");
+      invites, and it gives the visit to nobody else ("Dad has", "my appointment", "Tom's lesson",
+      "your neighbour", the flat above). A pet or a child is the reader's when the subject calls
+      their visit booked ("Biscuit's appointment") and the mail looks forward to seeing them, or
+      confirms it and asks to bring something or to say when they cannot come;
     - when: the only day ahead in the sentence, with a time beside it, or a part of the day ("in
       the morning"), which gives no time;
-    - nothing against it (`VisitAgainst.kt`): a question, a condition or a "could", a proposal, a
+    - nothing against it (`VisitAgainst.kt`): a question, a condition or a "could", a "maybe", a
+      proposal, a
       word for cancelled or moved, an offer, a price or free slots, a limit or a start right before
       the date ("by", "until", "from"), the past tense, a day given to something else (a call, an
       email, a payment, a draw), or a parcel.
@@ -306,10 +318,18 @@ whether the sender can be trusted.
 
     A sentence with a verb of coming and a phrase for the reader's home ("at your property", "bei
     Ihnen vorbei") gives its day. A parcel, a courier, or a driver is a delivery and gives nothing.
+
+    A visit said in the active voice needs no time either (`PromisedVisits.kt`): "We've booked an
+    engineer … on Wednesday", "I'll be with you", "Ich komme bei dir vorbei", "je passerai chez
+    toi", "passerò da te". The whole mail must name one day ahead and no advert. A bin or a
+    collection round, the weather, a later or earlier time than planned, and somebody else's home
+    give nothing. An answer to an enquiry may offer a time ("Thanks for your enquiry. You can view
+    it on … at 11am"), and that is the appointment, not something still pending.
 12. **A settled mail** (`SettledDates.kt`). When no phrase or sentence names a visit's day, the
     whole mail may. Its subject or a sentence states that the reader has a booking, a place, a
-    table, or an invitation, and exactly one day ahead carries a time in the mail: beside the date,
-    on the line below, or on a line such as "Beginn: 20:00 Uhr". Days without a time do not count
+    table, or an invitation ("you're in:"), and exactly one day ahead carries a time in the mail:
+    beside the date, on the line below, in the next sentence ("The coach leaves at 8.45"), or on a
+    line such as "Beginn: 20:00 Uhr". Days without a time do not count
     against it. A mail that offers or advertises ("book your table", "from CHF 20"), one about a
     parcel or an order without a ticket or a seat, an invoice, a payment, a sign-in, a survey, a
     support case, or a waiting list is none. A date after "please note" or "also" is beside what the
