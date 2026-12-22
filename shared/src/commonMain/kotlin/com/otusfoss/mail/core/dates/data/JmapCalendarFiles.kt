@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.calendars.data.calendarAccount
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.mayUse
+import com.otusfoss.mail.core.messages.data.MailRead
 import com.otusfoss.mail.core.messages.data.readTogetherOrAlone
 
 /** The events the server reads in calendar files, several files to a request. */
@@ -18,21 +19,26 @@ internal class JmapCalendarFiles(
     private val connections: JmapConnections,
 ) {
     /**
-     * The events of each of [blobs], by the mail's id. A file the server refuses, or cannot answer
-     * for on its own, is left out. Null when the login has no server that reads them, which asks
-     * nothing.
+     * The events of each of [blobs], by the mail's id. A file whose answer does not read, also
+     * asked alone, is unreadable. One the server answers the method with an error for is in
+     * neither, since that says nothing about the file. Null when the login has no server that
+     * reads them, which asks nothing.
      */
     suspend fun parse(
         loginId: String,
         blobs: Map<String, String>,
-    ): Map<String, List<CalendarEvent>>? {
+    ): MailRead<List<CalendarEvent>>? {
         val account =
             connections.calendarAccount(loginId)?.takeIf { it.mayUse(JmapCapability.CALENDARS_PARSE) }
                 ?: return null
-        return blobs.keys
-            .chunked(minOf(account.session.callBatch, FILES_PER_REQUEST))
-            .map { ids -> readTogetherOrAlone(ids) { account.parse(it.associateWith(blobs::getValue)) }.found }
-            .fold(emptyMap()) { all, one -> all + one }
+        val requests =
+            blobs.keys
+                .chunked(minOf(account.session.callBatch, FILES_PER_REQUEST))
+                .map { ids -> readTogetherOrAlone(ids) { account.parse(it.associateWith(blobs::getValue)) } }
+        return MailRead(
+            found = requests.fold(emptyMap()) { all, one -> all + one.found },
+            unreadable = requests.flatMap { it.unreadable }.toSet(),
+        )
     }
 
     /** Throws when the server of [loginId] answers nothing now. */

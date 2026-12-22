@@ -92,12 +92,12 @@ internal class DateFiles(
         waiting.update { keys -> keys - ids.filterNot { it in pending }.map { MessageKey(loginId, it) }.toSet() }
         val blobs = pending.mapNotNull { (id, record) -> record.file?.let { id to it.blobId } }.toMap()
         if (blobs.isEmpty()) return
-        val events = server.parse(loginId, blobs) ?: return
+        val parsed = server.parse(loginId, blobs) ?: return
         // When several files were asked about and none read, the server is at fault rather than one.
-        if (events.isNotEmpty() || blobs.size == 1) count((blobs.keys - events.keys).map { MessageKey(loginId, it) })
+        if (parsed.found.isNotEmpty() || blobs.size == 1) count(parsed.unreadable.map { MessageKey(loginId, it) })
         val zone = zone()
         val read =
-            events.mapValues { (id, file) ->
+            parsed.found.mapValues { (id, file) ->
                 val arrived = Instant.fromEpochMilliseconds(pending.getValue(id).arrived).toLocalDateTime(zone).date
                 fileDates(file, arrived, zone)
             }

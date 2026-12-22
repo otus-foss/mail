@@ -701,9 +701,10 @@ makes an open card look again.
 keeps the file waiting until the server answered, so a finder that reads the body again keeps the
 answer and asks nothing. A server out of reach leaves it waiting: it is asked again after a later
 list load once nothing else runs, the login whose last such turn lies longest back first, and
-after the next launch. A file the server fails to read three
-times is left until the next launch, but when it reads none of several, that counts against none.
-A file the server stopped answering at is asked for after the others too, and on its own.
+after the next launch. A file whose answer cannot be read
+three times is left until the next launch, but when the server reads none of several, that counts
+against none. An error for the method itself, such as `serverFail`, says nothing about the file and
+counts against none, so that file is asked about again. A file the server stopped answering at is asked for after the others too, and on its own.
 
 ## Trying to break it
 

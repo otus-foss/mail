@@ -133,14 +133,48 @@ class DateFilesTest {
     fun aFileTheServerCannotReadIsLeftAloneAfterThreeTriesAndHoldsUpNoOther() =
         runTest {
             server.files["b2"] = fileEvent("t-2")
-            server.refused = setOf("b1")
+            server.garbled = setOf("b1")
             read(ticketMail(), ticketMail("m2", "b2"))
+            repeat(3) { files.retry() }
+            val asked = server.requests.size
 
-            repeat(5) { files.retry() }
+            repeat(2) { files.retry() }
 
             assertEquals(listOf("2027-03-12"), days("m2"))
             assertTrue(cache.records().getValue("m1").awaitsFile)
-            assertEquals(3, server.requests.count { "b1" in it })
+            assertEquals(asked, server.requests.size)
+        }
+
+    @Test
+    fun anErrorForTheMethodSaysNothingAboutTheFileHoweverOften() =
+        runTest {
+            server.refused = setOf("b1")
+            read(ticketMail())
+            repeat(5) { files.retry() }
+
+            server.refused = emptySet()
+            files.retry()
+
+            assertEquals(listOf("2027-03-12"), days())
+        }
+
+    @Test
+    fun aFileThatKillsTheRequestHoldsUpNoneOfElevenOthers() =
+        runTest {
+            val mails = (1..12).map { ticketMail("m$it", "b$it") }
+            mails.indices.forEach { server.files["b${it + 1}"] = fileEvent("t-$it") }
+            server.kills = setOf("b1")
+            read(*mails.toTypedArray())
+            server.down = true
+            repeat(5) { files.retry() }
+            server.down = false
+
+            repeat(5) { files.retry() }
+
+            assertEquals((2..12).map { "m$it" }.toSet(), handed.filterValues { it.found.dates.isNotEmpty() }.keys)
+            server.kills = emptySet()
+            files.retry()
+            assertEquals(listOf("2027-03-12"), days("m1"))
         }
 
     @Test

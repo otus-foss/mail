@@ -27,8 +27,14 @@ internal class ParseServer(
     /** Whether the network is down. */
     var down = false
 
-    /** The blobs whose reading fails. */
+    /** The blobs the server answers the method with an error for. */
     var refused: Set<String> = emptySet()
+
+    /** The blobs whose answer does not read. */
+    var garbled: Set<String> = emptySet()
+
+    /** A request that asks for one of these gets no answer. */
+    var kills: Set<String> = emptySet()
 
     val connections: JmapConnections =
         adaConnections(if (parses) CALENDAR_SESSION else CALENDARS_ONLY_SESSION) { body ->
@@ -54,11 +60,13 @@ internal class ParseServer(
                     .jsonPrimitive.content to id
             }
         requests += asked.map { it.first }
+        if (asked.any { it.first in kills }) throw IOException("The server closed the connection")
         val responses =
             asked.map { (blob, id) ->
                 when {
                     !allowed -> """["error", {"type": "unknownMethod"}, $id]"""
                     blob in refused -> """["error", {"type": "serverFail"}, $id]"""
+                    blob in garbled -> """["CalendarEvent/parse", {"parsed": {"$blob": "no"}}, $id]"""
                     else -> """["CalendarEvent/parse", {"parsed": {"$blob": [${files.getValue(blob)}]}}, $id]"""
                 }
             }
