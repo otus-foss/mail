@@ -38,7 +38,7 @@ class SilencingDatesTest {
             DateCase("nothing left", "Balance due: \$0.00\n$PLEASE"),
             DateCase("dankend", "Betrag dankend erhalten. Zahlbar bis 29.01.2027."),
             DateCase("facture", "Facture payée. À payer avant le 29/01/2027."),
-            DateCase("the subject", PLEASE, subject = "Payment received, thank you"),
+            DateCase("the subject", "Due date: 29 January 2027", subject = "Payment received, thank you"),
         )
 
     @Test

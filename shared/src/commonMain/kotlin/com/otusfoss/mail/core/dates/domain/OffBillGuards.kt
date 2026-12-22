@@ -3,30 +3,28 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.text.wholeWords
 
 /**
- * Whether the mail takes its bill back: a sentence or the subject [title] says it was cancelled or
- * that nothing is to be paid, or the mail is a credit note, by its subject or a heading among its
- * folded [lines]. A cancelled bill that another one replaces leaves the new one, and a credit on a
+ * Whether the mail takes its bill back: a sentence or the subject [title] states that it was
+ * cancelled or that nothing is to be paid, or the mail is a credit note, by its subject or a heading
+ * among its [lines]. A cancelled bill that another one replaces leaves the new one, and a credit on a
  * bill that still asks for money is a line of it.
  */
 internal fun saysBillOff(
     title: String,
-    sentences: List<String>,
-    lines: List<String>,
+    money: Money,
+    lines: List<DateLine>,
 ): Boolean {
-    val page = lines.joinToString(" ")
-
     fun cancelled() =
-        sentences.any { takesTheBillBack(it) && isAboutThisBill(it, page) } ||
-            (BILL_OFF_TITLE.containsMatchIn(title) && !isHypothetical(title) && isAboutThisBill(title, page))
+        money.sentences.any { takesTheBillBack(it.words) && isAboutThisBill(it.words, money.page) } ||
+            (title.statesAny(BILL_OFF_TITLE) && isAboutThisBill(title, money.page))
 
     // A bill with a discount may head it "Gutschrift". A credit note states no total to be paid.
     fun credit() =
-        lines.any { CREDIT_HEADING.matches(it.trim()) } &&
-            !statesAnOpenAmount(page) &&
-            !(statesATotal(page) && ASKS_TO_PAY.containsMatchIn(page))
+        lines.any { CREDIT_HEADING.matches(it.folded.trim()) } &&
+            !money.owesAnAmount &&
+            !(money.statesATotal() && ASKS_TO_PAY.containsMatchIn(money.page))
 
     return CREDIT_NOTE.containsMatchIn(title) ||
-        (!REPLACED.containsMatchIn(page) && cancelled()) ||
+        (!REPLACED.containsMatchIn(money.page) && cancelled()) ||
         credit()
 }
 
@@ -51,12 +49,13 @@ private val REPLACED =
 
 private fun takesTheBillBack(sentence: String): Boolean =
     speaksOfABill(sentence) &&
-        !isHypothetical(sentence) &&
         (
-            (OWED_STEMS.any { it in sentence } && NOTHING_TO_PAY.containsMatchIn(sentence)) ||
+            (OWED_STEMS.any { it in sentence } && sentence.statesAny(NOTHING_TO_PAY)) ||
                 (
                     CANCELLED_STEMS.any { it in sentence } &&
-                        BILL_WAS_CANCELLED.findAll(sentence).any { isAboutTheBill(sentence, it) }
+                        BILL_WAS_CANCELLED
+                            .findAll(sentence)
+                            .any { isAboutTheBill(sentence, it) && sentence.states(it.range) }
                 )
         )
 
@@ -79,12 +78,12 @@ internal const val BILL_NOUN = """(?:invoice|bill|\p{L}{0,20}rechnung|facture|fa
 
 private val BILL_NUMBER =
     Regex(
-        """(?<![\p{L}])$BILL_NOUN(?: (?:no|nr|n[o°]|number|nummer|numero)\.?)?(?: ?[#:])? ?""" +
+        """(?<![\p{L}])$BILL_NOUN(?: (?:no|nr|n[o°]|number|nummer|numero)\.?)?(?:[ \n]?[#:])?[ \n]?""" +
             """([a-z]{0,6}[-/]?\d[\w/-]{0,30})(?![\p{L}\d]|\.\d)""",
     )
 
 private const val CANCELLED =
-    """(?:cancell?ed|voided|void|withdrawn|storniert|aufgehoben|annulee?|annullat[oa]|stornat[oa])"""
+    """(?:cancell?ed|voided|void|withdrawn|storniert|annulliert|aufgehoben|annulee?|annullat[oa]|stornat[oa])"""
 
 /** A number or a few words between a bill and what happened to it. */
 private const val NAMED = """(?: [^ .,;:!?]{1,20}){0,4}?"""
@@ -100,7 +99,7 @@ private val BILL_WAS_CANCELLED =
             """(?:cancell?ed|voided|withdrawn|annule|annullato|stornato)""" +
             """(?: (?:your|the|this|la|votre))? $BILL_NOUN|""" +
             // "Wir haben die Rechnung storniert".
-            """(?:haben|hat)(?: [^ .,;:!?]{1,20}){0,4}? $BILL_NOUN$NAMED (?:storniert|aufgehoben)""" +
+            """(?:haben|hat)(?: [^ .,;:!?]{1,20}){0,4}? $BILL_NOUN$NAMED (?:storniert|annulliert|aufgehoben)""" +
             """)(?![\p{L}])""",
     )
 

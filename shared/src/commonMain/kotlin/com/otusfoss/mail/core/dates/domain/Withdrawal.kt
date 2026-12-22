@@ -69,14 +69,23 @@ private fun visitsOff(
     val days = taken.flatMap { it.days }.distinct()
     return when {
         days.isNotEmpty() -> days.map { Withdrawal(DateKind.Event, it) }
-        taken.any { it.all } || (booked && saysNeedsNewDay(body.map { it.words })) -> listOf(Withdrawal(DateKind.Event))
+        taken.any { it.all } || asksForAnotherDay(all, body) -> listOf(Withdrawal(DateKind.Event))
         else -> emptyList()
     }
 }
 
-/** An order of goods is no visit, and a sender who cannot host the reader names one without the word. */
+/** A sender who is ill names no visit, so only an order's mail is about something else. */
+private fun asksForAnotherDay(
+    all: List<Said>,
+    body: List<Said>,
+): Boolean = saysNeedsNewDay(body.map { it.words }) && all.none { ORDER_WORDS.containsMatchIn(it.words) }
+
+/**
+ * An order of goods is no visit. A sender who cannot host the reader, has to cancel without saying
+ * what, or took it out of the diary names one without the word.
+ */
 private fun namesAVisit(sentence: String): Boolean =
-    namesWhatIsBooked(ORDER_WORDS.replace(sentence, " ")) || HOSTING.containsMatchIn(sentence)
+    namesWhatIsBooked(ORDER_WORDS.replace(sentence, " ")) || MEANS_A_VISIT.containsMatchIn(sentence)
 
 /** What one sentence takes: the [days] it names, or [all] when it names none it could mean. */
 private class Taken(
@@ -109,22 +118,22 @@ private fun takesBackABill(
     sentences: List<String>,
     paidOn: Boolean,
 ): Boolean {
-    val folded = lines.map { it.folded }
-    val page = folded.joinToString(" ")
-    return saysBillOff(title, sentences, folded) ||
+    val whole = Money(lines)
+    val body = Money(lines.dropLastWhile { it.folded in title })
+    return saysBillOff(title, whole, lines) ||
         (
             sentences.none(UNSETTLED::containsMatchIn) &&
-                !leavesARest(page) &&
-                (paidOn || saysPaid(title, sentences, page, dueAhead = ASKS_TO_PAY.containsMatchIn(page)))
+                !body.leavesARest &&
+                (paidOn || saysPaid(title, body, dueAhead = ASKS_TO_PAY.containsMatchIn(whole.page)))
         )
 }
 
 /** Whether a plan or a trial is over. A changed plan goes on. */
 private fun endsAPlan(sentences: List<String>): Boolean =
-    sentences.none { CHANGED.containsMatchIn(it) && !isHypothetical(it) } &&
+    sentences.none { CHANGED.containsMatchIn(it) && !it.isSupposed() } &&
         sentences.any {
             (A_PLAN.containsMatchIn(it) && (saysEnded(it) || saysPlanEnds(it))) ||
-                (HAS_ENDED.containsMatchIn(it) && !isHouseRule(it))
+                it.statesAny(HAS_ENDED)
         }
 
 /** The words between a day and a new one or the one it was said on, at the end of what leads to it. */
@@ -179,5 +188,9 @@ private val CHANGED =
     )
 
 private val ORDER_WORDS = Regex("""(?<![\p{L}])(?:order|\p{L}{0,20}bestellung|commande|ordine)(?![\p{L}])""")
-private val HOSTING = Regex("""(?<![\p{L}])(?:host|seat|accommodate|see) you(?![\p{L}])""")
+private val MEANS_A_VISIT =
+    Regex(
+        """(?<![\p{L}])(?:(?:host|seat|accommodate|see) you(?![\p{L}])|(?:have|had) to cancel[.!]?$|""" +
+            """absagen[.!]?$|(?:out of|from) (?:the|our) diary(?![\p{L}]))""",
+    )
 private val WE_MUST_CANCEL = Regex("""(?<![\p{L}])we (?:have|had) to cancel your(?![\p{L}])""")

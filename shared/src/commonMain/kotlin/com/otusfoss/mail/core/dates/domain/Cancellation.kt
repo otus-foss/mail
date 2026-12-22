@@ -53,12 +53,12 @@ internal fun saysNeedsNewDay(sentences: List<String>): Boolean =
     sentences.indices.any { index ->
         val asked = sentences[index]
         ANOTHER_DAY.containsMatchIn(asked) &&
-            !isHypothetical(asked) &&
+            !asked.isSupposed() &&
             // "To arrange another day, call us" is for a reader who cannot come.
             !FOR_A_PURPOSE.containsMatchIn(asked) &&
             !asked.endsWith('?') &&
             !DENIED.containsMatchIn(asked) &&
-            sentences.subList(maxOf(0, index - 1), index + 1).any(REASON::containsMatchIn)
+            sentences.subList(maxOf(0, index - 1), index + 1).any { REASON.containsMatchIn(it) && !it.isSupposed() }
     }
 
 internal val NO_CLASS =
@@ -76,16 +76,6 @@ internal val OWN_NEWS =
             """marche|serata|festa)(?![\p{L}])""",
     )
 
-/** "A booking that has been cancelled late" is any booking, though it reads like news. */
-internal val ANY_ONE_THAT =
-    wholeWords(
-        listOf("(?:a|any) (?:booking|reservation|appointment|order|ticket) (?:that|which)") +
-            listOf("eine (?:buchung|reservierung|bestellung), (?:die|welche)") +
-            listOf("ein (?:termin|ticket), (?:der|das|welche[rs])") +
-            listOf("(?:une (?:réservation|commande)|un (?:rendez-vous|billet)) qui") +
-            listOf("(?:una prenotazione|un appuntamento|un ordine|un biglietto) che"),
-    )
-
 private val FOR_A_PURPOSE = Regex("""^(?:to|um|pour|per)(?![\p{L}])""")
 
 private val ANOTHER_DAY =
@@ -95,19 +85,22 @@ private val ANOTHER_DAY =
                 "(?:day|date|time|appointment|slot)",
         ) +
             listOf("(?:neuen|anderen) (?:termin|tag)", "(?:une )?(?:autre|nouvelle) date") +
-            listOf("(?:un'altra|una nuova) data"),
+            listOf("(?:un'altra|una nuova) data", "nuovo appuntamento", "reprendre (?:un )?rendez-vous") +
+            listOf("(?:call|phone|ring|contact|email) us to (?:rearrange|reschedule|rebook)"),
     )
 
 private val REASON =
     wholeWords(
         listOf("unfortunately", "sorry", "afraid", "apologi[sz]e", "ill", "sick", "unwell", "called away", "leider") +
             listOf("krank", "erkrankt", "verhindert", "malheureusement", "désolée?s?", "souffrante?", "malade") +
-            listOf("purtroppo", "dispiace", "malat[oa]", "assente"),
+            listOf("purtroppo", "dispiace", "malat[oa]", "assente") +
+            listOf("we (?:need|have) to (?:reschedule|rearrange|postpone|cancel)") +
+            listOf("wir müssen (?:den|ihren|deinen) termin (?:verschieben|absagen)") +
+            listOf("nous devons (?:reporter|annuler|déplacer)", "dobbiamo (?:rimandare|spostare|annullare)"),
     )
 
 /** How a subject says that something is cancelled, and is no rule about cancelling. */
-internal fun saysInASubject(title: String): Boolean =
-    TITLE.containsMatchIn(title) && !isHouseRule(title) && !DENIED.containsMatchIn(title)
+internal fun saysInASubject(title: String): Boolean = title.statesAny(TITLE) && !DENIED.containsMatchIn(title)
 
 /** Whether no word about calling off stands anywhere, which spares reading sentence by sentence. */
 private fun saysNothingOff(
@@ -134,9 +127,12 @@ internal fun namesWhatIsBooked(sentence: String): Boolean =
     WHOLE_BOOKING.containsMatchIn(sentence) || ONE_BOOKED.containsMatchIn(sentence) || ALONE.matches(sentence)
 
 private val CANCEL =
-    Regex("""cancel|called off|abgesagt|absage|storn(?:ier|obestatigung)|annul|disdett|gestrichen|supprim|soppress""")
+    Regex(
+        """cancel|called off|abgesagt|absage|storn(?:ier|obestatigung)|annul|disdett|gestrichen|supprim|soppress|""" +
+            """diary|calendar""",
+    )
 private const val CALLED =
-    """(?:cancell?ed|abgesagt|storniert|gestrichen|annulee?|supprimee?|annullat[oa]|cancellat[oa]|""" +
+    """(?:cancell?ed|abgesagt|storniert|gestrichen|annulliert|annulee?|supprimee?|annullat[oa]|cancellat[oa]|""" +
         """soppress[oa]|disdett[oa])"""
 
 /** How a subject says so: "Your booking is cancelled", "Stornierungsbestätigung". */

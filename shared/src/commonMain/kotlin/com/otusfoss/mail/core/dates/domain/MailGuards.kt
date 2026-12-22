@@ -15,10 +15,10 @@ internal fun ruledOut(
     dueAhead: Boolean,
 ): Set<DateKind> {
     val sentences = lines.flatMap { it.sentences() }
-    val folded = lines.map { it.folded }
+    // The subject's line comes last, and it gives way to a body that asks for money.
+    val body = Money(lines.dropLastWhile { it.folded in title })
     return buildSet {
-        val paid = saysPaid(title, sentences, folded.joinToString(" "), dueAhead)
-        if (paid || saysBillOff(title, sentences, folded)) add(DateKind.Due)
+        if (saysPaid(title, body, dueAhead) || saysBillOff(title, body, lines)) add(DateKind.Due)
         if (sentences.any(::saysEnded)) addAll(listOf(DateKind.Renewal, DateKind.TrialEnd))
         if (sentences.any(::saysPlanEnds)) add(DateKind.Renewal)
         if (fromList || saysNotBooked(title, lines)) add(DateKind.Event)
@@ -27,18 +27,13 @@ internal fun ruledOut(
 }
 
 /**
- * Whether [sentence] says that a plan or a trial is over. What the reader did, or what was done for
- * them, is news whatever else the sentence says, unless it is only supposed.
+ * Whether [sentence] states that a plan or a trial is over, in words for what happened, a label, or
+ * what the reader did.
  */
 internal fun saysEnded(sentence: String): Boolean =
-    (ENDED.containsMatchIn(sentence) && !SWITCHED.containsMatchIn(sentence) && !isHouseRule(sentence)) ||
+    (!SWITCHED.containsMatchIn(sentence) && sentence.statesAny(ENDED)) ||
         OFF_LABEL.containsMatchIn(sentence) ||
-        (
-            TURNED_OFF_STEMS.any { it in sentence } &&
-                TURNED_OFF.containsMatchIn(sentence) &&
-                !isHypothetical(sentence) &&
-                !AFTERWARDS.containsMatchIn(sentence)
-        )
+        (TURNED_OFF_STEMS.any { it in sentence } && sentence.statesAny(TURNED_OFF))
 
 /** Whether the mail calls a visit off, which a sentence that gives it a new day outweighs. */
 internal fun saysOff(
@@ -48,7 +43,7 @@ internal fun saysOff(
     callsOff(title) ||
         lines.flatMap { it.sentences() }.let { it.any(::saysCalledOff) || saysNeedsNewDay(it) }
 
-internal fun saysPlanEnds(sentence: String): Boolean = PLAN_ENDS.containsMatchIn(sentence) && !isHypothetical(sentence)
+internal fun saysPlanEnds(sentence: String): Boolean = sentence.statesAny(PLAN_ENDS)
 
 /**
  * Whether the [subject], or a heading that opens one of the [texts], makes the mail the minutes of a
@@ -90,24 +85,6 @@ private val MINUTES =
             """(?! de contravention| d'infraction| di (?:accertamento|contestazione|violazione|contravvenzione))""",
     )
 
-/** A sentence with one of these says what would happen, not what did. */
-internal val IN_CASE =
-    Regex(
-        wholeWords(
-            listOf("if", "unless", "in case", "in the event", "should you", "should your", "were to") +
-                listOf("provided (?:that|your|the|you)", "falls", "sofern", "sollten?", "wenn", "im falle?") +
-                listOf("für den fall", "dans le cas où", "au cas où", "en cas de", "nel caso", "in caso di") +
-                listOf("qualora"),
-        ).pattern +
-            // "Should the show be cancelled", and not "you should get a refund".
-            """|(?:^|[,;] )should (?:the|this|there|it|any) |^were (?:your|the|this) |""" +
-            // French "si" and Italian "se" are also other words, so only what follows tells.
-            """(?<![\p{L}])(?:si (?:vous|votre|vos|tu|ton|ta|le|la|les|l'|un|une|des|nous|notre|ce|cette|ces|""" +
-            """je|mon|ma|elle)|s'ils?(?! (?:vous|te) plait)|se (?:il|lo|la|i|gli|le|l'|un|uno|una|non|per|hai|ha|""" +
-            """avete|vuoi|vuole|volete|dovesse|dovessi|doveste|viene|venisse|e|fosse|il tuo|il suo|questo|""" +
-            """questa|tu|lei))(?![\p{L}])""",
-    )
-
 /** A plan's own word, which "has been cancelled" needs: an order or a flight is no plan. */
 private const val PLAN =
     """(?:plan|subscription|membership|trial|renewal|contract|licen[cs]e|auto-?renew(?:al)?|\p{L}{0,20}abo|""" +
@@ -132,12 +109,16 @@ private val ENDED =
             listOf("$PLAN$NAME (?:wurde|ist) (?:storniert|beendet)") +
             listOf("a(?: \\p{L}{1,14})? été résiliée?", "ne sera pas renouvelée?", "non si rinnoverà") +
             listOf("abonnement$NAME a(?: \\p{L}{1,14})? été annulé", "è stat[ao] disdett[ao]") +
-            listOf("abbonamento$NAME è stato (?:annullato|disdetto)"),
+            listOf("abbonamento$NAME è stato (?:annullato|disdetto)") +
+            listOf("plan status ?: ?(?:expired|cancell?ed|ended|inactive)") +
+            listOf("(?:subscription|membership|trial|contract)(?: status)? ?: ?(?:expired|cancell?ed|ended)") +
+            listOf("(?:abo|abonnement|vertrag)(?:status)? ?: ?(?:gekündigt|beendet|abgelaufen|storniert)") +
+            listOf("abonnement ?: ?(?:résilié|expiré|annulé)", "abbonamento ?: ?(?:disdetto|scaduto|annullato)"),
     )
 
 /** Parts of the words below, which most sentences do not hold. */
 private val TURNED_OFF_STEMS =
-    listOf("cancel", "auto", "kundig", "kuendig", "resili", "desactiv", "disdett", "disattiv", "annul")
+    listOf("cancel", "auto", "kundig", "kuendig", "resili", "desactiv", "disdett", "disattiv", "annul", "see you go")
 
 /** How an automatic renewal is named, and how it is said to be off. */
 private const val RENEWAL =
@@ -156,6 +137,7 @@ private val OFF_LABEL =
 private val TURNED_OFF =
     wholeWords(
         listOf("you(?:'ve| have)? cancell?ed", "we(?:'ve| have)? received your cancellation") +
+            listOf("sorry to see you go") +
             listOf("we(?:'ve| have)? cancell?ed your$NAME (?:plan|subscription|membership|trial|contract)") +
             listOf(
                 "you(?:'ve| have)? (?:turned off|disabled|switched off) (?:auto[- ]?renew(?:al)?|automatic renewal)",
@@ -164,9 +146,9 @@ private val TURNED_OFF =
             listOf("(?:auto[- ]?renew(?:al)?|automatic renewal) (?:is|has been)(?: now)? disabled") +
             listOf("wir haben (?:deine|ihre) kündigung (?:erhalten|bestätigt)") +
             listOf("(?:deine|ihre) kündigung ist(?: bei uns)? eingegangen") +
-            listOf(
-                "(?:du hast|sie haben) (?:dein|ihr)e? (?:\\p{L}{0,20}abo|abonnement|mitgliedschaft|vertrag) gekündigt",
-            ) +
+            listOf("(?:du hast|sie haben) (?:dein|ihr)e[mn]?$NAME $GERMAN_PLAN$NAME gekündigt") +
+            listOf("(?:du hast|sie haben) (?:dein|ihr) $GERMAN_PLAN$NAME gekündigt") +
+            listOf("(?:hai|ha|avete) (?:disdetto|annullato|cancellato) (?:il )?(?:tuo|suo|vostro)$NAME abbonamento") +
             listOf("automatische verlängerung(?: ist| wurde)?(?: nun)? (?:ausgeschaltet|deaktiviert|aus)") +
             listOf("(?:vous avez|tu as) résilié", "(?:vous avez|tu as) désactivé le renouvellement") +
             listOf("renouvellement automatique(?: est| a été)? désactivé") +
@@ -190,8 +172,7 @@ private val TURNED_OFF =
             listOf("abbiamo (?:annullato|disdetto) (?:il )?(?:tuo|suo)$NAME abbonamento"),
     )
 
-/** "After you've cancelled, you keep access" says what would follow. */
-private val AFTERWARDS = wholeWords(listOf("after you", "before you", "bevor du", "bevor sie", "après avoir"))
+private const val GERMAN_PLAN = """(?:\p{L}{0,20}abo|abonnement|mitgliedschaft|vertrag)"""
 
 /** "Your plan ends on 29 January" names no renewal; a trial that ends is its own kind. */
 private val PLAN_ENDS =

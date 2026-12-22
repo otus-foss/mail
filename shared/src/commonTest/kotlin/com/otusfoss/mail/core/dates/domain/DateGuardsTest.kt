@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.dates.domain
 import kotlin.test.Test
 
 private const val BILL = "Please pay by 29 January."
+private const val PRINTED = "Due date: 29 January 2027"
 private const val DUE = "Due 2027-01-29"
 private const val PLAN = "Your plan renews on 3 February."
 private const val RENEWAL = "Renewal 2027-02-03"
@@ -24,9 +25,9 @@ class DateGuardsTest {
     fun paid() =
         check(
             DateCase("has been paid", "Your invoice has been paid. $BILL"),
-            DateCase("paid in full", BILL, subject = "Paid in full"),
-            DateCase("received", BILL, subject = "We have received your payment"),
-            DateCase("a receipt", BILL, subject = "Your receipt"),
+            DateCase("paid in full", PRINTED, subject = "Paid in full"),
+            DateCase("received", PRINTED, subject = "We have received your payment"),
+            DateCase("a receipt", PRINTED, subject = "Your receipt"),
             DateCase("Zahlungsbestätigung", "Zahlbar bis 29.01.", subject = "Zahlungsbestätigung"),
             DateCase("if you already paid", "If your payment has been received, ignore this. $BILL", DUE),
             DateCase("Falls", "Falls die Rechnung bereits bezahlt ist: danke. Zahlbar bis 29.01.", DUE),

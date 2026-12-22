@@ -60,7 +60,6 @@ class OffBillDatesTest {
     fun aSettledBillIsPaid() =
         off(
             "We've received your payment of £84.17 for this bill.",
-            "Ihre Zahlung ist eingegangen.",
             "Ihre Rechnung wurde beglichen.",
             "Your invoice has been settled.",
             "Votre facture est soldée.",
@@ -69,6 +68,12 @@ class OffBillDatesTest {
             "Total: \$48.00\nAmount paid: \$48.00",
             "Gesamtbetrag: 48,00 €\nBezahlt: 48,00 €",
         )
+
+    @Test
+    fun newsOfSomePaymentGivesWayToARequest() {
+        check(DateCase("alone", "Ihre Zahlung ist eingegangen.\nDue date: 29 January 2027"))
+        stands("Ihre Zahlung ist eingegangen.")
+    }
 
     @Test
     fun aStockLineAboutAnEarlierPaymentKeepsTheBill() =

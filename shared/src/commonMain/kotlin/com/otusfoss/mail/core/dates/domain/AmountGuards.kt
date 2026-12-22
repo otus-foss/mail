@@ -5,52 +5,130 @@ import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
 
 /**
- * Whether an amount above zero is still owed on [page], which is all the mail's lines, folded and
- * joined: beside a label for what is owed, or called open in so many words.
+ * What a mail says about money: what is owed now, whether the reader is asked to pay it, and whether
+ * nothing is left of it. A figure of an earlier bill, of points or of a gift card is none of these.
+ * The order matters, since a zero or a payment before what is owed now is last month's.
  */
-internal fun statesAnOpenAmount(page: String): Boolean =
-    sequenceOf(OPEN, STILL_OPEN)
-        .flatMap { it.findAll(page) }
-        .any(::isAboveZero)
+internal class Money(
+    lines: List<DateLine>,
+) {
+    /** All folded lines, one below the other. */
+    val page = lines.joinToString("\n") { it.folded }
+
+    /** Each sentence with the place its line ends at on [page]. */
+    val sentences: List<Placed> =
+        lines
+            .fold(emptyList<Placed>() to 0) { (placed, start), line ->
+                val end = start + line.folded.length
+                placed + line.sentences().map { Placed(it, end) } to end + 1
+            }.first
+
+    private val figures =
+        FIGURE
+            .findAll(page)
+            .filterNot { isOfSomethingElse(it) }
+            .map { found -> Figure(found.range.first, found.groupValues.last().any { it in '1'..'9' }, found) }
+            .toList()
+
+    /** Whether the reader is told to pay, and not that there is no need to. */
+    val asksToPay: Boolean = REQUEST.findAll(page).any { !isDenied(it.range.first) }
+
+    /** An amount above zero beside a label for what is owed or for a new bill, or a request to pay. */
+    val asksForMoney: Boolean get() = asksToPay || figures.any { it.aboveZero }
+
+    /** Whether an amount is called open or due, which a new bill's total alone does not say. */
+    val owesAnAmount: Boolean =
+        figures.any { it.aboveZero && isDue(it) } || STILL_OPEN.findAll(page).any(::isAboveZero)
+
+    /** A part was paid and a rest is left: "the rest is due on 29 January", or "£64.17 is still open". */
+    val leavesARest: Boolean =
+        REST_OPEN.containsMatchIn(page) || STILL_OPEN.findAll(page).any(::isAboveZero)
+
+    /** Whether an amount is owed after [place], so that what stands there is about an earlier bill. */
+    fun owedAfter(place: Int): Boolean = figures.any { it.aboveZero && it.place > place }
+
+    /**
+     * An owed amount of zero with nothing owed after it, stated and not supposed. A bare balance of zero
+     * gives way to any amount called due.
+     */
+    fun nothingLeft(): Boolean =
+        !leavesARest &&
+            figures.any {
+                !it.aboveZero && !owedAfter(it.place) && (isDue(it) || !owesAnAmount) && isStated(it.found)
+            }
+
+    /** Whether the amount the mail says was paid is its total. */
+    fun paidItsTotal(): Boolean {
+        val paid = PAID.findAll(page).map { cents(it.groupValues.last()) }.toList()
+        if (paid.isEmpty() || owesAnAmount || leavesARest) return false
+        val total = TOTAL.findAll(page).map { cents(it.groupValues.last()) }.maxOrNull()
+        return total != null && total > 0 && total in paid
+    }
+
+    /** Whether the mail states a total above zero, as a bill does. */
+    fun statesATotal(): Boolean = TOTAL.findAll(page).any(::isAboveZero)
+
+    private fun isDue(figure: Figure): Boolean = DUE_LABEL.matchesAt(page, figure.place)
+
+    private fun isStated(found: MatchResult): Boolean {
+        val start = page.lastIndexOf('\n', found.range.first) + 1
+        val end = page.indexOf('\n', found.range.last).let { if (it < 0) page.length else it }
+        return page.substring(start, end).states(found.range.first - start..found.range.last - start)
+    }
+
+    private fun isDenied(place: Int): Boolean =
+        DENIAL.containsMatchIn(page.substring(maxOf(0, place - REACH_BACK), place))
+
+    /** "Previous balance", "points balance", and a zero beside what is overdue. */
+    private fun isOfSomethingElse(found: MatchResult): Boolean {
+        val before = page.substring(maxOf(0, found.range.first - REACH_BACK), found.range.first)
+        val zero = found.groupValues.last().none { it in '1'..'9' }
+        return NOT_THIS_MONEY.containsMatchIn(before) || (zero && OVERDUE.containsMatchIn(before))
+    }
+}
+
+/** A sentence of a mail and where its line ends. */
+internal class Placed(
+    val words: String,
+    val end: Int,
+)
+
+private class Figure(
+    val place: Int,
+    val aboveZero: Boolean,
+    val found: MatchResult,
+)
 
 private fun isAboveZero(found: MatchResult): Boolean = found.groupValues.last().any { it in '1'..'9' }
 
-/** Whether [page] says that nothing is left of what was owed. An old balance of zero says nothing. */
-internal fun owesNothing(page: String): Boolean = NOTHING_OWED.containsMatchIn(page)
-
-/** A part was paid and a rest is left: "the rest is due on 29 January", or "£64.17 is still open". */
-internal fun leavesARest(page: String): Boolean =
-    REST_OPEN.containsMatchIn(page) || STILL_OPEN.findAll(page).any(::isAboveZero)
-
 /**
- * Whether a label such as "Paid on: 10 January" gives a day that is not ahead of [arrived], while no
- * amount is open. The finder is not told the day of arrival, so the reader of a mail asks this.
+ * Whether a line such as "Paid on: 10 January" or "Paid with TWINT on 11.01." gives a day that is not
+ * ahead of [arrived]. The day alone gives way to any amount called due, since it may be last month's.
+ * Named with the way it was paid, it is this mail's unless more is owed further down. The finder is
+ * not told the day of arrival, so the reader of a mail asks this.
  */
 internal fun saysPaidOn(
     texts: List<String>,
     arrived: LocalDate,
 ): Boolean {
     val lines = texts.filter { PAID_LABEL_STEMS.containsMatchIn(it.partRead().folded()) }.flatMap(::dateLines)
-    return lines.any { it.isPaidDay(arrived) } && !statesAnOpenAmount(lines.joinToString(" ") { it.folded })
+    val money = Money(lines)
+    var end = -1
+    return !money.asksToPay &&
+        lines.any { line ->
+            end += line.folded.length + 1
+            val gap = if (PAID_WITH.containsMatchIn(line.folded)) money.owedAfter(end) else money.owesAnAmount
+            !gap && line.isPaidDay(arrived)
+        }
 }
 
 private fun DateLine.isPaidDay(arrived: LocalDate): Boolean {
-    val label = PAID_LABEL.find(folded)
-    val date = label?.let { found -> dates.firstOrNull { it.range.first - found.range.last in 1..LABEL_GAP } }
-    return date?.readings?.all { reading ->
+    val label = PAID_LABEL.find(folded) ?: PAID_WITH.find(folded) ?: return false
+    if (EARLIER_PAYMENT.containsMatchIn(folded)) return false
+    val date = dates.firstOrNull { it.range.first > label.range.last } ?: return false
+    return date.readings.all { reading ->
         dateOrNull(reading.year ?: arrived.year, reading.month, reading.day)?.let { it <= arrived } == true
-    } == true
-}
-
-/** Whether [page] states a total above zero, as a bill does. */
-internal fun statesATotal(page: String): Boolean = TOTAL.findAll(page).any(::isAboveZero)
-
-/** Whether the amount the mail says was paid is its total. */
-internal fun paidItsTotal(page: String): Boolean {
-    val paid = PAID.findAll(page).map { cents(it.groupValues.last()) }.toList()
-    if (paid.isEmpty()) return false
-    val total = TOTAL.findAll(page).map { cents(it.groupValues.last()) }.maxOrNull()
-    return total != null && total > 0 && total in paid
+    }
 }
 
 /** The hundredths of [amount], which is written with two decimals or with none. */
@@ -61,50 +139,90 @@ private fun cents(amount: String): Long {
 
 private const val MAX_DIGITS = 15
 private const val CENTS = 100
+private const val REACH_BACK = 24
 
 /** An amount with its currency or two decimals, so that a date or a count is none. */
 private const val AMOUNT =
-    """((?:[$€£]|chf|eur|usd|gbp|fr\.) ?\d[\d.,']{0,14}+|""" +
+    """(?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?\d[\d.,']{0,14}+|""" +
         """\d[\d.,']{0,14}?(?:[.,]\d{2}(?![\d.,])| ?(?:[$€£]|chf|eur|usd|gbp)))"""
 
-private const val BEFORE_AMOUNT = """ ?:? ?$AMOUNT"""
+private const val BEFORE_AMOUNT = """[ \n]?:?[ \n]?($AMOUNT)"""
 
-private val PAID_LABEL_STEMS = Regex("""paid|bezahlt|payee le|reglee le|pagata il""")
+private val PAID_LABEL_STEMS = Regex("""paid|bezahlt|paye|regle|pagat""")
 private val PAID_LABEL =
-    Regex("""^(?:paid on|date paid|paid date|bezahlt am|payee le|reglee le|pagata il) ?:? ?""")
-private const val LABEL_GAP = 3
+    Regex("""^(?:paid on|date paid|paid date|bezahlt am|payee? le|reglee? le|pagat[oa] il)""")
+private val PAID_WITH =
+    Regex("""^(?:paid|bezahlt|payee?|reglee?|pagat[oa]) (?:with|by|via|using|mit|per|par|con|tramite) """)
+private val EARLIER_PAYMENT =
+    Regex("""(?<![\p{L}])(?:last|previous|earlier|letzte\p{L}?|vorige\p{L}?|derniere?|precedente?|scors[oa])""")
 
 /** The labels for what is still owed, open or down to zero. */
 private const val OWED_LABELS =
-    """amount due|balance due|total due|amount to pay|amount outstanding|outstanding balance|""" +
-        """amount remaining|remaining balance|remaining|left to pay|minimum payment due|new balance|""" +
-        """please pay|offener betrag|restbetrag|noch offen|zahlbetrag|zu zahlen(?:der betrag)?|""" +
-        """bitte (?:zahlen|uberweisen) sie|montant (?:a payer|du)|solde (?:a payer|du)|reste a payer|""" +
-        """restano da pagare|importo (?:residuo|da pagare|dovuto)|saldo da pagare|da pagare"""
+    """amount due|balance due|total due|amount to pay|amount outstanding|outstanding balance|amount owing|""" +
+        """amount remaining|remaining balance|remaining|left to pay|minimum payment due|new balance|total to pay|""" +
+        """please pay|you owe|offener betrag|offener saldo|restbetrag|noch offen|zahlbetrag|noch zu zahlen|""" +
+        """zu zahlen(?:der betrag)?|bitte (?:zahlen|uberweisen) sie|montant (?:a payer|du)|solde (?:a payer|du)|""" +
+        """solde restant du|solde restant|restant du|reste a payer|restano da pagare|resta da pagare(?: il saldo)?|""" +
+        """importo (?:residuo|da pagare|dovuto)|saldo residuo|saldo da pagare|da pagare"""
 
-private val OPEN = Regex("""(?<!previous )(?<!opening )(?<![\p{L}])(?:$OWED_LABELS)$BEFORE_AMOUNT""")
+/** The labels for what a new bill comes to. */
+private const val CHARGE_LABELS =
+    """rechnungsbetrag|aktueller betrag|aktuelle rechnung|neue rechnung|neuer betrag|new charges|""" +
+        """current charges|current bill|new bill|this month(?:'s (?:bill|charges))?|this bill|this invoice|""" +
+        """montant de (?:cette|la|votre) facture|nouvelle facture|nouveaux frais|nuova (?:fattura|bolletta)|""" +
+        """importo (?:di questa|della) (?:fattura|bolletta)|nuovi addebiti"""
+
+private const val BARE_LABELS = """balance|solde|saldo"""
+
+private val FIGURE =
+    Regex(
+        """(?<![\p{L}])(?:$OWED_LABELS|$CHARGE_LABELS|$BARE_LABELS)""" +
+            """(?: (?:\([^)\n]{0,20}\)|by [^:\n]{1,20}(?=:)|is|of))?""" +
+            """[ \n]?:?[ \n]?($AMOUNT|0(?:[.,](?:00|-))?(?![\d.,]))""",
+    )
+
+private val DUE_LABEL = Regex(OWED_LABELS)
+
+private val NOT_THIS_MONEY =
+    Regex(
+        """(?<![\p{L}])(?:previous|prior|last|opening|old|earlier|ancien|precedent|dernier|alte[rnsm]?|""" +
+            """letzte[rnsm]?|vorherige[rnsm]?|vorige[rnsm]?|bisherige[rnsm]?|points?|loyalty|rewards?|miles|""" +
+            """punkte\p{L}{0,12}|bonus\p{L}{0,12}|treue\p{L}{0,12}|gift ?card|guthaben|credit|prepaid|voucher|""" +
+            """carte cadeau|buono|fidelite|fedelta)[ -]?$""",
+    )
+
+private val OVERDUE = Regex("""(?<![\p{L}])(?:past due|overdue) $""")
+
+private val DENIAL = Regex("""(?<![\p{L}])(?:no need|not|nothing|nicht|keine?|pas|non)(?![\p{L}])[^.,;:!?\n]*$""")
+
+private val REQUEST =
+    Regex(
+        wholeWords(
+            listOf("please (?:pay|settle|transfer)", "kindly (?:pay|settle)", "remains? to be paid") +
+                listOf("(?:pay|payable) (?:by|before|no later than)", "bitte (?:zahlen|bezahlen)") +
+                listOf("bitte (?:überweisen|begleichen)", "(?:überweisen|zahlen|begleichen) sie") +
+                listOf("veuillez (?:régler|payer|verser)") +
+                listOf("merci de (?:régler|payer|verser)", "à (?:payer|régler) (?:avant|au plus tard|d'ici)") +
+                listOf("la preghiamo di (?:pagare|saldare|versare|effettuare)") +
+                listOf("si prega di (?:pagare|saldare|versare)", "(?:pagare|saldare) entro", "resta da pagare") +
+                listOf("$BILL_NOUN(?: [^ .\\n]{1,20}){0,2} (?:is|ist|est|è) (?:now )?(?:due|overdue|fällig)"),
+        ).pattern +
+            """|$AMOUNT(?<![.,]) (?:(?:is|are|ist|sind) )?(?:now )?""" +
+            """(?:due|payable|fallig|zahlbar)(?![\p{L}])(?! date)""",
+    )
 
 /** "£64.17 is still open": the amount comes first. */
 private val STILL_OPEN =
     Regex(
-        AMOUNT +
-            """(?: is| are| remains?)?(?: still)? (?:open|outstanding|owing|to be paid|noch offen|offen|""" +
+        """($AMOUNT)(?: is| are| remains?)?(?: still)? (?:open|outstanding|owing|to be paid|noch offen|offen|""" +
             """reste(?:nt)? a payer|restent? dus?|(?:ancora )?da pagare)(?![\p{L}])""",
-    )
-
-/** Zero beside a label for what is owed; a balance brought forward, past or opening says nothing. */
-private val NOTHING_OWED =
-    Regex(
-        """(?<!previous )(?<!past due )(?<!overdue )(?<!opening )(?<!ancien )(?<![\p{L}])""" +
-            """(?:$OWED_LABELS|balance|rechnungsbetrag|solde|saldo)""" +
-            """ ?:? ?(?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?)?0(?:[.,](?:00|-))?(?![\d.,])""",
     )
 
 private val REST_OPEN =
     wholeWords(
         listOf("(?:the rest|the remainder) is (?:still )?(?:due|open|outstanding|payable)", "remainder is due") +
             listOf("(?:der )?rest ist (?:noch )?(?:offen|fällig)", "le reste (?:est )?(?:dû|à payer|reste dû)") +
-            listOf("il resto (?:è )?(?:da pagare|dovuto)", "il saldo restante"),
+            listOf("il resto (?:è )?(?:da pagare|dovuto)", "il saldo restante", "resta da pagare il saldo"),
     )
 
 private val PAID =

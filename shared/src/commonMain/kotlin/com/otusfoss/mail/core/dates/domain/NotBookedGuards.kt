@@ -22,25 +22,33 @@ internal fun saysNotBooked(
     val sentences = lines.flatMap { it.sentences() }
     val pending =
         headings.any(::headsSomethingOpen) ||
-            sentences.any { saysStillOpen(it) && !isHypothetical(it) }
+            sentences.any { saysStillOpen(it, title) && !it.isSupposed() }
     return pending && (headings + sentences).none(::saysConfirmed)
 }
 
-/** "Your quote" heads an offer, and "Your quote visit" an appointment. */
+/** "Your quote" heads an offer, and "Your quote visit" an appointment. A "pre-book" heads an advert. */
 private fun headsSomethingOpen(heading: String): Boolean =
     REQUEST_HEADING.containsMatchIn(heading) ||
         (OFFER_HEADING.containsMatchIn(heading) && !APPOINTMENT_HEADING.containsMatchIn(heading))
 
-/** An e-mail address awaits confirmation too, so those words need a booking's word beside them. */
-private fun saysStillOpen(sentence: String): Boolean =
-    PENDING.containsMatchIn(sentence) || (UNCONFIRMED_YET.containsMatchIn(sentence) && namesABooking(sentence))
+/**
+ * An e-mail address awaits confirmation too, and any payment can fail, so those words need a
+ * booking's word beside them or in the subject [title].
+ */
+private fun saysStillOpen(
+    sentence: String,
+    title: String,
+): Boolean =
+    PENDING.containsMatchIn(sentence) ||
+        (UNCONFIRMED_YET.containsMatchIn(sentence) && namesABooking(sentence)) ||
+        (PAYMENT_FAILED.containsMatchIn(sentence) && (namesABooking(sentence) || namesABooking(title)))
 
 /** "We will confirm it" and "your request was received" confirm no booking. */
 private fun saysConfirmed(sentence: String): Boolean =
     CONFIRMED.containsMatchIn(sentence) &&
         !NOT_YET.containsMatchIn(sentence) &&
         !sentence.endsWith('?') &&
-        !isHypothetical(sentence)
+        !sentence.isSupposed()
 
 private const val HEADING_LENGTH = 60
 
@@ -51,6 +59,7 @@ private val REQUEST_HEADING =
             listOf("still (?:thinking|available)", "awaiting confirmation", "(?:your )?(?:basket|cart)") +
             listOf("\\p{L}{0,20}anfrage", "terminvorschlag", "preisalarm", "\\p{L}{0,20}warenkorb") +
             listOf("demande de", "demande d'", "votre demande", "votre panier", "alerte prix") +
+            listOf("pre-?book", "on hold", "not (?:yet )?(?:complete|finished)", "(?:noch )?nicht abgeschlossen") +
             listOf("richiesta", "carrello"),
     )
 
@@ -99,18 +108,51 @@ private val PENDING =
                 listOf("(?:le|ti|vi) (?:faremo sapere|risponderemo|ricontatteremo)") +
                 listOf("ecco (?:il|la) (?:\\p{L}{0,10} )?(?:preventivo|proposta)") +
                 listOf("(?:le|ti) proponiamo (?:il|la|un|una|\\d)", "nel carrello") +
-                listOf("completa (?:la )?(?:tua )?prenotazione"),
+                listOf("completa (?:la )?(?:tua )?prenotazione") +
+                // Held, waiting, saved or only looked at.
+                listOf("(?:booking|reservation) is (?:currently |still )?on hold", "pay (?:now )?to confirm") +
+                listOf(
+                    "(?:you(?:'re| are| have been)|you've been)(?: now)? " +
+                        "(?:on|added to) (?:the|our|a) wait(?:ing )?list",
+                ) +
+                listOf("(?:sie stehen|du stehst|sie sind|du bist)(?: nun| jetzt)? auf der warteliste") +
+                listOf("vous êtes(?: inscrite?)? sur (?:la )?liste d'attente", "(?:sei|è) in lista d'attesa") +
+                listOf(
+                    "you(?:'ve| have)? saved (?:this|these) (?:\\p{L}{1,12} )?" +
+                        "(?:stays?|trips?|rooms?|search|flights?|events?)",
+                ) +
+                listOf("you (?:looked|were looking) at", "you (?:recently )?viewed (?:this|these)") +
+                listOf("to secure (?:your|the|this) (?:room|place|spot|booking|table|seat|stay|dates)") +
+                listOf("um (?:ihr|dein|das) (?:zimmer|platz|buchung|tisch) zu sichern") +
+                listOf("pour garantir votre (?:chambre|place|réservation|table)") +
+                listOf("per garantire (?:la |il )?(?:tua |sua |tuo |suo )?(?:camera|prenotazione|posto|tavolo)") +
+                listOf("provisionally (?:\\p{L}{1,12} )?(?:held|booked|reserved)", "provisoirement réservée?") +
+                listOf("provisorisch(?: [^ .]{1,20}){0,6}? (?:reserviert|gebucht|vorgemerkt)") +
+                listOf("prenotazione provvisoria", "prenotat[oa] provvisoriamente"),
         ).pattern +
             // A proposed time is asked about. "Passt Ihnen der Termin nicht, …" is small print.
             """|(?<![\p{L}])(?:would .{0,60}(?:work|suit)|passt ihnen|passt es ihnen|passt dir|vous conviendrait|""" +
             """vous convient|le va bene|ti va bene)(?![\p{L}])[^.!?]{0,60}\?""",
     )
 
+private val PAYMENT_FAILED =
+    wholeWords(
+        listOf("payment (?:has )?failed", "payment (?:was )?(?:declined|unsuccessful)", "payment did not go through") +
+            listOf("zahlung(?: ist)? fehlgeschlagen", "zahlung wurde abgelehnt", "paiement (?:a )?échoué") +
+            listOf("paiement refusé", "pagamento (?:non riuscito|rifiutato|fallito)"),
+    )
+
 private val UNCONFIRMED_YET =
     wholeWords(
         listOf("(?:awaiting|pending) confirmation", "not (?:yet )?(?:been )?(?:confirmed|booked)") +
             listOf("noch nicht (?:bestätigt|gebucht)", "wartet auf bestätigung", "en attente de confirmation") +
-            listOf("pas encore confirmée?", "in attesa di conferma", "non (?:è )?ancora confermat[oa]"),
+            listOf("pas encore confirmée?", "in attesa di conferma", "non (?:è )?ancora confermat[oa]") +
+            listOf(
+                "not (?:yet )?(?:complete|completed|finished)",
+                "noch nicht abgeschlossen",
+                "pas (?:encore )?finalisée?",
+            ) +
+            listOf("non (?:è )?(?:ancora )?completat[oa]", "on hold", "en attente", "in sospeso"),
     )
 
 private val CONFIRMED =
@@ -128,5 +170,6 @@ private val NOT_YET =
         listOf("not", "yet", "will", "would", "once", "until", "as soon as", "to be", "received", "receipt") +
             listOf("nicht", "noch", "wird", "werden", "sobald", "erst wenn", "erhalt", "eingang") +
             listOf("pas", "sera", "seront", "des que", "une fois", "reçu", "réception") +
-            listOf("non", "ancora", "sarà", "saranno", "appena", "quando", "ricevuto", "ricezione"),
+            listOf("non", "ancora", "sarà", "saranno", "appena", "quando", "ricevuto", "ricezione") +
+            listOf("provisionally", "provisorisch", "vorläufig", "provisoirement", "provvisoria(?:mente)?"),
     )

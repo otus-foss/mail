@@ -5,6 +5,9 @@ import kotlin.test.Test
 private const val DUE = "Due 2027-01-29"
 private const val PLEASE = "Please pay by 29 January."
 
+/** A day the bill prints without asking for anything, as a receipt does. */
+private const val PRINTED = "Due date: 29 January 2027"
+
 /** A bill that says it is paid has no deadline left. */
 class PaidDatesTest {
     @Test
@@ -47,11 +50,13 @@ class PaidDatesTest {
         )
 
     @Test
-    fun thanksGiveWayToAnOpenBill() {
-        val bill = "Amount due: £84.17\nDue date: 29 January 2027"
+    fun aSubjectGivesWayToABodyThatAsks() {
+        val bill = "Amount due: £84.17\n$PRINTED"
         check(
             DateCase("only thanks", bill, DUE, "Thanks for your payment"),
-            DateCase("received", bill, "", "Payment received"),
+            DateCase("received", bill, DUE, "Payment received"),
+            DateCase("asked to pay", PLEASE, DUE, "Payment received"),
+            DateCase("a new charge", "New charges: £84.12\n$PRINTED", DUE, "Zahlung eingegangen"),
         )
     }
 
@@ -87,7 +92,8 @@ class PaidDatesTest {
             DateCase("nothing to pay", "There is nothing for you to pay. $PLEASE"),
             DateCase("TWINT", "Sie haben bereits per TWINT bezahlt. Zahlbar bis 29.01.2027."),
             DateCase("eingegangen", "Ihre Zahlung ist bei uns eingegangen. Zahlbar bis 29.01.2027."),
-            DateCase("ricevuto", "Abbiamo ricevuto il pagamento. Pagare entro il 29/01/2027."),
+            DateCase("ricevuto", "Abbiamo ricevuto il pagamento. Scadenza fattura: 29/01/2027."),
+            DateCase("asked again", "Abbiamo ricevuto il pagamento. Pagare entro il 29/01/2027.", DUE),
             DateCase("last payment", "Abbiamo ricevuto il suo ultimo pagamento. Pagare entro il 29/01/2027.", DUE),
             DateCase("letzte", "Ihre letzte Zahlung ist bei uns eingegangen. Zahlbar bis 29.01.2027.", DUE),
             DateCase(
@@ -132,4 +138,4 @@ class PaidDatesTest {
 private fun paid(
     subject: String,
     expected: String = "",
-): DateCase = DateCase(subject, PLEASE, expected, subject)
+): DateCase = DateCase(subject, PRINTED, expected, subject)
