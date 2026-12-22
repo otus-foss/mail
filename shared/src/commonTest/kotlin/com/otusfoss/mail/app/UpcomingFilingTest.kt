@@ -3,6 +3,8 @@ package com.otusfoss.mail.app
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.settings.domain.MailBehavior
+import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -93,7 +95,50 @@ class UpcomingFilingTest {
             assertEquals("Work", scene.row("m1", page).location.mailbox)
             scene.await { scene.mailboxes("m1") == """{"w":true}""" && !page.loading }
             assertEquals("Work", scene.row("m1", page).location.mailbox)
+
+            scene.undo()
+
+            scene.await { scene.role("m1", page) == MailboxRole.Inbox && !page.loading }
+            assertEquals(all, scene.ids(page))
+            assertEquals("""{"a":true}""", scene.mailboxes("m1"))
         }
+
+    @Test
+    fun aRowPutInReadLaterStaysAndTheSameControlTakesItOffAgain() =
+        runTest {
+            val scene = TicketScene(backgroundScope, behavior = readLaterOn())
+            val page = scene.upcoming(backgroundScope)
+
+            assertNotNull(scene.offer(MailAction.ReadLater, "m1", list = page)).run()
+
+            assertEquals(all, scene.ids(page))
+            assertEquals(setOf("a", "l"), scene.row("m1", page).location.mailboxIds)
+            scene.await { scene.mailboxes("m1") == """{"a":true,"l":true}""" && !page.loading }
+            assertEquals(all, scene.ids(page))
+            assertEquals(emptyList(), scene.toasts(), "The control itself undoes it")
+
+            assertNotNull(scene.offer(MailAction.ReadLater, "m1", list = page)).run()
+
+            assertEquals(all, scene.ids(page))
+            scene.await { scene.mailboxes("m1") == """{"a":true}""" && !page.loading }
+            assertEquals(all, scene.ids(page))
+            assertEquals(setOf("a"), scene.row("m1", page).location.mailboxIds)
+        }
+
+    @Test
+    fun aRefusedReadLaterLeavesTheRowAsItWas() =
+        runTest {
+            val scene = TicketScene(backgroundScope, behavior = readLaterOn())
+            val page = scene.upcoming(backgroundScope)
+            scene.server.refusedUpdates = setOf("m1")
+
+            assertNotNull(scene.offer(MailAction.ReadLater, "m1", list = page)).run()
+
+            scene.await { page.notice != null && scene.row("m1", page).location.mailboxIds == setOf("a") }
+            assertEquals(all, scene.ids(page))
+        }
+
+    private fun readLaterOn() = MailBehaviorState(initial = MailBehavior(readLater = true))
 
     @Test
     fun takingOffTheFolderItShowsFromKeepsTheRowAndShowsItFromAnother() =
@@ -119,29 +164,41 @@ class UpcomingFilingTest {
         }
 
     @Test
-    fun aRowSentToTrashGoesAndUndoBringsItBack() =
-        runTest {
-            val scene = TicketScene(backgroundScope)
-            val page = scene.upcoming(backgroundScope)
-
-            assertNotNull(scene.offer(MailAction.Trash, "m1", list = page)).run()
-
-            assertEquals(listOf("old", "paid"), scene.ids(page))
-            scene.await { scene.mailboxes("m1") == """{"t":true}""" }
-
-            scene.undo()
-
-            scene.await { scene.ids(page) == all }
-        }
+    fun aRowSentToTrashGoesAndUndoBringsItBack() = goesAndComesBack(MailAction.Trash, mailbox = "t")
 
     @Test
-    fun aRefusedTrashBringsTheRowBack() =
+    fun aRowMarkedAsSpamGoesAndUndoBringsItBack() = goesAndComesBack(MailAction.Spam, mailbox = "j")
+
+    @Test
+    fun aRefusedTrashBringsTheRowBack() = refusedRowComesBack(MailAction.Trash)
+
+    @Test
+    fun aRefusedSpamMarkBringsTheRowBack() = refusedRowComesBack(MailAction.Spam)
+
+    private fun goesAndComesBack(
+        action: MailAction,
+        mailbox: String,
+    ) = runTest {
+        val scene = TicketScene(backgroundScope)
+        val page = scene.upcoming(backgroundScope)
+
+        assertNotNull(scene.offer(action, "m1", list = page)).run()
+
+        assertEquals(listOf("old", "paid"), scene.ids(page))
+        scene.await { scene.mailboxes("m1") == """{"$mailbox":true}""" }
+
+        scene.undo()
+
+        scene.await { scene.ids(page) == all }
+    }
+
+    private fun refusedRowComesBack(action: MailAction) =
         runTest {
             val scene = TicketScene(backgroundScope)
             val page = scene.upcoming(backgroundScope)
             scene.server.refusedUpdates = setOf("m1")
 
-            assertNotNull(scene.offer(MailAction.Trash, "m1", list = page)).run()
+            assertNotNull(scene.offer(action, "m1", list = page)).run()
 
             scene.await { page.notice != null && scene.ids(page).toSet() == all.toSet() }
         }

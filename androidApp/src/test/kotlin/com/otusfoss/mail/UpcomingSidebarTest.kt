@@ -100,6 +100,16 @@ class UpcomingSidebarTest {
     }
 
     @Test
+    fun turningFindDatesOffLeavesTheOpenPageForTheInbox() {
+        val behavior = show(startingOnUpcoming())
+        compose.waitForText("Search Upcoming")
+
+        compose.runOnUiThread { behavior.updateRead { it.copy(findDates = false) } }
+
+        compose.waitForText("Search mail")
+    }
+
+    @Test
     fun theStartPageOpensTheInboxWhileFindDatesIsOff() {
         show(startingOnUpcoming().copy(read = ReadBehavior(findDates = false)))
 
@@ -133,7 +143,7 @@ class UpcomingSidebarTest {
         behavior: MailBehavior,
         base: ThemeBase = ThemeBase.Otus,
         direction: LayoutDirection = LayoutDirection.Ltr,
-    ) {
+    ): MailBehaviorState {
         val theme = ThemeSettingsState(inMemoryChoice()).apply { select(ThemeChoice(base)) }
         val state = MailBehaviorState(initial = behavior)
         val server = FakeFolderServer()
@@ -148,5 +158,6 @@ class UpcomingSidebarTest {
                 App(SharedSettings(theme = theme), services = services, behaviorState = state)
             }
         }
+        return state
     }
 }

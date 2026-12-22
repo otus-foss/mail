@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.settings.domain.InboxContents
 import com.otusfoss.mail.core.settings.domain.ListBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehavior
+import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -106,7 +107,11 @@ class TicketLeavingTest {
     fun archiveTakesAnArchivedTicketOffTheTopWhenTheInboxShowsTheArchive() =
         runTest {
             val contents = InboxContents(archive = true)
-            val scene = TicketScene(backgroundScope, behavior = MailBehavior(list = ListBehavior(inbox = contents)))
+            val scene =
+                TicketScene(
+                    backgroundScope,
+                    behavior = MailBehaviorState(initial = MailBehavior(list = ListBehavior(inbox = contents))),
+                )
             scene.open("old", "m1", "paid", "m2")
 
             assertNotNull(scene.offer(MailAction.Archive, "old"), "Offered for a mail already archived").run()
@@ -123,7 +128,8 @@ class TicketLeavingTest {
     @Test
     fun takingAMailOutOfReadLaterBringsItsTicketBack() =
         runTest {
-            val scene = TicketScene(backgroundScope, behavior = MailBehavior().withReadLater(true))
+            val scene =
+                TicketScene(backgroundScope, behavior = MailBehaviorState(initial = MailBehavior().withReadLater(true)))
             scene.open("old", "m1", "paid", "m2")
             val actions = scene.states.list.messageActions(scene.feed)
 
@@ -141,7 +147,8 @@ class TicketLeavingTest {
     @Test
     fun theReadLaterPageBringsTheTicketBackTooAndOnlyOnceTheServerKeepsIt() =
         runTest {
-            val scene = TicketScene(backgroundScope, behavior = MailBehavior().withReadLater(true))
+            val scene =
+                TicketScene(backgroundScope, behavior = MailBehaviorState(initial = MailBehavior().withReadLater(true)))
             scene.open("old", "m1", "paid", "m2")
             assertNotNull(
                 scene.states.list
@@ -170,7 +177,11 @@ class TicketLeavingTest {
     fun aTrashRowDoesNotKeepTheTicketOfItsConversationOffTheTop() =
         runTest {
             val contents = InboxContents(trash = true)
-            val scene = TicketScene(backgroundScope, behavior = MailBehavior(list = ListBehavior(inbox = contents)))
+            val scene =
+                TicketScene(
+                    backgroundScope,
+                    behavior = MailBehaviorState(initial = MailBehavior(list = ListBehavior(inbox = contents))),
+                )
             scene.reply("re", to = "old", box = "t")
 
             scene.open("old", "m1", "paid")

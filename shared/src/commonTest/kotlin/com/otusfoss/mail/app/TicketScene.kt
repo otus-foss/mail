@@ -18,7 +18,6 @@ import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
-import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.inbox.domain.upcomingFirst
@@ -45,7 +44,7 @@ import kotlin.time.Duration.Companion.seconds
 internal class TicketScene(
     private val scope: CoroutineScope,
     private val device: TicketDevice = TicketDevice(),
-    behavior: MailBehavior = MailBehavior(),
+    behavior: MailBehaviorState = MailBehaviorState(),
 ) {
     val server = device.server
     val services =
@@ -62,9 +61,7 @@ internal class TicketScene(
             createClient = { JmapClient(stalwartLike(api = server::answer)) },
         )
     val states =
-        MailStates(services, scope, MailBehaviorState(initial = behavior), { MailScopeChoice.All }, {}) {
-            error("no dates")
-        }
+        MailStates(services, scope, behavior, { MailScopeChoice.All }, {}) { error("no dates") }
     val feed = states.list.feed
 
     init {
@@ -152,8 +149,9 @@ internal class TicketDevice {
     val server =
         FakeMailServer(
             """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "z", "name": "Archive", "role": "archive"},
-            {"id": "r", "name": "Receipts"}, {"id": "w", "name": "Work"}, {"id": "l", "name": "Read later"},
-            {"id": "t", "name": "Trash", "role": "trash"}, {"id": "j", "name": "Spam", "role": "junk"}""",
+            {"id": "r", "name": "Receipts"}, {"id": "w", "name": "Work"},
+            {"id": "t", "name": "Trash", "role": "trash"}, {"id": "j", "name": "Spam", "role": "junk"},
+            {"id": "l", "name": "Read later"}""",
             listOf(emailAt("m1", 9), emailAt("m2", 8), emailAt("old", 1, "z"), emailAt("paid", 2, "r"))
                 .joinToString(),
         )

@@ -9,8 +9,10 @@ import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.dates.presentation.putAwayTickets
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.domain.QuickFacet
 import com.otusfoss.mail.core.messages.domain.ReadStatus
+import com.otusfoss.mail.core.messages.domain.within
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
@@ -221,6 +223,18 @@ class UpcomingSourceTest {
             val rows = source.page()
 
             assertEquals(listOf("work" to "other", "ada" to "m1"), rows.map { it.location.accountId to it.emailId })
+            assertEquals(listOf("other"), rows.within(MailScopeChoice.Account("work")).map { it.emailId })
+        }
+
+    @Test
+    fun aSearchNarrowsTheRowsOfThePage() =
+        runTest {
+            server.add(emailAt("power", 2).replace("\"Hi\"", "\"Stromrechnung\""))
+            val rows = upcoming("m1" to dated(10), "power" to dated(11)).page()
+
+            val found = searchMessages(rows, InboxSearch(query = "strom"))
+
+            assertEquals(listOf("power"), found.map { it.emailId })
         }
 
     @Test
