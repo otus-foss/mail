@@ -179,7 +179,7 @@ class ActionBarSettingsTest {
             .performScrollTo()
             .performClick()
             .assertIsOn()
-        compose.onNodeWithContentDescription("Replace").performClick()
+        compose.onNodeWithText("Replace").performClick()
         // Replace copies once the sheet has slid away.
         compose.waitForNoNode(hasText("Copy to"))
 

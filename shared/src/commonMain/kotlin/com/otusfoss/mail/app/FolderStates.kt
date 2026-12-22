@@ -62,7 +62,7 @@ internal class FolderStates(
         }
 
     /** Each account's folder rules, kept in the Otus block of its active Sieve script. */
-    val rules = FolderRulesState(services.rules, scope)
+    val rules: FolderRulesState = services.folderRules
 
     val filing = MessageFiling(services.senderHistory, all, colors, edits)
 
