@@ -5,10 +5,11 @@ import com.otusfoss.mail.core.text.wholeWords
 /** Whether [sentence], around [cue] and its date, lets the phrase say what it says. */
 internal fun DateLine.allows(
     cue: Cue,
+    date: WrittenDate,
     sentence: String,
     context: SourceContext,
 ): Boolean {
-    if (OFFER.containsMatchIn(sentence) || !meets(cue.need, sentence, context)) return false
+    if (OFFER.containsMatchIn(sentence) || !meets(cue, date, sentence, context)) return false
     return when (cue.kind) {
         DateKind.Due -> stillDue(cue, sentence)
         DateKind.Renewal -> context.renews && !negated(cue)
@@ -28,7 +29,8 @@ private fun DateLine.stillDue(
     cue: Cue,
     sentence: String,
 ): Boolean =
-    !MONEY_BACK.containsMatchIn(sentence) &&
+    !grantsOnly(sentence) &&
+        !MONEY_BACK.containsMatchIn(sentence) &&
         !MOVED.containsMatchIn(sentence) &&
         !NEGATED.containsMatchIn(folded.substring(maxOf(0, cue.range.first - NEGATION_REACH), cue.range.first)) &&
         (PAYS.containsMatchIn(sentence) || !elsewise(sentence))
@@ -38,17 +40,22 @@ private fun elsewise(sentence: String): Boolean =
     DELIVERY.containsMatchIn(sentence) || CANCELLING.containsMatchIn(sentence)
 
 private fun DateLine.meets(
-    need: Need,
+    cue: Cue,
+    date: WrittenDate,
     sentence: String,
     context: SourceContext,
 ): Boolean =
-    when (need) {
+    when (cue.need) {
         Need.Nothing -> {
             true
         }
 
         Need.PayingVerb -> {
-            PAYING_VERB.containsMatchIn(sentence)
+            asksToPay(sentence)
+        }
+
+        Need.Ask -> {
+            asksReader(sentence) || isValueLabel(cue.range, date)
         }
 
         Need.Bill -> {
@@ -61,6 +68,12 @@ private fun DateLine.meets(
         }
     }
 
+/** Whether the phrase at [range] labels [date]: a colon follows it, or the two are all the line says. */
+private fun DateLine.isValueLabel(
+    range: IntRange,
+    date: WrittenDate,
+): Boolean = hasColonAfter(range) || (isLabel(range) && folded.substring(date.range.last + 1).none { it.isLetter() })
+
 private val OFFER =
     Regex(
         wholeWords(
@@ -72,17 +85,8 @@ private val OFFER =
         ).pattern + """|% ?off(?![\p{L}])""",
     )
 
-private val PAYING_VERB =
-    wholeWords(
-        listOf("pay", "settle", "transfer", "submit", "return", "hand in", "send us") +
-            listOf("zahlen", "bezahlen", "überweisen", "einzahlen", "begleichen", "einreichen", "retournieren") +
-            listOf("zurücksenden", "einsenden", "abgeben") +
-            listOf("payer", "régler", "verser", "virer", "acquitter", "renvoyer", "retourner") +
-            listOf("pagare", "saldare", "versare", "restituire", "inviare"),
-    )
-
 /** Words that show a sentence is about money to pay. */
-private val PAYS =
+internal val PAYS =
     wholeWords(
         listOf("pay", "pays", "payment", "payable", "paid", "invoice", "bill", "amount", "balance") +
             listOf("\\p{L}{0,12}zahlen", "\\p{L}{0,20}zahlung(?:s\\p{L}{0,12})?", "zahlbar", "\\p{L}{0,20}rechnung") +
@@ -98,7 +102,7 @@ private val DELIVERY =
             listOf("spedizione"),
     )
 
-private val CANCELLING =
+internal val CANCELLING =
     wholeWords(
         listOf("cancel", "cancellation", "cancelled", "canceled", "kündigen", "kündigung", "stornieren") +
             listOf("stornierung", "annuler", "annulation", "résilier", "résiliation", "disdire", "disdetta") +
@@ -110,6 +114,7 @@ private val MONEY_BACK =
     wholeWords(
         listOf("refund", "refunded", "reimburse", "reimbursement", "we will pay", "we'll pay") +
             listOf("we will transfer", "we'll transfer", "we will send", "we will return", "we'll send") +
+            listOf("we pay", "wir zahlen", "\\p{L}{0,12}auszahlung") +
             listOf("\\p{L}{0,12}erstattung", "erstatten", "gutschrift", "wir überweisen", "wir werden überweisen") +
             listOf("remboursement", "rembourserons", "rimborso", "rimborseremo"),
     )
@@ -132,5 +137,9 @@ private val NEGATED =
 private const val NEGATION_REACH = 30
 private val NOT = Regex("""(?<![\p{L}])(?:not|nicht|pas|non)(?![\p{L}])|n't""")
 
-private val BILL = wholeWords(listOf("fattura", "bolletta", "pagamento", "rata", "importo"))
+private val BILL =
+    wholeWords(
+        listOf("fattura", "bolletta", "pagamento", "rata", "importo") +
+            listOf("factures?", "paiement", "montant", "à payer", "cotisation", "loyer"),
+    )
 private val TRIAL = wholeWords(listOf("prova gratuita", "periodo di prova"))

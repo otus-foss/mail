@@ -102,7 +102,7 @@ private fun DateLine.mention(
 ): Mention? {
     val around = minOf(cue.range.first, date.range.first)..maxOf(cue.range.last, date.range.last)
     val possible = possibleDays(date, context.arrived, cue.kind)
-    val days = possible?.takeIf { allows(cue, sentenceText(around), context) } ?: return null
+    val days = possible?.takeIf { allows(cue, date, sentenceText(around), context) } ?: return null
     val time = if (cue.kind == DateKind.Event) timeAfter(date.range.last) else null
     val words = quote(cue.range, date.range, time?.end ?: (date.range.last + 1), follows)
     return Mention(cue.kind, days, time, words)

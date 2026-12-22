@@ -4,8 +4,11 @@ package com.otusfoss.mail.core.dates.domain
 internal enum class Need {
     Nothing,
 
-    /** A verb of paying or handing in, in the same sentence, as "by" and "bis" do. */
+    /** A sentence that asks to pay or hand in by then, as "by" and "bis" do. */
     PayingVerb,
+
+    /** A sentence that asks the reader for something, or a phrase that stands as a label. */
+    Ask,
 
     /** A word about a bill on the line or in the subject, since "scadenza" also means expiry. */
     Bill,

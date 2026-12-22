@@ -12,22 +12,33 @@ private val DUE =
             listOf("zahlbar bis", "zahlbar am", "zu zahlen bis", "zu bezahlen bis", "zu begleichen bis") +
             listOf("zu überweisen bis", "fällig am", "fällig bis", "fällig per", "fällig zum", "fälligkeit") +
             listOf("fälligkeitsdatum", "zahlungsfrist", "zahlungsziel", "zahlungstermin", "zahlung bis") +
-            listOf("bis spätestens", "spätestens bis", "spätestens am", "frist", "abgabefrist", "abgabetermin") +
+            listOf("frist", "abgabefrist", "abgabetermin") +
             listOf("einsendeschluss", "anmeldeschluss", "einreichfrist", "rückmeldung bis", "antwort bis") +
             listOf("à payer avant le", "à payer au plus tard le", "à payer jusqu'au", "à régler avant le") +
             listOf("à régler au plus tard le", "à régler jusqu'au", "payable avant le", "payable jusqu'au") +
-            listOf("payable au plus tard le", "exigible le", "au plus tard le", "date d'échéance", "date limite") +
+            listOf("payable au plus tard le", "exigible le", "date limite") +
             listOf("date limite de paiement", "date limite de réponse", "date limite d'inscription") +
             listOf("délai de paiement") +
             listOf("da pagare entro", "pagabile entro", "pagare entro", "pagamento entro", "termine di pagamento") +
-            listOf("termine ultimo", "entro e non oltre"),
+            listOf("termine ultimo"),
     )
 
 /** "fällig" alone needs its colon. */
 private val WITH_COLON = overlappingWords(listOf("fällig"))
 private val LABELS = overlappingWords(listOf("échéance"))
+
+/** A contract's end is worded like a bill's due day, so these need a word about a bill. */
+private val ENDS = overlappingWords(listOf("date d'échéance"))
+
+/** Worded the same whoever is to act, so the sentence has to ask the reader. */
+private val PROMISES =
+    overlappingWords(
+        listOf("bis spätestens", "spätestens bis", "spätestens am", "au plus tard le", "entro e non oltre") +
+            listOf("no later than"),
+    )
+private val ANSWERS = setOf("reply by", "respond by")
 private val ITALIAN = overlappingWords(listOf("scadenza", "data di scadenza", "scade il"))
-private val PREPOSITIONS = overlappingWords(listOf("by", "before", "bis", "avant le", "au plus tard le", "entro"))
+private val PREPOSITIONS = overlappingWords(listOf("by", "before", "bis", "avant le", "entro"))
 private val AFTER =
     overlappingWords(listOf("is due", "is the deadline", "fällig", "zahlbar", "date limite"))
 
@@ -39,7 +50,8 @@ private val AMOUNT = wholeWords(listOf("amount due", "balance due"))
 /** What before "by" or "bis" makes it a booking, an offer's end or a period. */
 private val NO_DEADLINE =
     wholeWords(
-        listOf("order", "book", "buy", "gültig", "valid", "valable", "valido", "geöffnet", "open") +
+        listOf("order", "book", "buy", "bestellen(?: sie)?", "commandez", "ordina", "gültig", "valid") +
+            listOf("valable", "valido", "geöffnet", "open") +
             listOf("zeitraum", "period", "periode", "periodo"),
     )
 
@@ -48,9 +60,12 @@ internal fun DateLine.dueCues(): List<Cue> =
     places(DUE)
         .filterNot(::meansTwo)
         .filterNot { folded.substring(it).endsWith("due") && DUE_TO.matchesAt(folded, it.last + 1) }
+        .filterNot { folded.substring(it) in ANSWERS && isSendersOwn(folded, it.first) }
         .map { Cue(DateKind.Due, it, amount = AMOUNT.matches(folded.substring(it))) } +
         places(WITH_COLON).filter(::hasColonAfter).map { Cue(DateKind.Due, it) } +
-        places(LABELS).filter(::isLabel).map { Cue(DateKind.Due, it) } +
+        places(LABELS).filter(::isLabel).map { Cue(DateKind.Due, it, Need.Bill) } +
+        cues(DateKind.Due, ENDS, Need.Bill) +
+        cues(DateKind.Due, PROMISES, Need.Ask) +
         cues(DateKind.Due, ITALIAN, Need.Bill) +
         places(PREPOSITIONS)
             .filterNot { NO_DEADLINE.containsMatchIn(wordBefore(it)) }
@@ -65,4 +80,4 @@ private fun DateLine.meansTwo(range: IntRange): Boolean =
 private fun DateLine.wordBefore(range: IntRange): String =
     folded.substring(maxOf(0, range.first - WORD_BEFORE), range.first)
 
-private const val WORD_BEFORE = 10
+private const val WORD_BEFORE = 20

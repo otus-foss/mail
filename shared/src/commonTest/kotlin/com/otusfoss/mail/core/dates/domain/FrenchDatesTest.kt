@@ -17,9 +17,9 @@ class FrenchDatesTest {
             DateCase("payable jusqu'au", "Payable jusqu'au 29/01/2027", DUE),
             DateCase("exigible le", "Le solde est exigible le 29 janv. 2027", DUE),
             DateCase("au plus tard le", "Au plus tard le 29 janvier", DUE),
-            DateCase("date d'échéance", "Date d'échéance : 29/01/2027", DUE),
-            DateCase("échéance as a label", "Échéance : 29 janvier 2027", DUE),
-            DateCase("échéance at the start", "Echeance le 29.01.2027", DUE),
+            DateCase("date d'échéance", "Date d'échéance : 29/01/2027", DUE, subject = "Votre facture"),
+            DateCase("échéance as a label", "Échéance : 29 janvier 2027", DUE, subject = "Votre facture"),
+            DateCase("échéance at the start", "Echeance le 29.01.2027", DUE, subject = "Votre facture"),
             DateCase("date limite", "La date limite est le 29 janvier.", DUE),
             DateCase("date limite de paiement", "Date limite de paiement: 29 janvier 2027", DUE),
             DateCase("date limite after", "Le 29 janvier est la date limite.", DUE),
@@ -29,7 +29,12 @@ class FrenchDatesTest {
             DateCase("a label over its date", "Date limite\n29 janvier 2027", DUE),
             DateCase("1er", "Date limite : 1er février 2027", "Due 2027-02-01"),
             DateCase("short weekday", "Date limite : mar. 02/03/2027", "Due 2027-03-02"),
-            DateCase("a conditional paid", "Échéance: 29.01. Si vous avez déjà payé, ignorez ce message.", DUE),
+            DateCase(
+                "a conditional paid",
+                "Échéance: 29.01. Si vous avez déjà payé, ignorez ce message.",
+                DUE,
+                subject = "Votre facture",
+            ),
             DateCase("unpaid", "Facture impayée. À payer avant le 29.01.2027.", DUE),
         )
 
