@@ -366,10 +366,15 @@ The Read view shows the date on a strip: "Due Fri 29 Jan", "Renews Wed 3 Feb",
 "Trial ends Mon 1 Feb", or for an event "Fri 12 Mar, 20:00". The time is the one the mail prints,
 and the year shows when it is not this year. The second line counts the days: "Today", "Tomorrow",
 or "In 5 days". For a date in the calendar it says "In your calendar" instead. Both follow the
-clock, so the strip counts down at midnight and leaves once the day is over.
+clock, so the strip counts down at midnight and leaves once the day is over. While the conversation
+of a deadline waits for a [reminder](reminders.md), the line names it in place of either: "Reminds
+you Thu 28 Jan, 8:00", with the year when it is not this year.
 
 The strip has at most one button. An event that can still be added has **Add to calendar**. From
-the day before an event it can have [**Open ticket**](#the-ticket) instead. A deadline has none.
+the day before an event it can have [**Open ticket**](#the-ticket) instead. A deadline has
+**Remind me**, or **Change** while a reminder waits, wherever the message menu offers Remind me.
+Both open the app's one [Remind me sheet](reminders.md#what-the-user-sees), and a deadline already
+in the calendar keeps them. `dateFace` chooses the second line and the button.
 
 A date that only a mail's own [calendar file](#calendar-files) gave has no strip on that mail: its
 invite card stands for it, also while the card cannot be loaded.
