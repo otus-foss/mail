@@ -283,7 +283,8 @@ can open it too.
 later. A date with a time then picks a time, starting on its own, with its odd minute if it has
 one. The new date keeps its kind, title, source, and length. A new time drops the mail's time zone,
 since it is a clock time the user picked. `MailDate.found` keeps the day the mail names while the
-user's day is another one. Confirming the same day and time saves nothing.
+user's day is another one. Confirming the same day and time saves nothing. A day picked before
+midnight that is past by the time the time step is confirmed brings back the day step.
 
 **Remove date** takes every date off the mail at once, so a return flight does not take the place
 of the outbound one. The toast says "Date removed", and **Undo** puts the dates back as they were.

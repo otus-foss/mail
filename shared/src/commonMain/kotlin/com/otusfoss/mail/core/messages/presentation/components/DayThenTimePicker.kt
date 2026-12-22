@@ -15,7 +15,8 @@ import kotlinx.datetime.yearMonth
  * The date picker over [days], on [initialDay], then the time picker with a [confirmLabel] button,
  * for a day that has [times]. It starts on [initialTime], or the nearest of them. Choosing calls
  * [onClose] and then [onPick], with no time for a day without times. Closing either picker only
- * calls [onClose].
+ * calls [onClose]. A picked day that [days] no longer holds, such as yesterday once midnight
+ * passed, goes back to the date picker.
  */
 @Composable
 internal fun DayThenTimePicker(
@@ -28,7 +29,7 @@ internal fun DayThenTimePicker(
     onPick: (LocalDate, LocalTime?) -> Unit,
 ) {
     var pickedDay by remember { mutableStateOf<LocalDate?>(null) }
-    val day = pickedDay
+    val day = pickedDay?.takeIf { it in days }
     val allowed = day?.let(times)
     if (allowed == null) {
         SpecificDatePicker(

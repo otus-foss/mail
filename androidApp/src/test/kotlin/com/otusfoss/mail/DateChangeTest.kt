@@ -157,6 +157,24 @@ class DateChangeTest {
     }
 
     @Test
+    fun aPickedDayThatIsPastByTheTimeStepGoesBackToTheDays() {
+        var today by mutableStateOf(DateScene.today)
+        val dates = mailDates("ticket" to train)
+        open(dates, ticket) { today }
+        click(sheet)
+        turnDayTo(20)
+        click(go)
+        compose.onNodeWithText("Choose time").assertExists()
+
+        today = LocalDate(2027, 2, 21)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Choose time").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Day choices").assertExists()
+        assertEquals(listOf(train), kept(dates, "ticket"))
+    }
+
+    @Test
     fun confirmingTheSameDateDecidesNothing() {
         val dates = mailDates("bill" to DateScene.due)
         open(dates, bill)
