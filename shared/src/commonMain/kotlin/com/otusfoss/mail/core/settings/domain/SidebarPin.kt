@@ -49,7 +49,10 @@ sealed interface SidebarPin {
     }
 
     companion object {
-        /** Inbox, Read later, Conversations and Reminders, then the system folders in the order the sidebar always listed them. */
+        /**
+         * Inbox, Read later, Conversations and Reminders, then the system folders in the order the
+         * sidebar always listed them.
+         */
         val defaults: List<SidebarPin> =
             listOf(Inbox, ReadLater, Conversations, Reminders) +
                 MailboxRole.combined.map(::Role) +

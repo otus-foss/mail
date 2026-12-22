@@ -165,25 +165,26 @@ private fun ActionSubject.offerOnMessages(action: MailAction): OfferedAction? =
         MailAction.ReadLater -> actions?.offerReadLater(messages)
         MailAction.RemindMe -> actions?.offerRemindMe(messages, onChosen)
         MailAction.Archive -> actions?.offerArchive(messages)
-        MailAction.Trash -> actions?.offerFiling(messages, action.shortcut, action)
-        MailAction.Spam -> actions?.offerFiling(spamTargets, action.shortcut, action)
+        MailAction.Trash, MailAction.Spam -> actions?.offerFiling(targetsOf(action), action.shortcut, action)
         MailAction.NotSpam -> actions?.offerNotSpam(messages)
         MailAction.Restore -> actions?.offerRestore(messages)
         MailAction.DeleteForever -> actions?.offerDeleteForever(messages)
         MailAction.Move -> actions?.offerMove(messages, moves.choose)
-        MailAction.SuggestedMove -> moves.suggestion?.let { actions?.offerFolder(messages, it) }
+        MailAction.SuggestedMove -> offerSuggestedMove()
         MailAction.RuleForSender -> actions?.offerRule(messages)
         else -> null
     }
 
+private fun ActionSubject.offerSuggestedMove(): OfferedAction? =
+    moves.suggestion?.let { actions?.offerFolder(messages, it) }
+
 /** In Read, Spam is under the current sender. A parcel can include other senders. */
-private val ActionSubject.spamTargets: List<MailMessage>
-    get() =
-        if (page != null && messages.singleOrNull()?.shipmentPages?.isNotEmpty() == true) {
-            listOf(page.message)
-        } else {
-            messages
-        }
+private fun ActionSubject.targetsOf(action: MailAction): List<MailMessage> =
+    if (action == MailAction.Spam && page != null && messages.singleOrNull()?.shipmentPages?.isNotEmpty() == true) {
+        listOf(page.message)
+    } else {
+        messages
+    }
 
 /** The folder Archive, Trash, and Spam file into. */
 private val MailAction.shortcut: MailboxRole

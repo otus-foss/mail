@@ -60,6 +60,8 @@ fills the sidebar for the chosen scope.
   are `SidebarEntry` rows with the count at the end. The current mailbox has an `accentDark`
   fill. Spam keeps the app's name, although the design calls it Junk; see
   [combined folders](folders.md#combined-folders).
+- **Reminders** is a page like Conversations: it lists the mail that waits for its
+  [reminder](reminders.md), is pinned by default, and can be pinned, moved, and unpinned in Settings.
 - **Folders** starts with a "Folders" caption in `text2` that ends with a New folder button, which
   opens Settings › Folders & rules, because each account still creates its own folders. The user's own
   folders, [shared by every account](folders.md#shared-folders), follow as 36 dp

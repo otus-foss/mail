@@ -35,7 +35,7 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * The Inbox's feed and every list page's feeds, the actions on their messages, and the filters
  * each page keeps. Feeds show [edits] and load avatars as the [behavior] says; [mailScope] is whose
- * mail the pages show, and the [reminders] hold back or bring back mail. One per [MailStates].
+ * mail the pages show. One per [MailStates].
  */
 internal class ListStates(
     private val services: MailServices,
@@ -43,7 +43,6 @@ internal class ListStates(
     private val behavior: MailBehaviorState,
     private val edits: MailEdits,
     private val folders: FolderStates,
-    private val reminders: ReminderStates,
     private val dates: () -> DateFormatter,
     mailScope: () -> MailScopeChoice,
 ) {
@@ -57,6 +56,8 @@ internal class ListStates(
     /** What the list pages load, the Reminders page among them. */
     private val pageMail = RemindersSource(services.mail, services.reminders.kept)
 
+    val reminders = ReminderStates(services, edits) { behavior.behavior.list.inbox }
+
     val feed =
         feedIn(inboxScope, scope, RemindedMailSource(services.mail, services.reminders.kept) { inboxScope })
 
@@ -67,8 +68,8 @@ internal class ListStates(
                 .filterNotNull()
                 .drop(1)
                 .collect {
-                    feed.reread()
-                    pageFeeds.filter { it.defaultScope == remindersScope }.forEach { it.reread() }
+                    reread(feed)
+                    pageFeeds.filter { it.defaultScope == remindersScope }.forEach(::reread)
                 }
         }
     }
@@ -119,6 +120,9 @@ internal class ListStates(
                 services.bodies.prefetch(rows, behavior.behavior.read.prefetch, services.network)
             }
     }
+
+    /** Loads [feed] again after a reminder changed which mail it holds, the device's copy first. */
+    private fun reread(feed: InboxFeedState) = feed.refresh(cachedFirst = true, keepReport = true, recentStale = true)
 
     private fun opened(
         feed: InboxFeedState,

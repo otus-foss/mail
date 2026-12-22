@@ -113,7 +113,6 @@ class MailServices(
     createClient: () -> JmapClient = { JmapClient() },
 ) : PushServices {
     internal val nightly: NightlyUpdates get() = host.nightly
-
     internal val instantPush: InstantPush? get() = host.instantPush
 
     /** The screen and keyboard protections this platform can apply. */
@@ -171,7 +170,9 @@ class MailServices(
     val writer: EmailWriter by lazy { JmapEmailWriter(connections, cache, changes, compose.drafts.list) }
 
     /** The mail that comes back at a time; see docs/reminders.md. */
-    val reminders by lazy { ReminderServices(connections, cache, mailboxes, compose.drafts.list, stores, host, io) }
+    val reminders: ReminderServices by lazy {
+        ReminderServices(connections, cache, mailboxes, { compose.drafts.list }, stores, host, io)
+    }
 
     /** The changes a notification's buttons make to one email. */
     val byIdWriter: EmailByIdWriter by lazy { JmapEmailByIdWriter(connections, changes, mailboxes) }
@@ -184,8 +185,8 @@ class MailServices(
     }
     internal val trackForwards: Boolean get() = host.trackForwards
     internal val bodies: MessageBodies by lazy { JmapMessageBodies(connections, cache, trackForwards = trackForwards) }
-    private val compose by lazy {
-        JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox)
+    private val compose: JmapComposeMail by lazy {
+        JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox, reminders.kept)
     }
     internal val drafts: DraftRepository get() = compose.drafts
     internal val sender: DraftSender get() = compose.sender
@@ -194,10 +195,9 @@ class MailServices(
 
     /** Messages handed over for sending, kept until the server has them; see docs/compose.md. */
     internal val outbox by lazy {
-        val checker = JmapSendChecker(connections, changes)
         MailOutbox(
             stores.waiting.outbox,
-            OutboxServer(compose.sender, checker, compose.sender),
+            OutboxServer(compose.sender, JmapSendChecker(connections, changes), compose.sender),
             host.wakeOutbox,
             io = io,
             drafts = compose.drafts.outbox,

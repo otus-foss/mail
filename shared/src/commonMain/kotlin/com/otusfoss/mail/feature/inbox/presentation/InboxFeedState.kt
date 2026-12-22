@@ -177,14 +177,18 @@ class InboxFeedState(
      * Loads the scope's messages from the server again, with as many pages as are shown. With
      * [cachedFirst], as for a list left empty by a new scope or a new query, it first shows what
      * the device kept, while [loading] stays true, unless the server answers first. With
-     * [keepReport], as for a reload after a change on the server, a reported failure stays.
+     * [keepReport], as for a reload after a change on the server, a reported failure stays. With
+     * [recentStale], as after a reminder changed which mail the lists hold, no list shown moments
+     * ago comes back as it was.
      */
     override fun refresh() = refresh(cachedFirst = messages.isEmpty())
 
     fun refresh(
         cachedFirst: Boolean = messages.isEmpty(),
         keepReport: Boolean = false,
+        recentStale: Boolean = false,
     ) {
+        if (recentStale) recent.clear()
         loading = true
         loadingMore = false
         if (!keepReport) reportedNotice = null
@@ -193,12 +197,6 @@ class InboxFeedState(
             if (cachedFirst) launch { showCached(load) }
             source.messages(load.scope, load.query)
         }
-    }
-
-    /** Loads again after the device changed which mail the lists hold, such as by a reminder, its own copy first. */
-    fun reread() {
-        recent.clear()
-        refresh(cachedFirst = true, keepReport = true)
     }
 
     /** Loads the next page of each mailbox that has more. Does nothing while any load runs. */

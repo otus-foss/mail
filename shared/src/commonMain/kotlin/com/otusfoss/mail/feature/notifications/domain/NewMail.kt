@@ -33,6 +33,8 @@ data class NewMail(
     val code: String? = null,
     /** How the alert interrupts, as the user's phone rules decided. */
     val level: AlertLevel = AlertLevel.Normal,
+    /** Whether it is the user's own draft that came back, whose alert has no buttons. */
+    val draft: Boolean = false,
 ) {
     /** This alert as one line of JSON. */
     fun encoded(): String = Json.encodeToString(this)

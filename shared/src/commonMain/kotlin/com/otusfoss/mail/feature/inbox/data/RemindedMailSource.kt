@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.drop
 import com.otusfoss.mail.core.reminders.domain.hides
 import com.otusfoss.mail.core.reminders.domain.isAbout
+import com.otusfoss.mail.core.reminders.domain.isSentIn
 import com.otusfoss.mail.core.reminders.domain.returnedBy
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
@@ -46,8 +47,8 @@ class RemindedMailSource(
         query: MailQuery,
         cached: Boolean,
     ): InboxSnapshot {
-        if (scope != ownScope() || query != MailQuery()) return this
-        val all = reminders.load().values
+        val ownList = scope == ownScope() && query == MailQuery()
+        val all = if (ownList) reminders.load().values else emptyList()
         if (all.isEmpty()) return this
         val here = zone()
         val returned = all.filterNot { it.waits }.sortedByDescending { it.back?.atMillis }
@@ -60,8 +61,9 @@ class RemindedMailSource(
 
     /**
      * The rows of [returned] mail that the list does not hold. Mail that was in the inbox when it
-     * came back and has left it since was filed elsewhere, so it stays away. A load from the
-     * server, not one from the device's copy ([cached]), also drops the reminders with no row left.
+     * came back and has left it since was filed elsewhere, so it stays away, as does a sent draft.
+     * A load from the server, not one from the device's copy ([cached]), also drops the reminders
+     * with no row left.
      */
     private suspend fun beyondList(
         returned: List<Reminder>,
@@ -69,14 +71,14 @@ class RemindedMailSource(
     ): List<MailMessage> {
         if (returned.isEmpty()) return emptyList()
         val found = source.rowsOf(returned.map { it.mail }.toSet(), cached)
-        val filed = returned.filter { it.back?.inInbox == true && found.messages.any(it::filedElsewhere) }
+        val filed = returned.filter { found.messages.any(it::hasLeft) }
         if (!cached) (found.gone + filed.map { it.mail }).forEach { reminders.drop(it) }
         return found.messages.filterNot { row -> filed.any { it.isAbout(row) } }
     }
 }
 
-private fun Reminder.filedElsewhere(row: MailMessage): Boolean =
-    isAbout(row) && row.location.mailboxRole != MailboxRole.Inbox
+private fun Reminder.hasLeft(row: MailMessage): Boolean =
+    isSentIn(row) || (back?.inInbox == true && isAbout(row) && row.location.mailboxRole != MailboxRole.Inbox)
 
 /** These rows without the ones placed below the last row [loaded] has while more remain, which a later page brings. */
 private fun List<MailMessage>.withinLoaded(loaded: InboxSnapshot): List<MailMessage> {

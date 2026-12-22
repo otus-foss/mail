@@ -29,7 +29,7 @@ data class ListBase(
     val kind: ListKind = ListKind.Folder,
     val categories: InboxCategories? = null,
     val searchPrompt: String = "Search $title",
-    val emptyHint: String = "New messages will appear here.",
+    val emptyHint: String = NEW_MAIL_HINT,
 ) {
     companion object {
         /**

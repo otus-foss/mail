@@ -92,6 +92,12 @@ private fun ServerChangeEffects(
         }
     }
     // Push may not be set up or may not reach the device, so the open lists also look for changes.
+    // A reminder can be due already when Mail comes on screen, as after the phone was off.
+    LaunchedEffect(services) {
+        services.visibility.shown
+            .filter { it }
+            .collect { services.reminders.check() }
+    }
     LaunchedEffect(services) {
         checkWhileShown(services.visibility.shown, SERVER_CHECK_INTERVAL) {
             if (services.serverStates.changed()) services.serverChanges.changed()

@@ -7,6 +7,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
@@ -57,6 +58,16 @@ class MailNotificationsTest {
         assertEquals(Notification.VISIBILITY_PRIVATE, first.visibility)
         assertEquals("mail/ada", first.group)
         assertTrue(posted.getValue("ada").flags and Notification.FLAG_GROUP_SUMMARY != 0)
+    }
+
+    @Test
+    fun aDraftThatCameBackHasNoButtons() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val alerts = MailNotifications(app, chosenActions = { listOf(MailAction.Read) }) { PreviewChoices() }
+        alerts.show(listOf(mail("m1"), mail("d1").copy(draft = true)))
+        val buttons = manager.activeNotifications.associate { it.tag to it.notification.actions?.size }
+        assertEquals(1, buttons["ada/m1"])
+        assertEquals(null, buttons["ada/d1"])
     }
 
     @Test

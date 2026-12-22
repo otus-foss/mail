@@ -59,9 +59,7 @@ internal class MailStates(
 
     val folders: FolderStates = FolderStates(services, scope, behavior, edits)
 
-    val reminders = ReminderStates(services, edits) { behavior.behavior.list.inbox }
-
-    val list: ListStates = ListStates(services, scope, behavior, edits, folders, reminders, dates) { mailScope }
+    val list: ListStates = ListStates(services, scope, behavior, edits, folders, dates) { mailScope }
 
     val contacts =
         ContactStates(

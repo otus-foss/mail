@@ -54,13 +54,13 @@ internal fun MessageActions.offerReadLater(messages: List<MailMessage>): Offered
 internal fun MessageActions.offerRemindMe(
     messages: List<MailMessage>,
     onChosen: () -> Unit,
-): OfferedAction? {
-    val choosing = reminders ?: return null
-    val remindable = messages.filter(choosing.can).ifEmpty { return null }
-    return OfferedAction(MailAction.RemindMe.label, MailAction.RemindMe.symbol, OfferEffect.Asks) {
-        choosing.choose(remindable, onChosen)
+): OfferedAction? =
+    reminders?.let { choosing ->
+        val remindable = messages.filter(choosing.can)
+        OfferedAction(MailAction.RemindMe.label, MailAction.RemindMe.symbol, OfferEffect.Asks) {
+            choosing.choose(remindable, onChosen)
+        }.takeIf { remindable.isNotEmpty() }
     }
-}
 
 internal fun MessageActions.offerRule(messages: List<MailMessage>): OfferedAction? =
     messages.singleOrNull()?.let(ruleForSender)?.let { start ->

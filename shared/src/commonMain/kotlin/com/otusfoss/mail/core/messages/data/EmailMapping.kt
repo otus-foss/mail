@@ -90,6 +90,4 @@ private fun MailSender.withBrand(
 
 private fun EmailBodyPart.displayName(): String = name.orEmpty().displayLine().ifBlank { "Attachment" }
 
-private fun Int.twoDigits() = toString().padStart(2, '0')
-
 private const val HTML_TYPE = "text/html"

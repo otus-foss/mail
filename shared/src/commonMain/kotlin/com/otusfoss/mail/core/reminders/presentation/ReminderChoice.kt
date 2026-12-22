@@ -1,18 +1,16 @@
 package com.otusfoss.mail.core.reminders.presentation
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.drop
 import com.otusfoss.mail.core.reminders.domain.isAbout
-import com.otusfoss.mail.core.reminders.presentation.components.ReminderSheet
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -31,14 +29,36 @@ internal class ReminderChoice(
     private val now: () -> Instant = { Clock.System.now() },
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
-    private var request by mutableStateOf<Request?>(null)
+    /** What the sheet asks now; null while it is closed. */
+    var request by mutableStateOf<Request?>(null)
+        private set
+
+    val all: StateFlow<Map<MessageKey, Reminder>?> get() = reminders.all
 
     /** Opens the times for [messages]; [onChosen] runs once the user picked one or removed the reminder. */
     fun choose(
         messages: List<MailMessage>,
         onChosen: () -> Unit,
     ) {
-        request = Request(messages, onChosen)
+        request =
+            Request({ chosen(messages, it) }) { at ->
+                onChosen()
+                work.launch { remind(messages, at) }
+            }
+    }
+
+    /**
+     * Opens the times for the draft being written, which has the [stored] copy now. [withSaved]
+     * saves it first and holds later saves back, so the reminder starts at the copy that exists.
+     */
+    fun choose(
+        stored: () -> MessageKey?,
+        withSaved: suspend (suspend (MessageKey) -> Unit) -> Unit,
+    ) {
+        request =
+            Request({ all -> all.firstOrNull { it.waits && it.mail == stored() }?.at?.toLocalDateTime(zone()) }) { at ->
+                work.launch { remindDraft(withSaved, at) }
+            }
     }
 
     /** The time every one of [messages] waits for; null when they differ or one waits for none. */
@@ -66,25 +86,31 @@ internal class ReminderChoice(
         }
     }
 
-    @Composable
-    fun Sheet() {
-        val (messages, onChosen) = request ?: return
-        val all by reminders.all.collectAsState()
-        ReminderSheet(
-            remember { now().toLocalDateTime(zone()) },
-            chosen(messages, all?.values.orEmpty()),
-            onRemind = { at ->
-                request = null
-                onChosen()
-                work.launch { remind(messages, at) }
-            },
-            onDismiss = { request = null },
-        )
+    /** Brings the draft [withSaved] stores back at [at] in place of any earlier time, or not at all for null. */
+    suspend fun remindDraft(
+        withSaved: suspend (suspend (MessageKey) -> Unit) -> Unit,
+        at: LocalDateTime?,
+    ) {
+        val atMillis = at?.toInstant(zone())?.toEpochMilliseconds()
+        val setMillis = now().toEpochMilliseconds()
+        withSaved { mail ->
+            if (atMillis == null) {
+                reminders.drop(mail)
+            } else {
+                reminders.set(Reminder(mail.loginId, mail.emailId, atMillis, setMillis, draft = true))
+            }
+        }
     }
 
-    private data class Request(
-        val messages: List<MailMessage>,
-        val onChosen: () -> Unit,
+    fun close() {
+        request = null
+    }
+
+    fun nowHere(): LocalDateTime = now().toLocalDateTime(zone())
+
+    class Request(
+        val chosen: (Collection<Reminder>) -> LocalDateTime?,
+        val onChoose: (LocalDateTime?) -> Unit,
     )
 }
 

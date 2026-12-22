@@ -1,6 +1,8 @@
 package com.otusfoss.mail.core.reminders.presentation.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_edit_calendar
@@ -10,6 +12,7 @@ import com.otusfoss.mail.core.messages.presentation.components.TimePick
 import com.otusfoss.mail.core.messages.presentation.components.TimeSheet
 import com.otusfoss.mail.core.messages.presentation.components.TimeSheetRow
 import com.otusfoss.mail.core.messages.presentation.components.presetTimeRows
+import com.otusfoss.mail.core.reminders.presentation.ReminderChoice
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
@@ -20,7 +23,7 @@ import kotlinx.datetime.plus
  * [onRemind] with null.
  */
 @Composable
-internal fun ReminderSheet(
+fun ReminderSheet(
     now: LocalDateTime,
     chosen: LocalDateTime?,
     onRemind: (LocalDateTime?) -> Unit,
@@ -43,5 +46,21 @@ internal fun ReminderSheet(
                 onPick = onRemind,
             ),
         onDismiss = onDismiss,
+    )
+}
+
+/** The sheet for what [choice] asks, while it asks something. */
+@Composable
+internal fun ReminderSheet(choice: ReminderChoice) {
+    val request = choice.request ?: return
+    val all by choice.all.collectAsState()
+    ReminderSheet(
+        remember(request) { choice.nowHere() },
+        request.chosen(all?.values.orEmpty()),
+        onRemind = { at ->
+            choice.close()
+            request.onChoose(at)
+        },
+        onDismiss = choice::close,
     )
 }

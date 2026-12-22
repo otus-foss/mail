@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.drop
 import com.otusfoss.mail.core.reminders.domain.isAbout
+import com.otusfoss.mail.core.reminders.domain.isSentIn
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
@@ -71,14 +72,19 @@ class RemindersSource(
         val found = source.rowsOf(waiting.map { it.mail }.toSet(), cached)
         if (!cached) found.gone.forEach { reminders.drop(it) }
         val rows =
-            found.messages.mapNotNull { row -> waiting.firstOrNull { it.isAbout(row) }?.let { row.upcoming(it) } }
+            found.messages.mapNotNull { row ->
+                waiting.firstOrNull { it.isAbout(row) && !it.isSentIn(row) }?.let { row.upcoming(it) }
+            }
         return InboxSnapshot(rows.filter { it.isKeptBy(query) }.sortedBy { it.placedBy?.at })
     }
 
     private fun MailMessage.upcoming(reminder: Reminder): MailMessage =
         copy(placedBy = RowPlacement(reminder.at.toLocalDateTime(zone()), upcoming = true))
 
-    /** Whether the row passes the filters of [query]. A size or a Bcc recipient, which rows do not tell, passes none. */
+    /**
+     * Whether the row passes the filters of [query]. A size or a Bcc recipient, which rows do not
+     * tell, passes none.
+     */
     private fun MailMessage.isKeptBy(query: MailQuery): Boolean {
         val loginId = location.accountId
         // The conversation tells whether a reply is awaited, which keepsLoaded checks.

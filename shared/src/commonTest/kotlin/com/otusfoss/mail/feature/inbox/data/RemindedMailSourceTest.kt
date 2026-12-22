@@ -129,6 +129,14 @@ class RemindedMailSourceTest {
         }
 
     @Test
+    fun aDraftSentAfterItCameBackLeavesTheList() =
+        runTest {
+            reminders.set(returned("r1", hour = 10, inInbox = false).copy(draft = true))
+            assertEquals(listOf("m2", "m1"), inbox())
+            assertEquals(emptySet(), reminders.load().keys)
+        }
+
+    @Test
     fun aRowBelowTheLoadedPageWaitsForItsPage() =
         runTest {
             limit = 1

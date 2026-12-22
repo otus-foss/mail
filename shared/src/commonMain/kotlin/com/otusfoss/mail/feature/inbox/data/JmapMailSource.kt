@@ -78,7 +78,7 @@ class JmapMailSource(
         query: MailQuery,
     ): Long? {
         if (query.filters.clientOnly) return deviceCount(scope, query)
-        val total = counts.count(selected(scope), scope, query)
+        val total = counts.count(connections.loginsOf(scope), scope, query)
         // A server that ignores `header` conditions finds no newsletters, so the device counts them; see cachedPages.
         val newsletters = TypeFacet.Newsletters in query.filters.types
         return if (total == 0L && newsletters) deviceCount(scope, query) ?: total else total
@@ -89,20 +89,19 @@ class JmapMailSource(
         query: MailQuery,
     ): InboxSnapshot =
         cacheErrors {
-            snapshot(selected(scope), scope, query, clock.now(), unavailable = emptyList()) { sites.known(it.id) }
+            snapshot(
+                connections.loginsOf(scope),
+                scope,
+                query,
+                clock.now(),
+                unavailable = emptyList(),
+            ) { sites.known(it.id) }
         }
 
     override suspend fun rowsOf(
         mails: Set<MessageKey>,
         cached: Boolean,
-    ): InboxSnapshot = cacheErrors { rows.of(selected(MailScope.AllMail), mails, cached) }
-
-    private suspend fun selected(scope: MailScope): List<JmapLogin> =
-        try {
-            connections.savedLogins()
-        } catch (error: LoginStoreException) {
-            throw InboxStorageException(error)
-        }.filter { scope.reads(it.id) }
+    ): InboxSnapshot = cacheErrors { rows.of(connections.loginsOf(MailScope.AllMail), mails, cached) }
 
     /** Runs [sync] for each login [scope] reads, then reads the lists from the cache. */
     private suspend fun load(
@@ -112,7 +111,7 @@ class JmapMailSource(
         sync: suspend MailAccountLists.(ListingsOf) -> Unit,
     ): InboxSnapshot =
         cacheErrors {
-            val selected = selected(scope)
+            val selected = connections.loginsOf(scope)
             val now = clock.now()
             val failures =
                 coroutineScope {
@@ -250,3 +249,11 @@ internal suspend fun WaitingMail.draftsOf(loginId: String): List<WaitingDraft> =
         ?.list
         ?.waiting(loginId)
         .orEmpty()
+
+/** The logins [scope] reads. */
+private suspend fun JmapConnections.loginsOf(scope: MailScope): List<JmapLogin> =
+    try {
+        savedLogins()
+    } catch (error: LoginStoreException) {
+        throw InboxStorageException(error)
+    }.filter { scope.reads(it.id) }

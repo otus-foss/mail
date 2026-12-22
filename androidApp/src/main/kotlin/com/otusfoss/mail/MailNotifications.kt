@@ -187,7 +187,7 @@ private fun Context.detailedMessage(
     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
     .setPublicVersion(newMail(mail).build())
     // Only an alert that shows the message offers to change it; the locked version has no buttons.
-    .addButtons(this, mail, buttons.chosen)
+    .addButtons(this, mail, buttons.chosen.takeUnless { mail.draft }.orEmpty())
 
 /** "New mail" alone: a hidden alert, and what a locked device shows when it hides details. */
 private fun Context.newMail(mail: NewMail) = mailAlert(mail).setContentTitle(getString(R.string.notification_new_mail))

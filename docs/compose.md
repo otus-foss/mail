@@ -89,7 +89,7 @@ chevron returns there. The floating panel shows the title, **New message**, **Re
   field for the next address returns once it opens.
 
 The ⋯ menu holds **Add Bcc**, which turns into **Remove Bcc** and then clears Bcc, and
-**Discard draft**. A new message or forward starts with the cursor in To; a reply starts with
+**Discard draft**. Once something is written it also holds **Remind me**; see [Reminders](reminders.md). A new message or forward starts with the cursor in To; a reply starts with
 nothing focused.
 
 ### Bottom bar

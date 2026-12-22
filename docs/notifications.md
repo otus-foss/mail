@@ -87,11 +87,14 @@ Each run calls `JmapNewMailChecker`:
   destroyed is fetched again. Its notification goes once the message is read, leaves every inbox,
   or is deleted, on this device or another, and the account's summary goes with its last message.
   A push wakes the check on every Email change, so this takes seconds with instant push and up to
-  one period with the background check alone.
+  one period with the background check alone. Notifications of [reminders](reminders.md) not opened
+  yet stay, since their mail is often read or filed already.
 - The new state is saved after the notifications are posted. A login that fails keeps its old
   state, so the next run reports its mail. When the server answers `cannotCalculateChanges`, the
   login starts again from the current state without notifying, and every showing notification of
   that login is checked again.
+
+Each run also checks the [reminders](reminders.md#notifications) that are due.
 
 `MailStateStore` keeps the states in app-private preferences, keyed by login id.
 

@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.reminders.domain
 
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.domain.lastReceived
@@ -13,9 +14,15 @@ internal fun Reminder.isAbout(row: MailMessage): Boolean =
     row.location.accountId == loginId &&
         (
             row.emailId == emailId ||
-                emailId in row.memberMailboxes ||
-                (!draft && threadId.isNotEmpty() && row.conversation?.threadId == threadId)
+                (!draft && (emailId in row.memberMailboxes || isInThreadOf(row)))
         )
+
+private fun Reminder.isInThreadOf(row: MailMessage): Boolean =
+    threadId.isNotEmpty() && row.conversation?.threadId == threadId
+
+/** Whether the reminder is for a draft that [row] shows as sent or scheduled, which leaves nothing to remind of. */
+internal fun Reminder.isSentIn(row: MailMessage): Boolean =
+    draft && isAbout(row) && (!row.attributes.draft || row.location.mailboxRole == MailboxRole.Scheduled)
 
 /**
  * Whether the Inbox leaves [row] out while the reminder waits. Another email that arrived in the

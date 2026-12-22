@@ -58,10 +58,9 @@ internal class ReminderStates(
         feed: InboxFeedState,
         message: MailMessage,
     ): (() -> Unit)? {
-        if (!feed.showsOwnMail || feed.mailScope != contents().mailScope() || contents().holds(message.location)) {
-            return null
-        }
-        val reasons = returned(message).ifEmpty { return null }
+        val inInboxList = feed.showsOwnMail && feed.mailScope == contents().mailScope()
+        val reasons = if (inInboxList && !contents().holds(message.location)) returned(message) else emptyList()
+        if (reasons.isEmpty()) return null
         return {
             services.work.launch { reasons.forEach { kept.drop(it.mail) } }
             services.moveToasts.moved(PUT_AWAY) { reasons.forEach { kept.set(it) } }
@@ -73,6 +72,7 @@ internal class ReminderStates(
         val unseen = returned(message).filter { it.back?.opened == false }
         if (unseen.isEmpty()) return
         services.work.launch {
+            services.host.alerts?.clear(unseen.map { it.alerted })
             unseen.forEach { reminder ->
                 kept.change(reminder.mail) { it.copy(back = it.back?.copy(opened = true)) }
             }

@@ -11,6 +11,7 @@ import com.otusfoss.mail.feature.compose.presentation.ComposeExits
 import com.otusfoss.mail.feature.compose.presentation.Outgoing
 import com.otusfoss.mail.feature.compose.presentation.OutgoingDraft
 import com.otusfoss.mail.feature.compose.presentation.SignatureEditorState
+import com.otusfoss.mail.feature.compose.presentation.key
 import com.otusfoss.mail.feature.compose.presentation.reopening
 import com.otusfoss.mail.feature.compose.presentation.reopeningSaved
 import com.otusfoss.mail.feature.compose.presentation.screens.ComposeScreen
@@ -70,7 +71,11 @@ internal fun ComposePage(
                 }
             }
         }
-    ComposeScreen(compose, states.behavior.behavior.actions, states.behavior.behavior.write.recentFrom, exits)
+    val behavior = states.behavior.behavior
+    ComposeScreen(compose, behavior.actions, behavior.write.recentFrom, exits) {
+        states.list.reminders.choice
+            .choose({ compose.stored?.key }, compose::withSaved)
+    }
 }
 
 /** Settings › Mail behavior › Signatures; tapping an address opens its signature. */

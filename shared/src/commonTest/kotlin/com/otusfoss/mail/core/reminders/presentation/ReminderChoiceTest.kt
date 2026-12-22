@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.reminders.presentation
 
 import com.otusfoss.mail.core.reminders.data.DeviceReminders
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.testing.ADA_INBOX
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.conversationOf
@@ -60,6 +61,25 @@ class ReminderChoiceTest {
             assertNull(choice.chosen(both, all()))
             choice.remind(both, monday)
             assertEquals(monday, choice.chosen(both, all()))
+        }
+
+    @Test
+    fun aDraftIsSavedFirstAndItsStoredCopyComesBack() =
+        runTest {
+            val choice = choice()
+            val stored = MessageKey(ADA_LOGIN.id, "draft1")
+            choice.remindDraft({ use -> use(stored) }, monday)
+            assertEquals(listOf("draft1" to true), all().map { it.emailId to it.draft })
+
+            choice.remindDraft({ use -> use(stored) }, at = null)
+            assertEquals(emptyList(), all())
+        }
+
+    @Test
+    fun aDraftThatCannotBeSavedGetsNoReminder() =
+        runTest {
+            choice().remindDraft({}, monday)
+            assertEquals(emptyList(), all())
         }
 
     private suspend fun all() = reminders.load().values.toList()
