@@ -36,7 +36,9 @@ internal class ReminderStates(
 ) {
     private val kept = services.reminders.kept
 
-    val choice = ReminderChoice(kept, services.work, services.moveToasts.toasts, dates)
+    // The clock's zone is Compose state, so a time on screen follows a change of zone.
+    val choice =
+        ReminderChoice(kept, services.work, services.moveToasts.toasts, dates, zone = { services.clock.deviceZone })
 
     init {
         edits.observe(ReminderEdits(kept, services.work) { contents().mailScope() })

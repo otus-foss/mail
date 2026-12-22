@@ -37,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.time.Clock
+import java.util.TimeZone as JavaTimeZone
 
 /**
  * Remind me on a deadline through the whole app: the strip and the Reminders page show and change the
@@ -117,6 +118,28 @@ class DateRemindFlowTest {
         compose.waitForNode(hasText("Reminds you", substring = true))
         assertEquals(line, stripText())
         compose.onNodeWithText("Change").assertExists()
+    }
+
+    @Test
+    fun theOpenStripsTimeFollowsAChangeOfTimeZone() {
+        val home = JavaTimeZone.getDefault()
+        try {
+            JavaTimeZone.setDefault(JavaTimeZone.getTimeZone("GMT"))
+            waitingAt(due.day.plus(DatePeriod(days = -2)).atTime(LocalTime(hour = 9, minute = 0)))
+            val services = open(showing = "Your inbox is empty")
+            openFromReminders()
+            compose.waitForNode(hasText(", 9:00", substring = true))
+
+            JavaTimeZone.setDefault(JavaTimeZone.getTimeZone("GMT+02:00"))
+            // Mail reads the clock and its zone again when it comes back to the screen.
+            services.visibility.hide()
+            compose.waitForIdle()
+            services.visibility.show()
+
+            compose.waitForNode(hasText(", 11:00", substring = true))
+        } finally {
+            JavaTimeZone.setDefault(home)
+        }
     }
 
     @Test
