@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.core.accounts.domain.AccountService
 import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.accounts.presentation.components.ConnectStep
-import com.otusfoss.core.avatar.ui.presentation.toChipAvatarOr
+import com.otusfoss.core.avatar.ui.presentation.components.rememberOfferedAvatar
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingFrame
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
 import com.otusfoss.core.settings.presentation.themeTitle
@@ -67,10 +67,7 @@ fun OnboardingScreen(
                     accounts,
                     service,
                     otherApp = "Calendar",
-                    avatar = {
-                        // Its picture is on the server, which Mail can't ask before it is signed in.
-                        null.toChipAvatarOr(it.name, it.username)
-                    },
+                    avatar = { rememberOfferedAvatar(accounts.offers.picture(it), it.name, it.username) },
                     providersSheet = { MailProvidersSheet(it) },
                 ) { go(OnboardingStep.Privacy) }
             }

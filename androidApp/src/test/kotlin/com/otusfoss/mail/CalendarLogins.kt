@@ -14,4 +14,6 @@ internal class CalendarLogins(
         }
 
     override suspend fun password(id: String): String = "secret"
+
+    override suspend fun picture(id: String): ByteArray? = null
 }
