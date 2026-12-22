@@ -5,6 +5,7 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapJson
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.AccountMailCache
+import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.dates.domain.ReadAhead
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
@@ -14,6 +15,7 @@ import com.otusfoss.mail.core.remoteimages.data.TestClock
 import com.otusfoss.mail.core.storage.decodedOrNull
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.adaLogins
+import kotlinx.datetime.TimeZone
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -43,6 +45,15 @@ internal fun aheadMail(
     )
 }
 
+/** [aheadMail] with a calendar file, which the server knows by the mail's id. */
+internal fun fileMail(
+    id: String,
+    ago: Duration = 1.days,
+): EmailObject =
+    aheadMail(id, ago).copy(
+        attachments = listOf(EmailBodyPart("2", "ticket.ics", "text/calendar", "b-$id", 900)),
+    )
+
 /**
  * Reading ahead against [server] for Ada and [others]. The device's cache lives here, so another
  * [ahead] is the app started again.
@@ -60,25 +71,36 @@ internal class AheadHarness(
     val connections = JmapConnections(JmapClient(server.engine), logins)
     var reach = AheadReach.Everything
 
-    fun ahead(): DatesAhead {
-        val sites = ServerSites(testSuffixes())
+    /** One run of the app: the dates it reads ahead, and the calendar files they wait for. */
+    inner class Run {
+        private val sites = ServerSites(testSuffixes())
         val records = dateRecords(cache, sites)
-        return DatesAhead(
-            connections,
-            cache,
-            Mailboxes(cache),
-            sites,
-            { reach },
-            { account, loginId, emails -> records.read(account, loginId, emails) },
-            clock = clock,
-        )
+        val files = DateFiles(records, JmapCalendarFiles(connections), found = { _, _ -> }) { TimeZone.UTC }
+        val ahead =
+            DatesAhead(connections, cache, Mailboxes(cache), sites, { reach }, ::keep, clock = clock)
+
+        /** As `DateServices.bodiesSaved` keeps what was read. */
+        private suspend fun keep(
+            account: MailCache,
+            loginId: String,
+            emails: List<EmailObject>,
+        ) {
+            val made = records.read(account, loginId, emails) { files.note(loginId, it) }
+            files.read(loginId, made.filterValues { it.awaitsFile }.keys)
+        }
     }
+
+    fun ahead(): DatesAhead = Run().ahead
 
     /** Loses the cache's database while everything else the device keeps stays. */
     fun loseCache() {
         stored = BrokenCache()
         cache = AccountMailCache(stored)
     }
+
+    /** The ids of the mails of [loginId] whose calendar file was not read yet. */
+    suspend fun waiting(loginId: String = "ada"): Set<String> =
+        stored.records(loginId).filterValues { it.awaitsFile }.keys
 
     /** Where [loginId] stands in reading ahead; null before its first pass and once lost. */
     suspend fun place(loginId: String = "ada"): ReadAhead? =

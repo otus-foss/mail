@@ -29,6 +29,7 @@ internal class DateFiles(
     private val waiting = MutableStateFlow(emptySet<MessageKey>())
     private val tries = MutableStateFlow(emptyMap<MessageKey, Int>())
     private val retrying = Mutex()
+    private val turns = Turns<String>()
 
     /** Takes note of which of these records of [loginId] wait for their file. */
     fun note(
@@ -43,14 +44,22 @@ internal class DateFiles(
         waiting.update { keys -> keys - done.map { it.first }.toSet() + waits.map { it.first } }
     }
 
-    /** Asks again about every file still waiting, one login after the other. */
+    /**
+     * Asks again about every file still waiting, one login after the other, the one whose last turn
+     * lies longest back first.
+     */
     suspend fun retry() =
         retrying.withLock {
             if (!enabled()) return@withLock
             waiting.value
                 .filter { (tries.value[it] ?: 0) < MOST_TRIES }
                 .groupBy({ it.loginId }, { it.emailId })
-                .forEach { (loginId, ids) -> read(loginId, ids) }
+                .entries
+                .sortedBy { turns.rank(it.key) }
+                .forEach { (loginId, ids) ->
+                    turns.take(listOf(loginId))
+                    read(loginId, ids)
+                }
         }
 
     /** Asks about the files of those [ids] whose record waits. A failure leaves them waiting. */

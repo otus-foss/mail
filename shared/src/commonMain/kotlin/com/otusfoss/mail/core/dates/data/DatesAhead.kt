@@ -30,8 +30,7 @@ enum class AheadReach {
  * without keeping the body. [keep] reads the bodies it is given and keeps their records beside
  * [cache], which also says where each login stands, so a pass cut short goes on from there.
  * [reach] is asked again before each login, each page of a listing and each batch. A login whose
- * server or cache fails is left for the next pass, which takes it after the others. See
- * docs/dates.md.
+ * server or cache fails is left for the next pass. See docs/dates.md.
  */
 class DatesAhead(
     private val connections: JmapConnections,
@@ -50,20 +49,19 @@ class DatesAhead(
         }
     private val passing = Mutex()
 
-    /** The logins whose last turn failed or was cut short. */
-    private val unfinished = mutableSetOf<String>()
+    private val turns = Turns<String>()
 
     /**
-     * Queues and reads each login's new mail, one login after the other, so a slow server holds up
-     * only its own mail. A login whose last turn did not end goes after the others.
+     * Queues and reads each login's new mail, one login after the other. The login whose last turn
+     * lies longest back goes first, so a server that uses up a pass leaves the others the next.
      */
     suspend fun pass() =
         passing.withLock {
             reader.newPass()
-            savedLogins().sortedBy { it.id in unfinished }.forEach { login ->
+            savedLogins().sortedBy { turns.rank(it.id) }.forEach { login ->
                 if (reach() != AheadReach.Nothing) {
-                    unfinished += login.id
-                    if (turn(login)) unfinished -= login.id
+                    turns.take(listOf(login.id))
+                    turn(login)
                 }
             }
         }
@@ -71,16 +69,15 @@ class DatesAhead(
     private suspend fun savedLogins(): List<JmapLogin> =
         orLater(emptyList()) { if (reach() == AheadReach.Nothing) emptyList() else connections.savedLogins() }
 
-    /** One login's share of a pass; false when it failed. */
-    private suspend fun turn(login: JmapLogin): Boolean =
-        orLater(false) {
+    /** One login's share of a pass. */
+    private suspend fun turn(login: JmapLogin) =
+        orLater(Unit) {
             cache.withAccount(login.id) { account ->
                 val place = AheadPlace(account, login.id, reach, clock)
                 follower.follow(login, place)
                 do {
                     val more = reader.step(login, place)
                 } while (more)
-                true
             }
         }
 

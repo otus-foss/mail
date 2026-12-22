@@ -53,19 +53,30 @@ class DatesAheadTurnsTest {
         }
 
     @Test
-    fun aLoginThatFailedGoesAfterTheOthers() =
+    fun aSlowLoginAndABusyOneTakeTurns() =
         runTest {
-            server.reaching = { hosts += it }
-            server.down += ada
+            (1..30).forEach { server.add(aheadMail("m$it")) }
+            var stalled = CompletableDeferred<Unit>()
+            var bodyAsks = 0
+
+            suspend fun stall(): Nothing {
+                stalled.complete(Unit)
+                awaitCancellation()
+            }
+            server.reaching = { host -> if (host == ada) stall() }
+            // Only Bob gets this far, and his server answers one batch in each pass.
+            server.before = { calls -> if (calls.readsBodies() && bodyAsks++ > 0) stall() }
             val ahead = harness.ahead()
-            ahead.pass()
-            assertEquals(listOf(ada, bob), hosts.distinct())
 
-            hosts.clear()
-            server.down.clear()
-            ahead.pass()
+            repeat(6) {
+                stalled = CompletableDeferred()
+                bodyAsks = 0
+                val pass = launch { ahead.pass() }
+                stalled.await()
+                pass.cancelAndJoin()
+            }
 
-            assertEquals(listOf(bob, ada), hosts.distinct())
+            assertEquals(15, harness.read("bob").size)
         }
 
     @Test

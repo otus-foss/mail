@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.testing.MethodCall
 import com.otusfoss.mail.testing.STALWART_SESSION
 import com.otusfoss.mail.testing.callsIn
+import com.otusfoss.mail.testing.fileEvent
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -57,6 +58,12 @@ internal class AheadServer {
     /** States from before this many mails can no longer be followed from. */
     var forgotten = 0
 
+    /** What the server offers; calendar files are read only with a calendar session. */
+    var session = STALWART_SESSION
+
+    /** Every calendar file gets `serverFail`. */
+    var refusesFiles = false
+
     /** The most ids one query answers with. */
     var queryCap = Int.MAX_VALUE
 
@@ -76,7 +83,7 @@ internal class AheadServer {
                 }
 
                 "/jmap/session" -> {
-                    respond(STALWART_SESSION, HttpStatusCode.OK, JSON)
+                    respond(session, HttpStatusCode.OK, JSON)
                 }
 
                 else -> {
@@ -129,7 +136,7 @@ internal class AheadServer {
                 val (name, arguments, id) = call.jsonArray
                 val method = name.jsonPrimitive.content
                 val (answered, result) =
-                    if (fail && method == "Email/get") {
+                    if ((fail && method == "Email/get") || (refusesFiles && method == "CalendarEvent/parse")) {
                         "error" to """{"type": "serverFail"}"""
                     } else {
                         reply(method, arguments.jsonObject)
@@ -148,6 +155,7 @@ internal class AheadServer {
             "Email/get" -> method to get(arguments)
             "Email/query" -> method to query(arguments)
             "Email/changes" -> changes(arguments)
+            "CalendarEvent/parse" -> method to parse(arguments)
             else -> "error" to """{"type": "unknownMethod"}"""
         }
 
@@ -178,6 +186,17 @@ internal class AheadServer {
         val ids = matching.drop(position).take(minOf(asked, queryCap)).map { it.getValue("id") }
         val limit = if (queryCap < asked) """, "limit": $queryCap""" else ""
         return """{"accountId": "d333333", "queryState": "q", "position": $position, "ids": ${JsonArray(ids)}$limit}"""
+    }
+
+    /** One event for the one file asked about. */
+    private fun parse(arguments: JsonObject): String {
+        val blob =
+            arguments
+                .getValue("blobIds")
+                .jsonArray
+                .single()
+                .jsonPrimitive.content
+        return """{"accountId": "d333333", "parsed": {"$blob": [${fileEvent("t-$blob")}]}}"""
     }
 
     private fun changes(arguments: JsonObject): Pair<String, String> {

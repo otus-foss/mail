@@ -103,8 +103,9 @@ newer finder starts the [first pass](#reading-ahead) again.
 
 Without this, a mail gets dates only once a list or the Read view brought its body. A bill that a
 rule files into a folder, or a ticket that came while the phone was off, would not be found. So
-`DatesAhead` in `core/dates/data` reads the text of new mail, one login after the other. A login
-whose last turn failed or was cut short goes after the others.
+`DatesAhead` in `core/dates/data` reads the text of new mail, one login after the other. The login
+whose last turn lies longest back goes first, so one that takes up every pass leaves the others
+the next.
 
 - **What is read.** Mail in a folder that [counts](#which-date-shows), from a verified sender, with
   1 to 256,000 bytes of text, that has no record of the current finder. The envelope is asked for
@@ -580,7 +581,8 @@ makes an open card look again.
 **When it is read.** After a body is saved or read ahead, up to five files a request. The record
 keeps the file waiting until the server answered, so a finder that reads the body again keeps the
 answer and asks nothing. A server out of reach leaves it waiting: it is asked again after a later
-list load once nothing else runs, and after the next launch. A file the server fails to read three
+list load once nothing else runs, the login whose last such turn lies longest back first, and
+after the next launch. A file the server fails to read three
 times is left until the next launch.
 
 ## Trying to break it
