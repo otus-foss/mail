@@ -150,7 +150,9 @@ every third pass from its start, however slow the other servers are.
   when it was asked alone, so a pass that is cut keeps it. A cache that is lost takes both with it, and a first pass starts
   again. That pass skips mail that has a record of the current finder.
 - **A mail that fails.** When a request's answer is too large, does not read, never comes, or is
-  `serverFail` or an HTTP 5xx, its mails are asked one by one. One that still fails stays in the
+  `serverFail` or an HTTP error, its mails are asked one by one. A refused sign-in (401, 403) is no
+  mail's fault, and 429 asks for fewer requests: either ends that login's turn, with no mail counted
+  or in doubt. One that still fails stays in the
   queue while the others are read, and is passed over after it failed in three passes. A failure
   counts only while the server answers something else, and when several mails fail and none of them
   reads, it counts against none. So nothing is dropped while the device is offline, the server is

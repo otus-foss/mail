@@ -94,8 +94,8 @@ internal suspend fun MailAccount.answering() {
 }
 
 /**
- * [readTogetherOrAlone] where one broken mail can also fail the server: with `serverFail`, an HTTP
- * 5xx, or an answer that never comes. A server that is down fails the same way, so such a failure
+ * [readTogetherOrAlone] where one broken mail can also fail the request: with `serverFail`, an HTTP
+ * error, or an answer that never comes. A server that is down fails the same way, so such a failure
  * counts against a mail only while the server still answers something else. Otherwise this throws.
  */
 internal suspend fun <T> MailAccount.readWhileAnswering(
@@ -107,13 +107,17 @@ internal suspend fun <T> MailAccount.readWhileAnswering(
     return result
 }
 
+/**
+ * Whether one mail of the request may have caused [error]. A refused sign-in (401, 403) has types
+ * of its own, and 429 asks for fewer requests, so asking one by one would be wrong there.
+ */
 internal fun mayBeOneMails(error: JmapException): Boolean =
     isUnreadableAnswer(error) ||
         error is JmapException.Unreachable ||
-        (error is JmapException.RequestFailed && error.status >= SERVER_ERROR) ||
+        (error is JmapException.RequestFailed && error.status != TOO_MANY_REQUESTS) ||
         (error is JmapException.MethodError && error.type == "serverFail")
 
-private const val SERVER_ERROR = 500
+private const val TOO_MANY_REQUESTS = 429
 
 private val AHEAD_PROPERTIES =
     ENVELOPE_PROPERTIES + listOf("subject", LIST_ID_PROPERTY, LIST_UNSUBSCRIBE_PROPERTY, "textBody", "htmlBody")

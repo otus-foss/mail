@@ -96,6 +96,14 @@ internal class AheadHarness(
 
     fun ahead(): DatesAhead = Run().ahead
 
+    private var later = 0
+
+    /** A pass that also finds a new mail, so the server gives a body in it. */
+    suspend fun passWithNewMail(ahead: DatesAhead) {
+        server.add(aheadMail("later${++later}", ago = Duration.ZERO))
+        ahead.pass()
+    }
+
     /** Loses the cache's database while everything else the device keeps stays. */
     fun loseCache() {
         stored = BrokenCache()

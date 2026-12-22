@@ -84,6 +84,45 @@ class DatesAheadFailureTest {
         }
 
     @Test
+    fun aMailTheServerRefusesIsAskedAloneAndPassedOver() =
+        runTest {
+            for (refusal in listOf(HttpStatusCode.BadRequest, HttpStatusCode.PayloadTooLarge)) {
+                val one = AheadHarness()
+                ids.forEachIndexed { index, id -> one.server.add(aheadMail(id, ago = (index + 1).days)) }
+                one.server.status = { calls -> if (calls.readsBodies("m3")) refusal else HttpStatusCode.OK }
+                val ahead = one.ahead()
+
+                ahead.pass()
+                assertEquals(others, one.read(), "$refusal")
+                repeat(2) { one.passWithNewMail(ahead) }
+
+                assertEquals(emptyList(), one.place()?.older, "$refusal")
+            }
+        }
+
+    @Test
+    fun aRefusalThatIsNoOneMailsFaultIsNotAskedOneByOne() =
+        runTest {
+            val refusals =
+                listOf(HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden, HttpStatusCode.TooManyRequests)
+            for (refusal in refusals) {
+                val one = AheadHarness()
+                ids.forEachIndexed { index, id -> one.server.add(aheadMail(id, ago = (index + 1).days)) }
+                val asked = mutableListOf<List<String>>()
+                one.server.status = { calls ->
+                    if (calls.readsBodies()) asked += ids.filter { calls.readsBodies(it) }
+                    if (calls.readsBodies()) refusal else HttpStatusCode.OK
+                }
+                val ahead = one.ahead()
+
+                repeat(4) { ahead.pass() }
+
+                assertEquals(List(4) { ids.take(5) }, asked, "$refusal: the same five together, once a pass")
+                assertEquals(ids, one.place()?.older, "$refusal")
+            }
+        }
+
+    @Test
     fun newMailIsReadWhileABrokenOneWaits() =
         runTest {
             server.add(aheadMail("m3", ago = 2.days))
