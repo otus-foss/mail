@@ -139,7 +139,7 @@ internal val NEEDED =
 internal val BILL_MUST =
     Regex(
         """(?<![\p{L}])(?:(?:must|has to|needs to|should|is to) be (?:paid|settled|made|received)|""" +
-            """(?:must|has to) reach us|""" +
+            """(?:must|has to|should|needs to) reach us|""" +
             """(?:muss|mussen)(?![\p{L}])[^!?]{0,80}""" +
             """(?:bezahlt|uberwiesen|beglichen|eingegangen|gutgeschrieben) (?:werden|sein)|""" +
             """(?:muss|mussen)(?![\p{L}])[^!?]{0,80}(?:eingehen|eintreffen|erfolgen)|""" +

@@ -24,7 +24,8 @@ internal fun headedRows(
     index: Int,
     context: SourceContext,
 ): List<Mention> {
-    val columns = lines[index].dateColumns()
+    val headed = lines.getOrNull(index + 1)?.isRowOfValues() == true
+    val columns = if (headed) lines[index].dateColumns() else emptyList()
     if (columns.isEmpty()) return emptyList()
     return (index + 1..index + MOST_ROWS)
         .asSequence()
@@ -124,7 +125,7 @@ private val SETTLED_ROW =
 private val TRAVEL_HEADINGS =
     listOf("check-in", "check in", "departure", "departure date", "départ", "date de départ", "partenza") +
         listOf("data di partenza", "abflug", "abfahrt", "hinflug", "hinfahrt", "arrival", "anreise", "arrivée") +
-        listOf("arrivo", "andata", "aller", "check-out", "checkout")
+        listOf("arrivo", "andata", "aller", "check-out", "checkout", "ankunft")
 
 private val OTHER_HEADINGS =
     listOf("due", "due date", "payment due date", "payment due", "pay by", "fällig am", "fällig bis", "fälligkeit") +
@@ -135,7 +136,10 @@ private val OTHER_HEADINGS =
         listOf("prochain prélèvement", "data di rinnovo", "rinnovo", "prossimo addebito", "trial ends") +
         listOf("appointment", "appointment date", "termin", "rendez-vous", "appuntamento", "event date") +
         listOf("deadline", "frist", "zahlungstermin", "testphase endet", "fin de l'essai", "fine prova") +
-        listOf("visit date", "date of visit", "when", "wann", "quand", "quando")
+        listOf("visit date", "date of visit", "when", "wann", "quand", "quando") +
+        listOf("anmeldeschluss", "abgabefrist", "abgabetermin", "einsendeschluss", "zahlungsziel", "rückgabe bis") +
+        listOf("date limite d'inscription", "date limite de réponse", "termine ultimo", "respond by", "reply by") +
+        listOf("rsvp by", "return by", "submission deadline")
 
 /** Headings of days that ask nothing: when a paper was written, and when something ends. */
 private val SILENT_HEADINGS =

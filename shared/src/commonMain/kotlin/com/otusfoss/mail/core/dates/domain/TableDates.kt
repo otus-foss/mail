@@ -68,7 +68,8 @@ private val LINK = Regex("""^ (?:am|on|le|il)(?= )""")
 private val ROW_END = Regex("""[ |.)]{0,4}(?:\([^()]{1,25}\))?[ |.]{0,4}""")
 private val DATE_ROW =
     Regex(
-        """^(?:visit date|date of visit|besuchsdatum|date de la visite|data della visita|date|datum|data)""" +
+        """^(?:visit date|date of visit|besuchsdatum|date de la visite|data della visita|date|datum|data|""" +
+            """appointment|termin|rendez-vous|appuntamento)""" +
             """(?![\p{L}])[ :|]{0,4}""",
     )
 private val TIME_ROW =

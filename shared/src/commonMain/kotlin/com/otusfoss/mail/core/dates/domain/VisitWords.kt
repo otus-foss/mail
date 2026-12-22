@@ -55,7 +55,7 @@ private val ENGLISH =
 
 private val GERMAN =
     VisitLanguage(
-        greetings = "guten hallo liebe lieber liebes sehr gruezi",
+        greetings = "guten hallo liebe lieber liebes sehr gruezi hoi sali salu servus moin",
         opening =
             "hiermit bestätigen wir ihnen dir gerne gern erinnern sie an dich erinnerung freuen uns auf vielen " +
                 "dank für das ist eine ihren ihre hinweis kurzer zum zu einem laden du haben ich bestätige",
@@ -74,6 +74,9 @@ private val GERMAN =
                     "terminbestätigung",
                     "führung",
                     "untersuchung",
+                    "(?:wohnungs)?besichtigung",
+                    "beratung(?:sgespräch)?",
+                    "besprechung",
                     "(?:heizungs|jahres)(?:wartung|service)",
                 ) +
                 listOf("(?:sie haben|du hast|ihr habt) (?:einen |ein )?(?:\\p{L}{1,20} )?termin") +
@@ -96,7 +99,7 @@ private val FRENCH =
                 listOf("technicien(?:ne)? (?:passera|viendra)(?: chez vous| chez toi)?"),
         middle =
             "est a été confirmé confirmée prévu prévue fixé fixée réservé réservée le la les du au à pour chez " +
-                "avec dans votre de contrôle cabinet aura lieu docteur approche bientôt chaudière",
+                "avec dans votre de contrôle cabinet aura lieu docteur approche bientôt chaudière technique",
         prepositions = "chez avec à pour dans au",
     )
 

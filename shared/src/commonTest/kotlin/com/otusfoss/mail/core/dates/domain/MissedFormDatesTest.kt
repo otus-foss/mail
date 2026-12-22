@@ -58,4 +58,37 @@ class MissedFormDatesTest {
                 "Due 2027-01-19",
             ),
         )
+
+    @Test
+    fun moreHeadingsClockWordsAndVisitNouns() =
+        check(
+            tuesday(
+                "Ankunft",
+                "Flug Abflug Ankunft\nLX 1020 06.02.2027 10:15 06.02.2027 11:45",
+                "Event 2027-02-06 10:15",
+            ),
+            tuesday("Anmeldeschluss", "Lager Anmeldeschluss\nSommerlager Jura 31.01.2027", "Due 2027-01-31"),
+            tuesday(
+                "by noon",
+                "Your essay must be submitted by 12 noon on Monday 25 January 2027.",
+                "Due 2027-01-25",
+            ),
+            tuesday("should reach us", "Your instalment should reach us by 15 February 2027.", "Due 2027-02-15"),
+            tuesday(
+                "Hoi",
+                "Hoi Nina, dein Termin am Donnerstag, 28. Januar 2027 um 16:30 Uhr ist reserviert.",
+                "Event 2027-01-28 16:30",
+            ),
+            tuesday(
+                "Besichtigung",
+                "Gerne bestätige ich Ihnen die Besichtigung am Samstag, 23. Januar 2027 um 11:00 Uhr.",
+                "Event 2027-01-23 11:00",
+            ),
+            tuesday(
+                "an appointment row with a time row",
+                "Appointment Tuesday 2 February 2027\nTime 11:00\nVet Dr Amoah",
+                "Event 2027-02-02 11:00",
+                subject = "Booking for Pickle",
+            ),
+        )
 }

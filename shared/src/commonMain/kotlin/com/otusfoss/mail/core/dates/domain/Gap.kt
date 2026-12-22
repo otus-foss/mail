@@ -41,7 +41,11 @@ internal val MONEY =
     Regex("""(?:(?<![\p{L}])(?:for|fur|um|pour) )?(?:$SIGN ?$NUMBER|$NUMBER ?$SIGN_AFTER(?![\p{L}]))""")
 
 /** "due by 11:59 PM on", "reply by 5pm on". */
-private val TIME = Regex("""(?<!\d)\d{1,2}(?:(?:[:.h]\d\d)? ?(?:am|pm|a\.m\.|p\.m\.|uhr|h)(?![\p{L}])|[:h]\d\d)""")
+private val TIME =
+    Regex(
+        """(?<!\d)\d{1,2}(?:(?:[:.h]\d\d)? ?(?:am|pm|a\.m\.|p\.m\.|uhr|h|noon|midnight)(?![\p{L}])|[:h]\d\d)|""" +
+            """(?<![\p{L}])(?:noon|midday|midnight|midi|minuit|mezzogiorno|mezzanotte)(?![\p{L}])""",
+    )
 private val GAP_WORD = Regex("""\p{L}+'?""")
 
 private val SMALL_WORDS =
