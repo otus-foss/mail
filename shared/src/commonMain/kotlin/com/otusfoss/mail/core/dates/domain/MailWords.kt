@@ -54,6 +54,10 @@ internal class MailWords(
 
 private const val OPENING_LINES = 3
 
+/** A ticket in French and Italian, which a gift voucher and a greeting card are not. */
+private const val BILLET = "billets?(?! cadeaux?)"
+private const val BIGLIETTO = "biglietti?(?! (?:regalo|d'auguri|di auguri))"
+
 private val QUANTITY = Regex("""^[-*•· ]{0,3}\d{1,3} ?[x×] \p{L}""")
 
 /** What a "2 x" line counts where it is no goods: people, seats and nights. */
@@ -69,7 +73,7 @@ private val TRAVELLERS =
             "platform",
         ) +
             listOf("standing", "rooms?", "nights?", "zimmer", "chambre", "camera", "rental", "car hire", "mietwagen") +
-            listOf("noleggio", "check-?in", "reisende", "erwachsene", "adultes?", "adulti", "billets?", "biglietti?"),
+            listOf("noleggio", "check-?in", "reisende", "erwachsene", "adultes?", "adulti", BILLET, BIGLIETTO),
     )
 
 private val SIGN_UP =
@@ -117,7 +121,7 @@ private val ORDER =
     )
 private val TICKETS =
     wholeWords(
-        listOf("tickets?", "e-tickets?", "e-billets?", "billets?", "biglietti?", "fahrkarten?", "eintrittskarten?") +
+        listOf("tickets?", "e-tickets?", "e-billets?", BILLET, BIGLIETTO, "fahrkarten?", "eintrittskarten?") +
             listOf("seats?", "sitzpl(?:atz|ätze)", "parkett", "abendkasse", "trains?", "tgv", "treno", "flights?") +
             listOf("\\p{L}{0,8}flug", "vols?", "volo", "reihe \\d{1,3}", "row [a-z0-9]{1,3}", "fila \\d{1,3}"),
     )

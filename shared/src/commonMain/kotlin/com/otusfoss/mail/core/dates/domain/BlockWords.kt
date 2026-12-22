@@ -33,6 +33,7 @@ internal object BlockWords {
     val doors = Regex("""^(?:$DOOR_TIMES)""")
     val arrivalTime = Regex("""^(?:an|arr\.?|arrival|arrivee|arrivo) """)
     val bareTime = Regex("""(?:ab )?\d{1,2}[:.h]\d\d(?: ?(?:uhr|am|pm))?""")
+    val homeward = Regex("""(?:return|retour|ruckflug|ruckfahrt|ruckreise|ritorno|inbound):?""")
     val outbound =
         wholeWords(
             listOf("outbound", "outward", "hinflug", "hinfahrt", "hinreise", "aller", "andata") +

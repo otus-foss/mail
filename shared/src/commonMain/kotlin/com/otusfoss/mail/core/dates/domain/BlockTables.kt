@@ -38,23 +38,36 @@ private fun DateLine.dayAndTimeColumns(): Pair<Int, Int>? {
     return time?.takeIf { day >= 0 }?.let { day to it }
 }
 
-/** "Outbound, Saturday 3 April" over rows that each open with a time: the first is when to leave. */
+/**
+ * "Outbound, Saturday 3 April" over rows that each open with a time: the first is when to leave.
+ * A way back headed the same shows a trip, whatever else the mail says.
+ */
 internal fun tripDay(
     lines: List<DateLine>,
     index: Int,
     context: SourceContext,
 ): List<Mention> {
     val heading = lines[index]
+    val date = heading.dates.singleOrNull()?.takeIf { BlockWords.outbound.containsMatchIn(heading.folded) }
+    val time =
+        lines
+            .getOrNull(index + 1)
+            ?.takeIf { it.cells.size > 1 && BlockWords.bareTime.matches(it.folded.substring(it.cells.first())) }
+            ?.timeFrom(0)
+    if (date == null || time == null) return emptyList()
+    val day = Day(index, date, date.range)
+    val roundTrip = lines.any { it.headsTheWayBack() } && !BlockWords.anotherMatter.containsMatchIn(context.subject)
     val found =
-        heading.dates.singleOrNull()?.takeIf { BlockWords.outbound.containsMatchIn(heading.folded) }?.let { date ->
-            lines
-                .getOrNull(index + 1)
-                ?.takeIf { it.cells.size > 1 && BlockWords.bareTime.matches(it.folded.substring(it.cells.first())) }
-                ?.timeFrom(0)
-                ?.let { lines.visit(Day(index, date, date.range), it, index..index + 1, context) }
+        if (roundTrip) {
+            lines.outing(day, time, context)
+        } else {
+            lines.visit(day, time, index..index + 1, context)
         }
     return listOfNotNull(found).firstOfEachDay()
 }
+
+private fun DateLine.headsTheWayBack(): Boolean =
+    dates.size == 1 && BlockWords.homeward.matches(folded.substring(cells.first()))
 
 /**
  * "Pick-up" and "Drop-off" side by side, over two cells that each set a day above its time. The

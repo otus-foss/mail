@@ -368,10 +368,12 @@ whether the sender can be trusted.
     start's label or in a mail about a ticket or a journey, where it stands after the arrival day.
     A "Departure" time also goes with the one day a mail names. After a time's label "16.34" is a
     time, and a station may stand between. Of the days a trip leaves on, and of rows of times
-    under an outbound trip's day, the first is the one. Two ends of a trip or a hire side by side,
+    under an outbound trip's day, the first is the one. Where the way back is headed the same way,
+    that is a trip whatever the mail says of orders. Two ends of a trip or a hire side by side,
     as "Pick-up" and "Drop-off", over cells that each set a day above its time, give the first. The subject, the first lines or the rows
     must name a visit, a trip or a show, and speak of no goods, payment, sign-in, survey,
-    maintenance or numbered support ticket. An order or a total counts against it unless a ticket,
+    maintenance or numbered support ticket, nor be a mail that asks its reader to sign up. A gift
+    voucher ("billet cadeau") is no ticket. An order or a total counts against it unless a ticket,
     a seat, a venue or the like stands there too.
 
     A status (`Statuses.kt`) speaks of its own row. A row is left out when its "Status" cell, or a

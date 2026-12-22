@@ -77,6 +77,7 @@ internal fun List<DateLine>.outing(
 /**
  * The subject, the first lines or the rows name a visit, a trip or a show, and none of them speaks of
  * goods, a payment, a sign-in or a survey. An order or a sum is no visit's, but a ticket has both.
+ * A mail that asks its reader to sign up shows what they have not booked.
  */
 private fun SourceContext.speaksOfAGathering(
     rows: String,
@@ -84,7 +85,7 @@ private fun SourceContext.speaksOfAGathering(
 ): Boolean {
     val said = "$subject ${words.opening} $rows"
     return when {
-        listOf(subject, rows).any(BlockWords.anotherMatter::containsMatchIn) -> false
+        words.advert || listOf(subject, rows).any(BlockWords.anotherMatter::containsMatchIn) -> false
         BlockWords.showOrTrip.containsMatchIn(said) -> true
         else -> !showsOnly && BlockWords.visit.containsMatchIn(said) && !BlockWords.orderOrSum.containsMatchIn(said)
     }
