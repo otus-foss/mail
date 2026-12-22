@@ -1,10 +1,8 @@
 package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.core.jmap.GetMethod
-import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapIds
-import com.otusfoss.core.jmap.JmapType
 import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.core.jmap.jmapDecoding
 import com.otusfoss.mail.core.cache.CacheKind
@@ -44,7 +42,6 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.coroutines.CoroutineContext
@@ -132,9 +129,10 @@ class JmapMessageBodies(
 
     /**
      * Fetches and saves the first [PREFETCH_COUNT] bodies of [emailIds] the cache lacks. The server
-     * is asked for their sizes first, and only bodies up to [PREFETCH_BYTES] come, so a list of
-     * large mail costs little data. They come a few at a time and each batch is saved as it
-     * arrives, so a prefetch cut short, as when the list changes, keeps what it got.
+     * is asked for the sizes of their text first, and only the bodies [EmailTextSize] finds small
+     * enough come, so a list of long mail costs little data. They come a few at a time and each
+     * batch is saved as it arrives, so a prefetch cut short, as when the list changes, keeps what
+     * it got.
      */
     private suspend fun MailCache.prefetch(
         loginId: String,
@@ -142,10 +140,18 @@ class JmapMessageBodies(
     ) {
         val missing = (emailIds - read(loginId, CacheKind.Body, emailIds).keys).take(PREFETCH_COUNT)
         val account = missing.takeIf { it.isNotEmpty() }?.let { connections.mailAccount(loginId) } ?: return
+        val sizes =
+            GetMethod(
+                EmailTextSize.Type,
+                account.id,
+                JmapIds.Of(missing),
+                EmailTextSize.PROPERTIES,
+                EmailTextSize.ARGUMENTS,
+            )
         account.connection
-            .call(GetMethod(EmailSizeType, account.id, JmapIds.Of(missing), SIZE_PROPERTIES))
+            .call(sizes)
             .list
-            .filter { it.size in 1..PREFETCH_BYTES }
+            .filter { it.fitsAhead }
             .map { it.id }
             .chunked(minOf(account.session.getBatch, PREFETCH_BATCH))
             .forEach { batch ->
@@ -211,13 +217,6 @@ class JmapMessageBodies(
         }
     }
 
-    /** An email's size in octets, all that [prefetch] asks of an email before it fetches its body. */
-    @Serializable
-    private class EmailSize(
-        val id: String,
-        val size: Long = 0,
-    )
-
     private companion object {
         const val MAX_BODY_BYTES = 1_000_000
 
@@ -226,12 +225,6 @@ class JmapMessageBodies(
 
         /** How many bodies one prefetch request brings. */
         const val PREFETCH_BATCH = 5
-
-        /** The largest message a prefetch brings; most mail without files is far smaller. */
-        const val PREFETCH_BYTES = 256_000L
-
-        val EmailSizeType = JmapType("Email", JmapCapability.MAIL, EmailSize.serializer())
-        val SIZE_PROPERTIES = listOf("id", "size")
 
         val PROPERTIES =
             listOf(

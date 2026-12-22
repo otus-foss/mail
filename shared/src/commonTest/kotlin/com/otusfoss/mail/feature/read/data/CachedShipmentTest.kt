@@ -42,7 +42,8 @@ class CachedShipmentTest {
                 val email = """{"id":"e1","receivedAt":"2026-12-10T09:30:00Z","attachments":[],
                     "textBody":[{"partId":"1","type":"text/plain"}],
                     "bodyValues":{"1":{"value":"$text"}}}"""
-                val row = if ("bodyValues" in request) email else """{"id":"e1","size":1000}"""
+                val sized = """{"id":"e1","textBody":[{"partId":"1","type":"text/plain","size":1000}]}"""
+                val row = if ("bodyValues" in request) email else sized
                 """{"methodResponses":[["Email/get",{"state":"e","list":[$row]},"c0"]]}"""
             }
         return JmapMessageBodies(connections, AccountMailCache(InMemoryMailCache()))

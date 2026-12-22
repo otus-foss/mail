@@ -11,8 +11,9 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
 - Emails with the properties a list row shows, and the smaller member emails a conversation counts.
 - Threads, as lists of email ids.
 - Bodies of opened messages: their text and HTML body values. The Inbox and each opened folder
-  page also save the bodies of their first 20 rows ahead, each up to 256 kB, so they open without a
-  download and offline. Settings › Mail
+  page also save the bodies of their first 20 rows ahead, so they open without a download and
+  offline. A body with more than 256 kB of text waits until it is opened; the size of images and
+  files does not count, since their content does not come with a body. Settings › Mail
   behavior › **Download mail ahead** limits that to networks that are not metered or turns it off,
   and Android's Data Saver stops it whatever the setting.
 - Address books and contact cards of every account the login reaches, by account and id.

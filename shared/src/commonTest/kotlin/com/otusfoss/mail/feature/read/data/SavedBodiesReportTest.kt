@@ -32,7 +32,7 @@ class SavedBodiesReportTest {
                         """{"id":"e1","receivedAt":"2026-10-04T09:30:00Z","attachments":[],
                             "textBody":[{"partId":"1","type":"text/plain"}],"bodyValues":{"1":{"value":"Hi"}}}"""
                     } else {
-                        """{"id":"e1","size":2000}"""
+                        """{"id":"e1","textBody":[{"partId":"1","type":"text/plain","size":2}]}"""
                     }
                 """{"methodResponses":[["Email/get",{"state":"e","list":[$email]},"c0"]]}"""
             }
