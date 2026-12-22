@@ -135,6 +135,16 @@ class CodeLifetimeTest {
         )
 
     @Test
+    fun theMailAndAnOfferHaveTheirOwnLifetime() =
+        check(
+            Lifetime("this email", "Your code is 482913. This email is valid for 5 days.", null),
+            Lifetime("diese E-Mail", "Ihr Code ist 482913. Diese E-Mail ist gültig für 5 Tage.", null),
+            Lifetime("this offer", "Your code is 482913. This offer is valid for 2 days.", null),
+            Lifetime("code and link", "Your code is 482913. This code and link expire in 10 minutes.", 10.minutes),
+            Lifetime("the link", "Your code is 482913. The code and the link are valid for 10 minutes.", 10.minutes),
+        )
+
+    @Test
     fun theCodeAsSubject() =
         check(
             Lifetime("the pin", "Your PIN is valid for 10 minutes.", 10.minutes),

@@ -13,10 +13,32 @@ internal fun Word.namesLifetimeCode(): Boolean = names || text == "codice"
 internal fun speaksOfCode(
     head: String,
     aboutCode: Boolean,
+): Boolean =
+    when {
+        // "This email is valid for 5 days" is about the mail, "the code and link" about the code too.
+        ABOUT_THE_MAIL.containsMatchIn(head) -> false
+
+        CODE_AND_LINK.containsMatchIn(head) -> true
+
+        else -> namesTheCode(head, aboutCode)
+    }
+
+private fun namesTheCode(
+    head: String,
+    aboutCode: Boolean,
 ): Boolean {
     val subject = words(head).asReversed().firstOrNull { it.text !in MAY_FOLLOW_ITS_SUBJECT } ?: return true
     return subject.namesLifetimeCode() || (subject.text in PRONOUNS && aboutCode)
 }
+
+private val ABOUT_THE_MAIL =
+    Regex("""^[^\p{L}]*(?:this|diese|dieses|cette|ce|questa|questo) (?:e-?mail|mail|message|nachricht)(?![\p{L}])""")
+
+private val CODE_AND_LINK =
+    Regex(
+        """(?<![\p{L}])(?:code|codice) (?:and|und|et|e) (?:(?:the|der|den|le|il|a|your) )?""" +
+            """(?:sign-?in |login )?\p{L}{0,8}link(?![\p{L}])""",
+    )
 
 /** Words for "it", which stand for the code only after words about it. */
 private val PRONOUNS = setOf("it", "this", "er", "es", "sie", "ihn", "il", "elle", "lo", "dit", "deze", "hij")

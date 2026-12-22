@@ -8,6 +8,7 @@ internal val RUNS_FOR =
         "good for",
         "active for",
         "expires in",
+        "expire in",
         "will expire in",
         "expires after",
         "expire after",
