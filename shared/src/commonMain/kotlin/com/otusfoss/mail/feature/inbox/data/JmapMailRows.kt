@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.mail.mailAccount
+import com.otusfoss.mail.core.mail.toMailFailure
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
@@ -23,6 +24,7 @@ import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailSource
+import com.otusfoss.mail.feature.inbox.domain.UnavailableAccount
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -57,7 +59,12 @@ internal class JmapMailRows(
                     .mapNotNull { login -> ids[login.id]?.let { async { rowsOf(login, it, cached, listed) } } }
                     .awaitAll()
             }
-        return InboxSnapshot(rows.flatMap { it.messages.mergedByThread() }, gone = rows.flatMap { it.gone }.toSet())
+        return InboxSnapshot(
+            rows.flatMap { it.messages.mergedByThread() },
+            unavailable = rows.flatMap { it.unavailable },
+            accounts = logins.size,
+            gone = rows.flatMap { it.gone }.toSet(),
+        )
     }
 
     private suspend fun rowsOf(
@@ -66,35 +73,38 @@ internal class JmapMailRows(
         cached: Boolean,
         listed: Boolean,
     ): InboxSnapshot {
-        val gone = if (cached) emptySet() else bring(login, ids.filterNot(::isDeviceDraftId).toSet(), listed)
+        val asked = ids.filterNot(::isDeviceDraftId).toSet()
+        val brought = if (cached) InboxSnapshot(emptyList()) else bring(login, asked, listed)
         val folders = mailboxes.cached(login.id)
         val view = CachedView(Clock.System.now(), zone(), sites.known(login.id))
         val drafts = waiting.draftsOf(login.id)
         val rows = cache.withAccount(login.id) { kept -> kept.rowsOf(login, folders, ids, view, drafts) }
-        return InboxSnapshot(rows, gone = gone)
+        return brought.copy(messages = rows)
     }
 
     /**
-     * Brings the emails [ids] up to date, and gives those the server does not have. Once the
-     * login's lists are [listed], only those the device lacks are asked for.
+     * Brings the emails [ids] up to date, and tells which the server does not have, or why the
+     * account could not be asked. Once the login's lists are [listed], only those the device lacks
+     * are asked for.
      */
     private suspend fun bring(
         login: JmapLogin,
         ids: Set<String>,
         listed: Boolean,
-    ): Set<MessageKey> =
+    ): InboxSnapshot =
         try {
             // A row names its folder, which a device that has not loaded this login yet does not know.
             if (mailboxes.cached(login.id).isEmpty()) mailboxes.of(connections.mailAccount(login))
-            cache
-                .withAccount(login.id) { kept ->
+            val gone =
+                cache.withAccount(login.id) { kept ->
                     val wanted = if (listed) ids - kept.read(login.id, CacheKind.Email, ids).keys else ids
                     if (wanted.isEmpty()) return@withAccount emptySet()
                     waiting.changes.syncing(login.id) { lists(login, kept).bring(wanted, listed) }
-                }.map { MessageKey(login.id, it) }
-                .toSet()
-        } catch (expected: JmapException) {
-            emptySet()
+                }
+            InboxSnapshot(emptyList(), gone = gone.map { MessageKey(login.id, it) }.toSet())
+        } catch (error: JmapException) {
+            val unavailable = UnavailableAccount(login.name, error.toMailFailure(), cache.syncedAt(login.id))
+            InboxSnapshot(emptyList(), listOf(unavailable))
         }
 
     private suspend fun lists(

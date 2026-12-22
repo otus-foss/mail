@@ -17,7 +17,7 @@ internal const val TICKET_FOLDERS =
     {"id": "s", "name": "Sent", "role": "sent"}, {"id": "z", "name": "Archive", "role": "archive"},
     {"id": "t", "name": "Trash", "role": "trash"}, {"id": "j", "name": "Spam", "role": "junk"}"""
 
-private val FOLDERS_BY_ID =
+internal val FOLDERS_BY_ID =
     listOf(
         MessageFolder("a", listOf("Inbox"), MailboxRole.Inbox),
         MessageFolder("r", listOf("Receipts")),

@@ -52,6 +52,12 @@ sealed interface MailScope {
     data object AllMailboxes : MailScope
 
     /**
+     * The Upcoming page: every conversation whose date is today or later, from whatever folder it is
+     * in. The device finds them by their dates, so it names no mailbox.
+     */
+    data object Upcoming : MailScope
+
+    /**
      * The chosen mailboxes of [accounts]. Empty choices load every mailbox or account; without
      * [includeBins], an empty mailbox choice leaves out Spam and Trash (and folders under them).
      */

@@ -29,6 +29,12 @@ interface ListDates {
     /** The mails with an event on one of [days]; none while the switch is off. */
     fun withEventOn(days: ClosedRange<LocalDate>): Set<MessageKey>
 
+    /** The mails with a date of any kind on [day] or later; none while the switch is off. */
+    fun withDateFrom(day: LocalDate): Set<MessageKey>
+
+    /** Every date of [mail], past ones too; none while the switch is off. */
+    fun dates(mail: MessageKey): List<MailDate>
+
     /** The tickets, bookings, and appointments among the dates of [mail]. */
     fun events(mail: MessageKey): List<MailDate>
 

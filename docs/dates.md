@@ -483,6 +483,24 @@ in the mail, and the decision then lasts five years past the last day it took.
 `MailDates` saves both decisions before they show, and a later read of the mail or a newer finder
 does not undo them.
 
+## The Upcoming page
+
+`MailScope.Upcoming` is every conversation whose date is today or later, of every kind, from every
+folder that counts. `UpcomingSource` in `feature/inbox/data` gives its rows. It takes the mails with
+a date still coming from `MailDates`, reads their rows with `MailSource.rowsOf`, and keeps the date
+`conversationDate` names, so a row and its open mail name the same date. The soonest comes first. On
+one day a date without a time is before the times, and equal ones stand as they arrived, newest
+first. A ticket [put away](inbox.md#tickets-on-top) stays until its day is over.
+
+A load brings each of those logins up to date first, so mail that was moved, deleted or read on
+another device shows as it is now. An account that is out of reach keeps its rows from the device,
+with the usual notice. The device knows every row, so the list is complete after one load and has
+no further pages.
+
+A date the user changes or removes moves its row at once. Dates found while the page is open come in
+once they have held still for a second, so reading mail ahead does not load the page for every
+mail. A date that passes at midnight stays until the next load.
+
 ## Booking data
 
 Shops, airlines, and hotels add schema.org data to mail for apps. `schemaItems` in

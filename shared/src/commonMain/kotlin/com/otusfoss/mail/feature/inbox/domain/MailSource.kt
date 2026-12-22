@@ -54,7 +54,7 @@ interface MailSource {
      * the device has while [cached]. A load from the server brings the device's mail up to date
      * first. A caller whose own list has just done so sets [listed], which asks only for the mail
      * the device lacks. Mail in Trash or Spam alone gives no row. A failed request says nothing
-     * about the mail it asked for.
+     * about the mail it asked for, and its account is named as unavailable.
      */
     suspend fun rowsOf(
         mails: Set<MessageKey>,

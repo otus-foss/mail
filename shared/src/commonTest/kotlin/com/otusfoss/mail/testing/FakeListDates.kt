@@ -1,6 +1,7 @@
 package com.otusfoss.mail.testing
 
 import com.otusfoss.mail.core.dates.presentation.MailDates
+import com.otusfoss.mail.core.dates.presentation.datesFrom
 import com.otusfoss.mail.core.dates.presentation.events
 import com.otusfoss.mail.core.dates.presentation.withEventOn
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
@@ -16,6 +17,10 @@ internal class FakeListDates(
     private var loaded = false
 
     override fun withEventOn(days: ClosedRange<LocalDate>) = kept.withEventOn(days)
+
+    override fun withDateFrom(day: LocalDate) = kept.datesFrom(day).keys
+
+    override fun dates(mail: MessageKey) = kept[mail]
 
     override fun events(mail: MessageKey) = kept.events(mail)
 

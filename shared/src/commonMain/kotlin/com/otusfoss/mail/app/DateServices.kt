@@ -20,6 +20,7 @@ import com.otusfoss.mail.core.dates.presentation.DateEvents
 import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.dates.presentation.ReadRecords
 import com.otusfoss.mail.core.dates.presentation.add
+import com.otusfoss.mail.core.dates.presentation.datesFrom
 import com.otusfoss.mail.core.dates.presentation.events
 import com.otusfoss.mail.core.dates.presentation.prepare
 import com.otusfoss.mail.core.dates.presentation.withEventOn
@@ -69,6 +70,10 @@ class DateServices internal constructor(
     internal val lists: ListDates =
         object : ListDates {
             override fun withEventOn(days: ClosedRange<LocalDate>) = kept.withEventOn(days)
+
+            override fun withDateFrom(day: LocalDate) = kept.datesFrom(day).keys
+
+            override fun dates(mail: MessageKey) = kept[mail]
 
             override fun events(mail: MessageKey) = kept.events(mail)
 

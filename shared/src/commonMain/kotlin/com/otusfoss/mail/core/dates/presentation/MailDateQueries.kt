@@ -12,6 +12,12 @@ fun MailDates.events(mail: MessageKey): List<MailDate> = get(mail).filter { it.k
 internal fun MailDates.withEventOn(days: ClosedRange<LocalDate>): Set<MessageKey> =
     counted.filterValues { dates -> dates.any { it.kind == DateKind.Event && it.day in days } }.keys
 
+/** The mails with a date of any kind on [day] or later, each with those dates; none while the switch is off. */
+internal fun MailDates.datesFrom(day: LocalDate): Map<MessageKey, List<MailDate>> =
+    counted
+        .mapValues { (_, dates) -> dates.filter { it.day >= day } }
+        .filterValues { it.isNotEmpty() }
+
 /**
  * What the user chose about each mail's dates that can move its row. An event found in the calendar
  * or saved to it is no such choice, so looking one up does not load the list again.

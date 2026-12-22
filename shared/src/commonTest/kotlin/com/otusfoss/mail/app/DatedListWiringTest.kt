@@ -20,6 +20,7 @@ import com.otusfoss.mail.testing.stalwartLike
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -104,6 +105,34 @@ class DatedListWiringTest {
 
             assertEquals(emptyList(), ids(), "The list as it was is not shown again")
             await { ids() == listOf("m1") }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun theUpcomingPageTakesInFoundDatesOnceTheyHoldStill() =
+        runTest {
+            val services = services()
+            val states =
+                MailStates(services, backgroundScope, behavior, { MailScopeChoice.All }, {}) { error("no dates") }
+            val feed = states.list.feedOf(MailScope.Upcoming, backgroundScope)
+            val ids = { feed.messages.map { it.emailId } }
+            feed.refresh()
+            await { !feed.loading }
+            assertEquals(emptyList(), ids())
+
+            services.dates.kept.add("ada", mapOf(services.ticketToday()))
+            Snapshot.sendApplyNotifications()
+            runCurrent()
+            assertEquals(emptyList(), ids(), "Not a load for every mail read")
+
+            advanceTimeBy(2.seconds)
+            await { ids() == listOf("old") }
+            val undo = services.dates.kept.remove(MessageKey("ada", "old"))
+            await { ids().isEmpty() }
+            undo()
+            await { ids() == listOf("old") }
+            behavior.update { it.copy(read = it.read.copy(findDates = false)) }
+            await { ids().isEmpty() }
         }
 
     private companion object {

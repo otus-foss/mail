@@ -85,7 +85,7 @@ fun MailScope.defaultFolderRefs(
         is MailScope.Folders -> folderRefs(choice)
         is MailScope.Role -> shown.folderRefs { it.role == role }
         is MailScope.Roles -> shown.folderRefs { it.role in roles || (ownFolders && it.isCustom) }
-        MailScope.AllMail, MailScope.AllMailboxes, is MailScope.Mailboxes -> emptySet()
+        MailScope.AllMail, MailScope.AllMailboxes, MailScope.Upcoming, is MailScope.Mailboxes -> emptySet()
     }
 }
 
