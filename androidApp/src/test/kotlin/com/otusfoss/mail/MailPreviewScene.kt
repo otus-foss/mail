@@ -80,8 +80,9 @@ internal fun ComposeTestRule.hold(text: String) {
     waitForIdle()
 }
 
-/** Runs the open preview's [action]. */
+/** Runs the open preview's [action], once its menu has stayed in place long enough to take taps. */
 internal fun ComposeTestRule.previewAction(action: String) {
+    mainClock.advanceTimeBy(MENU_SETTLES_MILLIS)
     onNode(hasText(action) and hasClickAction()).performClick()
     waitForIdle()
 }
@@ -91,3 +92,5 @@ internal fun ComposeTestRule.startSelecting(text: String) {
     hold(text)
     previewAction("Select")
 }
+
+private const val MENU_SETTLES_MILLIS = 300L
