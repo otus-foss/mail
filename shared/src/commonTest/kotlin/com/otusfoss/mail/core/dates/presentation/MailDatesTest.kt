@@ -5,6 +5,7 @@ import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
 import com.otusfoss.mail.core.dates.domain.DateDecision
+import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDateStore
 import com.otusfoss.mail.core.dates.domain.leg
@@ -275,7 +276,8 @@ class MailDatesTest {
         undo()
 
         assertEquals(emptyList(), days())
-        assertEquals(mapOf(bob to DateDecision(emptyList(), LocalDate(2027, 3, 12))), store.read())
+        val removed = DateDecision(emptyList(), LocalDate(2032, 3, 12), removed = setOf(DateKind.Event))
+        assertEquals(mapOf(bob to removed), store.read())
         assertEquals(setOf("bob"), dates.logins)
     }
 }

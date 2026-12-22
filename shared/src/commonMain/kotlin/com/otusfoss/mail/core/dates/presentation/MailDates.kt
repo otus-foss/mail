@@ -7,9 +7,12 @@ import com.otusfoss.mail.core.dates.domain.DateDecision
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.MailStatement
+import com.otusfoss.mail.core.dates.domain.YEARS_AHEAD
 import com.otusfoss.mail.core.dates.domain.soonestFirst
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
 import kotlin.time.Duration
 
 /**
@@ -42,12 +45,10 @@ class MailDates(
         if (!enabled()) return MailStatement()
         val record = shown.records[mail]
         val found = record?.found
-        // Removing leaves no date, so the kinds the user took off are those the mail was found with.
-        val removed = found?.dates.takeIf { decisions[mail]?.dates?.isEmpty() == true }
         return MailStatement(
             // Every date the mail was found with, also those taken back from it since.
             named = found?.dates.orEmpty() + decisions[mail]?.dates.orEmpty(),
-            removed = removed.orEmpty().map { it.kind }.toSet(),
+            removed = decisions[mail]?.removed.orEmpty(),
             withdrawals = found?.withdrawals.orEmpty(),
             sender = record?.sender,
         )
@@ -87,7 +88,15 @@ class MailDates(
         return {
             val decision = current[mail]
             if (decision != null && removals[mail.loginId] == removal) {
-                write(mail, decision.copy(dates = before?.dates, putAway = before?.putAway))
+                write(
+                    mail,
+                    decision.copy(
+                        dates = before?.dates,
+                        until = before?.until ?: decision.until,
+                        removed = before?.removed.orEmpty(),
+                        putAway = before?.putAway,
+                    ),
+                )
             }
         }
     }
@@ -113,7 +122,8 @@ class MailDates(
     /**
      * Decides that [mail] has what [change] makes of its dates, unless it never had one. The
      * decision lasts until the last day any of them named, those replaced and those found too, so
-     * it does not go while a date it overrules is still ahead.
+     * it does not go while a date it overrules is still ahead. One that takes every date off also
+     * overrules older mail, whose dates can lie years past these, so it lasts that much longer.
      */
     private fun decide(
         mail: MessageKey,
@@ -122,9 +132,26 @@ class MailDates(
         val before = current[mail]
         val had = before?.dates ?: counted[mail].orEmpty()
         val dates = change(had)
-        val until = lastDay(mail, had + dates) ?: return
+        val last = lastDay(mail, had + dates) ?: return
+        val taken =
+            if (dates.isEmpty()) {
+                had +
+                    shown.records[mail]
+                        ?.found
+                        ?.dates
+                        .orEmpty()
+            } else {
+                emptyList()
+            }
+        val removed = taken.map { it.kind }.toSet()
+        val silent = taken.maxOfOrNull { it.day }?.plus(YEARS_AHEAD, DateTimeUnit.YEAR)
+        val until = silent?.let { maxOf(it, last) } ?: last
         // A date the user changed comes up again.
-        write(mail, before?.copy(dates = dates, until = until, putAway = null) ?: DateDecision(dates, until))
+        write(
+            mail,
+            before?.copy(dates = dates, until = until, putAway = null, removed = removed)
+                ?: DateDecision(dates, until, removed = removed),
+        )
     }
 
     /** The store's current content, which may no longer hold what was read before. */

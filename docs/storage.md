@@ -298,7 +298,8 @@ At each start the app removes cached bodies and Inbox categories of mail receive
 ago (`trimCache` in `app/MailCacheUpkeep.kt`). Opening such a message fetches its body again, and a
 list that shows it sorts it again. Records of a mail's dates that only tell of a
 code go then too, and the others five years later. The user's changes to dates go 90 days after the
-last day they named, once the record of their mail is gone too; see [dates](dates.md#how-long). A list
+last day they named, five years later for a removal, once the record of their mail is gone too; see
+[dates](dates.md#how-long). A list
 that finds the server no longer has a dated mail removes its record and body. The other kinds stay
 until sync replaces or destroys them.
 

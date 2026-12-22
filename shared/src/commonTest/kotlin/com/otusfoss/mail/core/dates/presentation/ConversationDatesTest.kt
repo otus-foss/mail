@@ -116,6 +116,28 @@ class ConversationDatesTest {
     }
 
     @Test
+    fun aRemovedDateStaysAwayAfterANewReadingFindsNothing() {
+        val conversation = Conversation("first" to record(0, said(12)), "new" to record(0, said(18)))
+        conversation.dates.remove(MessageKey("ada", "new"))
+
+        conversation.dates.add("ada", mapOf("new" to record(2)))
+
+        assertNull(conversation.on(1))
+    }
+
+    @Test
+    fun anUndoneRemovalSpeaksForNothing() {
+        val conversation = Conversation("first" to record(0, said(12)), "new" to record(0, said(18)))
+        val undo = conversation.dates.remove(MessageKey("ada", "new"))
+
+        undo()
+        assertEquals("new" to 18, conversation.on(1))
+        conversation.dates.add("ada", mapOf("new" to record(2)))
+
+        assertEquals("first" to 12, conversation.on(1))
+    }
+
+    @Test
     fun aNewDayAfterARemovalShows() {
         val conversation = Conversation("first" to record(0, said(12)))
         conversation.dates.remove(MessageKey("ada", "first"))

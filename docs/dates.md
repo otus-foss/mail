@@ -83,8 +83,8 @@ booking it calls off, or a date it takes back in words stays for five years and 
 mail arrived, which is as far ahead as a date is taken. Such a mail speaks for the conversation's
 older mail, and mails about one booking count against each other: if the newer one went first, a
 replaced or removed day would show again.
-A decision goes 90 days after the last day it named, and not while the device still has a record of
-its mail: a newer finder can read a later day in it, which must not undo a removal. Removing an
+A decision goes 90 days after the last day it named, for a removal five years later than that, and
+not while the device still has a record of its mail: a newer finder can read a later day in it, which must not undo a removal. Removing an
 account drops its records and decisions, on the main thread, where decisions are written. So does a
 mail that a list finds the server no longer has (`DateServices.gone`), with its cached body, so it
 is not read again.
@@ -314,7 +314,13 @@ row and its open mail name the same date. Offline, the device holds too little o
 page, such as an older one that was archived. Its date still shows, and the sheet can change or
 remove it. The Read view cannot turn to that mail.
 
-A newer mail speaks for older dates of a kind (`SpokenFor`):
+The rule takes two things from each mail, apart from each other: what the mail **said**
+(`MailStatement`, from `MailDates.speaksFor`), and which of its dates **may show**. It said every
+date it was found with and those the user made of them, also the ones that were later moved or
+called off by number, removed, or put away. So narrowing what may show never changes what a mail
+speaks for, or whether it repeats an older one.
+
+A newer mail speaks for older dates of a kind:
 
 | The newer mail | Older dates of that kind it speaks for |
 | --- | --- |
@@ -331,11 +337,14 @@ still spoken for. It compares the days the mails name, so a day the user changed
 day the user changed in the older mail stays when a reminder names the old one, and goes when a
 newer mail names another day. Removed dates speak for all.
 
+Mails that share a booking number of one verified sender count as one older mail here, since each
+says what that booking is. When the outbound flight moves to 13 March, a reminder for 13 March
+repeats the booking, and the return flight of the confirmation stays.
+
 A booked date is moved or called off by its booking number (see [Booking data](#booking-data)), so a
 boarding pass for the outbound flight leaves the return flight of the older confirmation. A date the
 user changed counts as what it was read from. A mail that does not count speaks for nothing. Within
-one mail nothing changes: its soonest date ahead counts. `MailDates.speaksFor` answers this for one
-mail.
+one mail nothing changes: its soonest date ahead counts.
 
 **A visit called off in words** (`withdrawals`, kept in `FoundDates.withdrawals`). "Ihr Termin
 wurde abgesagt" names no day, but the mail it answers still shows one. A cancellation and a move
@@ -459,7 +468,9 @@ again."
 **Remove date** takes every date off the mail at once, so a return flight does not take the place
 of the outbound one. The toast says "Date removed", and **Undo** puts the dates back as they were.
 In a conversation, older mail's dates of the same kinds stay away too, so a reminder's removal
-does not bring back the invoice's date. An older date of another kind can then show.
+does not bring back the invoice's date. An older date of another kind can then show. The decision
+keeps the removed kinds (`DateDecision.removed`), so this holds after a newer finder reads no date
+in the mail, and the decision then lasts five years past the last day it took.
 
 `MailDates` saves both decisions before they show, and a later read of the mail or a newer finder
 does not undo them.
