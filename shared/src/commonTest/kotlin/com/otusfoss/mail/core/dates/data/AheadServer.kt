@@ -45,6 +45,9 @@ internal class AheadServer {
     /** Hosts no request reaches. */
     val down = mutableSetOf<String>()
 
+    /** Runs as each request comes in, before the host is looked at. */
+    var reaching: suspend (host: String) -> Unit = {}
+
     /** A request that reads one of these mails gets an answer that does not read. */
     val broken = mutableSetOf<String>()
 
@@ -65,6 +68,7 @@ internal class AheadServer {
 
     val engine =
         MockEngine { request ->
+            reaching(request.url.host)
             if (request.url.host in down) throw IOException("No route to ${request.url.host}")
             when (request.url.encodedPath) {
                 "/.well-known/jmap" -> {

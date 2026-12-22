@@ -1,8 +1,7 @@
 package com.otusfoss.mail.core.dates.data
 
 import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.jmapCallOr
-import com.otusfoss.mail.core.cache.CacheStorageException
+import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.dates.domain.ReadAhead
@@ -33,7 +32,7 @@ enum class AheadReach {
  * without keeping the body. [keep] reads the bodies it is given and keeps their records beside
  * [cache]; [store] says where each login stands, so a pass cut short goes on from there. [reach]
  * is asked again before every request. A login whose server, store, or cache fails is left for the
- * next pass, and the others go on. See docs/dates.md.
+ * next pass, which takes it after the others. See docs/dates.md.
  */
 class DatesAhead(
     private val connections: JmapConnections,
@@ -54,42 +53,57 @@ class DatesAhead(
         }
     private val passing = Mutex()
 
-    /** Queues each login's new mail, then reads the queues a few mails at a time, in turn. */
+    /** The logins whose last turn failed or was cut short. */
+    private val unfinished = mutableSetOf<String>()
+
+    /**
+     * Queues and reads each login's new mail, one login after the other, so a slow server holds up
+     * only its own mail. A login whose last turn did not end goes after the others.
+     */
     suspend fun pass() =
         passing.withLock {
             reader.newPass()
-            val logins =
-                if (reach() == AheadReach.Nothing) {
-                    emptyList()
-                } else {
-                    jmapCallOr(emptyList()) { connections.savedLogins() }
+            savedLogins().sortedBy { it.id in unfinished }.forEach { login ->
+                if (reach() != AheadReach.Nothing) {
+                    unfinished += login.id
+                    if (turn(login)) unfinished -= login.id
                 }
-            var waiting =
-                logins.filter { login ->
-                    forLogin(login.id) { account ->
-                        follower.follow(login, account)
-                        true
-                    }
-                }
-            while (waiting.isNotEmpty()) {
-                waiting = waiting.filter { login -> forLogin(login.id) { reader.step(login, it) } }
             }
         }
 
     /** Drops where a removed account stood. */
     suspend fun forget(loginId: String) = states.forget(loginId)
 
-    /** Runs [work] for one account; false when it cannot go on now, as once the account is removed. */
-    private suspend fun forLogin(
-        loginId: String,
-        work: suspend (MailCache) -> Boolean,
-    ): Boolean =
+    private suspend fun savedLogins(): List<JmapLogin> =
+        orLater(emptyList()) { if (reach() == AheadReach.Nothing) emptyList() else connections.savedLogins() }
+
+    /** One login's share of a pass; false when it failed. */
+    private suspend fun turn(login: JmapLogin): Boolean =
+        orLater(false) {
+            cache.withAccount(login.id) { account ->
+                follower.follow(login, account)
+                do {
+                    val more = reader.step(login, account)
+                } while (more)
+                true
+            }
+        }
+
+    /**
+     * [work], or [otherwise] when it cannot be done now, whatever failed: the server, the cache, a
+     * device store on a full disk, or the account, which was removed meanwhile. A later pass tries
+     * again, so only the caller's own cancellation gets out.
+     */
+    private suspend fun <T> orLater(
+        otherwise: T,
+        work: suspend () -> T,
+    ): T =
         try {
-            jmapCallOr(false) { cache.withAccount(loginId, work) }
-        } catch (expected: CacheStorageException) {
-            false
+            work()
         } catch (expected: CancellationException) {
             currentCoroutineContext().ensureActive()
-            false
+            otherwise
+        } catch (expected: Exception) {
+            otherwise
         }
 }
