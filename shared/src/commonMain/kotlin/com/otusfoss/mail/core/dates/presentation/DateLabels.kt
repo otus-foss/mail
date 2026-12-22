@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.messages.presentation.weekdayLabel
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.daysUntil
 
 /**
@@ -16,9 +17,14 @@ import kotlinx.datetime.daysUntil
 fun DateFormatter.dateTitle(
     date: MailDate,
     today: LocalDate,
-): String =
-    listOfNotNull(date.kind.word, weekdayLabel(date.day, today)).joinToString(" ") +
-        date.time?.let { ", ${clockTime(it)}" }.orEmpty()
+): String = listOfNotNull(date.kind.word, dayLabel(date.day, date.time, today)).joinToString(" ")
+
+/** A day with its time when it has one, such as "Fri 12 Mar, 20:00". The year shows when it is not that of [today]. */
+fun DateFormatter.dayLabel(
+    day: LocalDate,
+    time: LocalTime?,
+    today: LocalDate,
+): String = weekdayLabel(day, today) + time?.let { ", ${clockTime(it)}" }.orEmpty()
 
 /**
  * The words of a list row's pill for [date] as of [today]: "Due today", "Renews tomorrow",

@@ -32,14 +32,9 @@ import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.MailDate
-import com.otusfoss.mail.core.dates.domain.YEARS_AHEAD
 import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.dates.presentation.dateTitle
-import com.otusfoss.mail.core.messages.presentation.components.DayThenTimePicker
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.plus
 
 /**
  * A [date]'s sheet as of [today]: what it is and when, and where it came from. Change date hands the
@@ -75,31 +70,13 @@ fun DateSheet(
         }
     }
     if (changing) {
-        ChangeDatePicker(date, today, onClose = { changing = false }) { moved ->
+        DayAndTimePicker(date.day, date.time, today, onClose = { changing = false }) { day, time ->
             onDismiss()
             // Confirming what is there decides nothing, so a later mail can still change the date.
+            val moved = date.movedTo(day, time)
             if (moved != date) onChange(moved)
         }
     }
-}
-
-/** A day from [today] on for [date], then its time, only when it has one. */
-@Composable
-private fun ChangeDatePicker(
-    date: MailDate,
-    today: LocalDate,
-    onClose: () -> Unit,
-    onPick: (MailDate) -> Unit,
-) {
-    val latest = maxOf(today.plus(YEARS_AHEAD, DateTimeUnit.YEAR), date.day)
-    DayThenTimePicker(
-        days = today..latest,
-        initialDay = date.day,
-        confirmLabel = "Go",
-        initialTime = date.time ?: WHOLE_DAY.start,
-        times = { date.time?.let { WHOLE_DAY } },
-        onClose = onClose,
-    ) { day, time -> onPick(date.movedTo(day, time)) }
 }
 
 /**
@@ -139,7 +116,3 @@ private fun quoted(
         append('”')
     }
 }
-
-private const val LAST_HOUR = 23
-private const val LAST_MINUTE = 59
-private val WHOLE_DAY = LocalTime(0, 0)..LocalTime(LAST_HOUR, LAST_MINUTE)
