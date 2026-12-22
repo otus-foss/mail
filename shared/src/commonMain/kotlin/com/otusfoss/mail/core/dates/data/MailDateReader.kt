@@ -28,7 +28,10 @@ class MailDateReader(
     private val trackForwards: Boolean = false,
     private val written: (DateMail) -> List<MailDate> = ::findWrittenDates,
 ) {
-    /** The dates in [email], soonest first. It never throws: a body that cannot be read gives none. */
+    /**
+     * The dates in [email], soonest first. It never throws: a body that cannot be read gives none, and
+     * an error in the booking data, the words or the code loses only what that one gives.
+     */
     fun read(email: EmailObject): FoundDates {
         if (!trackForwards && email.subject.orEmpty().isForward) return FoundDates()
         return runCatching { datesIn(email) }.getOrDefault(FoundDates())
@@ -39,18 +42,22 @@ class MailDateReader(
         val arrived = Instant.parse(email.receivedAt).toLocalDateTime(zone).date
         // Reading a forward at all means forwards count, so what it quotes is what it is read for.
         val body = email.writtenBody(forwarding = email.subject.orEmpty().startsAsForward)
-        val booked = body.markup?.let { bookingDates(schemaItems(it), body.texts, arrived, zone) }
+        val subject = email.subject.orEmpty()
+        val booked = attempt { body.markup?.let { bookingDates(schemaItems(it), body.texts, arrived, zone) } }
         // The invite card and a reservation, also a cancelled or pending one, speak better than a phrase does.
         val eventsSpokenFor = email.hasInvite || booked?.reserved == true
         val found = booked?.found ?: FoundDates()
         // The subject is quoted to the user like the body, so no direction mark may stay to reorder it.
         val phrased =
-            written(DateMail(email.subject.orEmpty().displayLine(), body.texts, arrived, email.fromList))
+            attempt { written(DateMail(subject.displayLine(), body.texts, arrived, email.fromList)) }
+                .orEmpty()
                 .filter { !eventsSpokenFor || it.kind != DateKind.Event }
-        val code = findSignInCode(CodeMail(email.subject.orEmpty(), body.texts, email.fromList))
+        val code = attempt { findSignInCode(CodeMail(subject, body.texts, email.fromList)) }
         return found.copy(
             dates = (found.dates + phrased).soonestFirst(),
             codeLifetime = code?.lifetime,
         )
     }
+
+    private fun <T> attempt(read: () -> T): T? = runCatching(read).getOrNull()
 }

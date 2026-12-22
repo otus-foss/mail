@@ -188,7 +188,16 @@ class MailDateReaderTest {
     fun nothingItCannotReadMakesItThrow() {
         val due = words(DateKind.Due, "2027-01-29")
         assertEquals(FoundDates(), reader(due).read(dateMail(plain = "Hi", receivedAt = "yesterday")))
-        assertEquals(FoundDates(), MailDateReader(written = { error("broken") }).read(dateMail(plain = "Hi")))
+    }
+
+    @Test
+    fun wordsThatCannotBeReadLoseNeitherTheBookingNorTheCode() {
+        val reader = MailDateReader(zone = { TimeZone.of("Europe/Zurich") }, written = { error("broken") })
+        val code = "Your sign-in code is 482913. It is valid for 10 minutes."
+        val found = reader.read(dateMail(plain = code, html = "<p>$code</p>$booking", subject = "Sign in"))
+
+        assertEquals(listOf("Event 2027-03-12"), found.kinds())
+        assertEquals(10.minutes, found.codeLifetime)
     }
 
     @Test
