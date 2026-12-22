@@ -8,9 +8,26 @@ internal fun labeled(
 ): List<Mention> =
     lines
         .getOrNull(index + 1)
-        ?.takeIf { it.isLoneDate() && lines.getOrNull(index + 2)?.isLoneDate() != true }
+        ?.takeIf { it.isLoneDate() && lines.getOrNull(index + 2)?.isLoneDate() != true && !inColumns(lines, index) }
         ?.let { labelOverDate(lines[index], it, context) }
         .orEmpty()
+
+/**
+ * Whether a table read cell by cell may have put all its labels first, so the date under the label
+ * at [index] belongs to another one: the line above names a date too, or could be a label while
+ * a second date stands alone further down.
+ */
+private fun inColumns(
+    lines: List<DateLine>,
+    index: Int,
+): Boolean =
+    lines.getOrNull(index - 1)?.let { above ->
+        DATE_LABEL.matches(above.folded) ||
+            (above.couldBeLabel() && lines.drop(index + 2).take(LINES_DOWN).any { it.isLoneDate() })
+    } ?: false
+
+private fun DateLine.couldBeLabel(): Boolean =
+    text.length <= LONGEST_LABEL && text.none { it.isDigit() } && text.last() !in ".!?"
 
 private fun labelOverDate(
     label: DateLine,
@@ -30,3 +47,11 @@ private fun DateLine.isLoneDate(): Boolean {
 }
 
 private const val AROUND_A_DATE = " .,;|*-"
+private const val LINES_DOWN = 8
+private const val LONGEST_LABEL = 30
+private val DATE_LABEL =
+    Regex(
+        """(?:date|datum|data|rechnungsdatum|ausstellungsdatum|issued|issue date|invoice date|bill date|""" +
+            """statement date|due date|renewal date|date de facture|date d'echeance|data fattura|""" +
+            """data di scadenza|fallig am|zahlbar bis|emise le|emessa il) ?:?""",
+    )
