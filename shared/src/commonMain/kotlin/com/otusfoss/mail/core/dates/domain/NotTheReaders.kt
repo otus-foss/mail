@@ -49,9 +49,9 @@ private val QUESTIONNAIRE = wholeWords(listOf("fragebogen", "questionnaire"))
 
 /** "Without your details we cannot process the invoice." */
 private val NEEDED_WITHOUT =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:ohne|without|sans|senza) [^.!?]{0,60}?(?<![\p{L}])""" +
-            """(?:konnen wir|we (?:can ?not|can't|are unable)|nous ne|non (?:possiamo|potremo))(?![\p{L}])""",
+            """(?:können wir|we (?:can ?not|can't|are unable)|nous ne|non (?:possiamo|potremo))(?![\p{L}])""",
     )
 
 private val NOTHING_OWED =

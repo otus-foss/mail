@@ -56,16 +56,16 @@ private fun booksByName(
 
 private val BROUGHT =
     Regex(
-        """(?:[Cc]onfirm(?: that)?|[Bb]estätigen,? dass|[Cc]onfirmons que|[Cc]onfermiamo che) """ +
+        """(?:[Cc]onfirm(?: that)?|[Bb]est(?:ä|ae)tigen,? dass|[Cc]onfirmons que|[Cc]onfermiamo che) """ +
             """(\p{Lu}\p{Ll}{1,20}) (?:has |is |hat |a |ha )|""" +
             """(?:looking forward to|look forward to) (?:seeing|welcoming) (\p{Lu}\p{Ll}{1,20})(?![\p{L}])""",
     )
 
 /** The name a subject calls booked: "Pepper is booked in", "Biscuit's appointment", "Termin für Bello". */
 private val BOOKS =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:(\p{L}{2,20})(?:'s (?:appointment|booking|visit|check-?up|lesson)| is booked)|""" +
-            """(?:termin fur|rendez-vous (?:de|pour)|appuntamento (?:di|per)) (\p{L}{2,20}))(?![\p{L}])""",
+            """(?:termin für|rendez-vous (?:de|pour)|appuntamento (?:di|per)) (\p{L}{2,20}))(?![\p{L}])""",
     )
 
 /** Whether the sentence gives what it names to somebody who is not the reader. */

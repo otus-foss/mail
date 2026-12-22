@@ -31,6 +31,10 @@ class UmlautSpellingDatesTest {
     fun aVisit() =
         check(
             *spellings("Ihr Termin am 29.01.2027 um 14:30 Uhr ist bestätigt.", "Event 2027-01-29 14:30").toTypedArray(),
+            *spellings(
+                "Vielen Dank für Ihre Anfrage. Sie können die Wohnung am Freitag, 29. Januar um 11 Uhr besichtigen.",
+                "Event 2027-01-29 11:00",
+            ).toTypedArray(),
             *spellings("Ihr Vorstellungsgespräch ist am 29.01.2027 um 10:00 Uhr.", "Event 2027-01-29 10:00")
                 .toTypedArray(),
         )

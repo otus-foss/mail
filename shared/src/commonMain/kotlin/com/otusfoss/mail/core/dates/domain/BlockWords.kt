@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /** The labels of a block's day and times, and what a mail that prints one speaks of. All folded. */
@@ -15,25 +16,25 @@ internal object BlockWords {
             """date|datum|data|appointment|termin|rendez-vous|appuntamento|when|wann|quand|quando|$STARTS"""
     private const val TRIP_ENDS =
         """pick-?up|drop-?off|collection|return|check-?in|check-?out|departure|arrival|outbound|abholung|""" +
-            """ubernahme|anmietung|ruckgabe|abgabe|anreise|abreise|abfahrt|ankunft|hinflug|ruckflug|hinfahrt|""" +
-            """ruckfahrt|depart|arrivee|retour|aller|prise en charge|restitution|partenza|arrivo|ritiro|""" +
+            """übernahme|anmietung|rückgabe|abgabe|anreise|abreise|abfahrt|ankunft|hinflug|rückflug|hinfahrt|""" +
+            """rückfahrt|depart|arrivee|retour|aller|prise en charge|restitution|partenza|arrivo|ritiro|""" +
             """riconsegna|restituzione|andata|ritorno"""
     private const val TIMES = """appointment time|entry time|time|uhrzeit|zeit|heure|orario|ora"""
     private const val DOOR_TIMES =
         """doors(?: open)?|admission|einlass|ouverture des portes|apertura (?:delle )?porte"""
 
     /** A label opens a cell, and a time's label may also follow a comma. */
-    val dateLabel = Regex("""^[ *•-]{0,3}($DATES)(?![\p{L}])""")
-    val timeLabel = Regex("""(?:^[ *•-]{0,3}|[,;|·(/] ?)($STARTS|$TIMES|$DOOR_TIMES)(?![\p{L}])""")
-    val dateHeading = Regex("""(?:$DATES):?""")
-    val timeHeading = Regex("""(?:$STARTS|$TIMES|$DOOR_TIMES):?""")
-    val start = Regex("""^(?:$STARTS)""")
-    val leaving = Regex(LEAVING)
-    val tripEnd = Regex("""(?:$TRIP_ENDS):?""")
-    val doors = Regex("""^(?:$DOOR_TIMES)""")
-    val arrivalTime = Regex("""^(?:an|arr\.?|arrival|arrivee|arrivo) """)
-    val bareTime = Regex("""(?:ab )?\d{1,2}[:.h]\d\d(?: ?(?:uhr|am|pm))?""")
-    val homeward = Regex("""(?:return|retour|ruckflug|ruckfahrt|ruckreise|ritorno|inbound):?""")
+    val dateLabel = foldedRegex("""^[ *•-]{0,3}($DATES)(?![\p{L}])""")
+    val timeLabel = foldedRegex("""(?:^[ *•-]{0,3}|[,;|·(/] ?)($STARTS|$TIMES|$DOOR_TIMES)(?![\p{L}])""")
+    val dateHeading = foldedRegex("""(?:$DATES):?""")
+    val timeHeading = foldedRegex("""(?:$STARTS|$TIMES|$DOOR_TIMES):?""")
+    val start = foldedRegex("""^(?:$STARTS)""")
+    val leaving = foldedRegex(LEAVING)
+    val tripEnd = foldedRegex("""(?:$TRIP_ENDS):?""")
+    val doors = foldedRegex("""^(?:$DOOR_TIMES)""")
+    val arrivalTime = foldedRegex("""^(?:an|arr\.?|arrival|arrivee|arrivo) """)
+    val bareTime = foldedRegex("""(?:ab )?\d{1,2}[:.h]\d\d(?: ?(?:uhr|am|pm))?""")
+    val homeward = foldedRegex("""(?:return|retour|rückflug|rückfahrt|rückreise|ritorno|inbound):?""")
     val outbound =
         wholeWords(
             listOf("outbound", "outward", "hinflug", "hinfahrt", "hinreise", "aller", "andata") +

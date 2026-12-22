@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
 
@@ -114,8 +115,8 @@ private val CHANGED =
 private val ENQUIRY_ANSWERED =
     wholeWords(
         listOf("(?:thanks|thank you) for (?:your|the) (?:enquiry|inquiry|message|interest|note)") +
-            listOf("(?:danke|besten dank) fur (?:ihre|deine) (?:anfrage|nachricht|interesse)") +
-            listOf("(?:vielen|herzlichen) dank fur (?:ihre|deine) (?:anfrage|nachricht|interesse)") +
+            listOf("(?:danke|besten dank) für (?:ihre|deine) (?:anfrage|nachricht|interesse)") +
+            listOf("(?:vielen|herzlichen) dank für (?:ihre|deine) (?:anfrage|nachricht|interesse)") +
             listOf("merci (?:de|pour) (?:votre|ta) (?:demande|message|interet)", "merci de l'interet") +
             listOf(
                 "grazie (?:per|della|del) (?:la sua |la tua |sua |tua |il suo |il tuo |il vostro )?" +
@@ -124,8 +125,8 @@ private val ENQUIRY_ANSWERED =
     )
 
 private val MAY_COME =
-    Regex(
-        """(?<![\p{L}])(sie konnen|du kannst|ihr konnt|you can|you are welcome to|you're welcome to|""" +
+    foldedRegex(
+        """(?<![\p{L}])(sie können|du kannst|ihr könnt|you can|you are welcome to|you're welcome to|""" +
             """vous pouvez|tu peux|puo|puoi|potete)(?![\p{L}])$SAME{0,90}?(?<![\p{L}])""" +
             """(?:anschauen|ansehen|besichtigen|vorbeikommen|view|come (?:and see|round|by|over)|""" +
             """visiter|venir(?: voir)?|passer|visitar(?:e|l[oa])|vederl[oa]|vedere|passare|venire)(?![\p{L}])""",
