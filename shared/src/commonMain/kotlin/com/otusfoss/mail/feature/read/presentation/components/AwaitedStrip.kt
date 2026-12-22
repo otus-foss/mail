@@ -26,10 +26,26 @@ internal fun ReadState.awaitsStrip(
         }
 
         is PageBody.Loaded -> {
-            !junk && body.content.attachments.any { it.isInvite } && invites.awaits(page.id)
+            awaitsCard(page, junk, invites)
         }
 
         PageBody.Failed -> {
             false
         }
     }
+
+/**
+ * Whether the invite card of [page]'s calendar file may still come: the body is on its way, or the
+ * file is still being looked at. Junk shows none.
+ */
+internal fun ReadState.awaitsCard(
+    page: MailMessage,
+    junk: Boolean,
+    invites: InviteCards,
+): Boolean =
+    !junk &&
+        when (val body = bodies.body(page)) {
+            PageBody.Loading -> true
+            is PageBody.Loaded -> body.content.attachments.any { it.isInvite } && invites.awaits(page.id)
+            PageBody.Failed -> false
+        }

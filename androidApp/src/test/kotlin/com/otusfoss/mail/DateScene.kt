@@ -48,6 +48,7 @@ import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.ConversationPages
+import com.otusfoss.mail.feature.read.domain.Invites
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
 import com.otusfoss.mail.feature.read.presentation.ReadFiles
@@ -158,6 +159,7 @@ internal fun dateContext(
     files: ReadFiles? = null,
     launch: (suspend () -> Unit) -> Unit = {},
     complete: Boolean = true,
+    invites: Invites? = null,
     content: (MailMessage) -> MessageContent = ReadViewFixtures::content,
 ): ReadContext =
     ReadViewFixtures.read(
@@ -177,6 +179,7 @@ internal fun dateContext(
                 files ?: services.files,
                 services.categories,
                 services.sender,
+                invites = invites,
                 events = events,
             )
         display = ReadDisplay(display.showQuotes, zen, display.setZen, today)

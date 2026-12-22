@@ -45,8 +45,8 @@ internal fun ReadState.countingDate(
  * The date strip as it comes and goes; none while another strip has [taken] its place. That starts
  * a new transition, so turning to such a page and back swaps the strips at once. While another strip
  * is [awaited], a date that is not on screen yet waits, so that it does not show for a moment. A date
- * that only the calendar file of the mail on screen, [page], gave has no strip, also while its
- * invite card is not there.
+ * that only the calendar file of [carded] gave, the mail on screen while its invite card may still
+ * come, is left to that card. Once no card comes, its strip comes in like any other.
  */
 @Composable
 internal fun dateTransition(
@@ -55,13 +55,13 @@ internal fun dateTransition(
     dates: MailDates,
     taken: Boolean,
     awaited: Boolean,
-    page: MessageKey,
+    carded: MessageKey?,
 ): Transition<ShownDate?> {
     var showing by remember { mutableStateOf(false) }
     return key(taken) {
         val held = taken || (awaited && !showing)
         val counted = if (held) null else state.countingDate(source.row, source.folders, source.today, dates)
-        val dated = counted?.takeUnless { it.mail == page && it.date.isFromFileAlone }
+        val dated = counted?.takeUnless { it.mail == carded && it.date.isFromFileAlone }
         SideEffect { showing = dated != null }
         updateTransition(dated?.let { ShownDate(it, source.today) }, "date strip")
     }

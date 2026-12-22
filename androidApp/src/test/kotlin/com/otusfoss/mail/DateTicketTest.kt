@@ -13,6 +13,8 @@ import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailAttributes
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageContent
+import com.otusfoss.mail.feature.read.domain.Invite
+import com.otusfoss.mail.feature.read.domain.Invites
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
@@ -46,6 +48,7 @@ class DateTicketTest {
         pages: List<MailMessage> = listOf(message),
         dates: MailDates = mailDates("ticket" to DateScene.concert),
         holder: String = "ticket",
+        invites: Invites? = null,
     ) {
         val events = DateEvents(dates, calendar)
         val context =
@@ -64,6 +67,7 @@ class DateTicketTest {
                 },
                 events = events,
                 files = files.read,
+                invites = invites,
                 launch = { task -> runBlocking { task() } },
             )
         compose.showDated(message, context)
@@ -90,6 +94,19 @@ class DateTicketTest {
     @Test
     fun onTheDayItselfTheTicketIsStillThere() {
         open(today = LocalDate(2027, 3, 12))
+
+        shows(OPEN)
+        shows("Today")
+    }
+
+    @Test
+    fun aDateOfTheMailsFileHasItsTicketWhenNoCardComes() {
+        open(
+            attached = listOf("invite.ics", "ticket.pdf"),
+            today = LocalDate(2027, 3, 12),
+            dates = mailDates("ticket" to DateScene.concert.copy(booking = "ics:t-1", uid = "t-1")),
+            invites = HeldInvites(CompletableDeferred<Invite?>(value = null)),
+        )
 
         shows(OPEN)
         shows("Today")

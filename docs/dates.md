@@ -452,8 +452,10 @@ the day before an event it can have [**Open ticket**](#the-ticket) instead. A de
 Both open the app's one [Remind me sheet](reminders.md#what-the-user-sees), and a deadline already
 in the calendar keeps them. `dateFace` chooses the second line and the button.
 
-A date that only a mail's own [calendar file](#calendar-files) gave has no strip on that mail: its
-invite card stands for it, also while the card cannot be loaded.
+A date that only a mail's own [calendar file](#calendar-files) gave has no strip on that mail while
+its invite card shows or may still come, so the two never show together. Once it is known that no
+card comes, as offline, where every calendar is read-only, or for the user's own invitation, the
+strip comes in like any other, with **Open ticket** on the day.
 
 A one-time code, a parcel, or an invite takes the strip's place on its page. While the list's row
 tells of one, or the invite's file is still being read, a date that is not on screen waits, so that

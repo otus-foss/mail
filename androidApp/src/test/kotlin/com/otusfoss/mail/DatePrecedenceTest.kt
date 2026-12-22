@@ -21,10 +21,9 @@ import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.tracking.domain.previewShipment
 import com.otusfoss.mail.feature.read.domain.Invite
-import com.otusfoss.mail.feature.read.domain.InviteAnswer
-import com.otusfoss.mail.feature.read.domain.InviteFile
 import com.otusfoss.mail.feature.read.domain.Invites
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
@@ -121,17 +120,39 @@ class DatePrecedenceTest {
         assertNoDateStrip()
     }
 
-    @Test
-    fun aDateOfTheMailsCalendarFileHasNoStripAlsoWhileItsCardIsNotThere() {
+    private val filed = DateScene.concert.copy(booking = "ics:t-1", uid = "t-1")
+
+    /** The invitation's mail, whose calendar file also gave the concert's date, with [invites]. */
+    private fun openFiled(invites: Invites) {
         val mail = InviteFixtures.mail
-        val read = InviteFixtures.read(NoInvite, CoroutineScope(Dispatchers.Main))
-        val filed = DateScene.concert.copy(booking = "ics:t-1", uid = "t-1")
+        val read = InviteFixtures.read(invites, CoroutineScope(Dispatchers.Main))
         compose.showDated(mail, read.withDates(mailDates(mail.emailId to filed)))
+    }
 
-        shows("print?")
+    private fun assertNoConcertStrip() {
         compose.waitForIdle()
-
         compose.onAllNodes(hasText("Fri 12 Mar", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun aDateOfTheMailsCalendarFileWaitsForItsCardAndShowsOnceNoneComes() {
+        val answer = CompletableDeferred<Invite?>()
+        openFiled(HeldInvites(answer))
+        shows("print?")
+        assertNoConcertStrip()
+
+        compose.runOnUiThread { answer.complete(null) }
+
+        shows("Fri 12 Mar")
+    }
+
+    @Test
+    fun aDateOfTheMailsCalendarFileHasNoStripBesideItsCard() {
+        openFiled(FakeInvites(InviteFixtures.invite))
+
+        shows("Accept")
+
+        assertNoConcertStrip()
     }
 
     /**
@@ -159,24 +180,6 @@ class DatePrecedenceTest {
     }
 
     private fun pageLoads() = CountingWebView.loads.count { "Rechnung" in it }
-
-    /** A server out of reach: the mail's file gives no card. */
-    private object NoInvite : Invites {
-        override suspend fun find(source: InviteFile): Invite? = null
-
-        override suspend fun save(
-            source: InviteFile,
-            calendarId: String,
-            answer: InviteAnswer?,
-        ) = false
-
-        override suspend fun move(
-            source: InviteFile,
-            calendarId: String,
-        ) = false
-
-        override suspend fun remove(source: InviteFile) = false
-    }
 
     private companion object {
         const val PAGE = "<p>Guten Tag</p><p>Ihre Rechnung.</p>"

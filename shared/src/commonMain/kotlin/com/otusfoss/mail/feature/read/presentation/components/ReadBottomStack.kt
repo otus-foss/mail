@@ -64,7 +64,7 @@ internal fun ReadBottomStack(
             actions.dates,
             taken = code != null || shipment != null || invite != null,
             awaited = state.awaitsStrip(page, source.row, junk, actions.invites),
-            page = page.key,
+            carded = page.key.takeIf { state.awaitsCard(page, junk, actions.invites) },
         )
     ReadStripStack(date, page.id, onFoldedHeight, modifier) {
         DeliveryStrip(page, source, actions)

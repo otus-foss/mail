@@ -14,6 +14,7 @@ import com.otusfoss.mail.feature.read.domain.Invites
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadServices
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
@@ -124,4 +125,24 @@ internal class FakeInvites(
         sent += what
         return online
     }
+}
+
+/** Finds nothing until [answer] says what there is, as while a server is slow or out of reach. */
+internal class HeldInvites(
+    private val answer: Deferred<Invite?>,
+) : Invites {
+    override suspend fun find(source: InviteFile) = answer.await()
+
+    override suspend fun save(
+        source: InviteFile,
+        calendarId: String,
+        answer: InviteAnswer?,
+    ) = false
+
+    override suspend fun move(
+        source: InviteFile,
+        calendarId: String,
+    ) = false
+
+    override suspend fun remove(source: InviteFile) = false
 }
