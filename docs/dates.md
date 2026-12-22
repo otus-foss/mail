@@ -342,7 +342,8 @@ whether the sender can be trusted.
     label without a colon when the line has nothing but the date and a time. A library prints "Due date:" once for each book, or "due" beside
     each title, so in a mail about a loan the earliest counts.
 
-    A table's headings over its rows are read too (`HeadedRows.kt`). The finder's reading of the
+    A table's headings over its rows are read too (`HeadedRows.kt`, and `CellRows.kt` where the
+    cells are known). The finder's reading of the
     HTML marks where each cell ends, empty ones and each column of a `colspan` included, and in
     plain text a tab or two spaces end one. The text the rules see is the same as without the marks,
     and no text the app shows has them. Where the headings have cells, the value under a heading is
