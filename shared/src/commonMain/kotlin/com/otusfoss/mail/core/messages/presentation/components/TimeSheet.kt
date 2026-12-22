@@ -83,24 +83,6 @@ internal fun TimeSheet(
     }
 }
 
-@Composable
-private fun TimeRows(
-    rows: List<TimeSheetRow>,
-    onDismiss: () -> Unit,
-) {
-    RowGroup(
-        rows.map { row ->
-            {
-                val choose = {
-                    onDismiss()
-                    row.onChoose()
-                }
-                GroupRow(row.icon, row.label, choose, value = row.value, checked = row.checked)
-            }
-        },
-    )
-}
-
 /** The date picker, then the time picker for the chosen date, starting at 8:00 where that is allowed. */
 @Composable
 private fun DateAndTimePicker(

@@ -49,7 +49,7 @@ internal class ReminderStates(
         MessageReminders(
             can = ::canRemind,
             choose = { messages, dayBefore, onChosen ->
-                val first = if (dayBefore == null) rowsDayBefore(messages) else dayBefore()
+                val first = dayBefore ?: { rowsDayBefore(messages) }
                 choice.choose(messages.flatMap { it.shownEmails }, onChosen, first)
             },
             opened = ::opened,

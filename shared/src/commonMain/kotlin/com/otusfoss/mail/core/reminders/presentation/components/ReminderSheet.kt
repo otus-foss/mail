@@ -80,6 +80,6 @@ internal fun ReminderSheet(choice: ReminderChoice) {
             request.onChoose(at)
         },
         onDismiss = choice::close,
-        first = request.first,
+        first = request.first(),
     )
 }

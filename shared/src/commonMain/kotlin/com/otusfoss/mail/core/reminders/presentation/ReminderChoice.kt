@@ -46,12 +46,13 @@ internal class ReminderChoice(
 
     /**
      * Opens the times for [messages]; [onChosen] runs once the user picked one or removed the
-     * reminder. [first] is a time of the caller's that leads the ready-made ones.
+     * reminder. [first] is a time of the caller's that leads the ready-made ones. The sheet asks
+     * it while it composes, so the time follows what it is worked out from.
      */
     fun choose(
         messages: List<MailMessage>,
         onChosen: () -> Unit,
-        first: ReadyTime? = null,
+        first: () -> ReadyTime? = { null },
     ) {
         request =
             Request({ chosen(messages, it) }, first) { at ->
@@ -161,7 +162,7 @@ internal class ReminderChoice(
 
     class Request(
         val chosen: (Collection<Reminder>) -> LocalDateTime?,
-        val first: ReadyTime? = null,
+        val first: () -> ReadyTime? = { null },
         val onChoose: (LocalDateTime?) -> Unit,
     )
 
