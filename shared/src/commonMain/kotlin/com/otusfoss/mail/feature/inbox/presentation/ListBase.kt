@@ -12,6 +12,7 @@ import com.otusfoss.mail.core.settings.presentation.title
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.ListKind
+import com.otusfoss.mail.feature.inbox.domain.SavedView
 
 /**
  * What a list page calls itself, by [title], [searchPrompt], and when it is empty by [emptyTitle],
@@ -29,6 +30,8 @@ data class ListBase(
     val kind: ListKind = ListKind.Folder,
     val categories: InboxCategories? = null,
     val searchPrompt: String = "Search $title",
+    /** What Reset and Clear return the filters to. */
+    val homeFilters: InboxFilters = InboxFilters(),
 ) {
     companion object {
         /**
@@ -79,6 +82,14 @@ data class ListBase(
                 ListKind.Conversations,
                 InboxFilters(quick = setOf(QuickFacet.Conversations)),
             )
+
+        /** The page of the saved [view], which opens on its filters and search text and returns to them. */
+        fun view(
+            view: SavedView,
+            pills: List<InboxPill>,
+        ): ListBase =
+            folder(view.name, pills, ListKind.View, view.filters)
+                .copy(defaultSearch = view.search, homeFilters = view.filters)
     }
 }
 

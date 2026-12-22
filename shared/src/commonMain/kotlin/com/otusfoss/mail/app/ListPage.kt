@@ -88,6 +88,7 @@ internal fun ListPage(
                 categories = base.categories,
                 searchPrompt = base.searchPrompt,
                 searchFolders = searchFolders,
+                views = viewActions(page, states, navigation),
             ),
         messageActions = messageActions,
     )
@@ -115,6 +116,7 @@ private fun rememberSearchFolders(
     feed: InboxFeedState,
     states: MailStates,
 ) = remember(base.kind, feed.defaultScope, states.folders.all.accounts, states.mailScope) {
+    // The Inbox searches all mail; every other page searches its own first.
     if (base.kind == ListKind.Inbox) {
         emptySet()
     } else {
@@ -137,8 +139,9 @@ private fun rememberQuickView(
         states.folders.all.accounts
             .inScope(states.mailScope)
     val pinned =
-        remember(folders, behavior.list.inbox, behavior.sidebar.layout, page) {
-            sidebarMailboxes(folders, behavior.list.inbox, behavior.sidebar.layout).filterNot { it.pin == page.pin }
+        remember(folders, behavior.list.inbox, behavior.sidebar.layout, page, states.views.views) {
+            sidebarMailboxes(folders, behavior.list.inbox, behavior.sidebar.layout, states.sidebarViews)
+                .filterNot { it.pin == page.pin }
         }
     return QuickViewContext(
         behavior.list.quickView,

@@ -47,6 +47,16 @@ class SidebarMailboxTest {
     }
 
     @Test
+    fun viewsShowUnderTheirNamesWithoutACountAndGoneOnesAreSkipped() {
+        val views = listOf(SidebarView("1", "Bills"), SidebarView("2", "Bills"))
+        val layout = SidebarLayout(pinned = listOf("2", "gone", "1").map(SidebarPin::View))
+        val mailboxes = sidebarMailboxes(emptyList(), layout = layout, views = views)
+        assertEquals(listOf("2", "1").map(SidebarPin::View), mailboxes.map { it.pin })
+        assertEquals(listOf("Bills", "Bills"), mailboxes.map { it.title })
+        assertEquals(emptyList(), mailboxes.flatMap { it.folders })
+    }
+
+    @Test
     fun everyFolderCanBePinnedAfterTheInboxConversationsAndTheSystemFolders() {
         assertEquals(
             listOf(

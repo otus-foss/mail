@@ -65,6 +65,12 @@ internal class InboxHeaderActions(
         expansion.expandTo(Int.MAX_VALUE)
     }
 
+    /** Drops the panel's draft and brings the panel back to its usual height. */
+    fun closeFilters() {
+        expansion.collapse()
+        overlays.filters.close()
+    }
+
     /** Shows the mail the panel's filters pick and brings the panel back to its usual height. */
     fun showFiltered() {
         // The filters Show applies are the user's now, also those a search turned on.

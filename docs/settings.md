@@ -49,8 +49,8 @@ left, the control on the right, and large section titles. Search covers every pa
     folder (see [Read later](folders.md#read-later)).
   - **Panels**: **Start page** opens a `ChoiceSheet` of the page Mail opens on: **Inbox** (the
     default, alone at the top), then every mailbox the sidebar can pin, such as Read later,
-    Convos, **Contacts**, a combined system folder like Sent, or one of the user's folders shared
-    across accounts. **Sidebar** and **Filter panel** open their pages. The sidebar is a way
+    Convos, **Contacts**, a combined system folder like Sent, a saved view, or one of the user's
+    folders shared across accounts. **Sidebar** and **Filter panel** open their pages. The sidebar is a way
     around Mail, not a look, so it lives here rather than on Appearance.
   - **Actions**: **Swipe right** and **Swipe left** open a `ChoiceSheet` of message actions, whose
     **Move to folder…**, **Label as folder…**, and **Chain of actions…** rows each open a second
@@ -67,8 +67,8 @@ left, the control on the right, and large section titles. Search covers every pa
 - **Pinned** (`PinnedSettingsScreen`) starts with **Show as**, Grid or Rows, and shows only the
   editor for that style. Grid edits like Control Center: hold a tile to move it, drag its corner
   to resize it, or tap its minus to unpin it. Rows have no sizes, so each pin is a row with a drag
-  handle and a remove button. Below, each group of the other mailboxes and folders lists what can
-  be pinned.
+  handle and a remove button. Below, each group of the other mailboxes, saved views, and folders
+  lists what can be pinned.
 - **Filter panel** (`FilterPanelSettingsScreen`), under Mail behavior, picks the panel's
   **Sections** and their order, its **Quick filters**, and under **Pull down** the modules of its
   **Quick view**, each in an ordered sheet. Quick filters waits, disabled, until the panel shows

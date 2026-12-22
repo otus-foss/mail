@@ -140,6 +140,18 @@ internal sealed interface MailPage {
         val key: List<String>,
     ) : MailPage
 
+    /** The saved view with [id]. */
+    data class View(
+        val id: String,
+    ) : MailPage
+
+    /** The editor of the saved view with [id]. */
+    data class ViewEditor(
+        val id: String,
+    ) : MailPage {
+        override val parent = View(id)
+    }
+
     /** Every login's contacts. */
     data object Contacts : Fixed
 

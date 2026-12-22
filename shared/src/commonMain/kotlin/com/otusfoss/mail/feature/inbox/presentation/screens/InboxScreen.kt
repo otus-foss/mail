@@ -40,6 +40,7 @@ import com.otusfoss.mail.feature.inbox.presentation.components.OpenedMessage
 import com.otusfoss.mail.feature.inbox.presentation.components.PanelLook
 import com.otusfoss.mail.feature.inbox.presentation.components.PanelOpens
 import com.otusfoss.mail.feature.inbox.presentation.components.PanelOverList
+import com.otusfoss.mail.feature.inbox.presentation.components.SaveViewLayer
 import com.otusfoss.mail.feature.inbox.presentation.components.SearchFieldActions
 import com.otusfoss.mail.feature.inbox.presentation.components.grownWith
 import com.otusfoss.mail.feature.inbox.presentation.components.inboxBar
@@ -83,7 +84,7 @@ fun InboxScreen(
             Modifier.fillMaxSize(),
             base = {
                 ActionBarHost(
-                    bar = inboxBar(sorted.listed, state, rows, messageActions, context, headerActions),
+                    bar = inboxBar(sorted.listed, state, rows, messageActions, page, headerActions, dateFormatter),
                     Modifier
                         .fillMaxSize()
                         // The control panel draws behind the status bar and pads itself.
@@ -123,6 +124,7 @@ fun InboxScreen(
             page.readView.Show(OpenedMessage(it, status.notice, state.mixesFolders(filters, page), rows.close))
         }
         InboxLayers(page, panelHeight, headerActions.overlays, rows.moveChoice, messageActions)
+        SaveViewLayer(page, state, headerActions)
     }
 }
 
@@ -213,7 +215,7 @@ private fun InboxEmptyContent(
     onRefresh: () -> Unit,
 ) {
     // The server leaves out mail the applied filters hide, so an empty list may still be a filtered one.
-    val narrowed = !filters.applied.isDefault
+    val narrowed = filters.applied != filters.home
     InboxEmptyState(
         context.emptyTitle,
         state.searching,
@@ -222,7 +224,7 @@ private fun InboxEmptyContent(
         status,
         onReset = {
             state.reset()
-            filters.update(InboxFilters())
+            filters.update(filters.home)
         },
         onRefresh = onRefresh,
     )

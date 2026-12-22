@@ -48,6 +48,8 @@ class MailPageSaverTest {
                 MailPage.Folder("acc", "f1"),
                 MailPage.Combined(MailboxRole.Junk),
                 MailPage.Shared(listOf("work", "clients")),
+                MailPage.View("v1"),
+                MailPage.ViewEditor("v1"),
                 MailPage.Contact(CardKey("login", "acc", "card")),
                 MailPage.ContactEditor(),
                 MailPage.ContactEditor(CardKey("login", "acc", "card")),
