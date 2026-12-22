@@ -20,7 +20,9 @@ fun datesThatCount(
     val takenBack = takenBack(records)
     val found =
         records.mapValues { (mail, record) ->
-            record.found.dates.filterNot { TakenBack(mail, it.booking, it.slot) in takenBack }
+            record.found.dates.filterNot { date ->
+                date.bookings.any { TakenBack(mail, it, date.slot) in takenBack }
+            }
         }
     val decided = decisions.mapNotNull { (mail, decision) -> decision.dates?.let { mail to it } }
     return (found + decided).filterValues { it.isNotEmpty() }
@@ -41,10 +43,13 @@ private data class Slot(
 
 private val MailDate.slot: Slot get() = Slot(day, time)
 
+/** What a later mail can name this date by: its booking number, and the uid of its calendar file. */
+private val MailDate.bookings: List<String> get() = listOfNotNull(booking, uid?.let(::fileBooking)).distinct()
+
 /** A date a later mail took back from [mail]. */
 private data class TakenBack(
     val mail: MessageKey,
-    val booking: String?,
+    val booking: String,
     val slot: Slot,
 )
 
@@ -66,9 +71,13 @@ private fun takenBack(records: Map<MessageKey, DateRecord>): Set<TakenBack> =
 
 private fun DateRecord.bookingMentions(mail: MessageKey): List<Pair<BookingOf, BookingMention>> {
     val domain = sender ?: return emptyList()
-    val given = found.dates.groupBy({ it.booking }, { it.slot })
+    val given =
+        found.dates
+            .flatMap { date ->
+                date.bookings.map { it to date.slot }
+            }.groupBy({ it.first }, { it.second })
     val calledOff = found.calledOff.groupBy({ it.booking }, { it.day })
-    return (given.keys.filterNotNull() + calledOff.keys).distinct().map { booking ->
+    return (given.keys + calledOff.keys).map { booking ->
         val mention =
             BookingMention(mail, arrived, given[booking].orEmpty().toSet(), calledOff[booking].orEmpty().toSet())
         BookingOf(mail.loginId, domain, booking) to mention

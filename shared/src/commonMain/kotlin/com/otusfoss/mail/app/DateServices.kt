@@ -9,8 +9,10 @@ import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.dates.data.AheadReach
+import com.otusfoss.mail.core.dates.data.DateFiles
 import com.otusfoss.mail.core.dates.data.DateRecords
 import com.otusfoss.mail.core.dates.data.DatesAhead
+import com.otusfoss.mail.core.dates.data.JmapCalendarFiles
 import com.otusfoss.mail.core.dates.data.JmapDateCalendar
 import com.otusfoss.mail.core.dates.data.MailDateReader
 import com.otusfoss.mail.core.dates.domain.DateRecord
@@ -101,6 +103,7 @@ class DateServices internal constructor(
         DateRecords(cache, MailDateReader(trackForwards = host.trackForwards), sites, { id ->
             connections.savedLoginsOrNull()?.firstOrNull { it.id == id }
         })
+    internal val files = DateFiles(records, JmapCalendarFiles(connections), ::enabled, ::hand)
     private val loading = Mutex()
 
     internal val ahead =
@@ -138,7 +141,10 @@ class DateServices internal constructor(
         if (!enabled()) return
         // The saved records go in first, so they never replace what is read now.
         load()
-        whileAccountStays { records.read(account, loginId, emails) { hand(loginId, it) } }
+        whileAccountStays {
+            val made = records.read(account, loginId, emails) { hand(loginId, it) }
+            files.read(loginId, made.filterValues { it.awaitsFile }.keys)
+        }
     }
 
     /** Reads every body on the device that this version of the finder has not read. */
@@ -148,6 +154,8 @@ class DateServices internal constructor(
         connections.savedLoginsOrNull().orEmpty().forEach { login ->
             whileAccountStays { records.readMissing(login.id) { hand(login.id, it) } }
         }
+        // What was just read can name files. Nothing is asked before the first list loaded.
+        if (foreground.activity.value.listsLoaded > 0) files.retry()
     }
 
     /** New credentials end a load of this login under way, so its records are shown again. */
@@ -164,6 +172,7 @@ class DateServices internal constructor(
     /** Forgets on [main], where the user's corrections are written, so that none made meanwhile is lost. */
     override suspend fun removing(loginId: String) {
         ahead.forget(loginId)
+        files.forget(loginId)
         if (!handedOver && loginId !in kept.logins) return
         withContext(main) {
             kept.forget(loginId)
@@ -201,6 +210,7 @@ class DateServices internal constructor(
         loginId: String,
         records: Map<String, DateRecord>,
     ) {
+        files.note(loginId, records)
         if (records.isEmpty()) return
         handedOver = true
         // Grouping thousands of records takes a while, so it happens before the main thread takes them.
@@ -211,10 +221,15 @@ class DateServices internal constructor(
 
 /**
  * Reads new mail for its dates while the app is [shown], after each list load, as far as Download
- * mail ahead allows. It never returns.
+ * mail ahead allows, and asks again about calendar files still waiting. It never returns.
  */
 internal suspend fun DateServices.readAhead(shown: Flow<Boolean>) =
-    foreground.whenQuiet(shown, QUIET_TIME) { withContext(Dispatchers.Default) { ahead.pass() } }
+    foreground.whenQuiet(shown, QUIET_TIME) {
+        withContext(Dispatchers.Default) {
+            ahead.pass()
+            files.retry()
+        }
+    }
 
 /** How long nothing the user waits for must have run before mail is read ahead. */
 private val QUIET_TIME = 2.seconds

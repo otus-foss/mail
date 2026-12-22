@@ -45,6 +45,8 @@ data class MailDate(
     val source: DateSource,
     /** The day the mail itself names, once the user chose another. It tells the date from the mail's others. */
     val found: LocalDate? = null,
+    /** The uid the mail's calendar file gives the event, which its calendar event takes. */
+    val uid: String? = null,
 )
 
 /** The day the mail names, which is not [MailDate.day] once the user chose another. */

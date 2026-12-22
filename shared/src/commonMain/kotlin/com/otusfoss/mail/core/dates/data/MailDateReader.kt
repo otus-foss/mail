@@ -12,6 +12,7 @@ import com.otusfoss.mail.core.dates.domain.soonestFirst
 import com.otusfoss.mail.core.dates.domain.withdrawals
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.hasInvite
+import com.otusfoss.mail.core.messages.data.isInvite
 import com.otusfoss.mail.core.messages.data.schemaItems
 import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.isForward
@@ -38,6 +39,18 @@ class MailDateReader(
         if (!trackForwards && email.subject.orEmpty().isForward) return FoundDates()
         return runCatching { datesIn(email) }.getOrDefault(FoundDates())
     }
+
+    /**
+     * The blob of [email]'s calendar file, the first one as the invite card takes it, when it is
+     * small enough to ask the server about. A forward gives none unless [trackForwards] is on.
+     */
+    fun calendarFile(email: EmailObject): String? =
+        email
+            .takeIf { trackForwards || !it.subject.orEmpty().isForward }
+            ?.attachments
+            ?.firstOrNull { it.isInvite() }
+            ?.takeIf { it.size in 1..MAX_FILE_BYTES }
+            ?.blobId
 
     private fun datesIn(email: EmailObject): FoundDates {
         val zone = zone()
@@ -66,4 +79,9 @@ class MailDateReader(
     }
 
     private fun <T> attempt(read: () -> T): T? = runCatching(read).getOrNull()
+
+    private companion object {
+        /** A ticket's file holds a few kilobytes; one far larger is not worth the server's work. */
+        const val MAX_FILE_BYTES = 128_000L
+    }
 }

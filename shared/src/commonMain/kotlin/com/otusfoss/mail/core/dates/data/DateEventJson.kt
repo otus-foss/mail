@@ -21,11 +21,13 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * The uid of a date's event, the same on every device and at every try, so saving twice makes one
- * event. A booking is one event whichever of its sender's mails names it; any other date belongs to
- * its mail. A booking number that one mail gives two dates does not tell them apart, so their days
- * do. Everyone the calendar is shared with can read a uid, so it is a hash.
+ * event. A date of a calendar file takes the file's, which the invite card saves under. A booking
+ * is one event whichever of its sender's mails names it; any other date belongs to its mail. A
+ * booking number that one mail gives two dates does not tell them apart, so their days do.
+ * Everyone the calendar is shared with can read a uid, so it is a hash.
  */
 internal fun CalendarDate.eventUid(accountId: String): String {
+    date.uid?.let { return it }
     val booking = date.booking
     val day = (date.found ?: date.day).toString()
     val names =

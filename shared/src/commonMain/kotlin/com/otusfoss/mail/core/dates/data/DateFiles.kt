@@ -1,0 +1,103 @@
+package com.otusfoss.mail.core.dates.data
+
+import com.otusfoss.mail.core.dates.domain.DateRecord
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Instant
+
+/**
+ * Asks the server about the calendar files that records still wait for, and keeps what it read in
+ * them. A file the server could not be asked about stays waiting for a later [retry]. One it
+ * cannot read [MOST_TRIES] times waits for the next launch. [found] gets the records that changed,
+ * while their account is held.
+ */
+internal class DateFiles(
+    private val records: DateRecords,
+    private val server: JmapCalendarFiles,
+    private val enabled: () -> Boolean = { true },
+    private val found: suspend (loginId: String, records: Map<String, DateRecord>) -> Unit,
+    private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+) {
+    private val waiting = MutableStateFlow(emptySet<MessageKey>())
+    private val tries = MutableStateFlow(emptyMap<MessageKey, Int>())
+    private val retrying = Mutex()
+
+    /** Takes note of which of these records of [loginId] wait for their file. */
+    fun note(
+        loginId: String,
+        records: Map<String, DateRecord>,
+    ) {
+        if (records.isEmpty()) return
+        val (waits, done) =
+            records.entries
+                .map { MessageKey(loginId, it.key) to it.value.awaitsFile }
+                .partition { it.second }
+        waiting.update { keys -> keys - done.map { it.first }.toSet() + waits.map { it.first } }
+    }
+
+    /** Asks again about every file still waiting, one login after the other. */
+    suspend fun retry() =
+        retrying.withLock {
+            if (!enabled()) return@withLock
+            waiting.value
+                .filter { (tries.value[it] ?: 0) < MOST_TRIES }
+                .groupBy({ it.loginId }, { it.emailId })
+                .forEach { (loginId, ids) -> read(loginId, ids) }
+        }
+
+    /** Asks about the files of those [ids] whose record waits. A failure leaves them waiting. */
+    suspend fun read(
+        loginId: String,
+        ids: Collection<String>,
+    ) {
+        try {
+            ids.chunked(MAILS_PER_STEP).forEach { ask(loginId, it) }
+        } catch (expected: CancellationException) {
+            currentCoroutineContext().ensureActive()
+        } catch (expected: Exception) {
+            // The server, the cache or the logins cannot be read now.
+        }
+    }
+
+    fun forget(loginId: String) {
+        waiting.update { keys -> keys.filterNot { it.loginId == loginId }.toSet() }
+        tries.update { counts -> counts.filterKeys { it.loginId != loginId } }
+    }
+
+    private suspend fun ask(
+        loginId: String,
+        ids: List<String>,
+    ) {
+        val pending = records.awaitingFiles(loginId, ids)
+        waiting.update { keys -> keys - ids.filterNot { it in pending }.map { MessageKey(loginId, it) }.toSet() }
+        val blobs = pending.mapNotNull { (id, record) -> record.file?.let { id to it.blobId } }.toMap()
+        if (blobs.isEmpty()) return
+        val events = server.parse(loginId, blobs) ?: return
+        count((blobs.keys - events.keys).map { MessageKey(loginId, it) })
+        val zone = zone()
+        val read =
+            events.mapValues { (id, file) ->
+                val arrived = Instant.fromEpochMilliseconds(pending.getValue(id).arrived).toLocalDateTime(zone).date
+                fileDates(file, arrived)
+            }
+        records.addFiles(loginId, read) { found(loginId, it) }
+    }
+
+    private fun count(failed: List<MessageKey>) =
+        tries.update { counts -> counts + failed.map { it to (counts[it] ?: 0) + 1 } }
+
+    private companion object {
+        const val MOST_TRIES = 3
+
+        /** How many mails' files are asked about before their records are kept. */
+        const val MAILS_PER_STEP = 25
+    }
+}

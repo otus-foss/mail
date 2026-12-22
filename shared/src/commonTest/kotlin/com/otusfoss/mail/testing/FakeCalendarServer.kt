@@ -122,7 +122,7 @@ internal class FakeCalendarServer(
     ) = arguments[name]?.jsonObject?.keys.orEmpty()
 }
 
-private val CALENDAR_SESSION =
+internal val CALENDAR_SESSION =
     STALWART_SESSION.replace(
         "\"urn:ietf:params:jmap:mail\": {}}",
         "\"urn:ietf:params:jmap:mail\": {}, \"urn:ietf:params:jmap:calendars\": {}, " +
