@@ -105,6 +105,7 @@ class DateChangeTest {
         open(dates, bill)
 
         click(sheet)
+        compose.screenshot("read/date_change_day")
         // January offers the days from today, the 24th, so the 30th is at 7.
         turnDayTo(7)
         click(go)
