@@ -22,8 +22,8 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   each contacts account's name, sharing, and `AddressBook` and `ContactCard` states.
 - The Inbox category of each listed email, with its reasons and the classifier's version; see
   [categories](categories.md).
-- What the device found in each saved body: its dates, the sender's verified domain, and the
-  finder's version; see [dates](dates.md#what-is-kept).
+- What the device found in each saved body: its dates, the verified sender's registrable
+  domain, and the finder's version; see [dates](dates.md#what-is-kept).
 - Each login's identities with their signatures, so Write offers the From addresses and signs a
   message offline, and Settings › Signatures lists them. A load that the server answers replaces
   them; one it does not answer returns the kept ones.
@@ -293,7 +293,7 @@ already in the target book counts as that card, like a matching address.
 
 At each start the app removes cached bodies and Inbox categories of mail received more than 90 days
 ago (`trimCache` in `app/MailCacheUpkeep.kt`). Opening such a message fetches its body again, and a
-list that shows it sorts it again. Records of a mail's dates go 90 days after their last date, and
+list that shows it sorts it again. Records of a mail's dates go 90 days after their last date, those of a booking later, and
 the user's changes to dates 90 days after the last day they named; see
 [dates](dates.md#how-long). The other kinds stay until sync replaces or destroys them.
 
