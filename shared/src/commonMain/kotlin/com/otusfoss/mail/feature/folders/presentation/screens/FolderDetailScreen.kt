@@ -3,7 +3,6 @@ package com.otusfoss.mail.feature.folders.presentation.screens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.resources.Res
@@ -31,7 +30,6 @@ import com.otusfoss.mail.feature.folders.presentation.components.FolderDialogs
 import com.otusfoss.mail.feature.folders.presentation.components.FolderNameRow
 import com.otusfoss.mail.feature.folders.presentation.components.FolderNotifyRow
 import com.otusfoss.mail.feature.folders.presentation.components.FolderParentRow
-import com.otusfoss.mail.feature.folders.presentation.components.OpenRule
 import com.otusfoss.mail.feature.folders.presentation.components.RuleEditorHost
 import com.otusfoss.mail.feature.folders.presentation.components.RuleList
 import com.otusfoss.mail.feature.folders.presentation.components.RulesReplaceDialog
@@ -58,7 +56,6 @@ fun FolderDetailScreen(
     val colors = states.colors
     val rules = states.rules
     var dialog by rememberSaveable(stateSaver = FolderDialog.Saver) { mutableStateOf<FolderDialog?>(null) }
-    var openRule by remember { mutableStateOf<OpenRule?>(null) }
     val scope = folders.account(folder.accountId)?.scopeOf(folder)
     val subfolders = scope?.subfolderCount(folder) ?: 0
     val own = folder.sharedIn == null && folder.isCustom
@@ -80,16 +77,12 @@ fun FolderDetailScreen(
         }
         if (folder.sharedIn == null) FolderNotifyRow(folder, rules)
         if (own) {
-            FolderRules(folder, folders, colors, rules) { openRule = OpenRule(folder.accountId, it) }
+            FolderRules(folder, folders, colors, rules) { states.editor.open(folder.accountId, it) }
         }
         DeleteFolderRow({ edit(FolderEdit.Delete) }.takeIf { folder.deletable(subfolders) })
     }
     FolderDetailDialogs(folder, states, known, dialog) { dialog = it }
-    openRule?.let {
-        RuleEditorHost(it, rules, folders.account(id).ruleFolders(colors::colorOf), states.addressBook) {
-            openRule = null
-        }
-    }
+    RuleEditorHost(states.editor, { folders.account(it).ruleFolders(colors::colorOf) }, states.addressBook)
 }
 
 /** The rules that file into [folder], from Settings › Rules too, and Add rule with File into it set. */
