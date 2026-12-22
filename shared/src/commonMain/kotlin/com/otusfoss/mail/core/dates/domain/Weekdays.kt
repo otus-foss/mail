@@ -42,4 +42,4 @@ internal fun isWeekday(word: String): Boolean = word in WEEKDAYS
 private const val WINDOW = 20
 
 /** A word right before a date, perhaps with a dot, a comma and an article: "Freitag, den ". */
-private val WEEKDAY_BEFORE = Regex("""(?<![\p{L}])(\p{L}{2,12})\.?,? ?(?:(?:den|dem|the|le|il) )?$""")
+private val WEEKDAY_BEFORE = Regex("""(?<![\p{L}])(\p{L}{2,12})\.?,? ?(?:[·•|] ?)?(?:(?:den|dem|the|le|il) )?$""")

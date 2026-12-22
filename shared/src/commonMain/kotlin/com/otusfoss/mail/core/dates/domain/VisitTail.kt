@@ -7,7 +7,11 @@ import com.otusfoss.mail.core.text.folded
  * as "if you can't make it", says nothing about this one.
  */
 internal fun nothingIsOff(words: String): Boolean {
-    val said = FREE_TO_CANCEL.replace(CONDITIONAL.replace(STILL_ON.replace(words, " "), " "), " ")
+    val said =
+        FREE_TO_CANCEL.replace(
+            CONDITIONAL.replace(STILL_ON.replace(HARMLESS.replace(words, " "), " "), " "),
+            " ",
+        )
     return !OFF.containsMatchIn(said)
 }
 
@@ -67,6 +71,20 @@ private val CONDITIONAL =
     )
 private val FREE_TO_CANCEL = Regex("""(?:free|kostenlose) (?:cancellation|stornierung)\p{L}{0,4}""")
 
+/** What a reader is asked not to do, and words of money or size that say nothing of the visit. */
+private val HARMLESS =
+    Regex(
+        """(?<![\p{L}])(?:(?:do not|don't|should not|must not|please not) (?:eat|drink|arrive|come|park|smoke|""" +
+            """wear|bring|shave|apply|drive|forget)[^.!?,;]*|""" +
+            """(?:kommen|essen|trinken|parken|rauchen|erscheinen|vergessen) sie[^.!?,;]{0,30} nicht[^.!?,;]*|""" +
+            """(?:essen|trinken) sie[^.!?,;]{0,30} nichts|bitte nicht (?:fruher|essen|trinken|rauchen)[^.!?,;]*|""" +
+            """ne (?:venez|mangez|buvez|fumez|vous presentez|vous garez|pas (?:manger|boire|venir))""" +
+            """(?: pas)?[^.!?,;]*|non (?:mangiare|bere|mangi|beva|arrivare|arrivate|presentarti|presentarsi)""" +
+            """[^.!?,;]*|non[- ](?:refundable|remboursable|rimborsabile)|nicht (?:erstattungsfahig|erstattbar)|""" +
+            """full (?:service|check|health|body|day|set|clean)|voll (?:ausgestattet|moblierte?|klimatisiert)|""" +
+            """(?:service|tagliando) complet[o]?)(?![\p{L}])""",
+    )
+
 /** "Hasn't been moved" takes nothing back. */
 private val STILL_ON =
     Regex(
@@ -86,5 +104,7 @@ private val OFF =
             """warteliste|abgelehnt|vorlaufig|ausgebucht|voll|ermassigt|reduziert|annulee?s?|supprimee?|""" +
             """reportee?|deplacee?|retard\p{L}{0,2}|en attente|liste d'attente|refusee?|provisoire|complete?t|""" +
             """reduite?|annullat\p{L}|cancellat\p{L}|soppress\p{L}|rinviat\p{L}|spostat\p{L}|ritardo|""" +
-            """in attesa|lista d'attesa|rifiutat\p{L}|provvisori\p{L}|al completo|ridott\p{L})(?![\p{L}])""",
+            """in attesa|lista d'attesa|rifiutat\p{L}|provvisori\p{L}|al completo|ridott\p{L}|""" +
+            """(?:find|arrange|agree) (?:a )?(?:new|another) (?:date|time)|neuen termin (?:finden|vereinbaren)|""" +
+            """trouver une (?:nouvelle|autre) date|trovare (?:una nuova|un'altra) data)(?![\p{L}])""",
     )

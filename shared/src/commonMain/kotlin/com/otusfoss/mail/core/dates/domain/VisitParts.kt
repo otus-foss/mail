@@ -7,7 +7,8 @@ package com.otusfoss.mail.core.dates.domain
 private const val APPOINTMENT_PARTS =
     "arzt|zahnarzt|arztbesuch|behandlung|untersuchung|vorsorge|kontroll|impf|operation|therapie|physio|massage|" +
         "friseur|coiffeur|kosmetik|service|werkstatt|wartung|montage|installation|techniker|besichtigung|" +
-        "beratung|besprechung|gesprach|vorstellung|besuch|ubergabe|prufung|kurs|trau|notar|folge|ersatz|haupt"
+        "beratung|besprechung|gesprach|vorstellung|besuch|ubergabe|prufung|pruf|kurs|trau|notar|folge|ersatz|haupt|" +
+        "blutentnahme|reifenwechsel|radwechsel|raderwechsel"
 
 private const val BOOKING_PARTS = "hotel|flug|bahn|zimmer|tisch|kurs|reise|ticket|platz|mietwagen|online"
 

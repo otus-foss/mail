@@ -161,7 +161,7 @@ private val PRICE_AFTER = Regex(""" ?(?:chf|eur|usd|gbp|fr\.|€|\$|£|%|euros?|
 
 private val HOUR_LEADS = setOf("ore", "h")
 private val PREPOSITIONS = setOf("um", "at", "a", "alle", "ore", "h", "from", "von", "de", "dalle", "ab")
-private val LEAD = Regex("""[ ,(|-]{0,4}(?:(?:um|at|a|alle|ore|h|from|von|de|dalle|ab) ){0,2}""")
+private val LEAD = Regex("""[ ,(|·•-]{0,4}(?:(?:um|at|a|alle|ore|h|from|von|de|dalle|ab) ){0,2}""")
 private val RANGE = Regex(""" ?(?:-|bis|to|alle|a|until) ?""")
 private val CLOCK =
     Regex(

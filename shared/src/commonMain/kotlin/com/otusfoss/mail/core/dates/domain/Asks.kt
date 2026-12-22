@@ -11,12 +11,14 @@ import com.otusfoss.mail.core.text.wholeWords
 internal fun asks(
     sentence: String,
     place: Int,
+    before: String = "",
 ): Boolean {
     val words = WHETHER.replace(NO_CONDITION.replace(sentence, " "), " ")
     val refused = CANCELLING.containsMatchIn(words) || CONDITION.containsMatchIn(words) || negatesAnAct(words)
     return !refused &&
         (
             isRequested(sentence) || isQuestion(sentence, place) || isObliged(sentence) ||
+                owesWhatWasNamed(sentence, before) || NEEDED.containsMatchIn(sentence) ||
                 isTold(sentence, place) || VERB_THEN_READER.containsMatchIn(sentence)
         )
 }
@@ -82,6 +84,12 @@ private fun splitsAround(
 private fun isObliged(sentence: String): Boolean =
     OWED.containsMatchIn(sentence) &&
         (BILL_MUST.containsMatchIn(sentence) || (FILING.containsMatchIn(sentence) && THEIRS.containsMatchIn(sentence)))
+
+/** Whether "it" must be paid, and the sentence [before] names the bill that it stands for. */
+private fun owesWhatWasNamed(
+    sentence: String,
+    before: String,
+): Boolean = STANDS_FOR_IT.matchesAt(sentence, 0) && BILL_MUST.containsMatchIn(sentence) && OWED.containsMatchIn(before)
 
 /** Whether a verb that opens a clause, or paying as a noun, leads to the phrase at [place]. */
 private fun isTold(

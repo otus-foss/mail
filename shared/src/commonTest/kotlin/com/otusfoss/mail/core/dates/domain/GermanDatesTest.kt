@@ -81,7 +81,7 @@ class GermanDatesTest {
             DateCase("two readings", "Fällig am 02/03/2027"),
             DateCase("wrong weekday", "Fällig am Montag, 29.01.2027"),
             DateCase("yearless and last week", "Fällig am 5. Januar."),
-            DateCase("two columns", "Rechnungsdatum Fälligkeitsdatum\n15.01.2027 29.01.2027"),
+            DateCase("two columns", "Rechnungsdatum Fälligkeitsdatum\n15.01.2027 29.01.2027", "Due 2027-01-29"),
             DateCase("a range of days", "Zahlbar vom 25.01. bis 29.01."),
             DateCase("a billing period", "Bitte überweisen Sie den Beitrag für den Zeitraum bis 31.03.2027."),
             DateCase("an amount", "Fällig: CHF 29.10."),

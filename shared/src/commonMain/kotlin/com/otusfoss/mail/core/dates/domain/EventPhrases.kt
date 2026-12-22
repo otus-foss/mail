@@ -12,6 +12,22 @@ private val DATE_LABELS =
             listOf("visit date", "date of visit", "besuchsdatum", "date de la visite", "data della visita"),
     )
 
+/** Labels of where a course starts, with a colon: "Start date" alone would be a job's or a contract's. */
+private val COURSE_STARTS =
+    overlappingWords(
+        listOf("course starts", "course start date", "class starts", "kursbeginn", "kursstart", "beginn des kurses") +
+            listOf("début du cours", "début des cours", "inizio corso", "inizio del corso"),
+    )
+
+/** "wir haben folgenden Termin eingetragen:", "nous avons noté le rendez-vous suivant :" before the day. */
+private val ENTERED =
+    Regex(
+        """(?<![\p{L}])(?:(?:\p{L}{0,14}termin|appointment)(?: \p{L}{1,12}){0,3} """ +
+            """(?:eingetragen|vorgemerkt|reserviert|notiert|eingeplant|booked|entered|noted|scheduled)|""" +
+            """(?:note|reserve|fixe|enregistre|segnato|fissato|prenotato|registrato)(?: \p{L}{1,12}){0,3} """ +
+            """(?:rendez-vous suivant|appuntamento seguente|seguente appuntamento)) ?: ?""",
+    )
+
 /** Labels of where a visit went. */
 private val NEW_DATES =
     overlappingWords(
@@ -53,10 +69,21 @@ internal fun DateLine.eventCues(): List<Cue> =
         travelCues() +
         invitationCues() +
         cues(DateKind.Event, DATE_LABELS) +
+        places(COURSE_STARTS).filter { hasColonAfter(it) && isLabel(it) }.map { Cue(DateKind.Event, it) } +
+        enteredCues() +
         places(NEW_DATES).filter { hasColonAfter(it) }.map { Cue(DateKind.Event, it, anew = true) } +
-        places(WHEN).filter { hasColonAfter(it) && isLabel(it) }.map { Cue(DateKind.Event, it, Need.Moment) } +
+        places(WHEN)
+            .filter { isCell(it) || (hasColonAfter(it) && isLabel(it)) }
+            .map { Cue(DateKind.Event, it, Need.Moment) } +
         places(WITH_COLON).filter { hasColonAfter(it) && opensPlainly(it) }.map { appointmentCue(it) } +
         places(CELLS).filter(::isCell).map { Cue(DateKind.Event, it) }
+
+private fun DateLine.enteredCues(): List<Cue> =
+    ENTERED
+        .findAll(folded)
+        .filter { nothingIsOff(folded.substring(0, it.range.last)) }
+        .map { Cue(DateKind.Event, it.range.first..it.range.first + it.value.trimEnd(' ', ':').length - 1) }
+        .toList()
 
 private fun DateLine.confirmsBelow(): Boolean = BOOKED_FOR.containsMatchIn(folded) && nothingIsOff(folded)
 

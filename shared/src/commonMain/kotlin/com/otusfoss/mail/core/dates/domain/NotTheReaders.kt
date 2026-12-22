@@ -17,7 +17,9 @@ internal fun DateLine.isNotTheReaders(
         (context.words.pregnancy && said.startsWith("due")) ||
         (said == "einsendeschluss" && !HANDED_IN.containsMatchIn(sentence)) ||
         (context.words.order && SENT_BACK.containsMatchIn(sentence)) ||
-        takenOn(cue, context)
+        takenOn(cue, context) ||
+        asksForNothingOwed("${context.subject} $sentence") ||
+        (context.words.deposit && said.isAMaturity())
 }
 
 /** Whether the sentence, the rest of its line or the line under it says who sees to it. */
@@ -29,6 +31,31 @@ private fun DateLine.takenOn(
     val rest = "${folded.substring(from, minOf(folded.length, cue.range.last + LOOK))} ${context.below}"
     return SEEN_TO.containsMatchIn(rest) || NAMED_PAYS.containsMatchIn(text.substring(from))
 }
+
+/** A survey, a contest, a gift to make, a vote, a paper to offer, or a reminder somebody else got. */
+private fun asksForNothingOwed(words: String): Boolean =
+    NOTHING_OWED.containsMatchIn(words) || SOMEBODY_ELSES.containsMatchIn(words)
+
+private val NOTHING_OWED =
+    wholeWords(
+        listOf("surveys?", "questionnaire", "\\p{L}{0,14}umfrage", "fragebogen", "sondage", "enquête", "sondaggio") +
+            listOf("contest", "competition", "raffle", "prize draw", "wettbewerb", "gewinnspiel", "verlosung") +
+            listOf("concours", "tirage au sort", "concorso", "estrazione", "gewinnen sie", "und gewinnen", "gagnez") +
+            listOf("e vinci", "e vincete", "per vincere", "geschenkt", "donations?", "donate", "spenden?") +
+            listOf("faire un don", "votre don", "donazione", "proxy", "cast your vote", "your vote", "abstract") +
+            listOf("call for (?:papers|proposals)", "appel à contributions"),
+    )
+
+/** A copy of what was sent to another, or a task that another was given. */
+private val SOMEBODY_ELSES =
+    Regex(
+        """(?<![\p{L}])(?:(?:we(?:'ve| have)? reminded|copy of (?:the |a )?reminder (?:we )?sent to|""" +
+            """(?<!you )(?:was|has been) assigned to(?! you)|wir haben \p{L}{2,20}(?: \p{L}{2,20})? """ +
+            """(?:daran )?erinnert|nous avons rappele a|abbiamo ricordato a))(?![\p{L}])""",
+    )
+
+/** A day that "falls due", which money lent to a bank does too. */
+private fun String.isAMaturity(): Boolean = startsWith("fallig") || startsWith("scadenza") || endsWith("echeance")
 
 private const val LOOK = 200
 private const val LEAD = 10

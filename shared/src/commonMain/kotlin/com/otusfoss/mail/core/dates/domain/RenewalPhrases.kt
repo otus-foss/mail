@@ -20,6 +20,9 @@ private val RENEWS =
             listOf("sera reconduit(?: tacitement)? le", "arrive à échéance de renouvellement le"),
     )
 
+/** With a colon only: "Die Verlängerung am 8. Februar hat geklappt" tells what was. */
+private val WITH_COLON = overlappingWords(listOf("verlängerung am"))
+
 /** A phrase about a charge: many things are charged, so the mail has to speak of a subscription. */
 private val CHARGES =
     overlappingWords(
@@ -93,6 +96,7 @@ internal fun speaksOfAPlan(words: String): Boolean = LOOSE.containsMatchIn(NO_PL
 /** The phrases on this line that a renewal date may follow. */
 internal fun DateLine.renewalCues(): List<Cue> =
     cues(DateKind.Renewal, RENEWS) +
+        places(WITH_COLON).filter { hasColonAfter(it) }.map { Cue(DateKind.Renewal, it) } +
         cues(DateKind.Renewal, CHARGES, Need.Subscription) +
         cues(DateKind.Renewal, STANDS, follows = FOR_RENEWAL) +
         (

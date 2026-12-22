@@ -40,7 +40,7 @@ private fun DateLine.allowsVisit(
 ): Boolean =
     !thanksToday(date, sentence, context.arrived) &&
         !saysWhenConfirmed(cue, date) &&
-        !(cue.stay && speaksOfParcels("${context.subject} $sentence")) &&
+        !(cue.stay && speaksOfParcels("${context.subject} $sentence", context.words.ticketed)) &&
         !(PARCEL_OR_CAR.containsMatchIn(folded.substring(cue.range)) && !context.words.car)
 
 /** "Thank you for your booking on" the day the mail arrived dates the booking, not the visit. */
@@ -118,13 +118,15 @@ private fun DateLine.meets(
         }
     }
 
-/** A moment still to come, in a mail that reports no sign-in or payment. */
+/** A visit's moment still to come, in a mail that reports no sign-in or payment. */
 private fun isStillAhead(
     cue: Cue,
     date: WrittenDate,
     context: SourceContext,
 ): Boolean =
-    !context.words.alerts && possibleDays(date, context.arrived, cue.kind)?.all { it > context.arrived } == true
+    !context.words.alerts &&
+        speaksOfAnOccasion(context) &&
+        possibleDays(date, context.arrived, cue.kind)?.all { it > context.arrived } == true
 
 private fun DateLine.namesItsHour(
     cue: Cue,
@@ -137,7 +139,8 @@ private fun DateLine.isAsked(
 ): Boolean {
     val around = sentence(cue.range)
     val sentence = folded.substring(around)
-    return asks(sentence, cue.range.first - around.first) && !isAnswered(around, below)
+    val before = if (around.first > 1) sentenceText(around.first - 2..around.first - 2) else ""
+    return asks(sentence, cue.range.first - around.first, before) && !isAnswered(around, below)
 }
 
 /** Whether the phrase at [range] labels [date]: a colon follows it, or the two are all the line says. */

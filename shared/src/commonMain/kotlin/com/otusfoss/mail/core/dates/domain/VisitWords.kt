@@ -32,18 +32,19 @@ private val ENGLISH =
         opening =
             "we we're are am is this a an the reminder of confirm confirms confirming confirmation pleased happy " +
                 "delighted to just friendly quick look looking forward seeing you thank thanks for reminding your " +
-                "good news that have upcoming about kind you've we've booked scheduled an our",
+                "good news that have upcoming about kind you've we've booked scheduled an our i i'm writing wanted",
         determiners = "your the our a an",
         kinds =
             "next upcoming new dental dentist's medical doctor's eye vet hospital hair haircut massage physio " +
-                "physiotherapy therapy service online video phone",
+                "physiotherapy therapy service online video phone annual yearly",
         nouns =
             listOf("appointment", "booking", "reservation", "table", "visit", "consultation", "check-?up", "flight") +
                 listOf("trip", "stay", "interview", "viewing", "inspection", "class", "course", "lesson") +
-                listOf("haircut", "eye test", "session", "call", "fitting", "car service") +
+                listOf("haircut", "eye test", "session", "call", "fitting", "car service", "service visit") +
+                listOf("(?:boiler|heating|gas) service(?: visit)?") +
                 listOf("you(?: have|'ve got) (?:an? |your )?(?:\\p{L}{1,14} )?(?:appointment|booking|reservation)") +
                 listOf("you(?:'re| are) booked(?: in)?", "we(?:'ve| have) booked your (?:service|mot)") +
-                listOf("booked in for (?:its |an? |your )?(?:mot|service)") +
+                listOf("booked in for (?:its |an? |your )?(?:(?:full|annual|interim) )?(?:mot|service)") +
                 listOf("(?:engineer|technician|installer|plumber|electrician) will (?:visit|call|come)(?: you)?"),
         middle =
             "is has been was are confirmed booked scheduled reserved set on for at in with the a an your our new " +
@@ -56,9 +57,9 @@ private val GERMAN =
         greetings = "guten hallo liebe lieber liebes sehr gruezi",
         opening =
             "hiermit bestätigen wir ihnen dir gerne gern erinnern sie an dich erinnerung freuen uns auf vielen " +
-                "dank für das ist eine ihren ihre hinweis kurzer zum zu einem laden du haben",
+                "dank für das ist eine ihren ihre hinweis kurzer zum zu einem laden du haben ich bestätige",
         determiners = "ihr ihre ihren ihrem ihrer dein deine deinen deinem unser unsere unseren der die das den ein",
-        kinds = "neuer neue neuen nächster nächste nächsten kommender kommende kommenden",
+        kinds = "neuer neue neuen nächster nächste nächsten kommender kommende kommenden jährliche jährlichen",
         nouns =
             listOf(TERMIN, PICK_UP_TERMIN, GERMAN_BOOKING, "reservation", "vorstellungsgespräch") +
                 listOf(
@@ -71,6 +72,7 @@ private val GERMAN =
                     "kurs",
                     "terminbestätigung",
                     "führung",
+                    "(?:heizungs|jahres)(?:wartung|service)",
                 ) +
                 listOf("(?:sie haben|du hast|ihr habt) (?:einen |ein )?(?:\\p{L}{1,20} )?termin") +
                 listOf("techniker(?:in)? (?:besucht|kommt)(?: sie| dich| bei ihnen)?"),
@@ -83,32 +85,39 @@ private val GERMAN =
 private val FRENCH =
     VisitLanguage(
         greetings = "bonjour bonsoir madame monsieur cher chère",
-        opening = "nous vous confirmons rappelons rappel de votre avons le plaisir confirmer que",
+        opening = "nous vous confirmons rappelons rappel de votre avons le plaisir confirmer que je j'ai écris pour",
         determiners = "votre vos ton ta la le l' un une notre nos",
-        kinds = "prochain prochaine nouveau nouvelle",
+        kinds = "prochain prochaine nouveau nouvelle annuel annuelle",
         nouns =
             listOf("rendez-vous", "réservation", "consultation", "visite", "vol", "séjour", "séance", "cours") +
                 listOf("entretien", "(?:vous avez|tu as) (?:un )?(?:\\p{L}{1,14} )?rendez-vous") +
                 listOf("technicien(?:ne)? (?:passera|viendra)(?: chez vous| chez toi)?"),
         middle =
             "est a été confirmé confirmée prévu prévue fixé fixée réservé réservée le la les du au à pour chez " +
-                "avec dans votre de contrôle cabinet aura lieu docteur approche bientôt",
+                "avec dans votre de contrôle cabinet aura lieu docteur approche bientôt chaudière",
         prepositions = "chez avec à pour dans au",
     )
 
 private val ITALIAN =
     VisitLanguage(
         greetings = "gentile buongiorno buonasera ciao salve",
-        opening = "le ti vi la confermiamo ricordiamo promemoria siamo lieti di confermare che",
+        opening = "le ti vi la confermiamo ricordiamo promemoria siamo lieti di confermare che scrivo per",
         determiners = "il la l' tuo suo tua sua vostro vostra un una nostro nostra",
-        kinds = "prossimo prossima nuovo nuova",
+        kinds = "prossimo prossima nuovo nuova annuale",
         nouns =
             listOf("appuntamento", "prenotazione", "visita", "volo", "soggiorno", "seduta", "lezione", "corso") +
-                listOf("colloquio", "tavolo", "(?:ha|hai|avete) un (?:\\p{L}{1,14} )?appuntamento") +
+                listOf(
+                    "colloquio",
+                    "manutenzione",
+                    "revisione",
+                    "tavolo",
+                    "(?:ha|hai|avete) un (?:\\p{L}{1,14} )?appuntamento",
+                ) +
                 listOf("tecnico (?:passera|verra)(?: da (?:te|lei|voi))?"),
         middle =
             "è stato stata confermato confermata fissato fissata prenotato prenotata il del per da con presso in " +
-                "al alle ore la lo di un una controllo tavolo giorno studio ambulatorio si avvicina presto",
+                "al alle ore la lo di un una controllo tavolo giorno studio ambulatorio si avvicina presto " +
+                "della caldaia",
         prepositions = "con presso da in per",
     )
 

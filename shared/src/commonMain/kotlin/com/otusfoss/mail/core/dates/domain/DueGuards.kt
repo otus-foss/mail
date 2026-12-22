@@ -72,6 +72,7 @@ private fun DateLine.comesIn(
     sentence: String,
 ): Boolean =
     MONEY_BACK.containsMatchIn(sentence) ||
+        TO_THE_READER.containsMatchIn(sentence) ||
         INCOMING.containsMatchIn(sentence) ||
         BY_ITSELF.containsMatchIn(folded.substring(date.range.last + 1, sentence(date.range).last + 1))
 
@@ -110,6 +111,14 @@ internal fun isJobAdvert(
             .distinct()
             .take(2)
             .count() == 2
+
+private val TO_THE_READER =
+    Regex(
+        """(?<![\p{L}])(?:sie erhalten|du erhaltst|wir uberweisen (?:ihnen|dir)|you(?: will|'ll) (?:receive|get)|""" +
+            """vous recevrez|tu recevras|riceverai|ricevera|riceverete)(?: \p{L}{1,12}){0,2} """ +
+            """(?:zahlung|auszahlung|betrag|payment|payout|money|refund|paiement|versement|remboursement|""" +
+            """pagamento|accredito|rimborso)(?![\p{L}])""",
+    )
 
 private const val REACH = 30
 

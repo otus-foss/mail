@@ -116,7 +116,7 @@ class EnglishDatesTest {
             DateCase("a longer path", "Due 12/01/2027/8"),
             DateCase("a file name", "Due: invoice_2027-01-29.pdf"),
             DateCase("an invoice number", "Deadline INV-2027-01-29"),
-            DateCase("two columns", "Invoice date Due date\n15.01.2027 29.01.2027"),
+            DateCase("two columns", "Invoice date Due date\n15.01.2027 29.01.2027", "Due 2027-01-29"),
             DateCase("stacked columns", "Invoice date\nDue date\n15.01.2027\n29.01.2027"),
             DateCase("two dates after one label", "Due date: 29.01.2027 15.02.2027"),
             DateCase("a choice of two", "Please pay by 29 January or 5 February."),

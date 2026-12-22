@@ -4,19 +4,22 @@ import kotlin.test.Test
 
 private const val FOURTH = "Event 2027-02-04"
 
+/** "When:" alone says when anything happens, so these mails name the visit. */
+private const val VISIT = "Your booking"
+
 /** Labels, reminders and lone dates that large senders print for a visit. */
 class EventLabelDatesTest {
     @Test
     fun whenAndItsLikes() =
         check(
-            tuesday("When", "When: Thursday, February 4, 2027 at 6:30 PM", "$FOURTH 18:30"),
-            tuesday("Date and time", "Date and time: 4 February 2027, 18:30", "$FOURTH 18:30"),
-            tuesday("Wann", "Wann: Donnerstag, 4. Februar 2027, 18:30 Uhr", "$FOURTH 18:30"),
-            tuesday("Datum und Uhrzeit", "Datum und Uhrzeit: 04.02.2027, 18:30 Uhr", "$FOURTH 18:30"),
-            tuesday("Quand", "Quand : jeudi 4 février 2027 à 18h30", "$FOURTH 18:30"),
-            tuesday("Date et heure", "Date et heure : 4 février 2027 à 18h30", "$FOURTH 18:30"),
-            tuesday("Quando", "Quando: giovedì 4 febbraio 2027 alle 18:30", "$FOURTH 18:30"),
-            tuesday("Data e ora", "Data e ora: 4 febbraio 2027, 18:30", "$FOURTH 18:30"),
+            tuesday("When", "When: Thursday, February 4, 2027 at 6:30 PM", "$FOURTH 18:30", subject = VISIT),
+            tuesday("Date and time", "Date and time: 4 February 2027, 18:30", "$FOURTH 18:30", subject = VISIT),
+            tuesday("Wann", "Wann: Donnerstag, 4. Februar 2027, 18:30 Uhr", "$FOURTH 18:30", subject = VISIT),
+            tuesday("Datum und Uhrzeit", "Datum und Uhrzeit: 04.02.2027, 18:30 Uhr", "$FOURTH 18:30", subject = VISIT),
+            tuesday("Quand", "Quand : jeudi 4 février 2027 à 18h30", "$FOURTH 18:30", subject = VISIT),
+            tuesday("Date et heure", "Date et heure : 4 février 2027 à 18h30", "$FOURTH 18:30", subject = VISIT),
+            tuesday("Quando", "Quando: giovedì 4 febbraio 2027 alle 18:30", "$FOURTH 18:30", subject = VISIT),
+            tuesday("Data e ora", "Data e ora: 4 febbraio 2027, 18:30", "$FOURTH 18:30", subject = VISIT),
         )
 
     @Test

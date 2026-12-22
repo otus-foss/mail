@@ -20,8 +20,8 @@ internal enum class Need {
     Subscription,
 
     /**
-     * A day after the mail arrived, in a mail about no sign-in or payment: "When:" stands over the
-     * moment an alert happened, too.
+     * A day after the mail arrived, where a visit is named and no sign-in or payment: "When:" stands
+     * over the moment an alert or a water cut happens, too.
      */
     Moment,
 

@@ -13,7 +13,7 @@ internal fun shownDates(
     context: SourceContext,
     ahead: Set<LocalDate>,
 ): List<Mention> {
-    if (ahead.size != 1 || !speaksOfABooking(context.subject)) return emptyList()
+    if (ahead.size != 1 || !speaksOfABooking(context)) return emptyList()
     var above: DateLine? = null
     return lines.mapNotNull { line ->
         val found = line.takeIf { above?.namesSomething() == true }?.shown(context)
@@ -22,8 +22,12 @@ internal fun shownDates(
     }
 }
 
-private fun speaksOfABooking(subject: String): Boolean =
-    BOOKED_SUBJECT.containsMatchIn(subject) && !OTHER_SUBJECT.containsMatchIn(subject)
+/** A subject that says so, or a mail that names the reader's seat, whatever "order" it calls it. */
+private fun speaksOfABooking(context: SourceContext): Boolean {
+    val seated = context.words.seated && !speaksOfParcels(context.subject, ticketed = true)
+    val subject = if (seated) ORDERS.replace(context.subject, " ") else context.subject
+    return (seated || BOOKED_SUBJECT.containsMatchIn(subject)) && !OTHER_SUBJECT.containsMatchIn(subject)
+}
 
 private fun DateLine.namesSomething(): Boolean =
     dates.isEmpty() && text.length <= LONGEST_NAME && !text.trimEnd().endsWith(':') && text.any { it.isUpperCase() }

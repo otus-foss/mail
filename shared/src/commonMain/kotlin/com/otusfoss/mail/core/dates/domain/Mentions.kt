@@ -39,14 +39,17 @@ internal class SourceContext(
     }
 }
 
-/** The mentions on each line, and of a date set alone under its label, as table cells come out. */
+/** The mentions on each line, and of the dates that stand under their labels, as tables come out. */
 internal fun mentions(
     lines: List<DateLine>,
     context: SourceContext,
 ): List<Mention> =
     lines.indices.flatMap {
         val here = context.beside(lines, it)
-        lines[it].mentions(here) + labeled(lines, it, here) + timedRows(lines, it, here)
+        lines[it].mentions(here) +
+            labeled(lines, it, here) +
+            timedRows(lines, it, here) +
+            headedRows(lines, it, here)
     }
 
 private fun DateLine.mentions(context: SourceContext): List<Mention> {
@@ -103,7 +106,7 @@ private fun DateLine.reaches(
     date: WrittenDate,
 ): Boolean =
     cue.range.last < date.range.first &&
-        leadsTo(cue.range.last + 1, date.range.first, cue.kind) &&
+        (leadsTo(cue.range.last + 1, date.range.first, cue.kind) || namesStationOrTime(cue, date)) &&
         cue.follows?.matchesAt(folded, date.range.last + 1) != false &&
         !(cue.amount && date.readings.any { it.year == null })
 
@@ -129,8 +132,8 @@ internal fun DateLine.mention(
     val around = minOf(cue.range.first, date.range.first)..maxOf(cue.range.last, date.range.last)
     val possible = possibleDays(date, context.arrived, cue.kind)
     val days = possible?.takeIf { allows(cue, date, sentenceText(around), context) } ?: return null
-    val time = if (cue.kind == DateKind.Event) timeAfter(date.range.last) else null
-    val words = quote(cue.range, date.range, time?.end ?: (date.range.last + 1), follows)
+    val time = if (cue.kind == DateKind.Event) timeOf(date, cue) else null
+    val words = quote(cue.range, date.range, maxOf(time?.end ?: 0, date.range.last + 1), follows)
     val oneOfALoan = cue.kind == DateKind.Due && context.words.lends && folded.substring(cue.range) in EACH_BOOK
     return Mention(cue.kind, days, time, words, cue.stay || oneOfALoan, cue.leaves, cue.anew)
 }

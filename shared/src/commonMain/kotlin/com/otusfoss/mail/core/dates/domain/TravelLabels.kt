@@ -90,11 +90,51 @@ private fun travelCue(
 /** How many different lines of a mail carry one of these labels. */
 internal fun travelLabelLines(lines: List<DateLine>): Int = lines.count { LABELS.containsMatchIn(it.folded) }
 
-/** Whether parcels or orders are spoken of, whose arrival is no stay's. */
-internal fun speaksOfParcels(words: String): Boolean = PARCELS.containsMatchIn(words)
+/** Whether parcels or orders are spoken of, whose arrival is no stay's. An order of a ticket is none. */
+internal fun speaksOfParcels(
+    words: String,
+    ticketed: Boolean = false,
+): Boolean = PARCELS.containsMatchIn(words) || (!ticketed && ORDERS.containsMatchIn(words))
 
 private val PARCELS =
     wholeWords(
-        listOf("parcel", "package", "delivery", "shipment", "order", "paket", "lieferung", "sendung") +
-            listOf("bestellung", "livraison", "colis", "commande", "consegna", "pacco", "ordine", "spedizione"),
+        listOf("parcel", "package", "delivery", "shipment", "paket", "lieferung", "sendung", "livraison", "colis") +
+            listOf("consegna", "pacco", "spedizione"),
+    )
+internal val ORDERS = wholeWords(listOf("order", "bestellung", "commande", "ordine"))
+
+/** A station, a time or both may stand between a trip's label and its date: "Departs: 09:30, Saturday". */
+internal fun DateLine.namesStationOrTime(
+    cue: Cue,
+    date: WrittenDate,
+): Boolean {
+    val from = cue.range.last + 1
+    return cue.stay &&
+        date.range.first - from in 0..LONGEST_STOP &&
+        STOP.matches(text.substring(from, date.range.first))
+}
+
+/** The time after [date], or for a trip's label the one that stands before it. */
+internal fun DateLine.timeOf(
+    date: WrittenDate,
+    cue: Cue,
+): EventTime? =
+    timeAfter(date.range.last)
+        ?: timeBetween(cue.range, date).takeIf { cue.stay }
+
+/** "Departs: 09:30, Saturday": the time that stands between the label and its date. */
+private fun DateLine.timeBetween(
+    label: IntRange,
+    date: WrittenDate,
+): EventTime? {
+    val digit = (label.last + 1 until date.range.first).firstOrNull { folded[it].isDigit() } ?: return null
+    return timeAfter(digit - 1)?.takeIf { it.end <= date.range.first }
+}
+
+private const val LONGEST_STOP = 60
+private const val WORD = """\p{Lu}[\p{L}.'-]{0,20}"""
+private val STOP =
+    Regex(
+        """ ?: ?(?:\d{1,2}[:.h]\d\d(?: ?(?:[AaPp][Mm]|Uhr|h))?,? )?(?:$WORD(?: $WORD){0,3},? )?""" +
+            """(?:\p{L}{2,10},? )?""",
     )

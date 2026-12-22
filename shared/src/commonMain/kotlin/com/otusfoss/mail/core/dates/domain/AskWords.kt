@@ -20,6 +20,8 @@ internal val ACTS =
             listOf("let me know", "get back to", "fill in", "fill out", "enrol", "enroll", "provide", "renew") +
             listOf("melde", "meldet", "bescheid", "überweist", "schickt", "sendet", "zukommen", "eintragen") +
             listOf("inviate", "rispondere", "rispondi", "iscriversi", "confermare", "conferma", "effettuare") +
+            listOf("riconsegnare", "riconsegnate", "riconsegni", "comunicare", "comunicateci", "comunicarci") +
+            listOf("mitteilen", "communiquer", "communiquez", "indiquer", "indiquez", "notify us") +
             listOf("fare pervenire", "reach us", "reaches us"),
     )
 
@@ -31,6 +33,7 @@ internal val SPLIT_VERB =
             """(?:reichen|reiche|reicht)(?![\p{L}])[^!?]{0,120} ein|""" +
             """(?:senden|sende|schicken|schicke|schickt)(?![\p{L}])[^!?]{0,120} zuruck|""" +
             """(?:fullen|fulle|fullt|fuellen)(?![\p{L}])[^!?]{0,120} aus|""" +
+            """(?:teilen|teile|teilt)(?![\p{L}])[^!?]{0,120} mit|""" +
             """(?:tragen|trag|tragt)(?![\p{L}])[^!?]{0,120} ein)(?![\p{L}])""",
     )
 
@@ -39,6 +42,10 @@ internal val NOTE =
     wholeWords(
         listOf("please note(?: that)?", "bitte beachten sie,?(?: dass)?", "veuillez noter que", "si prega di notare"),
     )
+
+/** "It must be paid": what the sentence before names, or a verb with no subject of its own. */
+internal val STANDS_FOR_IT =
+    Regex("""\s*(?:it|this|das|dies|er|sie|es|il|elle|cela|lo|la|deve|va)(?![\p{L}'])""")
 
 /** What a bill or a form must have done to it, when the sentence has to show that it is the reader's. */
 internal val FILING =
@@ -68,7 +75,18 @@ internal val REQUESTS =
             listOf("non dimentichi", "denk daran", "denk dran", "denkt daran", "pensez à", "pense à") +
             listOf("ricordati di", "ricordatevi di", "ricordate di", "si ricordi di") +
             listOf("we need your", "we would appreciate", "we'd appreciate", "we remind you to") +
-            listOf("(?:vi|ti|le) ricordiamo di", "nous vous rappelons de", "wir erinnern (?:sie|euch|dich) daran"),
+            listOf("(?:vi|ti|le) ricordiamo di", "nous vous rappelons de", "wir erinnern (?:sie|euch|dich) daran") +
+            listOf(
+                "(?:la|ti|vi|le) prego di",
+                "remercions (?:par avance )?de bien vouloir",
+                "nous vous saurions gré de",
+            ) +
+            listOf("we(?: would|'d| should)? be grateful (?:if you (?:could|would)|for your)", "we require your") +
+            listOf(
+                "wir wären (?:ihnen )?(?:dankbar|froh),? wenn (?:sie|du)",
+                "vi saremmo grati se",
+                "le saremmo grati se",
+            ),
     )
 
 /** Asks when its sentence ends in a question mark, and grants otherwise: "Puoi pagare entro il". */
@@ -107,6 +125,16 @@ internal val IMPERATIVE =
             """(?:lei |tu )?dev[ei])(?![\p{L}'])$NOT_THE_SENDER""",
     )
 
+/** A sender that waits for a filled-in paper asks for it. */
+internal val NEEDED =
+    Regex(
+        """(?<![\p{L}])(?:(?:we (?:still )?(?:need|require)|wir benotigen(?: noch)?|""" +
+            """il nous faut|nous avons besoin d[eu]|ci serve|ci occorre)""" +
+            """ (?:the|your|das|die|ihr[e]?|le|votre|il|la)? ?""" +
+            """(?:completed|signed|filled|ausgefullte?[ns]?|unterschriebene?[ns]?|""" +
+            """(?=[^.!?]{0,30}(?:rempli|signe|compilat|firmat))))(?![\p{L}])""",
+    )
+
 /** What a bill itself must have done to it, which asks its reader all the same. */
 internal val BILL_MUST =
     Regex(
@@ -142,5 +170,6 @@ internal val NO_CONDITION =
         listOf("don't forget", "do not forget", "no later than", "not later than", "nicht später als") +
             listOf("vergessen sie nicht", "nicht vergessen", "n'oubliez pas", "pas plus tard que") +
             listOf("entro e non oltre", "non dimenticare", "non dimentichi", "si prega", "s'il vous plaît") +
+            listOf("grateful if you (?:could|would)", "(?:dankbar|froh),? wenn (?:sie|du)", "saremmo grati se") +
             listOf("s'il te plaît"),
     )
