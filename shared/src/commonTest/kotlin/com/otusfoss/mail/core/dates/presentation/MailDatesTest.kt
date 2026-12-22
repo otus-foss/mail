@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.presentation
 
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
@@ -220,6 +221,29 @@ class MailDatesTest {
         undo()
 
         assertEquals(emptyMap(), store.read())
+    }
+
+    @Test
+    fun removingASecondTimeDoesNothingAndTheFirstUndoStillWorks() {
+        addTicket()
+        val undo = dates.remove(ticket)
+
+        dates.remove(ticket)()
+        assertEquals(emptyList(), days(), "The second removal has nothing to put back")
+        undo()
+
+        assertEquals(listOf(12), days())
+    }
+
+    @Test
+    fun aSecondRemovalFromTheSheetShowsNoToast() {
+        addTicket()
+        val toasts = ToastState()
+        dates.removeWithUndo(ticket, toasts)
+
+        dates.removeWithUndo(ticket, toasts)
+
+        assertEquals(listOf("Date removed"), toasts.messages.map { it.text })
     }
 
     @Test

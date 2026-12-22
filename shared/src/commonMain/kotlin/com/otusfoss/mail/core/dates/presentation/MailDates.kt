@@ -74,11 +74,15 @@ class MailDates(
         decide(mail) { dates -> (dates.without(from) + to).distinct().soonestFirst() }
     }
 
-    /** Takes every date off [mail]. Calling the result puts them back as they were, and nothing else. */
+    /**
+     * Takes every date off [mail]; one with none left is not touched. Calling the result puts them
+     * back as they were, and nothing else.
+     */
     fun remove(mail: MessageKey): () -> Unit {
         val before = current[mail]?.dates
+        if ((before ?: counted[mail]).isNullOrEmpty()) return {}
         val removal = removals[mail.loginId]
-        if (!decide(mail) { emptyList() }) return {}
+        decide(mail) { emptyList() }
         return {
             val decision = current[mail]
             if (decision != null && removals[mail.loginId] == removal) write(mail, decision.copy(dates = before))
@@ -99,21 +103,20 @@ class MailDates(
     internal val logins: Set<String> get() = (records.keys + decisions.keys).map { it.loginId }.toSet()
 
     /**
-     * Decides that [mail] has what [change] makes of its dates; false when it never had one. The
+     * Decides that [mail] has what [change] makes of its dates, unless it never had one. The
      * decision lasts until the last day any of them named, those replaced and those found too, so
      * it does not go while a date it overrules is still ahead.
      */
     private fun decide(
         mail: MessageKey,
         change: (List<MailDate>) -> List<MailDate>,
-    ): Boolean {
+    ) {
         val before = current[mail]
         val shown = before?.dates ?: counted[mail].orEmpty()
         val dates = change(shown)
         val named = shown + dates + records[mail]?.found?.dates.orEmpty()
-        val until = (named.map { it.day } + listOfNotNull(before?.until)).maxOrNull() ?: return false
+        val until = (named.map { it.day } + listOfNotNull(before?.until)).maxOrNull() ?: return
         write(mail, before?.copy(dates = dates, until = until) ?: DateDecision(dates, until))
-        return true
     }
 
     /** The store's current content, which may no longer hold what was read before. */

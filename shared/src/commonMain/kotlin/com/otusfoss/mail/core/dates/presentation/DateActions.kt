@@ -13,11 +13,15 @@ fun MailDates.stillHas(
     today: LocalDate,
 ): Boolean = dated.date.day >= today && dated.date in this[dated.mail]
 
-/** Takes every date off [mail] and says so in [toasts], where Undo puts them back as they were. */
+/**
+ * Takes every date off [mail] and says so in [toasts], where Undo puts them back as they were. A
+ * mail with none left says nothing.
+ */
 fun MailDates.removeWithUndo(
     mail: MessageKey,
     toasts: ToastState,
 ) {
+    if (this[mail].isEmpty()) return
     val undo = remove(mail)
     toasts.show(ToastMessage("Date removed", UiAction("Undo", onClick = undo)))
 }
