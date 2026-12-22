@@ -41,21 +41,30 @@ fun SettingsFile.encoded(): String = settingsJson.encodeToString(SettingsFile.se
  * file past the limits, or in a later format, is refused before any section is read.
  */
 fun readSettingsFile(text: String): SettingsFileRead {
-    if (text.length > MAX_SETTINGS_FILE_BYTES) return SettingsFileRead.Refused(SettingsFileProblem.TooLarge)
-    val root =
-        text.removePrefix(BYTE_ORDER_MARK).parsed()
-            ?: return SettingsFileRead.Refused(
-                if (SETTINGS_FORMAT in text) SettingsFileProblem.Damaged else SettingsFileProblem.NotSettings,
-            )
-    val problem = (root as? JsonObject)?.problem() ?: SettingsFileProblem.NotSettings.takeIf { root !is JsonObject }
-    if (problem != null) return SettingsFileRead.Refused(problem)
-    return try {
-        SettingsFileRead.Valid(settingsJson.decodeFromJsonElement(SettingsFile.serializer(), root))
+    val root = if (text.length > MAX_SETTINGS_FILE_BYTES) null else text.removePrefix(BYTE_ORDER_MARK).parsed()
+    val problem = if (root == null) problemOfUnparsed(text) else root.problem()
+    return if (root == null || problem != null) {
+        SettingsFileRead.Refused(problem ?: SettingsFileProblem.Damaged)
+    } else {
+        root.settings()
+    }
+}
+
+/** Why [text], which was too long to parse or is no JSON, is refused. */
+private fun problemOfUnparsed(text: String): SettingsFileProblem =
+    when {
+        text.length > MAX_SETTINGS_FILE_BYTES -> SettingsFileProblem.TooLarge
+        SETTINGS_FORMAT in text -> SettingsFileProblem.Damaged
+        else -> SettingsFileProblem.NotSettings
+    }
+
+private fun JsonElement.settings(): SettingsFileRead =
+    try {
+        SettingsFileRead.Valid(settingsJson.decodeFromJsonElement(SettingsFile.serializer(), this))
     } catch (expected: IllegalArgumentException) {
         // A field of the wrong type, or a missing one; SerializationException is one of these.
         SettingsFileRead.Refused(SettingsFileProblem.Damaged)
     }
-}
 
 private fun String.parsed(): JsonElement? =
     try {
@@ -64,10 +73,11 @@ private fun String.parsed(): JsonElement? =
         null
     }
 
-private fun JsonObject.problem(): SettingsFileProblem? {
-    val version = (get("version") as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull ?: 0
+private fun JsonElement.problem(): SettingsFileProblem? {
+    val fields = (this as? JsonObject).orEmpty()
+    val version = (fields["version"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull ?: 0
     return when {
-        (get("format") as? JsonPrimitive)?.contentOrNull != SETTINGS_FORMAT -> SettingsFileProblem.NotSettings
+        (fields["format"] as? JsonPrimitive)?.contentOrNull != SETTINGS_FORMAT -> SettingsFileProblem.NotSettings
         version > SETTINGS_VERSION -> SettingsFileProblem.Newer
         version < 1 || nestsDeeperThan(MAX_DEPTH) -> SettingsFileProblem.Damaged
         holdsMoreThan(MAX_ENTRIES) -> SettingsFileProblem.TooLarge

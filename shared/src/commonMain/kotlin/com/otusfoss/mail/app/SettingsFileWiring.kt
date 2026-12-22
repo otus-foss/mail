@@ -51,12 +51,13 @@ internal fun MailServices.settingsFileState(
     folders: FolderStates,
     connected: () -> List<ConnectedAccount>,
 ): SettingsFileState? {
-    val picker = pickers.attachmentFiles ?: return null
-    val saver = pickers.fileExport ?: return null
+    val dialogs =
+        pickers.attachmentFiles?.let { picker -> pickers.fileExport?.let { SettingsFileDialogs(picker, it) } }
+            ?: return null
     return SettingsFileState(
         parts,
         SettingsFileAccounts(connected) { folders.all.accounts.ifEmpty { this.folders.cachedAccounts() } },
-        SettingsFileDialogs(picker, saver),
+        dialogs,
         work,
         notify = { moveToasts.toasts.show(ToastMessage(it)) },
     )

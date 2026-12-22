@@ -29,19 +29,21 @@ class AndroidFileExport(
         name: String,
         bytes: ByteArray,
     ): Boolean? {
-        val dialog = launcher ?: return false
         // A second tap opens a second dialog, and only the newest one's file is written.
         pending?.complete(null)
         val chosen = CompletableDeferred<Uri?>()
         pending = chosen
-        try {
-            dialog.launch(name)
-        } catch (expected: ActivityNotFoundException) {
-            return false
-        }
-        val uri = chosen.await() ?: return null
-        return withContext(Dispatchers.IO) { write(uri, bytes) }
+        if (!show(name)) return false
+        return chosen.await()?.let { uri -> withContext(Dispatchers.IO) { write(uri, bytes) } }
     }
+
+    /** False where no activity is in front, or the device has no save dialog. */
+    private fun show(name: String): Boolean =
+        try {
+            launcher?.launch(name) != null
+        } catch (expected: ActivityNotFoundException) {
+            false
+        }
 
     /** The dialog has already created the file, so one that cannot be written is deleted again. */
     private fun write(

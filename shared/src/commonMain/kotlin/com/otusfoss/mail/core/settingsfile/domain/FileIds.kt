@@ -38,8 +38,7 @@ class FileIds(
 
     /** The file's ids for the user's own folder [key]; null when the account has no such folder. */
     fun folder(key: FolderKey): FolderKey? {
-        if (pathOf(key.accountId, key.mailboxId) == null) return null
-        val account = account(key.accountId) ?: return null
+        val account = key.accountId.takeIf { pathOf(it, key.mailboxId) != null }?.let(::account) ?: return null
         val ids = used.getValue(key.accountId)
         if (key.mailboxId !in ids) ids += key.mailboxId
         return FolderKey(account, "${ids.indexOf(key.mailboxId) + 1}")
@@ -66,13 +65,10 @@ class ImportTarget(
      * null when that account has none there.
      */
     fun folder(key: FolderKey): FolderKey? {
-        val login = logins[key.accountId] ?: return null
-        val path =
-            file.accounts
-                .firstOrNull { it.id == key.accountId }
-                ?.folders
-                ?.get(key.mailboxId) ?: return null
-        return folders.firstOrNull { it.accountId == login }?.ownFolderAt(path)?.let { FolderKey(login, it.id) }
+        val account = file.accounts.firstOrNull { it.id == key.accountId }
+        val path = account?.folders?.get(key.mailboxId) ?: return null
+        val here = folders.firstOrNull { it.accountId == logins[key.accountId] }
+        return here?.ownFolderAt(path)?.let { FolderKey(here.accountId, it.id) }
     }
 
     /** What stays of [entries] here, each keyed by an account's login id with [loginOf]. */
