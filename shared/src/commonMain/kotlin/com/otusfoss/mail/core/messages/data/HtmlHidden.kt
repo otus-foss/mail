@@ -1,5 +1,12 @@
 package com.otusfoss.mail.core.messages.data
 
+import com.otusfoss.mail.core.text.COMMENT_START
+import com.otusfoss.mail.core.text.HIDDEN
+import com.otusfoss.mail.core.text.commentEnd
+import com.otusfoss.mail.core.text.htmlAttributes
+import com.otusfoss.mail.core.text.opensTag
+import com.otusfoss.mail.core.text.tagEnd
+
 /**
  * Whether a tag's [attributes] hide its element: a `hidden` attribute, or a `style` that sets
  * `display: none` or `visibility: hidden`. Mail hides preview lines and tracking text that way,
@@ -9,17 +16,6 @@ package com.otusfoss.mail.core.messages.data
 internal fun hidesElement(attributes: String): Boolean =
     htmlAttributes(attributes).any { (name, value) ->
         name == "hidden" || (name == "style" && hidingStyle(value))
-    }
-
-internal fun htmlAttributes(attributes: String): Sequence<Pair<String, String>> =
-    ATTRIBUTE.findAll(attributes).map { attribute ->
-        val name = attribute.groupValues[1].lowercase()
-        val value =
-            attribute.groupValues
-                .drop(2)
-                .firstOrNull { it.isNotEmpty() }
-                .orEmpty()
-        name to value
     }
 
 /** Whether a `style` attribute's [style] declares `display: none` or `visibility: hidden`. */
@@ -89,9 +85,6 @@ private fun String.matchTag(
     }
     return if (!closing && name in HIDDEN) hiddenContentEnd(end, name) else end
 }
-
-/** An attribute: its name, then its value in double quotes, single quotes, or none. */
-private val ATTRIBUTE = Regex("""([^\s"'=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?""")
 
 /** The style declarations that hide an element, by property and the start of its value. */
 private val HIDING = listOf("display" to "none", "visibility" to "hidden")

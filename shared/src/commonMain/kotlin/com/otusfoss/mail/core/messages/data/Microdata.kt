@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.messages.data
 
+import com.otusfoss.mail.core.text.VOID
+import com.otusfoss.mail.core.text.htmlAttributes
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject

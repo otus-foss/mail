@@ -1,5 +1,14 @@
 package com.otusfoss.mail.core.messages.data
 
+import com.otusfoss.mail.core.text.COMMENT_START
+import com.otusfoss.mail.core.text.HIDDEN
+import com.otusfoss.mail.core.text.VOID
+import com.otusfoss.mail.core.text.commentEnd
+import com.otusfoss.mail.core.text.endTagStart
+import com.otusfoss.mail.core.text.htmlAttributes
+import com.otusfoss.mail.core.text.opensTag
+import com.otusfoss.mail.core.text.tagEnd
+
 /**
  * Readable plain text from an HTML body part, which the app shows and quotes as text and never
  * renders. Drops what a browser does not show: comments, declarations, the content of script,
@@ -24,10 +33,6 @@ internal fun String.htmlToText(onLink: ((address: String, label: String) -> Unit
     return text.toString()
 }
 
-/** Whether a tag starts after a `<` at [index]; otherwise the `<` is text, as in `a < b`. */
-internal fun String.opensTag(index: Int): Boolean =
-    getOrNull(index)?.let { it in 'a'..'z' || it in 'A'..'Z' || it in "/!?" } == true
-
 /**
  * Lays out the tag at [start] and returns where text resumes, after the content of an element a
  * browser never shows, or one the tag hides.
@@ -51,47 +56,11 @@ private fun String.tag(
     return if (!closing && name in HIDDEN) hiddenContentEnd(end, name) else end
 }
 
-/** The index after the `>` that closes a tag, skipping quoted attribute values; the end when none does. */
-internal fun String.tagEnd(from: Int): Int {
-    var quote: Char? = null
-    var valueStarts = false
-    for (index in from until length) {
-        val char = this[index]
-        if (quote != null) {
-            if (char == quote) quote = null
-        } else if (char == '>') {
-            return index + 1
-        } else if (valueStarts && (char == '"' || char == '\'')) {
-            quote = char
-        }
-        valueStarts = quote == null && (char == '=' || (valueStarts && char.isWhitespace()))
-    }
-    return length
-}
-
 /** The index after the end tag of the hidden element [name] whose content starts at [from], or the end. */
 internal fun String.hiddenContentEnd(
     from: Int,
     name: String,
 ): Int = endTagStart(from, name).let { if (it < 0) length else tagEnd(it + "</$name".length) }
-
-/** Where the first end tag of [name] from [from] starts, or -1 when none comes. */
-internal fun String.endTagStart(
-    from: Int,
-    name: String,
-): Int {
-    val endTag = "</$name"
-    var index = indexOf(endTag, from, ignoreCase = true)
-    // `</styles>` does not end a style element; a space, `/`, `>`, or the end must follow the name.
-    while (index >= 0 && getOrNull(index + endTag.length)?.let { it.isWhitespace() || it in "/>" } == false) {
-        index = indexOf(endTag, index + 1, ignoreCase = true)
-    }
-    return index
-}
-
-/** The index after the comment at [start], which `-->` closes, also as in `<!-->`; the end when none does. */
-internal fun String.commentEnd(start: Int): Int =
-    indexOf(COMMENT_END, start + 2).let { if (it < 0) length else it + COMMENT_END.length }
 
 /** Appends the character reference at [start], or `&` itself when there is none, and returns where text resumes. */
 private fun String.reference(
@@ -189,12 +158,6 @@ private class PlainText(
     override fun toString() = text.toString().trimEnd()
 }
 
-internal const val COMMENT_START = "<!--"
-internal const val COMMENT_END = "-->"
-
-/** Elements whose content a browser never shows as text. */
-internal val HIDDEN = setOf("script", "style", "template", "title")
-
 /** Blocks set apart by a blank line, as their margins are in a browser. */
 private val PARAGRAPHS = setOf("blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "ol", "p", "pre", "table", "ul")
 
@@ -216,9 +179,6 @@ private val LINES =
         "section",
         "tr",
     )
-
-/** Elements that never have content, so hiding one hides nothing after it. */
-internal val VOID = setOf("area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr")
 
 /** Table cells, kept apart by a space. */
 private val CELLS = setOf("td", "th")

@@ -1,5 +1,12 @@
 package com.otusfoss.mail.core.messages.data
 
+import com.otusfoss.mail.core.text.COMMENT_START
+import com.otusfoss.mail.core.text.HIDDEN
+import com.otusfoss.mail.core.text.commentEnd
+import com.otusfoss.mail.core.text.endTagStart
+import com.otusfoss.mail.core.text.htmlAttributes
+import com.otusfoss.mail.core.text.opensTag
+import com.otusfoss.mail.core.text.tagEnd
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -54,9 +61,9 @@ private class SchemaReader(
             // Doctypes and the conditional comments Outlook writes are not elements.
             name.startsWith('!') || name.startsWith('?') -> Unit
 
-            name !in RAW -> microdata.open(name, attributes, start, end)
+            name !in HIDDEN -> microdata.open(name, attributes, start, end)
         }
-        return if (!closing && name in RAW) rawElement(name, attributes, end) else end
+        return if (!closing && name in HIDDEN) rawElement(name, attributes, end) else end
     }
 
     /** Skips the content of an element that holds no markup, reading it when it is JSON-LD. */
@@ -84,4 +91,3 @@ private fun isJsonLd(attributes: String): Boolean =
 
 private const val MARKUP_LIMIT = 200_000
 internal const val MAX_ITEMS = 50
-private val RAW = setOf("script", "style", "template", "title")
