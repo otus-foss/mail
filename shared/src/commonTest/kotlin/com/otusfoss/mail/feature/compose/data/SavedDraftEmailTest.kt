@@ -45,6 +45,16 @@ class SavedDraftEmailTest {
     }
 
     @Test
+    fun attachedTextAndHtmlFilesStayBesideTheBody() {
+        val notes = EmailBodyPart("n", "server.log", "text/plain", blobId = "b-log", size = 9)
+        val page = EmailBodyPart("w", "report.html", "text/html", blobId = "b-page", size = 9)
+        val unnamed = EmailBodyPart("u", type = "text/plain", blobId = "b-note", disposition = "attachment")
+        val saved = email("See attached.", "See attached.").copy(attachments = listOf(notes, page, unnamed))
+        val files = saved.toDraft("ada", whole = false).attachments
+        assertEquals(listOf("b-logo", "b-log", "b-page", "b-note"), files.map { it.blob?.blobId })
+    }
+
+    @Test
     fun anotherAppsHtmlOnlyDraftKeepsItsHtmlAndReadsItAsText() {
         val saved = email(null, "<p>Hello <b>Ada</b></p><br><div>Grace</div>").toDraft("ada", whole = false)
         assertEquals("Hello Ada\n\nGrace", saved.body)
