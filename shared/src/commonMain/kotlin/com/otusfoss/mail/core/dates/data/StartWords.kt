@@ -66,7 +66,7 @@ private fun String.withoutSideClocks(
                 after != null -> true
                 else -> words.isSide(lead.sentenceTail(orElse = label.takeIf { from == 0 }.orEmpty()))
             }
-        if (side) clock.range.forEach { cleared.setCharAt(it, ' ') }
+        if (side) clock.range.forEach { cleared[it] = ' ' }
         from = (after?.range ?: clock.range).last + 1
     }
     return cleared.toString()
