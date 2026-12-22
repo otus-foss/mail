@@ -21,6 +21,7 @@ import com.otusfoss.mail.core.messages.data.threadEmails
 import com.otusfoss.mail.core.messages.data.toMessage
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import kotlinx.datetime.TimeZone
 
 /**
@@ -36,10 +37,13 @@ class JmapConversationMessages(
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val sites: ServerSites = ServerSites { null },
 ) : ConversationMessages {
-    override suspend fun messages(message: MailMessage): List<MailMessage>? {
+    override suspend fun messages(message: MailMessage): List<MailMessage>? = load(message)?.pages
+
+    override suspend fun load(message: MailMessage): ConversationPages? {
         val loginId = message.location.accountId
         // A supplied message has no server id, so it stands alone.
-        val emails = if (message.emailId.isEmpty()) emptyList() else emails(message) ?: return null
+        val (emails, complete) =
+            if (message.emailId.isEmpty()) emptyList<EmailObject>() to true else emails(message) ?: return null
         val folders = mailboxes.cached(loginId).associateBy { it.id }
         // Deleted and spam mail stay out of the pages, as in the list, unless the row itself is there.
         val hidden =
@@ -49,22 +53,28 @@ class JmapConversationMessages(
                 .toSet()
                 .takeUnless { message.location.mailboxId in it }
                 .orEmpty()
-        return emails
-            .filter { !it.isDraft }
-            .filterNot { it.boxes.isNotEmpty() && hidden.containsAll(it.boxes) }
-            .sortedByDescending { it.received }
-            .map { it.page(message, folders) }
-            .ifEmpty { listOf(message.copy(conversation = null)) }
+        val pages =
+            emails
+                .filter { !it.isDraft }
+                .filterNot { it.boxes.isNotEmpty() && hidden.containsAll(it.boxes) }
+                .sortedByDescending { it.received }
+                .map { it.page(message, folders) }
+                .ifEmpty { listOf(message.copy(conversation = null)) }
+        return ConversationPages(pages, complete)
     }
 
-    /** The thread's emails from the server, or from the device when the server cannot be reached. */
-    private suspend fun emails(message: MailMessage): List<EmailObject>? =
+    /**
+     * The thread's emails from the server, or from the device when the server cannot be reached,
+     * and whether they are the server's.
+     */
+    private suspend fun emails(message: MailMessage): Pair<List<EmailObject>, Boolean>? =
         try {
             connections
                 .mailAccount(message.location.accountId)
                 ?.threadEmails(message.emailId, EMAIL_PROPERTIES)
+                ?.let { it to true }
         } catch (expected: JmapException) {
-            cached(message)
+            cached(message)?.let { it to false }
         } catch (expected: LoginStoreException) {
             null
         }

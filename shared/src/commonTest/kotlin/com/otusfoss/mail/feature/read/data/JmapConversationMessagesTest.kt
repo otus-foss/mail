@@ -111,6 +111,7 @@ class JmapConversationMessagesTest {
     @Test
     fun offlineTheListsSavedThreadAnswersAndAnUnknownOneGivesNull() =
         runTest {
+            assertEquals(true, pages.load(row)?.complete)
             server.down = true
             assertNull(pages.messages(row), "Nothing was saved for this thread")
             cache.write("ada") {
@@ -121,6 +122,7 @@ class JmapConversationMessagesTest {
                 }
             }
             assertEquals(listOf("ada/r2", "ada/r1"), pages.messages(row)?.map { it.id })
+            assertEquals(false, pages.load(row)?.complete, "The device may lack some of the thread")
         }
 
     @Test

@@ -47,6 +47,7 @@ import com.otusfoss.mail.core.messages.presentation.actions.ZenSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.rememberMoveChoice
 import com.otusfoss.mail.core.messages.presentation.shortLabel
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import com.otusfoss.mail.feature.read.presentation.components.InviteCalendarSheet
@@ -274,8 +275,10 @@ private fun ObserveConversation(
     val updates = message.shipmentPages
     LaunchedEffect(message.id, updates.map { it.id }) {
         val checkpoint = edits?.checkpoint()
-        val found = updates.ifEmpty { read.loads.pages.messages(message) }
-        state.showPages(found, checkpoint?.let(edits::since).orEmpty())?.let { pager.scrollToPage(it) }
+        val found =
+            if (updates.isEmpty()) read.loads.pages.load(message) else ConversationPages(updates, complete = true)
+        val missed = checkpoint?.let(edits::since).orEmpty()
+        state.showPages(found?.pages, missed, found?.complete == true)?.let { pager.scrollToPage(it) }
     }
     LaunchedEffect(message.id, updates.isEmpty()) {
         state.muted = if (updates.isEmpty()) edits?.isMuted(message) else null

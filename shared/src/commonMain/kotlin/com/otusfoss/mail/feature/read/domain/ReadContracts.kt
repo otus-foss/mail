@@ -6,6 +6,12 @@ import com.otusfoss.mail.core.messages.domain.MailingList
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
 
+/** A conversation's [pages]. They are [complete] when the server gave them; the device may lack some. */
+data class ConversationPages(
+    val pages: List<MailMessage>,
+    val complete: Boolean,
+)
+
 /** Loads every message of a conversation, for the Read view's pages. */
 fun interface ConversationMessages {
     /**
@@ -14,6 +20,10 @@ fun interface ConversationMessages {
      * stands alone returns itself. Null when the server could not be reached.
      */
     suspend fun messages(message: MailMessage): List<MailMessage>?
+
+    /** As [messages], saying where they came from. */
+    suspend fun load(message: MailMessage): ConversationPages? =
+        messages(message)?.let { ConversationPages(it, complete = true) }
 }
 
 /** The addresses the user knows on an account: their contacts and the people they wrote to. */
