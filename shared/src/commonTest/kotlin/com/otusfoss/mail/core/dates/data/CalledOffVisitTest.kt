@@ -2,7 +2,9 @@ package com.otusfoss.mail.core.dates.data
 
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.FoundDates
+import com.otusfoss.mail.core.dates.domain.Withdrawal
 import com.otusfoss.mail.core.dates.domain.conversationDate
 import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.mail.EmailObject
@@ -16,7 +18,6 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** A visit a newer mail calls off in words, from the mails' text to the date a conversation shows. */
 class CalledOffVisitTest {
@@ -74,12 +75,7 @@ class CalledOffVisitTest {
 
             cache.trim(CacheKind.Dates, inLate2031.toEpochMilliseconds())
 
-            assertTrue(
-                cache
-                    .records()
-                    .getValue("newer")
-                    .found.callsOffVisit,
-            )
-            assertEquals(setOf("newer"), cache.records().keys)
+            val kept = cache.records().mapValues { (_, record) -> record.found.withdrawals }
+            assertEquals(mapOf("newer" to listOf(Withdrawal(DateKind.Event))), kept)
         }
 }

@@ -231,7 +231,7 @@ A newer mail speaks for older dates of a kind (`SpokenFor`):
 | names a date of the kind in words, also one that is over | all |
 | names a date of the kind with a booking number | those without a booking |
 | had its dates of the kind removed by the user | all, until Undo |
-| says in words that a visit or a booking is called off | all events |
+| takes a date back in words (`Withdrawal`) | those on the day it names, or all when it names none |
 
 A booked date is moved or called off by its booking number (see [Booking data](#booking-data)), so a
 boarding pass for the outbound flight leaves the return flight of the older confirmation. A date
@@ -239,7 +239,7 @@ from booking data without a number speaks for nothing. A date the user changed c
 was read from. A mail that does not count speaks for nothing. Within one mail nothing changes: its
 soonest date ahead counts. `MailDates.speaksFor` answers this for one mail.
 
-**A visit called off in words** (`saysVisitOff`, kept as `FoundDates.callsOffVisit`). "Ihr Termin
+**A visit called off in words** (`saysVisitOff`, kept in `FoundDates.withdrawals`). "Ihr Termin
 wurde abgesagt" names no day, but the mail it answers still shows one. A cancellation and a move
 both count, in the subject or in a sentence about a visit or a booking, whatever booking data the
 mail holds. A rule for every visit, a condition, one seat, ticket or passenger of several, and one

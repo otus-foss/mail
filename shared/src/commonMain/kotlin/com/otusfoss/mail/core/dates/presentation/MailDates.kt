@@ -43,7 +43,7 @@ class MailDates(
         return spokenFor(
             dates = counted[mail].orEmpty(),
             removed = removed.orEmpty().map { it.kind }.toSet(),
-            callsOffVisit = records[mail]?.found?.callsOffVisit == true,
+            withdrawals = records[mail]?.found?.withdrawals.orEmpty(),
         )
     }
 

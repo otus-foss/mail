@@ -91,15 +91,15 @@ sealed interface DateSource {
 
 /**
  * What the finder read in one mail: its [dates], soonest first, the bookings it [calledOff], how
- * long its one-time code works from its arrival, when the mail says, and whether its words call a
- * visit off, which takes the date off the conversation's older mail.
+ * long its one-time code works from its arrival, when the mail says, and what its words take back
+ * from the conversation's older mail.
  */
 @Serializable
 data class FoundDates(
     val dates: List<MailDate> = emptyList(),
     val calledOff: List<CalledOff> = emptyList(),
     val codeLifetime: Duration? = null,
-    val callsOffVisit: Boolean = false,
+    val withdrawals: List<Withdrawal> = emptyList(),
 )
 
 /**
