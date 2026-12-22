@@ -43,6 +43,9 @@ class DateRemindTest {
     /** About the longest second line there is for a time within a year. */
     private val longest = LocalDateTime(2028, 1, 19, 23, 55) to "Reminds you Wed 19 Jan, 23:55"
 
+    /** About the longest there is at all: a time over a year away names its year. */
+    private val withYear = LocalDateTime(2028, 1, 26, 23, 55) to "Reminds you Wed 26 Jan 2028, 23:55"
+
     private val renewal = date(DateKind.Renewal, LocalDate(2027, 2, 3))
     private val trial = date(DateKind.TrialEnd, LocalDate(2027, 2, 1))
     private val deadlines =
@@ -150,27 +153,39 @@ class DateRemindTest {
     }
 
     @Test
-    fun theStripKeepsItsSizeAsItsSecondLineAndButtonChange() = keepsItsSize(lines + longest, sameButtonWidth = true)
+    fun theStripKeepsItsSizeAsItsSecondLineAndButtonChange() =
+        keepsItsSize(lines + longest + withYear, sameButtonWidth = true)
 
     @Test
     @Config(qualifiers = "w360dp-h800dp-xxhdpi")
-    fun theStripKeepsItsSizeOn360dp() = keepsItsSize(lines + longest)
+    fun theStripKeepsItsSizeOn360dp() = keepsItsSize(lines + longest + withYear)
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun theStripKeepsItsSizeOn320dp() {
         keepsItsSize(lines)
         // Longer than the room beside the button, which takes a line of its own.
-        compose.runOnUiThread { reminding.waits = longest.first }
-        listOf("Due Fri 29 Jan", longest.second).forEach(::whole)
+        listOf(longest, withYear).forEach { (at, line) ->
+            compose.runOnUiThread { reminding.waits = at }
+            listOf("Due Fri 29 Jan", line).forEach(::whole)
+        }
     }
 
     @Test
+    fun nothingOfTheStripIsCutInLargeText() = nothingIsCutInLargeText()
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    fun nothingOfTheStripIsCutInLargeTextOn360dp() = nothingIsCutInLargeText()
+
+    @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
-    fun nothingOfTheStripIsCutInLargeTextOn320dp() {
+    fun nothingOfTheStripIsCutInLargeTextOn320dp() = nothingIsCutInLargeText()
+
+    private fun nothingIsCutInLargeText() {
         show(fontScale = 2f)
         whole("In 5 days")
-        (lines + longest).forEach { (at, line) ->
+        (lines + longest + withYear).forEach { (at, line) ->
             compose.runOnUiThread { reminding.waits = at }
             listOf("Due Fri 29 Jan", line).forEach(::whole)
         }
@@ -179,7 +194,7 @@ class DateRemindTest {
     /**
      * From "In 5 days" to each of the [seconds] lines, the strip stays where and as large as it
      * was, with nothing cut. Its button stays at its end; on a narrow screen it gets narrower for a
-     * longer line, so its width is only checked with [sameButtonWidth].
+     * longer line, so its width is only checked with [sameButtonWidth], and not for the line [withYear].
      */
     private fun keepsItsSize(
         seconds: List<Pair<LocalDateTime, String>>,
@@ -199,7 +214,7 @@ class DateRemindTest {
             val change = bounds(CHANGE)
             val end = listOf(button.top, button.right, button.bottom)
             assertEquals(line, end, listOf(change.top, change.right, change.bottom))
-            if (sameButtonWidth) assertEquals(line, button.left, change.left)
+            if (sameButtonWidth && at != withYear.first) assertEquals(line, button.left, change.left)
         }
     }
 
