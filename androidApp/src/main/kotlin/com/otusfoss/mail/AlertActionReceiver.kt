@@ -24,21 +24,25 @@ class AlertActionReceiver : BroadcastReceiver() {
     ) {
         if (intent.action == ALERT_GONE) {
             intent.mail()?.let { context.clearAlert(it) }
-            return
+        } else {
+            context.press(intent)
         }
+    }
+
+    private fun Context.press(intent: Intent) {
         val copy = intent.action == COPY_CODE
         val button = if (copy) MailAction.Read else alertButton(intent.action)
         val action = button?.takeIf { !it.opensMailFromAlert } ?: return
-        val keyguard = context.getSystemService(KeyguardManager::class.java)
+        val keyguard = getSystemService(KeyguardManager::class.java)
         val mail =
             intent
                 .mail()
                 ?.takeUnless { waitsForUnlock(Build.VERSION.SDK_INT) { keyguard.isDeviceLocked } }
                 ?: return
         val code = mail.code
-        if (copy && code != null && mail.codeTimeLeft(context.codesEnd())?.isPositive() != false) context.copyCode(code)
-        context.clearAlert(mail)
-        AlertActionWorker.enqueue(context, action, mail)
+        if (copy && code != null && mail.codeTimeLeft(codesEnd())?.isPositive() != false) copyCode(code)
+        clearAlert(mail)
+        AlertActionWorker.enqueue(this, action, mail)
     }
 
     private fun Context.clearAlert(mail: NewMail) =

@@ -55,9 +55,9 @@ internal class AlertCodeLifetimes(
         value: String,
     ): Instant? {
         val text = body.textBodyValues().joinToString("\n") { it.value }.displayText()
-        val found = findCode(listOfNotNull(text, body.htmlBeside(body.toMessageHtml()))) ?: return null
-        val arrived = received ?: return null
-        return found.takeIf { codeKey(it.value) == codeKey(value) }?.expiresAt(arrived)
+        val found = findCode(listOfNotNull(text, body.htmlBeside(body.toMessageHtml())))
+        val same = found?.takeIf { codeKey(it.value) == codeKey(value) } ?: return null
+        return received?.let { same.expiresAt(it) }
     }
 
     private companion object {

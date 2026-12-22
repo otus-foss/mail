@@ -26,9 +26,8 @@ class CodeEnds(
         code: SignInCode,
         zone: TimeZone,
     ): CodeEnd? {
-        if (!findDates()) return null
-        val lifetime = code.lifetime ?: recorded(message) ?: return null
-        return message.received.arrivalIn(zone)?.let { codeEnd(it, lifetime) }
+        val lifetime = if (findDates()) code.lifetime ?: recorded(message) else null
+        return lifetime?.let { length -> message.received.arrivalIn(zone)?.let { codeEnd(it, length) } }
     }
 
     /** Until when a list offers to copy [code]; null while it always does. */
@@ -37,8 +36,7 @@ class CodeEnds(
         code: SignInCode,
         zone: TimeZone,
     ): Instant? {
-        if (!findDates()) return null
-        val arrived = message.received.arrivalIn(zone) ?: return null
-        return codeOfferedUntil(arrived, of(message, code, zone))
+        val arrived = if (findDates()) message.received.arrivalIn(zone) else null
+        return arrived?.let { codeOfferedUntil(it, of(message, code, zone)) }
     }
 }
