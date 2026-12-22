@@ -19,7 +19,7 @@ import com.otusfoss.mail.feature.mailsettings.presentation.StorageState
 /** The page's title, which the settings home and search also show. */
 const val STORAGE_TITLE = "Storage"
 
-/** The Mail behavior page's row that [open]s Storage, naming how long mail stays. */
+/** The Mail behavior page's row that [open]s Storage. */
 fun storageRow(
     state: StorageState,
     accounts: List<ConnectedAccount>,
@@ -28,7 +28,6 @@ fun storageRow(
     PageRowSpec(
         STORAGE_TITLE,
         open,
-        value = keptSummary(accounts.map { state.keptFor(it.id) }),
         icon = Res.drawable.symbol_smartphone,
         keywords = listOf("Space", "Offline", "Cache", "Size", "Attachments"),
     ) { storageSettings(state, accounts) }
@@ -86,16 +85,6 @@ private fun KeepMailSheet(
             onDismiss()
         },
     )
-}
-
-/** What the Storage row says: the time every account keeps, or that they differ. */
-private fun keptSummary(kept: List<KeepMail>): String {
-    val shared = kept.distinct().ifEmpty { listOf(KeepMail.Default) }.singleOrNull()
-    return when (shared) {
-        null -> "Differs by account"
-        KeepMail.Everything -> "Keeps all mail"
-        else -> "Keeps ${shared.label} of mail"
-    }
 }
 
 private val KeepMail.label: String
