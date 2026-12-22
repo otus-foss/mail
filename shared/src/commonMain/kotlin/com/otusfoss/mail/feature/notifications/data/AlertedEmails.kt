@@ -62,12 +62,12 @@ internal fun inboxIds(folders: List<MailFolder>): Set<String> =
         .toSet()
 
 /**
- * The mailboxes whose unread mail may alert: every one but Sent, Drafts, Scheduled, Spam, and
- * Trash. The phone rules then decide; without a rule, only the inbox alerts.
+ * The mailboxes whose unread mail may alert: every one whose role does not stay quiet. The phone
+ * rules then decide; without a rule, only the inbox alerts.
  */
 internal fun alertableIds(folders: List<MailFolder>): Set<String> =
     folders
-        .filterNot { it.role in QUIET_ROLES }
+        .filterNot { it.role?.staysQuiet == true }
         .map { it.id }
         .toSet()
 
@@ -90,9 +90,6 @@ internal fun EmailObject.alertFacts(
 
 private val ALERTED_PROPERTIES =
     listOf("id", "mailboxIds", "keywords", "receivedAt", "from", "to", "cc", "subject", LIST_ID_PROPERTY)
-
-private val QUIET_ROLES =
-    setOf(MailboxRole.Sent, MailboxRole.Drafts, MailboxRole.Scheduled, MailboxRole.Junk, MailboxRole.Trash)
 
 /** Unread, not a draft, and in one of [inboxes]: mail worth an alert. */
 internal fun EmailObject.waitsIn(inboxes: Set<String>): Boolean =
