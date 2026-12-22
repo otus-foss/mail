@@ -12,8 +12,12 @@ import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.UnreadRuns
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 
-/** Reads the queued mails a few at a time: from the device where it has them, else from the server. */
+/**
+ * Reads the queued mails a few at a time: from the device where it has them, else from the server.
+ * A mail that cannot be read stays queued for a later pass, and after a few passes it is passed over.
+ */
 internal class AheadReader(
     private val connections: JmapConnections,
     private val mailboxes: Mailboxes,
@@ -23,14 +27,19 @@ internal class AheadReader(
     /** What is worth reading of a login's mail; null while its server's domain is unknown. */
     private val rulesFor: suspend (JmapLogin) -> AheadRules?,
 ) {
-    private val unreadEnvelopes = UnreadRuns()
-    private val unreadBodies = UnreadRuns()
+    private val failures = UnreadRuns()
+
+    /** The mails that failed in this pass, which it does not ask for again. */
+    private val skipped = mutableSetOf<MessageKey>()
 
     /** The next mails of a login's queues, new mail before what the first pass found. */
     private data class Turn(
         val ids: List<String>,
         val older: Boolean,
     )
+
+    /** A new pass asks again for what failed before. */
+    fun newPass() = skipped.clear()
 
     /** Reads the next few mails of [login]'s queues; false once there is nothing more to do now. */
     suspend fun step(
@@ -44,8 +53,10 @@ internal class AheadReader(
 
     private fun next(loginId: String): Turn? =
         states.of(loginId)?.let { saved ->
-            val older = saved.arrived.isEmpty()
-            val ids = (if (older) saved.older.orEmpty() else saved.arrived).take(CHUNK)
+            fun List<String>.waiting() = filterNot { MessageKey(loginId, it) in skipped }
+            val arrived = saved.arrived.waiting()
+            val older = arrived.isEmpty()
+            val ids = (if (older) saved.older.orEmpty().waiting() else arrived).take(CHUNK)
             Turn(ids, older).takeIf { ids.isNotEmpty() && mayRead(older) }
         }
 
@@ -83,8 +94,8 @@ internal class AheadReader(
     }
 
     /**
-     * Asks the envelopes of [ids], and takes off the queue what holds no dates, does not read or is
-     * gone. Returns the others, or null when all stay queued for later.
+     * Asks the envelopes of [ids], and takes off the queue what holds no dates or is gone. Returns
+     * those whose bodies to read, or null when the login's turn ends here.
      */
     private suspend fun worthABody(
         login: JmapLogin,
@@ -93,17 +104,14 @@ internal class AheadReader(
     ): Set<String>? {
         val rules = rulesFor(login) ?: return null
         val envelopes = mail.envelopes(mailboxes, ids, rules)
-        val stay = unreadEnvelopes.keeps(login.id, ids, failed = envelopes.unreadable.size == ids.size)
-        return envelopes.found
-            .filterValues { it.wanted }
-            .keys
-            .takeUnless { stay }
-            ?.also { wanted ->
-                states.finish(login.id, ids - wanted, envelopes.found.values.mapNotNull { it.received })
-            }
+        val later = stillQueued(login.id, envelopes.unreadable)
+        val wanted = envelopes.found.filterValues { it.wanted }.keys
+        states.finish(login.id, ids - wanted - later, envelopes.found.values.mapNotNull { it.received })
+        // Several that all failed point at the server rather than at one mail.
+        return wanted.takeUnless { envelopes.found.isEmpty() && later.size > 1 }
     }
 
-    /** Reads the bodies of [ids] and keeps their records; false when they stay queued. */
+    /** Reads the bodies of [ids] and keeps their records; false when the login's turn ends here. */
     private suspend fun read(
         mail: MailAccount,
         loginId: String,
@@ -113,24 +121,27 @@ internal class AheadReader(
     ): Boolean {
         val bodies = mail.bodies(ids)
         if (!mayRead(older)) return false
-        val emails = bodies.found.values.toList()
-        keep(account, loginId, emails)
-        // None read, or none of those read could be kept, points at the server or the device.
-        val failed = (emails.isNotEmpty() || bodies.unreadable.isNotEmpty()) && account.readIds(loginId, ids).isEmpty()
-        val stay = unreadBodies.keeps(loginId, ids, failed)
-        if (!stay) states.finish(loginId, ids)
-        return !stay
+        keep(account, loginId, bodies.found.values.toList())
+        val kept = account.readIds(loginId, ids)
+        // None of those that came could be kept, which points at the server or the device.
+        val unkept = if (kept.isEmpty()) bodies.found.keys else emptySet()
+        val later = stillQueued(loginId, bodies.unreadable + unkept)
+        states.finish(loginId, ids - later)
+        return kept.isNotEmpty() || (bodies.found.isEmpty() && later.size <= 1)
     }
 
-    /** Whether a batch that [failed] whole stays queued for another run; after a few it is passed over. */
-    private fun UnreadRuns.keeps(
+    /**
+     * Which of the [failed] mails stay queued. This pass does not ask for them again, and once they
+     * failed in a few passes they are passed over.
+     */
+    private fun stillQueued(
         loginId: String,
-        batch: List<String>,
-        failed: Boolean,
-    ): Boolean {
-        if (!failed) read(loginId)
-        return failed && !givesUp(loginId, batch)
-    }
+        failed: Set<String>,
+    ): Set<String> =
+        failed
+            .filterNot { failures.givesUp(loginId, it) }
+            .toSet()
+            .also { later -> skipped += later.map { MessageKey(loginId, it) } }
 
     /** Which of [ids] this finder has read already. */
     private suspend fun MailCache.readIds(

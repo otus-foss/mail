@@ -57,6 +57,7 @@ class DatesAhead(
     /** Queues each login's new mail, then reads the queues a few mails at a time, in turn. */
     suspend fun pass() =
         passing.withLock {
+            reader.newPass()
             val logins =
                 if (reach() == AheadReach.Nothing) {
                     emptyList()

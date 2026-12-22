@@ -18,6 +18,7 @@ import com.otusfoss.mail.core.messages.data.BODY_PROPERTIES
 import com.otusfoss.mail.core.messages.data.MailRead
 import com.otusfoss.mail.core.messages.data.PlacedMail
 import com.otusfoss.mail.core.messages.data.boxes
+import com.otusfoss.mail.core.messages.data.emailStateNow
 import com.otusfoss.mail.core.messages.data.isUnreadableAnswer
 import com.otusfoss.mail.core.messages.data.readTogetherOrAlone
 import com.otusfoss.mail.core.messages.data.sendPlaced
@@ -74,7 +75,7 @@ internal suspend fun MailAccount.envelopes(
     ids: List<String>,
     rules: AheadRules,
 ): MailRead<Envelope> =
-    readTogetherOrAlone(ids, ::isOneMailsFault) { asked ->
+    readWhileAnswering(ids) { asked ->
         val get = GetMethod(EmailType, id, JmapIds.Of(asked), AHEAD_PROPERTIES, SIZE_ARGUMENTS)
         val placed = mailboxes.sendPlaced(this, get)
         val folders = placed.folders.associate { it.id to MessageFolder(it.id, listOf(it.name), it.role) }
@@ -83,16 +84,36 @@ internal suspend fun MailAccount.envelopes(
 
 /** The bodies of [ids] as the device keeps one, in one request; nothing is saved. */
 internal suspend fun MailAccount.bodies(ids: List<String>): MailRead<EmailObject> =
-    readTogetherOrAlone(ids, ::isOneMailsFault) { asked ->
+    readWhileAnswering(ids) { asked ->
         connection
             .call(GetMethod(EmailType, id, JmapIds.Of(asked), BODY_PROPERTIES, BODY_ARGUMENTS))
             .list
             .associateBy { it.id }
     }
 
-/** Besides an answer that does not read, a server can fail on one broken mail each time it is asked. */
-private fun isOneMailsFault(error: JmapException): Boolean =
-    isUnreadableAnswer(error) || (error is JmapException.MethodError && error.type == "serverFail")
+/**
+ * [readTogetherOrAlone] where one broken mail can also fail the server: with `serverFail`, an HTTP
+ * 5xx, or an answer that never comes. A server that is down fails the same way, so such a failure
+ * counts against a mail only while the server still answers something else. Otherwise this throws.
+ */
+private suspend fun <T> MailAccount.readWhileAnswering(
+    ids: List<String>,
+    read: suspend (List<String>) -> Map<String, T>,
+): MailRead<T> {
+    suspend fun answering() {
+        connection.call(emailStateNow(id))
+    }
+    return readTogetherOrAlone(ids, ::mayBeOneMails, ::answering, read)
+        .also { if (it.unreadable.isNotEmpty()) answering() }
+}
+
+private fun mayBeOneMails(error: JmapException): Boolean =
+    isUnreadableAnswer(error) ||
+        error is JmapException.Unreachable ||
+        (error is JmapException.RequestFailed && error.status in SERVER_ERRORS) ||
+        (error is JmapException.MethodError && error.type == "serverFail")
+
+private val SERVER_ERRORS = 500..599
 
 private val AHEAD_PROPERTIES =
     ENVELOPE_PROPERTIES + listOf("subject", LIST_ID_PROPERTY, LIST_UNSUBSCRIBE_PROPERTY, "textBody", "htmlBody")

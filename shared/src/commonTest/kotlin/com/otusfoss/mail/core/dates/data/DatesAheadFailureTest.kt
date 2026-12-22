@@ -1,0 +1,116 @@
+package com.otusfoss.mail.core.dates.data
+
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
+
+/** Which failures are one mail's fault, and which leave every mail queued. */
+class DatesAheadFailureTest {
+    private val harness = AheadHarness()
+    private val server = harness.server
+    private val ids = (1..8).map { "m$it" }
+    private val others = ids.toSet() - "m3"
+
+    private fun addEight() = ids.forEachIndexed { index, id -> server.add(aheadMail(id, ago = (index + 1).days)) }
+
+    private suspend fun queued(): List<String> =
+        harness.states.read()["ada"].let { it?.arrived.orEmpty() + it?.older.orEmpty() }
+
+    private suspend fun passes(count: Int) = repeat(count) { harness.ahead().pass() }
+
+    @Test
+    fun aMailTheServerAnswersWith500ForIsPassedOverAfterThreePasses() =
+        runTest {
+            addEight()
+            server.status = { calls ->
+                if (calls.readsBodies("m3")) HttpStatusCode.InternalServerError else HttpStatusCode.OK
+            }
+            val ahead = harness.ahead()
+
+            ahead.pass()
+
+            assertEquals(others, harness.read())
+            assertEquals(listOf("m3"), queued())
+            ahead.pass()
+            assertEquals(listOf("m3"), queued())
+            ahead.pass()
+            assertEquals(emptyList(), queued())
+        }
+
+    @Test
+    fun aMailWhoseAnswerNeverComesIsPassedOverAfterThreePasses() =
+        runTest {
+            addEight()
+            server.before = { calls -> if (calls.readsBodies("m3")) throw IOException("Timed out") }
+            val ahead = harness.ahead()
+
+            ahead.pass()
+
+            assertEquals(others, harness.read())
+            assertEquals(listOf("m3"), queued())
+            ahead.pass()
+            ahead.pass()
+            assertEquals(emptyList(), queued())
+        }
+
+    @Test
+    fun newMailIsReadWhileABrokenOneWaits() =
+        runTest {
+            server.add(aheadMail("m3", ago = 2.days))
+            server.status = { calls ->
+                if (calls.readsBodies("m3")) HttpStatusCode.BadGateway else HttpStatusCode.OK
+            }
+            val ahead = harness.ahead()
+            ahead.pass()
+
+            server.add(aheadMail("m1"), aheadMail("m2"))
+            ahead.pass()
+
+            assertEquals(setOf("m1", "m2"), harness.read())
+        }
+
+    @Test
+    fun aServerThatStopsAnsweringDropsNothing() =
+        runTest {
+            addEight()
+            var dead = false
+            server.status = { calls ->
+                dead = dead || calls.readsBodies()
+                if (dead) HttpStatusCode.ServiceUnavailable else HttpStatusCode.OK
+            }
+
+            repeat(5) {
+                dead = false
+                passes(1)
+            }
+
+            assertEquals(ids, queued())
+            server.status = { HttpStatusCode.OK }
+            passes(1)
+            assertEquals(ids.toSet(), harness.read())
+        }
+
+    @Test
+    fun goingOfflineDropsNothing() =
+        runTest {
+            addEight()
+            var offline = false
+            server.before = { calls ->
+                offline = offline || calls.readsBodies()
+                if (offline) throw IOException("No network")
+            }
+
+            repeat(5) {
+                offline = false
+                passes(1)
+            }
+
+            assertEquals(ids, queued())
+            server.before = {}
+            passes(1)
+            assertEquals(ids.toSet(), harness.read())
+        }
+}

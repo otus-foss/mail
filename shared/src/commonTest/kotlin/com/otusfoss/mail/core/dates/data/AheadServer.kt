@@ -57,6 +57,9 @@ internal class AheadServer {
     /** The most ids one query answers with. */
     var queryCap = Int.MAX_VALUE
 
+    /** The HTTP status a request gets; anything but OK is answered with nothing else. */
+    var status: (List<MethodCall>) -> HttpStatusCode = { HttpStatusCode.OK }
+
     /** Runs before each request is answered. */
     var before: suspend (List<MethodCall>) -> Unit = {}
 
@@ -73,7 +76,9 @@ internal class AheadServer {
                 }
 
                 else -> {
-                    respond(answer((request.body as TextContent).text), HttpStatusCode.OK, JSON)
+                    val body = (request.body as TextContent).text
+                    val code = status(callsIn(body))
+                    if (code == HttpStatusCode.OK) respond(answer(body), code, JSON) else respond("", code)
                 }
             }
         }
@@ -188,6 +193,10 @@ internal class AheadServer {
         val JSON = headersOf(HttpHeaders.ContentType, "application/json")
     }
 }
+
+/** Whether one of these calls reads the body of a mail, or of [id] when one is named. */
+internal fun List<MethodCall>.readsBodies(id: String? = null): Boolean =
+    any { "fetchTextBodyValues" in it.arguments && (id == null || id in it.ids()) }
 
 private fun MethodCall.ids(): List<String> =
     (arguments["ids"] as? JsonArray)
