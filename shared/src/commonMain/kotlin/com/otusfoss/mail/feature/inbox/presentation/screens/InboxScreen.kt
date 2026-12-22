@@ -65,7 +65,8 @@ fun InboxScreen(
     messageActions: MessageActions? = null,
 ) {
     val state = rememberInboxState(context.defaultSearch)
-    val inbox = rememberShipmentInbox(messages, context.rowLook, !state.searching && state.folderPill == null)
+    val ownRows = !state.searching && state.folderPill == null
+    val inbox = rememberShipmentInbox(messages, context.rowLook, ownRows && context.filterOptions.kind.groupsParcels)
     val rows = rememberInboxRows(inbox.messages, messageActions, context.onOpenDraft, context.opening)
     val filters = context.filters ?: remember { InboxFilterState() }
     val sorted = rememberCategoryView(context, state, inbox.messages, status, filters)

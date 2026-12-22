@@ -34,6 +34,10 @@ enum class ListKind {
     val outgoing: Boolean
         get() = unsent || this == Sent
 
+    /** Whether the mails of one parcel may share a row. On Upcoming each mail's date has its own. */
+    val groupsParcels: Boolean
+        get() = this != Upcoming
+
     /** Whether a search looks through the page's own rows, not all mail. */
     val searchesOwnRows: Boolean
         get() = this == Upcoming
