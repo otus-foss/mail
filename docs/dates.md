@@ -80,17 +80,25 @@ since newsletters add them to advertise.
 one, or one whose event is cancelled or postponed, gives no date and is listed in `calledOff`, with
 the day it was for. Any other status, such as pending, gives nothing.
 
-**Time.** The day and time are the clock as the item prints it, with its offset. Many shops write a
-local time and mark it as UTC, so for `Z` and a zero offset the mail's text decides:
+**Time.** A time with an offset such as `+01:00`, or with none, is the clock as the item writes
+it. Many shops write a local time and mark it as UTC, so for `Z` and a zero offset the mail's text
+decides. The instant then has two readings: the clock as written, and the clock on this device.
+*Beside* a day means on a line that prints it, on the line before, or on the two after. A reading is
+confirmed when its day is printed and its clock is the only one printed beside it, leaving aside the
+item's own end. A date without a year counts when day and month fit, and one with two readings when
+either fits.
 
-| The text prints | Result |
+| The text | Result |
 | --- | --- |
-| the clock as written | that day and time; the offset only if written as `+00:00` |
-| the clock the instant has on this device | that day and time, with the device's offset |
-| both or neither, on the same day | the day alone |
-| both or neither, on different days | nothing |
+| confirms one reading | that day and time; the offset is the device's, or `+00:00` where the item writes it |
+| confirms neither or both, and prints one of the UTC day and the days around it | that day, without a time |
+| confirms neither or both, and prints none or several of those days | nothing |
 
-Midnight counts as a day without a time unless the text prints `0:00` or `00:00`.
+Clocks are read as the phrase finder reads them: "20:00", "8 pm", "20h", "20 Uhr". "20.00" needs a
+word of time beside it, such as "um" or "at", and is no amount.
+
+Midnight in the item means a day without a time. For a booking other than a stay, it is a time when
+"0:00", "00:00", "0 Uhr", or "midnight" is printed beside the day.
 
 **Bounds.** A start before the day the mail arrived, or more than five years after it, gives
 nothing. A length of more than 60 days, or an end that is not after the start, is left out.

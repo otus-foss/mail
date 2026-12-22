@@ -72,7 +72,8 @@ internal val SOONEST_FIRST: Comparator<MailDate> = compareBy<MailDate> { it.day 
 
 private fun Reservation.date(clock: BookingClock): MailDate? {
     val start = booked.start ?: return null
-    return clock.read(start)?.let { read ->
+    val overnight = type == ReservationType.LodgingReservation
+    return clock.read(start, other = booked.end, overnight)?.let { read ->
         MailDate(
             kind = DateKind.Event,
             day = read.day,

@@ -41,17 +41,17 @@ class MailDateZoneTest {
     fun anInstantAroundMidnightTakesTheDevicesDay() {
         assertEquals(
             listOf("2027-02-13 | 00:30 | +13:00"),
-            read("2027-02-12T11:30:00Z", "Pacific/Auckland", "Boarding 00:30"),
+            read("2027-02-12T11:30:00Z", "Pacific/Auckland", "13.02.2027 Boarding 00:30"),
         )
         assertEquals(
             listOf("2027-02-11 | 23:30 | -08:00"),
-            read("2027-02-12T07:30:00Z", "America/Los_Angeles", "Boarding 11:30 PM"),
+            read("2027-02-12T07:30:00Z", "America/Los_Angeles", "11.02.2027 Boarding 11:30 PM"),
         )
         assertEquals(
             listOf("2027-02-13 | 00:15 | +01:00"),
-            read("2027-02-12T23:15:00Z", "Europe/Zurich", "Boarding 00:15"),
+            read("2027-02-12T23:15:00Z", "Europe/Zurich", "13.02.2027 Boarding 00:15"),
         )
-        // The day differs and the mail prints neither clock.
+        // The mail prints no day that the instant could fall on.
         assertEquals(emptyList(), read("2027-02-12T11:30:00Z", "Pacific/Auckland"))
         assertEquals(emptyList(), read("2027-02-12T07:30:00Z", "America/Los_Angeles"))
         assertEquals(emptyList(), read("2027-02-12T23:15:00Z", "Europe/Zurich"))
@@ -61,17 +61,20 @@ class MailDateZoneTest {
     fun theOffsetIsTheOneOfThatDayWhenTheClocksChange() {
         assertEquals(
             listOf("2027-03-28 | 01:59 | +01:00"),
-            read("2027-03-28T00:59:00Z", "Europe/Zurich", "Start 01:59"),
+            read("2027-03-28T00:59:00Z", "Europe/Zurich", "28.03.2027 Start 01:59"),
         )
         assertEquals(
             listOf("2027-03-28 | 03:00 | +02:00"),
-            read("2027-03-28T01:00:00Z", "Europe/Zurich", "Start 03:00"),
+            read("2027-03-28T01:00:00Z", "Europe/Zurich", "28.03.2027 Start 03:00"),
         )
         assertEquals(
             listOf("2027-03-14 | 03:30 | -07:00"),
-            read("2027-03-14T10:30:00Z", "America/Los_Angeles", "Start 3:30 AM"),
+            read("2027-03-14T10:30:00Z", "America/Los_Angeles", "14.03.2027 Start 3:30 AM"),
         )
         // 02:30 does not exist on that day, and a shop that prints it as written still counts.
-        assertEquals(listOf("2027-03-28 | 02:30"), read("2027-03-28T02:30:00Z", "Europe/Zurich", "Start 02:30"))
+        assertEquals(
+            listOf("2027-03-28 | 02:30"),
+            read("2027-03-28T02:30:00Z", "Europe/Zurich", "28.03.2027 Start 02:30"),
+        )
     }
 }

@@ -100,6 +100,19 @@ class HostileMailDateTest {
     }
 
     @Test
+    fun fiftyUtcBookingsAreSettledWithoutReadingTheTextAgain() {
+        val items =
+            (1..50).joinToString { number ->
+                val start = "2027-03-${10 + number % 20}T20:00:00Z"
+                """{"@type":"EventReservation","reservationFor":{"name":"$number","startDate":"$start"}}"""
+            }
+        // As many dates as a source may hold, each with far too many clocks beside it.
+        val dated = "12.03.2027 20:00\n".repeat(99)
+        quick("clocks", "$script[$items]</script>", dated + "um 21.00 ".repeat(MEGABYTE / 9))
+        quick("lines", "$script[$items]</script>", dated + "20:00\n".repeat(MEGABYTE / 6))
+    }
+
+    @Test
     fun aMegabyteOfTextIsReadOnce() {
         val zulu = concert("2027-03-12T20:00:00Z")
         listOf(

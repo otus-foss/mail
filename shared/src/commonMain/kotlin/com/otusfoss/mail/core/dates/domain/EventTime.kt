@@ -97,6 +97,29 @@ private fun DateLine.clockAt(at: Int): Clock? {
     )
 }
 
+/**
+ * The clock times this line prints outside its dates, each read as [timeAfter] reads one: "20:00",
+ * "8 pm", "20h", "20 Uhr". A number with a point needs a word of time beside it, and is no amount.
+ */
+internal fun DateLine.clockTimes(): List<LocalTime> =
+    CLOCK
+        .findAll(folded)
+        .map { it.range.first }
+        .filter { startsNumber(it) && dates.none { date -> it in date.range } }
+        .mapNotNull(::timeAt)
+        .toList()
+
+private fun DateLine.startsNumber(at: Int): Boolean =
+    folded.getOrNull(at - 1)?.let { it.isDigit() || it in NUMBER_MARKS } != true
+
+private fun DateLine.timeAt(at: Int): LocalTime? {
+    val clock = clockAt(at) ?: return null
+    val head = folded.substring(maxOf(0, at - HEAD), at)
+    val amount = clock.form == '.' && (PRICE_BEFORE.containsMatchIn(head) || PRICE_AFTER.matchesAt(folded, clock.end))
+    val word = head.trimEnd(' ', ':', ',', '-').takeLastWhile { it.isLetter() }
+    return if (amount) null else clock.time(worded = word in PREPOSITIONS)
+}
+
 private fun Regex.textAt(
     text: String,
     at: Int,
@@ -107,6 +130,13 @@ private const val HOURS = 'h'
 private const val HALF_DAY = 12
 private const val SURE_HOUR = 7
 private const val SECONDS = 60
+private const val NUMBER_MARKS = ":.,'"
+
+/** How far before a clock its word of time or its currency stands. */
+private const val HEAD = 8
+
+private val PRICE_BEFORE = Regex("""(?:chf|eur|usd|gbp|fr\.|€|\$|£) ?$""")
+private val PRICE_AFTER = Regex(""" ?(?:chf|eur|usd|gbp|fr\.|€|\$|£|%|euros?|franken)""")
 
 private val PREPOSITIONS = setOf("um", "at", "a", "alle", "ore", "from", "von", "de", "dalle", "ab")
 private val LEAD = Regex("""[ ,-]{0,3}(?:(?:um|at|a|alle|ore|from|von|de|dalle|ab) ){0,2}""")

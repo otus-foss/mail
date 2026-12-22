@@ -10,63 +10,56 @@ class BookingClockTest {
         zone: String = "Europe/Zurich",
     ) = bookings(concert(start), *text, zone = zone).lines().map { it.removeSuffix(" | The Paper Lanterns") }
 
+    private val day = "12.03.2027"
+
     @Test
     fun theClockAsWrittenCountsInEveryWayMailPrintsIt() {
-        listOf("20:00", "20.00", "8:00 PM", "8pm", "8 p.m.", "20h00", "20 Uhr", "8:00\u202FPM", "Ab 20.00.").forEach {
-            assertEquals(listOf("2027-03-12 | 20:00"), read("2027-03-12T20:00:00Z", "Start: $it"), it)
-            assertEquals(listOf("2027-03-12 | 20:00 | Z"), read("2027-03-12T20:00:00+00:00", "Start: $it"), it)
+        val printed =
+            listOf("20:00", "um 20.00", "20.00 Uhr", "Ab 20.00.", "à 20.00", "8:00 PM", "8pm", "8 p.m.") +
+                listOf("20h00", "20h", "20 h", "20 Uhr", "8:00\u202FPM")
+        printed.forEach {
+            assertEquals(listOf("2027-03-12 | 20:00"), read("2027-03-12T20:00:00Z", "$day, Start: $it"), it)
+            assertEquals(listOf("2027-03-12 | 20:00 | Z"), read("2027-03-12T20:00:00+00:00", "$day, Start: $it"), it)
         }
     }
 
     @Test
     fun pricesDatesAndOtherNumbersArePrintedTimesOfNothing() {
         listOf(
-            "CHF 20.00",
+            "20.00",
+            "Total 20.00",
+            "20.00 Fr.",
+            "ab 20.00 Fr.",
+            "um CHF 20.00",
             "20.00 EUR",
             "€ 20.00",
-            "Total 120.00",
-            "1'020.00",
-            "20.00.5",
+            "um 120.00",
+            "um 1'020.00",
             "20 seats",
             "gate 20",
             "8 amps",
             "120:00",
-        ).forEach { assertEquals(listOf("2027-03-12"), read("2027-03-12T20:00:00Z", it), it) }
+        ).forEach { assertEquals(listOf("2027-03-12"), read("2027-03-12T20:00:00Z", "$day: $it"), it) }
         // "20.03." is a day in March, so it cannot confirm a time of 20:03.
-        assertEquals(listOf("2027-03-12"), read("2027-03-12T20:03:00Z", "bis 20.03. und am 20.03.2027"))
-    }
-
-    @Test
-    fun theDevicesClockCountsWhenOnlyItIsPrinted() {
-        assertEquals(listOf("2027-03-12 | 20:00 | +01:00"), read("2027-03-12T19:00:00Z", "Beginn 20:00"))
-        assertEquals(listOf("2027-03-12 | 20:00 | +01:00"), read("2027-03-12T19:00:00+00:00", "Beginn 20:00"))
-        assertEquals(listOf("2027-07-12 | 20:00 | +02:00"), read("2027-07-12T18:00:00Z", "Beginn 20:00"))
-        // The instant falls on the next day here.
-        assertEquals(listOf("2027-03-13 | 00:30 | +01:00"), read("2027-03-12T23:30:00Z", "Ab 00:30 Uhr"))
-    }
-
-    @Test
-    fun bothOrNeitherClockLeavesTheDayWhenItIsTheSame() {
-        assertEquals(listOf("2027-03-12"), read("2027-03-12T19:00:00Z", "19:00 oder 20:00"))
-        assertEquals(listOf("2027-03-12"), read("2027-03-12T19:00:00Z", "No time here"))
-        assertEquals(emptyList(), read("2027-03-12T23:30:00Z", "No time here"))
-        assertEquals(emptyList(), read("2027-03-12T23:30:00Z", "23:30 or 00:30"))
-        // Where the device's clock is UTC, the two are one.
-        assertEquals(
-            listOf("2027-01-12 | 19:00"),
-            read("2027-01-12T19:00:00Z", "19:00", zone = "Europe/London"),
-        )
+        assertEquals(listOf("2027-03-12"), read("2027-03-12T20:03:00Z", "$day, am 20.03. und am 20.03.2027"))
     }
 
     @Test
     fun midnightThatTheMailDoesNotPrintIsADay() {
         listOf("2027-03-12T00:00", "2027-03-12T00:00:00+01:00", "2027-03-12T00:00:00Z").forEach {
-            assertEquals(listOf("2027-03-12"), read(it, "Open 10:00 to 20:00"), it)
+            assertEquals(listOf("2027-03-12"), read(it, "$day Open 10:00 to 20:00"), it)
             assertEquals(listOf("2027-03-12"), read(it, zone = "America/Los_Angeles"), it)
+            assertEquals(listOf("2027-03-12"), read(it, "$day, Total 0.00", "$day, 12 AM, 01:00"), it)
         }
-        assertEquals(listOf("2027-03-12 | 00:00"), read("2027-03-12T00:00", "Departure 0:00"))
-        assertEquals(listOf("2027-03-12 | 00:00 | +01:00"), read("2027-03-12T00:00+01:00", "Departure 00:00"))
-        assertEquals(listOf("2027-03-12 | 00:00"), read("2027-03-12T00:00:00Z", "12 AM"))
+        listOf("0:00", "00:00", "0 Uhr", "00:00 Uhr", "midnight").forEach {
+            assertEquals(listOf("2027-03-12 | 00:00"), read("2027-03-12T00:00", "$day, Departure $it"), it)
+        }
+        assertEquals(listOf("2027-03-12 | 00:00 | +01:00"), read("2027-03-12T00:00+01:00", "$day 00:00"))
+        // Printed, but beside another day.
+        assertEquals(listOf("2027-03-12"), read("2027-03-12T00:00", "$day\na\nb\nDoors 00:00"))
+        val stay =
+            """{"@type":"LodgingReservation","reservationFor":{"name":"H"},"checkinTime":"2027-03-12T00:00"}"""
+        assertEquals(listOf("2027-03-12 | H"), bookings(jsonLdMail(stay), "$day, check-in 00:00").lines())
     }
 
     @Test

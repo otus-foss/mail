@@ -29,7 +29,7 @@ class TransportBookingsTest {
                 "2027-03-12 | 09:40 | +01:00 | 165 | Zürich Airport to London Heathrow | XK7Q2P|318",
                 "2027-03-19 | 18:05 | Z | 105 | London Heathrow to Zürich Airport | XK7Q2P|319",
             ),
-            bookings(jsonLdMail("[$back,$out]"), "Out 09:40, back 18:05").lines(),
+            bookings(jsonLdMail("[$back,$out]"), "Out 12.03.2027 09:40", "Back 19.03.2027 18:05 to 20:50").lines(),
         )
     }
 

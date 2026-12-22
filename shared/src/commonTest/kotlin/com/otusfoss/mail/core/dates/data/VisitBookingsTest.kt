@@ -11,9 +11,15 @@ class VisitBookingsTest {
             "reservationFor":{"@type":"MusicEvent","name":"The Paper Lanterns",
               "startDate":"2027-03-12T20:00:00Z","endDate":"2027-03-12T23:00:00Z",
               "location":{"@type":"Place","name":"Halle 7"}}}"""
+        val title = "The Paper Lanterns | TK-99|the paper lanterns"
         assertEquals(
-            listOf("2027-03-12 | 20:00 | 180 | The Paper Lanterns | TK-99|the paper lanterns"),
-            bookings(jsonLdMail(json), "Doors 19:00. Show starts at 20:00.").lines(),
+            listOf("2027-03-12 | 20:00 | 180 | $title"),
+            bookings(jsonLdMail(json), "12 March 2027, show starts at 20:00.").lines(),
+        )
+        // With the doors' time beside the day too, only the day is sure.
+        assertEquals(
+            listOf("2027-03-12 | $title"),
+            bookings(jsonLdMail(json), "12 March 2027\nDoors 19:00. Show starts at 20:00.").lines(),
         )
     }
 
@@ -34,7 +40,11 @@ class VisitBookingsTest {
             listOf(
                 "2027-02-20 | 19:30 | Z | An Evening at the Example Theatre | LDN31|an evening at the example theatre",
             ),
-            bookings(microdataMail(microdata), "Curtain up at 7:30 PM", zone = "Europe/London").lines(),
+            bookings(
+                microdataMail(microdata),
+                "20 February 2027, curtain up at 7:30 PM",
+                zone = "Europe/London",
+            ).lines(),
         )
     }
 
