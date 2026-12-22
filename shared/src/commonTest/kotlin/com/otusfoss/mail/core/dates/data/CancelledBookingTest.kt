@@ -38,6 +38,11 @@ class CancelledBookingTest {
             "Concert annulé",
             "Prenotazione annullata",
             "Cancelled: The Paper Lanterns",
+            "Cancellation confirmation",
+            "Stornierungsbestätigung für Ihre Buchung",
+            "Stornobestätigung A1",
+            "Confirmation d'annulation",
+            "Conferma di cancellazione",
         ).forEach { assertEquals("0 dates, 1 off", shown(subject = it), it) }
         assertEquals(listOf("A1|the paper lanterns"), read("Konzert abgesagt").calledOff.map { it.booking })
         assertEquals(
@@ -87,7 +92,9 @@ class CancelledBookingTest {
             "Deine Buchung wurde nicht storniert.",
             "Your newsletter subscription was cancelled.",
         ).forEach { assertEquals("1 dates, 0 off", shown(words = it), it) }
-        assertEquals("1 dates, 0 off", shown(subject = "Free cancellation for your booking"))
+        listOf("Free cancellation for your booking", "Buchungsbestätigung mit kostenloser Stornierung").forEach {
+            assertEquals("1 dates, 0 off", shown(subject = it), it)
+        }
     }
 
     @Test
@@ -111,7 +118,7 @@ class CancelledBookingTest {
 
     @Test
     fun theWordsGiveNoEventEitherForACancelledVisit() {
-        listOf("Your flight has been cancelled", "Konzert abgesagt").forEach {
+        listOf("Your flight has been cancelled", "Konzert abgesagt", "Stornierungsbestätigung").forEach {
             val mail = dateMail(plain = "Your appointment on 12 March 2027 at 20:00 is confirmed.", subject = it)
             assertEquals(emptyList(), reader.read(mail).dates, it)
         }

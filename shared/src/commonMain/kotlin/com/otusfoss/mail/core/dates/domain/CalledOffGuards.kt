@@ -57,8 +57,9 @@ private val OFF_WORDS =
     wholeWords(
         listOf("cancell?ed", "cancellation", "moved", "rescheduled", "postponed", "abgesagt", "absage") +
             listOf("storniert", "stornierung", "verschoben", "annulée?", "annulation", "reportée?") +
-            listOf("annullat[oa]", "annullamento", "rinviat[oa]", "spostat[oa]") +
-            listOf("\\p{L}{0,12}verschiebung", "\\p{L}{0,12}absage", "\\p{L}{0,12}stornierung"),
+            listOf("annullat[oa]", "annullamento", "cancellazione", "rinviat[oa]", "spostat[oa]") +
+            listOf("\\p{L}{0,12}verschiebung", "\\p{L}{0,12}absage", "\\p{L}{0,12}stornierung") +
+            listOf("storn(?:ierungs|o)bestätigung"),
     )
 private val OFF_ALONE =
     Regex(

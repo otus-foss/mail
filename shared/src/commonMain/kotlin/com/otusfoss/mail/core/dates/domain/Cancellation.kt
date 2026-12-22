@@ -27,7 +27,7 @@ internal fun saysCancelled(
     if ((sentences + title).any(::keepsSomething)) return Cancellation.Nothing
     val said =
         sentences.filter { saysCalledOff(it) && namesWhatIsBooked(it) } +
-            listOf(title).filter { PARTICIPLE.containsMatchIn(it) && !isHouseRule(it) }
+            listOf(title).filter { TITLE.containsMatchIn(it) && !isHouseRule(it) }
     return said
         .filter { CANCEL.containsMatchIn(it) && !NOT_CANCELLED.containsMatchIn(it) }
         .map(::howMuch)
@@ -49,9 +49,17 @@ private fun keepsSomething(sentence: String): Boolean =
 private fun namesWhatIsBooked(sentence: String): Boolean =
     WHOLE.containsMatchIn(sentence) || ONE.containsMatchIn(sentence) || ALONE.matches(sentence)
 
-private val CANCEL = Regex("""cancel|called off|abgesagt|absage|stornier|annul|disdett""")
+private val CANCEL = Regex("""cancel|called off|abgesagt|absage|storn(?:ier|obestatigung)|annul|disdett""")
 private const val CALLED = """(?:cancell?ed|abgesagt|storniert|annulee?|annullat[oa]|cancellat[oa]|disdett[oa])"""
-private val PARTICIPLE = Regex("""(?<![\p{L}])$CALLED(?![\p{L}])""")
+
+/** How a subject says so: "Your booking is cancelled", "Stornierungsbestätigung". */
+private val TITLE =
+    Regex(
+        """(?<![\p{L}])(?:$CALLED|cancellation confirm(?:ed|ation)|confirmation of cancellation|""" +
+            """storn(?:ierungs|o)bestatigung|bestatigung (?:der|ihrer|deiner) stornierung|""" +
+            """confirmation (?:d'|de (?:l'|votre |ton ))annulation|""" +
+            """conferma (?:di |dell'|della )?(?:annullamento|cancellazione|disdetta))(?![\p{L}])""",
+    )
 private val ALONE = Regex("""[^\p{L}]*$CALLED[^\p{L}]*""")
 private val NOT_CANCELLED =
     Regex(

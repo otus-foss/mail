@@ -226,8 +226,8 @@ the day it was for. Any other status, such as pending, gives nothing.
 
 **Cancelled in words.** A booking the data does not call off is off all the same when the subject,
 or a sentence about it, says it was cancelled (cancelled, abgesagt, storniert, annulé, annullato,
-disdetto). Then it gives no date and is listed in `calledOff`. These silence nothing: a moved or
-rebooked trip, whose data holds the new time; a house rule, such as "free cancellation until …"; one
+disdetto), or the subject confirms a cancellation ("Stornierungsbestätigung"). Then it gives no date
+and is listed in `calledOff`. These silence nothing: a moved or rebooked trip, whose data holds the new time; a house rule, such as "free cancellation until …"; one
 passenger, seat, ticket or leg of several; and "your flight was cancelled" when the mail books two.
 
 **Time.** A time with an offset such as `+01:00`, or with none, is the clock as the item writes
