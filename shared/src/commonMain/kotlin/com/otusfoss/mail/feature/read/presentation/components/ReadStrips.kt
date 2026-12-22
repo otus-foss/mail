@@ -6,17 +6,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentFile
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_archive
-import com.otusfoss.core.designsystem.resources.symbol_check
-import com.otusfoss.core.designsystem.resources.symbol_content_copy
-import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.resources.symbol_error
-import com.otusfoss.core.designsystem.resources.symbol_key
 import com.otusfoss.core.designsystem.resources.symbol_newspaper
 import com.otusfoss.core.designsystem.resources.symbol_unsubscribe
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoStrip
-import com.otusfoss.mail.core.codes.domain.SignInCode
-import com.otusfoss.mail.core.codes.presentation.components.ONE_TIME_CODE
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.presentation.detail
 import com.otusfoss.mail.core.messages.presentation.kind
@@ -55,27 +49,6 @@ internal fun MailAttachment.shown(
     kept: Boolean,
     thumbnail: ImageBitmap?,
 ): AttachmentFile = AttachmentFile(name, detail(kept), kind().symbol, thumbnail, typeLabel())
-
-/**
- * A one-time [code]'s strip: the code with Copy, then, once [copied], the code under "Copied" with
- * Delete, since the message has done its job. [onDelete] is null where the message cannot go.
- */
-@Composable
-internal fun ReadCodeStrip(
-    code: SignInCode,
-    copied: Boolean,
-    onCopy: () -> Unit,
-    onDelete: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    if (copied) {
-        val delete = onDelete?.let { UiAction("Delete", Res.drawable.symbol_delete, onClick = it) }
-        InfoStrip(Res.drawable.symbol_check, "Copied", code.shown, delete, modifier)
-    } else {
-        val copy = UiAction("Copy", Res.drawable.symbol_content_copy, onClick = onCopy)
-        InfoStrip(Res.drawable.symbol_key, code.shown, ONE_TIME_CODE, copy, modifier)
-    }
-}
 
 /**
  * The recipients a sent mail did not reach, by [names]: "Not delivered to Anna Berg", or "Not

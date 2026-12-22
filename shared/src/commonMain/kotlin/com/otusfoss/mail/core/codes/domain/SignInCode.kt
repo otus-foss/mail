@@ -10,15 +10,20 @@ data class SignInCode(
     val value: String,
     val lifetime: Duration? = null,
 ) {
-    /** How the code reads: six digits as two groups of three, eight as two groups of four. */
+    /**
+     * How the code reads: six digits as two groups of three, eight as two groups of four, kept in
+     * that order in a right-to-left layout too. It is for screens only; [value] is what is copied.
+     */
     val shown: String
         get() =
-            when {
-                value.any { !it.isDigit() } -> value
-                value.length == SIX -> "${value.take(SIX / 2)} ${value.drop(SIX / 2)}"
-                value.length == EIGHT -> "${value.take(EIGHT / 2)} ${value.drop(EIGHT / 2)}"
-                else -> value
-            }
+            leftToRight(
+                when {
+                    value.any { !it.isDigit() } -> value
+                    value.length == SIX -> "${value.take(SIX / 2)} ${value.drop(SIX / 2)}"
+                    value.length == EIGHT -> "${value.take(EIGHT / 2)} ${value.drop(EIGHT / 2)}"
+                    else -> value
+                },
+            )
 }
 
 /**

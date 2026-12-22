@@ -203,7 +203,7 @@ internal object ReadViewFixtures {
             )
         effects = ReadEffects(toasts, launch, NewsletterSteps())
         display =
-            ReadDisplay(display.showQuotes, display.zen, display.setZen) { LocalDate(2026, 10, 19) }
+            ReadDisplay(display.showQuotes, display.zen, display.setZen, today = { LocalDate(2026, 10, 19) })
         this.own = own
         loadContent = { flowOf(content(it)) }
         block()
@@ -223,21 +223,19 @@ internal object ReadViewFixtures {
         return ReadEdits(MailEdits(writer, scope, MoveToasts(toasts, scope)), feed)
     }
 
-    fun actions(targets: List<MoveTarget> = emptyList()) =
-        MessageActions(
-            moves =
-                MessageMoves(targets = { targets }, onMove = {
-                    _,
-                    _,
-                    ->
-                }, suggested = { null }, futureSorting = { null }),
-            marks = MessageMarks(can = { _, _ -> true }, set = { _, _, _ -> }),
-            ruleForSender = { null },
-            readLater = { null },
-            saved = { ActionBehavior() },
-            markReadOnOpen = { true },
-            cleanup = null,
-        )
+    fun actions(
+        targets: List<MoveTarget> = emptyList(),
+        onMove: (MailMessage, MoveTarget) -> Unit = { _, _ -> },
+    ) = MessageActions(
+        moves =
+            MessageMoves(targets = { targets }, onMove = onMove, suggested = { null }, futureSorting = { null }),
+        marks = MessageMarks(can = { _, _ -> true }, set = { _, _, _ -> }),
+        ruleForSender = { null },
+        readLater = { null },
+        saved = { ActionBehavior() },
+        markReadOnOpen = { true },
+        cleanup = null,
+    )
 
     private class FakeNewsletters(
         private val unsubscribed: () -> Unit,

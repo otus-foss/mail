@@ -5,10 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -16,8 +14,6 @@ import androidx.compose.ui.unit.Dp
 import com.otusfoss.core.designsystem.mail.read.components.AlsoInStrip
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
-import com.otusfoss.mail.core.codes.domain.SignInCode
-import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailingList
@@ -75,7 +71,7 @@ internal fun ReadBottomStack(
         val invite = pageInvite(page, if (junk) emptyList() else content?.attachments.orEmpty(), actions)
         val updates = reported?.let { state.shipmentUpdates(it, current, source.today, onTurn) }.orEmpty()
         when {
-            code != null -> CodeStrip(page, code, source.onDelete)
+            code != null -> CodeStrip(page, code, source)
             shipment != null -> ReadShipmentStrip(page.id, shipment, actions.openLink, updates)
             invite != null -> ReadInviteStrip(invite, state, folds, source.today)
             else -> ContextStrip(state, current, source, content, actions, slide)
@@ -145,22 +141,6 @@ private fun DeliveryStrip(
                 ?: failure.address
         }
     ReadDeliveryStrip(names, failed.first().reply)
-}
-
-/** The [page]'s one-time [code], copied without its spaces and kept out of the system's copy preview. */
-@Composable
-private fun CodeStrip(
-    page: MailMessage,
-    code: SignInCode,
-    onDelete: (() -> Unit)?,
-) {
-    val copyCode = rememberCodeCopy()
-    var copied by remember(page.id) { mutableStateOf(false) }
-    val copy: () -> Unit = {
-        copied = true
-        copyCode(code)
-    }
-    ReadCodeStrip(code, copied, copy, onDelete)
 }
 
 /** How many messages [row]'s Read view pages through; until the pages load, the row's count says. */

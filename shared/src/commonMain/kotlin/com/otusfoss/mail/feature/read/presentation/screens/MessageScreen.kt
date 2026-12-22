@@ -129,7 +129,7 @@ fun MessageScreen(
         readActions.subject.offer(MailAction.Trash)?.let { action ->
             { confirmation.run(action.confirm) { parts.perform(action) } }
         }
-    val source = ReadStripSource(parts.row, look.folders, cameFrom, today, delete)
+    val source = ReadStripSource(parts.row, look.folders, cameFrom, today, delete, read.display.codeEnds)
     PageSurface {
         ActionBarHost(
             bar = readActions.bar?.let { bar -> { ReadActionBar(bar, page, read.replies.own, parts::perform) } },

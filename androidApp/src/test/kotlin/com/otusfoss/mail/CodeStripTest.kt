@@ -1,0 +1,215 @@
+package com.otusfoss.mail
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.LayoutDirection
+import com.otusfoss.core.dateformat.DateFormatPreference
+import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.ReceivedAt
+import kotlinx.datetime.TimeZone
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
+
+/** The code strip in the open mail, through each state its code can be in. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CodeStripTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val scene by lazy { CodeScene(compose) }
+
+    private fun assertShows(vararg texts: String) = texts.forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+
+    private fun assertHides(vararg texts: String) = texts.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+
+    private fun tap(label: String) = compose.onNodeWithText(label).performClick()
+
+    private fun bounds(text: String) =
+        compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+    @Test
+    fun aMailThatNamesNoTimeShowsTheStripAsBefore() {
+        scene.lifetime = null
+        scene.open()
+
+        assertShows(SHOWN_CODE, "One-time code", "Copy")
+        scene.tick("2027-06-01T00:00:00Z")
+        assertShows(SHOWN_CODE, "One-time code", "Copy")
+    }
+
+    @Test
+    fun aCodeExpiresWhileTheStripIsOnScreenWithoutMovingAnything() {
+        scene.open()
+        assertShows(SHOWN_CODE, "Valid until 14:32", "Copy")
+        val code = bounds(SHOWN_CODE)
+        val button = bounds("Copy")
+
+        scene.tick("2026-12-22T14:32:59Z")
+        assertShows("Valid until 14:32", "Copy")
+        scene.tick("2026-12-22T14:33:00Z")
+
+        assertShows(SHOWN_CODE, "Expired at 14:32", "Delete")
+        assertHides("Copy", "Valid until 14:32")
+        assertEquals(code, bounds(SHOWN_CODE))
+        assertEquals(button.center.x, bounds("Delete").center.x, 1f)
+        assertEquals(button.center.y, bounds("Delete").center.y, 1f)
+    }
+
+    @Test
+    fun copyingCopiesTheDigitsAloneAndAnEndReplacesCopied() {
+        scene.open()
+
+        tap("Copy")
+        compose.waitForIdle()
+
+        assertShows("Copied", SHOWN_CODE, "Delete")
+        assertEquals("482913", scene.copied())
+        scene.tick("2026-12-22T14:33:00Z")
+        assertShows(SHOWN_CODE, "Expired at 14:32", "Delete")
+        assertHides("Copied", "Copy")
+    }
+
+    @Test
+    fun aCodeThatEndedBeforeTheMailWasOpenedCannotBeCopied() {
+        scene.open(at = "2026-12-22T14:33:00Z")
+
+        assertShows(SHOWN_CODE, "Expired at 14:32", "Delete")
+        assertHides("Copy")
+        assertNull(scene.copied())
+    }
+
+    @Test
+    fun anExpiredCodeOffersDeleteThatDeletesTheMail() {
+        scene.open(at = "2026-12-22T15:00:00Z")
+
+        tap("Delete")
+        compose.waitForIdle()
+
+        assertEquals(listOf(MailboxRole.Trash), scene.movedTo)
+    }
+
+    @Test
+    fun mailThatCannotBeDeletedHasNoButtonOnAnExpiredCode() {
+        scene.deletable = false
+        scene.open()
+        val code = bounds(SHOWN_CODE)
+
+        scene.tick("2026-12-22T14:33:00Z")
+
+        assertShows(SHOWN_CODE, "Expired at 14:32")
+        assertHides("Copy", "Delete")
+        assertEquals(code, bounds(SHOWN_CODE))
+    }
+
+    @Test
+    fun aCodeThatEndsOnAnotherDayNamesTheDayInTheDateOrderOfSettings() {
+        scene.lifetime = 2.days
+        scene.open()
+        assertShows("Valid until Thu 24 Dec, 14:22")
+
+        scene.tick("2026-12-24T14:23:00Z")
+
+        assertShows("Expired at 14:22")
+        scene.tick("2026-12-25T00:00:00Z")
+        assertShows("Expired Thu 24 Dec, 14:22")
+    }
+
+    @Test
+    fun aMonthFirstFormatPutsTheMonthFirstAndAnotherYearIsNamed() {
+        scene.format = DateFormatPreference.MonthDayYearSlashes
+        scene.received = ReceivedAt("2025-01-25", "14:22")
+        scene.open()
+
+        assertShows("Expired Sat Jan 25, 2025, 14:32")
+    }
+
+    @Test
+    fun aDayFirstFormatNamesAnotherYearAfterTheMonth() {
+        scene.received = ReceivedAt("2027-01-25", "14:22")
+        scene.open(at = "2026-12-31T12:00:00Z")
+
+        assertShows("Valid until Mon 25 Jan 2027, 14:32")
+    }
+
+    @Test
+    fun turningFindDatesOffBringsBackCopyAndTurningItOnExpiresTheCodeAgain() {
+        scene.open(at = "2026-12-22T15:00:00Z")
+        assertShows("Expired at 14:32")
+
+        scene.findDates = false
+        compose.waitForIdle()
+
+        assertShows(SHOWN_CODE, "One-time code", "Copy")
+        assertHides("Expired at 14:32", "Delete")
+        scene.findDates = true
+        compose.waitForIdle()
+        assertShows("Expired at 14:32", "Delete")
+    }
+
+    @Test
+    fun theRecordOfTheMailBringsTheLifetimeAfterTheStripShows() {
+        scene.lifetime = null
+        scene.open()
+        assertShows("One-time code", "Copy")
+
+        scene.recorded = 10.minutes
+        compose.waitForIdle()
+
+        assertShows("Valid until 14:32", "Copy")
+    }
+
+    @Test
+    fun theRecordThatComesLateCanEndACodeAtOnce() {
+        scene.lifetime = null
+        scene.open(at = "2026-12-22T15:00:00Z")
+
+        scene.recorded = 10.minutes
+        compose.waitForIdle()
+
+        assertShows("Expired at 14:32", "Delete")
+        assertHides("Copy")
+    }
+
+    @Test
+    fun aChangedZoneRereadsTheArrivalAtTheNextMinute() {
+        scene.open()
+        assertShows("Valid until 14:32")
+
+        // The arrival is the clock time the list wrote down, which Zurich's clocks reached an hour earlier.
+        scene.zone = TimeZone.of("Europe/Zurich")
+        scene.tick("2026-12-22T14:26:00Z")
+
+        assertShows("Expired at 14:32")
+    }
+
+    @Test
+    fun aRightToLeftLayoutKeepsTheGroupsInOrder() {
+        scene.direction = LayoutDirection.Rtl
+        scene.open()
+
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithText(SHOWN_CODE, useUnmergedTree = true)
+            .fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult]
+            .action
+            ?.invoke(layouts)
+        val first = layouts.single().getBoundingBox(SHOWN_CODE.indexOf('4'))
+        val second = layouts.single().getBoundingBox(SHOWN_CODE.indexOf('9'))
+
+        assertNotEquals(first, second)
+        assertTrue("482 must stand left of 913: $first, $second", first.left < second.left)
+    }
+}

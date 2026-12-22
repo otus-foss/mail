@@ -2,6 +2,7 @@ package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.presentation.MailEdits
@@ -47,6 +48,7 @@ internal class ReadWiring(
     private val folders: FolderStates,
     private val edits: MailEdits,
     private val folderActions: FolderActions,
+    private val codeEnds: CodeEnds,
     private val relay: ReadRelay = ReadRelay(),
 ) {
     private val effects =
@@ -117,6 +119,7 @@ internal class ReadWiring(
                     zen = { behavior.behavior.read.zen },
                     setZen = { on -> behavior.updateRead { it.copy(zen = on) } },
                     today = { services.clock.today },
+                    codeEnds = codeEnds,
                 ),
             replies = ReadReplies(own, onCompose, scheduled),
         )

@@ -2,8 +2,7 @@ package com.otusfoss.mail.feature.read.presentation
 
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.dateformat.clockTime
-import com.otusfoss.core.dateformat.formatNamedDay
-import com.otusfoss.core.dateformat.shortWeekday
+import com.otusfoss.mail.core.messages.presentation.components.datedDay
 import com.otusfoss.mail.feature.read.domain.DayEvent
 import com.otusfoss.mail.feature.read.domain.DayFit
 import com.otusfoss.mail.feature.read.domain.EventRepeat
@@ -39,8 +38,7 @@ internal class InviteDates(
 
     private fun moment(at: LocalDateTime) = "${day(at.date)}, ${clockTime(at.time)}"
 
-    private fun day(date: LocalDate) =
-        "${shortWeekday(date.dayOfWeek)} ${format.formatNamedDay(date, withYear = date.year != today.year)}"
+    private fun day(date: LocalDate) = format.datedDay(date, withYear = date.year != today.year)
 }
 
 /** "12:30 to 13:30". */

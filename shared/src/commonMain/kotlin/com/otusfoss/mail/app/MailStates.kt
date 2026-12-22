@@ -6,6 +6,7 @@ import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.core.avatar.avatarOptions
 import com.otusfoss.core.avatar.ui.presentation.OwnAvatarsState
 import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.data.AvatarAddressBook
 import com.otusfoss.mail.core.messages.domain.AddressBook
@@ -21,6 +22,7 @@ import com.otusfoss.mail.feature.folders.presentation.components.folderActions
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
 import com.otusfoss.mail.feature.read.presentation.ReadRelay
+import com.otusfoss.mail.feature.read.presentation.components.key
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 
@@ -77,6 +79,9 @@ internal class MailStates(
 
     fun cachedShipment(message: MailMessage) = services.bodies.cachedShipment(message)
 
+    /** When the one-time codes in mail end, for the rows and the Read view. */
+    val codeEnds = CodeEnds({ behavior.behavior.read.findDates }) { services.dates.kept.codeLifetime(it.key) }
+
     val trackForwards: Boolean get() = services.trackForwards
     val devicePrivacy: DevicePrivacy get() = services.devicePrivacy
 
@@ -119,6 +124,7 @@ internal class MailStates(
             folders,
             edits,
             folderActions(folders.all, folders.colors, folders.rules) { knownAddresses(it) },
+            codeEnds,
             // On the relay route pages show images from the prefetch's cache, by its states.
             ReadRelay(services.remoteImages.images, services.stores.images.cache),
         )

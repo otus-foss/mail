@@ -115,8 +115,18 @@ class SignInCodeTest {
 
     @Test
     fun sixAndEightDigitsReadInGroups() {
-        assertEquals("482 913", SignInCode("482913").shown)
-        assertEquals("4829 1374", SignInCode("48291374").shown)
-        assertEquals("K7M2QX", SignInCode("K7M2QX").shown)
+        assertEquals(isolated("482 913"), SignInCode("482913").shown)
+        assertEquals(isolated("4829 1374"), SignInCode("48291374").shown)
+        assertEquals(isolated("K7M2QX"), SignInCode("K7M2QX").shown)
     }
+
+    @Test
+    fun theShownCodeKeepsItsGroupsLeftToRightAndTheCopiedOneHasNoMarks() {
+        val code = SignInCode("482913")
+
+        assertEquals("\u2066482 913\u2069", code.shown)
+        assertEquals("482913", code.value)
+    }
+
+    private fun isolated(text: String) = "\u2066$text\u2069"
 }

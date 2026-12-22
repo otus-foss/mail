@@ -7,7 +7,7 @@ import kotlinx.datetime.LocalDateTime
 
 /** When a scheduled message goes, with its date, as the notice and toast say: "Scheduled for Mon Oct 19, 8:00". */
 internal fun DateFormatter.scheduledLabel(at: LocalDateTime): String =
-    "Scheduled for ${datedDay(at)}, ${clockTime(at.time)}"
+    "Scheduled for ${datedDay(at.date)}, ${clockTime(at.time)}"
 
 /** The toast after scheduling for [at]: an edit that kept its time, [before], says only that. */
 internal fun DateFormatter.scheduledToast(

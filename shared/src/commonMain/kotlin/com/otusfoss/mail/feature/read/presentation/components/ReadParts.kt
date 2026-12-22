@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentKind
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
+import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.FolderChange
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -215,8 +216,8 @@ internal class ReadHeaderActions(
 /**
  * Where the Read view's strips come from: the [row] the list shows, every folder of its account by
  * id, the folders the list the user [cameFrom] shows it from, [today], which each page's short
- * date is shown against, and how a code strip's Delete deletes the conversation ([onDelete]),
- * null where it cannot.
+ * date is shown against, how a code strip's Delete deletes the conversation ([onDelete]),
+ * null where it cannot, and when one-time codes end ([codeEnds]).
  */
 internal class ReadStripSource(
     val row: MailMessage,
@@ -224,6 +225,7 @@ internal class ReadStripSource(
     val cameFrom: Set<String>,
     val today: LocalDate,
     val onDelete: (() -> Unit)?,
+    val codeEnds: CodeEnds,
 )
 
 /** Where the thread strip stands: [page], at [current] of [count] messages, received on [date]. */

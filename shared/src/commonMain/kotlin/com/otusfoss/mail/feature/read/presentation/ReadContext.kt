@@ -4,6 +4,7 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.categories.domain.CategoryPlacement
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.categories.domain.MailCategory
+import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.files.SavedFiles
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -68,7 +69,8 @@ class ReadReplies(
 /**
  * How the Read view shows its pages: [showQuotes] tells whether replies show text quoted from
  * earlier messages of the conversation, [zen] whether the view keeps to the message, its control
- * panel, and its bar, which [setZen] saves, and [today] is the day dates are shown against.
+ * panel, and its bar, which [setZen] saves, [today] is the day dates are shown against, and
+ * [codeEnds] says when the one-time codes on its pages end.
  */
 class ReadDisplay(
     val showQuotes: () -> Boolean,
@@ -80,6 +82,7 @@ class ReadDisplay(
             .toLocalDateTime(TimeZone.currentSystemDefault())
             .date
     },
+    val codeEnds: CodeEnds = CodeEnds(),
 )
 
 /**
