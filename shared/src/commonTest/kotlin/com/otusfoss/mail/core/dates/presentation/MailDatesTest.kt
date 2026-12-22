@@ -128,6 +128,17 @@ class MailDatesTest {
     }
 
     @Test
+    fun aRemovalOutlivesARestartAndARereadByANewerFinder() {
+        addTicket()
+        dates.remove(ticket)
+
+        val later = MailDates(store)
+        later.add("ada", mapOf("ticket" to record(1, leg(12)).copy(version = DATE_FINDER_VERSION + 1)))
+
+        assertEquals(emptyList(), later[ticket])
+    }
+
+    @Test
     fun aDecisionLastsUntilTheLastDayAnyOfItsDatesNamed() {
         addTicket(20)
 

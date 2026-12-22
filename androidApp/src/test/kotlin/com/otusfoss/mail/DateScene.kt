@@ -9,8 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost
@@ -189,16 +191,19 @@ internal fun DatedScreen(
     }
 }
 
-/** Shows [DatedScreen] below a status bar, with text at [fontScale] of its size. */
+/** Shows [DatedScreen] below a status bar, with text at [fontScale] of its size, read from [direction]. */
 internal fun AndroidComposeTestRule<*, MainActivity>.showDated(
     message: MailMessage,
     context: ReadContext,
     palette: OtusPalette = OtusPalette.Otus,
     fontScale: Float = 1f,
+    direction: LayoutDirection = LayoutDirection.Ltr,
 ) {
     show {
         val density = Density(LocalDensity.current.density, fontScale)
-        CompositionLocalProvider(LocalDensity provides density) { DatedScreen(message, context, palette) }
+        CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides direction) {
+            DatedScreen(message, context, palette)
+        }
     }
     withStatusBar()
 }

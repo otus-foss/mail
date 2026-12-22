@@ -149,6 +149,19 @@ class DateChangeTest {
     }
 
     @Test
+    fun aDateFurtherThanFiveYearsAheadCanStillBePickedAgain() {
+        val far = DateScene.due.copy(day = LocalDate(2034, 1, 27))
+        val dates = mailDates("bill" to far)
+        open(dates, bill)
+
+        click(sheet)
+        click(go)
+
+        // A picker that ended sooner would have moved the date to its last day.
+        assertEquals(listOf(far), kept(dates, "bill"))
+    }
+
+    @Test
     fun aPickerClosesWithItsSheetOnceTheDateIsGone() {
         val dates = mailDates("bill" to DateScene.due)
         open(dates, bill)

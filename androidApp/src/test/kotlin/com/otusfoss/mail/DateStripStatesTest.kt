@@ -3,17 +3,25 @@ package com.otusfoss.mail
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.MailDate
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Each state of the strip in frames 10 and 16 of the designs that has no button. */
@@ -51,6 +59,40 @@ class DateStripStatesTest {
         shows("Trial ends Mon 1 Feb")
         shows("In 8 days")
         compose.screenshot("read/date_trial")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-mdpi")
+    fun theLongestLineShowsInFullOnANarrowScreenAtTwiceTheTextSize() {
+        val bill = DateScene.bill
+        val dates = mailDates("bill" to MailDate(DateKind.TrialEnd, LocalDate(2028, 2, 1), source = DateSource.Booking))
+        compose.showDated(bill, dateContext(listOf(bill), dates), fontScale = 2f)
+
+        shows("Trial ends Tue 1 Feb 2028")
+
+        listOf("Trial ends Tue 1 Feb 2028", "In 373 days").forEach { assertNotCut(it) }
+        compose.screenshot("read/date_narrow_large_text")
+    }
+
+    @Test
+    fun theStripAndItsSheetMirrorRightToLeft() {
+        val bill = DateScene.bill
+        val context = dateContext(listOf(bill), mailDates("bill" to DateScene.due))
+        compose.showDated(bill, context, direction = LayoutDirection.Rtl)
+        shows("Due Fri 29 Jan")
+        compose.screenshot("read/date_mirrored")
+
+        compose.onNodeWithText("Due Fri 29 Jan").performClick()
+        shows("Remove date")
+        compose.screenshot("read/date_sheet_mirrored")
+    }
+
+    private fun assertNotCut(text: String) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithText(text, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertFalse("$text is cut", layouts.single().hasVisualOverflow)
     }
 
     @Test

@@ -19,8 +19,9 @@ import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 
 /**
  * The [strips] from top to bottom, with a gap between those that take room, so a strip that is not
- * there leaves none. [onRoom] gets their height, but not while [date] opens or closes its room: the
- * page under them lays out again for each new room, so it gets the final one once.
+ * there leaves none. The gap over a strip opens with it, so what is above it does not jump. [onRoom]
+ * gets their height, but not while [date] opens or closes its room: the page under them lays out
+ * again for each new room, so it gets the final one once.
  */
 @Composable
 internal fun ReadStripStack(
@@ -48,10 +49,12 @@ internal fun ReadStripStack(
         val gap = PageTokens.rowGap.roundToPx()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val shown = measurables.map { it.measure(loose) }.filter { it.height > 0 }
-        val tops = shown.runningFold(0) { top, strip -> top + strip.height + gap }
-        val total = (tops.last() - gap).coerceAtLeast(0)
-        layout(constraints.maxWidth, constraints.constrainHeight(total)) {
-            shown.zip(tops).forEach { (strip, top) -> strip.placeRelative(0, top) }
+        val bottoms =
+            shown.runningFold(0) { above, strip ->
+                above + strip.height + if (above == 0) 0 else minOf(gap, strip.height)
+            }
+        layout(constraints.maxWidth, constraints.constrainHeight(bottoms.last())) {
+            shown.zip(bottoms.drop(1)).forEach { (strip, bottom) -> strip.placeRelative(0, bottom - strip.height) }
         }
     }
 }
