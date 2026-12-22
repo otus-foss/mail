@@ -26,8 +26,8 @@ class TransportBookingsTest {
 
         assertEquals(
             listOf(
-                "2027-03-12 | 09:40 | +01:00 | 165 | Zürich Airport to London Heathrow | XK7Q2P|ea318",
-                "2027-03-19 | 18:05 | Z | 105 | London Heathrow to Zürich Airport | XK7Q2P|ea319",
+                "2027-03-12 | 09:40 | +01:00 | 165 | Zürich Airport to London Heathrow | XK7Q2P|318",
+                "2027-03-19 | 18:05 | Z | 105 | London Heathrow to Zürich Airport | XK7Q2P|319",
             ),
             bookings(jsonLdMail("[$back,$out]"), "Out 09:40, back 18:05").lines(),
         )
@@ -80,7 +80,7 @@ class TransportBookingsTest {
             """
 
         assertEquals(
-            listOf("2027-05-02 | 07:15 | +02:00 | 175 | ZRH to LIS | QZ41RT|ea1450"),
+            listOf("2027-05-02 | 07:15 | +02:00 | 175 | ZRH to LIS | QZ41RT|1450"),
             bookings(microdataMail(passenger("Alex Example") + passenger("Sam Sample"))).lines(),
         )
     }

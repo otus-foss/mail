@@ -11,7 +11,13 @@ internal class Reservation(
     val type: ReservationType,
     val number: String?,
     val status: BookingStatus,
-)
+) {
+    val booked: Booked by lazy { item.booked(type) }
+
+    /** The number with the leg of the trip, or with the title when the leg has no number; null without either. */
+    val key: String?
+        get() = number?.let { number -> (booked.leg ?: booked.title?.lowercase())?.let { "$number|$it" } }
+}
 
 /** This reservation, or those inside a package, which share its number and status unless they say more. */
 internal fun JsonObject.reservations(
@@ -46,9 +52,11 @@ private fun JsonObject.reservation(
 }
 
 private fun JsonObject.reservationNumber(): String? =
-    one("reservationNumber")
-        .text()
-        ?.filterNot { it.isWhitespace() }
-        ?.uppercase()
-        ?.take(NUMBER_LIMIT)
-        ?.ifEmpty { null }
+    sequenceOf("reservationNumber", "reservationId").firstNotNullOfOrNull { name ->
+        one(name)
+            .text()
+            ?.filterNot { it.isWhitespace() }
+            ?.uppercase()
+            ?.take(NUMBER_LIMIT)
+            ?.ifEmpty { null }
+    }

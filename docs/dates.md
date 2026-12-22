@@ -95,9 +95,14 @@ Midnight counts as a day without a time unless the text prints `0:00` or `00:00`
 **Bounds.** A start before the day the mail arrived, or more than five years after it, gives
 nothing. A length of more than 60 days, or an end that is not after the start, is left out.
 
-**One booking.** Reservations with the same start and title, such as two passengers on a flight,
-make one date. `booking` is the reservation number with the flight, train, or bus number, or else
-the title, so a later cancellation names the same booking.
+**One booking.** Each entry of `reservationFor` is a reservation of its own. Those with the same
+start and title, such as two passengers on a flight, make one date.
+
+`booking` names the same booking in a later mail: the `reservationNumber`, else the `reservationId`,
+with the leg of the trip. A flight's leg is the digits of its number, without the airline's code and
+leading zeros. A train's or bus's leg is its number. Without a leg the title stands in, and with
+neither there is no key. `calledOff` names the key and the day the item writes, and leaves out a
+booking that keeps a date that day in the same mail.
 
 ## Trying to break it
 

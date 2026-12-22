@@ -41,11 +41,14 @@ internal fun bookingDates(
             .take(MAX_RESERVATIONS)
             .toList()
     val window = arrived..arrived.plus(MAX_YEARS_AHEAD, DateTimeUnit.YEAR)
-    val dates =
+    val standing =
         reservations
             .filter { it.status == BookingStatus.Counts }
-            .mapNotNull { it.date(clock) }
-            .filter { it.day in window }
+            .mapNotNull { reservation -> reservation.date(clock)?.let { reservation to it } }
+            .filter { (_, date) -> date.day in window }
+    val dates =
+        standing
+            .map { (_, date) -> date }
             // Passengers on one flight, or seats for one event, come as several reservations.
             .distinctBy { listOf(it.day, it.time, it.offset, it.title) }
             .sortedWith(SOONEST_FIRST)
@@ -54,7 +57,13 @@ internal fun bookingDates(
             .filter { it.status == BookingStatus.CalledOff }
             .mapNotNull { it.calledOff() }
             .distinct()
-            .filterNot { off -> dates.any { it.booking == off.booking && (off.day == null || it.day == off.day) } }
+            // A booking that keeps a date that day, as read or as the item writes it, still stands.
+            .filterNot { off ->
+                standing.any { (reservation, date) ->
+                    date.booking == off.booking &&
+                        (off.day == null || off.day == date.day || off.day == reservation.booked.start?.day)
+                }
+            }
     return Bookings(FoundDates(dates, calledOff), reserved = reservations.isNotEmpty())
 }
 
@@ -62,7 +71,6 @@ internal fun bookingDates(
 internal val SOONEST_FIRST: Comparator<MailDate> = compareBy<MailDate> { it.day }.thenBy { it.time }
 
 private fun Reservation.date(clock: BookingClock): MailDate? {
-    val booked = item.booked(type)
     val start = booked.start ?: return null
     return clock.read(start)?.let { read ->
         MailDate(
@@ -72,20 +80,13 @@ private fun Reservation.date(clock: BookingClock): MailDate? {
             offset = read.offset,
             minutes = lengthInMinutes(start, timed = read.time != null, booked.end),
             title = booked.title,
-            booking = key(booked),
+            booking = key,
             source = DateSource.Booking,
         )
     }
 }
 
-private fun Reservation.calledOff(): CalledOff? {
-    val booked = item.booked(type)
-    return key(booked)?.let { CalledOff(it, booked.start?.day) }
-}
-
-/** The reservation number with the leg of the trip, or with the title when the leg has no number. */
-private fun Reservation.key(booked: Booked): String? =
-    number?.let { "$it|${booked.leg ?: booked.title?.lowercase().orEmpty()}" }
+private fun Reservation.calledOff(): CalledOff? = key?.let { CalledOff(it, booked.start?.day) }
 
 private const val MAX_RESERVATIONS = 50
 private const val MAX_YEARS_AHEAD = 5

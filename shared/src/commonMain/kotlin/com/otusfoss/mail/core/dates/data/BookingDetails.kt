@@ -70,9 +70,19 @@ private fun JsonObject.car(thing: JsonObject) = thing.title("name") ?: thing.chi
 private fun JsonObject.taxi(thing: JsonObject) =
     thing.title("name") ?: thing.child("provider")?.title("name") ?: child("provider")?.title("name")
 
-/** The airline's code with the flight number, which some senders write into the number already. */
+/**
+ * The digits of a flight's number, without the airline's code and leading zeros, so that "LX 318",
+ * "LX0318", and "318" are one leg.
+ */
 private fun JsonObject.flight(): String? {
-    val number = number("flightNumber") ?: return null
     val code = (child("airline") ?: child("provider"))?.number("iataCode").orEmpty()
-    return code + number.removePrefix(code)
+    return number("flightNumber")
+        ?.removePrefix(code)
+        ?.replaceFirst(AIRLINE_CODE, "")
+        ?.filter { it.isDigit() }
+        ?.trimStart('0')
+        ?.ifEmpty { null }
 }
+
+/** Two or three letters, or a letter with a digit, in front of a flight's number. */
+private val AIRLINE_CODE = Regex("""^(?:[a-z]{2,3}|[a-z]\d|\d[a-z])(?=\d)""")

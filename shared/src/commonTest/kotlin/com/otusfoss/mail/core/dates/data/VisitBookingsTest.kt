@@ -127,7 +127,7 @@ class VisitBookingsTest {
         assertEquals(
             listOf(
                 "2027-09-03 | 7200 | Hotel Exemple | PKG5521|hotel exemple",
-                "2027-09-03 | 07:00 | +02:00 | PKG5521|ea80",
+                "2027-09-03 | 07:00 | +02:00 | PKG5521|80",
                 "2027-09-03 | 10:30 | Estate | PKG5521|estate",
             ),
             bookings(jsonLdMail(json)).lines(),
