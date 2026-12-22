@@ -6,22 +6,29 @@ import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
+import com.otusfoss.mail.core.dates.data.AheadReach
 import com.otusfoss.mail.core.dates.data.DateRecords
+import com.otusfoss.mail.core.dates.data.DatesAhead
 import com.otusfoss.mail.core.dates.data.MailDateReader
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.dates.presentation.ReadRecords
 import com.otusfoss.mail.core.mail.EmailObject
+import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.ServerSites
+import com.otusfoss.mail.core.messages.domain.BodyPrefetch
+import com.otusfoss.mail.core.messages.domain.allows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Keeps [kept], the dates in mail, in step with the bodies on the device. While Find dates in mail
@@ -32,6 +39,7 @@ class DateServices internal constructor(
     private val connections: JmapConnections,
     private val cache: MailCache,
     private val sites: ServerSites,
+    mailboxes: Mailboxes,
     stores: MailDeviceStores,
     private val host: MailPlatform,
     private val main: CoroutineContext,
@@ -44,6 +52,20 @@ class DateServices internal constructor(
             connections.savedLoginsOrNull()?.firstOrNull { it.id == id }
         })
     private val loading = Mutex()
+
+    /** What the user waits for now, which reading ahead stays out of the way of. */
+    internal val foreground = Foreground()
+    internal val ahead =
+        DatesAhead(
+            connections,
+            cache,
+            mailboxes,
+            sites,
+            stores.readAhead,
+            host::aheadReach,
+            ::bodiesSaved,
+            host.trackForwards,
+        )
 
     /** The logins whose saved records were shown; [loaded] once every saved login is among them. */
     private val shown = mutableSetOf<String>()
@@ -59,7 +81,7 @@ class DateServices internal constructor(
         loading.withLock { if (!loaded) loaded = showTheRest() }
     }
 
-    /** Reads [emails], whose bodies were just saved in [account]. */
+    /** Reads [emails], whose bodies were just saved in [account] or fetched to be read ahead. */
     internal suspend fun bodiesSaved(
         account: MailCache,
         loginId: String,
@@ -96,6 +118,7 @@ class DateServices internal constructor(
 
     /** Forgets on [main], where the user's corrections are written, so that none made meanwhile is lost. */
     override suspend fun removing(loginId: String) {
+        ahead.forget(loginId)
         if (handedOver || kept.holds(loginId)) withContext(main) { kept.forget(loginId) }
     }
 
@@ -133,6 +156,26 @@ class DateServices internal constructor(
         handedOver = true
         val read = withContext(Dispatchers.Default) { ReadRecords(loginId, records) }
         withContext(main) { kept.add(read) }
+    }
+}
+
+/**
+ * Reads new mail for its dates while the app is [shown], after each list load, as far as Download
+ * mail ahead allows. It never returns.
+ */
+internal suspend fun DateServices.readAhead(shown: Flow<Boolean>) =
+    foreground.whenQuiet(shown, QUIET_TIME) { withContext(Dispatchers.Default) { ahead.pass() } }
+
+/** How long nothing the user waits for must have run before mail is read ahead. */
+private val QUIET_TIME = 2.seconds
+
+/** What Download mail ahead and the network allow to be read ahead; nothing while the switch is off. */
+private fun MailPlatform.aheadReach(): AheadReach {
+    val read = readBehavior()
+    return when {
+        !read.findDates || !read.prefetch.allows(network) -> AheadReach.Nothing
+        BodyPrefetch.Unmetered.allows(network) -> AheadReach.Everything
+        else -> AheadReach.NewMail
     }
 }
 

@@ -95,7 +95,8 @@ internal class ListStates(
         scope: CoroutineScope,
         source: MailSource = pageMail,
     ): InboxFeedState {
-        val feed = InboxFeedState(source, scope, services.avatars, behavior::avatarOptions, mailScope, dates)
+        val watched = source.watched(services.dates.foreground)
+        val feed = InboxFeedState(watched, scope, services.avatars, behavior::avatarOptions, mailScope, dates)
         val stop = edits.observe(feed.edits)
         scope.coroutineContext.job.invokeOnCompletion { stop() }
         return feed
@@ -117,7 +118,9 @@ internal class ListStates(
         }.distinctUntilChangedBy { rows -> rows.map { it.id } }
             .collectLatest { rows ->
                 delay(PREFETCH_DELAY)
-                services.bodies.prefetch(rows, behavior.behavior.read.prefetch, services.network)
+                services.dates.foreground.during {
+                    services.bodies.prefetch(rows, behavior.behavior.read.prefetch, services.network)
+                }
             }
     }
 

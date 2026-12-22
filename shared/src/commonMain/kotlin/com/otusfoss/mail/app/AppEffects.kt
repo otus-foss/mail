@@ -187,7 +187,8 @@ private fun CategoryEffects(
 
 /**
  * Shows the dates in mail at launch, and a little later reads the bodies this version of the finder
- * has not read. Turning Find dates in mail on does the same; off, both do nothing.
+ * has not read. Turning Find dates in mail on does the same; off, both do nothing. New mail is read
+ * ahead after list loads; changing what it may do starts that over.
  */
 @Composable
 private fun DateEffects(
@@ -199,6 +200,8 @@ private fun DateEffects(
         delay(FIRST_LIST_TIME)
         services.dates.readMissing()
     }
+    val read = behaviorState.behavior.read
+    LaunchedEffect(services, read.findDates, read.prefetch) { services.dates.readAhead(services.visibility.shown) }
 }
 
 /** The first seconds after launch belong to the first list. */

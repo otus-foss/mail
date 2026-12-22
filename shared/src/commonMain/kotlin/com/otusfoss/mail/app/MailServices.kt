@@ -176,7 +176,7 @@ class MailServices(
     }
 
     /** The dates found in mail; see docs/dates.md. */
-    val dates by lazy { DateServices(connections, cache, serverSites, stores, host, main) }
+    val dates by lazy { DateServices(connections, cache, serverSites, mailboxes, stores, host, main) }
 
     /** The changes a notification's buttons make to one email. */
     val byIdWriter: EmailByIdWriter by lazy { JmapEmailByIdWriter(connections, changes, mailboxes) }

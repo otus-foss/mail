@@ -83,7 +83,7 @@ internal class ReadWiring(
         onCompose: (ComposeRequest) -> Unit,
     ): ReadContext =
         ReadContext(
-            loads = ReadLoads(services.conversationMessages, services.bodies::content),
+            loads = loads(),
             folders =
                 readFolders(
                     folders.all::account,
@@ -124,6 +124,14 @@ internal class ReadWiring(
                 ),
             replies = ReadReplies(own, onCompose, scheduled),
         )
+
+    /** What opening a mail loads, which nothing in the background may slow down. */
+    private fun loads(): ReadLoads {
+        val foreground = services.dates.foreground
+        return ReadLoads({ foreground.during { services.conversationMessages.messages(it) } }) {
+            foreground.watched(services.bodies.content(it))
+        }
+    }
 }
 
 /**

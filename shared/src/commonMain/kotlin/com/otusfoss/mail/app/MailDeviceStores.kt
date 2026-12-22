@@ -6,6 +6,8 @@ import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.dates.domain.DateDecision
 import com.otusfoss.mail.core.dates.domain.MailDateStore
+import com.otusfoss.mail.core.dates.domain.ReadAhead
+import com.otusfoss.mail.core.dates.domain.ReadAheadStore
 import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.mailbox.FolderKey
@@ -56,13 +58,15 @@ class MailDeviceStores(
     val relayTokens: DeviceStore<String, RelayTokenRecord>? = null,
     val reminders: DeviceStore<MessageKey, Reminder>? = null,
     val dates: DeviceStore<MessageKey, DateDecision>? = null,
+    val readAhead: DeviceStore<String, ReadAhead> = DeviceStore(InMemoryStringMapStore(), ReadAheadStore),
 ) {
     /**
      * What each store keeps of one login, dropped when its account is removed. Every store that
      * keeps something per login is here; the outbox, the waiting changes, and the waiting drafts
      * forget theirs with the outbox, the change queue, and the device drafts, the waiting folder changes with the
      * folder repository, the [reminders] with their own keeper, [dates] with theirs, which writes them on
-     * the main thread, and the relay route's [images] with its queue, which owns their lock.
+     * the main thread, [readAhead] with the dates too, once nothing can read for the account any more,
+     * and the relay route's [images] with its queue, which owns their lock.
      */
     private val loginScoped: List<(String) -> Unit> =
         listOfNotNull(
@@ -113,6 +117,7 @@ class MailDeviceStores(
                 opened(RelayTokenStore),
                 opened(ReminderStore),
                 opened(MailDateStore),
+                opened(ReadAheadStore),
             )
         }
     }
