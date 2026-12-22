@@ -59,8 +59,9 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
 - `core/codes`: finding the one-time code a message gives, which the Read view and alerts share;
   see [one-time codes](codes.md).
 - `core/dates`: the [dates a mail gives](dates.md), such as a booking's: the model and the rules
-  for which date counts in `domain`, in `data` the reader of a cached body and the records it keeps,
-  and in `presentation` the state screens read, their wording, and the date sheet.
+  for which date counts in `domain`, in `data` the reader of a cached body, the records it keeps,
+  and the [events of dates](dates.md#the-calendar), and in `presentation` the state screens read,
+  their wording, and the date and event sheets.
   `data` also reads new mail ahead for its dates. `app/DateServices` connects both to saved bodies,
   and `app/Foreground` keeps the reading out of the way of what the user waits for.
 - `core/tracking` checks [package tracking](tracking.md) numbers and delivery stages for the inbox

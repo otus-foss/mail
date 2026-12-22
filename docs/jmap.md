@@ -206,6 +206,9 @@ the user's own events, the mail shows as before. Opening a mail never writes to 
 - The day comes from `CalendarEvent/query` with `expandRecurrences`. When it cannot be read, the
   card still takes an answer.
 
+[Dates in mail](dates.md#the-calendar) save their events in the same calendars. Which calendars
+take events and the sheet that chooses one are shared, in `core/calendars`.
+
 ## Checks
 
 Mail's tests use Ktor's mock engine for the inbox, draft, folder, rule, and account flows, including

@@ -53,6 +53,8 @@ call.
   dates leaves them as found, and one that says nothing is not kept. `putAway` is the day up to
   which the user [put the mail's tickets away](inbox.md#putting-a-ticket-away); changing or removing
   a date clears it.
+- **Events.** A decision also holds which dates are [in the calendar](#the-calendar), as the uid of
+  each event and the date it was saved with (`SavedDate`).
 
 `MailDates` in `core/dates/presentation` is what screens read (`services.dates.kept`). It answers
 with every date of a mail, past ones too. It changes on the main thread. What was read is made ready
@@ -281,8 +283,11 @@ does not.
 The Read view shows the date on a strip: "Due Fri 29 Jan", "Renews Wed 3 Feb",
 "Trial ends Mon 1 Feb", or for an event "Fri 12 Mar, 20:00". The time is the one the mail prints,
 and the year shows when it is not this year. The second line counts the days: "Today", "Tomorrow",
-or "In 5 days". Both follow the clock, so the strip counts down at midnight and leaves once the day
-is over.
+or "In 5 days". For a date in the calendar it says "In your calendar" instead. Both follow the
+clock, so the strip counts down at midnight and leaves once the day is over.
+
+The strip has at most one button. An event that can still be added has **Add to calendar**. From
+the day before an event it can have [**Open ticket**](#the-ticket) instead. A deadline has none.
 
 A one-time code, a parcel, or an invite takes the strip's place on its page. While the list's row
 tells of one, or the invite's file is still being read, a date that is not on screen waits, so that
@@ -300,8 +305,53 @@ date it quotes the mail's words with the date marked, or says "From the booking 
 The sheet belongs to the date it was opened for. It closes and changes nothing once that day is
 over or the mail no longer has that date. It does not come back when the screen is recreated.
 
-`DateSheet` takes the date and callbacks and knows neither the Read view nor the list. A list
-row's [date pill](inbox.md#message-rows) opens the same sheet over the list.
+Its rows are **Change date**, **Add to calendar** or **Remove from calendar**, and **Remove date**.
+Add to calendar is left out when the strip behind the sheet has that button.
+
+`DateSheet` takes the date and callbacks and knows neither the Read view nor the list.
+`MailDateSheet` connects it to the dates and the calendar, so a list row's
+[date pill](inbox.md#message-rows) opens the same sheet over the list.
+
+## The calendar
+
+**Add to calendar** asks the calendar first, then opens a sheet with the title, the day and time,
+and the calendar, and **Save** writes the event. The title is the booking's name, else the mail's
+subject, at most 200 characters. The calendars are those of the mail account's own login that the
+user can write to. The one that already holds the event is chosen, else the default, else the
+first.
+
+- **The time.** An event starts at the time the mail prints, turned into the device's time zone when
+  the mail names the place's offset. It lasts as long as the booking data says, else an hour. An
+  event without a time takes its days, and a deadline takes its day and blocks no time
+  (`MailDate.span`).
+- **One event.** The event's uid is a hash, the same on every device, so saving twice writes one
+  event. A booking is one event whichever of its sender's mails names it; any other date belongs to
+  its mail. No server is asked to write to anybody.
+- **What the device knows.** A date is looked up when a strip or a sheet shows it. An event that starts where the date
+  does marks it saved, also one saved on another device, and a missing event unmarks it. An event
+  someone moved elsewhere changes nothing.
+- **Quick taps.** A change shows at once and is sent behind it, one at a time, and only the newest
+  of several is sent (`DateEvents`). A refused one goes back, with "Couldn't add it. Try again." or
+  "Couldn't remove it. Try again."
+- **Offline.** A tap on Add to calendar says "Couldn't add it. Try again." and opens nothing.
+
+**Remove from calendar** destroys the event and leaves the date. **Remove date** takes the date off
+the mail and leaves the event.
+
+### The phone's calendar
+
+A login without calendars, or with none it can write to, gets Add to calendar only where the phone
+has a calendar app (`PhoneCalendar`). The button opens that app with the title and time filled in.
+What the user does there is not known, so the strip stays as it was. A phone whose app does not
+open loses the button. iOS has no such app wired, so it offers nothing for these logins.
+
+## The ticket
+
+From the day before an event until its day is over, a mail with exactly one PDF has **Open ticket**
+on its strip, other files aside. It opens the file as a tap in the files panel does, with the same
+toasts. In a conversation the ticket is in the mail that holds the date, whichever page is on
+screen, so that mail is loaded if the user has not turned to it. While it loads, the strip has no
+button, so that one does not turn into another. The sheet keeps Add to calendar.
 
 ## Changing and removing
 
@@ -311,6 +361,10 @@ one. The new date keeps its kind, title, source, and length. A new time drops th
 since it is a clock time the user picked. `MailDate.found` keeps the day the mail names while the
 user's day is another one. Confirming the same day and time saves nothing. A day picked before
 midnight that is past by the time the time step is confirmed brings back the day step.
+
+The date's event moves along when it still starts where the date did. One that someone moved in the
+calendar stays there. A move that is refused keeps the new date and says "Couldn't move it. Try
+again."
 
 **Remove date** takes every date off the mail at once, so a return flight does not take the place
 of the outbound one. The toast says "Date removed", and **Undo** puts the dates back as they were.
