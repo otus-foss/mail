@@ -56,6 +56,14 @@ class UtcBookingTest {
     }
 
     @Test
+    fun theArrivalOfTheLegBeforeSaysNothingAboutTheNextDay() {
+        val text = "Fri 5 Mar 2027\n07:25 Zurich\n09:20 Lisbon\nFri 12 Mar 2027\n18:40 Lisbon\n22:25 Zurich"
+        val back = read("2027-03-12T18:40:00+00:00", text, end = "2027-03-12T22:25:00+01:00")
+
+        assertEquals(listOf("2027-03-12 | 18:40 | Z"), back)
+    }
+
+    @Test
     fun aDaysOwnLineSpeaksBeforeTheLinesAroundIt() {
         val start = "2027-03-12T20:00:00Z"
         assertEquals(listOf("2027-03-12 | 20:00"), read(start, "12.03.2027 20:00\n13.03.2027 18:20"))

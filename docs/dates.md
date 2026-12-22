@@ -428,7 +428,8 @@ cancelled" when the mail books two.
 it. Many shops write a local time and mark it as UTC, so for `Z` and a zero offset the mail's text
 decides. The instant then has two readings: the clock as written, and the clock on this device.
 *Beside* a day means on a line that prints it; when that line has no clock, also on the line before
-and on the two after. A reading is confirmed when its day is printed and its clock is the only one
+and on the two after. The line before does not count when it ends an earlier day's block, such as
+the arrival of the leg before, and this day's clocks follow. A reading is confirmed when its day is printed and its clock is the only one
 printed beside it, leaving aside the item's own end. A date without a year counts when day and month
 fit, and one with two readings when either fits. A date in a deadline for cancelling ("free
 cancellation until 11 March") confirms nothing.

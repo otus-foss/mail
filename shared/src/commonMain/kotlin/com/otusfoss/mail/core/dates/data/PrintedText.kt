@@ -51,7 +51,28 @@ private class WrittenDay(
 ) {
     fun beside(): List<PrintedLine> = (at - LINES_BEFORE..at + LINES_AFTER).mapNotNull(lines::getOrNull)
 
-    fun clocks(): Set<LocalTime> = lines[at].clocks.ifEmpty { beside().flatMapTo(mutableSetOf()) { it.clocks } }
+    fun clocks(): Set<LocalTime> = lines[at].clocks.ifEmpty { clocksOf(without = lineOfAnEarlierDay()) }
+
+    private fun clocksOf(without: PrintedLine?): Set<LocalTime> =
+        beside().filter { it !== without }.flatMapTo(mutableSetOf()) { it.clocks }
+
+    /**
+     * The line above, when it belongs to a day written further up and this day's own clocks follow
+     * it: the arrival of the leg before.
+     */
+    private fun lineOfAnEarlierDay(): PrintedLine? {
+        val above = lines.getOrNull(at - 1) ?: return null
+        val earlier =
+            (at - DAY_REACH until at).any {
+                lines
+                    .getOrNull(it)
+                    ?.line
+                    ?.dates
+                    ?.isNotEmpty() == true
+            }
+        val follows = (at + 1..at + LINES_AFTER).any { lines.getOrNull(it)?.clocks?.isNotEmpty() == true }
+        return above.takeIf { earlier && follows }
+    }
 }
 
 private class PrintedLine(
@@ -76,6 +97,7 @@ private fun endsCancelling(sentence: String): Boolean =
 
 private const val LINES_BEFORE = 1
 private const val LINES_AFTER = 2
+private const val DAY_REACH = 3
 private val CANCELLING = Regex("""(?<![\p{L}])(?:cancel|stornier|storno|annul|disdett|disdir)""")
 private val LIMIT = Regex("""(?<![\p{L}])(?:until|till|before|by|up to|bis|vor|jusqu|avant|entro|fino)(?![\p{L}])""")
 
