@@ -20,7 +20,8 @@ import kotlinx.datetime.LocalDate
 /**
  * Add to calendar, wherever it is tapped, for [dated] in the mail with [subject]: it waits for what
  * the calendar says, then shows the event sheet. For a login without a calendar it opens the phone's
- * calendar app instead, and it says in [toasts] that it could not when the server is out of reach.
+ * calendar app instead. It says in [toasts] that it could not when that app does not open or the
+ * server is out of reach.
  * [onDone] runs once the date left the event sheet's hands, and [onClose] when that sheet closes or
  * the date is over or gone.
  */
@@ -51,11 +52,8 @@ fun AddToCalendar(
         EventSheet(draft, found.calendars, today, save, onClose)
     } else if (found != null) {
         LaunchedEffect(found) {
-            if (found == DateLookup.Unreachable) {
-                toasts.show(ToastMessage("Couldn't add it. Try again."))
-            } else {
-                events.phone.open(title, dated.date.span(zone))
-            }
+            val opened = found != DateLookup.Unreachable && events.phone.open(title, dated.date.span(zone))
+            if (!opened) toasts.show(ToastMessage("Couldn't add it. Try again."))
             onDone()
         }
     }

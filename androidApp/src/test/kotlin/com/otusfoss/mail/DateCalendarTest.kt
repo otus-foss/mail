@@ -224,14 +224,14 @@ class DateCalendarTest {
     }
 
     @Test
-    fun aPhoneCalendarThatDoesNotOpenIsNoLongerOffered() {
+    fun aPhoneCalendarThatDoesNotOpenSaysSoAndKeepsItsButton() {
         calendar.failure = DateLookup.ReadOnly
         val phone = ScreenPhone().apply { opens = false }
         open(phone = phone)
 
-        tap(ADD)
+        compose.tapExpectingToast(ADD, ADD_FAILED, toasts)
 
-        absent(ADD)
+        shows(ADD)
         shows("In 47 days")
     }
 

@@ -479,8 +479,9 @@ and the strip still says `In your calendar`, wherever the event is.
 
 A login without calendars, or with none it can write to, gets Add to calendar only where the phone
 has a calendar app (`PhoneCalendar`). The button opens that app with the title and time filled in.
-What the user does there is not known, so the strip stays as it was. A phone whose app does not
-open loses the button. iOS has no such app wired, so it offers nothing for these logins.
+What the user does there is not known, so the strip stays as it was. When the app does not open, a
+toast says "Couldn't add it. Try again." and the button stays. The phone is asked about its app each
+time a date opens. iOS has no such app wired, so it offers nothing for these logins.
 
 ## The ticket
 

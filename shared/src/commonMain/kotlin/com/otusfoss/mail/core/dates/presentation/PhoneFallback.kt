@@ -8,27 +8,22 @@ import com.otusfoss.mail.core.dates.domain.PhoneCalendar
 
 /**
  * The [phone]'s calendar app as a place for a date, for a login without a calendar. It is offered
- * while there was one when last asked and until it did not open; without a [phone] never. It is
- * Compose state.
+ * while there was one when last asked; without a [phone] never. It is Compose state.
  */
 class PhoneFallback(
     private val phone: PhoneCalendar?,
 ) {
-    private var installed by mutableStateOf(false)
-    private var refused by mutableStateOf(false)
-
-    val offered: Boolean get() = installed && !refused
+    var offered: Boolean by mutableStateOf(false)
+        private set
 
     /** Looks for the app again, which may have been installed or removed since. */
     fun ask() {
-        installed = phone?.canOpen() == true
+        offered = phone?.canOpen() == true
     }
 
-    /** Opens the calendar app with [title] at [span]. */
+    /** Opens the calendar app with [title] at [span]; false when it did not open. */
     fun open(
         title: String,
         span: DateSpan,
-    ) {
-        if (phone?.open(title, span) == false) refused = true
-    }
+    ): Boolean = phone?.open(title, span) == true
 }
