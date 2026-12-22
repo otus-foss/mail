@@ -15,6 +15,7 @@ import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.accounts.presentation.ConnectStatus
 import com.otusfoss.core.accounts.presentation.components.ConnectAccountFields
 import com.otusfoss.core.accounts.presentation.components.ConnectButton
+import com.otusfoss.core.accounts.presentation.components.PROVIDERS_LABEL
 import com.otusfoss.core.accounts.presentation.components.rememberConnectDraft
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.controls.elements.TextLink
@@ -49,7 +50,7 @@ internal fun ColumnScope.ConnectStep(
     ) {
         ConnectAccountFields(draft, accounts, service)
     }
-    if (providers) ProvidersSheet { providers = false }
+    if (providers) MailProvidersSheet { providers = false }
 }
 
 /**

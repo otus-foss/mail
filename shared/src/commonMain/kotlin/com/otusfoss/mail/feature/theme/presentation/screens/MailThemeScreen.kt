@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.otusfoss.core.designsystem.mail.inbox.components.InboxPhonePanel
+import com.otusfoss.core.designsystem.mail.inbox.components.InboxPhoneScreen
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
 import com.otusfoss.core.settings.presentation.screens.ThemeSettingsScreen
@@ -22,7 +24,13 @@ fun MailThemeScreen(
     onBack: () -> Unit,
 ) {
     var trying by remember(theme.choice) { mutableStateOf<ThemeChoice?>(null) }
-    ThemeSettingsScreen(theme, onBack = onBack, preview = (trying ?: theme.choice).palette) {
+    ThemeSettingsScreen(
+        theme,
+        onBack = onBack,
+        phoneScreen = { palette, phone -> InboxPhoneScreen(palette, phone) },
+        phonePanel = { InboxPhonePanel(it) },
+        preview = (trying ?: theme.choice).palette,
+    ) {
         LowContrastWarning(theme.choice.lowContrast())
         ThemeRampPicker(theme.choice, onTry = { trying = it }, onSelect = theme::select)
     }
