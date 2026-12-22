@@ -99,7 +99,7 @@ internal class DateFiles(
         val read =
             events.mapValues { (id, file) ->
                 val arrived = Instant.fromEpochMilliseconds(pending.getValue(id).arrived).toLocalDateTime(zone).date
-                fileDates(file, arrived)
+                fileDates(file, arrived, zone)
             }
         records.addFiles(loginId, read) { found(loginId, it) }
     }

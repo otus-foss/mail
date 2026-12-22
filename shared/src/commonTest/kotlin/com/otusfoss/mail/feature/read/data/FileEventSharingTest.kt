@@ -39,7 +39,7 @@ class FileEventSharingTest {
     private val calendar = JmapDateCalendar(server.connections) { ZURICH }
 
     private val date =
-        fileDates(listOf(CalendarEvent(Json.parseToJsonElement(file).jsonObject)), LocalDate(2027, 1, 4))
+        fileDates(listOf(CalendarEvent(Json.parseToJsonElement(file).jsonObject)), LocalDate(2027, 1, 4), ZURICH)
             .dates
             .single()
     private val asked = CalendarDate(MessageKey(ADA_LOGIN.id, "m1"), date, sender = "example.ch")

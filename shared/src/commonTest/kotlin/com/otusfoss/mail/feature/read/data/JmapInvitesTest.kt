@@ -156,6 +156,8 @@ class JmapInvitesTest {
             val weekly = """"recurrenceRule": {"frequency": "weekly"}, """
             assertEquals(InviteKind.Over, find(FakeCalendarServer(review(start = PAST))).kind)
             assertEquals(InviteKind.Invitation, find(FakeCalendarServer(review(start = PAST, more = weekly))).kind)
+            val listed = """"recurrenceOverrides": {"2026-12-01T10:00:00": {}}, """
+            assertEquals(InviteKind.Invitation, find(FakeCalendarServer(review(start = PAST, more = listed))).kind)
         }
 
     @Test

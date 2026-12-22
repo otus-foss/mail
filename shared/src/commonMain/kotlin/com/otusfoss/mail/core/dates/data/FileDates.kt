@@ -18,48 +18,64 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.offsetIn
+import kotlinx.datetime.offsetAt
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * What the [events] the server read in a mail's calendar file give: the date of an event to keep,
- * from the day the mail [arrived] on, or the booking they call off. The sender wrote the file, so
- * what cannot be read or is out of bounds gives nothing, and this never throws.
+ * from the day the mail [arrived] on, or the booking they call off. A time the file gives in UTC is
+ * read on the clock [here]. The sender wrote the file, so what cannot be read or is out of bounds
+ * gives nothing, and this never throws.
  */
 internal fun fileDates(
     events: List<CalendarEvent>,
     arrived: LocalDate,
-): FoundDates = runCatching { events.singleEvent()?.found(arrived) }.getOrNull() ?: FoundDates()
+    here: TimeZone,
+): FoundDates = runCatching { events.singleEvent()?.found(arrived, here) }.getOrNull() ?: FoundDates()
 
-private fun CalendarEvent.found(arrived: LocalDate): FoundDates? {
+private fun CalendarEvent.found(
+    arrived: LocalDate,
+    here: TimeZone,
+): FoundDates? {
     val id = uid?.takeIf { it.length in 1..MAX_UID } ?: return null
     val window = arrived..arrived.plus(YEARS_AHEAD, DateTimeUnit.YEAR)
     // One occurrence called off says nothing of the others.
     return if (recurrenceId == null && (isCancelled || isCancellation)) {
         FoundDates(calledOff = listOf(CalledOff(fileBooking(id))))
     } else {
-        takeIf { it.isToKeep }?.date(id)?.takeIf { it.day in window }?.let { FoundDates(listOf(it)) }
+        takeIf { it.isToKeep }?.date(id, here)?.takeIf { it.day in window }?.let { FoundDates(listOf(it)) }
     }
 }
 
-/** This event as a mail's date: its own clock, with that place's offset when it names a zone. */
-private fun CalendarEvent.date(uid: String): MailDate? {
+/**
+ * This event as a mail's date. A time of a named place keeps that place's clock and offset. A time
+ * in UTC names no place, so it is read on the clock [here], as on the invite card. A time without a
+ * zone stays as written.
+ */
+private fun CalendarEvent.date(
+    uid: String,
+    here: TimeZone,
+): MailDate? {
+    val named = timeZone?.takeUnless { allDay }
     // An unknown zone throws, since a guess would show a wrong time.
-    val place = timeZone?.takeUnless { allDay }?.let { TimeZone.of(it) }
-    val clock = place ?: TimeZone.UTC
-    val (start, end) = period(clock) ?: return null
+    val own = named?.let { TimeZone.of(it) } ?: TimeZone.UTC
+    val (start, end) = period(own) ?: return null
+    val begins = start.toInstant(own)
+    val place = if (named in UTC_ZONES) here else own.takeIf { named != null }
+    val shown = place?.let { begins.toLocalDateTime(it) } ?: start
     val minutes =
         if (allDay) {
             start.date.daysUntil(end.date).toLong() * A_DAY
         } else {
-            (end.toInstant(clock) - start.toInstant(clock)).inWholeMinutes
+            (end.toInstant(own) - begins).inWholeMinutes
         }
     return MailDate(
         kind = DateKind.Event,
-        day = start.date,
-        time = start.time.takeUnless { allDay },
-        offset = place?.let { start.toInstant(it).offsetIn(it) },
+        day = shown.date,
+        time = shown.time.takeUnless { allDay },
+        offset = place?.offsetAt(begins),
         minutes = minutes.takeIf { it in 1..MAX_MINUTES }?.toInt(),
         title =
             title
@@ -72,6 +88,9 @@ private fun CalendarEvent.date(uid: String): MailDate? {
         uid = uid,
     )
 }
+
+/** The names a file's UTC time goes by. */
+private val UTC_ZONES = setOf("Etc/UTC", "UTC", "Etc/GMT", "GMT", "Etc/Zulu", "Zulu", "Z")
 
 /** The longest uid taken, which calendar programs stay far below. */
 private const val MAX_UID = 1_000

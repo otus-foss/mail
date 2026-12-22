@@ -4,6 +4,7 @@ import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.period
 import com.otusfoss.mail.core.calendars.data.asChoice
 import com.otusfoss.mail.core.calendars.data.isCancelled
+import com.otusfoss.mail.core.calendars.data.repeats
 import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.feature.read.domain.DayEvent
@@ -31,7 +32,7 @@ internal fun InviteLookup.invite(
     val kind =
         when {
             cancelled -> InviteKind.Cancelled
-            time.end < now && current.frequency == null -> InviteKind.Over
+            time.end < now && !current.repeats -> InviteKind.Over
             asksForAnswer -> InviteKind.Invitation
             else -> InviteKind.Event
         }

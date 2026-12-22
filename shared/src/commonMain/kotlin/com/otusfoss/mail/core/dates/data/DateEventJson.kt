@@ -4,13 +4,13 @@ import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.CalendarEventType
 import com.otusfoss.core.jmap.calendars.period
+import com.otusfoss.mail.core.calendars.data.repeats
 import com.otusfoss.mail.core.dates.domain.CalendarEntry
 import com.otusfoss.mail.core.dates.domain.DateSpan
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.format.char
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -57,11 +57,7 @@ internal fun removing(
  * The app makes neither kind, so the user did.
  */
 internal val CalendarEvent.isOurs: Boolean
-    get() = participants.isEmpty() && REPEATS.none { json[it].holdsAny() }
-
-/** An empty object or list says as little as a property that is not there. */
-private fun JsonElement?.holdsAny(): Boolean =
-    (this is JsonObject && isNotEmpty()) || (this is JsonArray && isNotEmpty())
+    get() = participants.isEmpty() && !repeats
 
 /** Whether this event starts when [span] does, both as whole days or both at a time. */
 internal fun CalendarEvent.startsAs(span: DateSpan): Boolean =
@@ -123,6 +119,3 @@ private val JSCALENDAR =
 private val QUIET = mapOf("sendSchedulingMessages" to JsonPrimitive(false))
 
 private const val CREATION = "date"
-
-/** The properties that make a series of an event, under the names of RFC 8984 and its successor. */
-private val REPEATS = listOf("recurrenceRule", "recurrenceRules", "recurrenceOverrides")
