@@ -40,9 +40,10 @@ internal fun pageInvite(
     actions: ReadStripActions,
 ): InviteCardState? {
     val file = files.firstOrNull { it.isInvite } ?: return null
+    val invites = actions.invites
     val changes = actions.services.events.changes[page.key]
-    LaunchedEffect(page.id, file.blobId, changes) { actions.invites.load(InviteFile(page, file), changes) }
-    return actions.invites.of(page.id)
+    LaunchedEffect(invites, page.id, file.blobId, changes) { invites.load(InviteFile(page, file), changes) }
+    return invites.of(page.id)
 }
 
 /** The folded [card], which fades in once found. A tap or a swipe up opens its day, when it has one. */
