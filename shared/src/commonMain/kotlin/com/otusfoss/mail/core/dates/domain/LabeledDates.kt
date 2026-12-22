@@ -19,7 +19,7 @@ private fun labelOverDate(
 ): List<Mention> {
     val joined = DateLine("${label.text} ${value.text}")
     val last = joined.dates.lastIndex
-    val before = joined.cuesBefore().filter { it.range.last < label.text.length }
+    val before = joined.cuesBefore().filter { it.range.last < label.text.length } + label.headingCues()
     return if (last < 0 || joined.crowded(last)) emptyList() else joined.mentionsOf(last, before, emptyList(), context)
 }
 

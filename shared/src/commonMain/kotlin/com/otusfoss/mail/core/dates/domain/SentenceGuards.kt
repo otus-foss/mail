@@ -14,8 +14,19 @@ internal fun DateLine.allows(
         DateKind.Due -> stillDue(cue, sentence)
         DateKind.Renewal -> context.renews && !negated(cue)
         DateKind.TrialEnd -> !negated(cue)
-        DateKind.Event -> true
+        DateKind.Event -> !saysWhenConfirmed(cue, date)
     }
+}
+
+/** "Your booking was confirmed on 20 January" dates the confirmation, not the visit. */
+private fun DateLine.saysWhenConfirmed(
+    cue: Cue,
+    date: WrittenDate,
+): Boolean {
+    if (cue.range.first > date.range.first) return false
+    val lead = folded.substring(cue.range.first, date.range.first)
+    return CONFIRMED_ON.containsMatchIn(lead) ||
+        ("wurde" in lead && CONFIRMED_AFTER.matchesAt(folded, date.range.last + 1))
 }
 
 /** Whether "not" stands in the clause right before the phrase. */
@@ -64,7 +75,10 @@ private fun DateLine.meets(
         }
 
         Need.Visit -> {
-            !PAYS.containsMatchIn(sentence) && !elsewise(sentence) && !SUBSCRIPTION.containsMatchIn(sentence)
+            VISIT.containsMatchIn(sentence) &&
+                !PAYS.containsMatchIn(sentence) &&
+                !elsewise(sentence) &&
+                !SUBSCRIPTION.containsMatchIn(sentence)
         }
     }
 
@@ -73,6 +87,18 @@ private fun DateLine.isValueLabel(
     range: IntRange,
     date: WrittenDate,
 ): Boolean = hasColonAfter(range) || (isLabel(range) && folded.substring(date.range.last + 1).none { it.isLetter() })
+
+private val CONFIRMED_ON =
+    Regex("""(?<![\p{L}])(?:was|been|ete|stat[ao]) (?:confirmed|confirmee?|confermat[oa]) (?:on|le|il) $""")
+private val CONFIRMED_AFTER = Regex(""" (?:um [\d:. ]{1,8}(?:uhr )?)?bestatigt""")
+
+/** What "is scheduled for" has to speak of, since maintenance and deliveries are scheduled too. */
+private val VISIT =
+    wholeWords(
+        listOf("appointment", "visit", "reservation", "booking", "table", "consultation", "meeting with you") +
+            listOf("check-?up", "flight", "trip", "stay", "interview", "viewing", "inspection", "class", "course") +
+            listOf("lesson"),
+    )
 
 private val OFFER =
     Regex(
