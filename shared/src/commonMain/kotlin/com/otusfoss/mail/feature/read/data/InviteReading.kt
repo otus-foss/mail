@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.read.data
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.period
 import com.otusfoss.mail.core.calendars.data.asChoice
+import com.otusfoss.mail.core.calendars.data.isCancelled
 import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.feature.read.domain.DayEvent
@@ -61,7 +62,7 @@ internal fun InviteLookup.dayEvents(
 ): List<DayEvent> {
     val shown = calendars.filter { it.myRights.mayReadItems && it.isSubscribed && it.isVisible }.associateBy { it.id }
     return events
-        .filter { it.uid != parsed.uid && !it.allDay && it.status != InviteLookup.CANCELLED }
+        .filter { it.uid != parsed.uid && !it.allDay && !it.isCancelled }
         .filter { it.mine()?.value?.participationStatus != InviteAnswer.Declined.status }
         .mapNotNull { event ->
             val calendar = event.calendarIds.firstNotNullOfOrNull(shown::get)

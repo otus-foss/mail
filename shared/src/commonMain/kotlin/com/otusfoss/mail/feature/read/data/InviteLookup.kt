@@ -4,6 +4,9 @@ import com.otusfoss.core.jmap.calendars.Calendar
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.EventParticipant
 import com.otusfoss.core.jmap.calendars.ParticipantIdentity
+import com.otusfoss.mail.core.calendars.data.isCancellation
+import com.otusfoss.mail.core.calendars.data.isCancelled
+import com.otusfoss.mail.core.calendars.data.isPublished
 import com.otusfoss.mail.core.calendars.data.preferred
 import com.otusfoss.mail.core.calendars.data.writable
 
@@ -28,8 +31,8 @@ internal class InviteLookup(
 
     /** A cancellation counts unless the event changed after it was sent. */
     val cancelled: Boolean =
-        current.status == CANCELLED ||
-            (parsed.method == CANCEL && (stored == null || parsed.sequence >= stored.sequence))
+        current.isCancelled ||
+            (parsed.isCancellation && (stored == null || parsed.sequence >= stored.sequence))
 
     /** The user among the current event's participants, by the key that names them. */
     val me: Map.Entry<String, EventParticipant>? = current.mine()
@@ -50,11 +53,11 @@ internal class InviteLookup(
             ?: writable.preferred()
 
     /** Whether the user is asked to answer, and not only handed an event to keep. */
-    val asksForAnswer: Boolean = me != null && parsed.method != PUBLISH
+    val asksForAnswer: Boolean = me != null && !parsed.isPublished
 
     /** Whether the user sent this themselves, so there is nothing to answer. */
     val ownEvent: Boolean =
-        parsed.method != PUBLISH && identities.any { it.calendarAddress.equals(parsed.organizer, ignoreCase = true) }
+        !parsed.isPublished && identities.any { it.calendarAddress.equals(parsed.organizer, ignoreCase = true) }
 
     /** Whether [participant] is the user. */
     fun isMe(participant: EventParticipant): Boolean = identities.any(participant::isSameAs)
@@ -66,9 +69,6 @@ internal class InviteLookup(
 
     companion object {
         /** The iTIP methods that bring an event or call it off; the others answer one the user organizes. */
-        val METHODS = setOf(null, PUBLISH, "request", "add", CANCEL)
-        const val CANCELLED = "cancelled"
-        private const val PUBLISH = "publish"
-        private const val CANCEL = "cancel"
+        val METHODS = setOf(null, "publish", "request", "add", "cancel")
     }
 }
