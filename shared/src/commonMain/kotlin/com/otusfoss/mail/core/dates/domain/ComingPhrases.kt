@@ -60,10 +60,24 @@ private fun DateLine.homeMention(
     val around = sentence(date.range)
     val sentence = folded.substring(around)
     val place = HOME.find(sentence)?.range
-    val comes = place != null && COMES.containsMatchIn(sentence) && nothingIsOff(sentence)
+    val comes = place != null && COMES.containsMatchIn(sentence) && isSettledVisit(sentence)
     if (!comes || isADelivery("${context.subject} $sentence")) return null
     val cue = Cue(DateKind.Event, around.first + place.first..around.first + place.last)
-    return mention(date, cue, cue.range.first > date.range.first, context)
+    return mention(
+        date,
+        cue,
+        cue.range.first > date.range.first,
+        context,
+    ).takeUnless { isStartOrLimit(date, cue.range) }
 }
+
+/** Whether [sentence], folded, names a visit that is neither off nor only proposed. */
+internal fun isSettledVisit(sentence: String): Boolean = nothingIsOff(sentence) && !PROPOSED.containsMatchIn(sentence)
+
+private val PROPOSED =
+    Regex(
+        """\?|(?<![\p{L}])(?:can|could|may|might|would you like|kann|konnen|konnte|konnten|peut|pouvons|""" +
+            """pouvez|puo|possiamo|potremmo|potete)(?![\p{L}])""",
+    )
 
 private fun isADelivery(words: String): Boolean = speaksOfParcels(words) || CARRIER.containsMatchIn(words)

@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
 
@@ -128,7 +129,7 @@ private fun isStillAhead(
 private fun DateLine.namesItsHour(
     cue: Cue,
     date: WrittenDate,
-): Boolean = timeAfter(date.range.last) != null && nothingIsOff(sentenceText(cue.range).lowercase())
+): Boolean = timeAfter(date.range.last) != null && isSettledVisit(sentenceText(cue.range).folded())
 
 private fun DateLine.isAsked(
     cue: Cue,

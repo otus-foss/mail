@@ -16,6 +16,7 @@ class ComingVisitDatesTest {
             tuesday("aspettiamo", "La aspettiamo giovedì 4 febbraio 2027 alle 10:00.", AT_TEN),
             tuesday("no time", "We look forward to seeing you on 4 February 2027."),
             tuesday("off", "We won't see you on 4 February 2027 at 10:00."),
+            tuesday("asked", "Could we see you on 4 February 2027 at 10:00?"),
         )
 
     @Test
@@ -35,6 +36,8 @@ class ComingVisitDatesTest {
             tuesday("driver", "Our driver will call at your property on 4 February 2027."),
             tuesday("parcel", "Your parcel will come to your address on 4 February 2027."),
             tuesday("no coming", "New rules apply to your home from 4 February 2027."),
+            tuesday("asked", "Can our engineer call at your property on 4 February 2027?"),
+            tuesday("a last day", "We come to your home, and prices are fixed until 4 February 2027."),
         )
 
     @Test
