@@ -13,7 +13,10 @@ internal data class EventTime(
 internal fun DateLine.timeAfter(last: Int): EventTime? {
     val lead = LEAD.textAt(folded, last + 1)
     val first = clockAt(last + 1 + lead.length) ?: return null
-    val link = RANGE.textAt(folded, first.end)
+    val from = last + 1 + lead.length
+    val between = BETWEEN.containsMatchIn(folded.substring(maxOf(0, from - HEAD_BETWEEN), from))
+    val joined = if (between) AND_RANGE.textAt(folded, first.end) else ""
+    val link = joined.ifEmpty { RANGE.textAt(folded, first.end) }
     val second = if (link.isEmpty()) null else clockAt(first.end + link.length)
     val words = lead.split(' ', ',', '-', '(', '|')
     val worded = words.any { it in PREPOSITIONS }
@@ -153,6 +156,8 @@ private const val SURE_HOUR = 7
 private const val SECONDS = 60
 private const val NUMBER_MARKS = ":.,'"
 
+private const val HEAD_BETWEEN = 20
+
 /** How far before a clock its word of time or its currency stands. */
 private const val HEAD = 8
 
@@ -160,9 +165,31 @@ private val PRICE_BEFORE = Regex("""(?:chf|eur|usd|gbp|fr\.|€|\$|£) ?$""")
 private val PRICE_AFTER = Regex(""" ?(?:chf|eur|usd|gbp|fr\.|€|\$|£|%|euros?|franken)""")
 
 private val HOUR_LEADS = setOf("ore", "h")
-private val PREPOSITIONS = setOf("um", "at", "a", "alle", "ore", "h", "from", "von", "de", "dalle", "ab")
-private val LEAD = Regex("""[ ,(|·•-]{0,4}(?:(?:um|at|a|alle|ore|h|from|von|de|dalle|ab) ){0,2}""")
-private val RANGE = Regex(""" ?(?:-|bis|to|alle|a|until) ?""")
+private val PREPOSITIONS =
+    setOf(
+        "um",
+        "at",
+        "a",
+        "alle",
+        "ore",
+        "h",
+        "from",
+        "von",
+        "de",
+        "dalle",
+        "ab",
+        "between",
+        "zwischen",
+        "entre",
+        "tra",
+    )
+private val LEAD =
+    Regex("""[ ,(|·•-]{0,4}(?:(?:um|at|a|alle|ore|h|from|von|de|dalle|ab|between|zwischen|entre|tra|fra|le) ){0,3}""")
+private val RANGE = Regex(""" ?(?:-|(?:bis|to|alle|a|until)(?![\p{L}])) ?""")
+
+/** After "between" and its kin, "and" joins the two ends of a range. */
+private val BETWEEN = Regex("""(?<![\p{L}])(?:between|zwischen|entre|tra|fra) (?:le |les |le ore )?$""")
+private val AND_RANGE = Regex(""" (?:and|und|et|e) (?:le |les |le ore )?""")
 private val CLOCK =
     Regex(
         """(\d{1,2})(?:([:.]| ?h(?![\p{L}]) ?)(\d\d)?)?""" +
