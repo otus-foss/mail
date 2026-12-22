@@ -19,8 +19,6 @@ class DatesAheadFailureTest {
     private suspend fun queued(): List<String> =
         harness.states.read()["ada"].let { it?.arrived.orEmpty() + it?.older.orEmpty() }
 
-    private suspend fun passes(count: Int) = repeat(count) { harness.ahead().pass() }
-
     @Test
     fun aMailTheServerAnswersWith500ForIsPassedOverAfterThreePasses() =
         runTest {
@@ -82,14 +80,17 @@ class DatesAheadFailureTest {
                 if (dead) HttpStatusCode.ServiceUnavailable else HttpStatusCode.OK
             }
 
+            val ahead = harness.ahead()
+
+            // Counts live as long as the reader, so five passes of one could reach three failures.
             repeat(5) {
                 dead = false
-                passes(1)
+                ahead.pass()
             }
 
             assertEquals(ids, queued())
             server.status = { HttpStatusCode.OK }
-            passes(1)
+            ahead.pass()
             assertEquals(ids.toSet(), harness.read())
         }
 
@@ -103,14 +104,17 @@ class DatesAheadFailureTest {
                 if (offline) throw IOException("No network")
             }
 
+            val ahead = harness.ahead()
+
+            // Counts live as long as the reader, so five passes of one could reach three failures.
             repeat(5) {
                 offline = false
-                passes(1)
+                ahead.pass()
             }
 
             assertEquals(ids, queued())
             server.before = {}
-            passes(1)
+            ahead.pass()
             assertEquals(ids.toSet(), harness.read())
         }
 }
