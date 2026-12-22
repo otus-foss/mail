@@ -10,6 +10,8 @@ UTF-8 JSON, saved as `Otus Mail settings.json`:
 
 ```json
 {
+    "format": "otus-mail-settings",
+    "version": 1,
     "accounts": [
         { "id": "1", "address": "ada@example.org", "folders": { "1": ["Clients", "2024"] } }
     ],
@@ -18,12 +20,12 @@ UTF-8 JSON, saved as `Otus Mail settings.json`:
         "reading": { "read_zen": true },
         "folder_colors": { "1:1": "Orange" },
         "pinned_addresses": { "1": ["team@example.org"] }
-    },
-    "format": "otus-mail-settings",
-    "version": 1
+    }
 }
 ```
 
+- `format` and `version` come first, so a file that was cut off still counts as a damaged settings
+  file. Reading takes the keys in any order.
 - `accounts` lists only accounts that a section names. Login ids and mailbox ids mean nothing on
   another device, so each account and folder gets a number instead. An account has its address, and
   a folder its names from the top level down.

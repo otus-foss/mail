@@ -52,8 +52,8 @@ class AddressPinPartTest {
         val saved = listOf("a@example.org\nb@example.org", "no address", "c@example.org").map(::JsonPrimitive)
         val file =
             SettingsFile(
-                listOf(FileAccount("1", "ada@example.org")),
-                mapOf("pinned_addresses" to JsonObject(mapOf("1" to JsonArray(saved)))),
+                accounts = listOf(FileAccount("1", "ada@example.org")),
+                sections = mapOf("pinned_addresses" to JsonObject(mapOf("1" to JsonArray(saved)))),
             )
         val here = pinned()
         assertTrue(new.import(file, AddressPinPart(here)))

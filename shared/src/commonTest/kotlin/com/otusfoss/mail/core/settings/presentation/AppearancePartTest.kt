@@ -79,5 +79,8 @@ class AppearancePartTest {
     }
 
     private fun fileWith(theme: String) =
-        SettingsFile(emptyList(), mapOf("appearance" to JsonObject(mapOf("theme" to JsonPrimitive(theme)))))
+        SettingsFile(
+            accounts = emptyList(),
+            sections = mapOf("appearance" to JsonObject(mapOf("theme" to JsonPrimitive(theme)))),
+        )
 }

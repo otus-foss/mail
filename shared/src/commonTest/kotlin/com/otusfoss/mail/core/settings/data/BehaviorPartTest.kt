@@ -151,15 +151,17 @@ class BehaviorPartTest {
     @Test
     fun valuesThisVersionCannotReadKeepWhatIsHere() {
         val here = MailBehavior(write = WriteBehavior(undoSendSeconds = 10), read = ReadBehavior(zen = true))
+        val reading = JsonObject(mapOf("read_zen" to JsonPrimitive("false"), "later" to JsonPrimitive(1)))
         val file =
             SettingsFile(
-                emptyList(),
-                mapOf(
-                    "writing" to JsonObject(mapOf("undo_send_seconds" to JsonPrimitive(86_400))),
-                    "reading" to JsonObject(mapOf("read_zen" to JsonPrimitive("false"), "later" to JsonPrimitive(1))),
-                    // A key of another section, or of none, is not taken.
-                    "actions" to JsonObject(mapOf("image_route" to JsonPrimitive("own:https://relay.example.net"))),
-                ),
+                accounts = emptyList(),
+                sections =
+                    mapOf(
+                        "writing" to JsonObject(mapOf("undo_send_seconds" to JsonPrimitive(86_400))),
+                        "reading" to reading,
+                        // A key of another section, or of none, is not taken.
+                        "actions" to JsonObject(mapOf("image_route" to JsonPrimitive("own:https://relay.example.net"))),
+                    ),
             )
         assertEquals(here, here.importing(file))
     }

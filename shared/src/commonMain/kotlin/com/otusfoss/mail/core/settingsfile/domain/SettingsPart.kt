@@ -44,7 +44,7 @@ enum class SettingsImportMode {
 /** The file that holds what every part saves. */
 fun List<SettingsPart>.export(ids: FileIds): SettingsFile {
     val sections = mapNotNull { part -> part.export(ids)?.let { part.key to it } }.toMap()
-    return SettingsFile(ids.accounts, sections)
+    return SettingsFile(accounts = ids.accounts, sections = sections)
 }
 
 /** The parts [file] has a section for. */

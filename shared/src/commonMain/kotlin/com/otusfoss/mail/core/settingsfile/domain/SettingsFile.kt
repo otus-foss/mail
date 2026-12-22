@@ -8,15 +8,16 @@ import kotlinx.serialization.json.JsonObject
 /**
  * An exported settings file; see docs/settings-file.md. [sections] holds one object per kind of
  * setting, each written and read by the [SettingsPart] of that key. [accounts] lists only the
- * accounts whose own settings a section holds.
+ * accounts whose own settings a section holds. [format] and [version] are written first, so a file
+ * that was cut off still says what it was.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class SettingsFile(
-    val accounts: List<FileAccount>,
-    val sections: Map<String, JsonObject>,
     @EncodeDefault val format: String = SETTINGS_FORMAT,
     @EncodeDefault val version: Int = SETTINGS_VERSION,
+    val accounts: List<FileAccount>,
+    val sections: Map<String, JsonObject>,
 )
 
 /**

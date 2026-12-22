@@ -9,8 +9,8 @@ import kotlin.test.assertIs
 class SettingsFileTextTest {
     private val file =
         SettingsFile(
-            listOf(FileAccount("1", "ada@example.org", mapOf("1" to listOf("Clients", "2024")))),
-            mapOf("reading" to JsonObject(mapOf("read_zen" to JsonPrimitive(true)))),
+            accounts = listOf(FileAccount("1", "ada@example.org", mapOf("1" to listOf("Clients", "2024")))),
+            sections = mapOf("reading" to JsonObject(mapOf("read_zen" to JsonPrimitive(true)))),
         )
 
     private fun problemOf(text: String) = assertIs<SettingsFileRead.Refused>(readSettingsFile(text)).problem
@@ -51,6 +51,19 @@ class SettingsFileTextTest {
         assertEquals(SettingsFileProblem.Damaged, problemOf(withVersion("0")))
         assertEquals(SettingsFileProblem.Damaged, problemOf("""{"format": "otus-mail-settings", "version": 1}"""))
         assertEquals(SettingsFileProblem.Damaged, problemOf(withVersion("1").replace("[]", "7")))
+    }
+
+    @Test
+    fun anExportCutOffAnywhereIsDamaged() {
+        val text = file.encoded()
+        listOf(text.length / 4, text.length / 2, text.length - 1)
+            .forEach { assertEquals(SettingsFileProblem.Damaged, problemOf(text.take(it)), "the first $it characters") }
+    }
+
+    @Test
+    fun theKeysMayComeInAnyOrder() {
+        val text = """{"sections": {}, "version": 1, "accounts": [], "format": "otus-mail-settings"}"""
+        assertIs<SettingsFileRead.Valid>(readSettingsFile(text))
     }
 
     @Test
