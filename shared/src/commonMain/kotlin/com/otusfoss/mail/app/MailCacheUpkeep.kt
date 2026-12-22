@@ -10,10 +10,10 @@ import kotlin.time.Instant
 
 /**
  * Drops cached bodies and Inbox categories of mail received more than [BODY_RETENTION] before
- * [now], records of what a mail's dates were that long after their last date, and downloaded attachments not kept offline and unused for [ATTACHMENT_RETENTION], so
- * none grows without bound. Older mail is sorted again when a list shows it. Relay images of
- * accounts whose removal could not delete them go too. Call it once at start; it runs off the main
- * thread. See docs/storage.md.
+ * [now], records of what a mail's dates were that long after their last date, and downloaded
+ * attachments not kept offline and unused for [ATTACHMENT_RETENTION], so none grows without bound.
+ * Older mail is sorted again when a list shows it. Relay images of accounts whose removal could not
+ * delete them go too. Call it once at start; it runs off the main thread. See docs/storage.md.
  */
 suspend fun MailServices.trimCache(now: Instant = Clock.System.now()) {
     val oldMail = (now - BODY_RETENTION).toEpochMilliseconds()

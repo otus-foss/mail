@@ -75,12 +75,10 @@ internal class RecoveringMailCache(
             used.operation()
         } catch (unavailable: CacheStorageException) {
             if (unavailable.transient || used !== disk) throw unavailable
-            val result = memory().operation()
+            // Every caller that finds the disk broken gets the same memory cache in its place.
+            val result = fallback.also { active = it }.operation()
             if (reportWriteFailure) throw unavailable
             result
         }
     }
-
-    /** Puts the memory cache in the broken disk's place; every caller that finds it broken gets the same one. */
-    private fun memory(): MailCache = fallback.also { active = it }
 }

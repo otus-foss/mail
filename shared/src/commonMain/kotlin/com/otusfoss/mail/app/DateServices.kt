@@ -49,11 +49,8 @@ class DateServices internal constructor(
     suspend fun load() {
         if (!enabled()) return
         loading.withLock {
-            if (loaded) return
             // Logins that cannot be read now, as before the first unlock, are tried again by the next call.
-            val logins = savedLogins() ?: return
-            logins.forEach { showSaved(it.id) }
-            loaded = true
+            if (!loaded) loaded = savedLogins()?.onEach { showSaved(it.id) } != null
         }
     }
 
@@ -106,15 +103,6 @@ class DateServices internal constructor(
         withContext(main) { kept.add(loginId, records) }
     }
 
-    /** Runs [work] for one account, whose removal cancels the work without ending the caller's. */
-    private suspend fun whileAccountStays(work: suspend () -> Unit) {
-        try {
-            work()
-        } catch (expected: CancellationException) {
-            currentCoroutineContext().ensureActive()
-        }
-    }
-
     private suspend fun savedLogins(): List<JmapLogin>? =
         try {
             connections.savedLogins()
@@ -127,4 +115,13 @@ class DateServices internal constructor(
         sites.known(loginId).ifEmpty {
             savedLogins()?.firstOrNull { it.id == loginId }?.let { sites.find(it) }.orEmpty()
         }
+}
+
+/** Runs [work] for one account, whose removal cancels the work without ending the caller's. */
+private suspend fun whileAccountStays(work: suspend () -> Unit) {
+    try {
+        work()
+    } catch (expected: CancellationException) {
+        currentCoroutineContext().ensureActive()
+    }
 }

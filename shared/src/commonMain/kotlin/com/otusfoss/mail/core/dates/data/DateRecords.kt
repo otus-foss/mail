@@ -93,8 +93,7 @@ class DateRecords(
         email: EmailObject,
         site: String,
     ): DateRecord? {
-        val arrived = email.received ?: return null
-        if (email.from == null) return null
+        val arrived = email.received?.takeIf { email.from != null } ?: return null
         val sender = email.verifiedDomain(site)
         val found = reader.read(email)
         // Anyone can write an unverified address, so such a mail gives no date and takes none back.
