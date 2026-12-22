@@ -28,6 +28,19 @@ class TableCellDatesTest {
         )
 
     @Test
+    fun aMonthInTheCellBeforeIsNoPartOfTheDate() =
+        check(
+            DateCase("January", table("Text|Fällig am|Betrag", "Miete Januar|29. Januar 2027|84,60"), "Due 2027-01-29"),
+            DateCase("March", table("Text|Fällig am|Betrag", "Abo März|29. Januar 2027|84,60"), "Due 2027-01-29"),
+            DateCase("French", table("Texte|Échéance|Montant", "Loyer mars|29 janvier 2027|84,60"), "Due 2027-01-29"),
+            DateCase(
+                "Italian",
+                table("Testo|Scadenza|Importo", "Canone marzo|1° febbraio 2027|84,60"),
+                "Due 2027-02-01",
+            ),
+        )
+
+    @Test
     fun columnsOfPlainTextAreCells() =
         check(
             DateCase("tabs", "Invoice\tNext reading\tDue date\n88213\t\t29 January 2027", "Due 2027-01-29"),

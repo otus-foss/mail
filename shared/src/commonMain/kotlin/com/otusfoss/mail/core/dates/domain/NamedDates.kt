@@ -44,7 +44,7 @@ private fun monthFirst(
     val after = match.range.last + 1
     val unread = listOf(SHORT_YEAR, TIME_UNIT, NO_YEAR)
     val open = year.isEmpty() && unread.any { it.matchesAt(folded, after) }
-    // "mar 29 gennaio" is a Tuesday before a date, not a day in March.
+    // "mar 29 gennaio" is a Tuesday before a date, and "Miete Januar 29. Januar 2027" January's rent.
     val beforeMonth = NEXT_WORD.matchAt(folded, after)?.let { isMonth(it.groupValues[1]) } == true
     // "29 January 27" is a day in 2027 at most, never 27 January.
     val head = folded.substring(maxOf(0, match.range.first - DAY_BEFORE_WIDTH), match.range.first)
@@ -81,4 +81,4 @@ private val NO_YEAR =
 /** What makes the number after a month an hour, not a day: "May 2 pm". */
 private val TIME_UNIT = Regex("""\.\d| ?(?:uhr|pm)(?![\p{L}])""")
 private val DAY_BEFORE = Regex("""(?<![\p{L}\p{N}.:])\d{1,2}(?:st|nd|rd|th|er|°|º|\.)?[ -]?(?:of |de )?$""")
-private val NEXT_WORD = Regex(""" (\p{L}{3,12})""")
+private val NEXT_WORD = Regex("""(?: |[.°º] (?=\p{L}{3,12} (?:19|20)\d\d(?!\d)))(\p{L}{3,12})""")
