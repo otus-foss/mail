@@ -216,11 +216,8 @@ internal fun DatedScreen(
     open: Boolean = true,
     actions: MessageActions = ReadViewFixtures.actions(),
 ) {
-    OtusTheme(palette) {
-        CompositionLocalProvider(
-            LocalDateFormatter provides DateFormatter(DateFormatPreference.DayMonthYearDots),
-            LocalBottomClearance provides remember { BottomClearance() },
-        ) {
+    DatedTheme(palette) {
+        CompositionLocalProvider(LocalBottomClearance provides remember { BottomClearance() }) {
             ProvideTextStyle(panelTextStyle()) {
                 Box(Modifier.fillMaxSize()) {
                     if (open) {
@@ -230,6 +227,20 @@ internal fun DatedScreen(
                 }
             }
         }
+    }
+}
+
+/** [content] in [palette], with dates written day first as the designs have them. */
+@Composable
+internal fun DatedTheme(
+    palette: OtusPalette,
+    content: @Composable () -> Unit,
+) {
+    OtusTheme(palette) {
+        CompositionLocalProvider(
+            LocalDateFormatter provides DateFormatter(DateFormatPreference.DayMonthYearDots),
+            content = content,
+        )
     }
 }
 
