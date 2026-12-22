@@ -1,0 +1,144 @@
+package com.otusfoss.mail.live
+
+import com.otusfoss.mail.core.messages.domain.MessageFlag
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class LiveActionsTest {
+    @Test
+    fun marksReadUnreadAndFlaggedOnTheServer() =
+        live { server ->
+            val other = OtherClient(server, server.user)
+            val folder = other.newFolder()
+            val id = other.create(folder, SeedMail("Marks"))
+            val mail = LiveMail.signedIn(server)
+            val writer = mail.services.writer
+
+            writer.mark(listOf(mail.row(folder, "Marks")), MessageFlag.Read, true)
+            writer.mark(listOf(mail.row(folder, "Marks")), MessageFlag.Flagged, true)
+            assertEquals(setOf("\$seen", "\$flagged"), mail.keywords(other, id))
+
+            writer.mark(listOf(mail.row(folder, "Marks")), MessageFlag.Read, false)
+            writer.mark(listOf(mail.row(folder, "Marks")), MessageFlag.Flagged, false)
+            assertEquals(emptySet(), mail.keywords(other, id))
+        }
+
+    @Test
+    fun movesAMailAndPutsItBack() =
+        live { server ->
+            val other = OtherClient(server, server.user)
+            val from = other.newFolder()
+            val to = other.newFolder()
+            val id = other.create(from, SeedMail("Moving"))
+            val mail = LiveMail.signedIn(server)
+            val row = mail.row(from, "Moving")
+
+            assertTrue(mail.services.writer.move(row, to, leaving = setOf(from)))
+            assertEquals(setOf(to), other.mailboxIds(id))
+
+            assertTrue(mail.services.writer.moveBack(row, to, returning = setOf(from)))
+            assertEquals(setOf(from), other.mailboxIds(id))
+        }
+
+    @Test
+    fun addsAMailToASecondFolderAndDeletesOnlyOneCopy() =
+        live { server ->
+            val other = OtherClient(server, server.user)
+            val first = other.newFolder()
+            val second = other.newFolder()
+            val id = other.create(first, SeedMail("Twice"))
+            val mail = LiveMail.signedIn(server)
+
+            assertTrue(mail.services.writer.setInFolder(mail.row(first, "Twice"), second, inFolder = true))
+            assertEquals(setOf(first, second), other.mailboxIds(id))
+
+            mail.services.writer.delete(listOf(mail.row(second, "Twice")))
+            assertEquals(setOf(first), other.mailboxIds(id), "Deleting in one folder must keep the other copy")
+        }
+
+    @Test
+    fun deletesForGoodAndEmptiesAFolder() =
+        live { server ->
+            val other = OtherClient(server, server.user)
+            val folder = other.newFolder()
+            val gone = other.create(folder, SeedMail("Gone"))
+            val rest = other.create(folder, List(5) { SeedMail("Rest $it") })
+            val mail = LiveMail.signedIn(server)
+
+            assertEquals(
+                1,
+                mail.services.writer
+                    .delete(listOf(mail.row(folder, "Gone")))
+                    .size,
+            )
+            assertNull(other.email(gone))
+
+            val emptied = mail.services.writer.empty(mail.loginId, folder)
+            assertTrue(emptied.complete)
+            assertEquals(rest.toSet(), emptied.emailIds)
+            assertEquals(emptyList(), other.emailsIn(folder))
+        }
+
+    /** More than the low limits of the `stalwart-limits` run take in one request. */
+    @Test
+    fun marksMovesAndDeletesMoreThanLowLimitsTakeAtOnce() =
+        live { server ->
+            val other = OtherClient(server, server.user)
+            val from = other.newFolder()
+            val to = other.newFolder()
+            val ids = other.create(from, List(10) { SeedMail("Many $it") })
+            val mail = LiveMail.signedIn(server)
+            val writer = mail.services.writer
+
+            val rows = mail.list(from).messages
+            assertEquals(10, writer.mark(rows, MessageFlag.Read, true).size)
+            assertTrue(other.emails(ids).all { it.names("keywords").seen })
+
+            val moved =
+                writer.setMailboxes(
+                    mail.loginId,
+                    ids.associateWith { setOf(from) },
+                    ids.associateWith { setOf(to) },
+                )
+            assertEquals(ids.toSet(), moved)
+            assertEquals(10, writer.delete(mail.list(to).messages).size)
+            assertEquals(emptyList(), other.emailsIn(to))
+        }
+
+    @Test
+    fun movesSpamBackToTheInbox() =
+        live { server ->
+            val other = OtherClient(server, server.user)
+            val junk = other.mailboxOrNew("junk", "Junk")
+            val inbox = other.mailbox("inbox")
+            val subject = unique("Not spam")
+            val id = other.create(junk, SeedMail(subject, keywords = setOf("\$junk")))
+            val mail = LiveMail.signedIn(server)
+
+            assertTrue(mail.services.writer.notSpam(mail.row(junk, subject), inbox, keywords = true))
+            assertEquals(setOf(inbox), other.mailboxIds(id))
+            val keywords = mail.keywords(other, id)
+            assertTrue("\$junk" !in keywords && "\$notjunk" in keywords, "Keywords are $keywords")
+        }
+
+    @Test
+    fun showsWhatAnotherClientChangedSinceTheLastLoad() =
+        live { server ->
+            val other = OtherClient(server, server.user)
+            val folder = other.newFolder()
+            val kept = other.create(folder, SeedMail("Kept"))
+            val leaving = other.create(folder, SeedMail("Leaving"))
+            val mail = LiveMail.signedIn(server)
+            assertEquals(2, mail.list(folder).messages.size)
+
+            other.update(kept, keywordPatch("\$seen", true))
+            other.destroy(leaving)
+            other.create(folder, SeedMail("Arrived"))
+
+            val rows = mail.list(folder).messages.associateBy { it.subject }
+            assertEquals(setOf("Kept", "Arrived"), rows.keys)
+            assertEquals(false, rows.getValue("Kept").attributes.unread)
+        }
+}

@@ -1,0 +1,173 @@
+"""Apache James and Cyrus IMAP in Docker, as second servers independent of Stalwart.
+
+Both publish on 127.0.0.1 only, on a network without masquerading, so nothing they send can leave
+the machine. The images are pinned by digest.
+"""
+
+from __future__ import annotations
+
+import os
+import shlex
+import shutil
+import subprocess
+from pathlib import Path
+
+from web import call, wait_for
+
+NETWORK = "otus-live-servers"
+PASSWORD = "Compat-Test-Pw-2026"
+STORE_PASSWORD = "james72laBalle"
+JAMES = (
+    "apache/james:memory-3.9.1"
+    "@sha256:093b35e8e11ab63b379799d42cf4a1b095ba43f49da28de5c729c9e848b52e8e"
+)
+CYRUS = (
+    "ghcr.io/cyrusimap/cyrus-docker-test-server"
+    "@sha256:41454bbd1501a1400f318b03d80cd49269ebf706b607182817d1677c1a923325"
+)
+
+
+def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    command = ["docker", *args]
+    if not os.access("/var/run/docker.sock", os.W_OK):
+        command = ["sg", "docker", "-c", shlex.join(command)]
+    return subprocess.run(command, check=check, capture_output=True, text=True)
+
+
+class Container:
+    name: str
+    image: str
+
+    def __init__(self, work: Path) -> None:
+        self.work = work / self.name
+        self.container = f"otus-live-{self.name}"
+
+    def __enter__(self) -> Container:
+        shutil.rmtree(self.work, ignore_errors=True)
+        self.work.mkdir(parents=True)
+        isolated = "com.docker.network.bridge.enable_ip_masquerade=false"
+        docker("network", "create", "--opt", isolated, NETWORK, check=False)
+        docker("rm", "-f", self.container, check=False)
+        docker(
+            "run", "-d", "--name", self.container, "--network", NETWORK, *self.options(), self.image
+        )
+        self.provision()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        log = docker("logs", self.container, check=False)
+        (self.work / "server.log").write_text(log.stdout + log.stderr)
+        docker("rm", "-f", self.container, check=False)
+        docker("network", "rm", NETWORK, check=False)
+
+    def options(self) -> list[str]:
+        raise NotImplementedError
+
+    def provision(self) -> None:
+        raise NotImplementedError
+
+
+class James(Container):
+    """Mail and submission; no Sieve, contacts, or calendars over JMAP."""
+
+    name = "james"
+    image = JAMES
+    admin = "http://127.0.0.1:38800"
+
+    def options(self) -> list[str]:
+        files = {
+            "keystore": None,
+            "jmap.properties": [
+                "enabled=true",
+                "tls.keystoreURL=file://conf/keystore",
+                f"tls.secret={STORE_PASSWORD}",
+                "delay.sends.enabled=true",
+                "url.prefix=http://127.0.0.1:38180",
+                "websocket.url.prefix=ws://127.0.0.1:38180",
+            ],
+            "webadmin.properties": [
+                "enabled=true",
+                "port=8000",
+                "host=0.0.0.0",
+                f"password={PASSWORD}",
+            ],
+        }
+        self._keystore()
+        mounts = []
+        for name, lines in files.items():
+            path = self.work / name
+            if lines:
+                path.write_text("\n".join(lines) + "\n")
+            mounts += ["-v", f"{path.resolve()}:/root/conf/{name}:ro"]
+        return ["-p", "127.0.0.1:38180:80", "-p", "127.0.0.1:38800:8000", *mounts]
+
+    def _keystore(self) -> None:
+        path = self.work / "keystore"
+        subprocess.run(
+            [
+                *("keytool", "-genkeypair", "-alias", "james", "-keyalg", "RSA", "-validity", "30"),
+                *("-storetype", "PKCS12", "-keystore", str(path), "-storepass", STORE_PASSWORD),
+                *("-dname", "CN=mail.example.org"),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        path.chmod(0o644)
+
+    def provision(self) -> None:
+        wait_for(f"{self.admin}/domains")
+        wait_for("http://127.0.0.1:38180/jmap/session")
+        headers = {"Password": PASSWORD}
+        paths = {"/domains/example.org": None}
+        paths |= {f"/users/{name}@example.org": {"password": PASSWORD} for name in ("ada", "grace")}
+        for path, body in paths.items():
+            status, reply = call(self.admin + path, body=body, method="PUT", headers=headers)
+            if status != 204:
+                raise RuntimeError(f"James refused {path}: {status} {reply[:200]!r}")
+
+    def properties(self) -> dict[str, str]:
+        return {
+            "version": "Apache James 3.9.1 (memory)",
+            "url": "http://127.0.0.1:38180/.well-known/jmap",
+            "password": PASSWORD,
+            "user": "ada@example.org",
+            "other": "grace@example.org",
+        }
+
+
+class Cyrus(Container):
+    """The Cyrus project's test server, whose postfix keeps outgoing mail in Mailpit.
+
+    Its login service accepts any password, so password checks cannot be tested on it.
+    """
+
+    name = "cyrus"
+    image = CYRUS
+
+    def options(self) -> list[str]:
+        environment = {
+            "DEFAULTDOMAIN": "example.org",
+            "JMAPBASEURL": "http://127.0.0.1:38280",
+            "SERVERNAME": "mail.example.org",
+        }
+        settings = [value for pair in environment.items() for value in ("-e", "=".join(pair))]
+        return ["-p", "127.0.0.1:38280:8080", *settings]
+
+    def provision(self) -> None:
+        wait_for("http://127.0.0.1:38280/jmap/")
+        # The image makes user1 to user5 after its web server starts to answer.
+        for _ in range(60):
+            status, _body = call("http://127.0.0.1:38280/jmap/", ("user2", PASSWORD))
+            if status == 200:
+                return
+            subprocess.run(["sleep", "1"], check=True)
+        raise RuntimeError("Cyrus did not create its users")
+
+    def properties(self) -> dict[str, str]:
+        return {
+            "version": "Cyrus IMAP 3.13.8-650-g373ea661b",
+            "url": "http://127.0.0.1:38280/.well-known/jmap",
+            "password": PASSWORD,
+            "user": "user1",
+            "other": "user2",
+        }
