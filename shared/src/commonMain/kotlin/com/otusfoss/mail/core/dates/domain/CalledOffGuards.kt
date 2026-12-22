@@ -6,14 +6,20 @@ import com.otusfoss.mail.core.text.wholeWords
  * Whether [sentence], folded, states that this visit or booking was called off. The finder, the
  * booking data and the conversation all ask here.
  */
-internal fun saysCalledOff(sentence: String): Boolean {
-    if (!mayCallOff(sentence)) return false
-    val words = if (VISIT_WORDS.containsMatchIn(sentence)) sentence else PLACE_MOVED.replace(sentence, " ")
-    // "There is no class" reads like a denial, and is none. The sender's own jazz night is not the
-    // reader's visit.
-    if (NO_CLASS.containsMatchIn(words)) return words.statesAny(NO_CLASS)
-    return !DENIED.containsMatchIn(words) && !OWN_NEWS.containsMatchIn(words) && happened(words)
-}
+internal fun saysCalledOff(sentence: String): Boolean =
+    mayCallOff(sentence) &&
+        saysSo(if (VISIT_WORDS.containsMatchIn(sentence)) sentence else PLACE_MOVED.replace(sentence, " "))
+
+/**
+ * "There is no class" reads like a denial, and is none. The sender's own jazz night is not the
+ * reader's visit.
+ */
+private fun saysSo(words: String): Boolean =
+    if (NO_CLASS.containsMatchIn(words)) {
+        words.statesAny(NO_CLASS)
+    } else {
+        !DENIED.containsMatchIn(words) && !OWN_NEWS.containsMatchIn(words) && happened(words)
+    }
 
 /** Whether [text], folded, holds any of the words this is about, which most sentences and mails do not. */
 internal fun mayCallOff(text: String): Boolean = STEMS.any { it in text }

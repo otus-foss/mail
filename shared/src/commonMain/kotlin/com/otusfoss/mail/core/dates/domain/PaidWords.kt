@@ -248,3 +248,26 @@ internal val PAID_WORDS =
             listOf("a(?: bien)? été payée?", "paiement reçu", "confirmation de paiement", "merci pour votre paiement") +
             listOf("è stat[ao] pagat[ao]", "pagamento ricevuto", "conferma di pagamento", "ricevuta di pagamento"),
     )
+
+/**
+ * Whether [text], folded, holds a part of any word that pays or takes back a bill, which most
+ * sentences do not, so the longer patterns are left alone.
+ */
+internal fun speaksOfABill(text: String): Boolean = BILL_STEMS.any { it in text }
+
+private val BILL_STEMS =
+    listOf("pay", "paid", "paie", "paga", "zahl", "regl", "receipt", "quittung", "dankend", "balance", "due") +
+        listOf("betrag", "saldo", "saldat", "solde", "beglich", "settle", "acquitt", "cancel", "void") +
+        listOf("withdrawn", "storn", "aufgehoben", "annul", "credit", "gutschrift", "avoir", "money") +
+        listOf(
+            "charge",
+            "debit",
+            "belast",
+            "abgebucht",
+            "eingezogen",
+            "addebit",
+            "buon fine",
+            "took",
+            "taken",
+            "prelev",
+        )

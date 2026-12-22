@@ -133,12 +133,17 @@ internal fun saysPaidOn(
 }
 
 private fun DateLine.isPaidDay(arrived: LocalDate): Boolean {
-    val label = PAID_LABEL.find(folded) ?: PAID_WITH.find(folded) ?: return false
-    if (EARLIER_PAYMENT.containsMatchIn(folded)) return false
-    val date = dates.firstOrNull { it.range.first > label.range.last } ?: return false
-    return date.readings.all { reading ->
-        dateOrNull(reading.year ?: arrived.year, reading.month, reading.day)?.let { it <= arrived } == true
-    }
+    val label =
+        (
+            PAID_LABEL.find(
+                folded,
+            ) ?: PAID_WITH.find(folded)
+        )?.takeUnless { EARLIER_PAYMENT.containsMatchIn(folded) }
+    val date = label?.let { found -> dates.firstOrNull { it.range.first > found.range.last } }
+    return date != null &&
+        date.readings.all { reading ->
+            dateOrNull(reading.year ?: arrived.year, reading.month, reading.day)?.let { it <= arrived } == true
+        }
 }
 
 /** The hundredths of [amount], which is written with two decimals or with none. */
