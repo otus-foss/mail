@@ -50,4 +50,6 @@ private fun Reading.justPassed(arrived: LocalDate): Boolean =
 private const val LATELY_DAYS = 31
 private const val COMING_DAYS = 184
 private const val RENEWAL_DAYS = 366
-private const val YEARS_AHEAD = 5
+
+/** The furthest ahead the finder takes a date, in years after the mail that names it. */
+internal const val YEARS_AHEAD = 5

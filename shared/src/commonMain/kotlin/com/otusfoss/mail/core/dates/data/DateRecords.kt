@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.FoundDates
+import com.otusfoss.mail.core.dates.domain.YEARS_AHEAD
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.allObjects
 import com.otusfoss.mail.core.mail.objects
@@ -133,18 +134,19 @@ private fun EmailObject.namedBy(row: EmailObject?): EmailObject =
 
 /**
  * The time [MailCache.trim] goes by for this record: the end of its last date's day in [zone], or
- * its arrival when that is later. A mail that calls a booking off stays as long as the date it
- * took back can still be ahead, which is as far as the finder looks.
+ * its arrival when that is later. A mail that names a booking, for a date or to call it off, stays
+ * as long as a later mail can move that booking, which is as far as the finder looks. Mails about
+ * one booking count against each other, so none of them may go before the others.
  */
 private fun DateRecord.keptFrom(zone: TimeZone): Long {
-    val calledOffUntil =
+    val bookingUntil =
         Instant
             .fromEpochMilliseconds(arrived)
             .toLocalDateTime(zone)
             .date
             .plus(YEARS_AHEAD, DateTimeUnit.YEAR)
-            .takeIf { found.calledOff.isNotEmpty() }
-    val lastDay = (found.dates.map { it.day } + listOfNotNull(calledOffUntil)).maxOrNull() ?: return arrived
+            .takeIf { found.calledOff.isNotEmpty() || found.dates.any { it.booking != null } }
+    val lastDay = (found.dates.map { it.day } + listOfNotNull(bookingUntil)).maxOrNull() ?: return arrived
     return maxOf(
         arrived,
         lastDay
@@ -165,6 +167,3 @@ private inline fun <T> quietly(
     }
 
 private const val BATCH = 5
-
-/** The furthest ahead the finder takes a date, in years after the mail that names it. */
-private const val YEARS_AHEAD = 5

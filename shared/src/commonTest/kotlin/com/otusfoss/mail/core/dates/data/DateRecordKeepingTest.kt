@@ -24,6 +24,13 @@ class DateRecordKeepingTest {
     private fun millisAt(day: String) =
         LocalDate.parse(day).atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
 
+    private fun bookingMail(
+        id: String,
+        html: String,
+    ) = dateMail(html = html).let { written ->
+        shopMail(id).copy(textBody = written.textBody, htmlBody = written.htmlBody, bodyValues = written.bodyValues)
+    }
+
     /** The ids still kept once a trim drops everything older than the start of [day]. */
     private suspend fun keptAfterTrimming(day: String): Set<String> {
         cache.trim(CacheKind.Dates, millisAt(day))
@@ -60,11 +67,7 @@ class DateRecordKeepingTest {
                     "2027-09-12T20:00:00+01:00",
                     ""","reservationStatus":"https://schema.org/ReservationCancelled","reservationNumber":"X1"""",
                 )
-            val mail =
-                shopMail("off")
-                    .copy(textBody = dateMail(html = html).textBody)
-                    .copy(htmlBody = dateMail(html = html).htmlBody, bodyValues = dateMail(html = html).bodyValues)
-            dateRecords(cache).read(cache, "ada", listOf(mail))
+            dateRecords(cache).read(cache, "ada", listOf(bookingMail("off", html)))
             assertTrue(
                 cache
                     .records()
@@ -74,6 +77,16 @@ class DateRecordKeepingTest {
             )
 
             assertEquals(setOf("off"), keptAfterTrimming("2031-12-01"), "a ticket of 2027 must stay called off")
+            assertEquals(emptySet(), keptAfterTrimming("2032-02-01"))
+        }
+
+    @Test
+    fun aMailThatNamesABookingStaysAsLongAsOneThatCallsItOff() =
+        runTest {
+            val html = concert("2027-03-12T20:00:00+01:00", ""","reservationNumber":"X1"""")
+            dateRecords(cache).read(cache, "ada", listOf(bookingMail("ticket", html)))
+
+            assertEquals(setOf("ticket"), keptAfterTrimming("2031-12-01"), "a mail that moved it must not go first")
             assertEquals(emptySet(), keptAfterTrimming("2032-02-01"))
         }
 

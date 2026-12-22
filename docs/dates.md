@@ -52,9 +52,11 @@ was called off shows the new date.
 ### How long
 
 A record is trimmed 90 days after the end of its last date's day, or 90 days after the mail arrived
-when that is later. A mail that calls a booking off stays for five years and 90 days after it
-arrived, since the date it took back can be that far ahead. A decision goes 90 days after the last
-day it named. Removing an account drops its records and decisions.
+when that is later. A mail that names a booking, for a date or to call it off, stays for five years
+and 90 days after it arrived, which is as far ahead as a date is taken. Mails about one booking
+count against each other: if the mail that moved a booking went first, the old day would show again.
+A decision goes 90 days after the last day it named. Removing an account drops its records and
+decisions.
 
 ### The switch and a new finder
 

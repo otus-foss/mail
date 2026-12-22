@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.YEARS_AHEAD
 import com.otusfoss.mail.core.dates.domain.soonestFirst
 import com.otusfoss.mail.core.messages.data.text
 import kotlinx.datetime.DateTimeUnit
@@ -41,7 +42,7 @@ internal fun bookingDates(
             .flatMap { it.reservations() }
             .take(MAX_RESERVATIONS)
             .toList()
-    val window = arrived..arrived.plus(MAX_YEARS_AHEAD, DateTimeUnit.YEAR)
+    val window = arrived..arrived.plus(YEARS_AHEAD, DateTimeUnit.YEAR)
     val standing =
         reservations
             .filter { it.status == BookingStatus.Counts }
@@ -97,4 +98,3 @@ private fun Reservation.readAsInstants(
 private fun Reservation.calledOff(): CalledOff? = key?.let { CalledOff(it, booked.start?.day) }
 
 private const val MAX_RESERVATIONS = 50
-private const val MAX_YEARS_AHEAD = 5
