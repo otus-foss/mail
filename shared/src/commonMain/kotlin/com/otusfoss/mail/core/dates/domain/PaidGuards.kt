@@ -53,8 +53,8 @@ private fun saysABillWasPaid(
             (!body.leavesARest && !namesAnotherTime(sentence) && says(sentence, THIS_PAYMENT_ARRIVED))
     return told &&
         !namesAnEarlierBill(sentence) &&
-        isAboutThisBill(sentence, body.page) &&
-        (!body.asksForMoney || billNumbers(sentence).any { it in billNumbers(title) || body.numbersTwice(it) })
+        isAboutThisBill(sentence, body) &&
+        (!body.asksForMoney || billNumbers(sentence).any { it in billNumbers(title) || (body.numbered[it] ?: 0) > 1 })
 }
 
 /** "Your payment of £84.17 went through", under a bill for £84.17. */

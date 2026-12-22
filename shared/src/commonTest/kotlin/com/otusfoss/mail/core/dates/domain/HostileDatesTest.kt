@@ -76,6 +76,15 @@ class HostileDatesTest {
         )
 
     @Test
+    fun aLongMailThatTellsOfPaymentsAndCancellations() =
+        readsSoon(
+            repeated("Invoice 88213 was paid.\n"),
+            repeated("Amount due: £84.17\nYour payment of £84.17 was received.\n"),
+            repeated("No payment is needed. Status: Cancelled.\n"),
+            repeated("We have cancelled your Friday's session is off "),
+        )
+
+    @Test
     fun mixedScripts() {
         readsSoon(repeated("Fällig 期限 استحقاق срок ٢٩.٠١.٢٠٢٧ 👩‍👩‍👧 İ ß "), repeated("\u200B\u202E\uFEFF\u0000 "))
         check(

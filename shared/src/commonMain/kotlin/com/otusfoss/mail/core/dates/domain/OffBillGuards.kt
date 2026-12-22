@@ -14,8 +14,8 @@ internal fun saysBillOff(
     lines: List<DateLine>,
 ): Boolean {
     fun cancelled() =
-        money.sentences.any { takesTheBillBack(it.words) && isAboutThisBill(it.words, money.page) } ||
-            (title.statesAny(BILL_OFF_TITLE) && isAboutThisBill(title, money.page))
+        money.sentences.any { takesTheBillBack(it.words) && isAboutThisBill(it.words, money) } ||
+            (title.statesAny(BILL_OFF_TITLE) && isAboutThisBill(title, money))
 
     // A bill with a discount may head it "Gutschrift". A credit note states no total to be paid.
     fun credit() =
@@ -31,10 +31,10 @@ internal fun saysBillOff(
 /** Whether what [sentence] says of a bill is said of this one: no other number stands on [page]. */
 internal fun isAboutThisBill(
     sentence: String,
-    page: String,
+    money: Money,
 ): Boolean {
     val named = billNumbers(sentence)
-    return named.isEmpty() || billNumbers(page).all { it in named }
+    return named.isEmpty() || money.numbered.keys.all { it in named }
 }
 
 /** The numbers that [text], folded, gives its bills. */

@@ -44,18 +44,34 @@ internal class Money(
     val leavesARest: Boolean =
         REST_OPEN.containsMatchIn(page) || STILL_OPEN.findAll(page).any(::isAboveZero)
 
-    /** Whether [sentence] names an amount that is asked for above it, so it can be that very sum. */
-    fun namesTheSumOwed(sentence: Placed): Boolean {
-        val above = sentence.end - sentence.words.length
-        val owed = figures.filter { it.aboveZero && it.place < above }.map { cents(it.found.groupValues.last()) }
-        return SUM_NAMED.findAll(sentence.words).any { cents(it.value) in owed }
+    /*
+     * Asked for sentence after sentence, so each is worked out once: a long mail is not read again
+     * for every line of it.
+     */
+
+    /** The numbers the page gives its bills, each with how often. */
+    val numbered: Map<String, Int> by lazy { billNumbersIn(page).groupingBy { it }.eachCount() }
+
+    /** Each sum asked for, with the first place it is asked at. */
+    private val owedSums: Map<Long, Int> by lazy {
+        figures
+            .filter { it.aboveZero }
+            .asReversed()
+            .associate { cents(it.found.groupValues.last()) to it.place }
     }
 
-    /** Whether the mail calls a bill [number] more often than the one time a sentence does. */
-    fun numbersTwice(number: String): Boolean = billNumbersIn(page).count { it == number } > 1
+    private val lastOwed: Int by lazy { figures.lastOrNull { it.aboveZero }?.place ?: -1 }
+
+    /** Whether [sentence] names a sum that is asked for above it, so it can be that very sum. */
+    fun namesTheSumOwed(sentence: Placed): Boolean {
+        val above = sentence.end - sentence.words.length
+        return SUM_NAMED.findAll(sentence.words).any { named ->
+            owedSums[cents(named.value)]?.let { it < above } == true
+        }
+    }
 
     /** Whether an amount is owed after [place], so that what stands there is about an earlier bill. */
-    fun owedAfter(place: Int): Boolean = figures.any { it.aboveZero && it.place > place }
+    fun owedAfter(place: Int): Boolean = lastOwed > place
 
     /**
      * An owed amount of zero with nothing owed after it, stated and not supposed. A bare balance of zero
