@@ -17,10 +17,12 @@ internal fun FolderDetailPage(
 ) {
     val folder = states.folders.all.folder(page.accountId, page.folderId, page.sharedIn)
     LeaveWhenGone(states.folders.all, gone = folder == null, page.accountId, back)
+    // Above the return, since the folders load again after the activity is recreated.
+    val editor = states.retainRuleEditor()
     if (folder == null) return Subpage("", back) {}
     val detail =
         remember(states) {
-            FolderDetailStates(states.folders.all, states.folders.colors, states.folders.rules, states.addressBook)
+            FolderDetailStates(states.folders.all, states.folders.colors, editor, states.addressBook)
         }
     val known = remember(states.list.feed.messages, page.accountId) { states.knownAddresses(page.accountId) }
     FolderDetailScreen(

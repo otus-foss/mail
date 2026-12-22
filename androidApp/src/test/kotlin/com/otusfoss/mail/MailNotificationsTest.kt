@@ -125,6 +125,25 @@ class MailNotificationsTest {
     }
 
     @Test
+    fun anAlertThatHidesItsMessageGoesWithItsSummary() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = MailNotifications(app) { PreviewChoices(all = NotificationPreviews.Hidden) }
+        notifications.show(listOf(mail("m1")))
+        assertEquals(setOf(AlertedMail("ada", "m1")), notifications.showing())
+        notifications.clear(notifications.showing().toList())
+        assertEquals(0, manager.activeNotifications.size)
+    }
+
+    @Test
+    fun theSameEmailIdInTwoAccountsClearsOnlyItsOwnAlert() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = MailNotifications(app) { PreviewChoices() }
+        notifications.show(listOf(mail("m1"), mail("m1", login = "bob")))
+        notifications.clear(listOf(AlertedMail("ada", "m1")))
+        assertEquals(setOf("bob/m1", "bob"), manager.activeNotifications.map { it.tag }.toSet())
+    }
+
+    @Test
     fun nothingIsPostedWithoutPermission() {
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         MailNotifications(app).show(listOf(mail("m1")))

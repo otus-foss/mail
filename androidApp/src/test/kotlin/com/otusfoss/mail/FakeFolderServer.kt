@@ -75,6 +75,9 @@ class FakeFolderServer {
     /** When set, every `Email/set` update is refused as forbidden. */
     var refuseUpdates = false
 
+    /** When set, every `SieveScript/set` is refused as invalid. */
+    var refuseScripts = false
+
     /** The id of the mailbox with role `drafts`; null when the account has none. */
     var draftsFolder: String? = "dr"
 
@@ -196,13 +199,14 @@ class FakeFolderServer {
     private fun saveScript(arguments: JsonObject): JsonObject {
         val creation = (arguments["create"] as? JsonObject)?.keys?.firstOrNull() ?: "rules"
         // Like Stalwart, which ties `:mailboxid` to the "mailbox" extension.
-        if (":mailboxid" in uploaded && "\"mailbox\"" !in uploaded) {
+        val undeclared = ":mailboxid" in uploaded && "\"mailbox\"" !in uploaded
+        if (refuseScripts || undeclared) {
             return buildJsonObject {
                 put("newState", "s$state")
                 putJsonObject("notCreated") {
                     putJsonObject(creation) {
                         put("type", "invalidScript")
-                        put("description", "Undeclared capability 'mailbox'")
+                        put("description", if (undeclared) "Undeclared capability 'mailbox'" else "Too many rules")
                     }
                 }
             }

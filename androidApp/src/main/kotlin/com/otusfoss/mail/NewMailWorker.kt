@@ -13,6 +13,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.otusfoss.mail.app.newMail
 import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.feature.notifications.domain.PERIODIC_CHECK
 import kotlinx.coroutines.Dispatchers
@@ -37,8 +38,7 @@ class NewMailWorker(
         val pushed = inputData.getBoolean(PUSHED, false)
         checking.withLock {
             if (pushes.start(pushed)) {
-                val services = app.services
-                services.reminders.spared(services.newMail()).check(MailNotifications(app))
+                app.services.newMail().check(MailNotifications(app))
             }
         }
         // The clock may have been changed since the reminders asked for their next check.

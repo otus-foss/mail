@@ -71,8 +71,9 @@ by minutes and at worst by hours on a phone that lies unused. The mail then come
 notification, at the next run.
 
 A reminder's notification uses the "New mail" channel, look, preview settings, and buttons. Mail
-outside the inbox offers no Archive button, and a draft no buttons at all. The new-mail check leaves
-the notification alone until the mail is opened.
+outside the inbox offers no Archive button, and a draft no buttons at all. It
+[stays while the mail is only read](notifications.md#removing-alerts), and goes once the mail is opened
+here, moved out of the inbox, or deleted.
 
 ## Limits
 

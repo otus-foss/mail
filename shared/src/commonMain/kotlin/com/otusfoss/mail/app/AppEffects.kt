@@ -75,7 +75,9 @@ private fun PageRequestEffects(
  * every [SERVER_CHECK_INTERVAL] finds while Mail is on screen, reloads the folders, the
  * open list pages, and the inbox while [inboxShown]; the inbox reloads anyway when shown. While
  * Mail is off screen, pushes wait, and one reload follows when it comes back. A push often follows
- * the user's own action, so the lists keep a notice about that action's failure.
+ * the user's own action, so the lists keep a notice about that action's failure. Alerts of mail
+ * handled meanwhile go as Mail comes on screen and with each change its own check finds; a push
+ * already has the new-mail check clear them.
  */
 @Composable
 private fun ServerChangeEffects(
@@ -91,6 +93,12 @@ private fun ServerChangeEffects(
             if (inboxShown()) states.list.feed.refresh(keepReport = true)
         }
     }
+    // Each run is its own job: one that an account removal cancels must not end the collecting.
+    LaunchedEffect(services) {
+        services.visibility.shown
+            .filter { it }
+            .collect { launch { services.clearHandledAlerts() } }
+    }
     // Push may not be set up or may not reach the device, so the open lists also look for changes.
     // A reminder can be due already when Mail comes on screen, as after the phone was off.
     LaunchedEffect(services) {
@@ -100,7 +108,10 @@ private fun ServerChangeEffects(
     }
     LaunchedEffect(services) {
         checkWhileShown(services.visibility.shown, SERVER_CHECK_INTERVAL) {
-            if (services.serverStates.changed()) services.serverChanges.changed()
+            if (services.serverStates.changed()) {
+                services.serverChanges.changed()
+                launch { services.clearHandledAlerts() }
+            }
         }
     }
 }

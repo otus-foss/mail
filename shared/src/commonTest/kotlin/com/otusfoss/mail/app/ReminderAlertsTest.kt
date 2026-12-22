@@ -1,16 +1,12 @@
 package com.otusfoss.mail.app
 
 import com.otusfoss.mail.core.mailbox.MailboxRole
-import com.otusfoss.mail.core.reminders.domain.ReminderReturn
 import com.otusfoss.mail.core.reminders.domain.ReturnedMail
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.feature.notifications.domain.NewMail
-import com.otusfoss.mail.feature.notifications.domain.NewMailChecker
-import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.remindedMail
 import com.otusfoss.mail.testing.reminder
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -37,26 +33,11 @@ class ReminderAlertsTest {
         assertEquals(roles - MailboxRole.Archive, alerts.shown.single().mailboxRoles)
     }
 
-    @Test
-    fun aNewMailCheckLeavesUnopenedRemindersAlone() =
-        runTest {
-            val back = ReminderReturn(noon.toEpochMilliseconds(), inInbox = true)
-            val all =
-                listOf(
-                    reminder("m1", noon).copy(back = back),
-                    reminder("m2", noon).copy(back = back.copy(opened = true)),
-                )
-            alerts.showing = setOf("m1", "m2", "m3").map { AlertedMail(ADA_LOGIN.id, it) }.toSet()
-            NewMailChecker { it.clear(it.showing().toList()) }.sparing { all }.check(alerts)
-            assertEquals(listOf("clear m2", "clear m3"), alerts.calls)
-        }
-
     private class RecordedAlerts : MailAlerts {
         val calls = mutableListOf<String>()
         val shown = mutableListOf<NewMail>()
-        var showing = emptySet<AlertedMail>()
 
-        override fun showing(): Set<AlertedMail> = showing
+        override fun showing(): Set<AlertedMail> = emptySet()
 
         override fun show(mail: List<NewMail>) {
             shown += mail
