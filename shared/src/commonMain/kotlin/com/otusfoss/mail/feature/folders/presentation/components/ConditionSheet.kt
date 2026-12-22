@@ -55,26 +55,27 @@ import com.otusfoss.mail.feature.folders.presentation.tests
 import org.jetbrains.compose.resources.DrawableResource
 
 /**
- * Picks or edits one condition: what it checks, and how. [onDelete] is null for a new
- * condition, which opens with the keyboard up.
+ * Picks or edits one condition: what it checks, and how, as [form] holds it. [onDelete] is null for
+ * a new condition, which opens with the keyboard up.
  */
 @Composable
 internal fun ConditionSheet(
-    start: Condition?,
+    form: ConditionForm,
+    onForm: (ConditionForm) -> Unit,
     suggest: PeopleLookup,
     onSave: (Condition) -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    var form by remember { mutableStateOf(ConditionForm.of(start)) }
     val condition = form.condition
     val field = remember { FocusRequester() }
-    var typing by remember { mutableStateOf(start == null) }
+    val new = onDelete == null
+    var typing by remember { mutableStateOf(new) }
     val keyboard = LocalSoftwareKeyboardController.current
     SheetFrame(
-        if (start == null) "Add condition" else "Condition",
+        if (new) "Add condition" else "Condition",
         onDismiss,
-        done = UiAction(if (start == null) "Add" else "Save", enabled = condition != null) { condition?.let(onSave) },
+        done = UiAction(if (new) "Add" else "Save", enabled = condition != null) { condition?.let(onSave) },
         leadingAction =
             onDelete?.let { delete ->
                 { SheetHeaderAction("Remove", delete, icon = Res.drawable.symbol_delete) }
@@ -89,14 +90,14 @@ internal fun ConditionSheet(
         ) {
             ChipRow(ConditionKind.entries, form.kind, { it.label }, { chipSymbol(it.icon) }) {
                 typing = true
-                form = form.withKind(it)
+                onForm(form.withKind(it))
             }
             HelpLine(
                 form.kind.label,
                 listOf(form.kind.help) + listOfNotNull(form.match.help.takeIf { form.kind.matchesText }),
                 form.kind.examples,
             )
-            ConditionFields(form, suggest, Modifier.focusRequester(field)) { form = it }
+            ConditionFields(form, suggest, Modifier.focusRequester(field), onForm)
             // Inside the sheet's content, since a page composes after the sheet that opens it.
             LaunchedEffect(form.kind) {
                 if (typing && form.kind.hasField) {
