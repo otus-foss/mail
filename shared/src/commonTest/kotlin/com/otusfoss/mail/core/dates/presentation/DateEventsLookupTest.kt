@@ -1,7 +1,9 @@
 package com.otusfoss.mail.core.dates.presentation
 
 import com.otusfoss.mail.core.dates.domain.DateLookup
+import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.EventState
+import com.otusfoss.mail.core.dates.domain.PhoneCalendar
 import com.otusfoss.mail.core.dates.domain.leg
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -175,5 +177,32 @@ class DateEventsLookupTest {
 
             assertFalse(events.isSaved(scene.ticket))
             view.cancel()
+        }
+
+    @Test
+    fun aPhoneCalendarInstalledSinceIsOfferedAtTheNextOpening() =
+        runTest {
+            var installed = false
+            val phone =
+                object : PhoneCalendar {
+                    override fun canOpen() = installed
+
+                    override fun open(
+                        title: String,
+                        span: DateSpan,
+                    ) = true
+                }
+            val events = DateEvents(scene.dates, scene.calendar, this, phone)
+            scene.events(this)
+            scene.calendar.answer = DateLookup.NoCalendars
+            scene.open(this, events).cancel()
+            runCurrent()
+            assertFalse(events.canAdd(scene.ticket))
+
+            installed = true
+            scene.open(this, events).cancel()
+            runCurrent()
+
+            assertTrue(events.canAdd(scene.ticket))
         }
 }

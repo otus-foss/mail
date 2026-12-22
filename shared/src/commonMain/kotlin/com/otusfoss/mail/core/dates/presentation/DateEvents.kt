@@ -66,6 +66,7 @@ class DateEvents(
      * what the device knows. Nothing is asked for a date the mail has no more, as while the switch is off.
      */
     suspend fun watch(dated: DatedMail) {
+        phone.ask()
         val calendar = calendar.takeIf { dated.date in dates[dated.mail] } ?: awaitCancellation()
         lookups.open(dated.key()) { ask(calendar, dated) }
     }
