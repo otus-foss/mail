@@ -92,24 +92,26 @@ class MailNotifications(
             .map { AlertedMail(it.substringBeforeLast('/'), it.substringAfterLast('/')) }
             .toSet()
 
-    override fun clear(mail: List<AlertedMail>) {
-        // Read before cancelling: the system removes notifications a moment after the call.
-        val remaining = (showing() - mail.toSet()).map { it.loginId }.toSet()
-        mail.forEach { manager.cancel(it.tag, MESSAGE_ID) }
-        mail
-            .map { it.loginId }
-            .distinct()
-            .filterNot { it in remaining }
-            .forEach { manager.cancel(it, SUMMARY_ID) }
-    }
+    override fun clear(mail: List<AlertedMail>) =
+        synchronized(posting) {
+            // Read before cancelling: the system removes notifications a moment after the call.
+            val remaining = (showing() - mail.toSet()).map { it.loginId }.toSet()
+            mail.forEach { manager.cancel(it.tag, MESSAGE_ID) }
+            mail
+                .map { it.loginId }
+                .distinct()
+                .filterNot { it in remaining }
+                .forEach { manager.cancel(it, SUMMARY_ID) }
+        }
 
     /**
      * An alert of [mail] went on its own, with its code or a swipe: its account's summary goes once
      * no alert of it is left. The mail's own tag stays, since a reminder may have posted it again.
      */
-    internal fun gone(mail: AlertedMail) {
-        if (showing().none { it.loginId == mail.loginId }) manager.cancel(mail.loginId, SUMMARY_ID)
-    }
+    internal fun gone(mail: AlertedMail) =
+        synchronized(posting) {
+            if (showing().none { it.loginId == mail.loginId }) manager.cancel(mail.loginId, SUMMARY_ID)
+        }
 
     override fun show(mail: List<NewMail>) = post(mail, failed = null)
 
@@ -131,13 +133,15 @@ class MailNotifications(
         val choices = previews()
         val buttons = Buttons(chosenActions(), failed)
         val ends = codesEnd()
-        mail.groupBy { it.loginId }.forEach { (loginId, messages) ->
-            messages.forEach { arrival ->
-                val tag = AlertedMail(loginId, arrival.emailId).tag
-                val shown = choices.forMail(loginId, arrival.recipients)
-                manager.notify(tag, MESSAGE_ID, message(arrival, shown, buttons, arrival.codeTimeLeft(ends, now())))
+        synchronized(posting) {
+            mail.groupBy { it.loginId }.forEach { (loginId, messages) ->
+                messages.forEach { arrival ->
+                    val tag = AlertedMail(loginId, arrival.emailId).tag
+                    val shown = choices.forMail(loginId, arrival.recipients)
+                    manager.notify(tag, MESSAGE_ID, message(arrival, shown, buttons, arrival.codeTimeLeft(ends, now())))
+                }
+                manager.notify(loginId, SUMMARY_ID, summary(messages.last()))
             }
-            manager.notify(loginId, SUMMARY_ID, summary(messages.last()))
         }
     }
 
@@ -175,6 +179,12 @@ class MailNotifications(
         const val BACKGROUND_ID = 3
         const val MESSAGE_ID = 1
         const val SUMMARY_ID = 2
+
+        /**
+         * Held while alerts post and while they clear, which happen on different threads, so an
+         * account's summary never goes while an alert of it arrives.
+         */
+        val posting = Any()
     }
 }
 

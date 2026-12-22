@@ -275,6 +275,10 @@ code ended posts the alert without Copy code, with Mark read if chosen, and with
 suggestions. While **Find dates in mail** is off, alerts get no end and Copy code always copies.
 An alert posted while the setting was on keeps its timeout.
 
+Posting and clearing share one lock, so a timeout or a swipe that lands while a check posts waits
+for it, and the summary is judged by what is really shown. `AlertActionReceiver` puts the code on
+the clipboard on the main thread and clears alerts off it, since the wait can be as long as a post.
+
 The buttons also name their meaning to Android, for watches and cars: `SEMANTIC_ACTION_DELETE`,
 `SEMANTIC_ACTION_ARCHIVE`, and `SEMANTIC_ACTION_MARK_AS_READ`. Reply names none, because
 `SEMANTIC_ACTION_REPLY` promises an inline reply and this one opens the composer.
@@ -319,8 +323,9 @@ all three chosen buttons, with an icon that names Mail's package and without sys
 that mail without a code and alerts that hide the message have no chip, that Android 9 shows Copy
 code as the first of three buttons, and that a press copies the code, clears the alert, and queues
 Mark read. `AlertCopyTest` also checks an ended code, a late press, and a code written in groups.
-`MailNotificationsTest` checks that a code's alert goes when the code ends, that the last one takes
-the summary, that none ends while Find dates is off, and that a late end leaves a reminder's alert. `AlertCodeLifetimesTest` checks where the
+`MailAlertEndTest` checks that a code's alert goes when the code ends, that the last one takes
+the summary, that none ends while Find dates is off, that a late end leaves a reminder's alert, that
+a clear waits while alerts post, and that an ended alert is handled off the main thread. `AlertCodeLifetimesTest` checks where the
 end comes from, and that a refused or slow text request still posts the alert.
 `EmailShortcutsTest` checks the `Email/set` patches against a mock server, an account
 without an Archive, Trash, or Spam folder, and a removed login. `MessageListingTest` checks finding

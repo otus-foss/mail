@@ -9,21 +9,28 @@ import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.feature.notifications.presentation.opensMailFromAlert
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Hears an alert's button that changes its message without opening Mail: the alert goes at once,
  * with its account's summary when it was the last, and [AlertActionWorker] tells the server. Copy
  * code puts the code on the clipboard first and marks the message read; a code that ended meanwhile
  * is not copied. It also hears that an alert went with its code, or was swiped away, and takes the
- * summary with the last one.
+ * summary with the last one. Alerts are cleared on [background], since that waits for alerts that are
+ * posting.
  */
-class AlertActionReceiver : BroadcastReceiver() {
+class AlertActionReceiver(
+    private val background: CoroutineDispatcher = Dispatchers.IO,
+) : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
         if (intent.action == ALERT_GONE) {
-            intent.mail()?.let { MailNotifications(context).gone(it.alerted) }
+            intent.mail()?.let { mail -> inBackground { MailNotifications(context).gone(mail.alerted) } }
         } else {
             context.press(intent)
         }
@@ -41,11 +48,23 @@ class AlertActionReceiver : BroadcastReceiver() {
                 ?: return
         val code = mail.code
         if (copy && code != null && mail.codeTimeLeft(codesEnd())?.isPositive() != false) copyCode(code)
-        clearAlert(mail)
-        AlertActionWorker.enqueue(this, action, mail)
+        inBackground {
+            MailNotifications(this).clear(listOf(mail.alerted))
+            AlertActionWorker.enqueue(this, action, mail)
+        }
     }
 
-    private fun Context.clearAlert(mail: NewMail) = MailNotifications(this).clear(listOf(mail.alerted))
+    /** Runs [work] off the main thread and keeps the process until it is done. */
+    private fun inBackground(work: () -> Unit) {
+        val pending = goAsync()
+        CoroutineScope(background).launch {
+            try {
+                work()
+            } finally {
+                pending?.finish()
+            }
+        }
+    }
 
     private val NewMail.alerted get() = AlertedMail(loginId, emailId)
 }

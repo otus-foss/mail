@@ -13,6 +13,7 @@ import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
 import com.otusfoss.mail.feature.notifications.domain.PreviewChoices
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -104,7 +105,7 @@ class AlertCopyTest {
     @Test
     fun copyCodeCopiesTheCodeClearsTheAlertAndMarksItRead() {
         val copy = alert().actions.single { it.title.toString() == "Copy code" }
-        AlertActionReceiver().onReceive(app, shadowOf(copy.actionIntent).savedIntent)
+        AlertActionReceiver(Dispatchers.Unconfined).onReceive(app, shadowOf(copy.actionIntent).savedIntent)
         assertEquals("482913", copied())
         assertEquals(emptyList<String>(), manager.activeNotifications.map { it.tag })
         assertEquals(1, queued())
@@ -117,7 +118,7 @@ class AlertCopyTest {
         title: String,
     ) {
         val button = notification.actions.single { it.title.toString() == title }
-        AlertActionReceiver().onReceive(app, shadowOf(button.actionIntent).savedIntent)
+        AlertActionReceiver(Dispatchers.Unconfined).onReceive(app, shadowOf(button.actionIntent).savedIntent)
     }
 
     @Test
