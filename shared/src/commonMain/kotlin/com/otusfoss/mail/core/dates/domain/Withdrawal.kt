@@ -19,8 +19,11 @@ data class Withdrawal(
     /** A date the user moved is still the one its mail stated. */
     fun covers(date: MailDate): Boolean = date.kind == kind && (day == null || day == date.namedDay)
 
-    /** As [covers], for what the mail's own calendar file gives: after a move that is the new time. */
-    fun takesFromFile(date: MailDate): Boolean = covers(date) && (day != null || !moved)
+    /**
+     * As [covers], for what the mail's own calendar file gives. After a move that is the new time, also
+     * on the day the mail names, as when only the hour changed.
+     */
+    fun takesFromFile(date: MailDate): Boolean = covers(date) && !moved
 }
 
 /**

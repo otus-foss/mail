@@ -781,9 +781,10 @@ in UTC names no place, so it is read on the device's clock, as on the card. A st
 arrived or more than five years after it gives nothing, as do an unknown time zone and a uid over
 1,000 characters.
 
-**A file beside words that take a visit back.** A day the words name is left out of the file too.
-Without a named day, a cancelled visit loses the file's date, and a moved one keeps it, since the
-file has the new time. "Moved" and "rescheduled" say so by themselves. "Postponed" needs the mail to
+**A file beside words that take a visit back.** A cancelled visit loses the file's date when the
+words name its day or no day. A moved one keeps it, since the file has the new time, also on the day
+the words name, as when only the hour changed. "Moved", "rescheduled", and "cancelled and
+rescheduled" say so by themselves. "Postponed" needs the mail to
 say where the new time is: something attached, or a new day. A mail that says the new date is still
 to come, or asks the reader to arrange another day, loses the file's date. A booking that what is
 attached replaces keeps it. The older mail of the conversation loses its day either way (see

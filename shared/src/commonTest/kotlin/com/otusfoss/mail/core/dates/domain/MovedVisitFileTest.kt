@@ -65,8 +65,27 @@ class MovedVisitFileTest {
         keeps("Your appointment has been rescheduled. Your previous appointment has been cancelled.")
 
     @Test
+    fun aMoveToAnotherHourOfTheDayItNamesKeepsIt() =
+        keeps(
+            "Your appointment on 12 March has been moved. The new time is attached.",
+            "Ihr Termin am 12. März wurde verschoben. Die neue Uhrzeit finden Sie im Anhang.",
+        )
+
+    @Test
+    fun aVisitThatIsCancelledAndMovedKeepsIt() =
+        keeps(
+            "Your appointment has been cancelled and rescheduled. See the attached file.",
+            "Ihr Termin wurde abgesagt und auf den 12. März verlegt.",
+            "Votre rendez-vous a été annulé et déplacé au 12 mars.",
+            "Il tuo appuntamento è stato annullato e spostato al 12 marzo.",
+        )
+
+    @Test
     fun aCancelledVisitLosesIt() =
         drops(
+            "Your appointment has been cancelled and will be rescheduled.",
+            "Your appointment has been cancelled and cannot be moved.",
+            "Ihr Termin wurde abgesagt und wird verschoben.",
             "Your appointment has been cancelled.",
             "Your appointment on 12 March has been cancelled.",
             "Ihr Termin wurde abgesagt. Die Details finden Sie im Anhang.",

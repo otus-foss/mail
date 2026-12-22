@@ -24,9 +24,14 @@ internal fun movesIt(
     }
 }
 
-/** "Your previous appointment has been cancelled" beside a move is about the old time. */
+/**
+ * "Your previous appointment has been cancelled" beside a move is about the old time, and "cancelled and
+ * rescheduled" is a move. "Cancelled and will be rescheduled" has no new time yet.
+ */
 private fun cancelsIt(sentence: String): Boolean =
-    CANCELLED.containsMatchIn(sentence) && !THE_OLD_ONE.containsMatchIn(sentence)
+    CANCELLED.containsMatchIn(sentence) &&
+        !THE_OLD_ONE.containsMatchIn(sentence) &&
+        !CANCELLED_AND_MOVED.containsMatchIn(sentence)
 
 private fun leavesTheDayOpen(mail: List<String>): Boolean =
     saysNeedsNewDay(mail) ||
@@ -39,10 +44,16 @@ private fun saysWhereTheNewTimeIs(
     mail.any(ATTACHED::containsMatchIn) ||
         said.any { sentence -> sentence.days.any { NEW_DAY.containsMatchIn(it.lead) } }
 
-private val MOVED =
-    Regex("""(?<![\p{L}])mov(?:ed?|ing)(?![\p{L}])|reschedul|verschieb|verschob|verlegt|deplace|spostat""")
+private const val MOVE_WORDS =
+    """(?<![\p{L}])mov(?:ed?|ing)(?![\p{L}])|reschedul|verschieb|verschob|verlegt|deplace|spostat"""
+private val MOVED = Regex(MOVE_WORDS)
 private val POSTPONED = Regex("""postpon|reporte|rinviat""")
 private val CANCELLED = Regex("""$CALLED|called off""")
+private val CANCELLED_AND_MOVED =
+    Regex(
+        """(?:$CALLED)[^ ]* (?:and|und|et|e) (?:(?!(?:will|to|not|can|cannot|wird|werden|nicht|sera|ne|n'|sara|""" +
+            """non|si) )[^ ]{1,12} ){0,5}(?:$MOVE_WORDS)""",
+    )
 private val THE_OLD_ONE =
     Regex(
         """(?<![\p{L}])(?:previous|old|original|earlier|bisherige[rnms]?|alte[rnms]?|ursprungliche[rnms]?|""" +
