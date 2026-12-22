@@ -21,6 +21,8 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   each contacts account's name, sharing, and `AddressBook` and `ContactCard` states.
 - The Inbox category of each listed email, with its reasons and the classifier's version; see
   [categories](categories.md).
+- What the device found in each saved body: its dates, the sender's verified domain, and the
+  finder's version; see [dates](dates.md#what-is-kept).
 - Each login's identities with their signatures, so Write offers the From addresses and signs a
   message offline, and Settings › Signatures lists them. A load that the server answers replaces
   them; one it does not answer returns the kept ones.
@@ -62,8 +64,8 @@ serves the cache, every store, and the image cache.
   contacts, sync states, and list contents do not. Each text is tied to its login, kind, and id, so
   a row copied over another does not open.
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
-  [reminders](reminders.md), waiting
-  contact changes, folder settings, address pins, mail states, push subscriptions, and the image
+  [reminders](reminders.md), waiting contact changes, folder settings, address pins, the
+  [dates](dates.md) the user changed or removed, mail states, push subscriptions, and the image
   relay's queue, states, and data count, whose image addresses name the recipient to senders, and
   its unspent Privacy Pass tokens, which are written at once. A store is kept as one sealed value,
   so its keys are hidden too. The own relay's static token is a credential and lives apart, like
@@ -290,7 +292,9 @@ already in the target book counts as that card, like a matching address.
 
 At each start the app removes cached bodies and Inbox categories of mail received more than 90 days
 ago (`trimCache` in `app/MailCacheUpkeep.kt`). Opening such a message fetches its body again, and a
-list that shows it sorts it again. The other kinds stay until sync replaces or destroys them.
+list that shows it sorts it again. Records of a mail's dates go 90 days after their last date, and
+the user's changes to dates 90 days after the last day they named; see
+[dates](dates.md#how-long). The other kinds stay until sync replaces or destroys them.
 
 The same start-up trim, `AttachmentRetention.trim`, deletes `.partial` files that an earlier process left, and downloaded
 attachments that are not kept offline and were last used more than 7 days ago. Opening or

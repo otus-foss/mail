@@ -56,8 +56,9 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   The classifier that makes verdicts stays in `inbox`; see [categories](categories.md).
 - `core/codes`: finding the one-time code a message gives, which the Read view and alerts share;
   see [one-time codes](codes.md).
-- `core/dates`: the [dates a mail gives](dates.md), such as a booking's: the model in `domain`, and
-  in `data` the reader of a cached body and of its booking data.
+- `core/dates`: the [dates a mail gives](dates.md), such as a booking's: the model and the rules
+  for which dates count in `domain`, in `data` the reader of a cached body and the records it keeps,
+  and in `presentation` the state screens read. `app/DateServices` connects it to saved bodies.
 - `core/tracking` checks [package tracking](tracking.md) numbers and delivery stages for the inbox
   and Read view. The Read feature extracts structured data from HTML.
 - `core/relay`: the client of a blind image relay: its endpoint and credentials, the tunnel

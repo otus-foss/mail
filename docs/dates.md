@@ -3,8 +3,8 @@
 Mail can name a day that matters: a bill's due date, a renewal, the end of a free trial, a ticket, or
 an appointment. The device reads it from the mail. Core's
 [decision 0023](https://github.com/otus-foss/core/blob/main/docs/decisions/0023-dates-in-mail.md)
-says why, and what counts. `core/dates/domain` holds what such a date is (`MailDate`). Nothing shows
-these dates yet.
+says why, and what counts. `core/dates/domain` holds what such a date is (`MailDate`). The device
+keeps the dates it finds, and no screen shows them yet.
 
 `MailDateReader` in `core/dates/data` reads a body as the device keeps it and returns `FoundDates`.
 It does not check who sent the mail; its caller does.
@@ -22,6 +22,48 @@ It does not check who sent the mail; its caller does.
 - When the booking data holds a reservation, the words give no event, also when the reservation is
   cancelled, pending, or gives no date. Deadlines stay.
 - A body it cannot read gives no dates.
+
+## What is kept
+
+`DateServices` in `app` reads each body after it is saved, both the one an open fetched and those
+downloaded ahead. At launch it shows the dates kept before, and three seconds later reads the
+bodies on the device that have no record of the current finder.
+
+- **Records.** `DateRecords` keeps one `DateRecord` per mail in the [cache](storage.md): the finder
+  version, when the mail arrived, the sender's verified domain, and what was found. A mail that
+  gave nothing has a record too, so it is not read again.
+- **Senders.** Only a sender whose domain the user's server verified (DMARC) gives dates or calls
+  them off. Any other mail keeps only how long its one-time code works. While the login's server or
+  the mail's sender is unknown, the mail gets no record, and a later run reads it.
+- **Decisions.** A date the user changes or removes is kept as a `DateDecision` in the `mail_dates`
+  store, and written before the screen shows it. It replaces what the finder reads in that mail,
+  also on a later read, and a later mail takes nothing back from it.
+
+`MailDates` in `core/dates/presentation` is what screens read (`services.dates.kept`). It answers
+with every date of a mail, past ones too.
+
+### A later mail about the same booking
+
+`datesThatCount` takes dates back that a later mail moved or called off. The two mails must be on
+the same login, from the same verified domain, and name the same booking. A date the later mail
+repeats stays, such as the other leg of a round trip. A booking that is confirmed again after it
+was called off shows the new date.
+
+### How long
+
+A record is trimmed 90 days after the end of its last date's day, or 90 days after the mail arrived
+when that is later. A mail that calls a booking off stays for five years and 90 days after it
+arrived, since the date it took back can be that far ahead. A decision goes 90 days after the last
+day it named. Removing an account drops its records and decisions.
+
+### The switch and a new finder
+
+**Find dates in mail** in Settings › Mail behavior turns this off. Nothing is then read or saved,
+and no screen gets a date. What was kept stays, and turning it on shows it again and reads what is
+missing.
+
+A newer finder version reads again the bodies still on the device. A record whose body was already
+trimmed keeps what the older finder found.
 
 ## Dates in the words
 
