@@ -21,6 +21,7 @@ import org.jetbrains.compose.resources.DrawableResource
  * list's own unless a place marks something else, such as one page of a conversation. [moves]
  * picks a folder and suggests one. [page], [list], and [draft] are the open message, the list on
  * screen, and the draft being written, for the places that show them.
+ * [onChosen] runs once the user picked the time Remind me asks for, such as to end the selection.
  */
 internal class ActionSubject(
     val actions: MessageActions?,
@@ -30,6 +31,7 @@ internal class ActionSubject(
     val page: PageSubject? = null,
     val list: ListSubject? = null,
     val draft: DraftSubject? = null,
+    val onChosen: () -> Unit = {},
 )
 
 /** How Move picks a folder, through [choose], and where Suggested move goes, the [suggestion]. */
@@ -109,9 +111,9 @@ private val ActionSubject.holdsScheduled: Boolean
 
 private fun ActionSubject.offer(action: MailAction): OfferedAction? =
     when (action) {
-        MailAction.Read, MailAction.Flag, MailAction.ReadLater, MailAction.Archive, MailAction.Trash,
-        MailAction.Spam, MailAction.NotSpam, MailAction.Restore, MailAction.DeleteForever, MailAction.Move,
-        MailAction.SuggestedMove, MailAction.RuleForSender,
+        MailAction.Read, MailAction.Flag, MailAction.ReadLater, MailAction.RemindMe, MailAction.Archive,
+        MailAction.Trash, MailAction.Spam, MailAction.NotSpam, MailAction.Restore, MailAction.DeleteForever,
+        MailAction.Move, MailAction.SuggestedMove, MailAction.RuleForSender,
         -> {
             if (holdsScheduled) null else offerOnMessages(action)
         }
@@ -161,7 +163,9 @@ private fun ActionSubject.offerOnMessages(action: MailAction): OfferedAction? =
         MailAction.Read -> marks?.offer(messages, MessageFlag.Read)
         MailAction.Flag -> marks?.offer(messages, MessageFlag.Flagged)
         MailAction.ReadLater -> actions?.offerReadLater(messages)
-        MailAction.Archive, MailAction.Trash -> actions?.offerFiling(messages, action.shortcut, action)
+        MailAction.RemindMe -> actions?.offerRemindMe(messages, onChosen)
+        MailAction.Archive -> actions?.offerArchive(messages)
+        MailAction.Trash -> actions?.offerFiling(messages, action.shortcut, action)
         MailAction.Spam -> actions?.offerFiling(spamTargets, action.shortcut, action)
         MailAction.NotSpam -> actions?.offerNotSpam(messages)
         MailAction.Restore -> actions?.offerRestore(messages)

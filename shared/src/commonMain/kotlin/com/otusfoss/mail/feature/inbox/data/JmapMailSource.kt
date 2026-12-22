@@ -20,6 +20,8 @@ import com.otusfoss.mail.core.messages.data.mergedByThread
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.TypeFacet
+import com.otusfoss.mail.core.messages.domain.WaitingDraft
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.InboxStorage
 import com.otusfoss.mail.feature.inbox.domain.InboxStorageException
@@ -57,6 +59,7 @@ class JmapMailSource(
 ) : MailSource {
     private val clock: Clock = Clock.System
     private val counts = JmapMailCounts(connections, mailboxes, zone, clock)
+    private val rows = JmapMailRows(connections, cache, waiting, mailboxes, zone, sites)
 
     override suspend fun messages(scope: MailScope): InboxSnapshot = messages(scope, MailQuery())
 
@@ -88,6 +91,11 @@ class JmapMailSource(
         cacheErrors {
             snapshot(selected(scope), scope, query, clock.now(), unavailable = emptyList()) { sites.known(it.id) }
         }
+
+    override suspend fun rowsOf(
+        mails: Set<MessageKey>,
+        cached: Boolean,
+    ): InboxSnapshot = cacheErrors { rows.of(selected(MailScope.AllMail), mails, cached) }
 
     private suspend fun selected(scope: MailScope): List<JmapLogin> =
         try {
@@ -201,11 +209,7 @@ class JmapMailSource(
     ): List<ListingPage<ListedRow>> {
         val folders = mailboxes.cached(login.id)
         val site = siteOf(login)
-        val drafts =
-            waiting.drafts
-                ?.list
-                ?.waiting(login.id)
-                .orEmpty()
+        val drafts = waiting.draftsOf(login.id)
         return cache.withAccount(login.id) { kept ->
             kept.cachedPages(login, folders, scope, query, CachedView(now, zone, site), drafts)
         }
@@ -238,10 +242,11 @@ internal suspend fun <T> cacheErrors(operation: suspend () -> T): T =
         throw InboxStorageException(error, InboxStorage.Cache)
     }
 
-private suspend fun WaitingMail.draftIds(loginId: String): Set<String> =
+private suspend fun WaitingMail.draftIds(loginId: String): Set<String> = draftsOf(loginId).map { it.id }.toSet()
+
+/** The drafts of [loginId] that wait on the device. */
+internal suspend fun WaitingMail.draftsOf(loginId: String): List<WaitingDraft> =
     drafts
         ?.list
         ?.waiting(loginId)
         .orEmpty()
-        .map { it.id }
-        .toSet()

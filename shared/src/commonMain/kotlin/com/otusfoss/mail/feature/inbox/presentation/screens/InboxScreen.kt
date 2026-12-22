@@ -216,6 +216,7 @@ private fun InboxEmptyContent(
     val narrowed = !filters.applied.isDefault
     InboxEmptyState(
         context.emptyTitle,
+        context.emptyHint,
         state.searching,
         messages.isNotEmpty() || narrowed,
         state.filtered || narrowed,

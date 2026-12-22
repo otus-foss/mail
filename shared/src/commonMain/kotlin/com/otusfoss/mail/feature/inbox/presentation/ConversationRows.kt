@@ -11,6 +11,7 @@ import com.otusfoss.core.designsystem.mail.inbox.components.RowMark
 import com.otusfoss.core.designsystem.mail.inbox.components.RowTextPart
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_inbox
+import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_reply
 import com.otusfoss.core.designsystem.shared.rows.components.EntrySize
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
@@ -23,11 +24,12 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.RowFolder
 import com.otusfoss.mail.core.messages.domain.SenderLine
-import com.otusfoss.mail.core.messages.domain.lastReceived
+import com.otusfoss.mail.core.messages.domain.listedAt
 import com.otusfoss.mail.core.messages.domain.receivedOn
 import com.otusfoss.mail.core.messages.domain.senderLine
 import com.otusfoss.mail.core.messages.domain.threadSubject
 import com.otusfoss.mail.core.messages.presentation.avatar
+import com.otusfoss.mail.core.messages.presentation.components.presetTimeLabel
 import com.otusfoss.mail.core.messages.presentation.listDateLabel
 import com.otusfoss.mail.core.settings.domain.ListOrder
 import com.otusfoss.mail.core.settings.domain.MailListLayout
@@ -38,6 +40,7 @@ import com.otusfoss.mail.core.tracking.domain.mayHaveShipment
 import com.otusfoss.mail.core.tracking.domain.previewShipment
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.atTime
 
 typealias ShipmentLookup = (MailMessage) -> Flow<Shipment?>
 
@@ -108,10 +111,21 @@ fun conversationRows(
             message.rowModel(
                 look,
                 receivedOn[message.id]?.takeIf { mixed },
-                dateFormatter.listDateLabel(message.lastReceived, today, look.layout),
+                message.dateLabel(look.layout, dateFormatter, today),
             )
     }
 }
+
+/** When the mail came, or when a row that waits comes back, such as "Mon Oct 19, 8:00". */
+private fun MailMessage.dateLabel(
+    layout: MailListLayout,
+    dates: DateFormatter,
+    today: LocalDate,
+): String =
+    placedBy
+        ?.takeIf { it.upcoming }
+        ?.let { dates.presetTimeLabel(it.at, today.atTime(0, 0)) }
+        ?: dates.listDateLabel(listedAt, today, layout)
 
 /** Whether [messages] came to more than one of the user's addresses, so their rows say which. */
 fun mixesAddresses(
@@ -145,7 +159,7 @@ private fun MailMessage.rowModel(
                     !layout.showSender -> RowLine(listOf(RowTextPart(previewText)))
                     layout.order == ListOrder.SenderFirst -> subjectLine
                     else -> peopleLine
-                },
+                }.after(returnedLine),
             trailing = date,
             count = count?.toString(),
             countPlacement =
@@ -188,6 +202,17 @@ private fun MailMessage.marks(people: SenderLine): List<RowMark> =
         RowMark.ReadLater.takeIf { labels.any { it.readLater } },
     )
 
+/** This line behind [reason], why the mail came back, when there is one. */
+private fun RowLine.after(reason: String?): RowLine =
+    if (reason == null) {
+        this
+    } else {
+        RowLine(
+            listOf(RowTextPart(reason), RowTextPart(" · ", quiet = true)) + parts,
+            icon = Res.drawable.symbol_notifications,
+        )
+    }
+
 private fun SenderLine.toLine(): RowLine =
     when (this) {
         is SenderLine.From -> RowLine(listOf(RowTextPart(name)) + others.morePart())
@@ -225,6 +250,7 @@ private fun MailMessage.description(
         add(subject + (count?.let { ", $it messages" } ?: ""))
         add(people.spoken())
         add(date)
+        returnedLine?.let(::add)
         addAll(marks.map { it.spoken })
         if (folders.isNotEmpty()) add(folders.joinToString(prefix = "Folders: ") { it.name })
         if (receivedOn != null) add("Received on $receivedOn")

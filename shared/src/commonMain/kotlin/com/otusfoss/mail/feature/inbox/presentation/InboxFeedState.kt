@@ -195,6 +195,12 @@ class InboxFeedState(
         }
     }
 
+    /** Loads again after the device changed which mail the lists hold, such as by a reminder, its own copy first. */
+    fun reread() {
+        recent.clear()
+        refresh(cachedFirst = true, keepReport = true)
+    }
+
     /** Loads the next page of each mailbox that has more. Does nothing while any load runs. */
     fun loadMore() {
         if (!hasMore || loading || loadingMore) return
@@ -280,19 +286,3 @@ class InboxFeedState(
         }
     }
 }
-
-/**
- * The change [key] adds as a [LocalChange]: confirming keeps it until the load after [request];
- * rolling back drops it.
- */
-private fun PendingChanges.tracked(
-    key: Int,
-    request: () -> Int,
-    rollBack: () -> Unit,
-) = LocalChange(
-    onConfirm = { confirm(key, request()) },
-    onRollBack = {
-        drop(key)
-        rollBack()
-    },
-)

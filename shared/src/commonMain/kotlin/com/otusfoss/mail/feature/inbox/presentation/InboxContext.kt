@@ -21,6 +21,8 @@ data class InboxContext(
     /** The page's name, such as "Inbox" or a folder's, which its search prompt and account switcher show. */
     val title: String,
     val emptyTitle: String,
+    /** What will show on the page, said under [emptyTitle]. */
+    val emptyHint: String,
     val mailboxSearch: MailboxSearch,
     val pills: InboxPills,
     /** Opens a draft for a new message, reply, or forward. */

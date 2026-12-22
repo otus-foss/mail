@@ -190,6 +190,7 @@ private const val LOADING_MORE_KEY = "loading-more"
 @Composable
 internal fun InboxEmptyState(
     emptyTitle: String,
+    emptyHint: String,
     searching: Boolean,
     hasMessages: Boolean,
     filtered: Boolean,
@@ -226,7 +227,7 @@ internal fun InboxEmptyState(
         description =
             when {
                 hasMessages -> null
-                status.connected -> "New messages will appear here."
+                status.connected -> emptyHint
                 else -> "Connect an account in Settings to see your mail."
             },
         icon = if (searching) Res.drawable.symbol_search else Res.drawable.symbol_inbox,

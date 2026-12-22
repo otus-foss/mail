@@ -59,6 +59,12 @@ internal class MailAccountLists(
         store(listings, added.toSet(), changes = null)
     }
 
+    /** Brings the emails [ids], which the cache lacks, with their threads, and gives those the server does not have. */
+    suspend fun bring(ids: Set<String>): Set<String> {
+        store(emptyMap(), ids, changes = null)
+        return ids - held(CacheKind.Email, ids)
+    }
+
     /**
      * Each of [queries] with its next page. A page starts after the list's last row the cache
      * still holds in the list's mailbox, so moving loaded rows away skips none. When no row is

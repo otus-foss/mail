@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.mailbox.sharedFolder
 import com.otusfoss.mail.core.mailbox.sharedFolders
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.settings.presentation.SidebarPinOption
+import com.otusfoss.mail.feature.inbox.data.remindersScope
 import com.otusfoss.mail.feature.inbox.presentation.ListBase
 import com.otusfoss.mail.feature.inbox.presentation.conversationsScope
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.PinnedSettingsScreen
@@ -84,6 +85,20 @@ internal fun ConversationsPage(
         MailPage.Conversations,
         conversationsScope,
         ListBase.conversations(states.behavior.behavior.list.pills),
+        states,
+        navigation,
+    )
+}
+
+@Composable
+internal fun RemindersPage(
+    states: MailStates,
+    navigation: MailNavigation,
+) {
+    FeedPage(
+        MailPage.Reminders,
+        remindersScope,
+        ListBase.reminders(states.behavior.behavior.list.pills),
         states,
         navigation,
     )

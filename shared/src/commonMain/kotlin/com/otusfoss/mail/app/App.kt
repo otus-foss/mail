@@ -152,7 +152,7 @@ private fun AppTheme(
     }
 }
 
-/** The sheets above every page: sorting a move, a sender's rule, and installing [nightly] while it is open. */
+/** The sheets above every page: a reminder's time, sorting a move, a sender's rule, and installing [nightly] while it is open. */
 @Composable
 private fun AppSheets(
     states: MailStates,
@@ -160,6 +160,7 @@ private fun AppSheets(
     scope: CoroutineScope,
     onUpdateClosed: () -> Unit,
 ) {
+    states.reminders.choice.Sheet()
     // Outlives the page a move closed, such as the open message.
     states.folders.sorting.sorted
         ?.let { SortedMoveSheet(it, onDismiss = states.folders.sorting::dismiss) }

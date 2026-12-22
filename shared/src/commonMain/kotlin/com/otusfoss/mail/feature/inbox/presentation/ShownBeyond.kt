@@ -2,7 +2,7 @@ package com.otusfoss.mail.feature.inbox.presentation
 
 import com.otusfoss.mail.core.messages.domain.FilterSort
 import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.lastReceived
+import com.otusfoss.mail.core.messages.domain.listedAt
 
 /**
  * This server answer, which has more to load, followed by the rows of [shown] past its last row
@@ -15,13 +15,9 @@ internal fun List<MailMessage>.withShownBeyond(
     sort: FilterSort,
 ): List<MailMessage> {
     val ids = map { it.id }.toSet()
-    val boundary = lastOrNull()?.sortKey ?: return this + shown.filterNot { it.id in ids }
+    val boundary = lastOrNull()?.listedAt ?: return this + shown.filterNot { it.id in ids }
     val beyond = { message: MailMessage ->
-        if (sort == FilterSort.NewestFirst) message.sortKey < boundary else message.sortKey > boundary
+        if (sort == FilterSort.NewestFirst) message.listedAt < boundary else message.listedAt > boundary
     }
     return this + shown.filter { it.id !in ids && beyond(it) }
 }
-
-// Local date and time strings sort as text.
-private val MailMessage.sortKey: String
-    get() = lastReceived.let { "${it.date} ${it.time}" }

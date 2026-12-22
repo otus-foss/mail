@@ -135,6 +135,9 @@ internal sealed interface MailPage {
     /** Every thread where the user and someone else both wrote, across accounts. */
     data object Conversations : Fixed
 
+    /** The mail that waits to come back to the Inbox. */
+    data object Reminders : Fixed
+
     /** One of the user's folders, merged across accounts; [key] is its lower-case path. */
     data class Shared(
         val key: List<String>,
@@ -185,6 +188,7 @@ internal sealed interface MailPage {
                 Signatures,
                 ReadLater,
                 Conversations,
+                Reminders,
                 Contacts,
             )
         }

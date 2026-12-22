@@ -123,16 +123,18 @@ class MailEdits(
  * One change to the list rows [rowIds] and the emails [emailIds] it holds. When the row [leaves] a
  * list, only that list takes it off; otherwise [row] changes it there, and [undo] sets it back on
  * a rollback. [page] changes each Read view page of those emails, or drops it when it gives null.
- * [counts] marks an edit that changes folder counts.
+ * [counts] marks an edit that changes folder counts, and [discards] one that sends the emails to
+ * Trash or Spam or deletes them.
  */
 class MailEdit internal constructor(
-    message: MailMessage,
+    internal val message: MailMessage,
     val emailIds: Set<String>,
     val leaves: MailScope? = null,
     val row: ((MailMessage) -> MailMessage)? = null,
     val undo: (MailMessage) -> MailMessage = { it },
     val page: ((MailMessage) -> MailMessage?)? = null,
     val counts: Boolean = true,
+    internal val discards: Boolean = false,
 ) {
     val rowIds: List<String> = message.sourceRowIds
 }
