@@ -44,17 +44,20 @@ dash ("DJZ-TLX") are no reference, so "confirmation code" names them.
 
 `SignInCode.lifetime` is how long the mail says the code works, counted from its arrival. It comes
 from any of the mail's sources, also from the short preview of a list, and is null when the mail
-says nothing or names two different times.
+says nothing about the code or names two different lifetimes, also of other things.
 
 - A time counts after a phrase such as "valid for", "expires in", "gültig für", "expire dans", or
   "scade tra", or before "gültig" and "geldig" ("10 Minuten gültig"). The words are in
   `LifetimeVocabulary.kt`, in the six languages the codes are read in, and Italian.
 - Minutes, hours, and days count, in digits or words ("10 minutes", "zehn Minuten", "un'ora"),
-  from one minute to seven days.
-- "within", "innerhalb von", "entro", and their kin also say when to act. They count only when the
-  sentence names the code or asks to type it, and not when it speaks of receiving it.
-- A sentence about something else, such as a link, a session, a locked account, or a reply, says
-  nothing unless it names the code too.
+  from one minute to seven days. "1 hour and 30 minutes" is 90 minutes.
+- "within", "innerhalb von", "entro", and their kin also say when to act. They count only where the
+  sentence says how long something works or asks to type it. A negation, a condition, a request for
+  a new code, and words about its arrival or a wrong entry rule them out.
+- A sentence about something else, such as a link, a locked account, or a reply, says nothing
+  unless it names the code too.
+- The lifetime of a temporary password, a password reset, a login, a session, an invitation, a
+  trial, or a download is not the code's, unless the sentence names the code.
 
 ## Where it shows
 

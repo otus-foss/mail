@@ -75,30 +75,55 @@ each kind. A wrong date is worse than none, so any doubt gives nothing.
 The caller passes the sender's own words. It leaves out quoted mail and forwards, and decides
 whether the sender can be trusted.
 
-1. **Reading.** Each source is read up to 64,000 characters, and a line the cut may have broken is
-   dropped. Of the bodies, the first eight are read. A source with more than 100 dates is a table
-   or a calendar and gives nothing. The subject of a reply or a forward is not read.
+1. **Reading.** A source is read up to 64,000 characters, and a line the cut may have broken is
+   dropped. The first eight bodies are read, 128,000 characters between them. A line past 2,000
+   characters is read in pieces. A line that ends in a word such as "until" or "bis" is joined to a
+   next line that opens with a date. A source with more than 100 dates is a table or a calendar and
+   gives nothing. The subject of a reply or a forward is not read.
 2. **Written dates.** `2027-01-29`, dotted day first (`29.01.2027`, `29.01.`), slashed or dashed
    with a four-digit year, and month names. `10/12/2027` keeps both readings until another mention
    or a weekday settles it. A date without a year is the next such day within 184 days, or 366 for
-   a renewal. A date before the arrival, more than five years after it, or on the wrong weekday
-   does not count.
+   a renewal. A renewal date without a year that passed within the last 31 days gives nothing. A
+   date before the arrival, more than five years after it, or on the wrong weekday does not count.
 3. **Phrases.** Each kind has its own phrases, in `DuePhrases.kt`, `RenewalPhrases.kt`,
    `TrialPhrases.kt`, and `EventPhrases.kt`. Only a colon, a dash, a weekday, an amount, and up to
-   three small words may stand between a phrase and its date. Some phrases may follow the date. A
-   label alone on its line may take the date on the next line, but not the first of a column of
-   dates.
-4. **Context.** A renewal needs mail that speaks of a subscription or contract. "by", "bis", and
-   "entro" need a verb of paying or handing in. The Italian "scadenza" needs a word about a bill,
-   since it also means expiry. An event's time is read from right after its date.
-5. **Doubts.** These give nothing:
+   three small words may stand between a phrase and the date after it. Some phrases may follow the
+   date, in the same clause: no comma, colon, "and" or "or" between them, and at most five words.
+   "On 3 February, your plan renews" keeps its comma.
+4. **Dates a phrase never takes.** A phrase followed by a term ("due within 14 days", "zahlbar
+   innert 30 Tagen", "due upon receipt") gives nothing. A document's own date ("invoice date",
+   "Rechnungsdatum", "émise le", "Invoice #1021 (20 January 2027)") is never used. A date led by a
+   start or a last day ("from", "since", "until", "bis", "à partir du", "dal") is no renewal and
+   no end of a trial.
+5. **What a phrase needs.**
+   - A renewal needs mail that speaks of a subscription or contract.
+   - "by", "before", "bis", "avant le", and "entro" need a sentence that asks to pay or hand in. A
+     condition, a word for cancelling, or a negation beside the verb means it does not.
+   - "no later than", "au plus tard le", and their kin need a sentence that asks the reader, or a
+     label, since a sender's promise is worded the same. So do "reply by" and "respond by" after
+     "we" or "our team".
+   - "échéance", "date d'échéance", and "scadenza" need a word about a bill, since contracts and
+     offers expire too.
+   - "is scheduled for", "is booked for", and "is confirmed for" need a word about a visit.
+6. **Events.** A day someone booked, paid, or must change by is no visit, and neither is the day a
+   booking was confirmed. An event's time is read from right after its date. A named time zone
+   drops the time.
+7. **Tables.** A label alone on its line may take the date on the next line. It does not when the
+   line above is another date's label, or could be a label while a second date stands alone within
+   the next eight lines, and it never takes the first of a column of dates.
+8. **Doubts.** These give nothing:
    - an offer in the date's sentence;
-   - a due date on a paid bill, or beside money coming back, a moved deadline, or "nothing is due";
+   - a due date in a sentence that only allows something ("you can"), beside money coming back or a
+     moved deadline, or turned round ("nothing is due");
+   - a due date on a paid bill. The subject counts with any word for paid. In a body only a
+     sentence about this bill counts while a due date is still ahead, so thanks for an earlier
+     payment hide nothing;
    - a renewal or trial that was cancelled or will not renew;
-   - an event that was cancelled, moved, or never confirmed;
+   - an event that was cancelled, moved, or never confirmed. A rule for every visit ("cancel 24
+     hours before", "si le rendez-vous est annulé") and a practice that moved are not that;
    - from a mailing list, any event, and any deadline unless the subject speaks of a bill, a
      payment, a subscription, or a trial.
-6. **Agreement.** All mentions of a kind must fit one day. Two different times leave an event
+9. **Agreement.** All mentions of a kind must fit one day. Two different times leave an event
    without a time. A trial and a renewal on the same day are the trial.
 
 Each date keeps the words it was read from, at most about 120 characters, with the place of the
@@ -159,5 +184,7 @@ booking that keeps a date that day in the same mail.
 ## Trying to break it
 
 `BreakingDatesTest` holds sentences that look like a date and mean something else, and
-`HostileDatesTest` holds input made to slow or crash the finder. When a real mail reads wrongly,
-add its sentence, with made-up names, to the first.
+`HostileDatesTest` holds input made to slow or crash the finder. The four `…CorpusTest` classes
+hold whole mails in each language, every bill with the footers senders put under one. When a real
+mail reads wrongly, add it with made-up names to the corpus of its language, and fix the rule
+rather than the sentence.
