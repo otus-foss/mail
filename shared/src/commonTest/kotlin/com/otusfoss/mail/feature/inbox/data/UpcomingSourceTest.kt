@@ -142,7 +142,7 @@ class UpcomingSourceTest {
 
             val rows = source.page()
 
-            assertEquals(listOf("other", "m1"), rows.map { it.emailId })
+            assertEquals(listOf("other", "m2"), rows.map { it.emailId }, "The row is the newest mail's")
             assertEquals(2, rows.last().conversation?.messageCount)
             assertEquals(
                 LocalDate(2027, 3, 20),

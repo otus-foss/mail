@@ -170,7 +170,8 @@ class DatedMailSourceTest {
 
             val source = inbox("c1" to ticket(10), "c2" to ticket(11), "m2" to ticket(10))
 
-            assertEquals(listOf("m3", "c2", "m1", "bill"), source.ids())
+            // c1 is the Archive's row of its conversation, at the time the newer mail's ticket names.
+            assertEquals(listOf("m3", "c1", "m1", "bill"), source.ids())
         }
 
     @Test

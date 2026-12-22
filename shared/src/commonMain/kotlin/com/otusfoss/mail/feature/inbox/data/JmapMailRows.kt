@@ -7,7 +7,10 @@ import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
+import com.otusfoss.mail.core.mail.EmailObject
+import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.mailAccount
+import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mail.toMailFailure
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -32,6 +35,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * The rows of single mails, read from [cache] like a list's, which a load from the server first
@@ -74,12 +78,28 @@ internal class JmapMailRows(
         listed: Boolean,
     ): InboxSnapshot {
         val asked = ids.filterNot(::isDeviceDraftId).toSet()
-        val brought = if (cached) InboxSnapshot(emptyList()) else bring(login, asked, listed)
+        val brought = if (cached) InboxSnapshot(emptyList()) else bringRows(login, asked, listed)
         val folders = mailboxes.cached(login.id)
         val view = CachedView(Clock.System.now(), zone(), sites.known(login.id))
         val drafts = waiting.draftsOf(login.id)
         val rows = cache.withAccount(login.id) { kept -> kept.rowsOf(login, folders, ids, view, drafts) }
         return brought.copy(messages = rows)
+    }
+
+    /**
+     * Brings the emails [ids] up to date as [bring] does, and then the newer mail of their
+     * conversations that their rows are.
+     */
+    private suspend fun bringRows(
+        login: JmapLogin,
+        ids: Set<String>,
+        listed: Boolean,
+    ): InboxSnapshot {
+        val brought = bring(login, ids, listed)
+        if (brought.unavailable.isNotEmpty()) return brought
+        val folders = mailboxes.cached(login.id)
+        val rows = cache.withAccount(login.id) { kept -> kept.newerRowsOf(login.id, folders, ids) }
+        return brought.copy(unavailable = bring(login, rows, listed = true).unavailable)
     }
 
     /**
@@ -116,10 +136,9 @@ internal class JmapMailRows(
 }
 
 /**
- * [login]'s rows of the emails [ids] as the cache holds them, mapped like list rows. Each shows from
- * the inbox when it is there, else from the Archive, else from another of its [mailboxes] outside
- * Trash and Spam, with Sent, Drafts, and Scheduled last; one in none of them gives no row. The
- * [waiting] drafts, which the server does not have yet, show from Drafts.
+ * [login]'s rows of the conversations of the emails [ids] as the cache holds them, mapped like list
+ * rows: each is the row its folder's list shows, see [rowsFor]. An email in no folder but Trash or
+ * Spam gives no row. The [waiting] drafts, which the server does not have yet, show from Drafts.
  */
 internal suspend fun MailCache.rowsOf(
     login: JmapLogin,
@@ -128,8 +147,11 @@ internal suspend fun MailCache.rowsOf(
     view: CachedView,
     waiting: List<WaitingDraft>,
 ): List<MailMessage> {
-    val held = heldMail(login.id, ids.filterNot(::isDeviceDraftId).toSet())
-    val counted = mailboxes.filterNot { it.inBin(mailboxes) }.sortedWith(SHOWN_FROM_FIRST)
+    val asked = heldMail(login.id, ids.filterNot(::isDeviceDraftId).toSet())
+    val counted = mailboxes.shownFromFirst()
+    val choices = asked.rows.values.map { asked.rowsFor(it, counted) }
+    val held = heldMail(login.id, asked.rows.keys + choices.flatten().map { it.emailId })
+    val shown = choices.mapNotNull { rows -> rows.firstOrNull { it.emailId in held.rows } }.distinctBy { it.emailId }
     val bins = mailboxes.filter { it.isBin }.map { it.id }.toSet()
     val sent = mailboxes.filter { it.role == MailboxRole.Sent }.map { it.id }.toSet()
     val listIn = { mailbox: MailFolder ->
@@ -141,10 +163,7 @@ internal suspend fun MailCache.rowsOf(
     return try {
         withContext(Dispatchers.Default) {
             jmapDecoding {
-                val rows =
-                    held.rows.mapNotNull { (id, email) ->
-                        counted.firstOrNull { it.id in email.boxes }?.let { held.row(id, listIn(it)) }
-                    }
+                val rows = shown.mapNotNull { held.row(it.emailId, listIn(it.folder)) }
                 val own =
                     waiting.filter { it.id in ids && !it.discarded }.mapNotNull { draft ->
                         drafts?.let(draft::row)
@@ -156,6 +175,60 @@ internal suspend fun MailCache.rowsOf(
         emptyList()
     }
 }
+
+/** A row a mail's conversation can show: the email [emailId] in [folder]. */
+private class RowChoice(
+    val emailId: String,
+    val folder: MailFolder,
+)
+
+/**
+ * The rows that can stand for [email], the best first: the one its folder's list shows, then its
+ * own, for a device that does not hold that one yet. A mail in none of [counted] has none.
+ */
+private fun HeldMail.rowsFor(
+    email: EmailObject,
+    counted: List<MailFolder>,
+): List<RowChoice> {
+    val own = counted.firstOrNull { it.id in email.boxes }?.let { RowChoice(email.id, it) } ?: return emptyList()
+    return listOfNotNull(listRowOf(email, counted), own).distinctBy { it.emailId }
+}
+
+/**
+ * The row a list shows for the conversation of [email]: the newest mail in the first of [counted]
+ * that any of its mails is in. A draft, and a mail in a folder that lists each email, has none but
+ * its own.
+ */
+private fun HeldMail.listRowOf(
+    email: EmailObject,
+    counted: List<MailFolder>,
+): RowChoice? {
+    val thread = listOf(email) + threads[email.threadId]?.emailIds.orEmpty().mapNotNull { members[it] }
+    val folder = counted.first { folder -> thread.any { folder.id in it.boxes } }
+    val listedEach = folder.role?.listsConversations == false && folder.id in email.boxes
+    if (email.isDraft || listedEach) return null
+    val newest = thread.filter { folder.id in it.boxes }.maxBy { it.received ?: Instant.DISTANT_PAST }
+    return RowChoice(newest.id, folder)
+}
+
+/** The mails [rowsFor] puts before those of [ids], whose rows a load has to bring. */
+private suspend fun MailCache.newerRowsOf(
+    loginId: String,
+    mailboxes: List<MailFolder>,
+    ids: Set<String>,
+): Set<String> {
+    val asked = heldMail(loginId, ids)
+    val counted = mailboxes.shownFromFirst()
+    return asked.rows.values
+        .mapNotNull { asked.rowsFor(it, counted).firstOrNull()?.emailId }
+        .toSet() - ids
+}
+
+/** These folders outside Trash and Spam, in the order a row's folder is chosen. */
+private fun List<MailFolder>.shownFromFirst(): List<MailFolder> =
+    filterNot {
+        it.inBin(this)
+    }.sortedWith(SHOWN_FROM_FIRST)
 
 /** A folder that stays quiet, such as Sent, comes last, so that mail also filed elsewhere shows from there. */
 private val SHOWN_FROM_FIRST =
