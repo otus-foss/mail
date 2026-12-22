@@ -6,15 +6,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_mail
+import com.otusfoss.core.designsystem.mail.brand.elements.MailAppIcon
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.controls.elements.TextLink
+import com.otusfoss.core.designsystem.shared.onboarding.components.ExampleNotification
 import com.otusfoss.core.designsystem.shared.onboarding.components.NotificationStack
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingStepBody
+import com.otusfoss.core.designsystem.theme.brand.AppIconStyle
+import com.otusfoss.core.designsystem.theme.tokens.onboarding.OnboardingTokens
+
+private val exampleAlerts =
+    listOf(
+        ExampleNotification("Otus", "Welcome to Otus Mail!"),
+        ExampleNotification("Tim", "Coffee on Thursday?"),
+        ExampleNotification("Ada", "Photos from the weekend"),
+        ExampleNotification("Grace", "Slides for Monday"),
+    )
 
 /**
- * Shows what an alert looks like, picks how new mail reaches the device in [delivery], then asks
+ * Shows what alerts look like, picks how new mail reaches the device in [delivery], then asks
  * for the permission to show alerts through [onAllow], where the device needs asking. The step's
  * main button agrees to the service shown as chosen, so it runs [onAccept] first; Not now only
  * moves on.
@@ -55,7 +65,7 @@ internal fun ColumnScope.NotificationsStep(
         },
     ) {
         Spacer(Modifier.weight(1f))
-        NotificationStack(Res.drawable.symbol_mail, "Otus", "Welcome to Otus Mail!")
+        NotificationStack(exampleAlerts) { MailAppIcon(AppIconStyle.Accent, size = OnboardingTokens.stackIcon) }
         Spacer(Modifier.weight(1f))
         delivery()
     }
