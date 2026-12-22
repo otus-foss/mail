@@ -169,7 +169,8 @@ internal val BILL_MUST =
             """(?:muss|mussen)(?![\p{L}])[^!?]{0,80}(?:eingehen|eintreffen|erfolgen)|""" +
             """(?:ist|sind)(?![\p{L}])[^!?]{0,80}zu (?:bezahlen|zahlen|begleichen|uberweisen)|""" +
             """doit (?:etre (?:reglee?|payee?|versee?|effectuee?)|nous parvenir)|""" +
-            """(?:va|deve essere) (?:pagat|effettuat|saldat|versat|restituit|consegnat|rispedit|compilat)[oa])(?![\p{L}])""",
+            """(?:va|deve essere) (?:pagat|effettuat|saldat|""" +
+            """versat|restituit|consegnat|rispedit|compilat)[oa])(?![\p{L}])""",
     )
 
 /** Paying as a noun that opens its clause: "Payment is required by", "Zahlung bis". */
