@@ -95,7 +95,8 @@ class DatesAheadTurnsTest {
             ahead.pass()
 
             assertEquals(listOf("Email/changes"), server.requests.flatten().map { it.name })
-            assertEquals(listOf(ada), hosts.distinct(), "The next login is not asked")
+            // Bob leads the second pass, and Ada after him is left alone.
+            assertEquals(listOf(bob), hosts.distinct(), "The next login is not asked")
         }
 
     @Test

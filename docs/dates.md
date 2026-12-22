@@ -107,9 +107,9 @@ newer finder starts the [first pass](#reading-ahead) again.
 
 Without this, a mail gets dates only once a list or the Read view brought its body. A bill that a
 rule files into a folder, or a ticket that came while the phone was off, would not be found. So
-`DatesAhead` in `core/dates/data` reads the text of new mail, one login after the other. The login
-whose last turn lies longest back goes first, so one that takes up every pass leaves the others
-the next.
+`DatesAhead` in `core/dates/data` reads the text of new mail, one login after the other. Each pass
+starts with the login that has gone longest without going first. With three logins, each one has
+every third pass from its start, however slow the other servers are.
 
 - **What is read.** Mail in a folder that [counts](#which-date-shows), from a verified sender, with
   1 to 256,000 bytes of text, that has no record of the current finder. The envelope is asked for
@@ -136,7 +136,8 @@ the next.
   runs. The user waits for a list and more of it, an opened mail, a filter's count and people
   search, a notification's Reply, and an attachment download. Any of these, or leaving the screen,
   cancels a pass at once (`Foreground` in `app`), and it goes on at the next quiet moment. A request
-  cut off this way is sent again. A network that turns free after a pass ended starts nothing by
+  cut off this way is sent again. An envelope that was answered is not asked for a second time, so
+  passes too short for an envelope and a body still get on. A network that turns free after a pass ended starts nothing by
   itself; the next list load does.
 - **Settings.** **Download mail ahead** decides as it does for bodies: **Always**, only on
   unmetered networks, or **Never**, which stops reading ahead too. Data Saver stops it. The network

@@ -19,6 +19,7 @@ import kotlinx.datetime.TimeZone
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlin.time.TestTimeSource
 
 /** When the tests read ahead. */
 internal val NOW: Instant = Instant.parse("2027-01-05T12:00:00Z")
@@ -68,6 +69,9 @@ internal class AheadHarness(
     var cache = AccountMailCache(stored)
         private set
     val clock = TestClock(NOW)
+
+    /** How long requests seem to take, which [passFor] moves on. */
+    val time = TestTimeSource()
     val connections = JmapConnections(JmapClient(server.engine), logins)
     var reach = AheadReach.Everything
 

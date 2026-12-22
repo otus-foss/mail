@@ -49,21 +49,20 @@ class DatesAhead(
         }
     private val passing = Mutex()
 
-    private val turns = Turns<String>()
+    /** When each login last went first in a pass. */
+    private val leads = Turns<String>()
 
     /**
-     * Queues and reads each login's new mail, one login after the other. The login whose last turn
-     * lies longest back goes first, so a server that uses up a pass leaves the others the next.
+     * Queues and reads each login's new mail, one login after the other. The login that has gone
+     * longest without leading a pass goes first, so each one leads one pass in as many as there are
+     * logins, however slow the other servers are.
      */
     suspend fun pass() =
         passing.withLock {
             reader.newPass()
-            savedLogins().sortedBy { turns.rank(it.id) }.forEach { login ->
-                if (reach() != AheadReach.Nothing) {
-                    turns.take(listOf(login.id))
-                    turn(login)
-                }
-            }
+            val logins = savedLogins().sortedBy { leads.rank(it.id) }
+            leads.take(logins.take(1).map { it.id })
+            logins.forEach { login -> if (reach() != AheadReach.Nothing) turn(login) }
         }
 
     private suspend fun savedLogins(): List<JmapLogin> =

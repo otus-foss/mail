@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mailbox.Mailboxes
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 
 /**
  * Reads the queued mails a few at a time: from the device where it has them, else from the server.
@@ -25,6 +26,12 @@ internal class AheadReader(
     private val rulesFor: suspend (JmapLogin) -> AheadRules?,
 ) {
     private val failures = AheadFailures()
+
+    /**
+     * The queued mails whose envelope asked for their body. It is not asked again when a pass is
+     * cut before the body comes, so that passes too short for both still get on.
+     */
+    private val judged = mutableSetOf<MessageKey>()
 
     /** Mails of one of a login's queues: [older] for what the first pass found. */
     private data class Turn(
@@ -82,7 +89,14 @@ internal class AheadReader(
         turn: Turn,
     ): Boolean {
         val mail = connections.mailAccount(login)
-        val wanted = worthABody(login, mail, place, turn.ids.take(mail.session.getBatch))
+        val (known, unknown) = turn.ids.partition { MessageKey(login.id, it) in judged }
+        // In queue order: a mail that arrived since is asked about before the older ones judged.
+        val wanted =
+            if (known.firstOrNull() == turn.ids.first()) {
+                known
+            } else {
+                worthABody(login, mail, place, unknown.take(mail.session.getBatch))
+            }
         return wanted != null &&
             wanted.chunked(BODY_BATCH).all { mayRead(turn.older) && read(mail, place, it, turn.older) }
     }
@@ -96,13 +110,18 @@ internal class AheadReader(
         mail: MailAccount,
         place: AheadPlace,
         ids: List<String>,
-    ): Set<String>? {
+    ): List<String>? {
         val rules = rulesFor(login) ?: return null
         val envelopes = failures.asking(login.id, ids, mail::answering) { mail.envelopes(mailboxes, ids, rules) }
         val worked = envelopes.found.isNotEmpty()
         val later = failures.stillQueued(login.id, envelopes.unreadable, worked)
-        val wanted = envelopes.found.filterValues { it.wanted }.keys
-        place.finish(ids - wanted - later, envelopes.found.values.mapNotNull { it.received })
+        val wanted =
+            envelopes.found
+                .filterValues { it.wanted }
+                .keys
+                .toList()
+        judged += wanted.map { MessageKey(login.id, it) }
+        place.finish(ids - wanted.toSet() - later, envelopes.found.values.mapNotNull { it.received })
         return wanted.takeIf { worked || failures.mayGoOn(login.id, later) }
     }
 
