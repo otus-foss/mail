@@ -16,7 +16,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextRange
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
@@ -126,6 +128,18 @@ class TemplatesScreenTest {
         compose.onNodeWithText("Hi Mara,", substring = true).assertExists()
         compose.onNodeWithText("without an appointment.", substring = true).assertExists()
         compose.screenshot("templates/write_inserted")
+    }
+
+    @Test
+    fun aTapInsertsTheTemplateAfterASelectedWord() {
+        showWrite(templates(), written = "Greetings from Zurich")
+        val text = compose.onNode(hasText("Greetings from Zurich") and hasSetTextAction())
+        text.performClick()
+        text.performTextInputSelection(TextRange(15, 21))
+        openTemplates()
+        compose.onNodeWithText("Opening hours").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Greetings from Zurich", substring = true).assertExists()
     }
 
     @Test
