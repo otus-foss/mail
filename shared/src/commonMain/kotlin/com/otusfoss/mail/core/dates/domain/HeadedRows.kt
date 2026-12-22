@@ -15,8 +15,9 @@ internal fun headedRows(
     context: SourceContext,
 ): List<Mention> {
     val headings = lines[index]
-    if (!headings.isRowOfHeadings()) return emptyList()
     val rows = (index + 1..index + MOST_TABLE_ROWS).asSequence().mapNotNull(lines::getOrNull)
+    // Headings are only worth reading over rows with a day in them.
+    if (!headings.isRowOfHeadings() || rows.all { it.dates.isEmpty() }) return emptyList()
     val values = if (headings.cells.size > 1) headings.byPlace(rows) else headings.inOrder(rows)
     return values
         .toList()

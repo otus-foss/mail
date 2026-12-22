@@ -346,10 +346,12 @@ whether the sender can be trusted.
 
     A table's headings over its rows are read too (`HeadedRows.kt`, and `CellRows.kt` where the
     cells are known). The finder's reading of the
-    HTML marks where each cell ends, empty ones and each column of a `colspan` included, and in
+    HTML marks where each cell ends, empty ones and each column of a `colspan` or a `rowspan`
+    included, and in
     plain text a tab or two spaces end one. The text the rules see is the same as without the marks,
     and no text the app shows has them. A cell that runs over more lines than one keeps them to
-    itself: the next cell starts its own line. Where the headings have cells, the value under a heading is
+    itself: the next cell starts its own line. A heading is one of the listed headings of dates, or a phrase that a date is read by anyway,
+    as "Verlängert sich am". Where the headings have cells, the value under a heading is
     the one in its column: an empty cell or one without a date gives nothing, and a row with more or
     fewer cells ends the table. A trip's row may name its day under "Date" and only a time under
     "Departure". Beside "Current due date", "New due date" counts. Where the headings have no cells,
