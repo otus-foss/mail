@@ -61,8 +61,8 @@ class MailDeviceStores(
      * What each store keeps of one login, dropped when its account is removed. Every store that
      * keeps something per login is here; the outbox, the waiting changes, and the waiting drafts
      * forget theirs with the outbox, the change queue, and the device drafts, the waiting folder changes with the
-     * folder repository, the [reminders] with their own keeper, and the relay route's [images] with its
-     * queue, which owns their lock.
+     * folder repository, the [reminders] with their own keeper, [dates] with theirs, which writes them on
+     * the main thread, and the relay route's [images] with its queue, which owns their lock.
      */
     private val loginScoped: List<(String) -> Unit> =
         listOfNotNull(
@@ -73,7 +73,6 @@ class MailDeviceStores(
             alerts.previews?.let { store -> store::forgetAccount },
             contacts?.let { store -> { loginId: String -> store.update { ContactStore.forget(it, loginId) } } },
             alerts.mailStates?.forgetting { it },
-            dates?.forgetting(MessageKey::loginId),
         )
 
     /** Drops everything these stores keep for [loginId], when its account is removed. */

@@ -94,9 +94,13 @@ class DateServices internal constructor(
         }
     }
 
-    override suspend fun removed(loginId: String) {
+    /** Forgets on [main], where the user's corrections are written, so that none made meanwhile is lost. */
+    override suspend fun removing(loginId: String) {
         if (handedOver || kept.holds(loginId)) withContext(main) { kept.forget(loginId) }
     }
+
+    /** A read under way can have handed records over since [removing]. */
+    override suspend fun removed(loginId: String) = removing(loginId)
 
     private fun enabled() = host.readBehavior().findDates
 

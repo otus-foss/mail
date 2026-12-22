@@ -9,22 +9,31 @@ import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.MailDateStore
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.testing.adaLogins
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.UtcOffset
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 
 class DateDecisionStoreTest {
     private var writes = 0
+
+    /** Once set, each write notes in [onMain] whether it ran on the main thread. */
+    private var writtenOnMain: (() -> Boolean)? = null
+    private val onMain = mutableListOf<Boolean>()
     private val memory = InMemoryStringMapStore()
     private val counted =
         object : StringMapStore by memory {
             override fun write(values: Map<String, String>) {
                 writes++
+                writtenOnMain?.let { onMain += it() }
                 memory.write(values)
             }
         }
@@ -67,15 +76,23 @@ class DateDecisionStoreTest {
     }
 
     @Test
-    fun aRemovedAccountLeavesNoDecision() {
-        store.write(
-            mapOf(MessageKey("ada", "e1") to decision("2027-01-29"), MessageKey("bob", "e1") to decision("2027-01-29")),
-        )
+    fun aRemovedAccountLeavesNoDecisionAndTheStoreIsWrittenOnTheMainThread() =
+        runTest {
+            store.write(
+                mapOf(
+                    MessageKey("ada", "e1") to decision("2027-01-29"),
+                    MessageKey("bob", "e1") to decision("2027-01-29"),
+                ),
+            )
+            val main = MarkedDispatcher()
+            writtenOnMain = { main.running }
+            val services = MailServices(adaLogins(), stores = MailDeviceStores(dates = store), main = main)
 
-        MailDeviceStores(dates = store).forgetAccount("ada")
+            services.accounts.remove("ada")
 
-        assertEquals(setOf(MessageKey("bob", "e1")), store.read().keys)
-    }
+            assertEquals(setOf(MessageKey("bob", "e1")), store.read().keys)
+            assertEquals(listOf(true), onMain)
+        }
 
     @Test
     fun theStartUpTrimDropsDecisionsNinetyDaysAfterTheirLastDay() =
@@ -96,4 +113,21 @@ class DateDecisionStoreTest {
             assertEquals(setOf(MessageKey("ada", "kept")), store.read().keys)
             assertEquals(1, writes, "A trim with nothing to drop writes nothing")
         }
+
+    /** Stands for the main thread: [running] is true while something runs on it. */
+    private class MarkedDispatcher : CoroutineDispatcher() {
+        var running = false
+
+        override fun dispatch(
+            context: CoroutineContext,
+            block: Runnable,
+        ) {
+            running = true
+            try {
+                block.run()
+            } finally {
+                running = false
+            }
+        }
+    }
 }

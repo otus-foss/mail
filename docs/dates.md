@@ -71,7 +71,7 @@ when that is later. A mail that names a booking, for a date or to call it off, s
 and 90 days after it arrived, which is as far ahead as a date is taken. Mails about one booking
 count against each other: if the mail that moved a booking went first, the old day would show again.
 A decision goes 90 days after the last day it named. Removing an account drops its records and
-decisions.
+decisions, on the main thread, where decisions are written.
 
 ### The switch and a new finder
 
