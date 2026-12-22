@@ -2,36 +2,53 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.folded
 
-/** How much of what a mail books its words say was cancelled. */
-internal enum class Cancellation {
-    Nothing,
-
-    /** One flight, ticket or show, which is all of it only when the mail books just one. */
-    OneThing,
-
-    /** The booking. */
-    Everything,
-}
+/** One place where a mail says that something it books was cancelled. */
+internal class Cancellation(
+    /** Whether it speaks of the booking, and not of one flight, ticket or show. */
+    val whole: Boolean,
+    /** The days its sentence names. */
+    val days: List<WrittenDate>,
+)
 
 /**
  * What [subject] and [texts] say was cancelled, for a mail whose booking data does not say so. Only
- * a word for cancelled counts: a moved booking's data holds the new time. A house rule silences
- * nothing, and neither does one ticket, seat or passenger of several, or a booking made anew.
+ * a word for cancelled, or for not taking place, counts: a moved booking's data holds the new time.
+ * A house rule silences nothing, and neither does one ticket, seat or passenger of several, or a
+ * booking made anew.
  */
 internal fun saysCancelled(
     subject: String,
     texts: List<String>,
-): Cancellation {
+): List<Cancellation> {
     val title = subject.partRead().folded()
-    val sentences = texts.flatMap { text -> dateLines(text).flatMap { it.sentences() } }
-    if ((sentences + title).any(::keepsSomething)) return Cancellation.Nothing
+    if (!saysNothingOff(title, texts)) {
+        val sentences = texts.flatMap(::datedSentences)
+        if ((sentences.map { it.words } + title).none(::keepsSomething)) return cancellations(title, sentences)
+    }
+    return emptyList()
+}
+
+/** Whether no word about calling off stands anywhere, which spares reading sentence by sentence. */
+private fun saysNothingOff(
+    title: String,
+    texts: List<String>,
+): Boolean = !mayCallOff(title) && texts.none { mayCallOff(it.folded()) }
+
+private fun cancellations(
+    title: String,
+    sentences: List<Said>,
+): List<Cancellation> {
     val said =
-        sentences.filter { saysCalledOff(it) && namesWhatIsBooked(it) } +
-            listOf(title).filter { TITLE.containsMatchIn(it) && !isHouseRule(it) }
+        sentences.filter { saysCalledOff(it.words) && namesWhatIsBooked(it.words) } +
+            listOf(Said(title, writtenDates(title, title))).filter {
+                TITLE.containsMatchIn(it.words) && !isHouseRule(it.words)
+            }
     return said
-        .filter { CANCEL.containsMatchIn(it) && !NOT_CANCELLED.containsMatchIn(it) }
-        .map(::howMuch)
-        .maxOrNull() ?: Cancellation.Nothing
+        .filter { cancels(it.words) && !NOT_CANCELLED.containsMatchIn(it.words) }
+        .map {
+            val whole = WHOLE_BOOKING.containsMatchIn(it.words) && !ONE_WAY.containsMatchIn(it.words)
+            Cancellation(whole, it.days)
+        }
 }
 
 /**
@@ -44,15 +61,28 @@ internal fun saysVisitOff(
     texts: List<String>,
 ): Boolean {
     val title = subject.partRead().folded()
+    if (saysNothingOff(title, texts)) return false
     val sentences = texts.flatMap { text -> dateLines(text).flatMap { it.sentences() } } + title
-    if (sentences.any(::keepsAPart)) return false
     val said =
         sentences.map(::asDone).filter { saysCalledOff(it) && namesWhatIsBooked(it) } +
             listOf(title).filter { TITLE.containsMatchIn(it) && !isHouseRule(it) }
-    return said.any {
-        !NOT_CANCELLED.containsMatchIn(it) && !ONE_WAY.containsMatchIn(it) && !PART.containsMatchIn(it)
-    }
+    return sentences.none(::keepsAPart) &&
+        said.any {
+            !NOT_CANCELLED.containsMatchIn(it) && !ONE_WAY.containsMatchIn(it) && !PART.containsMatchIn(it)
+        }
 }
+
+/** A sentence and the days written in it, read as the finder reads them. */
+private class Said(
+    val words: String,
+    val days: List<WrittenDate>,
+)
+
+private fun datedSentences(text: String): List<Said> =
+    dateLines(text).flatMap { line ->
+        val days = line.dates.groupBy { line.sentenceText(it.range).trim() }
+        line.sentences().map { Said(it, days[it].orEmpty()) }
+    }
 
 /**
  * [sentence] as [saysCalledOff] can read it. It takes the "to cancel" of "we have to cancel your
@@ -61,14 +91,9 @@ internal fun saysVisitOff(
 private fun asDone(sentence: String): String =
     sentence.replace(WE_MUST_CANCEL, "we have cancelled your").replace(ORDINAL_DOT, "$1 ")
 
-private fun keepsAPart(sentence: String): Boolean = CANCEL.containsMatchIn(sentence) && PART.containsMatchIn(sentence)
+private fun cancels(sentence: String): Boolean = CANCEL.containsMatchIn(sentence) || saysDoesNotHappen(sentence)
 
-private fun howMuch(sentence: String): Cancellation =
-    if (WHOLE.containsMatchIn(sentence) && !ONE_WAY.containsMatchIn(sentence)) {
-        Cancellation.Everything
-    } else {
-        Cancellation.OneThing
-    }
+private fun keepsAPart(sentence: String): Boolean = cancels(sentence) && PART.containsMatchIn(sentence)
 
 /** Whether [sentence] says that only a part was cancelled, or that something else was booked instead. */
 private fun keepsSomething(sentence: String): Boolean =
@@ -76,12 +101,15 @@ private fun keepsSomething(sentence: String): Boolean =
         (BOOKED_ANEW.containsMatchIn(sentence) && !OFFER.containsMatchIn(sentence))
 
 private fun namesWhatIsBooked(sentence: String): Boolean =
-    WHOLE.containsMatchIn(sentence) || ONE.containsMatchIn(sentence) || ALONE.matches(sentence)
+    WHOLE_BOOKING.containsMatchIn(sentence) || ONE_BOOKED.containsMatchIn(sentence) || ALONE.matches(sentence)
 
 private val WE_MUST_CANCEL = Regex("""(?<![\p{L}])we (?:have|had) to cancel your(?![\p{L}])""")
 private val ORDINAL_DOT = Regex("""(?<!\d)(\d{1,2})\. """)
-private val CANCEL = Regex("""cancel|called off|abgesagt|absage|storn(?:ier|obestatigung)|annul|disdett""")
-private const val CALLED = """(?:cancell?ed|abgesagt|storniert|annulee?|annullat[oa]|cancellat[oa]|disdett[oa])"""
+private val CANCEL =
+    Regex("""cancel|called off|abgesagt|absage|storn(?:ier|obestatigung)|annul|disdett|gestrichen|supprim|soppress""")
+private const val CALLED =
+    """(?:cancell?ed|abgesagt|storniert|gestrichen|annulee?|supprimee?|annullat[oa]|cancellat[oa]|""" +
+        """soppress[oa]|disdett[oa])"""
 
 /** How a subject says so: "Your booking is cancelled", "Stornierungsbestätigung". */
 private val TITLE =
@@ -95,25 +123,7 @@ private val ALONE = Regex("""[^\p{L}]*$CALLED[^\p{L}]*""")
 private val NOT_CANCELLED =
     Regex(
         """(?:(?<![\p{L}])(?:not|never|nicht|nie|pas|non)|n't)(?: [\p{L}']{1,14}){0,2} """ +
-            """(?:cancel|abgesagt|stornier|annul|disdett)""",
-    )
-
-/** Words for all a mail books, in one or in the plural. */
-private val WHOLE =
-    Regex(
-        """(?<![\p{L}])(?:booking|reservation|trip|journey|itinerary|order|flights|trains|tickets|""" +
-            """\p{L}{0,20}(?:buchung|reservierung|reise|fluge|zuge|bestellung)|voyage|commande|vols|billets|""" +
-            """prenotazione|viaggio|ordine|voli|biglietti)(?![\p{L}])""",
-    )
-
-/** Words for one thing of what a mail may book. */
-private val ONE =
-    Regex(
-        """(?<![\p{L}])(?:flight|train|bus|ferry|crossing|ticket|concert|show|event|performance|screening|table|""" +
-            """stay|room|rental|ride|appointment|(?:ruck|hin|anschluss)?(?:flug|zug|fahrt)|tisch|aufenthalt|""" +
-            """miet(?:wagen|auto)|\p{L}{0,20}(?:konzert|veranstaltung|vorstellung|zimmer|termin|ticket)|vol|""" +
-            """billet|spectacle|sejour|chambre|trajet|traversee|rendez-vous|volo|treno|biglietto|concerto|""" +
-            """spettacolo|soggiorno|camera|tavolo|appuntamento)(?![\p{L}])""",
+            """(?:cancel|abgesagt|stornier|gestrichen|annul|disdett|supprim|soppress)""",
     )
 
 /** A leg of a trip that has two. */

@@ -125,4 +125,47 @@ class CancelledBookingTest {
         val sorry = "Your appointment on 12 March 2027 at 20:00.\nSorry, your booking was cancelled."
         assertEquals(emptyList(), reader.read(dateMail(plain = sorry)).dates)
     }
+
+    @Test
+    fun smallPrintLeavesAConfirmedBooking() {
+        listOf(
+            "You're protected when your trip is cancelled or delayed.",
+            "Tickets are refunded only when the event is cancelled.",
+            "No refunds except where a show is cancelled by the promoter.",
+            "A booking that is cancelled after 30 March is charged in full.",
+            "Toute réservation est annulée sans paiement sous 24 heures.",
+        ).forEach { assertEquals("1 dates, 0 off", shown(words = it), it) }
+    }
+
+    @Test
+    fun aShowThatDoesNotTakePlaceTakesItsBooking() {
+        listOf(
+            "We're sorry: the show on 12 March 2027 won't take place.",
+            "Das Konzert vom 12. März 2027 findet nicht statt.",
+            "Unfortunately the show won't take place.",
+        ).forEach { assertEquals("0 dates, 1 off", shown(words = it), it) }
+    }
+
+    @Test
+    fun aCancellationThatNamesADayTakesThatDay() {
+        val outbound = "Your flight from Zurich on 12 March 2027 was cancelled."
+
+        val found = read(words = outbound, html = twoLegs)
+
+        assertEquals(listOf("2027-03-15"), found.dates.map { it.day.toString() })
+        assertEquals(listOf("Q1|318"), found.calledOff.map { it.booking })
+    }
+
+    @Test
+    fun whereTheDataMarksACancellationTheWordsAddNothing() {
+        val hotelOff =
+            jsonLdMail(
+                """[{"@type":"LodgingReservation","reservationNumber":"H9","reservationStatus":
+                    "ReservationCancelled","checkinDate":"2027-04-02","reservationFor":{"name":"Meridian Bay"}},
+                  {"@type":"EventReservation","reservationNumber":"55","reservationFor":
+                    {"name":"Night Ferry","startDate":"2027-05-08T20:00:00+02:00"}}]""",
+            )
+
+        assertEquals("1 dates, 1 off", shown("Hotel booking cancelled", "Your hotel booking is off.", hotelOff))
+    }
 }

@@ -2,17 +2,40 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.wholeWords
 
-/** The words for a visit or a booking that was called off, which the phrases and the booking data share. */
-
+/**
+ * Whether [sentence], folded, says that this visit or booking was called off. It takes two things:
+ * words for what happened, and no sign that the sender means anyone's. The finder, the booking data
+ * and the conversation all ask here.
+ */
 internal fun saysCalledOff(sentence: String): Boolean {
-    val words = if (VISIT.containsMatchIn(sentence)) sentence else PLACE_MOVED.replace(sentence, " ")
-    val off =
-        CALLED_OFF.containsMatchIn(words) ||
-            OFF_ALONE.matches(words) ||
-            (MUST.containsMatchIn(words) && SORRY.containsMatchIn(words)) ||
-            doesNotHappen(words)
-    return off && !isHouseRule(words)
+    if (!mayCallOff(sentence)) return false
+    val words = if (VISIT_WORDS.containsMatchIn(sentence)) sentence else PLACE_MOVED.replace(sentence, " ")
+    return happened(words) && !isHouseRule(words) && !saysOfAny(words)
 }
+
+/** Whether [text], folded, holds any of the words this is about, which most sentences and mails do not. */
+internal fun mayCallOff(text: String): Boolean = STEMS.any { it in text }
+
+/** Whether [sentence] says that something does not take place, without a word for cancelled. */
+internal fun saysDoesNotHappen(sentence: String): Boolean =
+    NOT_HAPPENING.containsMatchIn(sentence) ||
+        (VISIT_WORDS.containsMatchIn(sentence) && DROPS_OUT.containsMatchIn(sentence))
+
+private fun happened(sentence: String): Boolean =
+    CALLED_OFF.containsMatchIn(sentence) ||
+        OFF_ALONE.matches(sentence) ||
+        (MUST.containsMatchIn(sentence) && SORRY.containsMatchIn(sentence)) ||
+        UNCONFIRMED.containsMatchIn(sentence) ||
+        (saysDoesNotHappen(sentence) && pointsAtOne(sentence))
+
+/** "It will not go ahead" needs something to be: a thing that is booked, the reader's, or a day. */
+private fun pointsAtOne(sentence: String): Boolean =
+    ONE_BOOKED.containsMatchIn(sentence) ||
+        WHOLE_BOOKING.containsMatchIn(sentence) ||
+        VISIT_WORDS.containsMatchIn(sentence) ||
+        THE_READERS.containsMatchIn(sentence) ||
+        SORRY.containsMatchIn(sentence) ||
+        writtenDates(sentence, sentence).isNotEmpty()
 
 /**
  * What a sender says will happen to anyone's appointment or plan says nothing about this one. A
@@ -21,17 +44,99 @@ internal fun saysCalledOff(sentence: String): Boolean {
 internal fun isHouseRule(sentence: String): Boolean =
     IN_CASE.containsMatchIn(sentence) ||
         (
-            !THIS_WAS_CANCELLED.containsMatchIn(sentence) &&
+            !saysThisWasCancelled(sentence) &&
                 (HOW_TO_CANCEL.containsMatchIn(sentence) || HOUSE_RULE.containsMatchIn(sentence))
         )
 
-/** "entfällt" also speaks of a fee, so it counts only beside a word for the visit. */
-private fun doesNotHappen(sentence: String): Boolean =
-    UNCONFIRMED.containsMatchIn(sentence) ||
-        (VISIT.containsMatchIn(sentence) && NO_SHOW.containsMatchIn(sentence))
+private fun saysThisWasCancelled(sentence: String): Boolean {
+    val opening = THIS_WAS_CANCELLED.find(sentence) ?: return false
+    return !WHENEVER.containsMatchIn(opening.value)
+}
 
-internal fun callsOff(title: String): Boolean =
-    OFF_WORDS.containsMatchIn(PLACE_MOVED.replace(title.replace("free cancellation", ""), " "))
+/** Whether [sentence] only supposes what it says: "if", "when", "once you". */
+internal fun isHypothetical(sentence: String): Boolean =
+    IN_CASE.containsMatchIn(sentence) || WHENEVER.containsMatchIn(sentence)
+
+/** "Unpaid reservations are cancelled" and "a table is cancelled" are about any, not about this one. */
+private fun saysOfAny(sentence: String): Boolean =
+    !HAPPENED.containsMatchIn(sentence) &&
+        (ANY_ONE.containsMatchIn(sentence) || ANY_OF_THEM.containsMatchIn(sentence))
+
+/** Whether the folded subject [title] says so. A policy or an insurance in it says nothing. */
+internal fun callsOff(title: String): Boolean {
+    val news = PLACE_MOVED.replace(ABOUT_CANCELLING.replace(title, " "), " ")
+    return (OFF_WORDS.containsMatchIn(news) || saysDoesNotHappen(news)) && !isHypothetical(news)
+}
+
+/** Parts of every word below, so a text without one of them is not read sentence by sentence. */
+private val STEMS =
+    listOf("cancel", "called off", "move", "moving", "schedul", "postpon", "absag", "abgesagt", "storn") +
+        listOf("verschob", "verschieb", "gestrichen", "annul", "disdett", "rinvi", "spostat", "report", "deplac") +
+        listOf("supprim", "soppress", "statt", " aus", "ahead", "place", "lieu", "luogo", "terr", "entfall") +
+        listOf("confirm", "bestatig", "bestaetig", "confermat")
+
+private const val DROPPED =
+    """[^.!?]{0,60}?(?<![\p{L}])(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben|gestrichen)""" +
+        """(?![\p{L}])"""
+
+private val OFF_WORDS =
+    wholeWords(
+        listOf("cancell?ed", "cancellation", "moved", "rescheduled", "postponed", "abgesagt", "absage") +
+            listOf("storniert", "stornierung", "verschoben", "annulée?", "annulation", "reportée?") +
+            listOf("annullat[oa]", "annullamento", "cancellazione", "rinviat[oa]", "spostat[oa]") +
+            listOf("\\p{L}{0,12}verschiebung", "\\p{L}{0,12}absage", "\\p{L}{0,12}stornierung") +
+            listOf("storn(?:ierungs|o)bestätigung", "called off", "gestrichen", "supprimée?", "soppress[oa]"),
+    )
+
+/** A subject that is about how cancelling works, not about a cancellation. */
+private val ABOUT_CANCELLING =
+    Regex(
+        """(?<![\p{L}])(?:free cancellation|""" +
+            """cancellation (?:policy|terms|conditions|fees?|insurance|cover|protection|rights?)|""" +
+            """(?:conditions|politique|frais|assurance) (?:d'|de l')annulation|""" +
+            """(?:condizioni|politica|assicurazione|spese)(?: di)? (?:cancellazione|annullamento))(?![\p{L}])""",
+    )
+
+private val OFF_ALONE =
+    Regex(
+        """(?:cancell?ed|rescheduled|postponed|abgesagt|storniert|verschoben|gestrichen|annulee?|""" +
+            """annullat[oa]|disdett[oa]|supprimee?|soppress[oa])[.!]?""",
+    )
+
+private val CALLED_OFF =
+    Regex(
+        wholeWords(
+            listOf("(?:was|were|is|are|got)(?: \\p{L}{1,14})? (?:cancell?ed|moved|rescheduled|postponed|called off)") +
+                listOf("(?:has|have)(?: \\p{L}{1,14})? been (?:cancell?ed|moved|rescheduled|postponed|called off)") +
+                listOf("(?:had|have) to (?:cancel|move|reschedule|postpone)", "müssen(?: wir)? leider absagen") +
+                listOf("we(?: have|'ve)? (?:cancell?ed|moved|rescheduled|postponed) your") +
+                listOf("we(?: have|'ve)? cancell?ed (?:the|this)") +
+                listOf("received your cancellation", "ihre absage erhalten", "bien reçu votre annulation") +
+                listOf("ricevuto la tua disdetta", "ricevuto la sua disdetta") +
+                listOf("a été (?:annulée?|reportée?|déplacée?|supprimée?)", "est (?:annulée?|reportée?|supprimée?)") +
+                listOf("(?:sont|ont été) (?:annulée?s|reportée?s|supprimée?s)") +
+                listOf("(?:è|è stat[oa]) (?:annullat[oa]|rinviat[oa]|spostat[oa]|disdett[oa]|cancellat[oa])") +
+                listOf("(?:è|è stat[oa]) soppress[oa]", "(?:sono|sono stat[ie]) (?:annullat[ie]|soppress[ie])"),
+        ).pattern + """|(?<![\p{L}])(?:wurde|wurden|ist|sind|wird)(?![\p{L}])$DROPPED""",
+    )
+
+/** What does not take place, in the four languages. A delay is none of these: the day stands. */
+private val NOT_HAPPENING =
+    Regex(
+        """(?<![\p{L}])(?:""" +
+            """(?:can ?not|can't|can no longer|could not|couldn't|will not|won't|will no longer|is not|isn't|""" +
+            """are not|aren't)(?: now| be)? (?:go(?:ing)? ahead|take place|taking place)|""" +
+            """(?:kann|konnen|koennen|wird|werden)(?: [^ .!?]{1,20}){0,6}? nicht(?: mehr)? stattfinden|""" +
+            """(?:findet|finden)(?: [^ .!?]{1,20}){0,6}? nicht(?: mehr)? statt|""" +
+            """(?:fae?llt|fallen)(?: [^ .!?]{1,20}){0,4}? aus|""" +
+            """ne (?:pourra|pourront|peut|peuvent) (?:pas|plus) avoir lieu|""" +
+            """n'au(?:ra|ront|rait) (?:pas|plus) lieu|""" +
+            """non (?:potra(?:nno)? (?:avere|aver) (?:piu )?luogo|avra(?:nno)? (?:piu )?luogo|""" +
+            """si terra(?:nno)?))(?![\p{L}])""",
+    )
+
+/** "entfällt" also speaks of a fee, so it counts only beside a word for the visit. */
+private val DROPS_OUT = Regex("""(?<![\p{L}])(?:entfae?llt|entfallen)(?![\p{L}])""")
 
 private val HOW_TO_CANCEL =
     wholeWords(
@@ -46,51 +151,63 @@ private val THIS_WAS_CANCELLED =
         """^(?:(?:unfortunately|sorry|leider|malheureusement|purtroppo),? )?""" +
             """(?:(?:your|ihre?|dein[e]?|votre|il (?:tuo|suo)) [^,]{0,60}?""" +
             """(?<![\p{L}])(?:has been|have been|was|wurde|a été|a ete|è stat[oa]|e stat[oa]) [^,]{0,30}?""" +
-            """(?<![\p{L}])(?:cancell?ed|abgesagt|storniert|annulee?|annullat[oa]|disdett[oa])|""" +
+            """(?<![\p{L}])(?:cancell?ed|abgesagt|storniert|gestrichen|annulee?|supprimee?|annullat[oa]|""" +
+            """soppress[oa]|disdett[oa])|""" +
             """(?:[^,]{0,60}, )?we(?: have|'ve)? cancell?ed your)""",
     )
 
-private const val DROPPED =
-    """[^.!?]{0,60}?(?<![\p{L}])(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben)(?![\p{L}])"""
+/** Words that make a sentence about every time something happens, not about one that did. */
+private const val EVERY_TIME =
+    """when|where|whenever|wherever|once|as soon as|every|each|wann immer|sobald|jede[rsmn]?|alle(?! \d| ore)|""" +
+        """(?:that|which) (?:is|are|gets|was|were) cancell?ed|lorsqu\p{L}{0,3}|quand|des qu\p{L}{0,3}|""" +
+        """toute?s?|chaque|quando|ogni|qualsiasi"""
 
-private val OFF_WORDS =
-    wholeWords(
-        listOf("cancell?ed", "cancellation", "moved", "rescheduled", "postponed", "abgesagt", "absage") +
-            listOf("storniert", "stornierung", "verschoben", "annulée?", "annulation", "reportée?") +
-            listOf("annullat[oa]", "annullamento", "cancellazione", "rinviat[oa]", "spostat[oa]") +
-            listOf("\\p{L}{0,12}verschiebung", "\\p{L}{0,12}absage", "\\p{L}{0,12}stornierung") +
-            listOf("storn(?:ierungs|o)bestätigung"),
-    )
-private val OFF_ALONE =
-    Regex(
-        """(?:cancell?ed|rescheduled|postponed|abgesagt|storniert|verschoben|annulee?|annullat[oa]|disdett[oa])[.!]?""",
-    )
-private val CALLED_OFF =
-    Regex(
-        wholeWords(
-            listOf("(?:was|is|got)(?: \\p{L}{1,14})? (?:cancell?ed|moved|rescheduled|postponed|called off)") +
-                listOf("(?:has|have)(?: \\p{L}{1,14})? been (?:cancell?ed|moved|rescheduled|postponed|called off)") +
-                listOf("(?:had|have) to (?:cancel|move|reschedule|postpone)", "müssen(?: wir)? leider absagen") +
-                listOf("we(?: have|'ve)? (?:cancell?ed|moved|rescheduled|postponed) your") +
-                listOf("received your cancellation", "ihre absage erhalten", "bien reçu votre annulation") +
-                listOf("ricevuto la tua disdetta", "ricevuto la sua disdetta") +
-                listOf("a été (?:annulée?|reportée?|déplacée?)", "est (?:annulée?|reportée?)") +
-                listOf("(?:è|è stat[oa]) (?:annullat[oa]|rinviat[oa]|spostat[oa]|disdett[oa]|cancellat[oa])"),
-        ).pattern + """|(?<![\p{L}])(?:wurde|ist|wird)(?![\p{L}])$DROPPED""",
-    )
-
-/** "muss abgesagt werden" is a rule of the house; with "leider" it is about this visit. */
-private val MUST = Regex("""(?<![\p{L}])(?:muss|musste|mussen|mussten)(?![\p{L}])$DROPPED""")
-private val SORRY = wholeWords(listOf("leider"))
+private val WHENEVER = Regex("""(?<![\p{L}])(?:$EVERY_TIME)(?![\p{L}])""")
 
 /** A rule for every visit: how long before, what happens after. A German one may open with its verb. */
 private val HOUSE_RULE =
     Regex(
         wholeWords(
-            listOf("24 stunden", "hours?", "stunden", "vorher", "im voraus", "notice", "any", "once", "after") +
+            listOf("24 stunden", "hours?", "stunden", "vorher", "im voraus", "notice", "any", "after") +
                 listOf("less than", "si le", "si la", "si l'\\p{L}{0,20}", "se l'\\p{L}{0,20}"),
         ).pattern +
+            // "all'" is Italian for "at the", and "no. 418" is a number.
+            """|(?<![\p{L}])(?:$EVERY_TIME|all(?!')|no(?!['.]| longer| need| matter| ?[a-z]{0,3}\d))(?![\p{L}])""" +
             """|^(?:mussen|konnen|wird|werden|mochten|sollten|sollte|muss|kann|konnt|kommen|sind|ist|haben|hat) """,
+    )
+
+/** "muss abgesagt werden" is a rule of the house; with "leider" it is about this visit. */
+private val MUST = Regex("""(?<![\p{L}])(?:muss|musste|mussen|mussten)(?![\p{L}])$DROPPED""")
+
+private val SORRY = wholeWords(listOf("leider", "unfortunately", "sorry", "malheureusement", "purtroppo"))
+
+private val THE_READERS =
+    wholeWords(
+        listOf("your", "ihr(?:e[mnrs]?)?", "dein(?:e[mnrs]?)?", "euer", "eure[mnrs]?", "votre", "vos", "ton", "ta") +
+            listOf("tes", "il tuo", "il suo", "la tua", "la sua", "i tuoi", "i suoi"),
+    )
+
+/** Words for what did happen, so that a sentence with one is about something real. */
+private val HAPPENED =
+    wholeWords(
+        listOf("was", "were", "has", "have", "had", "got", "wurde", "wurden", "hat", "haben", "a été", "ont été") +
+            listOf("avons", "abbiamo", "stat[oaie]"),
+    )
+
+/** "A booking is cancelled", "eine Buchung wird storniert". */
+private val ANY_ONE =
+    Regex(
+        """(?<![\p{L}])(?:a|an|ein|eine|einen|un|une|uno|una) (?:[\p{L}-]{1,20} )?""" +
+            """(?:booking|reservation|appointment|ticket|order|table|event|show|class|session|termin|buchung|""" +
+            """reservierung|bestellung|rendez-vous|commande|prenotazione|appuntamento|ordine)(?![\p{L}])""",
+    )
+
+/** "Unpaid bookings are cancelled": a plural that opens the sentence with no "your" before it. */
+private val ANY_OF_THEM =
+    Regex(
+        """^(?:(?!your |the |our |these |ihre |die |deine |vos |les |nos )\p{L}{1,20} )?""" +
+            """(?:bookings|reservations|appointments|tickets|orders|shows|events|classes|termine|buchungen|""" +
+            """reservierungen|bestellungen|commandes|prenotazioni|appuntamenti)(?![\p{L}])""",
     )
 
 /** A practice or an office that moved, which is no moved appointment. */
@@ -107,15 +224,4 @@ private val UNCONFIRMED =
         """(?:(?<![\p{L}])(?:not|cannot|nicht|pas|non)|n't)""" +
             """(?: (?:yet|be|been|pu|etre|ete|encore|e|ancora|stat[oa])){0,3}""" +
             """ (?:confirmed|bestatigt|confirmee?|confermat[oa])(?![\p{L}])""",
-    )
-private val VISIT =
-    wholeWords(
-        listOf("termin", "\\p{L}{0,20}termin", "kurs", "veranstaltung", "reservierung", "buchung", "sitzung") +
-            listOf("behandlung", "rendez-vous", "réservation", "séance", "appuntamento", "prenotazione") +
-            listOf("appointment", "visit", "reservation", "booking"),
-    )
-private val NO_SHOW =
-    Regex(
-        """(?<![\p{L}])(?:entfallt|findet(?: leider)? nicht statt|fallt(?: [^ .!?]{1,20}){0,4} aus|""" +
-            """n'aura(?:it)? pas lieu|non avra luogo|non si terra)(?![\p{L}])""",
     )

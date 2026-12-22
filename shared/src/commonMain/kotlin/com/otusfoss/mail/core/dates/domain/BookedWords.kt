@@ -1,0 +1,30 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.text.wholeWords
+
+/** Words for all a mail books, in one or in the plural. */
+internal val WHOLE_BOOKING =
+    Regex(
+        """(?<![\p{L}])(?:booking|reservation|trip|journey|itinerary|order|flights|trains|tickets|""" +
+            """\p{L}{0,20}(?:buchung|reservierung|reise|fluge|zuge|bestellung)|voyage|commande|vols|billets|""" +
+            """prenotazione|viaggio|ordine|voli|biglietti)(?![\p{L}])""",
+    )
+
+/** Words for one thing of what a mail may book. */
+internal val ONE_BOOKED =
+    Regex(
+        """(?<![\p{L}])(?:flight|train|bus|ferry|crossing|ticket|concert|show|event|performance|screening|table|""" +
+            """stay|room|rental|ride|appointment|class|course|lesson|session|""" +
+            """(?:ruck|hin|anschluss)?(?:flug|zug|fahrt)|tisch|aufenthalt|miet(?:wagen|auto)|""" +
+            """\p{L}{0,20}(?:konzert|veranstaltung|vorstellung|zimmer|termin|ticket|kurs)|vol|billet|spectacle|""" +
+            """sejour|chambre|trajet|traversee|rendez-vous|cours|seance|volo|treno|biglietto|concerto|""" +
+            """spettacolo|soggiorno|camera|tavolo|appuntamento|corso|lezione)(?![\p{L}])""",
+    )
+
+/** Words that make a moved office or a fee that "entfällt" about a visit after all. */
+internal val VISIT_WORDS =
+    wholeWords(
+        listOf("termin", "\\p{L}{0,20}termin", "kurs", "veranstaltung", "reservierung", "buchung", "sitzung") +
+            listOf("behandlung", "rendez-vous", "réservation", "séance", "appuntamento", "prenotazione") +
+            listOf("appointment", "visit", "reservation", "booking"),
+    )

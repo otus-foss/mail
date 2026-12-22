@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.WrittenDate
 import com.otusfoss.mail.core.dates.domain.YEARS_AHEAD
 import com.otusfoss.mail.core.dates.domain.saysCancelled
 import com.otusfoss.mail.core.dates.domain.soonestFirst
@@ -48,10 +49,11 @@ internal fun bookingDates(
             .take(MAX_RESERVATIONS)
             .toList()
     val window = arrived..arrived.plus(YEARS_AHEAD, DateTimeUnit.YEAR)
+    val read = reservations.associateWith { it.date(clock) }
     val standing =
         reservations
             .filter { it.status == BookingStatus.Counts }
-            .mapNotNull { reservation -> reservation.date(clock)?.let { reservation to it } }
+            .mapNotNull { reservation -> read[reservation]?.let { reservation to it } }
             .filter { (_, date) -> date.day in window }
     val booked =
         standing
@@ -59,28 +61,49 @@ internal fun bookingDates(
             // Passengers on one flight, or seats for one event, come as several reservations.
             .distinctBy { listOf(it.day, it.time, it.offset, it.title) }
             .soonestFirst()
-    val withdrawn = reservations.isNotEmpty() && saysCancelled(subject, texts).takesAll(booked.size)
-    val dates = if (withdrawn) emptyList() else booked
+    // Where the data marks a cancellation itself, it says which one, and the words add nothing.
+    val marked = reservations.any { it.status == BookingStatus.CalledOff }
+    val withdrawn = (if (marked) emptyList() else saysCancelled(subject, texts)).withdrawnOf(booked.map { it.day })
     val calledOff =
         reservations
-            .filter { withdrawn || it.status == BookingStatus.CalledOff }
-            .mapNotNull { it.calledOff() }
+            .filter {
+                it.status == BookingStatus.CalledOff || withdrawn.takes(read[it]?.day ?: it.booked.start?.day)
+            }.mapNotNull { it.calledOff() }
             .distinct()
             // A booking that keeps a date that day, as read or as the item writes it, still stands.
             .filterNot { off ->
-                !withdrawn &&
-                    standing.any { (reservation, date) ->
+                standing.any { (reservation, date) ->
+                    !withdrawn.takes(date.day) &&
                         date.booking == off.booking &&
-                            (off.day == null || off.day == date.day || off.day == reservation.booked.start?.day)
-                    }
+                        (off.day == null || off.day == date.day || off.day == reservation.booked.start?.day)
+                }
             }
     val reserved = reservations.any { it.status != BookingStatus.Counts || !it.booked.unreadable }
-    return BookingDates(FoundDates(dates, calledOff), reserved)
+    return BookingDates(FoundDates(booked.filterNot { withdrawn.takes(it.day) }, calledOff), reserved)
 }
 
-/** Whether what was said to be cancelled is all of the [dates] that different bookings give. */
-private fun Cancellation.takesAll(dates: Int): Boolean =
-    this == Cancellation.Everything || (this == Cancellation.OneThing && dates <= 1)
+/** What the words took back: [all] a mail books, or what it books on these [days]. */
+private class Withdrawn(
+    val all: Boolean,
+    val days: Set<LocalDate>,
+) {
+    fun takes(day: LocalDate?): Boolean = all || day in days
+}
+
+/**
+ * A cancellation that names a day the mail [booked] takes that day's bookings. Any other takes all of
+ * them when it speaks of the whole booking, or when there is only one.
+ */
+private fun List<Cancellation>.withdrawnOf(booked: List<LocalDate>): Withdrawn {
+    val named = map { said -> said to booked.filter { day -> said.days.any { it.names(day) } } }
+    return Withdrawn(
+        all = named.any { (said, days) -> days.isEmpty() && (said.whole || booked.size <= 1) },
+        days = named.flatMap { (_, days) -> days }.toSet(),
+    )
+}
+
+private fun WrittenDate.names(day: LocalDate): Boolean =
+    readings.any { (it.year ?: day.year) == day.year && it.month == day.month.ordinal + 1 && it.day == day.day }
 
 private fun Reservation.date(clock: BookingClock): MailDate? {
     val start = booked.start ?: return null

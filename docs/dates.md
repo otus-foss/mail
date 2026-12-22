@@ -218,8 +218,10 @@ whether the sender can be trusted.
       or a balance of zero. In a body only a sentence about this bill counts while a due date is
       still ahead, so thanks for an earlier payment hide nothing;
     - a renewal or trial that was cancelled or will not renew;
-    - an event that was cancelled, moved, or never confirmed. A rule for every visit ("cancel 24
-      hours before", "si le rendez-vous est annulé") and a practice that moved are not that;
+    - an event that was cancelled, moved, not confirmed, or said not to take place ("findet nicht
+      statt", "won't go ahead"). A delay leaves the day. A rule is not news: a condition, "when",
+      "where", "any", "every" and their kin, "a booking is cancelled", and a cancellation policy in
+      the subject silence nothing, and neither does a practice that moved;
     - from a mailing list, any event, and any deadline unless the subject speaks of a bill, a
       payment, a subscription, or a trial.
 12. **Agreement.** All mentions of a kind must fit one day. Two different times leave an event
@@ -406,9 +408,13 @@ the day it was for. Any other status, such as pending, gives nothing.
 
 **Cancelled in words.** A booking the data does not call off is off all the same when the subject,
 or a sentence about it, says it was cancelled (cancelled, abgesagt, storniert, annulé, annullato,
-disdetto), or the subject confirms a cancellation ("Stornierungsbestätigung"). Then it gives no date
-and is listed in `calledOff`. These silence nothing: a moved or rebooked trip, whose data holds the new time; a house rule, such as "free cancellation until …"; one
-passenger, seat, ticket or leg of several; and "your flight was cancelled" when the mail books two.
+disdetto) or does not take place, or the subject confirms a cancellation
+("Stornierungsbestätigung"). A sentence that names a booked day takes only that day's bookings. Any
+other takes all of them when it speaks of the whole booking, or when there is only one. What is
+taken gives no date and is listed in `calledOff`. Where the data marks a reservation of the mail as
+cancelled, the words add nothing. These silence nothing: a moved or rebooked trip, whose data holds
+the new time; a rule, as above; one passenger, seat, ticket or leg of several; and "your flight was
+cancelled" when the mail books two.
 
 **Time.** A time with an offset such as `+01:00`, or with none, is the clock as the item writes
 it. Many shops write a local time and mark it as UTC, so for `Z` and a zero offset the mail's text
