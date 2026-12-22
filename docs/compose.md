@@ -88,9 +88,9 @@ chevron returns there. The floating panel shows the title, **New message**, **Re
 - A To line with more than three people shows the first two and "+N more" until tapped; the
   field for the next address returns once it opens.
 
-The ⋯ menu holds **Add Bcc**, which turns into **Remove Bcc** and then clears Bcc, and
-**Discard draft**. A new message or forward starts with the cursor in To; a reply starts with
-nothing focused.
+The ⋯ menu holds **Add Bcc**, which turns into **Remove Bcc** and then clears Bcc, **Templates**,
+which opens the [Templates](#templates) sheet, and **Discard draft**. A new message or forward
+starts with the cursor in To; a reply starts with nothing focused.
 
 ### Bottom bar
 
@@ -201,6 +201,36 @@ The server keeps an upload that nothing uses yet for at least an hour (RFC 8620,
 
 **Copy signature** copies from one other address, which needs a signature, to this one, or from
 this one to several others, and shows "Signature copied".
+
+### Templates
+
+A template is a named piece of formatted text, such as a reply the user sends often. It has no
+subject, attachments, inline images, or placeholders.
+
+The ⋯ menu's **Templates** opens a sheet with each template's name and the start of its text.
+Choosing one inserts it at the cursor and leaves the cursor after it. Nothing is replaced: with a
+selection, the template goes after it. At the end of a line that holds text, it starts its own
+paragraph, so a template inserted after "Hi Mara," sits below the greeting. In the middle of a
+line or on an empty line it goes in as is. If the body never had focus, it goes after the last
+text. One undo removes it.
+
+**Save this text as a template** shows once the body has text. It asks for a name and saves the
+body without the quote, the signature, and images. A name is taken when another template has it,
+ignoring case and outer spaces.
+
+Settings › Mail behavior › **Templates** lists the templates. The plus button and each row open
+the editor, with **Name** and **Text**. Like the signature editor, it saves a second after the
+last change and when the page closes. A blank or taken name is not saved: the template keeps the
+name it had. On a new template without a usable name, the first Back stays and focuses **Name**,
+and the next one discards it. **Delete template** acts at once, returns to the list, and shows
+"Template deleted" with Undo, which puts the template back in its place. A save that fails says
+"Couldn't save the template." under the name and keeps what was typed.
+
+Templates are kept on the device, for every account, and stay when an account is removed.
+`TemplateStore` ("templates") holds them in saved order as one value, sealed like the other
+[device stores](storage.md#encryption) and left out of backups. `TemplatesState` reads and writes
+it. A value that no longer reads moves to the store's `unreadable` value before anything is saved
+over it.
 
 ### Saving
 

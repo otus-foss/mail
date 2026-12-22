@@ -78,7 +78,7 @@ Features:
 - `inbox`: the message list, search, filters, the quick view, and list actions.
 - `read`: the Read view, bodies and HTML, headers, unsubscribe, newsletters, invitations, CID
   images, and attachment downloads. The inbox shows it through a `ReadView` the app supplies.
-- `compose`: drafts, sending, the outbox, signatures, and inline images.
+- `compose`: drafts, sending, the outbox, signatures, templates, and inline images.
 - `mailsettings`: the Mail settings screens and the rows they declare once for the screens and
   settings search.
 - `sidebar`: sidebar mailboxes, counts, and the folder tree; destinations are `SidebarPin`s, which

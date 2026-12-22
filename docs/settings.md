@@ -57,8 +57,9 @@ left, the control on the right, and large section titles. Search covers every pa
     sheet, and **Action bar** opens its page.
   - **Reading**: **Mark as read when opened**, **Show quoted text**, and the Read view's
     **Quick view**, which opens an ordered sheet.
-  - **Writing**: **Undo send** opens a `ChoiceSheet`, and **Signatures** opens its page, which
-    has **Add to replies** and one signature for each address the user sends from.
+  - **Writing**: **Undo send** opens a `ChoiceSheet`. **Signatures** opens its page, which has
+    **Add to replies** and one signature for each address the user sends from. **Templates** says
+    how many are saved and opens their page (see [Templates](compose.md#templates)).
 - **Sidebar** (`SidebarSettingsScreen`), under Mail behavior, arranges the sidebar for every
   account: drag a section's handle to move it, or switch it off to hide it. **Mailboxes and
   folders** opens the Pinned page; it waits, disabled, while the Pinned section is off, since
