@@ -14,8 +14,8 @@ import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.presentation.FolderNames
-import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
+import com.otusfoss.mail.feature.folders.presentation.RuleEditorState
 import com.otusfoss.mail.feature.folders.presentation.RuleFolders
 import com.otusfoss.mail.feature.folders.presentation.account
 import com.otusfoss.mail.feature.folders.presentation.chipLine
@@ -57,46 +57,33 @@ private fun Condition.term(names: FolderNames): RuleTerm =
     parts?.let { tests -> RuleTerm.Group(tests.map { it.chipLine(names) }, any = this is Condition.AnyOf) }
         ?: RuleTerm.Test(chipLine(names))
 
-/**
- * The editor for [open], saving to and deleting from its account's rules. It closes at once, since the
- * page shows what became of a save, such as a refusal, and a sheet that slid away cannot come back.
- */
+/** The sheet for the rule [editor] has open, if any, with its account's [folders]. */
 @Composable
 internal fun RuleEditorHost(
-    open: OpenRule,
-    rules: FolderRulesState,
-    folders: RuleFolders,
+    editor: RuleEditorState,
+    folders: (accountId: String) -> RuleFolders,
     addressBook: AddressBook,
-    onClose: () -> Unit,
 ) {
+    val open = editor.open ?: return
+    val rules = editor.rules
+    val account = rules.account(open.accountId)
     val base = open.draft.base
-    val others =
-        rules
-            .account(open.accountId)
-            ?.mailRules
-            .orEmpty()
-            .filterNot { it.id == base?.id }
+    val others = account?.mailRules.orEmpty().filterNot { it.id == base?.id }
     RuleEditorSheet(
-        open.draft,
-        OtherRules(others, rules.account(open.accountId)?.support?.maxForwards) { rule ->
-            rules.check(open.accountId, rule, others)
-        },
-        folders,
+        open,
+        OtherRules(
+            others,
+            account?.support?.maxForwards,
+            check = { rules.check(open.accountId, it, others) },
+            existingCount = { folderId, rule -> rules.existingCount(open.accountId, folderId, rule) },
+        ),
+        folders(open.accountId),
         suggest = { query, show ->
             val found = addressBook.suggestions(open.accountId, query).also(show)
             show(addressBook.withAvatars(found))
         },
-        onSave = { rule ->
-            rules.submitRules(open.accountId) { list -> list.filterNot { it.id == rule.id } + rule }
-            onClose()
-        },
-        onDelete =
-            base?.let {
-                {
-                    rules.submitRules(open.accountId) { list -> list.filterNot { it.id == base.id } }
-                    onClose()
-                }
-            },
-        onDismiss = onClose,
+        onSave = editor::save,
+        onDelete = base?.let { editor::delete },
+        onDismiss = editor::close,
     )
 }
