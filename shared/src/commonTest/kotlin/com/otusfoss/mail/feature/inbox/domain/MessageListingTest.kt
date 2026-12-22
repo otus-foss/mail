@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.messages.domain.listing
+import com.otusfoss.mail.feature.inbox.presentation.components.openedRow
 import com.otusfoss.mail.testing.GRACE
 import com.otusfoss.mail.testing.mailMessage
 import kotlin.test.Test
@@ -52,6 +53,14 @@ class MessageListingTest {
     @Test
     fun anEmailInsideAConversationFindsTheConversation() {
         assertEquals("ada/m3", rows.listing("ada", "m2")?.id)
+    }
+
+    @Test
+    fun aReplyLeavesTheOpenMessageAsItWasRead() {
+        val read = row("ada/m2", "ada", "m2")
+        assertEquals(read, rows.openedRow(listOf("ada/m2"), last = read))
+        assertNull(rows.filterNot { it.id == "ada/m3" }.openedRow(listOf("ada/m2"), last = read))
+        assertNull(rows.openedRow(emptyList(), last = read))
     }
 
     @Test

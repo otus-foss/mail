@@ -85,11 +85,13 @@ internal val AnsweredMessage.keyword: String
 internal fun failSend(failure: SendFailure): Nothing = throw SendException(failure)
 
 /** Error types from RFC 8621, section 7.5, and the standard ones from RFC 8620, section 5.3. */
-internal fun SetError.toSendFailure(): SendFailure = sendFailure(type)
+internal fun SetError.toSendFailure(): SendFailure =
+    namedFailure(type)
+        ?: if (type in SERVER_TROUBLE) SendFailure.Mail(MailFailure.ServerProblem) else SendFailure.Refused
 
 internal fun JmapException.toSendFailure(): SendFailure =
     if (this is JmapException.MethodError) {
-        sendFailure(type)
+        namedFailure(type) ?: SendFailure.Mail(MailFailure.ServerProblem)
     } else {
         // The outbox takes any other failure as one that may have sent, so the rest stay server problems.
         SendFailure.Mail(
@@ -98,15 +100,18 @@ internal fun JmapException.toSendFailure(): SendFailure =
         )
     }
 
-private fun sendFailure(type: String): SendFailure =
+private fun namedFailure(type: String): SendFailure? =
     when (type) {
         "noRecipients", "invalidRecipients" -> SendFailure.Recipients
         "tooManyRecipients" -> SendFailure.TooManyRecipients
         "tooLarge" -> SendFailure.TooLarge
         "cannotUnsend" -> SendFailure.CannotUnsend
         in FORBIDDEN -> SendFailure.Mail(MailFailure.NotPermitted)
-        else -> SendFailure.Mail(MailFailure.ServerProblem)
+        else -> null
     }
+
+/** Method errors some servers also give for one object. They say nothing clear about it (RFC 8620, section 3.6.2). */
+private val SERVER_TROUBLE = setOf("serverFail", "serverUnavailable", "serverPartialFail")
 
 private val FORBIDDEN = setOf("forbidden", "forbiddenFrom", "forbiddenMailFrom", "forbiddenToSend")
 

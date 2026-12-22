@@ -77,7 +77,9 @@ and contact photos stored as blobs
 An HTML message can refer to images, style sheets, and fonts on any host. The message view is a
 WebView on Android and a WKWebView on iOS, with scripts, file access, and forms off.
 
-- **Host:** whatever the message's HTML names, over `http:` or `https:`.
+- **Host:** whatever the message's HTML names, always over `https:`. The page's policy upgrades
+  `http:` addresses (`upgrade-insecure-requests`), since Android blocks cleartext, so an image on a
+  host without HTTPS stays missing.
 - **When:** when the message opens and Settings › Privacy & security › **Load images** allows it:
   **In your contacts** (the default) loads them for contacts, people the user wrote to, and
   allowed senders, but only when the user's own server confirmed the sender: its topmost
