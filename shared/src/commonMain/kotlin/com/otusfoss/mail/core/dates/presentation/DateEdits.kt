@@ -9,15 +9,15 @@ import kotlinx.datetime.LocalDate
 
 /**
  * Puts a ticket away once the user files its row from the top of the Inbox: a move out of the
- * list, not to Trash or Spam. It comes back with the row when the server refuses the change or
- * Undo takes it back.
+ * list, not to Trash or Spam. It comes back when the server refuses that very change or its Undo
+ * takes it back, until the mail is filed again.
  */
 internal class DateEdits(
     private val dates: MailDates,
     private val today: () -> LocalDate,
 ) : EditObserver {
-    private val undos = mutableMapOf<MessageKey, () -> Unit>()
-    private val filed = mutableSetOf<MailEdit>()
+    /** What edits put away and can still bring back. */
+    private var filed = emptyList<Filed>()
     private var keeping: MessageKey? = null
 
     /** Puts the tickets of [message] away now; calling the result takes that back. */
@@ -34,29 +34,38 @@ internal class DateEdits(
     }
 
     override fun shown(edit: MailEdit) {
-        val message = edit.message
-        if (message.isDated && (edit.takesOut || message.key == keeping)) {
-            undos[message.key] = putAway(message)
-            filed += edit
-        }
+        val keeps = edit.message.key == keeping
+        // A mark or a label files nothing.
+        if (edit.leaves == null && !keeps) return
+        filed = filed.filterNot { it.edit.sharesMail(edit) }
+        if (edit.message.isDated && (keeps || !edit.discards)) filed += Filed(edit, putAway(edit.message))
     }
 
     override fun settled(
         edit: MailEdit,
         kept: Boolean,
     ) {
-        if (filed.remove(edit) && !kept) restore(edit.message)
+        if (!kept) bringBack(filed.find { it.edit === edit })
     }
 
     override fun reverted(edit: MailEdit) {
-        if (edit.takesOut) restore(edit.message)
+        // An Undo shows its move again, as a new edit of the same row.
+        if (edit.leaves != null) bringBack(filed.find { it.edit.message == edit.message })
     }
 
-    private fun restore(message: MailMessage) {
-        undos.remove(message.key)?.invoke()
+    private fun bringBack(entry: Filed?) {
+        if (entry == null) return
+        filed -= entry
+        entry.restore()
     }
 
-    private val MailEdit.takesOut: Boolean get() = leaves != null && !discards
+    private fun MailEdit.sharesMail(other: MailEdit): Boolean =
+        message.location.accountId == other.message.location.accountId && emailIds.any(other.emailIds::contains)
 
     private val MailMessage.key: MessageKey get() = MessageKey(location.accountId, id)
+
+    private class Filed(
+        val edit: MailEdit,
+        val restore: () -> Unit,
+    )
 }

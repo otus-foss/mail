@@ -281,7 +281,8 @@ Once it came back it stands in the ticket's place and says "Reminder" until open
 Filing a ticket from the top of the Inbox, or from the mail opened there, means the user has seen
 it. It then stays off the top for that date, also when a newer mail of the conversation repeats
 it. A later day, such as the return leg of a trip, comes up on its own day before. The date and its
-pill stay. A date the user changes comes up again.
+pill stay. A date the user changes comes up again. Only the action that put it away brings it
+back, by its Undo or when the server refuses it, so an Undo of a later move leaves it put away.
 
 - **In the Inbox:** Archive, Move, and Read later work as on every row, and put it away. Undo
   brings both back, and so does a move the server refuses.

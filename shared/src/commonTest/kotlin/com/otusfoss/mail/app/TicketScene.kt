@@ -6,6 +6,7 @@ import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.dates.data.testSuffixes
 import com.otusfoss.mail.core.dates.domain.DateKind
+import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.MailDateStore
@@ -17,6 +18,7 @@ import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
@@ -42,6 +44,7 @@ import kotlin.time.Duration.Companion.seconds
 internal class TicketScene(
     private val scope: CoroutineScope,
     private val device: TicketDevice = TicketDevice(),
+    behavior: MailBehavior = MailBehavior(),
 ) {
     val server = device.server
     val services =
@@ -58,17 +61,30 @@ internal class TicketScene(
             createClient = { JmapClient(stalwartLike(api = server::answer)) },
         )
     val states =
-        MailStates(services, scope, MailBehaviorState(), { MailScopeChoice.All }, {}) { error("no dates") }
+        MailStates(services, scope, MailBehaviorState(initial = behavior), { MailScopeChoice.All }, {}) {
+            error("no dates")
+        }
     val feed = states.list.feed
 
     init {
-        val today = services.clock.today
-        val event = { days: Int, hour: Int ->
-            val day = today.plus(days, DateTimeUnit.DAY)
-            record(0, MailDate(DateKind.Event, day, LocalTime(hour, 0), source = DateSource.Booking))
-        }
         services.dates.kept.add("ada", mapOf("old" to event(0, 7), "m1" to event(0, 9), "paid" to event(1, 8)))
     }
+
+    /** The record of an event [days] from today at [hour]. */
+    fun event(
+        days: Int,
+        hour: Int,
+    ): DateRecord {
+        val day = services.clock.today.plus(days, DateTimeUnit.DAY)
+        return record(0, MailDate(DateKind.Event, day, LocalTime(hour, 0), source = DateSource.Booking))
+    }
+
+    /** Puts the email [id] on the server, in [box], as a newer mail of the conversation of [to]. */
+    fun reply(
+        id: String,
+        to: String,
+        box: String = "a",
+    ) = device.server.add(emailAt(id, 10, box).replace("t-$id", "t-$to"))
 
     fun ids(list: InboxFeedState = feed) = list.messages.map { it.emailId }
 
@@ -82,10 +98,11 @@ internal class TicketScene(
         services.moveToasts.toasts.messages
             .map { it.text }
 
+    /** Runs the Undo of the newest toast. */
     fun undo() =
         requireNotNull(
             services.moveToasts.toasts.messages
-                .single()
+                .last()
                 .action,
         ).onClick()
 
@@ -133,8 +150,8 @@ internal class TicketDevice {
     val server =
         FakeMailServer(
             """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "z", "name": "Archive", "role": "archive"},
-            {"id": "r", "name": "Receipts"}, {"id": "w", "name": "Work"},
-            {"id": "t", "name": "Trash", "role": "trash"}""",
+            {"id": "r", "name": "Receipts"}, {"id": "w", "name": "Work"}, {"id": "l", "name": "Read later"},
+            {"id": "t", "name": "Trash", "role": "trash"}, {"id": "j", "name": "Spam", "role": "junk"}""",
             listOf(emailAt("m1", 9), emailAt("m2", 8), emailAt("old", 1, "z"), emailAt("paid", 2, "r"))
                 .joinToString(),
         )
