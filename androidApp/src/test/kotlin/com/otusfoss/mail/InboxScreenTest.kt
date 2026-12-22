@@ -84,6 +84,8 @@ class InboxScreenTest {
         compose.screenshot("inbox/list")
         compose.openSearchResults()
         compose.searchField().performTextInput("prototype")
+        // The bar stays with the field while the user types in it.
+        compose.onNodeWithContentDescription("Show 1 mail").assertIsDisplayed()
         compose.onNodeWithText("Design review").assertIsDisplayed()
         compose.onNodeWithText("Weekend plans").assertDoesNotExist()
         compose.screenshot("inbox/search_results")
