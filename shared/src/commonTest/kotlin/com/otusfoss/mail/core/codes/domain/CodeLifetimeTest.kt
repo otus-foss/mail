@@ -84,6 +84,43 @@ class CodeLifetimeTest {
         )
 
     @Test
+    fun withinThatSaysNothingAboutHowLong() =
+        check(
+            Lifetime("spam folder", "If you don't see the code within 5 minutes, check your spam folder.", null),
+            Lifetime("German", "Falls der Code nicht innerhalb von 5 Minuten eintrifft, sende ihn neu.", null),
+            Lifetime("Italian", "Se il codice non arriva entro 5 minuti, riprova.", null),
+            Lifetime("a new one", "You can only request a new code once within 2 minutes.", null),
+            Lifetime("sent twice", "Codes sent within 1 minute are the same.", null),
+        )
+
+    @Test
+    fun hoursAndMinutes() =
+        check(
+            Lifetime("and", "This code is valid for 1 hour and 30 minutes.", 90.minutes),
+            Lifetime("a space", "This code expires in 1 hour 30 minutes.", 90.minutes),
+            Lifetime("und", "Der Code ist gültig für 1 Stunde und 30 Minuten.", 90.minutes),
+            Lifetime("et", "Ce code est valable 1 heure et 30 minutes.", 90.minutes),
+            Lifetime("e", "Il codice è valido per 1 ora e 30 minuti.", 90.minutes),
+        )
+
+    @Test
+    fun theLifetimeOfSomethingElse() =
+        check(
+            Lifetime("temporary password", "Your temporary password is valid for 24 hours.", null),
+            Lifetime("password reset", "The password reset is valid for 1 hour.", null),
+            Lifetime("login", "Your login stays active for 7 days.", null),
+            Lifetime("invitation", "This invitation expires in 7 days.", null),
+            Lifetime("a trial", "Your trial expires in 3 days.", null),
+            Lifetime("a download", "The download is valid for 48 hours.", null),
+            Lifetime("a login code is one", "Your login code expires in 10 minutes.", 10.minutes),
+            Lifetime(
+                "two different",
+                "The code is valid for 10 minutes. Your session expires in 30 minutes.",
+                null,
+            ),
+        )
+
+    @Test
     fun twoTimesGiveNone() {
         check(
             Lifetime("two codes' times", "Valid for 10 minutes. The backup expires in 1 hour.", null),

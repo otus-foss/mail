@@ -43,28 +43,36 @@ internal val WITHIN =
 internal val FILLERS =
     listOf("the", "next", "only", "nur", "noch", "maximal", "another", "pendant", "de", "les", "der", "die")
 
-/** Words of waiting for a code to arrive, not of using it. */
-internal val ARRIVES =
-    listOf(
-        "receive",
-        "received",
-        "get",
-        "arrive",
-        "arrives",
-        "erhalten",
-        "erhältst",
-        "bekommen",
-        "ankommt",
-        "recevez",
-        "reçu",
-        "ricevi",
-        "ricevuto",
-        "ontvangt",
-        "ontvangen",
-        "recibes",
-        "receber",
-        "recebe",
-    )
+/** Words that show a sentence says how long something works, which "within" alone does not. */
+internal val SAYS_IT_WORKS =
+    listOf("valid", "expires?", "expired", "expiry", "works", "gültig", "gilt", "läuft", "verfällt", "valable") +
+        listOf("valide", "scade", "scadrà", "valido", "vale", "geldig", "verloopt", "válido", "caduca", "expira")
+
+/** With one of these, "within" speaks of a code that has not come, a wrong one or a new one. */
+internal val TROUBLE_WORDS =
+    listOf("not", "no", "never", "if", "unless", "new", "request\\p{L}{0,4}", "sent", "arrives?", "wrong") +
+        listOf("more than", "receive[ds]?", "get", "nicht", "kein\\p{L}{0,2}", "falls", "wenn", "sofern") +
+        listOf("neue[nrsm]?", "anfordern", "angefordert", "gesendet", "ankommt", "eintrifft", "falsche?") +
+        listOf("mehr als", "erhalten", "erhältst", "bekommen", "pas", "si", "nouveau", "nouvelle", "demander") +
+        listOf("demandé", "envoyé", "arrive", "incorrect", "plus de", "recevez", "reçu", "non", "se") +
+        listOf("nuov[oa]", "richiedere", "richiesto", "inviat[oa]", "arriva", "errat[oa]", "più di", "ricevi") +
+        listOf("ricevuto", "niet", "geen", "als", "indien", "ontvangt", "ontvangen", "recibes", "receber", "recebe")
+
+/** What has a lifetime of its own, even in a sentence that names a code. */
+internal val OWN_LIFETIMES =
+    listOf("temporary password", "password reset", "reset", "login", "log-in", "session", "invitation", "invite") +
+        listOf("trial", "download", "temporäre[sn]? passwort", "vorläufige[sn]? passwort", "zurücksetzen") +
+        listOf("anmeldung", "sitzung", "einladung", "testphase", "herunterladen", "mot de passe temporaire") +
+        listOf("mot de passe provisoire", "réinitialisation", "connexion", "essai", "téléchargement") +
+        listOf("password temporanea", "password provvisoria", "reimpostazione", "accesso", "sessione") +
+        listOf("invito", "prova", "tijdelijk wachtwoord", "sessie", "uitnodiging", "proefperiode") +
+        listOf("contraseña temporal", "sesión", "invitación", "prueba", "senha temporária", "sessão", "convite")
+
+/** Names for a code that hold one of those words: "your login code". */
+internal val CODE_NAMES =
+    listOf("login code", "log-in code", "sign-in code", "reset code", "password reset code", "session code") +
+        listOf("invitation code", "invite code", "code de connexion", "code de réinitialisation") +
+        listOf("codice di accesso", "codice d'accesso", "codice accesso", "code d'invitation")
 
 /** Words for what has a time of its own in sign-in mail, when the sentence names no code. */
 internal val OTHER_THINGS =

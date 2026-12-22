@@ -10,31 +10,45 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * How long [sources] say a code works, from one minute to seven days. Null when they say nothing
- * or two different times.
+ * about the code, or when the mail names two different lifetimes, whatever they belong to: a code
+ * shown as expired while it still works is worse than one with no time.
  */
-internal fun codeLifetime(sources: List<List<CodeLine>>): Duration? =
-    sources
-        .flatMap { lines -> lines.map { it.text }.unwrapped() }
-        .flatMap { line -> SENTENCE_BREAK.split(UNIT_DOT.replace(line.folded(), "$1")) }
-        .flatMap(::lifetimes)
+internal fun codeLifetime(sources: List<List<CodeLine>>): Duration? {
+    val stated =
+        sources
+            .flatMap { lines -> lines.map { it.text }.unwrapped() }
+            .flatMap { line -> SENTENCE_BREAK.split(UNIT_DOT.replace(line.folded(), "$1")) }
+            .flatMap(::lifetimes)
+    return stated
+        .map { it.time }
         .distinct()
         .singleOrNull()
-
-/** The times a folded [sentence] says a code works. */
-private fun lifetimes(sentence: String): List<Duration> {
-    val amounts = AMOUNT.findAll(sentence).toList()
-    if (amounts.isEmpty()) return emptyList()
-    val words = words(sentence)
-    val namesCode = words.any { it.names || it.text == "codice" }
-    val aboutCode = namesCode || !OTHER.containsMatchIn(sentence)
-    val mayWait = !ARRIVAL.containsMatchIn(sentence) && (namesCode || words.any { it.command })
-    return amounts
-        .filter { aboutCode && saysHowLong(sentence, it.range, mayWait) }
-        .mapNotNull(::duration)
-        .filter { it in SHORTEST..LONGEST }
+        ?.takeIf { stated.any { it.ofCode } }
 }
 
-/** Whether what stands around the time at [amount] says that it is how long a code works. */
+/** A lifetime a mail states, and whether it can be the code's. */
+private class Stated(
+    val time: Duration,
+    val ofCode: Boolean,
+)
+
+/** The lifetimes a folded [sentence] states. */
+private fun lifetimes(sentence: String): List<Stated> {
+    val times = times(sentence)
+    if (times.isEmpty()) return emptyList()
+    val words = words(sentence)
+    val namesCode = words.any { it.names || it.text == "codice" }
+    val ofCode = (namesCode || !OTHER.containsMatchIn(sentence)) && !namesSomethingElse(sentence)
+    val mayWait = !TROUBLE.containsMatchIn(sentence) && (words.any { it.command } || WORKS.containsMatchIn(sentence))
+    return times
+        .filter { saysHowLong(sentence, it.range, mayWait) && it.time in SHORTEST..LONGEST }
+        .map { Stated(it.time, ofCode) }
+}
+
+private fun namesSomethingElse(sentence: String): Boolean =
+    SOMETHING_ELSE.containsMatchIn(CODE_COMPOUNDS.replace(sentence, " "))
+
+/** Whether what stands around the time at [amount] says that it is how long something works. */
 private fun saysHowLong(
     sentence: String,
     amount: IntRange,
@@ -46,14 +60,45 @@ private fun saysHowLong(
         (mayWait && GENERIC.containsMatchIn(before))
 }
 
-private fun duration(amount: MatchResult): Duration? {
+/** A time at [range] of a sentence, such as "1 hour and 30 minutes". */
+private class Time(
+    val range: IntRange,
+    val time: Duration,
+    val inHours: Boolean,
+)
+
+private fun times(sentence: String): List<Time> =
+    buildList {
+        AMOUNT.findAll(sentence).mapNotNull(::timeOf).forEach { next ->
+            val last = lastOrNull()
+            if (last != null && last.goesOn(next, sentence)) {
+                this[lastIndex] = Time(last.range.first..next.range.last, last.time + next.time, inHours = false)
+            } else {
+                add(next)
+            }
+        }
+    }
+
+/** Whether [next] are the minutes that belong to these hours. */
+private fun Time.goesOn(
+    next: Time,
+    sentence: String,
+): Boolean =
+    inHours &&
+        !next.inHours &&
+        next.time < 1.hours &&
+        AND.matches(sentence.substring(range.last + 1, next.range.first))
+
+private fun timeOf(amount: MatchResult): Time? {
     val (written, unit) = amount.destructured
     val number = written.trimEnd(' ', '-', '\'').let { NUMBER_WORDS[it] ?: it.toIntOrNull() } ?: return null
-    return when (unit) {
-        in MINUTE_WORDS -> number.minutes
-        in HOUR_WORDS -> number.hours
-        else -> number.days
-    }
+    val time =
+        when (unit) {
+            in MINUTE_WORDS -> number.minutes
+            in HOUR_WORDS -> number.hours
+            else -> number.days
+        }
+    return Time(amount.range, time, unit in HOUR_WORDS)
 }
 
 private val SHORTEST = 1.minutes
@@ -61,6 +106,7 @@ private val LONGEST = 7.days
 private const val PHRASE_WINDOW = 60
 
 private val SENTENCE_BREAK = Regex("""[.!?] """)
+private val AND = Regex(""" ?(?:and |und |et |e |, )?""")
 
 /** The dot of a shortened unit, which ends no sentence: "10 Min. gültig". */
 private val UNIT_DOT = Regex("""\b(min|mins|std|hr|hrs)\.""")
@@ -84,5 +130,8 @@ private val GENERIC = beforeTime(WITHIN)
 /** "10 Minuten gültig", "10 minuten lang geldig". */
 private val WORKS_AFTER = Regex("""[ -]?(?:lang )?(?:gultig|gueltig|geldig)(?![\p{L}])""")
 
-private val ARRIVAL = wholeWords(ARRIVES)
+private val WORKS = wholeWords(SAYS_IT_WORKS)
+private val TROUBLE = Regex(wholeWords(TROUBLE_WORDS).pattern + """|n't""")
 private val OTHER = wholeWords(OTHER_THINGS)
+private val SOMETHING_ELSE = wholeWords(OWN_LIFETIMES)
+private val CODE_COMPOUNDS = wholeWords(CODE_NAMES)
