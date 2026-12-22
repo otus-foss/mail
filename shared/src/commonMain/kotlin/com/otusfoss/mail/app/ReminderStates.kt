@@ -74,7 +74,7 @@ internal class ReminderStates(
         val unseen = returned(message).filter { it.back?.opened == false }
         if (unseen.isEmpty()) return
         services.work.launch {
-            services.host.alerts?.clear(unseen.map { it.alerted })
+            services.clearAlerts(unseen.map { it.alerted })
             unseen.forEach { reminder ->
                 kept.change(reminder.mail) { it.copy(back = it.back?.copy(opened = true)) }
             }

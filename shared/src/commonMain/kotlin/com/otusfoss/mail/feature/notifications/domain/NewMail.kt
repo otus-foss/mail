@@ -65,7 +65,10 @@ data class AlertedMail(
     val emailId: String,
 )
 
-/** The device's new mail alerts. */
+/**
+ * The device's new mail alerts. [show] and [clear] wait for each other, so call them off the main
+ * thread.
+ */
 interface MailAlerts {
     /** The mail with an alert still showing. */
     fun showing(): Set<AlertedMail>

@@ -2,7 +2,9 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.mail.feature.notifications.data.JmapNewMailChecker
 import com.otusfoss.mail.feature.notifications.data.clearChanged
+import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.NewMailChecker
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -26,11 +28,18 @@ internal suspend fun MailServices.endAlerts(
     loginId: String,
     patches: Map<String, JsonObject>,
 ) {
-    host.alerts?.clearChanged(loginId, patches, mailboxes, staysRead = reminders.alerting())
+    withContext(io) {
+        host.alerts?.clearChanged(loginId, patches, mailboxes, staysRead = reminders.alerting())
+    }
 }
 
 /** Clears the alerts of mail read, moved, or deleted since they were posted, where alerts show. */
 internal suspend fun MailServices.clearHandledAlerts() {
     val alerts = host.alerts ?: return
-    newMail().clearHandled(alerts)
+    withContext(io) { newMail().clearHandled(alerts) }
+}
+
+/** Clears the alerts of [mail] off the main thread, since a clear waits while alerts post. */
+internal suspend fun MailServices.clearAlerts(mail: List<AlertedMail>) {
+    withContext(io) { host.alerts?.clear(mail) }
 }

@@ -102,7 +102,7 @@ class MailServices(
     internal val pickers: MailPickers = MailPickers(),
     internal val host: MailPlatform = MailPlatform(),
     /** Where saved logins and waiting changes are read and written, off the main thread. */
-    private val io: CoroutineContext = Dispatchers.IO,
+    internal val io: CoroutineContext = Dispatchers.IO,
     /** Where the dates in mail change: the main thread. */
     internal val main: CoroutineContext = Dispatchers.Main,
     private val domains: PublicSuffixDomainResolver = PublicSuffixDomainResolver(),
@@ -142,7 +142,7 @@ class MailServices(
         JmapOwnAvatars(connections, avatars, options)
 
     internal val accounts: AccountRepository by lazy {
-        val device = DeviceAccountData(stores, outbox, instantPush, host.alerts) { remoteImages.forget(it) }
+        val device = DeviceAccountData(stores, outbox, instantPush, host.alerts, io) { remoteImages.forget(it) }
         JmapAccountRepository(
             client,
             connections,

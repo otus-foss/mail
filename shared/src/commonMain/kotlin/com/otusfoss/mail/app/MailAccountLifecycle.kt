@@ -6,6 +6,8 @@ import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.mail.feature.compose.domain.MailOutbox
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
 
 /** JMAP Mail (RFC 8621), which connecting checks with `Mailbox/get`. */
 internal val MailAccountService = AccountService("mail", JmapCapability.MAIL, "Mailbox")
@@ -24,6 +26,8 @@ internal class DeviceAccountData(
     private val outbox: MailOutbox,
     private val push: InstantPush?,
     private val alerts: MailAlerts?,
+    /** Where the alerts are cleared, off the main thread, since a clear waits while alerts post. */
+    private val io: CoroutineContext,
     private val images: suspend (String) -> Unit = {},
 ) : LoginLifecycle {
     override suspend fun removing(loginId: String) {
@@ -35,7 +39,7 @@ internal class DeviceAccountData(
 
     override suspend fun removed(loginId: String) {
         push?.forget(loginId)
-        alerts?.forget(loginId)
+        withContext(io) { alerts?.forget(loginId) }
         images(loginId)
     }
 }

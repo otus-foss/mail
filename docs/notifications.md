@@ -282,8 +282,10 @@ suggestions. While **Find dates in mail** is off, alerts get no end and Copy cod
 An alert posted while the setting was on keeps its timeout.
 
 Posting and clearing share one lock, so a timeout or a swipe that lands while a check posts waits
-for it, and the summary is judged by what is really shown. `AlertActionReceiver` puts the code on
-the clipboard on the main thread and clears alerts off it, since the wait can be as long as a post.
+for it, and the summary is judged by what is really shown. The wait can be as long as a post, so
+nobody posts or clears on the main thread. Shared code moves to `MailServices.io`, and
+`AlertActionReceiver` and `AlertOpenActivity` hand the clear to a background scope. The receiver
+still puts a code on the clipboard on the main thread.
 
 The buttons also name their meaning to Android, for watches and cars: `SEMANTIC_ACTION_DELETE`,
 `SEMANTIC_ACTION_ARCHIVE`, and `SEMANTIC_ACTION_MARK_AS_READ`. Reply names none, because
@@ -333,8 +335,9 @@ Mark read. `AlertCopyTest` also checks an ended code, a late press, and a code w
 the summary, that none ends while Find dates is off, that a late end leaves a reminder's alert, that
 a clear waits while alerts post, and that an ended alert is handled off the main thread. `AlertCodeLifetimesTest` checks where the
 end comes from, and that a refused or slow text request still posts the alert. `ReminderAlertsTest`
-and `ReminderCodeAlertsTest` check how the code of returned mail ends, and `AlertTextTest` that long
-text is cut.
+and `ReminderCodeAlertsTest` check how the code of returned mail ends, `AlertTextTest` that long
+text is cut, and `AlertThreadTest` and `AlertOpenActivityTest` that posting and clearing leave the
+caller's thread.
 `EmailShortcutsTest` checks the `Email/set` patches against a mock server, an account
 without an Archive, Trash, or Spam folder, and a removed login. `MessageListingTest` checks finding
 the row of a message inside a conversation. `AlertRemovalTest` checks that removing an account
