@@ -118,11 +118,13 @@ class AttachmentCache(
     private class TransferFailed : Exception()
 }
 
-/** Where [file] of [message] lives: a folder per login, and one per blob and name in it. */
 private fun keyOf(
     message: MailMessage,
     file: MailAttachment,
-) = StoredKey(storedName(message.location.accountId), storedName("${file.blobId}/${file.name}"))
+) = file.storedKey(message.location.accountId)
+
+/** Where this file of [loginId]'s mail lives: a folder per login, and one per blob and name in it. */
+internal fun MailAttachment.storedKey(loginId: String) = StoredKey(storedName(loginId), storedName("$blobId/$name"))
 
 private fun MailAttachment.stored(entry: StoredEntry) = StoredFile(entry.path, name, type, entry.bytes, entry.kept)
 

@@ -36,6 +36,10 @@ trimOthers:
 DELETE FROM cached_object
 WHERE kind = :kind AND received_millis < :epochMillis AND login_id NOT IN :except;
 
+readOlder:
+SELECT id, json FROM cached_object
+WHERE login_id = :loginId AND kind = :kind AND received_millis < :epochMillis;
+
 trimLogin:
 DELETE FROM cached_object
 WHERE login_id = :loginId AND kind = :kind AND received_millis < :epochMillis;

@@ -138,6 +138,27 @@ abstract class MailCacheContractTest {
         }
 
     @Test
+    fun trimLeavesTheOldObjectsItsLoginSpares() =
+        runTest {
+            val cache = newCache()
+            listOf("ada", "bob", "cyd").forEach { login ->
+                cache.write(login) {
+                    put(CacheKind.Body, "1", "kept file", receivedMillis = 1_000)
+                    put(CacheKind.Body, "2", "no file", receivedMillis = 1_000)
+                    put(CacheKind.Body, "3", "no file", receivedMillis = 3_000)
+                }
+            }
+            val spares: SparedObject = { _, json -> json == "kept file" }
+
+            val cutoffs = TrimCutoffs(2_000, mapOf("bob" to 4_000L))
+            cache.trim(CacheKind.Body, cutoffs, mapOf("ada" to spares, "bob" to spares))
+
+            assertEquals(setOf("1", "3"), cache.readAll("ada", CacheKind.Body).keys)
+            assertEquals(setOf("1"), cache.readAll("bob", CacheKind.Body).keys)
+            assertEquals(setOf("3"), cache.readAll("cyd", CacheKind.Body).keys)
+        }
+
+    @Test
     fun sizesCountEachLoginsObjectsAndValuesInBytes() =
         runTest {
             val cache = newCache()

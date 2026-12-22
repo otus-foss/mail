@@ -1,9 +1,14 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.TrimCutoffs
+import com.otusfoss.mail.core.files.DownloadFolderException
 import com.otusfoss.mail.core.settings.domain.KeepMail
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -23,8 +28,9 @@ suspend fun MailServices.trimCache(now: Instant = Clock.System.now()) {
 
 /**
  * Drops the cached bodies and Inbox categories of mail that arrived longer before [now] than its
- * account keeps mail, as a start does and as choosing a shorter time does. A database that is busy
- * or failing drops nothing; the next trim tries again.
+ * account keeps mail, as a start does and as choosing a shorter time does. The body of a mail with
+ * a file kept offline stays, since the file opens only from it. A device that is busy or failing
+ * drops nothing; the next trim tries again.
  */
 internal suspend fun MailServices.trimMail(now: Instant = Clock.System.now()) {
     val cutoffs =
@@ -37,10 +43,16 @@ internal suspend fun MailServices.trimMail(now: Instant = Clock.System.now()) {
             now,
         )
     try {
-        cache.trim(CacheKind.Body, cutoffs)
+        // Unlike logins(), this fails when the saved logins cannot be read.
+        val spared = withContext(Dispatchers.IO) { retention.mailWithKeptFiles(notificationLogins().map { it.id }) }
+        cache.trim(CacheKind.Body, cutoffs, spared)
         cache.trim(CacheKind.Category, cutoffs)
     } catch (expected: CacheStorageException) {
         // What stays goes at the next trim.
+    } catch (expected: DownloadFolderException) {
+        // Without the kept files, their mail could go.
+    } catch (expected: LoginStoreException) {
+        // Without the logins, nothing says whose files are kept.
     }
 }
 

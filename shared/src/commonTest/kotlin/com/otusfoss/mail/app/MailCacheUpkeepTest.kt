@@ -147,6 +147,34 @@ class MailCacheUpkeepTest {
             assertEquals(setOf("kept", "recent"), downloads.entries().map { it.key.id }.toSet())
         }
 
+    @Test
+    fun mailStaysAsLongAsAFileOfItIsKeptOffline() =
+        runTest {
+            val now = Instant.parse("2026-10-18T12:00:00Z")
+            val logins = InMemoryLoginStore()
+            logins.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
+            val cache = InMemoryMailCache()
+            cache.write("ada") {
+                listOf("kept", "opened").forEach { blob ->
+                    val file = """{"blobId": "$blob", "name": "report.pdf"}"""
+                    val email = """{"id": "$blob", "receivedAt": "2025-10-18T12:00:00Z", "attachments": [$file]}"""
+                    put(CacheKind.Body, blob, email, (now - 365.days).toEpochMilliseconds())
+                }
+            }
+            val downloads = InMemoryDownloadFolder { now.toEpochMilliseconds() }
+            val keys = listOf("kept", "opened").map { StoredKey(storedName("ada"), storedName("$it/report.pdf")) }
+            keys.forEach { key -> downloads.write(key, "report.pdf") { append -> append(byteArrayOf(1)) } }
+            downloads.setKept(keys.first(), kept = true)
+            val services = MailServices(logins, stores = MailDeviceStores(cache = cache, downloads = downloads))
+
+            services.trimCache(now)
+            assertEquals(setOf("kept"), cache.readAll("ada", CacheKind.Body).keys)
+
+            downloads.delete(keys.first())
+            services.trimCache(now)
+            assertEquals(emptySet(), cache.readAll("ada", CacheKind.Body).keys)
+        }
+
     private fun services(
         cache: MailCache,
         behavior: MailBehavior = MailBehavior(),

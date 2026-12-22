@@ -58,10 +58,14 @@ interface MailCache {
         changes: CacheWrite.() -> Unit,
     )
 
-    /** Removes [kind]'s objects received before their login's cutoff in [cutoffs]. */
+    /**
+     * Removes [kind]'s objects received before their login's cutoff in [cutoffs], but not those that
+     * their login's entry in [spared] says to leave.
+     */
     suspend fun trim(
         kind: CacheKind,
         cutoffs: TrimCutoffs,
+        spared: Map<String, SparedObject> = emptyMap(),
     )
 
     /** The bytes of each login's objects and values as stored, by login id. */
@@ -81,6 +85,9 @@ data class TrimCutoffs(
 ) {
     fun of(loginId: String): Long? = if (loginId in byLogin) byLogin[loginId] else default
 }
+
+/** Whether [MailCache.trim] leaves an old object, by its id and JSON. */
+typealias SparedObject = (id: String, json: String) -> Boolean
 
 /** The changes of one [MailCache.write]. */
 interface CacheWrite {

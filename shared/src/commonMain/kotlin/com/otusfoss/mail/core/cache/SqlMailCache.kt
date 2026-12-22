@@ -58,14 +58,36 @@ class SqlMailCache(
     override suspend fun trim(
         kind: CacheKind,
         cutoffs: TrimCutoffs,
+        spared: Map<String, SparedObject>,
     ) {
         io {
             database.transaction {
-                objects.trimOthers(kind.name, cutoffs.default, cutoffs.byLogin.keys)
-                cutoffs.byLogin.forEach { (loginId, before) ->
-                    if (before != null) objects.trimLogin(loginId, kind.name, before)
+                val alone = cutoffs.byLogin.keys + spared.keys
+                objects.trimOthers(kind.name, cutoffs.default, alone)
+                alone.forEach { loginId ->
+                    val before = cutoffs.of(loginId)
+                    if (before != null) trimLogin(loginId, kind, before, spared[loginId])
                 }
             }
+        }
+    }
+
+    private fun trimLogin(
+        loginId: String,
+        kind: CacheKind,
+        before: Long,
+        spares: SparedObject?,
+    ) {
+        if (spares == null) {
+            objects.trimLogin(loginId, kind.name, before)
+        } else {
+            objects
+                .readOlder(loginId, kind.name, before) { id, json -> id to spares(id, json) }
+                .executeAsList()
+                .filterNot { (_, spared) -> spared }
+                .map { (id, _) -> id }
+                .chunked(MAX_IDS_PER_QUERY)
+                .forEach { objects.deleteByIds(loginId, kind.name, it) }
         }
     }
 

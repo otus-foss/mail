@@ -41,7 +41,8 @@ internal class RecoveringMailCache(
     override suspend fun trim(
         kind: CacheKind,
         cutoffs: TrimCutoffs,
-    ): Unit = access { trim(kind, cutoffs) }
+        spared: Map<String, SparedObject>,
+    ): Unit = access { trim(kind, cutoffs, spared) }
 
     override suspend fun sizes(): Map<String, Long> = reading { sizes() }
 

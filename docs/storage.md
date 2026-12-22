@@ -300,6 +300,8 @@ What a trim leaves:
 - Every other kind: mailboxes, list rows, threads, contacts, and sync states stay until sync
   replaces or destroys them, so lists still open offline.
 - Mail without a received time, and mail dated in the future, since neither is known to be old.
+- The body of a mail with a file the user keeps offline, since the file opens only from its mail.
+  It goes at the next trim after the file is removed.
 - The bodies a list saves ahead for its first 20 rows, even when they are older. They come back
   when that list loads, and go again at the next trim.
 

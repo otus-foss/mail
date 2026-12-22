@@ -46,7 +46,14 @@ class SealedMailCache(
     override suspend fun trim(
         kind: CacheKind,
         cutoffs: TrimCutoffs,
-    ) = cache.trim(kind, cutoffs)
+        spared: Map<String, SparedObject>,
+    ) = cache.trim(
+        kind,
+        cutoffs,
+        spared.mapValues { (loginId, spares) ->
+            { id, sealed -> cipher.open(sealed, objectContext(loginId, kind, id))?.let { spares(id, it) } ?: false }
+        },
+    )
 
     override suspend fun sizes(): Map<String, Long> = cache.sizes()
 
