@@ -23,8 +23,11 @@ private fun inColumns(
 ): Boolean =
     lines.getOrNull(index - 1)?.let { above ->
         DATE_LABEL.matches(above.folded) ||
-            (above.couldBeLabel() && lines.drop(index + 2).take(LINES_DOWN).any { it.isLoneDate() })
+            (above.couldBeLabel() && lines.standsAlone(index + 2 until index + 2 + LINES_DOWN))
     } ?: false
+
+/** Whether a date stands alone on one of the lines at [places]. */
+private fun List<DateLine>.standsAlone(places: IntRange): Boolean = places.any { getOrNull(it)?.isLoneDate() == true }
 
 private fun DateLine.couldBeLabel(): Boolean =
     text.length <= LONGEST_LABEL && text.none { it.isDigit() } && text.last() !in ".!?"

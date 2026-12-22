@@ -12,6 +12,9 @@ import kotlin.time.measureTime
 /** A megabyte, far past what the finder reads of one text. */
 private const val SIZE = 1_000_000
 
+/** What the finder reads of one text. */
+private const val ONE_LINE = 64_000
+
 /** Generous, for a shared machine; a slip to quadratic work takes far longer. */
 private val SOON = 10.seconds
 
@@ -93,6 +96,32 @@ class HostileDatesTest {
         val cut = filler + "Please pay by 29.01.2027"
         assertEquals("", read(findWrittenDates(DateMail("", listOf(cut), LocalDate.parse(ARRIVED)))))
     }
+
+    /** One line as long as the finder reads, for each rule that looks around a phrase or a date. */
+    @Test
+    fun oneLongLineForEachPattern() {
+        val phrases =
+            listOf("pay by ", "bitte geben Sie bis ", "bitte reichen ", "bis spätestens ", "we will reply by ") +
+                listOf("you can return by ", "not nothing by pay ", "if cancel before pay ", "due within ") +
+                listOf("in 30 days due ", "zahlbar innert ", "invoice (29.01.2027) due ", "vom 29.01.2027 fällig ") +
+                listOf("until 29.01.2027 your plan renews ", "29.01.2027, and or fällig ", "your appointment ") +
+                listOf("is scheduled for ", "was confirmed on 29.01.2027 ", "cancel your booking for ") +
+                listOf("your free trial of ", "verlängert sich ", "this invoice has been ", "ihre rechnung wurde ") +
+                listOf("payment received ", "wurde abgesagt muss ", "our office has ", "24 Stunden storniert ") +
+                listOf("due by 11:59 pm ", "due for \$ 9.99 ", "date limite de remise ", "am 29.01.2027 um 14 Uhr ")
+        readsSoon(*phrases.map { repeated(it, length = ONE_LINE) }.toTypedArray())
+    }
+
+    @Test
+    fun oneLongLineForEachLifetimeRule() {
+        val phrases =
+            listOf("valid for 1 hour and ", "1 minute 1 hour ", "within not new 5 minutes ", "enter the code within ") +
+                listOf("login code password reset ", "temporary password session trial ", "10 Minuten gültig ")
+        readsSoon(*phrases.map { repeated(it, length = ONE_LINE) }.toTypedArray())
+    }
+
+    @Test
+    fun aTableOfManyLabels() = readsSoon("Due date\n29.01.2027\n".repeat(5_000), "Name\n".repeat(20_000))
 
     @Test
     fun manyTextsAreReadOnlySoFar() {
