@@ -12,9 +12,9 @@ internal class OwnText(
 
 /**
  * [text] up to the first quote header, also when nothing stands above it, and without its `>`
- * lines. A header is an "On … wrote:" line that unmarked text follows, an "Original Message" line,
- * or the fields Outlook writes. An "On … wrote:" line over `>` lines only goes with them, so
- * answers written between those stay.
+ * lines. A header is an attribution line such as "On … wrote:" that unmarked text follows, an
+ * "Original Message" line, or the fields Outlook writes. An attribution over `>` lines only goes
+ * with them, so answers written between those stay.
  */
 internal fun ownText(text: String): OwnText {
     val lines = text.lines()
@@ -27,12 +27,14 @@ internal fun ownText(text: String): OwnText {
 
 private fun List<String>.endsOwnText(index: Int): Boolean {
     val attribution = attributionLines(index)
-    return ORIGINAL.matches(this[index].trim()) ||
+    val line = this[index].trim()
+    return ORIGINAL.matches(line) ||
+        getOrNull(index + 1)?.let { ORIGINAL.matches("$line ${it.trim()}") } == true ||
         opensQuoteHeader((index until size).asSequence().map(::get)) ||
         (attribution > 0 && nextNonBlank(index + attribution - 1)?.let { this[it].isMarked() } != true)
 }
 
-/** How many lines the "On … wrote:" line at [index] takes, which mail apps wrap over two; 0 when none. */
+/** How many lines the attribution at [index] takes, which mail apps wrap over two; 0 when none. */
 private fun List<String>.attributionLines(index: Int): Int {
     val line = this[index].trim()
     return when {

@@ -14,14 +14,19 @@ data class QuoteHeader(
 
 /**
  * The header in an attribution line, "On <date>, <name> wrote:" as Apple Mail and Thunderbird
- * write it, "On <date> at <time> <name> <address> wrote:" as Gmail does, or German
- * "Am <date> schrieb <name>:". Null for any other line, and for one longer than
- * [MAX_ATTRIBUTION_LENGTH], which is message text rather than a header.
+ * write it, "On <date> at <time> <name> <address> wrote:" as Gmail does, German
+ * "Am <date> schrieb <name>:", French "Le <date>, <name> a écrit :", Italian
+ * "Il <date> <name> ha scritto:", or "<name> <address> wrote:" without a date. A French or Italian
+ * one needs a year or a time, or "Il mio capo ha scritto:" would be one. Null for any other line,
+ * and for one longer than [MAX_ATTRIBUTION_LENGTH], which is message text rather than a header.
  */
 internal fun attributionHeader(line: String): QuoteHeader? {
     val text = line.trim().replace(SPACES, " ")
     if (text.length > MAX_ATTRIBUTION_LENGTH) return null
-    return ENGLISH.matchEntire(text)?.let { dateThenPerson(it.groupValues[1]) } ?: germanHeader(text)
+    val dated = ENGLISH.matchEntire(text) ?: FRENCH.matchEntire(text) ?: ITALIAN.matchEntire(text)
+    return dated?.let { dateThenPerson(it.groupValues[1]) }
+        ?: germanHeader(text)
+        ?: UNDATED.matchEntire(text)?.let { person(it.groupValues[1], date = null) }
 }
 
 private fun germanHeader(text: String): QuoteHeader? =
@@ -46,7 +51,8 @@ internal fun fieldsHeader(lines: List<String>): QuoteHeader? {
 
 /**
  * Whether [lines] open with the header of a quoted message: a From line, and among the fields under
- * it one that says when it was sent or what it was about. A ticket's "From:" and "To:" open none.
+ * it one that says when it was sent. A "Date:" line says so only beside a subject line. An
+ * invoice's "From:", "To:" and "Subject:", and a ticket's "From:", "To:" and "Date:", open none.
  */
 internal fun opensQuoteHeader(lines: Sequence<String>): Boolean {
     if (lines.firstOrNull()?.fieldName() !in FROM_FIELDS) return false
@@ -56,7 +62,8 @@ internal fun opensQuoteHeader(lines: Sequence<String>): Boolean {
             .take(MOST_FIELDS)
             .map { it.fieldName() }
             .takeWhile { it != null }
-    return names.any { it in SENT_OR_SUBJECT }
+            .toSet()
+    return names.any { it in SENT_FIELDS } || (names.any { it in DAY_FIELDS } && names.any { it in SUBJECT_FIELDS })
 }
 
 private fun String.fieldName(): String? =
@@ -110,8 +117,14 @@ private fun person(
     )
 }
 
-private val SPACES = Regex("""\s+""")
+private val SPACES = Regex("""[\s\u00A0\u202F]+""")
 private val ENGLISH = Regex("""^On (.+?),? wrote:$""")
+private const val HAS_A_DATE = """(?=.*(?:\d{4}|\d{1,2}[:h.]\d\d))"""
+private val FRENCH = Regex("""^Le $HAS_A_DATE(.+?),? a écrit ?:$""")
+private val ITALIAN = Regex("""^Il $HAS_A_DATE(?:giorno )?(.+?),? ha scritto ?:$""")
+
+/** A name of a few words before the address, so a sentence that quotes someone is not one. */
+private val UNDATED = Regex("""^((?:[^<>:\s]+ ){0,6}<[^<>\s@]+@[^<>\s]+>) wrote:$""")
 private val GERMAN = Regex("""^Am (.+?) schrieb (.+?):$""")
 private val GERMAN_TIME = Regex(""",? um \d{1,2}:\d{2}.*$""")
 
@@ -125,8 +138,9 @@ private val FROM_FIELDS = listOf("from", "von", "de", "da")
 private val DATE_FIELDS = listOf("sent", "date", "gesendet", "datum", "envoyé", "inviato")
 private const val FEWEST_FIELDS = 2
 private const val MOST_FIELDS = 8
-private val SENT_OR_SUBJECT =
-    setOf("sent", "gesendet", "envoyé", "inviato", "subject", "betreff", "objet", "oggetto")
+private val SENT_FIELDS = setOf("sent", "gesendet", "envoyé", "inviato")
+private val DAY_FIELDS = setOf("date", "datum")
+private val SUBJECT_FIELDS = setOf("subject", "betreff", "objet", "oggetto")
 
 /** One `@` splits the address, so a run of them is not tried at every one. */
 private val ADDRESS = Regex("""<([^<>\s@]+@[^<>\s]+)>""")

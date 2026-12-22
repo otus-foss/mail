@@ -11,8 +11,9 @@ data class PlainQuote(
 )
 
 /**
- * [text] split where it starts quoting an earlier message: at an "On … wrote:" line, also wrapped
- * over two lines, an Outlook "-----Original Message-----" line, or `>` lines that run to the end.
+ * [text] split where it starts quoting an earlier message: at an attribution line such as
+ * "On … wrote:", also wrapped over two lines, an "-----Original Message-----" line, or `>` lines
+ * that run to the end.
  * Null when it quotes nothing, when `>` lines are mixed with replies, or when nothing comes before
  * the quote, so the message is never hidden.
  */
@@ -119,8 +120,9 @@ private fun isMarkedOrBlank(line: String): Boolean = line.isBlank() || line.isMa
 private val MARK = Regex("""^\s?>\s?""")
 internal val ORIGINAL = Regex("^$ORIGINAL_MESSAGE$", RegexOption.IGNORE_CASE)
 
-/** The separator line Outlook and Proton Mail write above a quoted message, in English or German. */
-internal const val ORIGINAL_MESSAGE = """-{2,}\s*(?:Original Message|Ursprüngliche Nachricht)\s*-{2,}"""
+/** The separator line Outlook and Proton Mail write above a quoted message, in the four languages. */
+internal const val ORIGINAL_MESSAGE =
+    """-{2,}\s*(?:Original Message|Ursprüngliche Nachricht|Message d['’]origine|Messaggio originale)\s*-{2,}"""
 
 /** How many quote levels a reply shows apart; deeper ones stay in the text of the last. */
 private const val MAX_LEVELS = 8

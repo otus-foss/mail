@@ -14,9 +14,10 @@ It does not check who sent the mail; its caller does.
 - Only what the sender wrote is read. The reader cuts harder than the Read view's fold, since a
   date from quoted mail would pass as the sender's. From the HTML it takes every blockquote, the
   quote blocks of Gmail and Yahoo, and everything from an Outlook header on. A text ends at an
-  "Original Message" line, an "On … wrote:" line over unmarked text, or Outlook's fields (a From
-  line with a sent or subject line under it), in English, German, French, or Italian. Lines that
-  start with `>` are left out.
+  "Original Message" line, an attribution such as "On … wrote:" over unmarked text, or Outlook's
+  fields, in English, German, French, or Italian. Lines that start with `>` are left out. A block of
+  fields is a header only when a line says when it was sent ("Sent:", or "Date:" beside a subject),
+  so an invoice that opens with "From:", "To:" and "Subject:" is read.
 - When a text was cut and the HTML shows no quote, the booking data in the HTML is not read.
 - A mail with a calendar file has no event from its words: the invite card speaks for it.
 - When the booking data holds a reservation, the words give no event, also when the reservation is

@@ -107,6 +107,29 @@ class QuotedMailDateTest {
     }
 
     @Test
+    fun aQuoteUnderAFrenchItalianOrBareLineIsNotRead() {
+        listOf(
+            "Le 19 janv. 2027 à 10:02, Billing a écrit :",
+            "Il giorno mar 19 gen 2027 alle ore 10:02 Billing ha scritto:",
+            "Il 19/01/2027 10:02, Billing ha scritto:",
+            "-----Message d'origine-----",
+            "-----Messaggio originale-----",
+            "Karen Dill &lt;k@example.org&gt; wrote:",
+        ).forEach {
+            val written = it.replace("&lt;", "<").replace("&gt;", ">")
+            assertNothing("<p>Ok.</p><div>$it</div>$quoted", "Ok.\n$written\n$quotedPlain")
+        }
+    }
+
+    @Test
+    fun anInvoiceThatOpensWithFromAndToIsRead() {
+        val invoice = "From: Harbour Design\nTo: Robin\nSubject: Invoice 4411\nDue date: 29.01.2027"
+        assertEquals(listOf("Due 2027-01-29"), read(plain = invoice, subject = "Invoice 4411"))
+        val html = "<p>${invoice.replace("\n", "<br>")}</p>"
+        assertEquals(listOf("Due 2027-01-29"), read(html = html, subject = "Invoice 4411"))
+    }
+
+    @Test
     fun aTicketsFromAndToAreNoQuoteHeader() {
         val route = "From: Zurich<br>To: Milan<br>Date: 12 March"
         assertEquals(listOf("Event 2027-03-12"), read(html = "<p>$route</p>$booking", subject = "Your ticket"))
