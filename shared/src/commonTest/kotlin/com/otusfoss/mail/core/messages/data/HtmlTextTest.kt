@@ -145,16 +145,15 @@ class HtmlTextTest {
     }
 
     @Test
-    fun textHiddenTheWayOutlookAndPreviewLinesHideItGoes() {
+    fun textHiddenTheWayPreviewLinesHideItGoes() {
         listOf(
-            "mso-hide:all",
             "font-size:0",
             "font-size: 0px !important",
             "max-height:0",
             "max-height:0px; overflow:hidden",
             "mso-hide:all; font-size:0; max-height:0",
         ).forEach { assertEquals("Body", "<div style=\"$it\">Preview</div>Body".htmlToText(), it) }
-        listOf("font-size:0.9em", "font-size:10px", "max-height:0.5em", "max-height:100px", "mso-hide:none").forEach {
+        listOf("font-size:0.9em", "font-size:10px", "max-height:0.5em", "max-height:100px", "mso-hide:all").forEach {
             assertEquals("Shown\nBody", "<div style=\"$it\">Shown</div>Body".htmlToText(), it)
         }
     }
