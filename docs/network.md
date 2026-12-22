@@ -70,7 +70,13 @@ With **Find dates in mail** on, the app reads the text of new mail before any li
   25 mails a request, and `Email/get` for the text parts of those worth reading, 5 a request. When
   such a request fails as one broken mail can make it fail, its mails are asked one by one, with an
   `Email/get` of no mail to check that the server still answers. No other host hears of it.
-- **Off:** **Find dates in mail** off, or **Download mail ahead** › **Never**.
+- **Calendar files:** for mail from a verified sender with a calendar file, the server also gets
+  `CalendarEvent/parse` with its blob id, up to five files a request. A ticket's file costs a few
+  hundred bytes both ways, measured with seven of them. A mail opened or listed asks the same,
+  whatever these settings say, and a file whose server could not be asked is asked about again
+  after a later list load and at the next launch; see [calendar files](dates.md#calendar-files).
+- **Off:** **Find dates in mail** off. **Download mail ahead** › **Never** stops reading mail ahead,
+  not the calendar files of mail already on the device.
 
 What one pass costs one login, measured against the test server with 4,000 bytes of text in each
 mail ([`AheadCostTest`](../shared/src/commonTest/kotlin/com/otusfoss/mail/core/dates/data/AheadCostTest.kt)).

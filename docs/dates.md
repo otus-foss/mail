@@ -19,7 +19,8 @@ It does not check who sent the mail; its caller does.
   fields is a header only when a line says when it was sent ("Sent:", or "Date:" beside a subject),
   so an invoice that opens with "From:", "To:" and "Subject:" is read.
 - When a text was cut and the HTML shows no quote, the booking data in the HTML is not read.
-- A mail with a calendar file has no event from its words: the invite card speaks for it.
+- A mail with a calendar file has no event from its words: the invite card speaks for it. The
+  file's own event is read by the server, see [calendar files](#calendar-files).
 - When the booking data holds a reservation, the words give no event, also when the reservation is
   cancelled, pending, or gives no date. Deadlines stay.
 - A body it cannot read gives no dates. An error in the booking data, the words or the code
@@ -34,7 +35,8 @@ as the logins before the first unlock or one login's records in a locked cache, 
 call.
 
 - **Records.** `DateRecords` keeps one `DateRecord` per mail in the [cache](storage.md): the finder
-  version, when the mail arrived, the verified sender's registrable domain, and what was found. A mail that
+  version, when the mail arrived, the verified sender's registrable domain, what was found, and the
+  blob id of its [calendar file](#calendar-files) with what the server read in it. A mail that
   gave nothing has a record too, so it is not read again. Keeping records and handing them to the
   screens is one step that only removing the account cuts, so a saved date does not wait for a
   restart to show.
@@ -143,6 +145,9 @@ whose last turn failed or was cut short goes after the others.
   queue while the others are read, and is passed over after it failed in three passes. A failure
   counts only while the server answers something else, so nothing is dropped while the device is
   offline or the server is down.
+- **Calendar files.** A pass reads them too, for the mails it reads: a mail left out above gets its
+  file's date once it is opened or listed. Each request of five bodies that hold files costs one
+  more request.
 - **A login that fails.** A login that cannot be reached, or whose cache or place cannot be written,
   is left for a later pass, while the others go on. Removing an account drops its place.
 
@@ -366,6 +371,9 @@ clock, so the strip counts down at midnight and leaves once the day is over.
 The strip has at most one button. An event that can still be added has **Add to calendar**. From
 the day before an event it can have [**Open ticket**](#the-ticket) instead. A deadline has none.
 
+A date that only a mail's own [calendar file](#calendar-files) gave has no strip on that mail: its
+invite card stands for it, also while the card cannot be loaded.
+
 A one-time code, a parcel, or an invite takes the strip's place on its page. While the list's row
 tells of one, or the invite's file is still being read, a date that is not on screen waits, so that
 it does not show for a moment. In a conversation the
@@ -403,7 +411,7 @@ first.
   (`MailDate.span`).
 - **One event.** The event's uid is a hash, the same on every device, so saving twice writes one
   event. A booking is one event whichever of its sender's mails names it; any other date belongs to
-  its mail. No server is asked to write to anybody.
+  its mail. A date from a calendar file takes the file's uid. No server is asked to write to anybody.
 - **What the device knows.** A date is looked up when a strip or a sheet shows it. An event that starts where the date
   does marks it saved, also one saved on another device, and a missing event unmarks it. An event
   someone moved elsewhere changes nothing.
@@ -520,6 +528,42 @@ with the leg of the trip. A flight's leg is the digits of its number, without th
 leading zeros. A train's or bus's leg is its number. Without a leg the title stands in, and with
 neither there is no key. `calledOff` names the key and the day the item writes, and leaves out a
 booking that keeps a date that day in the same mail.
+
+## Calendar files
+
+A ticket often comes with an `.ics` file. The open mail shows its invite card, and an event to keep
+also gives the mail a date for its row, the top of the Inbox, and Upcoming.
+
+**Which files.** The mail's first calendar file, the one the card shows, up to 128 kB, from a
+verified sender, and not on a forward unless forwards count. The server reads it with
+`CalendarEvent/parse`; the app has no iCalendar parser. A server without that capability, or an
+account without calendars, gives nothing and is asked nothing.
+
+**An event to keep** is one event in the file, not repeating and not a single occurrence, not
+cancelled, without a method or with `publish`, and with no participants besides its organizer
+(`FileEvents.kt` in `core/calendars/data`, which the card reads too). A meeting invitation gives no
+date, whatever its answer. The card offers **Add** for some files that give no date, such as a
+repeating event.
+
+**The date** holds the event's day, time, length, and offset, its title up to 200 characters, and
+its uid, with `ics:` and the uid as its booking. A start before the mail arrived or more than five
+years after it gives nothing, as do an unknown time zone and a uid over 1,000 characters. When
+booking data names the same event, one date stays, as the data reads it, with the file's uid. Data
+that only calls a booking off adds none from the file.
+
+**Later mail.** A file of the same sender with the same uid moves the event, and one with the
+method `cancel` or a cancelled status calls it off, by the rules of
+[a later mail](#a-later-mail-about-the-same-booking).
+
+**One event in the calendar.** The card and the date sheet use the file's uid, so what one saves
+the other finds, on every device. The card records what it saves, and a change from the sheet
+makes an open card look again.
+
+**When it is read.** After a body is saved or read ahead, up to five files a request. The record
+keeps the file waiting until the server answered, so a finder that reads the body again keeps the
+answer and asks nothing. A server out of reach leaves it waiting: it is asked again after a later
+list load once nothing else runs, and after the next launch. A file the server fails to read three
+times is left until the next launch.
 
 ## Trying to break it
 

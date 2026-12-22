@@ -62,7 +62,9 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   for which date counts in `domain`, in `data` the reader of a cached body, the records it keeps,
   and the [events of dates](dates.md#the-calendar), and in `presentation` the state screens read,
   their wording, and the date and event sheets.
-  `data` also reads new mail ahead for its dates. `app/DateServices` connects both to saved bodies,
+  `data` also reads new mail ahead for its dates and asks the server about
+  [calendar files](dates.md#calendar-files), by the rule in `core/calendars/data` that the invite card
+  shares. `app/DateServices` connects both to saved bodies,
   and `app/Foreground` keeps the reading out of the way of what the user waits for.
 - `core/tracking` checks [package tracking](tracking.md) numbers and delivery stages for the inbox
   and Read view. The Read feature extracts structured data from HTML.

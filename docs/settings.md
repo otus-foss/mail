@@ -57,7 +57,8 @@ left, the control on the right, and large section titles. Search covers every pa
     sheet, and **Action bar** opens its page.
   - **Reading**: **Mark as read when opened**, **Show quoted text**, **Download mail ahead**,
     which opens a `ChoiceSheet` and also decides whether mail is
-    [read ahead for its dates](dates.md#reading-ahead), the **Find dates in mail** switch (see [dates](dates.md)), and
+    [read ahead for its dates](dates.md#reading-ahead) with its
+    [calendar files](dates.md#calendar-files), the **Find dates in mail** switch (see [dates](dates.md)), and
     the Read view's **Quick view**, which opens an ordered sheet.
   - **Writing**: **Undo send** opens a `ChoiceSheet`, and **Signatures** opens its page, which
     has **Add to replies** and one signature for each address the user sends from.

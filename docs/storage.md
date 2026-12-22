@@ -24,7 +24,8 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   [categories](categories.md).
 - What the device found in each saved body, and in each mail it
   [read ahead](dates.md#reading-ahead) without keeping the body: its dates, the verified sender's
-  registrable domain, and the finder's version; see [dates](dates.md#what-is-kept).
+  registrable domain, the finder's version, and the blob id of a calendar file with what the server
+  read in it; see [dates](dates.md#what-is-kept).
 - Each login's identities with their signatures, so Write offers the From addresses and signs a
   message offline, and Settings › Signatures lists them. A load that the server answers replaces
   them; one it does not answer returns the kept ones.
