@@ -28,83 +28,74 @@ internal fun saysCancelled(
     return emptyList()
 }
 
-/** Whether no word about calling off stands anywhere, which spares reading sentence by sentence. */
-private fun saysNothingOff(
-    title: String,
-    texts: List<String>,
-): Boolean = !mayCallOff(title) && texts.none { mayCallOff(it.folded()) }
-
 private fun cancellations(
     title: String,
     sentences: List<Said>,
 ): List<Cancellation> {
     val said =
         sentences.filter { saysCalledOff(it.words) && namesWhatIsBooked(it.words) } +
-            listOf(Said(title, writtenDates(title, title))).filter {
-                TITLE.containsMatchIn(it.words) && !isHouseRule(it.words)
-            }
+            datedSentences(title).filter { saysInASubject(it.words) }
     return said
-        .filter { cancels(it.words) && !NOT_CANCELLED.containsMatchIn(it.words) }
+        .filter { cancels(it.words) }
         .map {
             val whole = WHOLE_BOOKING.containsMatchIn(it.words) && !ONE_WAY.containsMatchIn(it.words)
-            Cancellation(whole, it.days)
-        }
-}
-
-/**
- * Whether [subject] or [texts] say that a visit or a booking does not happen as it stood: cancelled,
- * moved or "fällt aus". Unlike [saysCancelled] a move counts, since the old day is wrong either way.
- * One part of several says nothing, and neither does one leg of a trip.
- */
-internal fun saysVisitOff(
-    subject: String,
-    texts: List<String>,
-): Boolean {
-    val title = subject.partRead().folded()
-    if (saysNothingOff(title, texts)) return false
-    val sentences = texts.flatMap { text -> dateLines(text).flatMap { it.sentences() } } + title
-    val said =
-        sentences.map(::asDone).filter { saysCalledOff(it) && namesWhatIsBooked(it) } +
-            listOf(title).filter { TITLE.containsMatchIn(it) && !isHouseRule(it) }
-    return sentences.none(::keepsAPart) &&
-        said.any {
-            !NOT_CANCELLED.containsMatchIn(it) && !ONE_WAY.containsMatchIn(it) && !PART.containsMatchIn(it)
+            Cancellation(whole, it.days.map { day -> day.date })
         }
 }
 
 /** A sentence and the days written in it, read as the finder reads them. */
-private class Said(
+internal class Said(
     val words: String,
-    val days: List<WrittenDate>,
+    val days: List<NamedDay>,
 )
 
-private fun datedSentences(text: String): List<Said> =
+/** A day in a sentence, with the words that [lead] to it and the [clause] between commas around it. */
+internal class NamedDay(
+    val date: WrittenDate,
+    val lead: String,
+    val clause: String,
+)
+
+internal fun datedSentences(text: String): List<Said> =
     dateLines(text).flatMap { line ->
         val days = line.dates.groupBy { line.sentenceText(it.range).trim() }
-        line.sentences().map { Said(it, days[it].orEmpty()) }
+        line.sentences().map { sentence -> Said(sentence, days[sentence].orEmpty().map(line::named)) }
     }
 
-/**
- * [sentence] as [saysCalledOff] can read it. It takes the "to cancel" of "we have to cancel your
- * appointment" for what anyone may do, and the dot of "auf den 19. März verschoben" for an end.
- */
-private fun asDone(sentence: String): String =
-    sentence.replace(WE_MUST_CANCEL, "we have cancelled your").replace(ORDINAL_DOT, "$1 ")
+private fun DateLine.named(date: WrittenDate): NamedDay {
+    val around = sentence(date.range)
+    val before = folded.substring(around.first, date.range.first)
+    val after = folded.substring(date.range.last + 1, maxOf(date.range.last + 1, around.last + 1))
+    val opening = before.split(CLAUSE_END).last()
+    val clause = opening + folded.substring(date.range) + after.split(CLAUSE_END).first()
+    return NamedDay(date, before.takeLast(LEAD), clause)
+}
+
+private const val LEAD = 30
+private val CLAUSE_END = Regex("""[,;] | (?:but|aber|mais|ma) """)
+
+/** How a subject says that something is cancelled, and is no rule about cancelling. */
+internal fun saysInASubject(title: String): Boolean =
+    TITLE.containsMatchIn(title) && !isHouseRule(title) && !DENIED.containsMatchIn(title)
+
+/** Whether no word about calling off stands anywhere, which spares reading sentence by sentence. */
+internal fun saysNothingOff(
+    title: String,
+    texts: List<String>,
+): Boolean = !mayCallOff(title) && texts.none { mayCallOff(it.folded()) }
 
 private fun cancels(sentence: String): Boolean = CANCEL.containsMatchIn(sentence) || saysDoesNotHappen(sentence)
 
-private fun keepsAPart(sentence: String): Boolean = cancels(sentence) && PART.containsMatchIn(sentence)
+internal fun keepsAPart(sentence: String): Boolean = cancels(sentence) && PART.containsMatchIn(sentence)
 
 /** Whether [sentence] says that only a part was cancelled, or that something else was booked instead. */
 private fun keepsSomething(sentence: String): Boolean =
     keepsAPart(sentence) ||
         (BOOKED_ANEW.containsMatchIn(sentence) && !OFFER.containsMatchIn(sentence))
 
-private fun namesWhatIsBooked(sentence: String): Boolean =
+internal fun namesWhatIsBooked(sentence: String): Boolean =
     WHOLE_BOOKING.containsMatchIn(sentence) || ONE_BOOKED.containsMatchIn(sentence) || ALONE.matches(sentence)
 
-private val WE_MUST_CANCEL = Regex("""(?<![\p{L}])we (?:have|had) to cancel your(?![\p{L}])""")
-private val ORDINAL_DOT = Regex("""(?<!\d)(\d{1,2})\. """)
 private val CANCEL =
     Regex("""cancel|called off|abgesagt|absage|storn(?:ier|obestatigung)|annul|disdett|gestrichen|supprim|soppress""")
 private const val CALLED =
@@ -120,14 +111,9 @@ private val TITLE =
             """conferma (?:di |dell'|della )?(?:annullamento|cancellazione|disdetta))(?![\p{L}])""",
     )
 private val ALONE = Regex("""[^\p{L}]*$CALLED[^\p{L}]*""")
-private val NOT_CANCELLED =
-    Regex(
-        """(?:(?<![\p{L}])(?:not|never|nicht|nie|pas|non)|n't)(?: [\p{L}']{1,14}){0,2} """ +
-            """(?:cancel|abgesagt|stornier|gestrichen|annul|disdett|supprim|soppress)""",
-    )
 
 /** A leg of a trip that has two. */
-private val ONE_WAY =
+internal val ONE_WAY =
     Regex(
         """(?<![\p{L}])(?:return|outbound|inbound|connecting|(?:ruck|hin)(?:flug|fahrt|reise)|retour|aller|""" +
             """ritorno|andata)(?![\p{L}])""",

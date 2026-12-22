@@ -19,7 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** A visit a newer mail calls off in words, from the mails' text to the date a conversation shows. */
+/** What a newer mail takes back in words, from the mails' text to the date a conversation shows. */
 class CalledOffVisitTest {
     private val cache = InMemoryMailCache()
     private val invited = "Your appointment is on 12 March 2027."
@@ -29,9 +29,12 @@ class CalledOffVisitTest {
         verified: Boolean = true,
     ) = shopMail("newer", text, verified, "Hello")
 
-    /** The day a conversation of an invitation and then [newer] shows. */
-    private suspend fun shown(newer: EmailObject): LocalDate? {
-        val mails = listOf(newer, shopMail("older", invited, subject = "Hello"))
+    /** The day a conversation of [older], an invitation unless said otherwise, and then [newer] shows. */
+    private suspend fun shown(
+        newer: EmailObject,
+        older: EmailObject = shopMail("older", invited, subject = "Hello"),
+    ): LocalDate? {
+        val mails = listOf(newer, older)
         val dates = MailDates()
         dates.add("ada", dateRecords(cache).read(cache, "ada", mails))
         val inbox = MailboxRole.Inbox
@@ -47,6 +50,34 @@ class CalledOffVisitTest {
     fun aCancellationWithoutADayTakesTheOlderMailsDate() =
         runTest {
             assertNull(shown(words("Your appointment has been cancelled.")))
+        }
+
+    @Test
+    fun aCancellationOfAnotherDayLeavesTheOlderMailsDate() =
+        runTest {
+            assertEquals(LocalDate(2027, 3, 12), shown(words("Your appointment on 19 March 2027 was cancelled.")))
+        }
+
+    @Test
+    fun aCancellationOfItsDayTakesIt() =
+        runTest {
+            assertNull(shown(words("Your appointment on 12 March 2027 was cancelled.")))
+        }
+
+    @Test
+    fun otherNewsLeavesTheInvoicesDueDate() =
+        runTest {
+            val invoice = shopMail("older", "Please pay by 12 March 2027.")
+
+            assertEquals(LocalDate(2027, 3, 12), shown(words("We will be in touch."), invoice))
+        }
+
+    @Test
+    fun aPaidInvoiceShowsNoDate() =
+        runTest {
+            val invoice = shopMail("older", "Please pay by 12 March 2027.")
+
+            assertNull(shown(words("We have received your payment for invoice 1021."), invoice))
         }
 
     @Test

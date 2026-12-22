@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.text.wholeWords
 internal val WHOLE_BOOKING =
     Regex(
         """(?<![\p{L}])(?:booking|reservation|trip|journey|itinerary|order|flights|trains|tickets|""" +
+            """bookings|reservations|appointments|shows|events|termine|appuntamenti|prenotazioni|""" +
             """\p{L}{0,20}(?:buchung|reservierung|reise|fluge|zuge|bestellung)|voyage|commande|vols|billets|""" +
             """prenotazione|viaggio|ordine|voli|biglietti)(?![\p{L}])""",
     )

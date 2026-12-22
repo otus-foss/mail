@@ -287,16 +287,28 @@ user changed counts as what it was read from. A mail that does not count speaks 
 one mail nothing changes: its soonest date ahead counts. `MailDates.speaksFor` answers this for one
 mail.
 
-**A visit called off in words** (`saysVisitOff`, kept in `FoundDates.withdrawals`). "Ihr Termin
+**A visit called off in words** (`withdrawals`, kept in `FoundDates.withdrawals`). "Ihr Termin
 wurde abgesagt" names no day, but the mail it answers still shows one. A cancellation and a move
 both count, in the subject or in a sentence about a visit or a booking, whatever booking data the
-mail holds. A rule for every visit, a condition, one seat, ticket or passenger of several, and one
-leg of a trip do not. It takes the sender's word only when the server verified them, and it counts
-within its conversation only. A mail that says a visit was moved gives no event from its words (see
-[Dates in the words](#dates-in-the-words)), so only booking data can show the new day. A sentence
-saying that something must be cancelled reads in English
-("we have to cancel your appointment") and in German with "leider"; the same in French or Italian
-does not.
+mail holds. A rule for every visit, a condition, one seat, ticket or passenger of several, and a
+denial ("has not been moved") do not. It takes the sender's word only when the server verified
+them, and it counts within its conversation only. A mail that says a visit was moved gives no event
+from its words (see [Dates in the words](#dates-in-the-words)), so only booking data can show the
+new day. A sentence saying that something must be cancelled reads in English ("we have to cancel
+your appointment") and in German with "leider"; the same in French or Italian does not.
+
+A withdrawal takes the **day** its sentence names, so a visit on another day stays. A day the
+sentence says stays, moves to, or was cancelled on is not it, and two named days give two. A day
+without a year is read as the finder reads it. Without a day it can mean, every event goes. One leg
+of a trip goes only by its day.
+
+A newer mail also takes back:
+
+- **The due date**, when it says that this bill is cancelled, credited, settled or paid. A mail that
+  itself asks for money is a new bill, so there only news of this payment counts. A failed or part
+  payment, a deposit and thanks in advance take nothing.
+- **The renewal and the trial's end**, when it says that a plan or a trial was cancelled or has
+  ended, or no longer renews. "You can cancel" and a changed or upgraded plan do not.
 
 ## The strip
 

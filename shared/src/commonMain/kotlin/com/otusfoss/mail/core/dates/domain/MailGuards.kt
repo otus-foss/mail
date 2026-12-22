@@ -31,7 +31,7 @@ internal fun ruledOut(
  * Whether [sentence] says that a plan or a trial is over. What the reader did, or what was done for
  * them, is news whatever else the sentence says, unless it is only supposed.
  */
-private fun saysEnded(sentence: String): Boolean =
+internal fun saysEnded(sentence: String): Boolean =
     (ENDED.containsMatchIn(sentence) && !isHouseRule(sentence)) ||
         (
             TURNED_OFF_STEMS.any { it in sentence } &&
@@ -40,7 +40,7 @@ private fun saysEnded(sentence: String): Boolean =
                 !AFTERWARDS.containsMatchIn(sentence)
         )
 
-private fun saysPlanEnds(sentence: String): Boolean = PLAN_ENDS.containsMatchIn(sentence) && !isHypothetical(sentence)
+internal fun saysPlanEnds(sentence: String): Boolean = PLAN_ENDS.containsMatchIn(sentence) && !isHypothetical(sentence)
 
 /**
  * Whether the [subject], or a heading that opens one of the [texts], makes the mail the minutes of a

@@ -142,7 +142,12 @@ private val THIS_BILL_PAID =
 /** News of a payment for this bill, which an earlier payment can be told in too. */
 private val THIS_PAYMENT_ARRIVED =
     wholeWords(
-        listOf("received your payment(?: of [^ ]{1,14})? for (?:this|your) (?:invoice|bill)") +
+        listOf("received (?:your |the )?payment(?: of [^ ]{1,14})? for (?:this |your |the )?(?:invoice|bill)") +
+            listOf(
+                "zahlung (?:für|zur|zu) (?:die |der |ihre )?rechnung(?: [^ ]{1,20})? (?:ist )?(?:erhalten|eingegangen)",
+            ) +
+            listOf("reçu votre paiement (?:pour|de) (?:la |votre )?facture") +
+            listOf("ricevuto il (?:tuo |suo )?pagamento (?:della|per la) fattura") +
             listOf("ihre zahlung ist (?:bei uns )?eingegangen", "abbiamo ricevuto il (?:tuo |suo )?pagamento") +
             listOf("votre paiement a (?:bien )?été reçu"),
     )

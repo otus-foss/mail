@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -8,7 +9,7 @@ class VisitOffTest {
     private fun off(
         text: String,
         subject: String = "Hello",
-    ) = saysVisitOff(subject, listOf(text))
+    ) = withdrawals(subject, listOf(text), LocalDate(2027, 1, 12)).any { it.kind == DateKind.Event }
 
     @Test
     fun aCancelledVisitIsReadInTheFourLanguages() {

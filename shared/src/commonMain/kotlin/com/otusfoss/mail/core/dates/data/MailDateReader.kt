@@ -61,7 +61,7 @@ class MailDateReader(
         return found.copy(
             dates = (found.dates + phrased.filterNot { minutes && it.kind == DateKind.Due }).soonestFirst(),
             codeLifetime = code?.lifetime,
-            withdrawals = attempt { withdrawals(subject, body.texts) }.orEmpty(),
+            withdrawals = attempt { withdrawals(subject, body.texts, arrived) }.orEmpty(),
         )
     }
 

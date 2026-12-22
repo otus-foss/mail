@@ -10,7 +10,7 @@ import com.otusfoss.mail.core.text.wholeWords
 internal fun saysCalledOff(sentence: String): Boolean {
     if (!mayCallOff(sentence)) return false
     val words = if (VISIT_WORDS.containsMatchIn(sentence)) sentence else PLACE_MOVED.replace(sentence, " ")
-    return happened(words) && !isHouseRule(words) && !saysOfAny(words)
+    return happened(words) && !DENIED.containsMatchIn(words) && !isHouseRule(words) && !saysOfAny(words)
 }
 
 /** Whether [text], folded, holds any of the words this is about, which most sentences and mails do not. */
@@ -133,6 +133,14 @@ private val NOT_HAPPENING =
             """n'au(?:ra|ront|rait) (?:pas|plus) lieu|""" +
             """non (?:potra(?:nno)? (?:avere|aver) (?:piu )?luogo|avra(?:nno)? (?:piu )?luogo|""" +
             """si terra(?:nno)?))(?![\p{L}])""",
+    )
+
+/** "Your appointment has not been moved" says that everything stays. */
+internal val DENIED =
+    Regex(
+        """(?:(?<![\p{L}])(?:not|never|nicht|nie|pas|non)|n't)(?: [\p{L}']{1,14}){0,2} """ +
+            """(?:cancel|called off|moved|rescheduled|postponed|changed|abgesagt|stornier|verschob|verlegt|""" +
+            """gestrichen|annul|disdett|supprim|soppress|deplace|reporte|spostat|rinviat)""",
     )
 
 /** "entfällt" also speaks of a fee, so it counts only beside a word for the visit. */
