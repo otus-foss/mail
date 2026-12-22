@@ -161,9 +161,15 @@ class MailDates(
     internal fun write(
         mail: MessageKey,
         decision: DateDecision,
-    ) {
-        val saved = current
-        val next = if (decision.isEmpty) saved - mail else saved + (mail to decision)
+    ) = write(mapOf(mail to decision))
+
+    /**
+     * Keeps each of [changes] like [write], all at once, so that the dates of thousands of records
+     * are grouped once, not once per mail.
+     */
+    internal fun write(changes: Map<MessageKey, DateDecision>) {
+        if (changes.isEmpty()) return
+        val next = (current + changes).filterValues { !it.isEmpty }
         store?.write(next)
         shown = GroupedDates(shown.records, next)
     }

@@ -34,17 +34,23 @@ private fun MailDates.putAway(
     mails: Collection<MessageKey>,
     day: LocalDate,
 ): () -> Unit {
-    val before = mails.associateWith { current[it] }
+    val saved = current
+    val before = mails.associateWith { saved[it] }
     val removed = mails.associateWith { removals[it.loginId] }
-    before.forEach { (mail, had) ->
-        write(mail, had?.copy(until = maxOf(had.until, day), putAway = day) ?: DateDecision(null, day, day))
-    }
+    write(
+        before.mapValues { (_, had) ->
+            had?.copy(until = maxOf(had.until, day), putAway = day) ?: DateDecision(null, day, day)
+        },
+    )
     return {
-        before.forEach { (mail, had) ->
-            val decision = current[mail]
-            if (decision?.putAway == day && removals[mail.loginId] == removed[mail]) {
-                write(mail, decision.copy(putAway = had?.putAway))
-            }
-        }
+        val now = current
+        write(
+            before.entries
+                .mapNotNull { (mail, had) ->
+                    now[mail]
+                        ?.takeIf { it.putAway == day && removals[mail.loginId] == removed[mail] }
+                        ?.let { mail to it.copy(putAway = had?.putAway) }
+                }.toMap(),
+        )
     }
 }
