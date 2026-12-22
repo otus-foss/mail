@@ -9,8 +9,10 @@ import kotlinx.datetime.LocalDate
  * The order matters, since a zero or a payment before what is owed now is last month's.
  */
 internal class Money(
-    lines: List<DateLine>,
+    all: List<DateLine>,
 ) {
+    private val lines = all.ofThisBill()
+
     /** All folded lines, one below the other. */
     val page = lines.joinToString("\n") { it.folded }
 
@@ -21,6 +23,7 @@ internal class Money(
                 val end = start + line.folded.length
                 placed + line.sentences().map { Placed(it, end) } to end + 1
             }.first
+            .withoutAnswers()
 
     private val figures =
         FIGURE
@@ -137,29 +140,40 @@ internal fun saysPaidOn(mail: DateMail): Boolean {
         mail.foldedTexts.indices
             .filter { PAID_LABEL_STEMS.containsMatchIn(mail.foldedTexts[it]) }
             .flatMap { mail.bodies.getOrNull(it).orEmpty() }
+            .ofThisBill()
     val money = Money(lines)
+    val billed = lines.billedOn(mail.arrived)
     var end = -1
     return !money.asksToPay &&
         lines.any { line ->
             end += line.folded.length + 1
-            val gap = if (PAID_WITH.containsMatchIn(line.folded)) money.owedAfter(end) else money.owesAnAmount
-            !gap && line.isPaidDay(mail.arrived)
+            val gap = money.owedAfter(end) || (!PAID_WITH.containsMatchIn(line.folded) && money.owesAnAmount)
+            !gap && line.paidDay(mail.arrived)?.let { paid -> billed == null || paid >= billed } == true
         }
 }
 
-private fun DateLine.isPaidDay(arrived: LocalDate): Boolean {
+/** The day a "Paid on" or "Paid with" line gives, when it is not ahead of [arrived]. */
+private fun DateLine.paidDay(arrived: LocalDate): LocalDate? {
     val label =
-        (
-            PAID_LABEL.find(
-                folded,
-            ) ?: PAID_WITH.find(folded)
-        )?.takeUnless { EARLIER_PAYMENT.containsMatchIn(folded) }
-    val date = label?.let { found -> dates.firstOrNull { it.range.first > found.range.last } }
-    return date != null &&
-        date.readings.all { reading ->
-            dateOrNull(reading.year ?: arrived.year, reading.month, reading.day)?.let { it <= arrived } == true
-        }
+        (PAID_LABEL.find(folded) ?: PAID_WITH.find(folded))?.takeUnless { EARLIER_PAYMENT.containsMatchIn(folded) }
+    val date = label?.let { found -> dates.firstOrNull { it.range.first > found.range.last } } ?: return null
+    val days = date.readings.map { dateOrNull(it.year ?: arrived.year, it.month, it.day) }
+    return days.firstOrNull()?.takeIf { days.all { day -> day != null && day <= arrived } }
 }
+
+/** The day the bill itself is dated, when a line labels it. */
+private fun List<DateLine>.billedOn(arrived: LocalDate): LocalDate? =
+    firstOrNull { BILL_DATE.containsMatchIn(it.folded) }
+        ?.dates
+        ?.firstOrNull()
+        ?.readings
+        ?.firstNotNullOfOrNull { dateOrNull(it.year ?: arrived.year, it.month, it.day) }
+
+private val BILL_DATE =
+    Regex(
+        """^(?:invoice date|bill date|date of (?:this )?invoice|statement date|rechnungsdatum|""" +
+            """date (?:de (?:la )?facture|d'emission|de facturation)|data (?:della )?fattura|data di emissione)""",
+    )
 
 /** The hundredths of [amount], which is written with two decimals or with none. */
 private fun cents(amount: String): Long {
@@ -199,7 +213,8 @@ private const val OWED_LABELS =
 
 /** The labels for what a new bill comes to. */
 private const val CHARGE_LABELS =
-    """rechnungsbetrag|aktueller betrag|aktuelle rechnung|neue rechnung|neuer betrag|new charges|""" +
+    """rechnungsbetrag|aktueller betrag|aktuelle rechnung|neue rechnung|neuer betrag|neue belastungen|""" +
+        """neue kosten|nouveaux debits|nuovi importi|new charges|""" +
         """current charges|current bill|new bill|this month(?:'s (?:bill|charges))?|this bill|this invoice|""" +
         """montant de (?:cette|la|votre) facture|nouvelle facture|nouveaux frais|nuova (?:fattura|bolletta)|""" +
         """importo (?:di questa|della) (?:fattura|bolletta)|nuovi addebiti"""

@@ -22,10 +22,12 @@ internal val EARLIER = wholeWords(BEFORE_THIS + MONTHS)
 
 internal val EARLIER_BILL = wholeWords(BEFORE_THIS)
 
-/** "Your December invoice", "die Rechnung vom Dezember": another bill than this one. */
+/** "Your December invoice", "Quittung Dezember": another bill than this one. */
 internal val MONTHS_BILL =
     wholeWords(MONTHS).pattern.let { month ->
-        Regex("""$month $BILL_NOUN|$BILL_NOUN (?:for|of|from|vom|fur|de|d'|di|del mese di) ?$month""")
+        val receipt = """(?:receipt|quittung|recu|ricevuta)"""
+        val from = """(?:for|of|from|vom|fur|de|d'|di|del mese di) ?"""
+        Regex("""$month (?:$BILL_NOUN|$receipt)|$BILL_NOUN $from$month|$receipt (?:$from)?$month""")
     }
 
 /** A number or a name between a bill and what happened to it: "INV-0042", "n. 42", "2027-0042". */
@@ -126,6 +128,17 @@ internal val OTHER_OR_BACK =
         listOf("other", "another", "refund\\p{L}{0,3}", "returned", "deposit", "andere[mnrs]?", "zurück\\p{L}{0,12}") +
             listOf("\\p{L}{0,6}erstattet", "anzahlung", "autre", "ancienne?", "rembours\\p{L}{0,3}", "acompte") +
             listOf("altr[oa]", "rimbors\\p{L}{0,4}", "acconto"),
+    )
+
+/** The reader's payment, set up to go out: "your payment is scheduled". */
+internal val PAYMENT_SCHEDULED =
+    Regex(
+        """(?<![\p{L}])(?:your (?:bank )?(?:payment|transfer)(?: of [^ ]{1,14})? (?:is|has been)(?: now)? """ +
+            """(?:scheduled|set up)(?! to be)|""" +
+            """(?:deine|ihre) (?:zahlung|uberweisung)(?: \p{L}{1,12})? (?:ist|wurde)(?: \p{L}{1,12})? """ +
+            """(?:vorgemerkt|eingeplant|terminiert)|""" +
+            """votre (?:paiement|virement) (?:est|a ete) programme|""" +
+            """(?:il )?(?:tuo|suo) (?:pagamento|bonifico) (?:e|e stato) programmato)(?![\p{L}])""",
     )
 
 /** A payment that names this very bill. */
@@ -259,6 +272,7 @@ private val BILL_STEMS =
     listOf("pay", "paid", "paie", "paga", "zahl", "regl", "receipt", "quittung", "dankend", "balance", "due") +
         listOf("betrag", "saldo", "saldat", "solde", "beglich", "settle", "acquitt", "cancel", "void") +
         listOf("withdrawn", "storn", "aufgehoben", "annul", "credit", "gutschrift", "avoir", "money") +
+        listOf("virement", "bonifico", "transfer", "uberweis") +
         listOf(
             "charge",
             "debit",

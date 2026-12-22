@@ -36,4 +36,4 @@ private fun saysItArrived(
 private fun subjectSaysPaid(title: String): Boolean =
     !ASKS_STILL.containsMatchIn(title) &&
         sequenceOf(PAID_ALONE, RECEIPT, PAYMENT_ARRIVED, DONE_PAYMENT, THANKS_FOR_PAYMENT)
-            .any { says(title, it) && !(it != THANKS_FOR_PAYMENT && EARLIER_BILL.containsMatchIn(title)) }
+            .any { says(title, it) && !namesAnEarlierBill(title) }

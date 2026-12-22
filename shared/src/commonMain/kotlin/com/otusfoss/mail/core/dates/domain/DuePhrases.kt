@@ -85,6 +85,16 @@ private val ASKED =
             listOf("bis spätestens", "spätestens bis", "spätestens am", "au plus tard le", "entro e non oltre") +
             listOf("no later than"),
     )
+
+/** "Fällig jeweils zum 15., erstmals am": what is due over and over names its first day. */
+private val FALLS_DUE = overlappingWords(listOf("due", "payable", "fällig", "zahlbar", "à payer", "da pagare"))
+private val FIRST_ON =
+    overlappingWords(
+        listOf("erstmals am", "erstmals zum", "erstmalig am", "first on", "for the first time on") +
+            listOf("pour la première fois le", "per la prima volta il"),
+    )
+private val OTHER_SENTENCE_PART = Regex("""[;:]""")
+
 private val ITALIAN = overlappingWords(listOf("scadenza", "data di scadenza", "scade il"))
 private val PREPOSITIONS =
     overlappingWords(
@@ -115,6 +125,7 @@ internal fun DateLine.dueCues(): List<Cue> =
         places(WITH_COLON).filter { hasColonAfter(it) || isRightBeforeADate(it) }.map { Cue(DateKind.Due, it) } +
         places(LABELS).filter(::isLabel).map { Cue(DateKind.Due, it, labelNeed(it)) } +
         spanCues(DateKind.Due, DEADLINE_TO, IS, MOST_BETWEEN, OTHER_CLAUSE) +
+        spanCues(DateKind.Due, FALLS_DUE, FIRST_ON, 1, OTHER_SENTENCE_PART) +
         cues(DateKind.Due, UNTIL, follows = UNTIL_WHAT) +
         cues(DateKind.Due, ENDS, Need.Bill) +
         cues(DateKind.Due, ASKED, Need.Ask) +

@@ -32,6 +32,7 @@ private fun saysThisIsPaid(
         saysABillWasPaid(words, title, body) ||
         saysItsPaymentArrived(words, body) ||
         saysItsSumWasPaid(sentence, body) ||
+        saysItIsOnItsWay(words, body) ||
         (!body.owedAfter(sentence.end) && saysItsStateIsPaid(words))
 }
 
@@ -69,6 +70,12 @@ private fun saysItsSumWasPaid(
         !namesAnotherTime(sentence.words) &&
         !OTHER_OR_BACK.containsMatchIn(sentence.words) &&
         says(sentence.words, PAYMENT_MADE)
+
+/** Scheduled from the reader's account, so there is nothing left for them to do. */
+private fun saysItIsOnItsWay(
+    sentence: String,
+    body: Money,
+): Boolean = !body.asksToPay && !body.leavesARest && says(sentence, PAYMENT_SCHEDULED)
 
 /** "Your payment for this bill", with no other time and nothing left open. */
 private fun saysItsPaymentArrived(
