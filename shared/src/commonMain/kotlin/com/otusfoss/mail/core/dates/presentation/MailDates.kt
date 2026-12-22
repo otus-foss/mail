@@ -40,20 +40,14 @@ class MailDates(
     /** What [mail] says to its conversation; nothing while the switch is off. */
     fun speaksFor(mail: MessageKey): MailStatement {
         if (!enabled()) return MailStatement()
+        val found = shown.records[mail]?.found
         // Removing leaves no date, so the kinds the user took off are those the mail was found with.
-        val removed =
-            shown.records[mail]
-                ?.found
-                ?.dates
-                .takeIf { decisions[mail]?.dates?.isEmpty() == true }
+        val removed = found?.dates.takeIf { decisions[mail]?.dates?.isEmpty() == true }
         return MailStatement(
-            named = counted[mail].orEmpty(),
+            // Every date the mail was found with, also those taken back from it since.
+            named = found?.dates.orEmpty() + decisions[mail]?.dates.orEmpty(),
             removed = removed.orEmpty().map { it.kind }.toSet(),
-            withdrawals =
-                shown.records[mail]
-                    ?.found
-                    ?.withdrawals
-                    .orEmpty(),
+            withdrawals = found?.withdrawals.orEmpty(),
         )
     }
 

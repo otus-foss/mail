@@ -29,7 +29,7 @@ class SpeaksForTest {
         booked()
 
         val undo = dates.remove(mail)
-        assertEquals(MailStatement(removed = setOf(DateKind.Event)), dates.speaksFor(mail))
+        assertEquals(bookingOfTheTwelfth.copy(removed = setOf(DateKind.Event)), dates.speaksFor(mail))
 
         undo()
         assertEquals(bookingOfTheTwelfth, dates.speaksFor(mail))
