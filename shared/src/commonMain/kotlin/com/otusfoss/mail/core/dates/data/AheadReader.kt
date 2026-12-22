@@ -17,7 +17,8 @@ import kotlin.time.TimeSource
 
 /**
  * Reads the queued mails a few at a time: from the device where it has them, else from the server.
- * A mail that cannot be read stays queued for a later pass, and after a few passes it is passed over.
+ * A mail that cannot be read stays queued for a later pass, and is passed over once it failed in a
+ * few passes that read others.
  */
 internal class AheadReader(
     private val connections: JmapConnections,
@@ -117,7 +118,7 @@ internal class AheadReader(
         val rules = rulesFor(login) ?: return null
         val envelopes = mail.reading(login.id, ids, { mail.envelopes(mailboxes, it, rules) })
         val worked = envelopes.found.isNotEmpty()
-        val later = failures.stillQueued(login.id, envelopes.unreadable, worked)
+        val later = failures.stillQueued(login.id, envelopes.unreadable)
         val wanted =
             envelopes.found
                 .filterValues { it.wanted }
@@ -145,9 +146,9 @@ internal class AheadReader(
         val kept = account.readIds(loginId, ids)
         // None of those that came could be kept, which points at the server or the device.
         val unkept = if (kept.isEmpty()) bodies.found.keys else emptySet()
-        if (kept.isNotEmpty()) failures.gaveBody(loginId)
-        val later = failures.stillQueued(loginId, bodies.unreadable + unkept, worked = kept.isNotEmpty())
-        place.finish(ids - later)
+        val passedOver = if (kept.isEmpty()) emptySet() else failures.gaveBody(loginId)
+        val later = failures.stillQueued(loginId, bodies.unreadable + unkept)
+        place.finish(ids - later + passedOver)
         // Bodies that came and could not be kept end the turn too.
         return kept.isNotEmpty() || (unkept.isEmpty() && failures.mayGoOn(loginId, later))
     }

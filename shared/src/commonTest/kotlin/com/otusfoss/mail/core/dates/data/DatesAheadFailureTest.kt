@@ -32,9 +32,9 @@ class DatesAheadFailureTest {
 
             assertEquals(others, harness.read())
             assertEquals(listOf("m3"), queued())
-            ahead.pass()
+            harness.passWithNewMail(ahead)
             assertEquals(listOf("m3"), queued())
-            ahead.pass()
+            harness.passWithNewMail(ahead)
             assertEquals(emptyList(), queued())
         }
 
@@ -49,8 +49,8 @@ class DatesAheadFailureTest {
 
             assertEquals(others, harness.read())
             assertEquals(listOf("m3"), queued())
-            ahead.pass()
-            ahead.pass()
+            harness.passWithNewMail(ahead)
+            harness.passWithNewMail(ahead)
             assertEquals(emptyList(), queued())
         }
 
@@ -77,9 +77,45 @@ class DatesAheadFailureTest {
             }
             val ahead = harness.ahead()
 
-            repeat(4) { ahead.pass() }
+            repeat(4) { harness.passWithNewMail(ahead) }
 
-            assertEquals(ids.drop(5).toSet(), harness.read())
+            assertEquals(ids.drop(5).toSet(), harness.read().filterNot { it.startsWith("later") }.toSet())
+            assertEquals(emptyList(), queued())
+        }
+
+    @Test
+    fun aLoneNewMailWaitsWhileTheServerFailsForEveryBody() =
+        runTest {
+            val ahead = harness.ahead()
+            ahead.pass()
+            server.add(aheadMail("new", ago = 1.days))
+            server.status = { calls ->
+                if (calls.readsBodies()) HttpStatusCode.InternalServerError else HttpStatusCode.OK
+            }
+
+            repeat(5) { ahead.pass() }
+
+            assertEquals(listOf("new"), queued())
+            server.status = { HttpStatusCode.OK }
+            ahead.pass()
+            assertEquals(setOf("new"), harness.read())
+        }
+
+    @Test
+    fun aMailWhoseEnvelopeFailsIsCountedOnceABodyComesInTheSamePass() =
+        runTest {
+            addEight()
+            server.status = { calls ->
+                val envelopeOfM3 = calls.any { "subject" in "${it.arguments}" && "\"m3\"" in "${it.arguments}" }
+                if (envelopeOfM3) HttpStatusCode.InternalServerError else HttpStatusCode.OK
+            }
+            val ahead = harness.ahead()
+
+            ahead.pass()
+            harness.passWithNewMail(ahead)
+            assertEquals(listOf("m3"), queued())
+            harness.passWithNewMail(ahead)
+
             assertEquals(emptyList(), queued())
         }
 

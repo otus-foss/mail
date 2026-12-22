@@ -153,14 +153,14 @@ every third pass from its start, however slow the other servers are.
   `serverFail` or an HTTP error, its mails are asked one by one. A refused sign-in (401, 403) is no
   mail's fault, and 429 asks for fewer requests: either ends that login's turn, with no mail counted
   or in doubt. One that still fails stays in the
-  queue while the others are read, and is passed over after it failed in three passes. A failure
-  counts only while the server answers something else, and when several mails fail and none of them
-  reads, it counts against none. So nothing is dropped while the device is offline, the server is
-  down, or it fails every mail.
-- **A mail that takes the server down.** A mail the server stopped answering at, or one of several
-  that all failed, is asked for after the others from then on, and on its own. Until the server
-  gives a body again, no failure counts. So such a mail holds up no other. This lasts until the
-  app restarts.
+  queue while the others are read. A failure counts against a mail only in a pass in which the
+  server also gave that login a body, and a mail with three counted failures is passed over. So
+  nothing is dropped while the device is offline, the server is down, or it fails every body, and a
+  new mail that fails on its own waits until another one is read.
+- **A mail that takes the server down.** A mail the server stopped answering at, or one that failed
+  before the server gave a body in that pass, is asked for after the others from then on, and on its
+  own. A request that reads nothing before then also ends that login's turn. So such a mail holds up
+  no other. This lasts until the app restarts.
 - **Calendar files.** A pass reads them too, for the mails it reads: a mail left out above gets its
   file's date once it is opened or listed. Each request of five bodies that hold files costs one
   more request.

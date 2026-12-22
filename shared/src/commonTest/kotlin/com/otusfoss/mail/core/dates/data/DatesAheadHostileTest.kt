@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.dates.data
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 
@@ -22,9 +23,9 @@ class DatesAheadHostileTest {
         val ahead = harness.ahead()
         ahead.pass()
         assertEquals(rest, harness.read())
-        ahead.pass()
+        harness.passWithNewMail(ahead)
         assertEquals(listOf("m3"), older())
-        ahead.pass()
+        harness.passWithNewMail(ahead)
         assertEquals(emptyList(), older())
     }
 
@@ -54,13 +55,13 @@ class DatesAheadHostileTest {
             server.add(aheadMail("poison", ago = 1.minutes))
             server.broken += "poison"
 
-            ahead.pass()
-            ahead.pass()
+            harness.passWithNewMail(ahead)
+            harness.passWithNewMail(ahead)
             assertEquals(
                 listOf("poison"),
                 harness.place()?.arrived,
             )
-            ahead.pass()
+            harness.passWithNewMail(ahead)
 
             assertEquals(
                 emptyList(),
@@ -68,7 +69,7 @@ class DatesAheadHostileTest {
             )
             server.add(aheadMail("after", ago = 0.minutes))
             ahead.pass()
-            assertEquals(setOf("after"), harness.read())
+            assertTrue("after" in harness.read())
         }
 
     /** The finder reads no heading in a line this long, so a list's mail with one is left alone. */
