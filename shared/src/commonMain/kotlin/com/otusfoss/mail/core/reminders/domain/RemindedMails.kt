@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.reminders.domain
 
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailSender
 
 /** What a reminder's notification and row need to know of its mail when the time comes. */
@@ -11,6 +12,10 @@ data class RemindedMail(
     /** The To and Cc addresses, for previews chosen per address. */
     val recipients: List<String>,
     val inInbox: Boolean,
+    /** The roles of its account's mailboxes, which decide its notification's buttons. */
+    val mailboxRoles: Set<MailboxRole> = emptySet(),
+    /** Whether its account can send, as far as the device can tell now. */
+    val canSend: Boolean = false,
 )
 
 sealed interface MailLookup {

@@ -175,7 +175,7 @@ system roles, and [shared folders](folders.md#shared-folders) load each account'
 path. Messages keep their server and mailbox IDs so actions use the correct account.
 
 An open message or a selection can offer **Mark read**/**Mark unread**, **Flag**/**Unflag**,
-**Read later**, **Archive**, **Delete**, **Spam**, **Move**, and **Rule for sender** through
+**Read later**, **Remind me**, **Archive**, **Delete**, **Spam**, **Move**, and **Rule for sender** through
 `MessageActions`, which app wiring builds from the loaded folders and rules. The action bar and
 the open message's **More actions** menu show them; see [action bar](action-bar.md).
 
@@ -212,6 +212,8 @@ the open message's **More actions** menu show them; see [action bar](action-bar.
 - **Read later**, when it is on, adds the account's Read later folder and keeps the message where
   it is; a saved message offers **Remove from Read later**. See
   [Folders and rules](folders.md#read-later).
+- **Remind me** hides the message from the Inbox list on this device until a time the user picks.
+  See [Reminders](reminders.md).
 - Actions follow the rights of the folder the message is shown in (RFC 8621, section 2):
   `maySetSeen` for the read mark, `maySetKeywords` for the flag, and `mayRemoveItems` for
   Archive, Trash, Spam, Move, Not spam, Restore, and deleting for good. The target must allow `mayAddItems`. The server still checks every
@@ -253,7 +255,8 @@ storage.
 Each row is Core's `CompactContentRow`. The first line is the subject, bold while unread, with when the
 message arrived: the time today, "Yesterday", the weekday within the last week, and the saved date
 format before that (`receivedLabel`). The second line is the sender's name, or the address when
-the message has none.
+the message has none. Mail that a [reminder](reminders.md) brought back shows and sorts by the time it
+came back, and its second line starts with "Reminder" until it is opened.
 
 Read rows step back through weight and color, not opacity: regular weight, with the text, icons,
 and count in text3. Rows touching each other in a list form a group, rounding 4 dp where they meet
@@ -289,7 +292,7 @@ remote images only when the setting is Always, and offers no block or sorting ru
 
 Each inbox and folder row is wrapped in Core's `SwipeActions`. Mail behavior chooses what
 a swipe right and a swipe left do: **Read / unread**, **Flag / unflag**, **Read later** (while it
-is on), **Archive**, **Delete**, **Spam**, **Move**, **Move to folder…**, **Label as folder…**,
+is on), **Remind me**, **Archive**, **Delete**, **Spam**, **Move**, **Move to folder…**, **Label as folder…**,
 **Chain of actions…**, or **Nothing**. Delete moves the message to Trash. The defaults are mark read or unread on a swipe right and delete on a
 swipe left. Right-to-left layouts mirror the directions.
 

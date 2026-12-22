@@ -23,12 +23,10 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.RowFolder
 import com.otusfoss.mail.core.messages.domain.SenderLine
-import com.otusfoss.mail.core.messages.domain.lastReceived
 import com.otusfoss.mail.core.messages.domain.receivedOn
 import com.otusfoss.mail.core.messages.domain.senderLine
 import com.otusfoss.mail.core.messages.domain.threadSubject
 import com.otusfoss.mail.core.messages.presentation.avatar
-import com.otusfoss.mail.core.messages.presentation.listDateLabel
 import com.otusfoss.mail.core.settings.domain.ListOrder
 import com.otusfoss.mail.core.settings.domain.MailListLayout
 import com.otusfoss.mail.core.settings.domain.PreviewLines
@@ -108,7 +106,7 @@ fun conversationRows(
             message.rowModel(
                 look,
                 receivedOn[message.id]?.takeIf { mixed },
-                dateFormatter.listDateLabel(message.lastReceived, today, look.layout),
+                message.dateLabel(look.layout, dateFormatter, today),
             )
     }
 }
@@ -145,7 +143,7 @@ private fun MailMessage.rowModel(
                     !layout.showSender -> RowLine(listOf(RowTextPart(previewText)))
                     layout.order == ListOrder.SenderFirst -> subjectLine
                     else -> peopleLine
-                },
+                }.after(returnedLine),
             trailing = date,
             count = count?.toString(),
             countPlacement =
@@ -225,6 +223,7 @@ private fun MailMessage.description(
         add(subject + (count?.let { ", $it messages" } ?: ""))
         add(people.spoken())
         add(date)
+        returnedLine?.let(::add)
         addAll(marks.map { it.spoken })
         if (folders.isNotEmpty()) add(folders.joinToString(prefix = "Folders: ") { it.name })
         if (receivedOn != null) add("Received on $receivedOn")

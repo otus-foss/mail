@@ -6,11 +6,12 @@ import com.otusfoss.mail.core.messages.domain.memberMailboxes
 import com.otusfoss.mail.core.settings.presentation.label
 import kotlinx.coroutines.Job
 
-/** [message] off the list [feed] shows, until the server refuses the change. */
+/** [message] off the list [feed] shows, until the server refuses the change; [discards] as in [MailEdit]. */
 internal fun leaveEdit(
     feed: EditedList,
     message: MailMessage,
-): MailEdit = MailEdit(message, message.memberMailboxes.keys, leaves = feed.mailScope)
+    discards: Boolean = false,
+): MailEdit = MailEdit(message, message.memberMailboxes.keys, leaves = feed.mailScope, discards = discards)
 
 /**
  * Moves [message] out of [leaving] into [target]: it leaves [feed] at once and comes back if the
@@ -23,9 +24,15 @@ internal fun MailEdits.move(
     target: MoveTarget,
     leaving: Set<String>,
 ): Job =
-    save(leaveEdit(feed, message), feed, "Couldn't move the message to ${target.label}. Try again.") {
+    save(moveEdit(feed, message, target), feed, "Couldn't move the message to ${target.label}. Try again.") {
         writer.move(message, target.folderId, leaving)
     }
+
+private fun moveEdit(
+    feed: EditedList,
+    message: MailMessage,
+    target: MoveTarget,
+): MailEdit = leaveEdit(feed, message, discards = target.shortcut?.isBin == true)
 
 /** [move] with the Undo toast, whose Undo waits for the move so the two cannot cross. */
 internal fun MailEdits.moveWithUndo(
@@ -53,7 +60,10 @@ internal suspend fun MailEdits.moveBack(
 ) {
     after?.join()
     val done = writer.moveBack(message, target.folderId, returning)
-    if (done) feed.refresh()
+    if (done) {
+        revert(moveEdit(feed, message, target))
+        feed.refresh()
+    }
     undone(done)
 }
 

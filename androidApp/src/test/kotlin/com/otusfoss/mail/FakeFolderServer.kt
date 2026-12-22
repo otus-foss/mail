@@ -8,6 +8,8 @@ import com.otusfoss.mail.app.MailDeviceStores
 import com.otusfoss.mail.app.MailPlatform
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.core.mailbox.FolderKey
+import com.otusfoss.mail.core.reminders.domain.Reminder
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import io.ktor.client.engine.mock.MockEngine
@@ -92,6 +94,7 @@ class FakeFolderServer {
         folderColorStore: DeviceStore<FolderKey, String>? = null,
         withBob: Boolean = false,
         host: MailPlatform = MailPlatform(instantPush = instantPush),
+        reminders: DeviceStore<MessageKey, Reminder>? = null,
     ): MailServices {
         val store = InMemoryLoginStore()
         store.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
@@ -100,7 +103,7 @@ class FakeFolderServer {
         }
         return MailServices(
             store,
-            stores = MailDeviceStores(FolderStores(colors = folderColorStore)),
+            stores = MailDeviceStores(FolderStores(colors = folderColorStore), reminders = reminders),
             host = host,
         ) {
             JmapClient(engine)

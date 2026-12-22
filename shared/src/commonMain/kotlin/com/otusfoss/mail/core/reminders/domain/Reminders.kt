@@ -1,10 +1,11 @@
 package com.otusfoss.mail.core.reminders.domain
 
+import com.otusfoss.mail.core.messages.domain.DraftFollower
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.coroutines.flow.StateFlow
 
 /** The reminders this device keeps, one per email. */
-interface Reminders {
+interface Reminders : DraftFollower {
     /** Every reminder by its mail; null until [load] has read them once. */
     val all: StateFlow<Map<MessageKey, Reminder>?>
 
@@ -19,6 +20,12 @@ interface Reminders {
         mail: MessageKey,
         edit: (Reminder) -> Reminder?,
     )
+
+    /** A draft's reminder goes on with its next copy, and ends with the draft. */
+    override suspend fun moved(
+        from: MessageKey,
+        to: MessageKey?,
+    ) = change(from) { kept -> to?.let { kept.copy(loginId = it.loginId, emailId = it.emailId) } }
 }
 
 /** Drops the reminder of [mail], if it has one. */

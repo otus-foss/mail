@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.compose.presentation
 import com.otusfoss.core.avatar.ResolvedAvatar
 import com.otusfoss.mail.core.files.AttachmentFiles
 import com.otusfoss.mail.core.messages.domain.AddressBook
+import com.otusfoss.mail.core.messages.domain.DraftFollower
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.core.messages.domain.SendIdentity
@@ -24,7 +25,7 @@ data class ComposeAccount(
  * Where a draft saves and finds people to suggest; [scheduled] where sending later works,
  * [threads] for the earlier messages of a reply's thread, and [files] where the user can pick
  * files to attach, which [uploads] sends to the server. [remindsReplies] where Mail can bring a
- * mail back that nobody replied to.
+ * mail back that nobody replied to. [follower] hears when a draft moves to another account.
  */
 class ComposeServices(
     val drafts: DraftRepository,
@@ -34,6 +35,7 @@ class ComposeServices(
     val uploads: AttachmentUploads? = null,
     val files: AttachmentFiles? = null,
     val remindsReplies: Boolean = false,
+    val follower: DraftFollower = DraftFollower { _, _ -> },
 )
 
 /**

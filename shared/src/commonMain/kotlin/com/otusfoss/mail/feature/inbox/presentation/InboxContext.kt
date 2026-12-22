@@ -21,6 +21,8 @@ data class InboxContext(
     /** The page's name, such as "Inbox" or a folder's, which its search prompt and account switcher show. */
     val title: String,
     val emptyTitle: String,
+    /** What will show on the page, said under [emptyTitle]. */
+    val emptyHint: String = NEW_MAIL_HINT,
     val mailboxSearch: MailboxSearch,
     val pills: InboxPills,
     /** Opens a draft for a new message, reply, or forward. */
@@ -64,3 +66,6 @@ class OpenRequest(
     val id: String,
     val taken: () -> Unit,
 )
+
+/** What a page of incoming mail says while it is empty. */
+internal const val NEW_MAIL_HINT = "New messages will appear here."

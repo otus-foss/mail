@@ -10,26 +10,38 @@ import com.otusfoss.mail.core.reminders.domain.RemindedMails
 import com.otusfoss.mail.core.reminders.domain.ReminderRules
 import com.otusfoss.mail.core.reminders.domain.RepliedReminders
 import com.otusfoss.mail.core.reminders.domain.ReplyLookup
-import com.otusfoss.mail.core.reminders.domain.ReturnedMail
+import com.otusfoss.mail.feature.notifications.domain.AlertedMail
+import com.otusfoss.mail.feature.notifications.domain.NewMailChecker
 import kotlin.coroutines.CoroutineContext
 
 /** The reminders of every login and the checks that bring their mail back or drop them. One for the process. */
 class ReminderServices internal constructor(
-    mails: RemindedMails,
+    mails: () -> RemindedMails,
     replies: ReplyLookup,
     stores: MailDeviceStores,
     host: MailPlatform,
     io: CoroutineContext,
 ) {
     internal val kept = DeviceReminders(stores.reminders, host.wakeReminders, io)
-    private val due = DueReminders(kept, ReminderRules(replies, mails), wake = host.wakeReminders)
+
+    // The drafts tell [kept] about their new ids, so [mails], which reads them, is built after it.
+    private val mails by lazy(mails)
+    private val due by lazy { DueReminders(kept, ReminderRules(replies, this.mails), wake = host.wakeReminders) }
     private val replied = RepliedReminders(kept, replies)
 
-    /** Brings back what is due now, hands each to [notify], and asks for the next check. */
-    suspend fun check(notify: (ReturnedMail) -> Unit) = due.check(notify)
+    private val alerts = host.alerts
 
-    /** New mail arrived, so sent mail that waited for a reply may have one. */
-    suspend fun mailArrived() = replied.check()
+    /** Brings back what is due now, each with its notification, and asks for the next check. */
+    suspend fun check() = due.check { alerts?.show(it) }
+
+    /** New mail arrived, so sent mail that waited for a reply may have one, which also ends its alert. */
+    suspend fun mailArrived() = replied.check { alerts?.clear(listOf(it.alerted)) }
+
+    /** [checker], with the alerts of unopened reminders left to what becomes of their mail. */
+    internal fun sparing(checker: NewMailChecker): NewMailChecker = ReminderSparingChecker(checker, kept, mails)
+
+    /** The mail whose reminder has an alert the user has not opened. */
+    internal suspend fun alerting(): Set<AlertedMail> = kept.load().alerting().keys
 }
 
 /**

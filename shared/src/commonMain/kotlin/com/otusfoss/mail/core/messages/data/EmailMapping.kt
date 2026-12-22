@@ -17,6 +17,7 @@ import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.displayAddress
 import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.displayText
+import com.otusfoss.mail.core.messages.domain.toReceivedAt
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -68,10 +69,7 @@ internal fun EmailObject.toMessage(
 internal fun receivedAt(
     value: Instant,
     zone: TimeZone,
-): ReceivedAt {
-    val local = value.toLocalDateTime(zone)
-    return ReceivedAt(local.date.toString(), "${local.hour.twoDigits()}:${local.minute.twoDigits()}")
-}
+): ReceivedAt = value.toLocalDateTime(zone).toReceivedAt()
 
 internal val EmailBodyPart.isHtml: Boolean
     get() = type.equals(HTML_TYPE, ignoreCase = true)
@@ -91,7 +89,5 @@ private fun MailSender.withBrand(
 ) = copy(brandDomain = dmarcPassDomain(authenticationResults, address, serverSite))
 
 private fun EmailBodyPart.displayName(): String = name.orEmpty().displayLine().ifBlank { "Attachment" }
-
-private fun Int.twoDigits() = toString().padStart(2, '0')
 
 private const val HTML_TYPE = "text/html"

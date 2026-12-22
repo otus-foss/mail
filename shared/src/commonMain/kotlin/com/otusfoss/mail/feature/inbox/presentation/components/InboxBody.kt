@@ -40,6 +40,7 @@ import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.core.messages.presentation.icon
 import com.otusfoss.mail.core.settings.presentation.icon
 import com.otusfoss.mail.feature.inbox.presentation.ConversationRowModel
+import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
 import com.otusfoss.mail.feature.inbox.presentation.ListFrame
 import com.otusfoss.mail.feature.inbox.presentation.conversationRows
@@ -189,7 +190,7 @@ private const val LOADING_MORE_KEY = "loading-more"
 
 @Composable
 internal fun InboxEmptyState(
-    emptyTitle: String,
+    context: InboxContext,
     searching: Boolean,
     hasMessages: Boolean,
     filtered: Boolean,
@@ -221,12 +222,12 @@ internal fun InboxEmptyState(
             when {
                 searching && !hasMessages -> "Nothing to search yet"
                 filtered -> "No matching mail"
-                else -> emptyTitle
+                else -> context.emptyTitle
             },
         description =
             when {
                 hasMessages -> null
-                status.connected -> "New messages will appear here."
+                status.connected -> context.emptyHint
                 else -> "Connect an account in Settings to see your mail."
             },
         icon = if (searching) Res.drawable.symbol_search else Res.drawable.symbol_inbox,

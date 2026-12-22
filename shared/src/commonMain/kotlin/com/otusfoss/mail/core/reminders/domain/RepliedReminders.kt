@@ -13,14 +13,20 @@ class RepliedReminders(
     private val replies: ReplyLookup,
     private val now: () -> Instant = { Clock.System.now() },
 ) {
-    /** Run it when new mail arrived. A lookup that fails leaves the reminder for the next one. */
-    suspend fun check() {
+    /**
+     * Run it when new mail arrived; [ended] hears of each reminder that goes. A lookup that fails
+     * leaves the reminder for the next one.
+     */
+    suspend fun check(ended: (Reminder) -> Unit) {
         reminders
             .load()
             .values
             .forEach { reminder ->
                 val reason = reminder.reason as? ReminderReason.NoReply ?: return@forEach
-                if (reason.sentAt <= now() && isOver(reminder, reason)) forget(reminder)
+                if (reason.sentAt <= now() && isOver(reminder, reason)) {
+                    forget(reminder)
+                    ended(reminder)
+                }
             }
     }
 

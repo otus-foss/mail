@@ -59,6 +59,8 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   transport, the health check, and the protected store of an own relay's token.
 - `core/remoteimages`: remote images fetched ahead through the relay: finding them in a message,
   the fetcher, the cache, and their state in an open message. See [image relay](image-relay.md).
+- `core/reminders`: mail and drafts that come back at a time: the records, the due check and its
+  rules, the time sheet, and what the user's changes do to them. See [reminders](reminders.md).
 - `core/cache`, `core/files`, `core/text`: the mail cache, picked, saved, and downloaded files,
   size text, and clipboard text.
 - `core/storage`: `StoreSpec` and `DeviceStore`, the typed app-private stores each feature

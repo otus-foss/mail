@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.DeviceDrafts
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
+import com.otusfoss.mail.core.messages.domain.DraftFollower
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.compose.domain.OutboxServer
@@ -21,6 +22,7 @@ import kotlin.time.Instant
  * other mark. Each saved copy gets its Message-ID from [newMessageId]. A draft the server cannot
  * be reached for waits in [waiting] on the device, and [wake] asks the platform to store it once
  * the network is back; [cache] keeps each login's identities, so Write knows them offline.
+ * [follower] hears of each id a draft gets.
  */
 class JmapComposeMail(
     connections: JmapConnections,
@@ -29,11 +31,12 @@ class JmapComposeMail(
     cache: MailCache,
     waiting: DeviceStore<String, WaitingDraft>? = null,
     wake: (Instant) -> Unit = {},
+    follower: DraftFollower = DraftFollower { _, _ -> },
     newMessageId: () -> String = ::draftMessageId,
 ) {
-    private val copies = DraftCopies(mailboxes)
+    private val copies = DraftCopies(mailboxes, follower)
     val drafts: DeviceDrafts =
-        DeviceDrafts(JmapDraftRepository(connections, copies, cache, newMessageId), waiting, wake)
+        DeviceDrafts(JmapDraftRepository(connections, copies, cache, newMessageId), waiting, wake, follower = follower)
     val sender: JmapDraftSender = JmapDraftSender(connections, copies, changes)
 
     /** What the outbox asks the server about the messages it sends. */
@@ -41,9 +44,10 @@ class JmapComposeMail(
     val saved: SavedDrafts = DeviceSavedDrafts(drafts, JmapSavedDrafts(connections))
 }
 
-/** What saving and sending share: the folders, lost copies, and uploaded signature images. */
+/** What saving and sending share: the folders, who follows a draft's id, lost copies, and uploaded signature images. */
 internal class DraftCopies(
     val mailboxes: Mailboxes,
+    val follower: DraftFollower = DraftFollower { _, _ -> },
 ) {
     val unanswered = UnansweredDrafts()
     val images = InlineImageUploads()

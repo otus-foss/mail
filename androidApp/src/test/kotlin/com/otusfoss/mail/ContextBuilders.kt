@@ -60,6 +60,7 @@ internal class InboxContextBuilder {
     var defaultSearch = InboxSearch()
     var title = "Inbox"
     var emptyTitle = "Your inbox is empty"
+    var emptyHint = "New messages will appear here."
     var mailboxSearch = MailboxSearch()
     var pills = InboxPills()
     var onCompose: (ComposeRequest) -> Unit = {}
@@ -82,6 +83,7 @@ internal class InboxContextBuilder {
             defaultSearch = defaultSearch,
             title = title,
             emptyTitle = emptyTitle,
+            emptyHint = emptyHint,
             mailboxSearch = mailboxSearch,
             pills = pills,
             onCompose = onCompose,

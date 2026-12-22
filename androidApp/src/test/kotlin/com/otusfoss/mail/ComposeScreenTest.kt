@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.test.espresso.Espresso
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
@@ -62,6 +63,7 @@ class ComposeScreenTest {
     private var scheduledAt: LocalDateTime? = null
     private val scheduling = NoScheduling(maxDelaySeconds = THIRTY_DAYS)
     private var discarded = false
+    private var reminding = false
 
     private fun open(request: ComposeRequest = ComposeRequest.New()) {
         compose.show {
@@ -107,7 +109,7 @@ class ComposeScreenTest {
                                 close()
                             }
                         },
-                    )
+                    ) { reminding = true }
                 }
             }
         }
@@ -201,6 +203,20 @@ class ComposeScreenTest {
         compose.onNodeWithText("Discard draft").performClick()
         compose.waitForIdle()
         assertTrue(discarded)
+    }
+
+    @Test
+    fun remindMeWaitsForSomethingWritten() {
+        open()
+        button("More options").performClick()
+        compose.onNodeWithText("Remind me").assertDoesNotExist()
+        Espresso.pressBack()
+        type("Subject", "Lunch")
+        button("More options").performClick()
+        compose.screenshot("compose/more_options_written")
+        compose.onNodeWithText("Remind me").performClick()
+        assertTrue(reminding)
+        assertFalse("The draft stays open", closed)
     }
 
     @Test

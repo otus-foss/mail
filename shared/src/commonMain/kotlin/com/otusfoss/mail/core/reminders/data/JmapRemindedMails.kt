@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.reminders.data
 import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.GetResult
 import com.otusfoss.core.jmap.JmapCall
+import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.mail.core.cache.CacheKind
@@ -12,6 +13,7 @@ import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.isDraft
+import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailFolder
@@ -59,7 +61,8 @@ internal class JmapRemindedMails(
             mailboxes.send(account) {
                 emails = call(GetMethod(EmailType, account.id, JmapIds.Of(listOf(reminder.emailId)), PROPERTIES))
             }
-        return response[emails].list.firstOrNull()?.lookup(reminder, folders) ?: MailLookup.Gone
+        return response[emails].list.firstOrNull()?.lookup(reminder, folders, account.mayUse(JmapCapability.SUBMISSION))
+            ?: MailLookup.Gone
     }
 
     private suspend fun onDevice(reminder: Reminder): MailLookup =
@@ -68,7 +71,7 @@ internal class JmapRemindedMails(
                 .objects(reminder.loginId, CacheKind.Email, EmailObject.serializer(), listOf(reminder.emailId))
                 .values
                 .firstOrNull()
-                ?.lookup(reminder, mailboxes.cached(reminder.loginId)) ?: MailLookup.Unknown
+                ?.lookup(reminder, mailboxes.cached(reminder.loginId), canSend = false) ?: MailLookup.Unknown
         } catch (expected: CacheStorageException) {
             MailLookup.Unknown
         }
@@ -82,10 +85,11 @@ internal class JmapRemindedMails(
 private fun EmailObject.lookup(
     reminder: Reminder,
     folders: List<MailFolder>,
+    canSend: Boolean,
 ): MailLookup {
     val holding = folders.filter { it.id in boxes }
-    // Sending a draft keeps its id (RFC 8621, section 7.5), so only its keyword tells that it went.
-    val sent = reminder.draft && !isDraft
+    // Sending a draft keeps its id (RFC 8621, section 7.5), so only its keyword or its folder tells that it went.
+    val sent = reminder.draft && (!isDraft || holding.any { it.role == MailboxRole.Scheduled })
     val filedAway = holding.isNotEmpty() && holding.all { it.inBin(folders) }
     return if (sent || filedAway) {
         MailLookup.Gone
@@ -97,6 +101,8 @@ private fun EmailObject.lookup(
                 preview.displayText(),
                 (to.orEmpty() + cc.orEmpty()).map { it.email },
                 inInbox = holding.any { it.role == MailboxRole.Inbox },
+                mailboxRoles = folders.mapNotNull { it.role }.toSet(),
+                canSend,
             ),
         )
     }

@@ -33,6 +33,8 @@ data class NewMail(
     val code: String? = null,
     /** How the alert interrupts, as the user's phone rules decided. */
     val level: AlertLevel = AlertLevel.Normal,
+    /** Whether it is the user's own draft that came back, whose alert has no buttons. */
+    val draft: Boolean = false,
 ) {
     /** This alert as one line of JSON. */
     fun encoded(): String = Json.encodeToString(this)
@@ -73,7 +75,7 @@ interface MailAlerts {
 }
 
 /** Finds mail that arrived since the last check, and alerted mail the user has handled since. */
-fun interface NewMailChecker {
+interface NewMailChecker {
     /**
      * Shows the new mail of every login, oldest first, and clears the alerts of mail that was read,
      * moved out of the inbox, or deleted, on this device or another. Then saves each login's state.
@@ -81,4 +83,11 @@ fun interface NewMailChecker {
      * the next check reports its mail.
      */
     suspend fun check(alerts: MailAlerts)
+
+    /**
+     * Asks the server about the mail that has an alert showing, and clears the alerts of what was
+     * read, moved out of the inbox, or deleted. It posts nothing and leaves the saved states alone,
+     * so it may run whenever Mail has a reason to look. It asks nothing while no alert shows.
+     */
+    suspend fun clearHandled(alerts: MailAlerts)
 }

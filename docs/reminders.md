@@ -1,0 +1,87 @@
+# Reminders
+
+**Remind me** brings a mail or a draft back to the top of the Inbox at a time the user picks. The
+reminders live on this device. The server knows nothing of them: no folder, no keyword, and another
+device shows the mail as always.
+
+## What the user sees
+
+- **Remind me** is a [message action](action-bar.md) like Read later: the open mail's menu, bars,
+  swipes, and the selection bar can offer it. No default bar holds it. It opens a sheet with the
+  ready-made times of [Send later](compose.md#schedule-send), or a date and time within a year.
+  When the mail already waits, its time is checked and **Remove reminder** takes the reminder back.
+- While a mail waits, the Inbox list leaves its conversation out. Its folder's page, filters, and
+  search still show it, and unread counts still count it. A new reply in the conversation shows it
+  again at once, and the reminder stays.
+- When the time comes, the conversation is back at the top of the Inbox. Its place and the date it
+  shows are the time it came back, so newer mail comes above it. Its second line starts with
+  "Reminder" until the mail is opened, which keeps the place. Whether the mail is read does not change.
+- Mail outside the inbox, such as archived or sent mail, comes back to the same place without a move
+  on the server. **Archive** takes it out of the list again and changes nothing on the server either.
+- A notification tells of it at that time; see [Notifications](#notifications).
+- **Reminders** in the [sidebar](sidebar.md) lists every waiting mail and draft, whatever its folder,
+  the one that comes back first on top, with the time it does.
+
+A draft gets its reminder from **Remind me** in Write's ⋯ menu, once something is written. Mail
+saves the draft first and the page stays open. The draft stays in Drafts; at the time it is also at
+the top of the Inbox, and tapping the row or the notification opens it in Write.
+
+## When a reminder ends
+
+- Deleting the mail, or moving it to Trash or Spam, drops its reminder without a word. Undo brings it
+  back, as does a change the server refuses.
+- Mail that came back drops it once it leaves the Inbox, here or on another device.
+- A draft that was sent, scheduled, or discarded drops it. Undo of a send or a discard keeps it.
+- Removing an account drops all of its reminders.
+- Setting a reminder again replaces the earlier one. A conversation has one reminder.
+
+## How it works
+
+`core/reminders` holds everything lists, the open mail, and Write share:
+
+- `Reminder` is the record: the login, the email id, the time as a moment, when it was set, and,
+  once the mail came back, when and whether it was opened. A new time zone changes the hour a
+  reminder shows, not the moment. `DeviceReminders` keeps the records in the `reminders`
+  [device store](storage.md), written at once, and asks the platform to check the next due one after
+  every change.
+- `ReminderRules` is the one place that decides what a due reminder does, by its `ReminderReason`,
+  and `returnedLine` what its row says. A new kind of reminder adds a reason there.
+- `DueReminders.check` brings back what is due. It looks the mail up on the server, or else on the
+  device. Mail neither knows yet, as offline, stays waiting and is looked up again 15 minutes later.
+  It posts the notification before it saves the return, so a process that ends in between repeats a
+  notification instead of losing it.
+- `ReminderEdits` observes the user's changes to mail and drops or restores reminders with them.
+- `DraftFollower` keeps a reminder on its draft. Every save stores a draft as a new Email, so
+  `DeviceDrafts`, Write, and the sender tell the reminders each new id.
+
+Two `MailSource` decorators in `feature/inbox/data` change the lists. `RemindedMailSource` hides and
+places mail in the Inbox's own list only, and `RemindersSource` is the Reminders page. Both read
+single rows with `MailSource.rowsOf`, from the device's cache first and from the server for what it
+lacks, and place them with `MailMessage.placedBy`, which `searchMessages` sorts by.
+
+## Notifications
+
+An alarm starts the check at the next due time, also with Mail closed. `ReminderAlarmReceiver` hears it
+and hands over to `ReminderWorker` as expedited work, since a receiver has only seconds and the check
+may ask the server. WorkManager also holds a run for the same time, for when a restart or an app update
+cleared the alarm. It needs no network, and Android may hold such a run back for half an hour, until
+it can run several at once. Two checks that meet bring each mail back once. The check runs as well when Mail comes on
+screen and with each [background check for new mail](notifications.md#background-check), which covers
+a phone that was off and a changed clock.
+
+Mail asks for no exact alarm permission, so the alarm has a window of ten minutes, the shortest
+Android 12 and later allow. A notification can come that much late on a phone in use. In Doze and
+battery saver Android holds the alarm longer, at worst for hours on a phone that lies unused. The mail
+then comes back, with its notification, at the next run.
+
+A reminder's notification uses the "New mail" channel, look, preview settings, and buttons. Mail
+outside the inbox offers no Archive button, and a draft no buttons at all. It
+[stays while the mail is only read](notifications.md#removing-alerts), and goes once the mail is opened
+here, moved out of the inbox, or deleted.
+
+## Limits
+
+- Reminders do not sync. Mail set aside on one device stays in the inbox on the others.
+- iOS keeps reminders and brings mail back only when Mail comes on screen. It has no background check
+  or notification for them yet.
+- While offline, the Reminders page leaves out mail the device holds no copy of.

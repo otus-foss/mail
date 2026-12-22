@@ -63,7 +63,7 @@ class RemindIfNoReplyScreenTest {
             OtusTheme(palette(theme)) {
                 val scope = rememberCoroutineScope()
                 state = remember { ComposeState(services, scope, request, origin, saveDelayMillis = 60_000) }
-                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits)
+                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits) {}
             }
         }
         compose.waitForIdle()

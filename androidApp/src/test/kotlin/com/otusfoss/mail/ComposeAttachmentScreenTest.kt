@@ -161,7 +161,7 @@ class ComposeAttachmentScreenTest {
                             saveDelayMillis = 60_000,
                         )
                     }
-                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits)
+                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits) {}
             }
         }
     }

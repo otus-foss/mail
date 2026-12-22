@@ -15,6 +15,7 @@ class RepliedRemindersTest {
     private val noon = Instant.parse("2026-11-06T12:00:00Z")
     private val reminders = FakeReminders()
     private val asked = mutableListOf<String>()
+    private val ended = mutableListOf<String>()
     private var finding = ReplyFinding.Replied
     private val lookup =
         ReplyLookup { mail, _ ->
@@ -22,7 +23,7 @@ class RepliedRemindersTest {
             finding
         }
 
-    private suspend fun check() = RepliedReminders(reminders, lookup, { noon }).check()
+    private suspend fun check() = RepliedReminders(reminders, lookup, { noon }).check { ended += it.emailId }
 
     private suspend fun kept() = reminders.load().values.map { it.emailId }
 
@@ -38,6 +39,7 @@ class RepliedRemindersTest {
             setReturned()
             check()
             assertTrue(kept().isEmpty())
+            assertEquals(listOf("waiting", "back"), ended)
         }
 
     @Test
@@ -72,7 +74,7 @@ class RepliedRemindersTest {
                     reminders.set(new)
                     ReplyFinding.Replied
                 }
-            RepliedReminders(reminders, asking, { noon }).check()
+            RepliedReminders(reminders, asking, { noon }).check { }
             assertEquals(listOf(new), reminders.set)
         }
 }

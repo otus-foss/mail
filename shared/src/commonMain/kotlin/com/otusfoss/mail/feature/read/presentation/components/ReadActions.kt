@@ -55,6 +55,7 @@ internal fun rememberReadActions(
             listOf(row),
             moves = MoveOptions(parts.moveChoice::choose, suggestion),
             page = PageSubject(page, role, replies.onCompose, replies.scheduled, zen, files, extras),
+            onChosen = parts::close,
         )
     return ReadActions(
         subject,
