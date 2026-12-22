@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.domain.byMail
 import com.otusfoss.mail.core.messages.domain.listedQuietly
+import com.otusfoss.mail.core.messages.domain.sharesThread
 import com.otusfoss.mail.core.messages.domain.threadMailboxes
 import com.otusfoss.mail.core.messages.domain.threadMails
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
@@ -145,10 +146,4 @@ class DatedMailSource(
             copy(placedBy = RowPlacement(at, upcoming = true, dated = true))
         }
     }
-}
-
-private fun MailMessage.sharesThread(other: MailMessage): Boolean {
-    val thread = conversation?.threadId
-    return location.accountId == other.location.accountId &&
-        (id == other.id || (thread != null && thread == other.conversation?.threadId))
 }

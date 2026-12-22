@@ -6,6 +6,7 @@ import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.mail.core.dates.presentation.dayBefore
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.sharesThread
 import com.otusfoss.mail.core.messages.domain.shownEmails
 import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MessageReminders
@@ -44,12 +45,14 @@ internal class ReminderStates(
         edits.observe(ReminderEdits(kept, services.work) { contents().mailScope() })
     }
 
-    /** Reminders for the messages of a list. */
-    val actions =
+    /** Reminders for the messages of a list, whose [rows] give each as it stands now. */
+    fun actions(rows: () -> List<MailMessage>) =
         MessageReminders(
             can = ::canRemind,
             choose = { messages, dayBefore, onChosen ->
-                val first = dayBefore ?: { rowsDayBefore(messages) }
+                // A mail that arrives while the sheet is open can move or settle what the row's date was.
+                val first =
+                    dayBefore ?: { rowsDayBefore(messages.map { row -> rows().find(row::sharesThread) ?: row }) }
                 choice.choose(messages.flatMap { it.shownEmails }, onChosen, first)
             },
             opened = ::opened,

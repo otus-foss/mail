@@ -52,6 +52,13 @@ val MailMessage.threadMailboxes: Map<String, Set<String>>
 fun MailMessage.byMail(mailboxes: Map<String, Set<String>>): List<Pair<MessageKey, Set<String>>> =
     mailboxes.map { (emailId, boxes) -> MessageKey(location.accountId, emailId) to boxes }
 
+/** Whether both rows stand for one mail or one conversation, such as a row before and after a reply. */
+internal fun MailMessage.sharesThread(other: MailMessage): Boolean {
+    val thread = conversation?.threadId
+    return location.accountId == other.location.accountId &&
+        (id == other.id || (thread != null && thread == other.conversation?.threadId))
+}
+
 /** Every mail of the row's conversation that the list knows of, newest first. */
 internal val MailMessage.threadMails: List<MessageKey> get() = byMail(threadMailboxes).map { it.first }
 

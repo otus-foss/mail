@@ -16,11 +16,13 @@ device shows the mail as always.
   [strip](dates.md#the-strip), or **Change** once it waits. All of them act on the same reminder.
 - When the sheet opens for one such mail, **The day before** leads the ready-made times: 8:00 on the
   day before the date the strip names, or from a list the date the row names, while that is still
-  ahead. A code, parcel, or invite strip in the date strip's place keeps the offer, since the date
-  still counts and the row names its day. A mail with no deadline that counts gets none. Another
-  ready-made time at the same moment is left out. Several mails, a ticket, a draft, and Send later
-  get none. Changing the date moves this offer and leaves a reminder already set as it is, also
-  while the sheet is open. A date that goes takes the row with it, and the rows under it slide up.
+  ahead. A list reads the row as it stands, so a mail that arrives while the sheet is open and moves
+  or settles the date changes the offer too. A code, parcel, or invite strip in the date strip's
+  place keeps the offer, since the date still counts and the row names its day. A mail with no
+  deadline that counts gets none. Another ready-made time at the same moment is left out. Several
+  mails, a ticket, a draft, and Send later get none. Changing the date moves this offer and leaves a
+  reminder already set as it is, also while the sheet is open. A date that goes takes the row with
+  it, and the rows under it slide up.
 - Once the reminder is saved, a toast says when the mail comes back, such as "Reminds you today,
   18:00". Undo takes the reminder back, or brings back the one it replaced.
 - A reminder's day reads the same in the toast, the sheet, the strip, and the Reminders page:

@@ -218,7 +218,7 @@ internal class ListStates(
             saved = { behavior.behavior.actions },
             markReadOnOpen = { behavior.behavior.read.markReadOnOpen },
             cleanup = folders.cleaning.cleanup(feed),
-            reminders = reminders.actions,
+            reminders = reminders.actions { feed.messages },
             putAway = { putAway.archive(feed, it) },
         )
 }
