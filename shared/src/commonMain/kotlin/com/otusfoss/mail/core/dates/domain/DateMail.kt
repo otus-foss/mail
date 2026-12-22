@@ -24,7 +24,11 @@ const val DATE_FINDER_VERSION = 1
  * a forward is not read. See docs/dates.md.
  */
 fun findWrittenDates(mail: DateMail): List<MailDate> {
-    val subject = mail.subject.notificationSubject(allowForwards = false).orEmpty()
+    val subject =
+        mail.subject
+            .partRead()
+            .notificationSubject(allowForwards = false)
+            .orEmpty()
     val heading = dateLines(subject)
     // Bodies come first, so a date is quoted from a body when one states it.
     val sources = mail.texts.take(MAX_TEXTS).map(::dateLines) + listOf(heading)

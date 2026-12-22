@@ -14,9 +14,9 @@ internal class DateLine(
 
     /** Where the sentence around [range] stands, as far as a sentence can reach. */
     fun sentence(range: IntRange): IntRange {
-        val after = ends.binarySearch(range.first).let { if (it < 0) -it - 1 else it + 1 }
-        val start = maxOf(ends.getOrElse(after - 1) { 0 }, range.first - REACH, 0)
-        val next = ends.drop(after).firstOrNull { it > range.last } ?: text.length
+        val before = ends.firstFrom(range.first + 1)
+        val start = maxOf(ends.getOrElse(before - 1) { 0 }, range.first - REACH, 0)
+        val next = ends.getOrElse(ends.firstFrom(range.last + 1)) { text.length }
         return start until minOf(next, range.last + REACH, text.length)
     }
 
@@ -31,18 +31,24 @@ internal class DateLine(
 }
 
 /**
- * The lines of a source, from its first [MAX_CHARS] characters; a line the cut may have broken is
- * left out. A source with more than [MAX_DATES] dates is a table or a calendar and gives nothing.
+ * What the finder reads of a source: its first [MAX_CHARS] characters, without a line the cut may
+ * have broken.
  */
+internal fun String.partRead(): String = if (length > MAX_CHARS) take(MAX_CHARS).substringBeforeLast('\n', "") else this
+
+/** The lines of a source. One with more than [MAX_DATES] dates is a table or a calendar and gives nothing. */
 internal fun dateLines(source: String): List<DateLine> {
-    val whole = if (source.length > MAX_CHARS) source.take(MAX_CHARS).substringBeforeLast('\n', "") else source
     val lines =
-        whole
+        source
+            .partRead()
             .plainLines(MAX_CHARS)
             .unwrapped()
             .map(::DateLine)
     return lines.takeIf { found -> found.sumOf { it.dates.size } <= MAX_DATES }.orEmpty()
 }
+
+/** The index of the first of these sorted places at or after [place]. */
+private fun List<Int>.firstFrom(place: Int): Int = binarySearch(place).let { if (it < 0) -it - 1 else it }
 
 /** The places after each dot, exclamation or question mark that ends a sentence. */
 private fun sentenceEnds(

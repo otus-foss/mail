@@ -22,17 +22,16 @@ internal class SourceContext(
 internal fun mentions(
     lines: List<DateLine>,
     context: SourceContext,
-): List<Mention> =
-    lines.indices.flatMap { index ->
-        val line = lines[index]
-        val before = line.cuesBefore()
-        val after = line.cuesAfter()
-        val here =
-            line.dates.indices
-                .filterNot(line::crowded)
-                .flatMap { line.mentionsOf(it, before, after, context) }
-        here + labeled(lines, index, context)
-    }
+): List<Mention> = lines.indices.flatMap { lines[it].mentions(context) + labeled(lines, it, context) }
+
+private fun DateLine.mentions(context: SourceContext): List<Mention> {
+    if (dates.isEmpty()) return emptyList()
+    val before = cuesBefore()
+    val after = cuesAfter()
+    return dates.indices
+        .filterNot(::crowded)
+        .flatMap { mentionsOf(it, before, after, context) }
+}
 
 internal fun DateLine.cuesBefore(): List<Cue> =
     (dueCues() + renewalCues() + trialCues() + eventCues()).sortedBy { it.range.first }
@@ -85,9 +84,8 @@ private fun DateLine.reachesBack(
 ): Boolean {
     val date = dates[index]
     val from = date.range.last + 1
-    if (cue.range.first < from || dates.getOrNull(index + 1)?.let { it.range.first < cue.range.first } == true) {
-        return false
-    }
+    val near = cue.range.first in from..from + LONGEST_WAY_BACK
+    if (!near || dates.getOrNull(index + 1)?.let { it.range.first < cue.range.first } == true) return false
     val head = folded.substring(maxOf(0, date.range.first - WORD_BEFORE), date.range.first)
     return folded.substring(from, cue.range.first).split(' ').count { it.isNotEmpty() } <= MOST_WORDS_BACK &&
         sentence(date.range.first..date.range.last).last >= cue.range.last &&
@@ -112,6 +110,7 @@ private fun DateLine.mention(
 
 private const val LONGEST_LINK = 10
 private const val MOST_WORDS_BACK = 12
+private const val LONGEST_WAY_BACK = 150
 private const val WORD_BEFORE = 10
 
 private val BETWEEN_DATES = Regex("""(?:[ ,/&+|-]|(?:and|or|to|bis|und|oder|au|a|e|o|al) )*""")

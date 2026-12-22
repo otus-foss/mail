@@ -46,9 +46,14 @@ internal fun writtenDates(
     (numericDates(folded) + namedDates(line, folded))
         .filter { standsAlone(folded, it.range) }
         .sortedBy { it.range.first }
-        .fold(emptyList<WrittenDate>()) { dates, date ->
-            if (dates.isNotEmpty() && date.range.first <= dates.last().range.last) dates else dates + date
-        }.map { withWeekday(folded, it) }
+        .let(::apart)
+        .map { withWeekday(folded, it) }
+
+/** The sorted [dates] without those that overlap an earlier one. */
+private fun apart(dates: List<WrittenDate>): List<WrittenDate> =
+    buildList {
+        dates.forEach { if (isEmpty() || it.range.first > last().range.last) add(it) }
+    }
 
 /** Whether the date at [range] is no part of something longer: a version, an address, a file name. */
 private fun standsAlone(

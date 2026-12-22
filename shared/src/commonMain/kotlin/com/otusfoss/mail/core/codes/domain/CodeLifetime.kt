@@ -20,29 +20,30 @@ internal fun codeLifetime(sources: List<List<CodeLine>>): Duration? =
         .distinct()
         .singleOrNull()
 
-/** The times a folded [sentence] says something works. */
-private fun lifetimes(sentence: String): List<Duration> =
-    AMOUNT
-        .findAll(sentence)
-        .filter { saysHowLong(sentence, it.range) }
+/** The times a folded [sentence] says a code works. */
+private fun lifetimes(sentence: String): List<Duration> {
+    val amounts = AMOUNT.findAll(sentence).toList()
+    if (amounts.isEmpty()) return emptyList()
+    val words = words(sentence)
+    val namesCode = words.any { it.names || it.text == "codice" }
+    val aboutCode = namesCode || !OTHER.containsMatchIn(sentence)
+    val mayWait = !ARRIVAL.containsMatchIn(sentence) && (namesCode || words.any { it.command })
+    return amounts
+        .filter { aboutCode && saysHowLong(sentence, it.range, mayWait) }
         .mapNotNull(::duration)
         .filter { it in SHORTEST..LONGEST }
-        .toList()
+}
 
-/** Whether [sentence] says that the time at [amount] is how long a code works. */
+/** Whether what stands around the time at [amount] says that it is how long a code works. */
 private fun saysHowLong(
     sentence: String,
     amount: IntRange,
+    mayWait: Boolean,
 ): Boolean {
     val before = sentence.substring(maxOf(0, amount.first - PHRASE_WINDOW), amount.first)
-    val words = words(sentence)
-    val namesCode = words.any { it.names || it.text == "codice" }
-    return when {
-        !namesCode && OTHER.containsMatchIn(sentence) -> false
-        SPECIFIC.containsMatchIn(before) || WORKS_AFTER.matchesAt(sentence, amount.last + 1) -> true
-        !GENERIC.containsMatchIn(before) -> false
-        else -> !ARRIVAL.containsMatchIn(sentence) && (namesCode || words.any { it.command })
-    }
+    return SPECIFIC.containsMatchIn(before) ||
+        WORKS_AFTER.matchesAt(sentence, amount.last + 1) ||
+        (mayWait && GENERIC.containsMatchIn(before))
 }
 
 private fun duration(amount: MatchResult): Duration? {
