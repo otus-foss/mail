@@ -3,8 +3,8 @@ package com.otusfoss.mail
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
+import androidx.core.net.toUri
 import com.otusfoss.core.accounts.domain.BrowserReturn
 import com.otusfoss.core.accounts.domain.SignInBrowser
 import kotlinx.coroutines.channels.Channel
@@ -55,7 +55,7 @@ class AndroidSignInBrowser : SignInBrowser {
 
 /** Any browser opens this; the extra, empty as it is, asks one with custom tabs for a tab over Mail. */
 private fun pageIntent(url: String): Intent =
-    Intent(Intent.ACTION_VIEW, Uri.parse(url))
+    Intent(Intent.ACTION_VIEW, url.toUri())
         .addCategory(Intent.CATEGORY_BROWSABLE)
         .putExtras(Bundle().apply { putBinder(CUSTOM_TABS_SESSION, null) })
 
