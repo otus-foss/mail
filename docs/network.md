@@ -67,8 +67,9 @@ With **Find dates in mail** on, the app reads the text of new mail before any li
 - **When:** in the foreground only, after a list has loaded. **Download mail ahead** › **Never** and
   Data Saver stop it, and the first pass over older mail waits for an unmetered network.
 - **Sends:** the JMAP server gets `Email/changes` or `Email/query`, then `Email/get` for envelopes,
-  25 mails a request, and `Email/get` for the text parts of those worth reading, 5 a request. No
-  other host hears of it.
+  25 mails a request, and `Email/get` for the text parts of those worth reading, 5 a request. When
+  such a request fails as one broken mail can make it fail, its mails are asked one by one, with an
+  `Email/get` of no mail to check that the server still answers. No other host hears of it.
 - **Off:** **Find dates in mail** off, or **Download mail ahead** › **Never**.
 
 What one pass costs one login, measured against the test server with 4,000 bytes of text in each

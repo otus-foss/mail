@@ -35,7 +35,9 @@ call.
 
 - **Records.** `DateRecords` keeps one `DateRecord` per mail in the [cache](storage.md): the finder
   version, when the mail arrived, the verified sender's registrable domain, and what was found. A mail that
-  gave nothing has a record too, so it is not read again.
+  gave nothing has a record too, so it is not read again. Keeping records and handing them to the
+  screens is one step that only removing the account cuts, so a saved date does not wait for a
+  restart to show.
 - **Senders.** Only a sender whose domain the user's server verified (DMARC) gives dates or calls
   them off. Any other mail keeps only how long its one-time code works.
 - **Only what is certain is kept.** A record is final for its finder version, so a mail gets none
@@ -97,7 +99,8 @@ newer finder starts the [first pass](#reading-ahead) again.
 
 Without this, a mail gets dates only once a list or the Read view brought its body. A bill that a
 rule files into a folder, or a ticket that came while the phone was off, would not be found. So
-`DatesAhead` in `core/dates/data` reads the text of new mail, one login after another in turns.
+`DatesAhead` in `core/dates/data` reads the text of new mail, one login after the other. A login
+whose last turn failed or was cut short goes after the others.
 
 - **What is read.** Mail in a folder that [counts](#which-date-shows), from a verified sender, with
   1 to 256,000 bytes of text, that has no record of the current finder. The envelope is asked for
@@ -106,27 +109,40 @@ rule files into a folder, or a ticket that came while the phone was off, would n
 - **Lists and forwards.** A forward is left out unless forwards count. A mail with list headers is
   read only when its subject speaks of a bill, a payment, a subscription, or a trial, as the finder
   asks of list mail, or of something booked, since ticket shops send booking data with list
-  headers. Any other list mail gets its dates once it is listed or opened.
+  headers, or says that something is called off or moved, which takes a date back. Any other list
+  mail gets its dates once it is listed or opened.
 - **The first pass.** Once per account and finder version, it reads the newest 500 mails of the last
-  180 days, only on an unmetered network, whatever the setting. Mail this finder has read is skipped.
+  180 days, only on an unmetered network, whatever the setting. Mail this finder has read is
+  skipped. After a wait for such a network, mail that arrived meanwhile and was not worth reading
+  has its envelope asked for once more.
 - **After that.** It reads what `Email/changes` names as created. A login more than 500 mails
   behind, or whose server forgot the state, is asked with `Email/query` for what arrived since the
   newest mail seen, again at most 500, newest first, of the last 180 days. Older ones beyond that
-  are not read ahead.
+  are not read ahead. At most 2,000 new mails wait to be read per login; past that, those waiting
+  longest are dropped.
+- **Moved mail.** Mail first seen in Spam, Trash, or another folder that does not count is not read
+  ahead when it is moved out, since `Email/changes` names it as changed, not created. It gets its
+  dates once its body is on the device, as when it is opened.
 - **When.** While Mail is on screen, two seconds after a list loaded and nothing the user waits for
-  runs. A list load, an opened mail, or leaving the screen cancels it at once (`Foreground` in
-  `app`), and it goes on at the next quiet moment. A request cut off this way is sent again.
+  runs. The user waits for a list and more of it, an opened mail, a filter's count and people
+  search, a notification's Reply, and an attachment download. Any of these, or leaving the screen,
+  cancels a pass at once (`Foreground` in `app`), and it goes on at the next quiet moment. A request
+  cut off this way is sent again. A network that turns free after a pass ended starts nothing by
+  itself; the next list load does.
 - **Settings.** **Download mail ahead** decides as it does for bodies: **Always**, only on
-  unmetered networks, or **Never**, which stops reading ahead too. Data Saver stops it. While
-  **Find dates in mail** is off, nothing is read and no login moves on.
+  unmetered networks, or **Never**, which stops reading ahead too. Data Saver stops it. The network
+  is asked about before each login, each page of a listing, and each batch. While **Find dates in
+  mail** is off, nothing is read and no login moves on.
 - **What is kept.** The date record, not the body, so reading ahead does not fill the cache. Each
   login's place is in the `mail_read_ahead` store and moves after each batch, so a restart goes on
   from there. A lost place starts a first pass again, which skips mail that has a record of the current finder.
-- **A mail that fails.** When a request's answer is too large, does not read, or comes back as
-  `serverFail`, its mails are asked one by one and the bad one is passed over. A batch of which
-  nothing reads is kept for later, and passed over after three runs. An account that cannot be
-  reached waits for the next list load, while the others go on. Removing an account drops its
-  place.
+- **A mail that fails.** When a request's answer is too large, does not read, never comes, or is
+  `serverFail` or an HTTP 5xx, its mails are asked one by one. One that still fails stays in the
+  queue while the others are read, and is passed over after it failed in three passes. A failure
+  counts only while the server answers something else, so nothing is dropped while the device is
+  offline or the server is down.
+- **A login that fails.** A login that cannot be reached, or whose cache or place cannot be written,
+  is left for a later pass, while the others go on. Removing an account drops its place.
 
 What a pass costs is in [network destinations](network.md#reading-mail-ahead-for-its-dates).
 
