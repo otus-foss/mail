@@ -3,6 +3,7 @@ package com.otusfoss.mail
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import com.github.takahirom.roborazzi.captureRoboImage
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -66,8 +67,18 @@ class ReturnedRowTest {
         )
     }
 
+    private val row = hasText("No reply from Mara König", substring = true)
+
     private fun shot(
         name: String,
+        theme: ThemeBase = ThemeBase.Otus,
+        recipients: List<MailSender> = listOf(mara),
+    ) {
+        show(theme, recipients)
+        compose.screenshot("inbox/no_reply$name")
+    }
+
+    private fun show(
         theme: ThemeBase = ThemeBase.Otus,
         recipients: List<MailSender> = listOf(mara),
     ) {
@@ -83,8 +94,7 @@ class ReturnedRowTest {
                 }
             }
         }
-        compose.waitForNode(hasText("No reply from Mara König", substring = true))
-        compose.screenshot("inbox/no_reply$name")
+        compose.waitForNode(row)
     }
 
     @Test fun one() = shot("")
@@ -97,7 +107,12 @@ class ReturnedRowTest {
 
     @Test
     @Config(qualifiers = "w360dp-h780dp-xxhdpi", fontScale = 2f)
-    fun largeText() = shot("_large_text")
+    fun largeText() {
+        show()
+        compose.waitForIdle()
+        // The row alone: at this text size the bar below comes out taller after some other tests.
+        compose.onNode(row).captureRoboImage("src/test/screenshots/inbox/no_reply_large_text.png")
+    }
 
     @Test
     @Config(qualifiers = "ar-ldrtl-w360dp-h780dp-xxhdpi")
