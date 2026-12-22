@@ -81,6 +81,8 @@ With **Find dates in mail** on, the app reads the text of new mail before any li
 What one pass costs one login, measured against the test server with 4,000 bytes of text in each
 mail ([`AheadCostTest`](../shared/src/commonTest/kotlin/com/otusfoss/mail/core/dates/data/AheadCostTest.kt)).
 The bytes are request and response bodies, without HTTP headers and the session.
+While every body fails, a pass sends at most 11 requests. The pass after such an outage sends about
+one request more for each mail the outage left [in doubt](dates.md#reading-ahead).
 
 | Pass | Requests | Bytes |
 | --- | --- | --- |

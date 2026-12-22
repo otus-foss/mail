@@ -74,6 +74,23 @@ class AheadCostTest {
             assertEquals(125, costOfNew(500, most = 2_800_000))
         }
 
+    @Test
+    fun aServerThatFailsForEveryBodyCostsAtMostElevenRequestsAPass() =
+        runTest {
+            (1..200).forEach { server.add(aheadMail("m$it", ago = it.minutes, text = text)) }
+            var asked = 0
+            server.status = { calls ->
+                asked++
+                if (calls.readsBodies()) HttpStatusCode.InternalServerError else HttpStatusCode.OK
+            }
+
+            repeat(60) { pass ->
+                val before = asked
+                ahead.pass()
+                assertTrue(asked - before <= 11, "pass $pass took ${asked - before} requests")
+            }
+        }
+
     /** The requests of the pass that recovers after 20 passes in which [fails] got 503, for 200 mails. */
     private suspend fun recovery(fails: (List<MethodCall>) -> Boolean): Int {
         val outage = AheadHarness()

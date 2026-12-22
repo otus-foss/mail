@@ -36,6 +36,8 @@ internal suspend fun AheadHarness.passFor(
     pass.invokeOnCompletion { over.complete(Unit) }
     over.await()
     pass.cancelAndJoin()
+    server.before = {}
+    server.reaching = {}
 }
 
 /** The host [BOB]'s server has. */

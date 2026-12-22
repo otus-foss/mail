@@ -58,6 +58,21 @@ class DatesAheadCutTest {
         }
 
     @Test
+    fun noBodyIsAskedForTwiceWhereverTheAppIsStopped() =
+        runTest {
+            for (answered in 0..40) {
+                val one = AheadHarness()
+                (1..200).forEach { one.server.add(aheadMail("m$it", ago = it.hours)) }
+                one.passFor(one.ahead(), answered.seconds) { 1.seconds }
+
+                one.ahead().pass()
+
+                assertEquals(200, one.read().size, "stopped after $answered requests")
+                assertEquals(one.server.bodyAsks().distinct(), one.server.bodyAsks(), "after $answered requests")
+            }
+        }
+
+    @Test
     fun aBodyReadAloneIsKeptThoughThePassIsCutRightAfter() =
         runTest {
             addEight()
