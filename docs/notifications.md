@@ -258,6 +258,18 @@ removes the alert and queues Mark read like the Mark read button. Copy code alre
 message read, so an alert with a code has no Mark read button. Like the buttons, Copy code asks to
 unlock on a lock screen, and alerts that hide their message have none.
 
+The alert of a code that says how long it works goes when the code ends, also when it hides its
+message. `toNewMail` reads the lifetime from the preview. When the preview has none,
+`AlertCodeLifetimes` reads the text of those mails alone, at most 16 KB a part, and waits up to two
+seconds. After that the alert goes without an end. `NewMail.codeExpiresAt` carries the end, and
+`MailNotifications` sets it as the notification's timeout. Android reports a timed-out alert the
+same way as a swiped one, and `AlertActionReceiver` then removes the account's summary if it was
+the last alert. Android 7 has no timeout, so its alert stays. A Copy code pressed after the end
+copies nothing, marks the message read, and removes the alert. A check that finds mail after its
+code ended posts the alert without Copy code, with Mark read if chosen, and without system
+suggestions. While **Find dates in mail** is off, alerts get no end and Copy code always copies.
+An alert posted while the setting was on keeps its timeout.
+
 The buttons also name their meaning to Android, for watches and cars: `SEMANTIC_ACTION_DELETE`,
 `SEMANTIC_ACTION_ARCHIVE`, and `SEMANTIC_ACTION_MARK_AS_READ`. Reply names none, because
 `SEMANTIC_ACTION_REPLY` promises an inline reply and this one opens the composer.
@@ -301,7 +313,11 @@ that Android 12 and later never check the lock. `AlertCopyTest` checks that a co
 all three chosen buttons, with an icon that names Mail's package and without system suggestions,
 that mail without a code and alerts that hide the message have no chip, that Android 9 shows Copy
 code as the first of three buttons, and that a press copies the code, clears the alert, and queues
-Mark read. `EmailShortcutsTest` checks the `Email/set` patches against a mock server, an account
+Mark read. `AlertCopyTest` also checks an ended code, a late press, and a code written in groups.
+`MailNotificationsTest` checks that a code's alert goes when the code ends, that the last one takes
+the summary, and that none ends while Find dates is off. `AlertCodeLifetimesTest` checks where the
+end comes from, and that a refused or slow text request still posts the alert.
+`EmailShortcutsTest` checks the `Email/set` patches against a mock server, an account
 without an Archive, Trash, or Spam folder, and a removed login. `MessageListingTest` checks finding
 the row of a message inside a conversation. `AlertRemovalTest` checks that removing an account
 clears only its alerts and forgets its push registration before its credentials go. Opening the

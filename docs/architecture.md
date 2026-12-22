@@ -46,7 +46,7 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   quotes), the writer and change queue in `data`, and in `presentation` the edits every list and
   Read view observe, the action offers and bars, toasts, the Move sheet, and `MailClock`, the time
   the screens follow. `app` moves the clock while Mail is on screen and provides it as
-  `LocalMailClock`; screens ask `mailToday()` and `mailHasPassed()`.
+  `LocalMailClock`; screens ask `mailToday()`, `mailHasPassed()`, and `mailZone()`.
 - `core/settings`: the settings models, their store, and the labels settings and lists share.
 - `core/calendars`: the user's calendars, for invitations and for any other event Mail saves: the
   calendar as pickers name it in `domain`, in `data` whether a login has calendars and which of them

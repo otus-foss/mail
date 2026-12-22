@@ -59,18 +59,39 @@ says nothing about the code or names two different lifetimes, also of other thin
 - The lifetime of a temporary password, a password reset, a login, a session, an invitation, a
   trial, or a download is not the code's, unless the sentence names the code.
 
+## When a code ends
+
+`codeEnd` in `core/codes/domain` counts the lifetime from the minute the mail arrived. A code that
+arrived at 14:22 and works for ten minutes is valid until 14:32, and has ended once that minute is
+over, at 14:33. A code whose mail names no time never ends, and a list offers it for a day.
+
+Screens take the lifetime from the text at hand. When a list's preview leaves it out, they take it
+from the saved record of the mail ([dates](dates.md)). The arrival is the local time the list shows,
+read in the zone the app's clock holds. In the hour that repeats in autumn, the later time counts.
+While **Find dates in mail** is off, no code ends anywhere.
+
 ## Where it shows
 
 `toMessageContent` sets `MessageContent.signInCode` when a body loads. The Read view shows the
-code strip in place of the context strip for that page: the code, "One-time code", and **Copy**.
-Copy puts the code on the clipboard without its spaces, marked sensitive, and the strip turns into
-"Copied" with **Delete**, which runs the bar's Delete. An alert finds its code in the subject and
-the preview alone, since it has no body.
+code strip in place of the context strip for that page. It shows the code over "One-time code", or
+over "Valid until 14:32", and **Copy**. A code that ends on another day names the day, as in "Valid
+until Mon 25 Jan, 14:32". Copy puts the code on the clipboard without its spaces, marked sensitive,
+and the strip turns into "Copied" with **Delete**, which runs the bar's Delete. An ended code dims,
+says "Expired at 14:32", and offers **Delete** in place of Copy, also when it ends on screen or
+after a copy. Mail that cannot be deleted has no button then.
 
 A row in a mail list finds its code the same way, from the subject and the preview, and ends its
 second line with the code as Core's `MailboxQuickUse`, in place of its marks and folder glyphs,
 so the row keeps its height under every row setting. A tap copies the code, marks the mail read as the
-alert's Copy code does, and says "Copied" for two seconds.
+alert's Copy code does, and says "Copied" for two seconds. Once the code ends, the row shows its
+marks and folders like any other row. A parcel that the same mail names stays hidden.
+
+Screens put a shown code between left-to-right isolate marks, so a right-to-left line keeps
+"482 913" in order. Copy gets the value alone.
+
+An alert finds its code in the subject and the preview alone, since it has no body. It shows the
+code only inside the sender's own words, and puts the same marks around it there. See
+[notifications](notifications.md#buttons) for how an alert ends with its code.
 
 ## Not done yet
 
