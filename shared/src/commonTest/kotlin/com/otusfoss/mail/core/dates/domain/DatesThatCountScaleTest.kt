@@ -1,18 +1,15 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.testing.withinTime
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTime
 
 class DatesThatCountScaleTest {
-    private fun timed(records: Map<MessageKey, DateRecord>) = measureTime { datesThatCount(records, emptyMap()) }
-
     private fun tenThousand(record: (Int) -> DateRecord) = (1..10_000).associate { mailOf("m$it") to record(it) }
 
     @Test
@@ -23,8 +20,7 @@ class DatesThatCountScaleTest {
         val calling = tenThousand { record(it.toLong(), leg(1 + it % 28), calls = listOf(off(1 + (it + 1) % 28))) }
 
         listOf(same, moving, oneLegStays, calling).forEach { records ->
-            val taken = timed(records)
-            assertTrue(taken < 1.seconds, "took $taken")
+            withinTime(1.seconds) { datesThatCount(records, emptyMap()) }
         }
     }
 

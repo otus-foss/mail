@@ -4,13 +4,13 @@ import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailBodyValue
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.domain.MessageHtml
+import com.otusfoss.mail.testing.withinTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTime
 
 class HtmlBodyTest {
     private fun html(vararg parts: Pair<String?, EmailBodyValue?>): MessageHtml? =
@@ -80,12 +80,9 @@ class HtmlBodyTest {
     fun longRunsOfSpacesAreReadInOnePass() {
         // Reading each run once takes milliseconds; trying every split of it would take minutes.
         listOf("<img src=", "<p style=\"background:url(", "<style>@import ").forEach { start ->
-            assertTrue(
-                measureTime {
-                    assertFalse(html("text/html" to EmailBodyValue(start + " ".repeat(200_000)))!!.remoteContent, start)
-                } < 5.seconds,
-                start,
-            )
+            withinTime(5.seconds, start) {
+                assertFalse(html("text/html" to EmailBodyValue(start + " ".repeat(200_000)))!!.remoteContent, start)
+            }
         }
     }
 

@@ -2,12 +2,11 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.codes.domain.CodeMail
 import com.otusfoss.mail.core.codes.domain.findSignInCode
+import com.otusfoss.mail.testing.withinTime
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTime
 
 /** A megabyte, far past what the finder reads of one text. */
 private const val SIZE = 1_000_000
@@ -26,12 +25,10 @@ private fun repeated(
 /** Reads [text] as a subject and as a body, and as sign-in mail for its code's lifetime. */
 private fun readsSoon(vararg texts: String) =
     texts.forEach { text ->
-        val took =
-            measureTime {
-                findWrittenDates(DateMail(text, listOf(text, "Due 29.01.2027\n$text"), LocalDate.parse(ARRIVED)))
-                findSignInCode(CodeMail("Your code is 482913", listOf(text)))
-            }
-        assertTrue(took < SOON, "${text.take(40)}… took $took")
+        withinTime(SOON, "${text.take(40)}…") {
+            findWrittenDates(DateMail(text, listOf(text, "Due 29.01.2027\n$text"), LocalDate.parse(ARRIVED)))
+            findSignInCode(CodeMail("Your code is 482913", listOf(text)))
+        }
     }
 
 class HostileDatesTest {
@@ -137,6 +134,6 @@ class HostileDatesTest {
     fun manyTextsAreReadOnlySoFar() {
         val texts = List(1_000) { "Due 29.01.2027" }
         val mail = DateMail("", texts, LocalDate.parse(ARRIVED))
-        assertTrue(measureTime { findWrittenDates(mail) } < SOON)
+        withinTime(SOON) { findWrittenDates(mail) }
     }
 }

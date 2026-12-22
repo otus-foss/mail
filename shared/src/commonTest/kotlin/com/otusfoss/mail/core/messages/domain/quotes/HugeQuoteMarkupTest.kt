@@ -1,11 +1,11 @@
 package com.otusfoss.mail.core.messages.domain.quotes
 
+import com.otusfoss.mail.testing.withinTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTime
 
 /** Hostile mail must not stall the Read view: each case took from seconds to hours when a search restarted. */
 class HugeQuoteMarkupTest {
@@ -62,10 +62,7 @@ class HugeQuoteMarkupTest {
             assertEquals(REPEATS / 4, splitPlainQuote("Reply\n" + "> a\n".repeat(REPEATS / 4))?.quoted?.lines()?.size)
         }
 
-    private fun quickly(check: () -> Unit) {
-        val took = measureTime(check)
-        assertTrue(took < LIMIT, "Took $took")
-    }
+    private fun quickly(check: () -> Unit) = withinTime(LIMIT, block = check)
 
     private companion object {
         const val REPEATS = 200_000

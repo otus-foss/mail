@@ -2,12 +2,12 @@ package com.otusfoss.mail.core.dates.data
 
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.messages.data.schemaItems
+import com.otusfoss.mail.testing.withinTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTimedValue
 
 /** Each mail here is read in one pass: reading it again from every tag or line would take minutes. */
 class HostileMailDateTest {
@@ -20,11 +20,7 @@ class HostileMailDateTest {
         html: String? = null,
         plain: String? = null,
         subject: String = "Your booking",
-    ): FoundDates {
-        val (found, time) = measureTimedValue { reader.read(dateMail(plain, html, subject)) }
-        assertTrue(time < LIMIT, "$name took $time")
-        return found
-    }
+    ): FoundDates = withinTime(LIMIT, name) { reader.read(dateMail(plain, html, subject)) }
 
     @Test
     fun deeplyNestedDataIsDropped() {
