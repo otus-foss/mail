@@ -79,10 +79,10 @@ class DateServices internal constructor(
 
             override fun speaksFor(mail: MessageKey) = kept.speaksFor(mail)
 
-            override fun putAway(mail: MessageKey) = kept.decisions[mail]?.putAway
+            override fun putAway(mail: MessageKey) = kept.decisions[mail]?.awayUntil
 
             override fun changed(mail: MessageKey) =
-                kept.decisions[mail]?.let { it.dates != null && it.putAway == null } == true
+                kept.decisions[mail]?.let { it.dates != null && it.awayUntil == null } == true
 
             override suspend fun load() = this@DateServices.load()
 

@@ -309,7 +309,9 @@ Filing the mail from its folder's page, from Upcoming, or from an alert does not
 an alert's Archive still lets the date come up on its day. `DateEdits` follows the edits, and
 `PutAway` ends a ticket and a reminder that came back with one Archive. Read later gives no toast
 and so no Undo; taking the mail out of Read later again brings back the ticket that saving it put
-away.
+away, once the server keeps that. This also works after a restart, since the decision keeps that
+Read later put it away. A ticket that Archive or another move had put away stays away, and so does
+one whose mail is filed again before the server answers.
 
 ## Message rows
 

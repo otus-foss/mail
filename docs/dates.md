@@ -55,8 +55,9 @@ call.
   also on a later read, and a later mail takes nothing back from it. A change made to a date that
   was read again meanwhile replaces the new reading of the same kind and booking. A decision without
   dates leaves them as found, and one that says nothing is not kept. `putAway` is the day up to
-  which the user [put the mail's tickets away](inbox.md#putting-a-ticket-away); changing a date
-  clears it. Removing the dates leaves it, so that each of the two Undos gives back its own change.
+  which the user [put the mail's tickets away](inbox.md#putting-a-ticket-away), and
+  `savedForLater` is that day when Read later did it. Changing a date clears both. Removing the dates
+  leaves them, so that each of the two Undos gives back its own change.
 - **Events.** A decision also holds which dates are [in the calendar](#the-calendar), as the uid of
   each event and the date it was saved with (`SavedDate`).
 

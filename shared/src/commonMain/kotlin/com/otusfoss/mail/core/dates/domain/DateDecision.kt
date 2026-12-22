@@ -12,8 +12,9 @@ import kotlinx.serialization.Serializable
  * What the user made of one mail's dates, on this device. [dates] are all its dates as the user left
  * them, none once removed, so a later finder changes nothing here; null leaves them as found.
  * [until] is the last day any of them named, those the user replaced too, so the decision outlasts
- * what the finder read. [putAway] is the day up to which the user put the mail's tickets away, so
- * that none until then holds its conversation on top of the Inbox. [events] are the dates whose event
+ * what the finder read. [putAway] is the day up to which filing the mail put its tickets away, so
+ * that none until then holds its conversation on top of the Inbox. [savedForLater] is that day for
+ * a save to Read later, kept apart, since taking the mail out again ends only that one. [events] are the dates whose event
  * this device saved or found in the calendar. [removed] are the kinds of the dates the user took
  * off, which go on speaking for older mail after a later finder no longer reads them here.
  */
@@ -24,9 +25,13 @@ data class DateDecision(
     val putAway: LocalDate? = null,
     val events: List<SavedDate> = emptyList(),
     val removed: Set<DateKind> = emptySet(),
+    val savedForLater: LocalDate? = null,
 ) {
+    /** The day up to which the mail's tickets are put away, however that came about. */
+    val awayUntil: LocalDate? get() = listOfNotNull(putAway, savedForLater).maxOrNull()
+
     /** Whether it says nothing, so that there is nothing to keep. */
-    val isEmpty: Boolean get() = dates == null && putAway == null && events.isEmpty()
+    val isEmpty: Boolean get() = dates == null && awayUntil == null && events.isEmpty()
 }
 
 /**

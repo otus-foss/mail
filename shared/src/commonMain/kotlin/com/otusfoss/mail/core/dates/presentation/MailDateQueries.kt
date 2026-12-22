@@ -25,8 +25,8 @@ internal fun MailDates.datesFrom(day: LocalDate): Map<MessageKey, List<MailDate>
 internal val MailDates.rowChoices: Map<MessageKey, Pair<List<MailDate>?, LocalDate?>>
     get() =
         decisions
-            .filterValues { it.dates != null || it.putAway != null }
-            .mapValues { (_, decision) -> decision.dates to decision.putAway }
+            .filterValues { it.dates != null || it.awayUntil != null }
+            .mapValues { (_, decision) -> decision.dates to decision.awayUntil }
 
 /** The last day that [named], the dates of [mail] as found, or an earlier decision know of. */
 internal fun MailDates.lastDay(

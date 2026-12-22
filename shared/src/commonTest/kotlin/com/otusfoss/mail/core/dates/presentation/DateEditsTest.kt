@@ -24,7 +24,7 @@ class DateEditsTest {
         offerMessage("ticket")
             .copy(placedBy = RowPlacement(LocalDateTime(2027, 3, 10, 8, 0), upcoming = true, dated = true))
 
-    private fun away() = dates.decisions[mail]?.putAway
+    private fun away() = dates.decisions[mail]?.awayUntil
 
     private fun leave(discards: Boolean = false) = MailEdit(top, setOf("mticket"), MailScope.Inbox, discards = discards)
 

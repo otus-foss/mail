@@ -145,14 +145,12 @@ class MailDates(
         val removed = taken.map { it.kind }.toSet()
         val silent = taken.maxOfOrNull { it.day }?.plus(YEARS_AHEAD, DateTimeUnit.YEAR)
         val until = silent?.let { maxOf(it, last) } ?: last
+        val decided =
+            before?.copy(dates = dates, until = until, removed = removed)
+                ?: DateDecision(dates, until, removed = removed)
         // A date the user changed comes up again. With none left there is nothing to come up, and what
         // put the mail away stays, so that its Undo still finds it.
-        val putAway = before?.putAway.takeIf { dates.isEmpty() }
-        write(
-            mail,
-            before?.copy(dates = dates, until = until, putAway = putAway, removed = removed)
-                ?: DateDecision(dates, until, removed = removed),
-        )
+        write(mail, if (dates.isEmpty()) decided else decided.copy(putAway = null, savedForLater = null))
     }
 
     /** The store's current content, which may no longer hold what was read before. */
