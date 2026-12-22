@@ -15,6 +15,15 @@ import kotlinx.datetime.plus
 import kotlinx.serialization.json.JsonObject
 
 /**
+ * What a mail's booking data gives, and whether it was [reserved]: it holds a reservation of a kind
+ * that counts, in whatever state.
+ */
+internal class Bookings(
+    val found: FoundDates,
+    val reserved: Boolean,
+)
+
+/**
  * The bookings among a mail's schema.org [items]: a date for each confirmed reservation from the day
  * the mail [arrived] on, and the keys of those it calls off. The [texts] the mail prints settle
  * which clock a time means, seen from the device's [zone]. Only reservations count, since
@@ -25,7 +34,7 @@ internal fun bookingDates(
     texts: List<String>,
     arrived: LocalDate,
     zone: TimeZone,
-): FoundDates {
+): Bookings {
     val clock = BookingClock(texts, zone)
     val reservations =
         items
@@ -48,7 +57,7 @@ internal fun bookingDates(
             .mapNotNull { it.calledOff() }
             .distinct()
             .filterNot { off -> dates.any { it.booking == off.booking && (off.day == null || it.day == off.day) } }
-    return FoundDates(dates, calledOff)
+    return Bookings(FoundDates(dates, calledOff), reserved = reservations.isNotEmpty())
 }
 
 /** By day, then time, a day without a time first. */

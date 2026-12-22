@@ -19,7 +19,8 @@ It does not check who sent the mail; its caller does.
   start with `>` are left out.
 - When a text was cut and the HTML shows no quote, the booking data in the HTML is not read.
 - A mail with a calendar file has no event from its words: the invite card speaks for it.
-- When booking data gives or calls off a booking, the words give no event. Deadlines stay.
+- When the booking data holds a reservation, the words give no event, also when the reservation is
+  cancelled, pending, or gives no date. Deadlines stay.
 - A body it cannot read gives no dates.
 
 ## Dates in the words

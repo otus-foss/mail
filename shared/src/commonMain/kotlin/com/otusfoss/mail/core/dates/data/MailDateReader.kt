@@ -35,15 +35,13 @@ class MailDateReader(
         val arrived = Instant.parse(email.receivedAt).toLocalDateTime(zone).date
         // Reading a forward at all means forwards count, so what it quotes is what it is read for.
         val body = email.writtenBody(forwarding = email.subject.orEmpty().startsAsForward)
-        val booked =
-            body.markup
-                ?.let { bookingDates(schemaItems(it), body.texts, arrived, zone) }
-                ?: FoundDates()
-        // The invite card and the booking data speak for an event better than a phrase does.
-        val eventsSpokenFor = email.hasInvite || booked.dates.isNotEmpty() || booked.calledOff.isNotEmpty()
+        val booked = body.markup?.let { bookingDates(schemaItems(it), body.texts, arrived, zone) }
+        // The invite card and a reservation, also a cancelled or pending one, speak better than a phrase does.
+        val eventsSpokenFor = email.hasInvite || booked?.reserved == true
+        val found = booked?.found ?: FoundDates()
         val phrased =
             written(DateMail(email.subject.orEmpty(), body.texts, arrived, email.fromList))
                 .filter { !eventsSpokenFor || it.kind != DateKind.Event }
-        return booked.copy(dates = (booked.dates + phrased).sortedWith(SOONEST_FIRST))
+        return found.copy(dates = (found.dates + phrased).sortedWith(SOONEST_FIRST))
     }
 }

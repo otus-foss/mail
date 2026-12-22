@@ -115,11 +115,30 @@ class MailDateReaderTest {
         val found = reader(*phrased).read(dateMail(html = cancelled))
         assertEquals(listOf("Renewal 2027-04-01"), found.kinds())
         assertEquals(listOf("A1|the paper lanterns"), found.calledOff.map { it.booking })
-        // A booking that gives nothing leaves the mail's words to speak.
+        // A bare event is no booking, so the mail's words still speak.
+        val bare = jsonLdMail("""{"@type":"MusicEvent","name":"The Paper Lanterns","startDate":"2027-03-12"}""")
         assertEquals(
             listOf("Event 2027-02-01", "Renewal 2027-04-01"),
-            reader(*phrased).read(dateMail(html = concert("soon"))).kinds(),
+            reader(*phrased).read(dateMail(html = bare)).kinds(),
         )
+    }
+
+    @Test
+    fun aReservationThatGivesNothingStillSilencesAPhrasedEvent() {
+        val words = "Your booking for 12 March 2027. Due date: 29.01.2027"
+        val real = MailDateReader(zone = { TimeZone.of("Europe/Zurich") })
+
+        fun read(reservation: String) =
+            real.read(dateMail(plain = words, html = "<p>$words</p>${jsonLdMail(reservation)}")).kinds()
+
+        // Without booking data the words give both.
+        assertEquals(listOf("Due 2027-01-29", "Event 2027-03-12"), real.read(dateMail(plain = words)).kinds())
+        listOf("Cancelled", "ReservationPending").forEach {
+            val reservation =
+                """{"@type":"EventReservation","reservationStatus":"$it","reservationFor":{"startDate":"2027-03-12"}}"""
+            assertEquals(listOf("Due 2027-01-29"), read(reservation), it)
+        }
+        assertEquals(listOf("Due 2027-01-29"), read("""{"@type":"FlightReservation"}"""))
     }
 
     @Test
