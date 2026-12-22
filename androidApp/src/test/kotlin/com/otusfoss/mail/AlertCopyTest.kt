@@ -109,4 +109,75 @@ class AlertCopyTest {
         assertEquals(emptyList<String>(), manager.activeNotifications.map { it.tag })
         assertEquals(1, queued())
     }
+
+    private fun codesEndAt(expiry: String) = mail.copy(codeExpiresAt = Instant.parse(expiry))
+
+    private fun press(
+        notification: Notification,
+        title: String,
+    ) {
+        val button = notification.actions.single { it.title.toString() == title }
+        AlertActionReceiver().onReceive(app, shadowOf(button.actionIntent).savedIntent)
+    }
+
+    @Test
+    fun aCodeThatEndedBeforeTheCheckFoundItsMailIsAnAlertLikeAnyOtherWithoutCopyCode() {
+        val ended = codesEndAt("2026-10-14T08:11:00Z")
+
+        MailNotifications(app, { listOf(MailAction.Read, MailAction.Archive) }) { PreviewChoices() }
+            .show(listOf(ended))
+
+        val shown = manager.activeNotifications.single { it.tag == "ada/m1" }.notification
+        assertEquals(listOf("Mark read", "Archive"), titles(shown.actions.toList()))
+        assertFalse("The system would offer to copy the code", shown.allowSystemGeneratedContextualActions)
+        assertEquals(0L, shown.timeoutAfter)
+        assertNull(shown.deleteIntent)
+    }
+
+    @Test
+    fun aLateCopyCodeCopiesNothingButMarksReadAndClears() {
+        // Posted in time, pressed after the code ended, as on an alert Android 7 keeps showing.
+        MailNotifications(app, { chosen }, now = { Instant.parse("2026-10-14T08:00:00Z") }) { PreviewChoices() }
+            .show(listOf(codesEndAt("2026-10-14T08:11:00Z")))
+
+        press(manager.activeNotifications.single { it.tag == "ada/m1" }.notification, "Copy code")
+
+        assertNull(copied())
+        assertEquals(emptyList<String>(), manager.activeNotifications.map { it.tag })
+        assertEquals(1, queued())
+    }
+
+    @Test
+    fun copyCodeCopiesWhileTheCodeStillWorks() {
+        press(alert(codesEndAt("2100-01-01T00:00:00Z")), "Copy code")
+
+        assertEquals("482913", copied())
+    }
+
+    @Test
+    fun copyCodeCopiesAnOldCodeWhileFindDatesInMailIsOff() {
+        val store = AndroidMailBehaviorStore(app)
+        val saved = store.read()
+        store.write(saved.copy(read = saved.read.copy(findDates = false)))
+
+        press(alert(codesEndAt("2026-10-14T08:11:00Z")), "Copy code")
+
+        assertEquals("482913", copied())
+    }
+
+    @Test
+    fun aCodeTheSenderWroteInGroupsReadsLeftToRightAndCopiesAsDigits() {
+        val spaced = mail.copy(subject = "482 913 is your code", preview = "Code: 482-913. Order 14829137.")
+
+        val shown = alert(spaced)
+        press(shown, "Copy code")
+
+        val text = shown.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        assertEquals("\u2066482 913\u2069 is your code", text)
+        assertEquals(
+            "\u2066482 913\u2069 is your code\nCode: \u2066482-913\u2069. Order 14829137.",
+            shown.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString(),
+        )
+        assertEquals("482913", copied())
+    }
 }

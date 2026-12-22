@@ -7,11 +7,18 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * Finds mail that arrived since the last check, for notifications, on a platform that keeps their
- * state. The alerts of reminders stay while their mail is only read.
+ * state. The alerts of reminders stay while their mail is only read. While [findDates], the alert
+ * of a one-time code goes when its code ends.
  */
-fun MailServices.newMail(): NewMailChecker =
+fun MailServices.newMail(findDates: () -> Boolean = { false }): NewMailChecker =
     reminders.sparing(
-        JmapNewMailChecker(connections, mailboxes, checkNotNull(stores.alerts.mailStates), phoneAlertRules(rules)),
+        JmapNewMailChecker(
+            connections,
+            mailboxes,
+            checkNotNull(stores.alerts.mailStates),
+            phoneAlertRules(rules),
+            findDates,
+        ),
     )
 
 /** Ends the alerts of mail whose read or move the server just took, without asking it again. */

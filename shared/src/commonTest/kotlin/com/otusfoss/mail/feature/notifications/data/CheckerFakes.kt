@@ -43,7 +43,8 @@ internal class Alerts(
 internal fun newMailChecker(
     connections: JmapConnections,
     states: States,
-) = JmapNewMailChecker(connections, Mailboxes(InMemoryMailCache()), states.typed)
+    findDates: Boolean = false,
+) = JmapNewMailChecker(connections, Mailboxes(InMemoryMailCache()), states.typed) { findDates }
 
 /** Runs one check for Ada against a server answering API calls with [reply]; the alerts it showed. */
 internal suspend fun checkMail(

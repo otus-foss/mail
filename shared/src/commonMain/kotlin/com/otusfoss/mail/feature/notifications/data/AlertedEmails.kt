@@ -5,6 +5,8 @@ import com.otusfoss.core.jmap.GetResult
 import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.mail.core.codes.domain.CodeMail
+import com.otusfoss.mail.core.codes.domain.SignInCode
+import com.otusfoss.mail.core.codes.domain.codeEnd
 import com.otusfoss.mail.core.codes.domain.findSignInCode
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
@@ -25,6 +27,7 @@ import com.otusfoss.mail.feature.notifications.domain.AlertRules
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * The alerted [ids] of [account]'s login whose mail would no longer alert: read, out of every
@@ -97,9 +100,24 @@ internal fun EmailObject.waitsIn(inboxes: Set<String>): Boolean =
         !isSeen &&
         !isDraft
 
-/** The alert for this email, its text cleaned as the inbox cleans it, so a sender cannot fake another. */
-internal fun EmailObject.toNewMail(account: MailAccount): NewMail {
+/** The one-time code this email's subject and [texts] give. */
+internal fun EmailObject.findCode(texts: List<String>): SignInCode? =
+    findSignInCode(CodeMail(subject.orEmpty(), texts, fromList = listId != null))
+
+/** When [this] code of mail that arrived at [arrived] ends; null when it does not say how long it works. */
+internal fun SignInCode.expiresAt(arrived: Instant): Instant? = lifetime?.let { codeEnd(arrived, it).expiresAt }
+
+/**
+ * The alert for this email, its text cleaned as the inbox cleans it, so a sender cannot fake another.
+ * While [findDates], a code whose preview says how long it works gets its end.
+ */
+internal fun EmailObject.toNewMail(
+    account: MailAccount,
+    findDates: Boolean,
+): NewMail {
     val from = from?.firstOrNull()
+    val found = findCode(listOf(preview))
+    val arrived = received
     return NewMail(
         loginId = account.login.id,
         emailId = id,
@@ -110,9 +128,10 @@ internal fun EmailObject.toNewMail(account: MailAccount): NewMail {
             ),
         subject = subject.orEmpty().displayLine(),
         preview = preview.displayText(),
-        code = findSignInCode(CodeMail(subject.orEmpty(), listOf(preview), fromList = listId != null))?.value,
+        code = found?.value,
+        codeExpiresAt = arrived?.takeIf { findDates }?.let { found?.expiresAt(it) },
         // One malformed date must not stop every later check.
-        receivedAt = received ?: Clock.System.now(),
+        receivedAt = arrived ?: Clock.System.now(),
         recipients = (to.orEmpty() + cc.orEmpty()).map { it.email } + deliveredAddresses,
     )
 }

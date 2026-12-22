@@ -31,6 +31,8 @@ data class NewMail(
     val canSend: Boolean = false,
     /** The one-time code its subject or preview gives, which the alert offers to copy. */
     val code: String? = null,
+    /** When that code ends and takes its alert with it; null when the mail does not say how long it works. */
+    val codeExpiresAt: Instant? = null,
     /** How the alert interrupts, as the user's phone rules decided. */
     val level: AlertLevel = AlertLevel.Normal,
     /** Whether it is the user's own draft that came back, whose alert has no buttons. */

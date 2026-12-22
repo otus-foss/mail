@@ -68,7 +68,7 @@ private fun codesAt(
 }
 
 /** Codes that differ only in case or a dash are one code. */
-private fun codeKey(value: String): String = value.uppercase().filter { it.isLetterOrDigit() }
+internal fun codeKey(value: String): String = value.uppercase().filter { it.isLetterOrDigit() }
 
 /** A reply or a forward, in the prefixes common mail apps write. */
 private val REPLY = Regex("""^\s*(?:re|fw|fwd|aw|wg|tr|rv|res|enc|sv|vs|antw)\s*:""", RegexOption.IGNORE_CASE)

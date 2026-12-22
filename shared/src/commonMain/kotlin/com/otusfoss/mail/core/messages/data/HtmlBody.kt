@@ -23,6 +23,15 @@ internal fun EmailObject.toMessageHtml(): MessageHtml? {
     return MessageHtml(html, REMOTE_RESOURCE.containsMatchIn(html), values.any { it.second.isTruncated })
 }
 
+/**
+ * [html], this email's HTML body, read as text, with [onLink] getting its links; null without one,
+ * and when the text body already is that HTML.
+ */
+internal fun EmailObject.htmlBeside(
+    html: MessageHtml?,
+    onLink: ((String, String) -> Unit)? = null,
+): String? = html?.html?.takeUnless { textBody.orEmpty().any { it.isHtml } }?.htmlToText(onLink)
+
 /** A plain part keeps its line breaks, and each of its paragraphs takes the direction of its first letter. */
 private const val PLAIN_PART = "dir=\"auto\" style=\"white-space:pre-wrap;unicode-bidi:plaintext\""
 

@@ -13,6 +13,7 @@ import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.feature.notifications.domain.PreviewChoices
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -120,5 +121,19 @@ class AlertMailExtrasTest {
                 .build()
                 .mail(),
         )
+    }
+
+    @Test
+    fun anAlertOfTheBuildBeforeHasACodeWithoutAnEnd() {
+        val written =
+            """{"loginId":"ada","emailId":"m1","sender":"Grace","subject":"Your code","preview":"482913",""" +
+                """"receivedAt":"2026-10-14T08:00:00Z","code":"482913"}"""
+
+        val read = NewMail.decoded(written)
+
+        assertEquals("482913", read?.code)
+        assertNull(read?.codeExpiresAt)
+        val ending = checkNotNull(read).copy(codeExpiresAt = Instant.parse("2026-10-14T08:11:00Z"))
+        assertEquals(ending, NewMail.decoded(ending.encoded()))
     }
 }

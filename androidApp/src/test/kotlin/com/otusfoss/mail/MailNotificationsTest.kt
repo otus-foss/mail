@@ -14,12 +14,15 @@ import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
 import com.otusfoss.mail.feature.notifications.domain.PreviewChoices
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /** New mail becomes one notification per message plus a summary for each account. */
@@ -156,5 +159,73 @@ class MailNotificationsTest {
         assertEquals(WorkInfo.State.ENQUEUED, work.single().state)
         assertEquals("New mail", manager.getNotificationChannel("new_mail").name)
         assertEquals("Background checks", manager.getNotificationChannel("background").name)
+    }
+
+    /** The alerts posted [minutes] after mail received at 08:00 whose code ends at 08:11. */
+    private fun codeAlerts(
+        minutes: Int,
+        codesEnd: Boolean = true,
+        choices: PreviewChoices = PreviewChoices(),
+    ) = MailNotifications(
+        app,
+        codesEnd = { codesEnd },
+        now = { Instant.parse("2026-10-14T08:00:00Z") + minutes.minutes },
+    ) { choices }
+
+    private fun codeMail(id: String) =
+        mail(id).copy(code = "482913", codeExpiresAt = Instant.parse("2026-10-14T08:11:00Z"))
+
+    private fun posted(tag: String) = manager.activeNotifications.single { it.tag == tag }.notification
+
+    /** What Android does when an alert's time is up or the user swipes it away. */
+    private fun goesByItself(tag: String) {
+        val gone = checkNotNull(posted(tag).deleteIntent)
+        manager.cancel(tag, 1)
+        AlertActionReceiver().onReceive(app, shadowOf(gone).savedIntent)
+    }
+
+    @Test
+    fun anAlertWithACodeGoesWhenTheCodeEnds() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        codeAlerts(minutes = 6).show(listOf(codeMail("m1"), mail("m2").copy(code = "135790")))
+
+        assertEquals(5.minutes.inWholeMilliseconds, posted("ada/m1").timeoutAfter)
+        assertNotNull(posted("ada/m1").deleteIntent)
+        // A code that names no time keeps its alert.
+        assertEquals(0L, posted("ada/m2").timeoutAfter)
+        assertNull(posted("ada/m2").deleteIntent)
+        assertEquals(0L, posted("ada").timeoutAfter)
+    }
+
+    @Test
+    fun anAlertThatHidesItsMessageGoesWithItsCodeToo() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        codeAlerts(minutes = 0, choices = PreviewChoices(all = NotificationPreviews.Hidden))
+            .show(listOf(codeMail("m1")))
+
+        assertEquals(11.minutes.inWholeMilliseconds, posted("ada/m1").timeoutAfter)
+        assertEquals("New mail", posted("ada/m1").extras.getString(Notification.EXTRA_TITLE))
+    }
+
+    @Test
+    fun theSummaryGoesWithTheLastAlertThatGoesByItself() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        codeAlerts(minutes = 0).show(listOf(codeMail("m1"), codeMail("m2")))
+
+        goesByItself("ada/m1")
+        assertEquals(setOf("ada/m2", "ada"), manager.activeNotifications.map { it.tag }.toSet())
+
+        goesByItself("ada/m2")
+        assertEquals(0, manager.activeNotifications.size)
+    }
+
+    @Test
+    fun noAlertGoesByItselfWhileFindDatesInMailIsOff() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        codeAlerts(minutes = 30, codesEnd = false).show(listOf(codeMail("m1")))
+
+        assertEquals(0L, posted("ada/m1").timeoutAfter)
+        assertNull(posted("ada/m1").deleteIntent)
+        assertEquals(listOf("Copy code"), posted("ada/m1").actions.map { it.title.toString() }.filter { "Copy" in it })
     }
 }

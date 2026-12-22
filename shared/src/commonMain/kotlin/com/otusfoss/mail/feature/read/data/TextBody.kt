@@ -3,8 +3,7 @@ package com.otusfoss.mail.feature.read.data
 import com.otusfoss.mail.core.codes.domain.CodeMail
 import com.otusfoss.mail.core.codes.domain.findSignInCode
 import com.otusfoss.mail.core.mail.EmailObject
-import com.otusfoss.mail.core.messages.data.htmlToText
-import com.otusfoss.mail.core.messages.data.isHtml
+import com.otusfoss.mail.core.messages.data.htmlBeside
 import com.otusfoss.mail.core.messages.data.textBodyValues
 import com.otusfoss.mail.core.messages.data.toMessageHtml
 import com.otusfoss.mail.core.messages.domain.MailSender
@@ -36,7 +35,7 @@ internal fun EmailObject.toMessageContent(
         }
     val html = toMessageHtml()
     val shown = text.displayText()
-    val htmlText = html?.html?.takeUnless { textBody.orEmpty().any { it.isHtml } }?.htmlToText(onLink)
+    val htmlText = htmlBeside(html, onLink)
     val sources = listOfNotNull(shown, htmlText)
     return MessageContent(
         text = shown,
