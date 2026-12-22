@@ -9,7 +9,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.mail.core.mailbox.MailboxRole
-import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -22,6 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /** The code strip in the open mail, through each state its code can be in. */
 @RunWith(RobolectricTestRunner::class)
@@ -129,7 +129,7 @@ class CodeStripTest {
     @Test
     fun aMonthFirstFormatPutsTheMonthFirstAndAnotherYearIsNamed() {
         scene.format = DateFormatPreference.MonthDayYearSlashes
-        scene.received = ReceivedAt("2025-01-25", "14:22")
+        scene.arrived = Instant.parse("2025-01-25T14:22:00Z")
         scene.open()
 
         assertShows("Expired Sat Jan 25, 2025, 14:32")
@@ -137,7 +137,7 @@ class CodeStripTest {
 
     @Test
     fun aDayFirstFormatNamesAnotherYearAfterTheMonth() {
-        scene.received = ReceivedAt("2027-01-25", "14:22")
+        scene.arrived = Instant.parse("2027-01-25T14:22:00Z")
         scene.open(at = "2026-12-31T12:00:00Z")
 
         assertShows("Valid until Mon 25 Jan 2027, 14:32")
@@ -183,15 +183,42 @@ class CodeStripTest {
     }
 
     @Test
-    fun aChangedZoneRereadsTheArrivalAtTheNextMinute() {
-        scene.open()
-        assertShows("Valid until 14:32")
-
-        // The arrival is the clock time the list wrote down, which Zurich's clocks reached an hour earlier.
+    fun aMoveEastOfTheListsZoneRenamesTheEndAndKeepsItsMoment() {
+        scene.loadedIn = TimeZone.of("Europe/Zurich")
         scene.zone = TimeZone.of("Europe/Zurich")
-        scene.tick("2026-12-22T14:26:00Z")
+        scene.open()
+        assertShows("Valid until 15:32")
 
-        assertShows("Expired at 14:32")
+        scene.zone = TimeZone.of("Asia/Tokyo")
+        scene.tick("2026-12-22T14:32:59Z")
+        assertShows("Valid until 23:32", "Copy")
+
+        scene.tick("2026-12-22T14:33:00Z")
+        assertShows("Expired at 23:32", "Delete")
+    }
+
+    @Test
+    fun aMoveWestOfTheListsZoneKeepsACodeThatStillWorks() {
+        scene.loadedIn = TimeZone.of("Europe/Zurich")
+        scene.zone = TimeZone.of("America/New_York")
+        scene.open()
+        assertShows("Valid until 9:32", "Copy")
+
+        scene.tick("2026-12-22T14:33:00Z")
+        assertShows("Expired at 9:32", "Delete")
+    }
+
+    @Test
+    fun aMailInTheFirstHalfPastTwoOfTheAutumnNightEndsTenMinutesLater() {
+        // Zurich's clocks go back from 3:00 to 2:00 on 31 October 2027, so 2:30 happens twice.
+        scene.loadedIn = TimeZone.of("Europe/Zurich")
+        scene.zone = TimeZone.of("Europe/Zurich")
+        scene.arrived = Instant.parse("2027-10-31T00:30:00Z")
+        scene.open(at = "2027-10-31T00:35:00Z")
+        assertShows("Valid until 2:40", "Copy")
+
+        scene.tick("2027-10-31T00:41:00Z")
+        assertShows("Expired at 2:40", "Delete")
     }
 
     @Test

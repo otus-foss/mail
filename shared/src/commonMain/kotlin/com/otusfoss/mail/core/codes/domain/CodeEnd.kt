@@ -1,14 +1,6 @@
 package com.otusfoss.mail.core.codes.domain
 
-import com.otusfoss.mail.core.messages.domain.ReceivedAt
-import com.otusfoss.mail.core.messages.domain.toLocalDateTime
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.offsetAt
-import kotlinx.datetime.toInstant
-import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -38,23 +30,6 @@ fun codeOfferedUntil(
     arrived: Instant,
     end: CodeEnd?,
 ): Instant = end?.expiresAt ?: (arrived + UNNAMED_CODE_OFFER)
-
-/**
- * The moment this arrival names in [zone], or null when it does not read. In the hour the clocks
- * repeat in autumn it is the later of the two moments, so a fresh code never looks expired.
- */
-fun ReceivedAt.arrivalIn(zone: TimeZone): Instant? = runCatching { toLocalDateTime().latestInstant(zone) }.getOrNull()
-
-private fun LocalDateTime.latestInstant(zone: TimeZone): Instant {
-    val usual = toInstant(zone)
-    return sequenceOf(usual - OFFSET_CHANGE_REACH, usual + OFFSET_CHANGE_REACH)
-        .map { toInstant(zone.offsetAt(it)) }
-        .filter { it.toLocalDateTime(zone) == this }
-        .maxOrNull() ?: usual
-}
-
-/** How far on each side of a moment to look for the other offset the clocks had or will have. */
-private val OFFSET_CHANGE_REACH = 1.days
 
 /** How long a list offers a code whose mail names no time. */
 private val UNNAMED_CODE_OFFER = 24.hours

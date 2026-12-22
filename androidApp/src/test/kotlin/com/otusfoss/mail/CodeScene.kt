@@ -30,14 +30,15 @@ import com.otusfoss.mail.feature.read.presentation.ReadDisplay
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
  * A bank's sign-in mail with a code in its Read view, on the clock, date format, and settings a test
- * sets before it calls [open]. The mail arrived on 22 December 2026 at 14:22 and says its code works
- * for ten minutes.
+ * sets before it calls [open]. The mail arrived on 22 December 2026 at 14:22 UTC and says its code
+ * works for ten minutes.
  */
 internal class CodeScene(
     private val compose: AndroidComposeTestRule<*, MainActivity>,
@@ -48,7 +49,10 @@ internal class CodeScene(
     var findDates by mutableStateOf(true)
     var recorded by mutableStateOf<Duration?>(null)
     var format = DateFormatPreference.DayMonthYearDots
-    var received = ReceivedAt("2026-12-22", "14:22")
+    var arrived = Instant.parse("2026-12-22T14:22:00Z")
+
+    /** The zone the list was loaded in, which wrote the arrival's clock time on the row. */
+    var loadedIn: TimeZone = TimeZone.UTC
     var lifetime: Duration? = 10.minutes
 
     /** Whether the account has a Trash folder, without which mail cannot be deleted. */
@@ -69,7 +73,8 @@ internal class CodeScene(
                 subject = "Your sign-in code",
                 body = BODY,
                 preview = "Your sign-in code is 482 913.",
-                received = received,
+                received = arrived.toLocalDateTime(loadedIn).let { ReceivedAt("${it.date}", "${it.time}") },
+                arrived = arrived,
             )
 
     fun open(at: String? = null) {

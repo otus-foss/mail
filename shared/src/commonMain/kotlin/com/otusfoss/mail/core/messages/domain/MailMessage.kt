@@ -8,6 +8,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlin.time.Instant
 
 /** Portable, supplied message data. No account connection or persistence is implied. */
 data class MailMessage(
@@ -45,6 +46,11 @@ data class MailMessage(
     val placedBy: RowPlacement? = null,
     /** Why the mail came back, which the row's second line says until it is opened; null for any other mail. */
     val returnedLine: String? = null,
+    /**
+     * The moment the message arrived, which counting from it needs: [received] is the clock time in
+     * the zone the list was loaded in. Null for supplied messages.
+     */
+    val arrived: Instant? = null,
 ) {
     /** Source rows stay separate in the feed so a later match cannot widen a pending action. */
     internal val sourceRowIds: List<String> get() = shipmentPages.map { it.id }.ifEmpty { listOf(id) }

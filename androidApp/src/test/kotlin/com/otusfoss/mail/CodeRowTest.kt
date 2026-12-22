@@ -60,7 +60,8 @@ class CodeRowTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     private var time = Instant.parse("2026-12-22T14:25:00Z")
-    private val clock = MailClock({ time }, { TimeZone.UTC })
+    private var zone: TimeZone = TimeZone.UTC
+    private val clock = MailClock({ time }, { zone })
     private var findDates by mutableStateOf(true)
     private var recorded by mutableStateOf<Duration?>(10.minutes)
     private var direction = LayoutDirection.Ltr
@@ -73,6 +74,7 @@ class CodeRowTest {
             subject = "Your sign-in code",
             preview = "Your sign-in code is 482 913.",
             received = ReceivedAt("2026-12-22", "14:22"),
+            arrived = Instant.parse("2026-12-22T14:22:00Z"),
             attributes = MailAttributes(unread = true, hasAttachment = true, flagged = true),
             labels = listOf(RowFolder("cl", "Clients", color = "Blue")),
         )
@@ -153,6 +155,23 @@ class CodeRowTest {
         assertTrue("The ended row looks like any other", picture(PLAIN).sameAs(picture(ROW)))
         assertEquals(spoken, spoken(ROW))
         assertTrue(spoken, "Attachment" in spoken && "Flagged" in spoken && "Folders: Clients" in spoken)
+    }
+
+    @Test
+    fun aCodeFromTheFirstHalfPastTwoOfTheAutumnNightLosesItsPillTenMinutesLater() {
+        // Zurich's clocks go back from 3:00 to 2:00 on 31 October 2027, so 2:30 happens twice.
+        zone = TimeZone.of("Europe/Zurich")
+        time = Instant.parse("2027-10-31T00:35:00Z")
+        show(
+            mail.copy(
+                received = ReceivedAt("2027-10-31", "02:30"),
+                arrived = Instant.parse("2027-10-31T00:30:00Z"),
+            ),
+        )
+        assertPill(shown = true)
+
+        tick("2027-10-31T00:41:00Z")
+        assertPill(shown = false)
     }
 
     @Test

@@ -119,6 +119,7 @@ class CodeScreensTest {
                 subject = "Your sign-in code",
                 preview = "Your sign-in code is 482 913.",
                 received = ReceivedAt("2026-12-22", "14:22"),
+                arrived = Instant.parse("2026-12-22T14:22:00Z"),
                 attributes = MailAttributes(unread = true),
             )
         val cloud =
@@ -129,6 +130,7 @@ class CodeScreensTest {
                 subject = "Confirm your address",
                 preview = "Your confirmation code is 190 644.",
                 received = ReceivedAt("2026-12-22", "09:15"),
+                arrived = Instant.parse("2026-12-22T09:15:00Z"),
                 attributes = MailAttributes(hasAttachment = true),
             )
         val parcel =

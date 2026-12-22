@@ -36,7 +36,7 @@ internal fun CodeStrip(
     val copyCode = rememberCodeCopy()
     var copied by remember(page.id) { mutableStateOf(false) }
     val zone = mailZone()
-    val end = source.codeEnds.of(page, code, zone)
+    val end = source.codeEnds.of(page, code)
     val expired = end?.let { mailHasPassed(it.expiresAt) } == true
     val line =
         end?.let {

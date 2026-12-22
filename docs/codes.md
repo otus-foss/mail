@@ -69,9 +69,11 @@ arrived at 14:22 and works for ten minutes is valid until 14:32, and has ended o
 over, at 14:33. A code whose mail names no time never ends, and a list offers it for a day.
 
 Screens take the lifetime from the text at hand. When a list's preview leaves it out, they take it
-from the saved record of the mail ([dates](dates.md)). The arrival is the local time the list shows,
-read in the zone the app's clock holds. In the hour that repeats in autumn, the later time counts.
-While **Find dates in mail** is off, no code ends anywhere.
+from the saved record of the mail ([dates](dates.md)). The arrival is the moment the server received
+the mail (`MailMessage.arrived`), not the clock time the list wrote down, so a change of time zone or
+the hour that repeats in autumn moves no end. The device's zone only decides how the end is written.
+A phone clock that runs ahead makes a fresh code read as expired; the code still stands in the mail's
+text. While **Find dates in mail** is off, no code ends anywhere.
 
 ## Where it shows
 

@@ -14,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class ConversationsTest {
     private val grace = EmailAddress("Grace Hopper", "grace@example.org")
@@ -66,6 +67,13 @@ class ConversationsTest {
         assertFalse(onlySent.conversation!!.exchanged, "Nobody answered the user yet")
         val onlyReceived = row(first, listOf(first, second), rowView = withSent)
         assertFalse(onlyReceived.conversation!!.exchanged, "The user never wrote")
+    }
+
+    @Test
+    fun aRowKeepsTheMomentItsOwnEmailArrived() {
+        val message = row(second, listOf(first, second, reply))
+
+        assertEquals(Instant.parse("2026-10-03T09:30:00Z"), message.arrived, "Not the newer reply's")
     }
 
     @Test
