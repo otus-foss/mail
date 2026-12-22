@@ -2,7 +2,11 @@ package com.otusfoss.mail
 
 import android.content.Context
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -11,8 +15,9 @@ import kotlin.time.Instant
 
 /**
  * Brings back the mail whose reminder is due, with its notification, also with Mail closed and
- * after the phone restarts. It needs no network, since the device knows most of that mail. Android
- * may run it some minutes late in Doze and app standby; see docs/reminders.md.
+ * after the phone restarts. It needs no network, since the device knows most of that mail. An alarm
+ * starts it on time, and the queued work covers for an alarm that a restart cleared; see
+ * docs/reminders.md.
  */
 class ReminderWorker(
     context: Context,
@@ -25,7 +30,11 @@ class ReminderWorker(
         return Result.success()
     }
 
+    override suspend fun getForegroundInfo(): ForegroundInfo = MailNotifications(applicationContext).backgroundWork()
+
     companion object {
+        private const val NOW = "reminders-now"
+
         private val runs =
             UniqueRun("reminders", keepEarlier = false) { OneTimeWorkRequestBuilder<ReminderWorker>() }
 
@@ -33,6 +42,22 @@ class ReminderWorker(
         fun wake(
             context: Context,
             at: Instant,
-        ): Future<*> = runs.wake(context, at)
+        ): Future<*> {
+            context.setReminderAlarm(at)
+            return runs.wake(context, at)
+        }
+
+        /** Checks at once. Android holds back queued work without a network need, but not expedited work. */
+        fun runNow(context: Context) {
+            WorkManager
+                .getInstance(context)
+                .enqueueUniqueWork(
+                    NOW,
+                    ExistingWorkPolicy.APPEND_OR_REPLACE,
+                    OneTimeWorkRequestBuilder<ReminderWorker>()
+                        .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                        .build(),
+                )
+        }
     }
 }

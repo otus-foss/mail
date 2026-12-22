@@ -61,14 +61,18 @@ lacks, and place them with `MailMessage.placedBy`, which `searchMessages` sorts 
 
 ## Notifications
 
-`ReminderWorker` runs the check with WorkManager at the next due time, so it also works with Mail
-closed and after the phone restarts. It needs no network. The check runs as well when Mail comes on
+An alarm starts the check at the next due time, also with Mail closed. `ReminderAlarmReceiver` hears it
+and hands over to `ReminderWorker` as expedited work, since a receiver has only seconds and the check
+may ask the server. WorkManager also holds a run for the same time, for when a restart or an app update
+cleared the alarm. It needs no network, and Android may hold such a run back for half an hour, until
+it can run several at once. Two checks that meet bring each mail back once. The check runs as well when Mail comes on
 screen and with each [background check for new mail](notifications.md#background-check), which covers
 a phone that was off and a changed clock.
 
-Mail asks for no exact alarm permission. In Doze and app standby Android can run the work late, often
-by minutes and at worst by hours on a phone that lies unused. The mail then comes back, with its
-notification, at the next run.
+Mail asks for no exact alarm permission, so the alarm has a window of ten minutes, the shortest
+Android 12 and later allow. A notification can come that much late on a phone in use. In Doze and
+battery saver Android holds the alarm longer, at worst for hours on a phone that lies unused. The mail
+then comes back, with its notification, at the next run.
 
 A reminder's notification uses the "New mail" channel, look, preview settings, and buttons. Mail
 outside the inbox offers no Archive button, and a draft no buttons at all. It

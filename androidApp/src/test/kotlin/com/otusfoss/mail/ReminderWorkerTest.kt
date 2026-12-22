@@ -1,9 +1,11 @@
 package com.otusfoss.mail
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.ListenableWorker
@@ -28,6 +30,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** The background check, as it runs with Mail closed or after the phone was off. */
@@ -72,6 +76,37 @@ class ReminderWorkerTest {
         assertEquals(NetworkType.NOT_REQUIRED, next.constraints.requiredNetworkType)
     }
 
+    @Test
+    fun anAlarmWakesThePhoneWithinTenMinutesAndANewTimeReplacesIt() {
+        ReminderWorker.wake(app, now + 5.hours).get()
+        ReminderWorker.wake(app, now + 2.hours).get()
+
+        val alarm = shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms.single()
+        assertEquals(AlarmManager.RTC_WAKEUP, alarm.getType())
+        assertEquals((now + 2.hours).toEpochMilliseconds(), alarm.triggerAtMs)
+        assertEquals(10.minutes.inWholeMilliseconds, alarm.windowLengthMs)
+    }
+
+    @Test
+    fun theAlarmBringsBackWhatIsDueWithoutWaitingForQueuedWork() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val due = draft("Trip plan")
+        checkNotNull(app.stores.reminders).write(listOf(due.remindedAt(now)).associateBy { it.mail })
+
+        ReminderAlarmReceiver().onReceive(app, Intent())
+
+        val run = work("reminders-now").single()
+        assertEquals(0, run.initialDelayMillis)
+        assertEquals("Trip plan", awaitAlert().extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+    }
+
+    /** The worker posts from its own thread. */
+    private fun awaitAlert(): Notification {
+        val end = Clock.System.now() + 5.seconds
+        while (alerts().isEmpty() && Clock.System.now() < end) Thread.sleep(20)
+        return alerts().single()
+    }
+
     private fun run(): ListenableWorker.Result =
         runBlocking { TestListenableWorkerBuilder<ReminderWorker>(app).build().doWork() }
 
@@ -92,10 +127,7 @@ class ReminderWorkerTest {
             .map { it.notification }
             .filter { it.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
 
-    private fun queued(): WorkInfo =
-        WorkManager
-            .getInstance(app)
-            .getWorkInfosForUniqueWork("reminders")
-            .get()
-            .single { !it.state.isFinished }
+    private fun queued(): WorkInfo = work("reminders").single { !it.state.isFinished }
+
+    private fun work(name: String): List<WorkInfo> = WorkManager.getInstance(app).getWorkInfosForUniqueWork(name).get()
 }
