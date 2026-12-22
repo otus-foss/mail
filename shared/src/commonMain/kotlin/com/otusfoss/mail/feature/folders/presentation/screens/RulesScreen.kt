@@ -1,20 +1,15 @@
 package com.otusfoss.mail.feature.folders.presentation.screens
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.settings.components.SettingsSection
 import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.feature.folders.domain.AccountFolderRules
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
-import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
+import com.otusfoss.mail.feature.folders.presentation.RuleEditorState
 import com.otusfoss.mail.feature.folders.presentation.RuleFolders
-import com.otusfoss.mail.feature.folders.presentation.components.OpenRule
 import com.otusfoss.mail.feature.folders.presentation.components.RuleEditorHost
 import com.otusfoss.mail.feature.folders.presentation.components.RuleList
 import com.otusfoss.mail.feature.folders.presentation.components.RulesReplaceDialog
@@ -26,21 +21,21 @@ import com.otusfoss.mail.feature.folders.presentation.message
  */
 @Composable
 fun RulesScreen(
-    rules: FolderRulesState,
+    editor: RuleEditorState,
     folders: (accountId: String) -> RuleFolders,
     addressBook: AddressBook,
     onBack: () -> Unit,
 ) {
-    var open by remember { mutableStateOf<OpenRule?>(null) }
+    val rules = editor.rules
     val several = rules.accounts.size > 1
     Subpage("Rules", onBack) {
         rules.notice?.let { PageNote(it) }
         if (rules.accounts.isEmpty()) PageNote(if (rules.loading) "Loading rules…" else "No accounts")
         rules.accounts.forEach { account ->
-            AccountRules(account, several, folders(account.accountId)) { open = OpenRule(account.accountId, it) }
+            AccountRules(account, several, folders(account.accountId)) { editor.open(account.accountId, it) }
         }
     }
-    open?.let { RuleEditorHost(it, rules, folders(it.accountId), addressBook) { open = null } }
+    RuleEditorHost(editor, folders, addressBook)
     RulesReplaceDialog(rules)
 }
 

@@ -2,6 +2,8 @@ package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.retain.retain
+import com.otusfoss.mail.feature.folders.presentation.RuleEditorState
 import com.otusfoss.mail.feature.folders.presentation.ruleFolders
 import com.otusfoss.mail.feature.folders.presentation.screens.RulesScreen
 
@@ -13,7 +15,7 @@ internal fun RulesPage(
 ) {
     LaunchedEffect(Unit) { states.folders.rules.refresh() }
     RulesScreen(
-        states.folders.rules,
+        states.retainRuleEditor(),
         folders = { accountId ->
             states.folders.all.accounts
                 .firstOrNull { it.accountId == accountId }
@@ -23,3 +25,8 @@ internal fun RulesPage(
         onBack = back,
     )
 }
+
+/** The rule editor of the page that calls this, with its open rule kept while the activity is recreated. */
+@Composable
+internal fun MailStates.retainRuleEditor(): RuleEditorState =
+    retain { RuleEditorState(folders.rules, moveToasts.toasts) }
