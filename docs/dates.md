@@ -4,7 +4,7 @@ Mail can name a day that matters: a bill's due date, a renewal, the end of a fre
 an appointment. The device reads it from the mail. Core's
 [decision 0023](https://github.com/otus-foss/core/blob/main/docs/decisions/0023-dates-in-mail.md)
 says why, and what counts. `core/dates/domain` holds what such a date is (`MailDate`). The device
-keeps the dates it finds, and no screen shows them yet.
+keeps the dates it finds, and the open mail shows them.
 
 `MailDateReader` in `core/dates/data` reads a body as the device keeps it and returns `FoundDates`.
 It does not check who sent the mail; its caller does.
@@ -147,6 +147,59 @@ Each date keeps the words it was read from, at most about 120 characters, with t
 date in them. A body is quoted before the subject.
 
 Raise `DATE_FINDER_VERSION` when a rule changes, so mail on the device is read again.
+
+The reader takes direction marks and other hidden characters out of the subject and the bodies, so a
+quoted date cannot reorder what the app shows around it.
+
+## Which date shows
+
+`counting` takes the first date of a mail that is not over, today included, by the day the mail
+prints. On one day, a date without a time comes first, then the earlier time, then a due date, a
+trial's end, a renewal, and an event.
+
+A mail counts while it is in a mailbox other than Trash, Spam, Sent, Drafts, and Scheduled, the
+same roles that raise no alert. A mail that is also in Spam counts as spam. In a
+conversation, `conversationDate` takes the newest mail that counts and has such a date, and every
+action works on that mail. Before the pages load, the list's row supplies the mails and their
+mailboxes.
+
+## The strip
+
+The Read view shows the date on a strip: "Due Fri 29 Jan", "Renews Wed 3 Feb",
+"Trial ends Mon 1 Feb", or for an event "Fri 12 Mar, 20:00". The time is the one the mail prints,
+and the year shows when it is not this year. The second line counts the days: "Today", "Tomorrow",
+or "In 5 days". Both follow the clock, so the strip counts down at midnight and leaves once the day
+is over.
+
+A one-time code, a parcel, or an invite takes the strip's place on its page. In a conversation the
+strip sits above the thread strip. For a single mail it replaces the newsletter and "Also in"
+strips. A date that is read after the body shows fades in as its room opens. The page under the
+strips gets the new room once, at the end, since an HTML page lays out again for each new room.
+
+## The sheet
+
+A tap on the strip, which screen readers hear as "Show the date", opens `DateSheet`. Under the
+date it quotes the mail's words with the date marked, or says "From the booking data in this mail".
+The sheet belongs to the date it was opened for. It closes and changes nothing once that day is
+over or the mail no longer has that date. It does not come back when the screen is recreated.
+
+`DateSheet` takes the date and callbacks and knows neither the Read view nor the list, so the list
+can open it too.
+
+## Changing and removing
+
+**Change date** picks a day from today to five years ahead, or to the date itself when that is
+later. A date with a time then picks a time, starting on its own, with its odd minute if it has
+one. The new date keeps its kind, title, source, and length. A new time drops the mail's time zone,
+since it is a clock time the user picked. `MailDate.found` keeps the day the mail names while the
+user's day is another one. Confirming the same day and time saves nothing.
+
+**Remove date** takes every date off the mail at once, so a return flight does not take the place
+of the outbound one. The toast says "Date removed", and **Undo** puts the dates back as they were.
+In a conversation, an older mail's date can then show.
+
+`MailDates` saves both decisions before they show, and a later read of the mail or a newer finder
+does not undo them.
 
 ## Booking data
 

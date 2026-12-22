@@ -73,8 +73,8 @@ While **Find dates in mail** is off, no code ends anywhere.
 ## Where it shows
 
 `toMessageContent` sets `MessageContent.signInCode` when a body loads. The Read view shows the
-code strip in place of the context strip for that page. It shows the code over "One-time code", or
-over "Valid until 14:32", and **Copy**. A code that ends on another day names the day, as in "Valid
+code strip in place of the context strip and of the mail's [date](dates.md) for that page. It shows
+the code over "One-time code", or over "Valid until 14:32", and **Copy**. A code that ends on another day names the day, as in "Valid
 until Mon 25 Jan, 14:32". Copy puts the code on the clipboard without its spaces, marked sensitive,
 and the strip turns into "Copied" with **Delete**, which runs the bar's Delete. An ended code dims,
 says "Expired at 14:32", and offers **Delete** in place of Copy, also when it ends on screen or
