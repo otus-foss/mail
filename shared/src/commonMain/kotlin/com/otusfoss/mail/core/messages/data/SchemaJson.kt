@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.messages.data
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -7,20 +8,23 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** The items of one JSON-LD script; none when it is not JSON or nests deeper than [MAX_JSON_DEPTH]. */
+/**
+ * The items of one JSON-LD script; none when it is not JSON or nests deeper than [MAX_JSON_DEPTH].
+ * Character references in its strings are decoded once, as microdata's are.
+ */
 internal fun jsonLdItems(script: String): List<JsonObject> {
     val json = script.unwrappedJson()?.takeIf { it.hasBoundedDepth() } ?: return emptyList()
     return parsed(json)
         ?.items()
         ?.take(MAX_ITEMS)
-        ?.map { it.withPlainTypes() }
+        ?.map { it.normalized() }
         ?.toList()
         .orEmpty()
 }
 
 private fun parsed(json: String): JsonElement? =
     try {
-        Json.parseToJsonElement(json)
+        LENIENT.parseToJsonElement(json)
     } catch (expected: SerializationException) {
         null
     }
@@ -62,22 +66,27 @@ private fun JsonElement.items(): Sequence<JsonObject> =
         else -> emptySequence()
     }
 
-private fun JsonObject.withPlainTypes(): JsonObject =
-    JsonObject(mapValues { (key, value) -> if (key == "@type") value.asTypes() else value.withPlainTypes() })
+/** The object with plain type names, and its strings as a browser would show them. */
+private fun JsonObject.normalized(): JsonObject =
+    JsonObject(mapValues { (key, value) -> if (key == "@type") value.asTypes() else value.normalized() })
 
-private fun JsonElement.withPlainTypes(): JsonElement =
+private fun JsonElement.normalized(): JsonElement =
     when (this) {
-        is JsonObject -> withPlainTypes()
-        is JsonArray -> JsonArray(map { it.withPlainTypes() })
-        else -> this
+        is JsonObject -> normalized()
+        is JsonArray -> JsonArray(map { it.normalized() })
+        is JsonPrimitive -> if (isString) JsonPrimitive(content.decodeReferences()) else this
     }
 
 private fun JsonElement.asTypes(): JsonElement =
     when (this) {
-        is JsonPrimitive -> if (isString) JsonPrimitive(plainName(content)) else this
+        is JsonPrimitive -> if (isString) JsonPrimitive(plainName(content.decodeReferences())) else this
         is JsonArray -> JsonArray(map { it.asTypes() })
         else -> this
     }
+
+/** Senders often leave a comma after the last entry. */
+@OptIn(ExperimentalSerializationApi::class)
+private val LENIENT = Json { allowTrailingComma = true }
 
 private const val MAX_JSON_DEPTH = 32
 private val SCHEMA_PREFIX = Regex("""^(?:https?://(?:www\.)?schema\.org/|schema:)""", RegexOption.IGNORE_CASE)

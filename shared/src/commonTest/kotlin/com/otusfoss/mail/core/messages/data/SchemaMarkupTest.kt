@@ -55,8 +55,24 @@ class SchemaMarkupTest {
 
     @Test
     fun aBrokenScriptIsSkippedAndTheOthersCount() {
-        val html = script("""{"@type":"A",}oops""") + script("""{"@type":"B"}""") + "<script>var a = {};</script>"
+        val html = script("""{"@type":"A" "b":1}""") + script("""{"@type":"B"}""") + "<script>var a = {};</script>"
         assertEquals(listOf("B"), typesOf(html))
+    }
+
+    @Test
+    fun aCommaAfterTheLastEntryIsTolerated() {
+        assertItems(script("""{"@type":"A","b":[1,2,],}"""), """{"@type":"A","b":[1,2]}""")
+    }
+
+    @Test
+    fun referencesInJsonStringsAreDecodedOnceAsInMicrodata() {
+        val json = script("""{"@type":"A","name":"Z&uuml;rich &amp;amp; Bern","at":{"name":"L&#39;Aube"}}""")
+        val microdata =
+            """<div itemscope itemtype="https://schema.org/A"><meta itemprop="name" content="Z&uuml;rich &amp;amp; Bern">
+            <div itemprop="at" itemscope><span itemprop="name">L&#39;Aube</span></div></div>"""
+        listOf(json, microdata).forEach {
+            assertItems(it, """{"@type":"A","name":"Zürich &amp; Bern","at":{"name":"L'Aube"}}""")
+        }
     }
 
     @Test
