@@ -1,0 +1,109 @@
+package com.otusfoss.mail.core.dates.presentation
+
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.otusfoss.mail.core.dates.domain.DateDecision
+import com.otusfoss.mail.core.dates.domain.DateRecord
+import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.datesThatCount
+import com.otusfoss.mail.core.dates.domain.soonestFirst
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.core.storage.DeviceStore
+import kotlin.time.Duration
+
+/**
+ * The dates in mail, for every screen: what the device found and what the user made of it, which is
+ * written to [store] before it shows. While [enabled] is false it answers nothing and keeps what it
+ * has. One per process. It is Compose state, read while drawing, and every change of it happens on
+ * one thread, the main one, which its caller sees to.
+ */
+class MailDates(
+    private val store: DeviceStore<MessageKey, DateDecision>? = null,
+    private val enabled: () -> Boolean = { true },
+) {
+    private var records by mutableStateOf(emptyMap<MessageKey, DateRecord>())
+    private var decisions by mutableStateOf(store?.read().orEmpty())
+    private val counted by derivedStateOf { datesThatCount(records, decisions) }
+
+    /** How often each login was forgotten, so an undo from before a removal does nothing. */
+    private val removals = mutableMapOf<String, Int>()
+
+    /** Every date of [mail], past ones too; none while the switch is off. */
+    operator fun get(mail: MessageKey): List<MailDate> = if (enabled()) counted[mail].orEmpty() else emptyList()
+
+    /** How long the one-time code in [mail] works; null when the mail does not say or the switch is off. */
+    fun codeLifetime(mail: MessageKey): Duration? = if (enabled()) records[mail]?.found?.codeLifetime else null
+
+    /** Takes in what the finder read, by email id. A mail read again replaces what it had. */
+    fun add(
+        loginId: String,
+        records: Map<String, DateRecord>,
+    ) {
+        val read = records.mapKeys { MessageKey(loginId, it.key) }
+        this.records = this.records - read.keys + read.filterValues { it.hasFindings }
+    }
+
+    /** Puts [to] in the place of [from], and keeps this mail's dates as they are from then on. */
+    fun change(
+        mail: MessageKey,
+        from: MailDate,
+        to: MailDate,
+    ) {
+        decide(mail) { dates -> (dates - from + to).distinct().soonestFirst() }
+    }
+
+    /** Takes every date off [mail]. Calling the result puts them back as they were. */
+    fun remove(mail: MessageKey): () -> Unit {
+        val before = saved()[mail]
+        val removal = removals[mail.loginId]
+        if (!decide(mail) { emptyList() }) return {}
+        return { if (removals[mail.loginId] == removal) write(mail, before) }
+    }
+
+    /** Drops what it holds of a removed account. */
+    fun forget(loginId: String) {
+        removals[loginId] = (removals[loginId] ?: 0) + 1
+        records = records.filterKeys { it.loginId != loginId }
+        val saved = saved()
+        val kept = saved.filterKeys { it.loginId != loginId }
+        if (kept.size < saved.size) store?.write(kept)
+        decisions = kept
+    }
+
+    /** Whether anything of [loginId] is here, so that forgetting it has something to drop. */
+    internal fun holds(loginId: String): Boolean =
+        records.keys.any { it.loginId == loginId } || decisions.keys.any { it.loginId == loginId }
+
+    /**
+     * Decides that [mail] has what [change] makes of its dates; false when it never had one. The
+     * decision lasts until the last day any of them named, those replaced and those found too, so
+     * it does not go while a date it overrules is still ahead.
+     */
+    private fun decide(
+        mail: MessageKey,
+        change: (List<MailDate>) -> List<MailDate>,
+    ): Boolean {
+        val before = saved()[mail]
+        val shown = before?.dates ?: counted[mail].orEmpty()
+        val dates = change(shown)
+        val named = shown + dates + records[mail]?.found?.dates.orEmpty()
+        val until = (named.map { it.day } + listOfNotNull(before?.until)).maxOrNull() ?: return false
+        write(mail, DateDecision(dates, until))
+        return true
+    }
+
+    /** The store's current content, which may no longer hold what was read before. */
+    private fun saved(): Map<MessageKey, DateDecision> = store?.read() ?: decisions
+
+    private fun write(
+        mail: MessageKey,
+        decision: DateDecision?,
+    ) {
+        val saved = saved()
+        val next = if (decision == null) saved - mail else saved + (mail to decision)
+        store?.write(next)
+        decisions = next
+    }
+}
