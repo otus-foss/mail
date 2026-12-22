@@ -76,6 +76,16 @@ internal val OWN_NEWS =
             """marche|serata|festa)(?![\p{L}])""",
     )
 
+/** "A booking that has been cancelled late" is any booking, though it reads like news. */
+internal val ANY_ONE_THAT =
+    wholeWords(
+        listOf("(?:a|any) (?:booking|reservation|appointment|order|ticket) (?:that|which)") +
+            listOf("eine (?:buchung|reservierung|bestellung), (?:die|welche)") +
+            listOf("ein (?:termin|ticket), (?:der|das|welche[rs])") +
+            listOf("(?:une (?:réservation|commande)|un (?:rendez-vous|billet)) qui") +
+            listOf("(?:una prenotazione|un appuntamento|un ordine|un biglietto) che"),
+    )
+
 private val FOR_A_PURPOSE = Regex("""^(?:to|um|pour|per)(?![\p{L}])""")
 
 private val ANOTHER_DAY =

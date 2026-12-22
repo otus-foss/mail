@@ -68,8 +68,11 @@ internal fun isHypothetical(sentence: String): Boolean =
 
 /** "Unpaid reservations are cancelled" and "a table is cancelled" are about any, not about this one. */
 private fun saysOfAny(sentence: String): Boolean =
-    !HAPPENED.containsMatchIn(sentence) &&
-        (ANY_ONE.containsMatchIn(sentence) || ANY_OF_THEM.containsMatchIn(sentence))
+    ANY_ONE_THAT.containsMatchIn(sentence) ||
+        (
+            !HAPPENED.containsMatchIn(sentence) &&
+                (ANY_ONE.containsMatchIn(sentence) || ANY_OF_THEM.containsMatchIn(sentence))
+        )
 
 /** Whether the folded subject [title] says so. A policy or an insurance in it says nothing. */
 internal fun callsOff(title: String): Boolean {

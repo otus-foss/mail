@@ -125,6 +125,8 @@ class CalledOffDatesTest {
             "Our jazz night was cancelled.",
             "Your e-mail address is not confirmed yet.",
             "There is no class fee for members.",
+            "The deposit for a booking that has been cancelled late is not returned.",
+            "Eine Reservierung, die storniert wurde, verfällt.",
         )
 
     @Test
