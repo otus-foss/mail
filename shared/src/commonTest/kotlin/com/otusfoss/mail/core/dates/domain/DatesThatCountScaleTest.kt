@@ -13,7 +13,7 @@ import kotlin.time.measureTime
 class DatesThatCountScaleTest {
     private fun timed(records: Map<MessageKey, DateRecord>) = measureTime { datesThatCount(records, emptyMap()) }
 
-    private fun tenThousand(record: (Int) -> DateRecord) = (1..10_000).associate { mail("m$it") to record(it) }
+    private fun tenThousand(record: (Int) -> DateRecord) = (1..10_000).associate { mailOf("m$it") to record(it) }
 
     @Test
     fun tenThousandMailsOfOneBookingTakeUnderASecond() {
@@ -86,7 +86,7 @@ class DatesThatCountScaleTest {
                         List(random.nextInt(0, 3)) {
                             off(listOf(1, 2, 3, 9, null).random(random), listOf("K1", "K2").random(random))
                         }
-                    mail("m$index", listOf("ada", "ada", "bob").random(random)) to
+                    mailOf("m$index", listOf("ada", "ada", "bob").random(random)) to
                         record(random.nextLong(0, 5), *dates.toTypedArray(), calls = calls, sender = RAIL)
                 }
             assertEquals(plainly(records), datesThatCount(records, emptyMap()), "round $round: $records")

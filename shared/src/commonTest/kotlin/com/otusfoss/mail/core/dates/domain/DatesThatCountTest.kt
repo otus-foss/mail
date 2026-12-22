@@ -104,25 +104,25 @@ class DatesThatCountTest {
 
     @Test
     fun anotherLoginsMailTakesNothing() {
-        val records = mapOf(mail("e1") to record(1, leg(12)), mail("e2", "bob") to record(2, calls = listOf(off())))
+        val records = mapOf(mailOf("e1") to record(1, leg(12)), mailOf("e2", "bob") to record(2, calls = listOf(off())))
 
-        assertEquals(setOf(mail("e1")), datesThatCount(records, emptyMap()).keys)
+        assertEquals(setOf(mailOf("e1")), datesThatCount(records, emptyMap()).keys)
     }
 
     @Test
     fun aDecisionWinsOverWhatWasFoundAndWhatWasTakenBack() {
-        val records = mapOf(mail("e1") to record(1, leg(12)), mail("e2") to record(2, calls = listOf(off(12))))
+        val records = mapOf(mailOf("e1") to record(1, leg(12)), mailOf("e2") to record(2, calls = listOf(off(12))))
         val kept = DateDecision(listOf(leg(13)), LocalDate(2027, 3, 13))
 
-        assertEquals(mapOf(mail("e1") to listOf(leg(13))), datesThatCount(records, mapOf(mail("e1") to kept)))
+        assertEquals(mapOf(mailOf("e1") to listOf(leg(13))), datesThatCount(records, mapOf(mailOf("e1") to kept)))
     }
 
     @Test
     fun aDecisionOnTheLaterMailDoesNotChangeWhatItTakesBack() {
-        val records = mapOf(mail("e1") to record(1, leg(12)), mail("e2") to record(2, leg(14)))
+        val records = mapOf(mailOf("e1") to record(1, leg(12)), mailOf("e2") to record(2, leg(14)))
         val removed = DateDecision(emptyList(), LocalDate(2027, 3, 14))
 
-        assertEquals(emptyMap(), datesThatCount(records, mapOf(mail("e2") to removed)))
+        assertEquals(emptyMap(), datesThatCount(records, mapOf(mailOf("e2") to removed)))
     }
 
     @Test
@@ -132,13 +132,13 @@ class DatesThatCountTest {
 
         val dates =
             datesThatCount(
-                mapOf(mail("e2") to record(1, leg(12))),
+                mapOf(mailOf("e2") to record(1, leg(12))),
                 mapOf(
-                    mail("e1") to kept,
-                    mail("e2") to removed,
+                    mailOf("e1") to kept,
+                    mailOf("e2") to removed,
                 ),
             )
 
-        assertEquals(mapOf(mail("e1") to listOf(leg(13))), dates)
+        assertEquals(mapOf(mailOf("e1") to listOf(leg(13))), dates)
     }
 }

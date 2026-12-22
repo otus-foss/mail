@@ -32,13 +32,13 @@ internal fun record(
     sender: String? = RAIL,
 ) = DateRecord(DATE_FINDER_VERSION, arrived, sender, FoundDates(dates.toList(), calls))
 
-internal fun mail(
+internal fun mailOf(
     id: String,
     login: String = "ada",
 ) = MessageKey(login, id)
 
 /** The days that count for each of [records] by mail id, with no decisions. */
 internal fun daysThatCount(vararg records: Pair<String, DateRecord>): Map<String, List<Int>> =
-    datesThatCount(records.associate { (id, record) -> mail(id) to record }, emptyMap())
+    datesThatCount(records.associate { (id, record) -> mailOf(id) to record }, emptyMap())
         .entries
         .associate { (key, dates) -> key.emailId to dates.map { it.day.day } }
