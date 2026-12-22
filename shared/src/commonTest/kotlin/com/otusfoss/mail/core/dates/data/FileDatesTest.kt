@@ -95,9 +95,26 @@ class FileDatesTest {
 
     @Test
     fun aCancelledEventCallsItsBookingOff() {
-        val calledOff = FoundDates(calledOff = listOf(CalledOff("ics:t-1")))
-        assertEquals(calledOff, read(fileEvent(more = """"method": "cancel", """)))
-        assertEquals(calledOff, read(fileEvent(more = """"status": "cancelled", """)))
+        listOf(""""method": "cancel", """, """"status": "cancelled", """).forEach { cancelled ->
+            val off = read(fileEvent(more = cancelled))
+
+            assertEquals(listOf(CalledOff("ics:t-1")), off.calledOff)
+            assertEquals(emptyList(), FoundDates().with(off).dates)
+        }
+    }
+
+    @Test
+    fun aCancelledEventThatDoesNotReadStillCallsItsBookingOff() =
+        assertEquals(
+            FoundDates(calledOff = listOf(CalledOff("ics:t-1"))),
+            read(fileEvent(zone = "Mars/Olympus", more = """"method": "cancel", """)),
+        )
+
+    @Test
+    fun aCancellingFileBesideBookingDataOfTheSameEventGivesNothing() {
+        val off = read(fileEvent(more = """"method": "cancel", """))
+
+        assertEquals(FoundDates(), FoundDates(listOf(concertBooking)).with(off))
     }
 
     @Test

@@ -55,6 +55,64 @@ class DateFileTest {
         assertEquals(listOf(booked(), later), found(booked()).with(found(later)).dates)
     }
 
+    private fun cancelling(event: MailDate) = FoundDates(listOf(event), listOf(CalledOff(fileBooking("t-1"))))
+
+    private fun joined(
+        booking: MailDate,
+        file: MailDate,
+    ) = found(booking).with(found(file)).dates.size == 1
+
+    @Test
+    fun aFileDateTheMailsWordsTakeBackIsLeftOut() {
+        val off = FoundDates(withdrawals = listOf(Withdrawal(DateKind.Event, FRIDAY)))
+
+        assertEquals(emptyList(), off.with(found(filed())).dates)
+        assertEquals(listOf(filed(SATURDAY)), off.with(found(filed(SATURDAY))).dates)
+    }
+
+    @Test
+    fun aFileThatCancelsWhatTheDataConfirmsGivesNothingForThatEventOnly() {
+        val back = booked(SATURDAY).copy(booking = "R8")
+
+        assertEquals(found(back), found(booked(), back).with(cancelling(filed())))
+    }
+
+    @Test
+    fun aCancellingFileOfAnotherEventCallsItsOwnOff() {
+        val read = found(booked()).with(cancelling(filed(SATURDAY)))
+
+        assertEquals(found(booked()).copy(calledOff = listOf(CalledOff(fileBooking("t-1")))), read)
+    }
+
+    @Test
+    fun aDateWithoutATimeIsTheFilesEventOnlyUnderItsTitle() {
+        val day = booked().copy(time = null, title = "Zoo Birkental")
+
+        assertEquals(true, joined(day, filed().copy(title = "ZOO BIRKENTAL")))
+        assertEquals(false, joined(day, filed().copy(title = "Nachtfalter")))
+        assertEquals(false, joined(day.copy(title = null), filed()))
+        assertEquals(false, joined(booked(), filed().copy(time = null)))
+        assertEquals(true, joined(day.copy(title = null), filed().copy(time = null)))
+    }
+
+    @Test
+    fun startsAQuarterHourApartAreOneEventUnderAgreeingTitlesOrNone() {
+        val doors = filed(time = LocalTime(19, 45)).copy(title = "Nachtfalter")
+
+        assertEquals(true, joined(booked(), doors))
+        assertEquals(true, joined(booked().copy(title = "nachtfalter"), doors))
+        assertEquals(false, joined(booked().copy(title = "Zoo Birkental"), doors))
+        assertEquals(false, joined(booked(), doors.copy(time = LocalTime(19, 44))))
+        assertEquals(false, joined(booked(time = LocalTime(23, 55)), filed(SATURDAY, LocalTime(0, 5))))
+    }
+
+    @Test
+    fun theBookedDateAtTheFilesOwnTimeIsTakenBeforeANearOne() {
+        val doors = booked(time = LocalTime(19, 45))
+
+        assertEquals(listOf(doors, booked().copy(uid = "t-1")), found(doors, booked()).with(found(filed())).dates)
+    }
+
     @Test
     fun aBookingTheDataCallsOffIsNotAddedByItsFile() {
         val off = FoundDates(calledOff = listOf(CalledOff("R7", FRIDAY)))
