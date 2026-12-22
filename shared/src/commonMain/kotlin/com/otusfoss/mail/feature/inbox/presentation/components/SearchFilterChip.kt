@@ -5,7 +5,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.otusfoss.core.dateformat.DateFormatter
-import com.otusfoss.core.dateformat.currentLocalDate
 import com.otusfoss.core.dateformat.formatRelative
 import com.otusfoss.core.dateformat.formatRelativeRange
 import com.otusfoss.core.designsystem.resources.Res
@@ -15,6 +14,7 @@ import com.otusfoss.core.designsystem.resources.symbol_person
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.ChipLabel
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
+import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.core.messages.presentation.label
 import com.otusfoss.mail.core.settings.presentation.label
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
@@ -54,7 +54,7 @@ fun SearchFilterChip(
             InboxFilter.Date -> search.dateStart != null
             InboxFilter.Accounts -> search.accounts.isNotEmpty() || mailboxesChanged
         }
-    val label = filterLabel(filter, search, selected, dateFormatter)
+    val label = filterLabel(filter, search, selected, dateFormatter, mailToday())
     Chip(
         ChipLabel(label, detail = mailboxes?.label),
         onClick,
@@ -81,10 +81,11 @@ private fun filterLabel(
     search: InboxSearch,
     selected: Boolean,
     dateFormatter: DateFormatter,
+    today: LocalDate,
 ): String =
     when (filter) {
         InboxFilter.People -> if (selected) "From · ${search.senders.size}" else filter.title
-        InboxFilter.Date -> dateFilterLabel(search, dateFormatter)
+        InboxFilter.Date -> dateFilterLabel(search, dateFormatter, today)
         InboxFilter.Accounts -> accountsLabel(search.accounts.size)
     }
 
@@ -94,7 +95,7 @@ private fun accountsLabel(picked: Int): String = if (picked > 0) "Accounts · $p
 internal fun dateFilterLabel(
     search: InboxSearch,
     dateFormatter: DateFormatter,
-    today: LocalDate = currentLocalDate(),
+    today: LocalDate,
 ): String {
     val start = search.dateStart ?: return InboxFilter.Date.title
     val first = LocalDate.parse(start)

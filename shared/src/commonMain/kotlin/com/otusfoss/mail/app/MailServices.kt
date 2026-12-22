@@ -37,6 +37,7 @@ import com.otusfoss.mail.core.messages.domain.NetworkCost
 import com.otusfoss.mail.core.messages.domain.PeopleSearch
 import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.core.messages.domain.SenderBlocks
+import com.otusfoss.mail.core.messages.presentation.MailClock
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.feature.compose.data.JmapAttachmentUploads
 import com.otusfoss.mail.feature.compose.data.JmapComposeMail
@@ -119,6 +120,10 @@ class MailServices(
 
     /** Whether Mail is on screen; the platform reports it. */
     val visibility = MailVisibility()
+
+    /** The time the screens read, which moves while Mail is in [visibility]. */
+    internal val clock = MailClock()
+
     internal val serverStates by lazy { ServerStateCheck(connections) }
 
     /** The device's copy of each login's mail; see docs/storage.md. */

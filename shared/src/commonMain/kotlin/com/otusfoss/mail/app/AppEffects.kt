@@ -23,6 +23,7 @@ internal fun AppEffects(
     show: (MailPage) -> Unit,
 ) {
     LoadEffects(states, behaviorState, start, current, show)
+    LaunchedEffect(services) { services.clock.followWhileShown(services.visibility.shown) }
     val inbox = current() == MailPage.Inbox
     // Reload whenever the inbox is shown, including at launch.
     LaunchedEffect(inbox) { if (inbox) states.list.feed.refresh() }
@@ -107,7 +108,7 @@ private fun ServerChangeEffects(
             .collect { services.reminders.check() }
     }
     LaunchedEffect(services) {
-        checkWhileShown(services.visibility.shown, SERVER_CHECK_INTERVAL) {
+        checkWhileShown(services.visibility.shown, { SERVER_CHECK_INTERVAL }) {
             if (services.serverStates.changed()) {
                 services.serverChanges.changed()
                 launch { services.clearHandledAlerts() }

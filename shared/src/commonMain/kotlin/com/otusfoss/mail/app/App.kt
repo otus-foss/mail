@@ -35,6 +35,8 @@ import com.otusfoss.core.designsystem.theme.motion.LocalMotionScale
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.core.settings.presentation.components.rememberDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
+import com.otusfoss.mail.core.messages.presentation.MailClock
+import com.otusfoss.mail.core.messages.presentation.components.LocalMailClock
 import com.otusfoss.mail.core.messages.presentation.components.SortedMoveSheet
 import com.otusfoss.mail.core.reminders.presentation.components.ReminderSheet
 import com.otusfoss.mail.core.settings.domain.SidebarPin
@@ -77,7 +79,7 @@ fun App(
     // A launch that may open on the first run plays no launch animation over it.
     val firstRun = remember(behaviorState) { !behaviorState.behavior.onboarded }
     val iconStyle = settings.appIcon?.style ?: AppIconStyle.Accent
-    AppTheme(settings, dateFormatter) {
+    AppTheme(settings, dateFormatter, services.clock) {
         Box(Modifier.fillMaxSize()) {
             if (onboarding) {
                 // Another account is added where accounts live, not by running the setup again.
@@ -136,17 +138,19 @@ private fun rememberMailStates(
     }
 }
 
-/** The theme, font, motion speed, date format, and bottom clearance every page reads. */
+/** The theme, font, motion speed, date format, time, and bottom clearance every page reads. */
 @Composable
 private fun AppTheme(
     settings: SharedSettings,
     dateFormatter: DateFormatter,
+    clock: MailClock,
     content: @Composable () -> Unit,
 ) {
     OtusTheme(settings.theme.palette, settings.font.font) {
         CompositionLocalProvider(
             LocalMotionScale provides settings.animation.speed.scale,
             LocalDateFormatter provides dateFormatter,
+            LocalMailClock provides clock,
             LocalBottomClearance provides remember { BottomClearance() },
             content = content,
         )

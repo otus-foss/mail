@@ -116,6 +116,7 @@ internal class ReadWiring(
                     showQuotes = { behavior.behavior.read.showQuotes },
                     zen = { behavior.behavior.read.zen },
                     setZen = { on -> behavior.updateRead { it.copy(zen = on) } },
+                    today = { services.clock.today },
                 ),
             replies = ReadReplies(own, onCompose, scheduled),
         )

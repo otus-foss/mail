@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import com.otusfoss.core.dateformat.currentLocalDate
 import com.otusfoss.core.designsystem.mail.quickview.components.QuickFace
 import com.otusfoss.core.designsystem.mail.quickview.components.QuickFaceLook
 import com.otusfoss.core.designsystem.mail.quickview.components.ScrollingFaces
@@ -44,6 +43,7 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import com.otusfoss.mail.core.messages.presentation.components.firstName
+import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.feature.inbox.domain.SearchField
 import com.otusfoss.mail.feature.inbox.domain.looksLikeAddress
 import com.otusfoss.mail.feature.inbox.domain.searchMessages
@@ -139,7 +139,7 @@ private fun SearchMail(
     modifier: Modifier,
 ) {
     val focus = LocalFocusManager.current
-    val today = currentLocalDate()
+    val today = mailToday()
     val look = room.sources.page.rowLook
     val rows =
         remember(hits, look, room.dateFormatter, today) { conversationRows(hits, look, room.dateFormatter, today) }

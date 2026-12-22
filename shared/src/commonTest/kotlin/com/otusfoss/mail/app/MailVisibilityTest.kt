@@ -50,7 +50,7 @@ class MailVisibilityTest {
     fun checksRunOnShowingAndEveryIntervalOnlyWhileShown() =
         runTest {
             var checks = 0
-            backgroundScope.launch { checkWhileShown(visibility.shown, 30.seconds) { checks++ } }
+            backgroundScope.launch { checkWhileShown(visibility.shown, { 30.seconds }) { checks++ } }
             runCurrent()
             assertEquals(1, checks, "Mail on screen checks at once")
             advanceTimeBy(31.seconds)

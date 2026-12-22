@@ -44,7 +44,9 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
 - `core/messages`: the shared message model in `domain` (messages, scopes, drafts, the action
   model, `EmailWriter`, and in `domain/quotes` the split between what a reply says and what it
   quotes), the writer and change queue in `data`, and in `presentation` the edits every list and
-  Read view observe, the action offers and bars, toasts, and the Move sheet.
+  Read view observe, the action offers and bars, toasts, the Move sheet, and `MailClock`, the time
+  the screens follow. `app` moves the clock while Mail is on screen and provides it as
+  `LocalMailClock`; screens ask `mailToday()` and `mailHasPassed()`.
 - `core/settings`: the settings models, their store, and the labels settings and lists share.
 - `core/categories`: the Inbox's categories that the list, the Read view, and settings share: the
   categories, a message's verdict and its reasons, the user's category settings, and their labels.

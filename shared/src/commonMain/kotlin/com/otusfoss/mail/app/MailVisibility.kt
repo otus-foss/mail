@@ -1,5 +1,6 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.mail.core.messages.presentation.MailClock
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -55,16 +56,21 @@ internal suspend fun reloadWhileShown(
     }
 }
 
-/** Runs [check] each time Mail comes on screen and then every [interval] while it stays there. */
+/** Runs [check] each time Mail comes on screen and then after each [wait] while it stays there. */
 internal suspend fun checkWhileShown(
     shown: StateFlow<Boolean>,
-    interval: Duration,
+    wait: () -> Duration,
     check: suspend () -> Unit,
 ) {
     shown.collectLatest { visible ->
         while (visible) {
             check()
-            delay(interval)
+            delay(wait())
         }
     }
+}
+
+/** Moves this clock while Mail is [shown]: at once when it comes on screen, then at each full minute. */
+internal suspend fun MailClock.followWhileShown(shown: StateFlow<Boolean>) {
+    checkWhileShown(shown, ::untilNextMinute) { read() }
 }

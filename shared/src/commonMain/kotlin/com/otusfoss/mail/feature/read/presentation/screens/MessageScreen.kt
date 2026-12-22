@@ -121,7 +121,7 @@ fun MessageScreen(
         rememberReadMenu(parts, look, readActions, page, index) { action ->
             confirmation.run(action.confirm) { parts.perform(action) }
         }
-    val today = remember { read.display.today() }
+    val today = read.display.today()
     var barPadding by remember { mutableStateOf(PaddingValues()) }
     val turnTo = rememberPageTurn(pager)
     val folds = rememberStripFolds(state)
