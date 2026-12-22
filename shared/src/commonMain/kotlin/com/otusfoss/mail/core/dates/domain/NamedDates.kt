@@ -1,0 +1,65 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.messages.domain.MESSAGE_MONTHS
+import com.otusfoss.mail.core.text.folded
+
+/** The dates written with a month's name: "29. Januar 2027", "29-Jan-2027", "January 29th". */
+internal fun namedDates(
+    line: String,
+    folded: String,
+): List<WrittenDate> =
+    DAY_MONTH.findAll(folded).mapNotNull { dayFirst(folded, it) }.toList() +
+        MONTH_DAY.findAll(folded).mapNotNull { monthFirst(line, folded, it) }
+
+/** Whether [word] of folded text names a month. */
+internal fun isMonth(word: String): Boolean = word in MONTH_NUMBERS
+
+private fun dayFirst(
+    folded: String,
+    match: MatchResult,
+): WrittenDate? {
+    val (day, name, dot) = match.destructured
+    val year = match.groupValues.last()
+    val month = MONTH_NUMBERS[name] ?: return null
+    // A short name keeps its dot, "29. Jan.", while a long one's dot ends the sentence.
+    val end = if (year.isEmpty() && name.length > SHORT_NAME) match.range.last - dot.length else match.range.last
+    return writtenDate(match.range.first..end, listOf(Reading(year.toIntOrNull(), month, day.toInt())))
+        ?.takeUnless { year.isEmpty() && SHORT_YEAR.matchesAt(folded, end + 1) }
+}
+
+private fun monthFirst(
+    line: String,
+    folded: String,
+    match: MatchResult,
+): WrittenDate? {
+    val (name, day, year) = match.destructured
+    val month = MONTH_NUMBERS[name] ?: return null
+    val after = match.range.last + 1
+    val open = year.isEmpty() && (SHORT_YEAR.matchesAt(folded, after) || TIME_UNIT.matchesAt(line.folded(), after))
+    // "mar 29 gennaio" is a Tuesday before a date, not a day in March.
+    val beforeMonth = NEXT_WORD.matchAt(folded, after)?.let { isMonth(it.groupValues[1]) } == true
+    return writtenDate(match.range, listOf(Reading(year.toIntOrNull(), month, day.toInt())))
+        ?.takeUnless { open || beforeMonth }
+}
+
+private val MONTH_NUMBERS: Map<String, Int> =
+    MESSAGE_MONTHS
+        .flatMapIndexed { index, names -> names.map { it.folded() to index + 1 } }
+        .toMap()
+
+private const val SHORT_NAME = 4
+
+private val DAY_MONTH =
+    Regex(
+        """(?<![\p{L}\p{N}])(\d{1,2})(?:st|nd|rd|th|er|°|º|\.)?[ -]?(?:of |de |d')?(\p{L}{3,12})(?![\p{L}])""" +
+            """(\.?)(?:,?[ -]?(?:de )?((?:19|20)\d\d))?""",
+    )
+private val MONTH_DAY =
+    Regex("""(?<![\p{L}\p{N}])(\p{L}{3,12})\.? (\d{1,2})(?:st|nd|rd|th)?(?![\d\p{L}:])(?:,? ?((?:19|20)\d\d))?""")
+
+/** A two-digit number that could be the year, "29 Jan 27", rather than a time, "29 Jan 14:00". */
+private val SHORT_YEAR = Regex(""",?[ -]'?\d\d(?![\d:h]|\.\d| ?(?:uhr|h\b|am\b|pm\b))""")
+
+/** What makes the number after a month an hour, not a day: "May 2 pm". */
+private val TIME_UNIT = Regex("""\.\d| ?(?:uhr|pm)(?![\p{L}])""")
+private val NEXT_WORD = Regex(""" (\p{L}{3,12})""")

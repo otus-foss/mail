@@ -1,0 +1,90 @@
+package com.otusfoss.mail.core.dates.domain
+
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+
+/** One way to read a written date. [year] is null when the date is written without one. */
+internal data class Reading(
+    val year: Int?,
+    val month: Int,
+    val day: Int,
+)
+
+/**
+ * A date written at [range] of a line, which includes a weekday before it. It has two [readings]
+ * when the day and the month could be either way round.
+ */
+internal data class WrittenDate(
+    val range: IntRange,
+    val readings: List<Reading>,
+    val weekdays: Set<DayOfWeek> = emptySet(),
+)
+
+/** The date of [year], [month] and [day], or null when the calendar has no such day. */
+internal fun dateOrNull(
+    year: Int,
+    month: Int,
+    day: Int,
+): LocalDate? = runCatching { LocalDate(year, month, day) }.getOrNull()
+
+/** A date for the readings that name a real day, or null when none does. */
+internal fun writtenDate(
+    range: IntRange,
+    readings: List<Reading>,
+): WrittenDate? =
+    readings
+        .filter { dateOrNull(it.year ?: LEAP_YEAR, it.month, it.day) != null }
+        .distinct()
+        .takeIf { it.isNotEmpty() }
+        ?.let { WrittenDate(range, it) }
+
+/** The dates on a line, in order; [folded] is the line as [com.otusfoss.mail.core.text.folded] gives it. */
+internal fun writtenDates(
+    line: String,
+    folded: String,
+): List<WrittenDate> =
+    (numericDates(folded) + namedDates(line, folded))
+        .filter { standsAlone(folded, it.range) }
+        .sortedBy { it.range.first }
+        .fold(emptyList<WrittenDate>()) { dates, date ->
+            if (dates.isNotEmpty() && date.range.first <= dates.last().range.last) dates else dates + date
+        }.map { withWeekday(folded, it) }
+
+/** Whether the date at [range] is no part of something longer: a version, an address, a file name. */
+private fun standsAlone(
+    text: String,
+    range: IntRange,
+): Boolean = !runsOnBefore(text, range.first) && !runsOnAfter(text, range.last)
+
+private fun runsOnBefore(
+    text: String,
+    start: Int,
+): Boolean {
+    val before = text.getOrNull(start - 1) ?: return false
+    return when {
+        before.isLetterOrDigit() || before in ALWAYS_JOINS -> true
+        before in JOINS -> text.getOrNull(start - 2)?.isLetterOrDigit() == true
+        else -> false
+    }
+}
+
+private fun runsOnAfter(
+    text: String,
+    last: Int,
+): Boolean {
+    val after = text.getOrNull(last + 1) ?: return false
+    return when {
+        after.isLetterOrDigit() || after == '_' -> true
+
+        // "29.01.-31.01." is two dates, not one longer thing.
+        after == '-' && text[last] == '.' -> false
+
+        after in JOINS -> text.getOrNull(last + 2)?.isLetterOrDigit() == true
+
+        else -> false
+    }
+}
+
+private const val LEAP_YEAR = 2000
+private const val ALWAYS_JOINS = "_#+"
+private const val JOINS = "./\\-"

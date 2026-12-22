@@ -1,0 +1,63 @@
+package com.otusfoss.mail.core.dates.domain
+
+/** The dates written in numbers: "2027-01-29", "29.01.2027", "29.1.", "01/29/2027". */
+internal fun numericDates(folded: String): List<WrittenDate> =
+    ISO.findAll(folded).mapNotNull(::isoDate).toList() +
+        DOTTED.findAll(folded).mapNotNull { dottedDate(folded, it) } +
+        SLASHED.findAll(folded).mapNotNull(::slashedDate)
+
+private fun isoDate(match: MatchResult): WrittenDate? {
+    val (year, month, day) = match.numbers()
+    return writtenDate(match.range, listOf(Reading(year, month, day)))
+}
+
+/** Dotted dates are day first. Without a year, one beside a currency is an amount. */
+private fun dottedDate(
+    folded: String,
+    match: MatchResult,
+): WrittenDate? {
+    val numbers = match.numbers()
+    val (day, month) = numbers
+    val year = numbers.getOrNull(2)?.let { if (it < CENTURY_YEARS) it + CENTURY else it }
+    return writtenDate(match.range, listOf(Reading(year, month, day)))
+        ?.takeUnless { year == null && besideMoney(folded, match.range) }
+        ?.takeUnless { NO_DATE_BEFORE.containsMatchIn(window(folded, match.range.first)) }
+}
+
+/** With slashes or dashes the order is open, unless one number can only be a day. */
+private fun slashedDate(match: MatchResult): WrittenDate? {
+    val (left, right, year) = match.numbers()
+    return writtenDate(match.range, listOf(Reading(year, right, left), Reading(year, left, right)))
+}
+
+/** The numbers a pattern captured, without its separators and the groups that matched nothing. */
+private fun MatchResult.numbers(): List<Int> = groupValues.drop(1).mapNotNull { it.trim().toIntOrNull() }
+
+private fun besideMoney(
+    folded: String,
+    range: IntRange,
+): Boolean =
+    MONEY_BEFORE.containsMatchIn(window(folded, range.first)) ||
+        MONEY_AFTER.matchesAt(folded, range.last + 1)
+
+/** What stands just before [start]. */
+private fun window(
+    folded: String,
+    start: Int,
+): String = folded.substring(maxOf(0, start - WINDOW), start)
+
+private const val CENTURY = 2000
+private const val CENTURY_YEARS = 100
+private const val WINDOW = 10
+
+private val ISO = Regex("""(\d{4})([-/])(\d{2})\2(\d{2})""")
+
+/** A two-digit year sticks to its dot, so "29.01. 14 Uhr" has no year. */
+private val DOTTED = Regex("""(\d{1,2})\. ?(\d{1,2})\.(?:( ?(?:19|20)\d\d)|(\d\d))?""")
+private val SLASHED = Regex("""(\d{1,2})([/-])(\d{1,2})\2((?:19|20)\d\d)""")
+
+private val MONEY_BEFORE = Regex("""(?:chf|eur|usd|gbp|€|\$|£) ?$""")
+private val MONEY_AFTER = Regex(""" ?(?:chf|eur|usd|gbp|€|\$|£|euros?|franken)""")
+
+/** Words that make the numbers after them a section, a version or an address. */
+private val NO_DATE_BEFORE = Regex("""(?:§|(?<![\p{L}])(?:version|v\.|kapitel|chapter|section|ip)) ?$""")
