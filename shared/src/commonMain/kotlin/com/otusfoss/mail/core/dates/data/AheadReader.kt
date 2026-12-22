@@ -11,8 +11,6 @@ import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mailbox.Mailboxes
-import com.otusfoss.mail.core.messages.data.UnreadRuns
-import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 
 /**
  * Reads the queued mails a few at a time: from the device where it has them, else from the server.
@@ -26,19 +24,15 @@ internal class AheadReader(
     /** What is worth reading of a login's mail; null while its server's domain is unknown. */
     private val rulesFor: suspend (JmapLogin) -> AheadRules?,
 ) {
-    private val failures = UnreadRuns()
+    private val failures = AheadFailures()
 
-    /** The mails that failed in this pass, which it does not ask for again. */
-    private val skipped = mutableSetOf<MessageKey>()
-
-    /** The next mails of a login's queues, new mail before what the first pass found. */
+    /** Mails of one of a login's queues: [older] for what the first pass found. */
     private data class Turn(
         val ids: List<String>,
         val older: Boolean,
     )
 
-    /** A new pass asks again for what failed before. */
-    fun newPass() = skipped.clear()
+    fun newPass() = failures.newPass()
 
     /** Reads the next few mails of [login]'s queues; false once there is nothing more to do now. */
     suspend fun step(
@@ -50,13 +44,13 @@ internal class AheadReader(
         return missing != null && (missing.isEmpty() || fetch(login, place, turn.copy(ids = missing)))
     }
 
+    /** New mail before what the first pass found, and the mails in doubt of either after both. */
     private suspend fun next(place: AheadPlace): Turn? =
         place.saved()?.let { saved ->
-            fun List<String>.waiting() = filterNot { MessageKey(place.loginId, it) in skipped }
-            val arrived = saved.arrived.waiting()
-            val older = arrived.isEmpty()
-            val ids = (if (older) saved.older.orEmpty().waiting() else arrived).take(CHUNK)
-            Turn(ids, older).takeIf { ids.isNotEmpty() && mayRead(older) }
+            listOf(Turn(saved.arrived, older = false), Turn(saved.older.orEmpty(), older = true))
+                .filter { mayRead(it.older) }
+                .flatMap { queue -> failures.requests(place.loginId, queue.ids, CHUNK).map { queue.copy(ids = it) } }
+                .minByOrNull { failures.rank(place.loginId, it.ids.first()) }
         }
 
     private fun mayRead(older: Boolean): Boolean =
@@ -104,12 +98,12 @@ internal class AheadReader(
         ids: List<String>,
     ): Set<String>? {
         val rules = rulesFor(login) ?: return null
-        val envelopes = mail.envelopes(mailboxes, ids, rules)
-        val later = stillQueued(login.id, envelopes.unreadable, worked = envelopes.found.isNotEmpty())
+        val envelopes = failures.asking(login.id, ids, mail::answering) { mail.envelopes(mailboxes, ids, rules) }
+        val worked = envelopes.found.isNotEmpty()
+        val later = failures.stillQueued(login.id, envelopes.unreadable, worked)
         val wanted = envelopes.found.filterValues { it.wanted }.keys
         place.finish(ids - wanted - later, envelopes.found.values.mapNotNull { it.received })
-        // Several that all failed point at the server rather than at one mail.
-        return wanted.takeUnless { envelopes.found.isEmpty() && later.size > 1 }
+        return wanted.takeIf { worked || failures.mayGoOn(login.id, later) }
     }
 
     /** Reads the bodies of [ids] and keeps their records; false when the login's turn ends here. */
@@ -121,31 +115,17 @@ internal class AheadReader(
     ): Boolean {
         val account = place.account
         val loginId = place.loginId
-        val bodies = mail.bodies(ids)
+        val bodies = failures.asking(loginId, ids, mail::answering) { mail.bodies(ids) }
         if (!mayRead(older)) return false
         keep(account, loginId, bodies.found.values.toList())
         val kept = account.readIds(loginId, ids)
         // None of those that came could be kept, which points at the server or the device.
         val unkept = if (kept.isEmpty()) bodies.found.keys else emptySet()
-        val later = stillQueued(loginId, bodies.unreadable + unkept, worked = kept.isNotEmpty())
+        if (kept.isNotEmpty()) failures.gaveBody(loginId)
+        val later = failures.stillQueued(loginId, bodies.unreadable + unkept, worked = kept.isNotEmpty())
         place.finish(ids - later)
-        return kept.isNotEmpty() || (bodies.found.isEmpty() && later.size <= 1)
-    }
-
-    /**
-     * Which of the [failed] mails stay queued. This pass does not ask for them again, and once they
-     * failed in a few passes they are passed over. When several failed and none [worked], the
-     * server is at fault rather than one of them, so that counts against none.
-     */
-    private fun stillQueued(
-        loginId: String,
-        failed: Set<String>,
-        worked: Boolean,
-    ): Set<String> {
-        val later =
-            if (!worked && failed.size > 1) failed else failed.filterNot { failures.givesUp(loginId, it) }.toSet()
-        skipped += later.map { MessageKey(loginId, it) }
-        return later
+        // Bodies that came and could not be kept end the turn too.
+        return kept.isNotEmpty() || (unkept.isEmpty() && failures.mayGoOn(loginId, later))
     }
 
     /** Which of [ids] this finder has read already. */

@@ -55,6 +55,35 @@ class DatesAheadFailureTest {
         }
 
     @Test
+    fun aMailThatTakesTheServerDownHoldsUpNoOther() =
+        runTest {
+            addEight()
+            server.status = takenDownBy { it.readsBodies("m3") }
+            val ahead = harness.ahead()
+
+            repeat(10) { ahead.pass() }
+
+            assertEquals(others, harness.read())
+            assertEquals(listOf("m3"), queued())
+        }
+
+    @Test
+    fun brokenMailsThatFillARequestAreStillPassedOver() =
+        runTest {
+            addEight()
+            val broken = ids.take(5)
+            server.status = { calls ->
+                if (broken.any { calls.readsBodies(it) }) HttpStatusCode.InternalServerError else HttpStatusCode.OK
+            }
+            val ahead = harness.ahead()
+
+            repeat(4) { ahead.pass() }
+
+            assertEquals(ids.drop(5).toSet(), harness.read())
+            assertEquals(emptyList(), queued())
+        }
+
+    @Test
     fun newMailIsReadWhileABrokenOneWaits() =
         runTest {
             server.add(aheadMail("m3", ago = 2.days))

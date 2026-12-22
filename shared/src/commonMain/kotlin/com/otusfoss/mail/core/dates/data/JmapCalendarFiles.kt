@@ -9,6 +9,7 @@ import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.ParseEventsMethod
 import com.otusfoss.mail.core.calendars.data.calendarAccount
 import com.otusfoss.mail.core.mail.MailAccount
+import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.core.messages.data.readTogetherOrAlone
 
@@ -32,6 +33,11 @@ internal class JmapCalendarFiles(
             .chunked(minOf(account.session.callBatch, FILES_PER_REQUEST))
             .map { ids -> readTogetherOrAlone(ids) { account.parse(it.associateWith(blobs::getValue)) }.found }
             .fold(emptyMap()) { all, one -> all + one }
+    }
+
+    /** Throws when the server of [loginId] answers nothing now. */
+    suspend fun answering(loginId: String) {
+        connections.mailAccount(loginId)?.answering()
     }
 
     private suspend fun MailAccount.parse(blobs: Map<String, String>): Map<String, List<CalendarEvent>> {

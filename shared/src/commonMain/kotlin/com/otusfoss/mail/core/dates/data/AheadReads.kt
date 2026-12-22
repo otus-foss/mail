@@ -91,6 +91,11 @@ internal suspend fun MailAccount.bodies(ids: List<String>): MailRead<EmailObject
             .associateBy { it.id }
     }
 
+/** Asks the server for something small, which throws when it answers nothing now. */
+internal suspend fun MailAccount.answering() {
+    connection.call(emailStateNow(id))
+}
+
 /**
  * [readTogetherOrAlone] where one broken mail can also fail the server: with `serverFail`, an HTTP
  * 5xx, or an answer that never comes. A server that is down fails the same way, so such a failure
@@ -100,14 +105,12 @@ private suspend fun <T> MailAccount.readWhileAnswering(
     ids: List<String>,
     read: suspend (List<String>) -> Map<String, T>,
 ): MailRead<T> {
-    suspend fun answering() {
-        connection.call(emailStateNow(id))
-    }
-    return readTogetherOrAlone(ids, ::mayBeOneMails, ::answering, read)
-        .also { if (it.unreadable.isNotEmpty()) answering() }
+    val result = readTogetherOrAlone(ids, ::mayBeOneMails, ::answering, read)
+    if (result.unreadable.isNotEmpty()) answering()
+    return result
 }
 
-private fun mayBeOneMails(error: JmapException): Boolean =
+internal fun mayBeOneMails(error: JmapException): Boolean =
     isUnreadableAnswer(error) ||
         error is JmapException.Unreachable ||
         (error is JmapException.RequestFailed && error.status >= SERVER_ERROR) ||

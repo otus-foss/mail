@@ -15,9 +15,9 @@ import kotlin.time.Instant
 
 /**
  * Asks the server about the calendar files that records still wait for, and keeps what it read in
- * them. A file the server could not be asked about stays waiting for a later [retry]. One it
- * cannot read [MOST_TRIES] times waits for the next launch. [found] gets the records that changed,
- * while their account is held.
+ * them. A file the server could not be asked about stays waiting for a later [retry], which asks
+ * for it after the others, see [Doubts]. One it cannot read [MOST_TRIES] times waits for the next
+ * launch. [found] gets the records that changed, while their account is held.
  */
 internal class DateFiles(
     private val records: DateRecords,
@@ -30,6 +30,7 @@ internal class DateFiles(
     private val tries = MutableStateFlow(emptyMap<MessageKey, Int>())
     private val retrying = Mutex()
     private val turns = Turns<String>()
+    private val doubts = Doubts()
 
     /** Takes note of which of these records of [loginId] wait for their file. */
     fun note(
@@ -68,7 +69,9 @@ internal class DateFiles(
         ids: Collection<String>,
     ) {
         try {
-            ids.chunked(MAILS_PER_STEP).forEach { ask(loginId, it) }
+            doubts.requests(loginId, ids.toList(), MAILS_PER_STEP).forEach { step ->
+                doubts.noting(loginId, step, { server.answering(loginId) }) { ask(loginId, step) }
+            }
         } catch (expected: CancellationException) {
             currentCoroutineContext().ensureActive()
         } catch (expected: Exception) {

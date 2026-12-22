@@ -148,6 +148,10 @@ the next.
   counts only while the server answers something else, and when several mails fail and none of them
   reads, it counts against none. So nothing is dropped while the device is offline, the server is
   down, or it fails every mail.
+- **A mail that takes the server down.** A mail the server stopped answering at, or one of several
+  that all failed, is asked for after the others from then on, and on its own. Until the server
+  gives a body again, no failure counts. So such a mail holds up no other. This lasts until the
+  app restarts.
 - **Calendar files.** A pass reads them too, for the mails it reads: a mail left out above gets its
   file's date once it is opened or listed. Each request of five bodies that hold files costs one
   more request.
@@ -585,6 +589,7 @@ answer and asks nothing. A server out of reach leaves it waiting: it is asked ag
 list load once nothing else runs, the login whose last such turn lies longest back first, and
 after the next launch. A file the server fails to read three
 times is left until the next launch, but when it reads none of several, that counts against none.
+A file the server stopped answering at is asked for after the others too, and on its own.
 
 ## Trying to break it
 

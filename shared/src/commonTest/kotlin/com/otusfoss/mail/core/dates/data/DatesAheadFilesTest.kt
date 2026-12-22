@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
 
 /** Reading ahead that waits for the server to read calendar files, when that fails or hangs. */
 class DatesAheadFilesTest {
@@ -61,6 +62,23 @@ class DatesAheadFilesTest {
             app.files.retry()
 
             assertEquals(emptySet(), harness.waiting())
+        }
+
+    @Test
+    fun aFileThatTakesTheServerDownHoldsUpNoOtherMailOrFile() =
+        runTest {
+            (1..8).forEach { server.add(fileMail("m$it", ago = it.days)) }
+            server.status = takenDownBy { calls -> calls.any { "\"b-m3\"" in it.arguments.toString() } }
+            val app = harness.Run()
+
+            // As `DateServices.readAhead` runs them.
+            repeat(10) {
+                app.ahead.pass()
+                app.files.retry()
+            }
+
+            assertEquals(8, harness.read().size)
+            assertEquals(setOf("m3"), harness.waiting())
         }
 
     @Test

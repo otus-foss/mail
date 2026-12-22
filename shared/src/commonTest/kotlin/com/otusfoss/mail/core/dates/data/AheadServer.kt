@@ -217,6 +217,15 @@ internal class AheadServer {
     }
 }
 
+/** A status that fails each request [hits] names, and the four after it, as a server that restarts does. */
+internal fun takenDownBy(hits: (List<MethodCall>) -> Boolean): (List<MethodCall>) -> HttpStatusCode {
+    var failing = 0
+    return { calls ->
+        if (hits(calls)) failing = 5
+        if (failing-- > 0) HttpStatusCode.ServiceUnavailable else HttpStatusCode.OK
+    }
+}
+
 /** Whether one of these calls reads the body of a mail, or of [id] when one is named. */
 internal fun List<MethodCall>.readsBodies(id: String? = null): Boolean =
     any { "fetchTextBodyValues" in it.arguments && (id == null || id in it.ids()) }

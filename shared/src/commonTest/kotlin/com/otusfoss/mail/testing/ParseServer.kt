@@ -4,6 +4,7 @@ import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapConnections
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -38,6 +39,9 @@ internal class ParseServer(
     private fun answer(body: String): String {
         val request = Json.parseToJsonElement(body).jsonObject
         val calls = request.getValue("methodCalls").jsonArray
+        // The request that only asks whether the server answers.
+        val (name, _, first) = calls.first().jsonArray
+        if (name.jsonPrimitive.content == "Email/get") return noMail(first)
         // Stalwart takes the parse capability only beside the one it extends.
         val allowed = JsonPrimitive(JmapCapability.CALENDARS) in request.getValue("using").jsonArray
         val asked =
@@ -61,6 +65,9 @@ internal class ParseServer(
         return """{"methodResponses": [${responses.joinToString()}]}"""
     }
 }
+
+private fun noMail(call: JsonElement) =
+    """{"methodResponses": [["Email/get", {"accountId": "d333333", "state": "e0", "list": []}, $call]]}"""
 
 private val CALENDARS_ONLY_SESSION =
     CALENDAR_SESSION.replace(", \"urn:ietf:params:jmap:calendars:parse\": {}", "")
