@@ -111,8 +111,8 @@ See [First run](onboarding.md) for the setup a new device opens on,
 [Sidebar](sidebar.md) for page navigation, [Reminders](reminders.md) for mail that comes back at a
 time, [Notifications](notifications.md) for instant
 delivery and the new-mail check, [One-time codes](codes.md) for finding and copying sign-in
-codes, [Dates in mail](dates.md) for bookings and due dates, [Package tracking](tracking.md) for
-shipping mail, and [Settings](settings.md) for subpages and
+codes, [Dates in mail](dates.md) for due dates, bookings, and appointments,
+[Package tracking](tracking.md) for shipping mail, and [Settings](settings.md) for subpages and
 JMAP account setup, and [JMAP](jmap.md) for the protocol client.
 
 See [image relay](image-relay.md) for loading remote images in the background through a blind

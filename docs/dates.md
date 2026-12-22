@@ -1,8 +1,10 @@
 # Dates in mail
 
-Mail reads the dates that matter in a message, such as a ticket or a bill, on the device. Core's
+Mail can name a day that matters: a bill's due date, a renewal, the end of a free trial, a ticket, or
+an appointment. The device reads it from the mail. Core's
 [decision 0023](https://github.com/otus-foss/core/blob/main/docs/decisions/0023-dates-in-mail.md)
-says why, and what counts.
+says why, and what counts. `core/dates/domain` holds what such a date is (`MailDate`). Nothing shows
+these dates yet.
 
 `MailDateReader` in `core/dates/data` reads a body as the device keeps it and returns `FoundDates`.
 It does not check who sent the mail; its caller does.
@@ -13,6 +15,47 @@ It does not check who sent the mail; its caller does.
 - A mail with a calendar file has no event from its words: the invite card speaks for it.
 - When booking data gives or calls off a booking, the words give no event. Deadlines stay.
 - A body it cannot read gives no dates.
+
+## Dates in the words
+
+`findWrittenDates` takes a `DateMail`: the subject, each body part as text, the day the mail
+arrived, and whether a mailing list sent it. It reads English, German, French, and Italian. It
+gives a date only beside a phrase that says what the date is for, soonest first and at most one of
+each kind. A wrong date is worse than none, so any doubt gives nothing.
+
+The caller passes the sender's own words. It leaves out quoted mail and forwards, and decides
+whether the sender can be trusted.
+
+1. **Reading.** Each source is read up to 64,000 characters, and a line the cut may have broken is
+   dropped. Of the bodies, the first eight are read. A source with more than 100 dates is a table
+   or a calendar and gives nothing. The subject of a reply or a forward is not read.
+2. **Written dates.** `2027-01-29`, dotted day first (`29.01.2027`, `29.01.`), slashed or dashed
+   with a four-digit year, and month names. `10/12/2027` keeps both readings until another mention
+   or a weekday settles it. A date without a year is the next such day within 184 days, or 366 for
+   a renewal. A date before the arrival, more than five years after it, or on the wrong weekday
+   does not count.
+3. **Phrases.** Each kind has its own phrases, in `DuePhrases.kt`, `RenewalPhrases.kt`,
+   `TrialPhrases.kt`, and `EventPhrases.kt`. Only a colon, a dash, a weekday, an amount, and up to
+   three small words may stand between a phrase and its date. Some phrases may follow the date. A
+   label alone on its line may take the date on the next line, but not the first of a column of
+   dates.
+4. **Context.** A renewal needs mail that speaks of a subscription or contract. "by", "bis", and
+   "entro" need a verb of paying or handing in. The Italian "scadenza" needs a word about a bill,
+   since it also means expiry. An event's time is read from right after its date.
+5. **Doubts.** These give nothing:
+   - an offer in the date's sentence;
+   - a due date on a paid bill, or beside money coming back, a moved deadline, or "nothing is due";
+   - a renewal or trial that was cancelled or will not renew;
+   - an event that was cancelled, moved, or never confirmed;
+   - from a mailing list, any event, and any deadline unless the subject speaks of a bill, a
+     payment, a subscription, or a trial.
+6. **Agreement.** All mentions of a kind must fit one day. Two different times leave an event
+   without a time. A trial and a renewal on the same day are the trial.
+
+Each date keeps the words it was read from, at most about 120 characters, with the place of the
+date in them. A body is quoted before the subject.
+
+Raise `DATE_FINDER_VERSION` when a rule changes, so mail on the device is read again.
 
 ## Booking data
 
@@ -27,8 +70,8 @@ car, or taxi, also inside a `ReservationPackage`. A bare `Event`, `Flight`, or `
 since newsletters add them to advertise.
 
 **Status.** A reservation without a `reservationStatus`, or a confirmed one, counts. A cancelled
-one, or one whose event is cancelled or postponed, gives no date and is listed in `calledOff`. Any
-other status, such as pending, gives nothing.
+one, or one whose event is cancelled or postponed, gives no date and is listed in `calledOff`, with
+the day it was for. Any other status, such as pending, gives nothing.
 
 **Time.** The day and time are the clock as the item prints it, with its offset. Many shops write a
 local time and mark it as UTC, so for `Z` and a zero offset the mail's text decides:
@@ -48,3 +91,9 @@ nothing. A length of more than 60 days, or an end that is not after the start, i
 **One booking.** Reservations with the same start and title, such as two passengers on a flight,
 make one date. `booking` is the reservation number with the flight, train, or bus number, or else
 the title, so a later cancellation names the same booking.
+
+## Trying to break it
+
+`BreakingDatesTest` holds sentences that look like a date and mean something else, and
+`HostileDatesTest` holds input made to slow or crash the finder. When a real mail reads wrongly,
+add its sentence, with made-up names, to the first.
