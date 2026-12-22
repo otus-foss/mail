@@ -150,4 +150,13 @@ class QuotedMailDateTest {
         // A reply to a forward quotes it like any other reply.
         assertEquals(emptyList(), read(html = html, subject = "Re: Fwd: Your invoice", trackForwards = true))
     }
+
+    @Test
+    fun aBillLaidOutInABlockquoteIsTheSendersOwn() {
+        val bill = "<p>Hello Mira,</p><blockquote><p>Amount due: $49.00<br>$quoted</p></blockquote><p>Thank you.</p>"
+        assertEquals(both, read(html = bill, subject = "Invoice 1021"))
+        assertEquals(emptyList(), read(html = bill, subject = "Re: Invoice 1021"))
+        val announced = "<p>On Monday Tom wrote:</p><blockquote>$quoted</blockquote>"
+        assertEquals(emptyList(), read(html = announced, subject = "Invoice 1021"))
+    }
 }

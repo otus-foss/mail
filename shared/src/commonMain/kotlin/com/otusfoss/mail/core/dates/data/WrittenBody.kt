@@ -6,6 +6,8 @@ import com.otusfoss.mail.core.messages.data.isHtml
 import com.otusfoss.mail.core.messages.data.textBodyValues
 import com.otusfoss.mail.core.messages.data.toMessageHtml
 import com.otusfoss.mail.core.messages.domain.displayText
+import com.otusfoss.mail.core.messages.domain.notificationSubject
+import com.otusfoss.mail.core.messages.domain.quotes.OwnMarkup
 import com.otusfoss.mail.core.messages.domain.quotes.ownMarkup
 import com.otusfoss.mail.core.messages.domain.quotes.ownText
 
@@ -31,7 +33,7 @@ internal fun EmailObject.writtenBody(forwarding: Boolean): WrittenBody {
             .displayText()
     val html = toMessageHtml()?.html?.cutBetweenTags(MAX_MARKUP)
     if (forwarding) return WrittenBody(listOfNotNull(plain, html?.shownText()).filter { it.isNotBlank() }, html)
-    val own = html?.let(::ownMarkup)
+    val own = html?.let { ownMarkup(it).orLayout(it, subject.orEmpty()) }
     val plainOwn = ownText(plain)
     val shownOwn = own?.let { ownText(it.markup.shownText()) }
     // A quote cut from a text but not found in the markup may still stand there, with its booking.
@@ -40,6 +42,23 @@ internal fun EmailObject.writtenBody(forwarding: Boolean): WrittenBody {
         texts = listOfNotNull(plainOwn.text, shownOwn?.text).filter { it.isNotBlank() },
         markup = own?.markup.takeUnless { quoteLeft },
     )
+}
+
+/**
+ * Some bills are indented with a `blockquote` from top to bottom. That is the sender's own layout,
+ * and no quote, only when the mail answers none, nothing in it announces one and hardly a word stands
+ * outside. In any doubt the quote stays cut.
+ */
+private fun OwnMarkup.orLayout(
+    html: String,
+    subject: String,
+): OwnMarkup {
+    val layout =
+        quoted &&
+            subject.notificationSubject(allowForwards = false) != null &&
+            !QUOTE_SIGNS.containsMatchIn(html) &&
+            markup.shownText().length <= MAX_OUTSIDE_A_LAYOUT
+    return if (layout) OwnMarkup(html, quoted = false) else this
 }
 
 private fun String.shownText(): String = htmlToText().cutAtLine(MAX_TEXT).displayText()
@@ -55,6 +74,18 @@ private fun String.cutBetweenTags(most: Int): String {
     val open = part.lastIndexOf('<')
     return if (open > part.lastIndexOf('>')) part.substring(0, open) else part
 }
+
+/** A greeting and a line of thanks. */
+private const val MAX_OUTSIDE_A_LAYOUT = 60
+
+/** What mail programs and writers put around a quote. */
+private val QUOTE_SIGNS =
+    Regex(
+        """type=["']?cite|_quote|yahoo_quoted|cite=|cite-prefix|wrote ?:|schrieb|a écrit|ha scritto|""" +
+            """original message|urspr(?:ü|&uuml;)ngliche nachricht|message d'origine|messaggio originale|""" +
+            """>\s{0,9}(?:from|von|de|da) ?:""",
+        RegexOption.IGNORE_CASE,
+    )
 
 /** As much text as the finder reads of a mail. */
 private const val MAX_TEXT = 128_000
