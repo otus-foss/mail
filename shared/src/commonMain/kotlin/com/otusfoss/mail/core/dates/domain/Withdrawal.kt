@@ -179,5 +179,5 @@ private val CHANGED =
     )
 
 private val ORDER_WORDS = Regex("""(?<![\p{L}])(?:order|\p{L}{0,20}bestellung|commande|ordine)(?![\p{L}])""")
-private val HOSTING = Regex("""(?<![\p{L}])(?:host|seat|accommodate) you(?![\p{L}])""")
+private val HOSTING = Regex("""(?<![\p{L}])(?:host|seat|accommodate|see) you(?![\p{L}])""")
 private val WE_MUST_CANCEL = Regex("""(?<![\p{L}])we (?:have|had) to cancel your(?![\p{L}])""")

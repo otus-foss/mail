@@ -71,15 +71,15 @@ private val PAID_LABEL =
     Regex("""^(?:paid on|date paid|paid date|bezahlt am|payee le|reglee le|pagata il) ?:? ?""")
 private const val LABEL_GAP = 3
 
-private val OPEN =
-    Regex(
-        """(?<!previous )(?<!opening )(?<![\p{L}])(?:amount due|balance due|total due|amount to pay|""" +
-            """amount outstanding|outstanding balance|amount remaining|remaining balance|remaining|""" +
-            """left to pay|minimum payment due|new balance|please pay|offener betrag|restbetrag|noch offen|""" +
-            """zahlbetrag|zu zahlen(?:der betrag)?|bitte (?:zahlen|uberweisen) sie|montant (?:a payer|du)|""" +
-            """solde (?:a payer|du)|reste a payer|restano da pagare|importo (?:residuo|da pagare|dovuto)|""" +
-            """saldo da pagare|da pagare)$BEFORE_AMOUNT""",
-    )
+/** The labels for what is still owed, open or down to zero. */
+private const val OWED_LABELS =
+    """amount due|balance due|total due|amount to pay|amount outstanding|outstanding balance|""" +
+        """amount remaining|remaining balance|remaining|left to pay|minimum payment due|new balance|""" +
+        """please pay|offener betrag|restbetrag|noch offen|zahlbetrag|zu zahlen(?:der betrag)?|""" +
+        """bitte (?:zahlen|uberweisen) sie|montant (?:a payer|du)|solde (?:a payer|du)|reste a payer|""" +
+        """restano da pagare|importo (?:residuo|da pagare|dovuto)|saldo da pagare|da pagare"""
+
+private val OPEN = Regex("""(?<!previous )(?<!opening )(?<![\p{L}])(?:$OWED_LABELS)$BEFORE_AMOUNT""")
 
 /** "£64.17 is still open": the amount comes first. */
 private val STILL_OPEN =
@@ -93,9 +93,7 @@ private val STILL_OPEN =
 private val NOTHING_OWED =
     Regex(
         """(?<!previous )(?<!past due )(?<!overdue )(?<!opening )(?<!ancien )(?<![\p{L}])""" +
-            """(?:new balance|balance due|balance|amount due|total due|amount remaining|remaining balance|""" +
-            """remaining|left to pay|offener betrag|restbetrag|noch offen|rechnungsbetrag|zu zahlen|""" +
-            """montant a payer|reste a payer|solde|importo da pagare|importo residuo|restano da pagare|saldo)""" +
+            """(?:$OWED_LABELS|balance|rechnungsbetrag|solde|saldo)""" +
             """ ?:? ?(?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?)?0(?:[.,](?:00|-))?(?![\d.,])""",
     )
 

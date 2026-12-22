@@ -82,11 +82,25 @@ private val STEMS =
     listOf("cancel", "called off", "move", "moving", "schedul", "postpon", "absag", "abgesagt", "storn") +
         listOf("verschob", "verschieb", "gestrichen", "annul", "disdett", "rinvi", "spostat", "report", "deplac") +
         listOf("supprim", "soppress", "statt", " aus", "ahead", "place", "lieu", "luogo", "terr", "entfall") +
-        listOf("confirm", "bestatig", "bestaetig", "confermat", "honou", "honor", "host", "seat", "accommodate") +
+        listOf(
+            "confirm",
+            "bestatig",
+            "bestaetig",
+            "confermat",
+            "honou",
+            "honor",
+            "host",
+            "seat",
+            "accommodate",
+            "see you",
+        ) +
+        listOf("empfangen", "behandeln", "bedienen", "recevoir", "ricever", "visitar") +
         listOf("another", "new ", "nuova", "autre", "nouvelle", "anderen", "neuen", "salta", "someone else") +
         listOf("there ", "there's", "kein", "pas de", "non c")
 
 /** The dot in "27. Januar" ends no sentence. */
+private const val UNTIL_REFUSED = """(?:[^.!?]|(?<=\d)\.){0,60}?"""
+
 private const val DROPPED =
     """(?:[^.!?]|(?<=\d)\.){0,60}?(?<![\p{L}])""" +
         """(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben|gestrichen)(?![\p{L}])"""
@@ -133,7 +147,10 @@ private val CALLED_OFF =
                     "unable to honou?r (?:this|your|the)",
                     "(?:given|gave) (?:your|the) (?:slot|place) to someone else",
                 ) +
-                listOf("(?:can ?not|can't|won't be able to|are unable to) (?:host|seat|accommodate) you") +
+                listOf("(?:can ?not|can't|won't be able to|are unable to) (?:host|seat|accommodate|see) you") +
+                listOf("nous ne (?:pourrons|pouvons) pas vous recevoir", "je ne (?:pourrai|peux) pas vous recevoir") +
+                listOf("non (?:potremo|possiamo|potro|posso) (?:riceverla|riceverti|visitarla|visitarti)") +
+                listOf("(?:wir|ich) (?:sie|dich|euch)$UNTIL_REFUSED nicht (?:empfangen|behandeln|bedienen)") +
                 listOf("we(?:'ll| will)? (?:need|have) to (?:find|arrange|agree) (?:a new|another) (?:date|day|time)") +
                 listOf(
                     "mussen(?: wir)?(?: leider)? einen (?:neuen|anderen) (?:termin|tag) (?:finden|vereinbaren|suchen)",
@@ -177,21 +194,6 @@ private val YOU_CANCELLED =
     )
 
 private val NEEDS_A_BOOKING by lazy { listOf(UNCONFIRMED, YOU_CANCELLED) }
-
-private val NO_CLASS =
-    wholeWords(
-        listOf("there (?:is|will be) no (?:class|lesson|course|session|training)(?! fee| charge)") +
-            listOf("there's no (?:class|lesson|course|session|training)(?! fee| charge)") +
-            listOf("(?:es gibt|findet) (?:[^ .]{1,20} ){0,2}kein(?:en)? (?:kurs|training|unterricht)") +
-            listOf("il n'y (?:a|aura) pas de cours", "non (?:c'è|ci sarà) (?:lezione|corso)"),
-    )
-
-private val OWN_NEWS =
-    Regex(
-        """(?<![\p{L}])(?:our|unser(?:e[mnrs]?)?|notre|(?:la )?nostra|il nostro) (?:[\p{L}-]{1,20} )?""" +
-            """\p{L}{0,20}(?:night|evening|quiz|party|market|brunch|open day|tasting|abend|fest|markt|soiree|""" +
-            """marche|serata|festa)(?![\p{L}])""",
-    )
 
 /** "Your appointment has not been moved" says that everything stays. */
 internal val DENIED =

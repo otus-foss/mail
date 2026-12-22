@@ -61,6 +61,21 @@ internal fun saysNeedsNewDay(sentences: List<String>): Boolean =
             sentences.subList(maxOf(0, index - 1), index + 1).any(REASON::containsMatchIn)
     }
 
+internal val NO_CLASS =
+    wholeWords(
+        listOf("there (?:is|will be) no (?:class|lesson|course|session|training)(?! fee| charge)") +
+            listOf("there's no (?:class|lesson|course|session|training)(?! fee| charge)") +
+            listOf("(?:es gibt|findet) (?:[^ .]{1,20} ){0,2}kein(?:en)? (?:kurs|training|unterricht)") +
+            listOf("il n'y (?:a|aura) pas de cours", "non (?:c'è|ci sarà) (?:lezione|corso)"),
+    )
+
+internal val OWN_NEWS =
+    Regex(
+        """(?<![\p{L}])(?:our|unser(?:e[mnrs]?)?|notre|(?:la )?nostra|il nostro) (?:[\p{L}-]{1,20} )?""" +
+            """\p{L}{0,20}(?:night|evening|quiz|party|market|brunch|open day|tasting|abend|fest|markt|soiree|""" +
+            """marche|serata|festa)(?![\p{L}])""",
+    )
+
 private val FOR_A_PURPOSE = Regex("""^(?:to|um|pour|per)(?![\p{L}])""")
 
 private val ANOTHER_DAY =
