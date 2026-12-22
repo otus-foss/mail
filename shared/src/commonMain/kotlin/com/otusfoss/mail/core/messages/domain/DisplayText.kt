@@ -54,7 +54,8 @@ private fun Char.escaped(): String = "\\u{${code.toString(HEX).uppercase().padSt
 
 private fun Char.isHidden(): Boolean = (isISOControl() && this != '\t' && this != '\n') || this in BIDI_CONTROLS
 
-private val BIDI_CONTROLS =
+/** The characters that turn the reading direction, which a sender can use to disguise text. */
+internal val BIDI_CONTROLS =
     setOf('\u061C', '\u200E', '\u200F') + ('\u202A'..'\u202E') + ('\u2066'..'\u2069')
 
 private const val HEX = 16

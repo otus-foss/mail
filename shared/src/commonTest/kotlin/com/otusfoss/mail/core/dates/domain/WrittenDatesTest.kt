@@ -67,7 +67,7 @@ class WrittenDatesTest {
             Written("no year", "29 janvier", OPEN),
             Written("no year, month day", "Jan 29", OPEN),
             Written("no accents", "1 fevrier", "?-02-01"),
-            Written("Austrian and Swiss", "29 Jänner"),
+            Written("Austrian and Swiss", "29 Jänner", OPEN),
             Written("a time after the name", "29 January 14:00", OPEN),
             Written("a weekday that is also a month", "mar 29 gennaio 2027", DATE),
         )

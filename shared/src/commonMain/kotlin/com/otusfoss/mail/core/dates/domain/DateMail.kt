@@ -1,7 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.messages.domain.notificationSubject
-import com.otusfoss.mail.core.text.folded
 import kotlinx.datetime.LocalDate
 
 /** A mail as the date finder reads it. */
@@ -31,10 +30,10 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
             .orEmpty()
     val heading = dateLines(subject)
     // Bodies come first, so a date is quoted from a body when one states it.
-    val sources = mail.texts.take(MAX_TEXTS).map(::dateLines) + listOf(heading)
-    val ruledOut = ruledOut(subject, sources.flatten(), mail.fromList)
+    val sources = mail.texts.partsRead().map(::dateLines) + listOf(heading)
+    val title = heading.joinToString(" ") { it.folded }
+    val ruledOut = ruledOut(title, sources.flatten(), mail.fromList)
     if (ruledOut.size == DateKind.entries.size) return emptyList()
-    val title = subject.folded()
     val mentions =
         sources.flatMap { lines ->
             val renews = SUBSCRIPTION.containsMatchIn(title) || lines.any { SUBSCRIPTION.containsMatchIn(it.folded) }
@@ -43,4 +42,11 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
     return agreed(mentions.filterNot { it.kind in ruledOut }, mail.arrived)
 }
 
+/** Each body as far as the finder reads it, all of them together at most [MAX_BODIES] characters. */
+private fun List<String>.partsRead(): List<String> {
+    var left = MAX_BODIES
+    return take(MAX_TEXTS).map { text -> text.partRead(left).also { left -= it.length } }
+}
+
 private const val MAX_TEXTS = 8
+private const val MAX_BODIES = 128_000

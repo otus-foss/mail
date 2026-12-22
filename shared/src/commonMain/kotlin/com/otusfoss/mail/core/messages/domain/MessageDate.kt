@@ -50,7 +50,7 @@ private const val MONTHS_IN_YEAR = 12
 /** The names of each month, January first, in the languages mail is dated in. */
 internal val MESSAGE_MONTHS =
     listOf(
-        "jan|january|januar|janv|janvier|gen|gennaio|januari|ene|enero|janeiro|stycznia",
+        "jan|january|januar|jänner|jän|janv|janvier|gen|gennaio|januari|ene|enero|janeiro|stycznia",
         "feb|february|februar|fév|févr|février|febbraio|februari|febrero|fev|fevereiro|lutego",
         "mar|march|mär|mrz|märz|maerz|mars|marzo|mrt|maart|março|marca",
         "apr|april|avr|avril|aprile|abr|abril|kwietnia",

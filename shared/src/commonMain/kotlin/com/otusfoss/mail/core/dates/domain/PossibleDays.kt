@@ -17,7 +17,10 @@ internal fun possibleDays(
     kind: DateKind,
 ): Set<LocalDate>? {
     val window = if (kind == DateKind.Renewal) RENEWAL_DAYS else COMING_DAYS
-    val days = date.readings.mapNotNull { it.day(arrived, window) }
+    val days =
+        date.readings
+            .filterNot { kind == DateKind.Renewal && it.justPassed(arrived) }
+            .mapNotNull { it.day(arrived, window) }
     val latest = arrived.plus(YEARS_AHEAD, DateTimeUnit.YEAR)
     return days
         .takeIf { found -> found.any { it >= arrived } }
@@ -37,6 +40,14 @@ private fun Reading.day(
         ?.takeIf { arrived.daysUntil(it) <= window }
 }
 
+/** A renewal day without a year that passed lately is that one, not the one a year on. */
+private fun Reading.justPassed(arrived: LocalDate): Boolean =
+    year == null &&
+        (arrived.year - 1..arrived.year)
+            .mapNotNull { dateOrNull(it, month, day) }
+            .any { it < arrived && it.daysUntil(arrived) <= LATELY_DAYS }
+
+private const val LATELY_DAYS = 31
 private const val COMING_DAYS = 184
 private const val RENEWAL_DAYS = 366
 private const val YEARS_AHEAD = 5

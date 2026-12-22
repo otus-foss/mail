@@ -1,19 +1,17 @@
 package com.otusfoss.mail.core.dates.domain
 
-import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.wholeWords
 
 /**
  * The kinds a mail can have no date of, whatever its dates say: it says the bill is paid, the plan
  * is cancelled or the appointment is off. A mailing list has no events, and deadlines only under a
- * [subject] that speaks of one.
+ * [title], the folded subject, that speaks of one.
  */
 internal fun ruledOut(
-    subject: String,
+    title: String,
     lines: List<DateLine>,
     fromList: Boolean,
 ): Set<DateKind> {
-    val title = subject.folded()
     val sentences = lines.flatMap { it.sentences() }
     return buildSet {
         if (RECEIPT.containsMatchIn(title) || sentences.any(::saysPaid)) add(DateKind.Due)
@@ -137,11 +135,11 @@ private val NO_SHOW =
 /** What a list's mail must speak of in its subject to give a deadline. */
 private val LIST_TOPIC =
     wholeWords(
-        listOf("bill", "invoice", "statement", "payment", "renewal", "renews?", "subscription", "membership") +
-            listOf("trial", "\\p{L}{0,20}rechnung", "\\p{L}{0,20}abrechnung", "kontoauszug") +
-            listOf("\\p{L}{0,20}zahlung", "\\p{L}{0,20}verlängerung", "verlängert", "\\p{L}{0,20}abo") +
-            listOf("\\p{L}{0,20}abonnement", "mitgliedschaft", "testphase", "testzeitraum", "probeabo") +
-            listOf("zahlungserinnerung", "mahnung", "facture", "relevé", "paiement", "renouvellement") +
-            listOf("adhésion", "essai", "fattura", "bolletta", "estratto conto", "pagamento", "rinnovo") +
-            listOf("abbonamento", "iscrizione", "prova gratuita"),
+        listOf("bills?", "invoices?", "statements?", "payments?", "renewals?", "renews?", "subscriptions?") +
+            listOf("memberships?", "trial", "\\p{L}{0,20}rechnung(?:en)?", "\\p{L}{0,20}abrechnung(?:en)?") +
+            listOf("kontoauszug", "\\p{L}{0,20}zahlung(?:en)?", "\\p{L}{0,20}verlängerung", "verlängert") +
+            listOf("\\p{L}{0,20}abo", "\\p{L}{0,20}abonnement", "mitgliedschaft", "testphase", "testzeitraum") +
+            listOf("probeabo", "zahlungserinnerung", "mahnung", "factures?", "relevé", "paiements?") +
+            listOf("renouvellement", "adhésion", "essai", "fattur[ae]", "bollett[ae]", "estratto conto") +
+            listOf("pagament[oi]", "rinnovo", "abbonamento", "iscrizione", "prova gratuita"),
     )

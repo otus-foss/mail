@@ -16,7 +16,9 @@ internal fun DateLine.timeAfter(last: Int): EventTime? {
     val link = RANGE.textAt(folded, first.end)
     val second = if (link.isEmpty()) null else clockAt(first.end + link.length)
     val worded = lead.split(' ', ',', '-').any { it in PREPOSITIONS }
-    return if (second == null) first.alone(worded) else range(first, second, worded)
+    val time = if (second == null) first.alone(worded) else range(first, second, worded)
+    // "3 pm ET" is another clock than the reader's, so only the day is sure.
+    return time?.takeUnless { ZONE.matchesAt(text, it.end) }
 }
 
 /** A time as written: its [hour] and [minute], and the [form] and [half] of the day that tell it is one. */
@@ -78,7 +80,8 @@ private fun DateLine.clockAt(at: Int): Clock? {
     val match = CLOCK.matchAt(folded, at) ?: return null
     val (hour, mark, minute) = match.destructured
     val unit = match.groupValues.last()
-    val end = match.range.last + 1
+    val spoken = if (unit == "uhr" && minute.isEmpty()) MINUTES_AFTER.matchAt(folded, match.range.last + 1) else null
+    val end = (spoken ?: match).range.last + 1
     // "12:00 am Bahnhof" is German for "at the station".
     val atThe = unit == "am" && text.getOrNull(end) == ' ' && text.getOrNull(end + 1)?.isUpperCase() == true
     val form =
@@ -89,7 +92,7 @@ private fun DateLine.clockAt(at: Int): Clock? {
         }
     return Clock(
         hour = hour.toInt(),
-        minute = minute.ifEmpty { "0" }.toInt(),
+        minute = (spoken?.groupValues?.get(1) ?: minute.ifEmpty { "0" }).toInt(),
         form = form,
         twoDigits = hour.length == 2,
         half = if (atThe || unit == "uhr") "" else unit,
@@ -124,6 +127,15 @@ private fun Regex.textAt(
     text: String,
     at: Int,
 ): String = matchAt(text, at)?.value.orEmpty()
+
+/** "14 Uhr 30". */
+private val MINUTES_AFTER = Regex(""" ([0-5]\d)(?![\d\p{L}]|[.:]\d)""")
+
+/** A named time zone, in capitals as senders write it. */
+private val ZONE =
+    Regex(
+        """ ?\(?(?:ET|EST|EDT|CT|CST|CDT|MT|MST|PT|PST|PDT|GMT|UTC|WET|WEZ|BST|CET|CEST|MEZ|MESZ|IST|JST)(?![\p{L}])""",
+    )
 
 private const val BARE = ' '
 private const val HOURS = 'h'

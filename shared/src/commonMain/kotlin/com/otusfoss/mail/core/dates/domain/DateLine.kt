@@ -31,10 +31,13 @@ internal class DateLine(
 }
 
 /**
- * What the finder reads of a source: its first [MAX_CHARS] characters, without a line the cut may
- * have broken.
+ * What the finder reads of a source: its first [MAX_CHARS] characters, or fewer when [most] says so,
+ * without a line the cut may have broken.
  */
-internal fun String.partRead(): String = if (length > MAX_CHARS) take(MAX_CHARS).substringBeforeLast('\n', "") else this
+internal fun String.partRead(most: Int = MAX_CHARS): String {
+    val limit = minOf(most, MAX_CHARS)
+    return if (length > limit) take(limit).substringBeforeLast('\n', "") else this
+}
 
 /** The lines of a source. One with more than [MAX_DATES] dates is a table or a calendar and gives nothing. */
 internal fun dateLines(source: String): List<DateLine> {
@@ -42,10 +45,19 @@ internal fun dateLines(source: String): List<DateLine> {
         source
             .partRead()
             .plainLines(MAX_CHARS)
-            .unwrapped()
+            .unwrapped(::brokenBeforeDate)
             .map(::DateLine)
     return lines.takeIf { found -> found.sumOf { it.dates.size } <= MAX_DATES }.orEmpty()
 }
+
+/** Whether [line] is a sentence broken right before the date that opens [next]: "… bis zum" over "1. Februar". */
+private fun brokenBeforeDate(
+    line: String,
+    next: String,
+): Boolean =
+    LEADS_ON.containsMatchIn(line.takeLast(LONGEST_LEAD).folded()) &&
+        line.count { it == ' ' } >= SENTENCE_SPACES &&
+        writtenDates(next, next.folded()).firstOrNull()?.range?.first == 0
 
 /** The index of the first of these sorted places at or after [place]. */
 private fun List<Int>.firstFrom(place: Int): Int = binarySearch(place).let { if (it < 0) -it - 1 else it }
@@ -91,6 +103,12 @@ private const val MAX_CHARS = 64_000
 private const val MAX_DATES = 100
 private const val REACH = 400
 private const val LONGEST_ABBREVIATION = 6
+private const val LONGEST_LEAD = 20
+private const val SENTENCE_SPACES = 3
+
+/** The words a date follows, at the end of a line. */
+private val LEADS_ON =
+    Regex("""(?<![\p{L}])(?:bis|zum|am|by|on|before|until|le|au|il|entro|per|pour|fallig|zahlbar|due)$""")
 
 private val SENTENCE_MARK = Regex("""[.!?](?= )""")
 private val ABBREVIATIONS =
