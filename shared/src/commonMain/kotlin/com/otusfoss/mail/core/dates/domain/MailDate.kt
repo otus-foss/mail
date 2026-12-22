@@ -86,15 +86,20 @@ private fun MailDate.offsetOn(
     time: LocalTime?,
     zone: TimeZone,
 ): UtcOffset? {
-    val local = offset != null && this.time?.let { zone.offsetOf(this.day, it) } == offset
-    val stays = !local || (day == this.day && time?.let { zone.offsetOf(day, it) } == offset)
+    val local = zone.has(offset, this.day, this.time)
+    val stays = !local || (day == this.day && zone.has(offset, day, time))
     return offset.takeIf { stays }
 }
 
-private fun TimeZone.offsetOf(
+/**
+ * Whether this zone is at [offset] at the moment [time] on [day] names with it. A clock turned back
+ * passes an hour twice, so one local time can have two offsets.
+ */
+private fun TimeZone.has(
+    offset: UtcOffset?,
     day: LocalDate,
-    time: LocalTime,
-): UtcOffset = offsetAt(LocalDateTime(day, time).toInstant(this))
+    time: LocalTime?,
+): Boolean = offset != null && time != null && offsetAt(LocalDateTime(day, time).toInstant(offset)) == offset
 
 /** Whether [other] is this date of its mail, whatever day and time the user gave one of them. */
 internal fun MailDate.isSameDateAs(other: MailDate): Boolean =

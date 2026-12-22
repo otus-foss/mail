@@ -520,7 +520,7 @@ one. The new date keeps its kind, title, source, and length.
 
 A mail's offset that is not the device's at that time names another place, and stays. The device's
 own offset names none, so on another day the time counts as local: a concert at 20:00 stays at
-20:00 past a clock change. `MailDate.found` keeps the day the mail names while the
+20:00 past a clock change. In an hour the clocks pass twice, both offsets are the device's. `MailDate.found` keeps the day the mail names while the
 user's day is another one. Confirming the same day and time saves nothing. A day picked before
 midnight that is past by the time the time step is confirmed brings back the day step.
 

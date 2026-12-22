@@ -100,6 +100,35 @@ class MovedDateTest {
     }
 
     @Test
+    fun theSecondPassOfARepeatedHourCountsAsTheDevicesOwn() {
+        // New York passes 1:00 twice on 7 November 2027, the second time at -05:00.
+        val night = concert(LocalDate(2027, 11, 7), UtcOffset(hours = -5), LocalTime(1, 0))
+
+        val july = night.movedTo(LocalDate(2027, 7, 10), EVENING, NEW_YORK)
+
+        assertNull(july.offset)
+        assertEquals(LocalDateTime(2027, 7, 10, 20, 0), july.startsIn(NEW_YORK))
+    }
+
+    @Test
+    fun theSecondPassOfARepeatedHalfHourCountsAsTheDevicesOwnToo() {
+        // Lord Howe turns its clocks back half an hour, from 2:00 to 1:30, on 4 April 2027.
+        val night = concert(LocalDate(2027, 4, 4), UtcOffset(hours = 10, minutes = 30), LocalTime(1, 45))
+
+        val january = night.movedTo(LocalDate(2028, 1, 10), EVENING, TimeZone.of("Australia/Lord_Howe"))
+
+        assertNull(january.offset)
+    }
+
+    @Test
+    fun aNewTimeInTheSamePassOfARepeatedHourKeepsTheOffset() {
+        val second = UtcOffset(hours = -5)
+        val night = concert(LocalDate(2027, 11, 7), second, LocalTime(1, 0))
+
+        assertEquals(second, night.movedTo(night.day, LocalTime(1, 30), NEW_YORK).offset)
+    }
+
+    @Test
     fun theDayTheMailNamesStaysThroughAnyNumberOfChanges() {
         val twice =
             train
