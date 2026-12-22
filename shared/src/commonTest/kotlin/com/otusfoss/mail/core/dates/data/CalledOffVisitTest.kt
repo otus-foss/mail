@@ -76,6 +76,6 @@ class CalledOffVisitTest {
             cache.trim(CacheKind.Dates, inLate2031.toEpochMilliseconds())
 
             val kept = cache.records().mapValues { (_, record) -> record.found.withdrawals }
-            assertEquals(mapOf("newer" to listOf(Withdrawal(DateKind.Event))), kept)
+            assertEquals(mapOf("newer" to listOf(Withdrawal(DateKind.Event)), "older" to emptyList()), kept)
         }
 }

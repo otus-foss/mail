@@ -295,9 +295,9 @@ already in the target book counts as that card, like a matching address.
 
 At each start the app removes cached bodies and Inbox categories of mail received more than 90 days
 ago (`trimCache` in `app/MailCacheUpkeep.kt`). Opening such a message fetches its body again, and a
-list that shows it sorts it again. Records of a mail's dates go 90 days after their last date, those
-of a booking or a called-off visit later, and the user's changes to dates 90 days after the last
-day they named, once the record of their mail is gone too; see [dates](dates.md#how-long). A list
+list that shows it sorts it again. Records of a mail's dates that only tell of a
+code go then too, and the others five years later. The user's changes to dates go 90 days after the
+last day they named, once the record of their mail is gone too; see [dates](dates.md#how-long). A list
 that finds the server no longer has a dated mail removes its record and body. The other kinds stay
 until sync replaces or destroys them.
 

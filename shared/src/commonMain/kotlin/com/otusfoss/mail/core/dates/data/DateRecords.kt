@@ -191,31 +191,25 @@ private fun EmailObject.namedBy(row: EmailObject?): EmailObject =
     }
 
 /**
- * The time [MailCache.trim] goes by for this record: the end of its last date's day in [zone], or
- * its arrival when that is later. A mail that names a booking, for a date or to call it off, stays
- * as long as a later mail can move that booking, which is as far as the finder looks. Mails about
- * one booking count against each other, so none of them may go before the others. A mail that takes
- * a date back stays as long, since that date can be months ahead.
+ * The time [MailCache.trim] goes by for this record. A record that only tells of a code goes by its
+ * arrival. Any other speaks for the conversation's older mail, whose dates can be as far ahead as
+ * the finder looks, and a later mail can move a booking that long. So it stays until then, or until
+ * its own last date is over. If it went first, a replaced or removed date would show again.
  */
 private fun DateRecord.keptFrom(zone: TimeZone): Long {
-    val bookingUntil =
+    val speaks = found.dates.isNotEmpty() || found.calledOff.isNotEmpty() || found.withdrawals.isNotEmpty()
+    if (!speaks) return arrived
+    val asFarAsDatesGo =
         Instant
             .fromEpochMilliseconds(arrived)
             .toLocalDateTime(zone)
             .date
             .plus(YEARS_AHEAD, DateTimeUnit.YEAR)
-            .takeIf {
-                found.withdrawals.isNotEmpty() || found.calledOff.isNotEmpty() ||
-                    found.dates.any { it.booking != null }
-            }
-    val lastDay = (found.dates.map { it.day } + listOfNotNull(bookingUntil)).maxOrNull() ?: return arrived
-    return maxOf(
-        arrived,
-        lastDay
-            .plus(1, DateTimeUnit.DAY)
-            .atStartOfDayIn(zone)
-            .toEpochMilliseconds(),
-    )
+    return (found.dates.map { it.day } + asFarAsDatesGo)
+        .max()
+        .plus(1, DateTimeUnit.DAY)
+        .atStartOfDayIn(zone)
+        .toEpochMilliseconds()
 }
 
 private inline fun <T> quietly(

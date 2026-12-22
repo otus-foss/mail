@@ -76,11 +76,11 @@ booking data, and the mail itself stays.
 
 ### How long
 
-A record is trimmed 90 days after the end of its last date's day, or 90 days after the mail arrived
-when that is later. A mail that names a booking, for a date or to call it off, or that calls a visit
-off in words, stays for five years and 90 days after it arrived, which is as far ahead as a date is
-taken. Mails about one booking
-count against each other: if the mail that moved a booking went first, the old day would show again.
+A record that only tells of a code is trimmed 90 days after its mail arrived. One with a date, a
+booking it calls off, or a date it takes back in words stays for five years and 90 days after the
+mail arrived, which is as far ahead as a date is taken. Such a mail speaks for the conversation's
+older mail, and mails about one booking count against each other: if the newer one went first, a
+replaced or removed day would show again.
 A decision goes 90 days after the last day it named, and not while the device still has a record of
 its mail: a newer finder can read a later day in it, which must not undo a removal. Removing an
 account drops its records and decisions, on the main thread, where decisions are written. So does a

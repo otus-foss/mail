@@ -37,12 +37,12 @@ class DateRecordKeepingTest {
     }
 
     @Test
-    fun aRecordWithADateStaysUntilTheEndOfThatDay() =
+    fun aRecordWithADateStaysAsLongAsAnOlderDateItSpeaksForCouldBeAhead() =
         runTest {
             read("due" to BILL)
 
-            assertEquals(setOf("due"), keptAfterTrimming("2027-01-30"), "the end of the 29th is still ahead")
-            assertEquals(emptySet(), keptAfterTrimming("2027-01-31"))
+            assertEquals(setOf("due"), keptAfterTrimming("2031-12-01"), "its own day is long over")
+            assertEquals(emptySet(), keptAfterTrimming("2032-02-01"))
         }
 
     @Test
