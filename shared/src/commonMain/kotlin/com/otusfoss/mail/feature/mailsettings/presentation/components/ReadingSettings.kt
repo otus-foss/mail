@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.mailsettings.presentation.components
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_download
+import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.resources.symbol_forum
 import com.otusfoss.core.designsystem.resources.symbol_mark_email_read
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoText
@@ -16,7 +17,10 @@ import com.otusfoss.mail.core.messages.domain.BodyPrefetch
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 
-/** The Mail behavior page's Reading rows: marking mail read, quoted text, and downloading mail ahead. */
+/**
+ * The Mail behavior page's Reading rows: marking mail read, quoted text, downloading mail ahead, and
+ * finding the dates in it.
+ */
 internal fun readingRows(state: MailBehaviorState): List<SettingRowSpec> {
     val read = state.behavior.read
     return listOf(
@@ -41,6 +45,14 @@ internal fun readingRows(state: MailBehaviorState): List<SettingRowSpec> {
             Res.drawable.symbol_download,
             description = "New mail opens without waiting",
             keywords = listOf("Prefetch", "Mobile data", "Offline"),
+        ),
+        ToggleRowSpec(
+            "Find dates in mail",
+            read.findDates,
+            { on -> state.updateRead { it.copy(findDates = on) } },
+            Res.drawable.symbol_event,
+            description = "Due dates, tickets, and expiring codes, found on this device",
+            keywords = listOf("Deadlines", "Bills", "Reminders"),
         ),
     )
 }

@@ -55,8 +55,9 @@ left, the control on the right, and large section titles. Search covers every pa
   - **Actions**: **Swipe right** and **Swipe left** open a `ChoiceSheet` of message actions, whose
     **Move to folder…**, **Label as folder…**, and **Chain of actions…** rows each open a second
     sheet, and **Action bar** opens its page.
-  - **Reading**: **Mark as read when opened**, **Show quoted text**, and the Read view's
-    **Quick view**, which opens an ordered sheet.
+  - **Reading**: **Mark as read when opened**, **Show quoted text**, **Download mail ahead**,
+    which opens a `ChoiceSheet`, the **Find dates in mail** switch (see [dates](dates.md)), and
+    the Read view's **Quick view**, which opens an ordered sheet.
   - **Writing**: **Undo send** opens a `ChoiceSheet`, and **Signatures** opens its page, which
     has **Add to replies** and one signature for each address the user sends from.
 - **Sidebar** (`SidebarSettingsScreen`), under Mail behavior, arranges the sidebar for every
