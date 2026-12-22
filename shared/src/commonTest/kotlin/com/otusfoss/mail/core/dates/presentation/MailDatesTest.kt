@@ -55,6 +55,19 @@ class MailDatesTest {
     }
 
     @Test
+    fun recordsMadeReadyBeforehandStillClearWhatAMailHad() {
+        addTicket()
+
+        val read = ReadRecords("ada", mapOf("ticket" to record(1), "code" to record(1, leg(13))))
+
+        assertEquals(setOf(ticket), read.empty)
+        assertEquals(setOf(code), read.found.keys)
+        dates.add(read)
+        assertEquals(emptyList(), days())
+        assertEquals(listOf(13), days(code))
+    }
+
+    @Test
     fun aMailReadLaterTakesBackWhatItCancels() {
         addTicket()
 

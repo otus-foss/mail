@@ -40,9 +40,11 @@ class MailDates(
     fun add(
         loginId: String,
         records: Map<String, DateRecord>,
-    ) {
-        val read = records.mapKeys { MessageKey(loginId, it.key) }
-        this.records = this.records - read.keys + read.filterValues { it.hasFindings }
+    ) = add(ReadRecords(loginId, records))
+
+    /** As the other [add], for records a caller made ready off the main thread. */
+    internal fun add(read: ReadRecords) {
+        records = records - read.empty + read.found
     }
 
     /**
@@ -109,6 +111,25 @@ class MailDates(
         val next = if (decision == null) saved - mail else saved + (mail to decision)
         store?.write(next)
         decisions = next
+    }
+}
+
+/**
+ * What was read of [loginId]'s mail, ready for [MailDates]: the records with findings by mail, and
+ * the mails that give nothing now. Making one touches no state, so it can run off the main thread,
+ * which thousands of records would hold up.
+ */
+internal class ReadRecords(
+    loginId: String,
+    records: Map<String, DateRecord>,
+) {
+    val found: Map<MessageKey, DateRecord>
+    val empty: Set<MessageKey>
+
+    init {
+        val (with, without) = records.entries.partition { it.value.hasFindings }
+        found = with.associate { MessageKey(loginId, it.key) to it.value }
+        empty = without.mapTo(HashSet()) { MessageKey(loginId, it.key) }
     }
 }
 

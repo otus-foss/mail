@@ -135,13 +135,14 @@ class DateRecords(
     }
 
     /** The ids of the bodies without a record of this finder that are still worth reading, newest first. */
-    private suspend fun MailCache.unread(loginId: String): List<String> {
-        val read =
-            allObjects(loginId, CacheKind.Dates, DateRecord.serializer())
-                .filterValues { it.version == DATE_FINDER_VERSION }
-                .keys
-        return ids(loginId, CacheKind.Body).filterNot { it in read || MessageKey(loginId, it) in skipped.value }
-    }
+    private suspend fun MailCache.unread(loginId: String): List<String> =
+        withContext(work) {
+            val read =
+                allObjects(loginId, CacheKind.Dates, DateRecord.serializer())
+                    .filterValues { it.version == DATE_FINDER_VERSION }
+                    .keys
+            ids(loginId, CacheKind.Body).filterNot { it in read || MessageKey(loginId, it) in skipped.value }
+        }
 
     private suspend fun MailCache.keep(
         loginId: String,

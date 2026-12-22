@@ -10,8 +10,10 @@ import com.otusfoss.mail.core.dates.data.DateRecords
 import com.otusfoss.mail.core.dates.data.MailDateReader
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.presentation.MailDates
+import com.otusfoss.mail.core.dates.presentation.ReadRecords
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.ServerSites
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -125,7 +127,8 @@ class DateServices internal constructor(
     ) {
         if (records.isEmpty()) return
         handedOver = true
-        withContext(main) { kept.add(loginId, records) }
+        val read = withContext(Dispatchers.Default) { ReadRecords(loginId, records) }
+        withContext(main) { kept.add(read) }
     }
 }
 

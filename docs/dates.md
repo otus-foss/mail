@@ -48,7 +48,8 @@ call.
   was read again meanwhile replaces the new reading of the same kind and booking.
 
 `MailDates` in `core/dates/presentation` is what screens read (`services.dates.kept`). It answers
-with every date of a mail, past ones too.
+with every date of a mail, past ones too. It changes on the main thread. What was read is made ready
+for it off that thread; grouping the records into dates runs on it.
 
 ### A later mail about the same booking
 
