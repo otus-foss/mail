@@ -1,6 +1,7 @@
 package com.otusfoss.mail.app
 
 import com.otusfoss.mail.core.cache.CacheKind
+import com.otusfoss.mail.core.cache.CacheStorageException
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -26,19 +27,32 @@ suspend fun MailServices.trimCache(now: Instant = Clock.System.now()) {
 }
 
 /**
- * Drops what the user made of mails whose last date is more than [DECISION_RETENTION] past [now],
- * and writes only when some went.
+ * Drops what the user made of mails whose last date is more than [DECISION_RETENTION] past [now]
+ * and whose record is gone, and writes only when some went. A later finder can read a later day in
+ * a mail the device still has, which the decision goes on to overrule. Call it after the records
+ * were trimmed.
  */
 private suspend fun MailServices.trimDateDecisions(now: Instant) {
     val store = stores.dates ?: return
     val oldest = (now - DECISION_RETENTION).toLocalDateTime(TimeZone.currentSystemDefault()).date
     // The user's steps are written on the main thread, so none made meanwhile is lost to this.
+    val past = withContext(main) { store.read().filterValues { it.until < oldest }.keys }
+    val recorded = past.map { it.loginId }.distinct().associateWith { recordedIds(it) }
+    val gone = past.filterTo(HashSet()) { recorded[it.loginId]?.contains(it.emailId) == false }
     withContext(main) {
         val saved = store.read()
-        val kept = saved.filterValues { it.until >= oldest }
+        val kept = saved.filterNot { (mail, decision) -> mail in gone && decision.until < oldest }
         if (kept.size < saved.size) store.write(kept)
     }
 }
+
+/** The mails of [loginId] with a record; null when the cache cannot be read now, so nothing goes. */
+private suspend fun MailServices.recordedIds(loginId: String): Set<String>? =
+    try {
+        cache.ids(loginId, CacheKind.Dates)
+    } catch (expected: CacheStorageException) {
+        null
+    }
 
 /**
  * Deletes the relay images of logins no longer saved, which a removal could not delete, without

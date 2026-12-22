@@ -2,11 +2,16 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.StringMapStore
+import com.otusfoss.mail.core.cache.CacheKind
+import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.dates.domain.DateDecision
 import com.otusfoss.mail.core.dates.domain.DateKind
+import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.DateSource
+import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.MailDateStore
+import com.otusfoss.mail.core.mail.putObject
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.testing.adaLogins
@@ -112,6 +117,31 @@ class DateDecisionStoreTest {
 
             assertEquals(setOf(MessageKey("ada", "kept")), store.read().keys)
             assertEquals(1, writes, "A trim with nothing to drop writes nothing")
+        }
+
+    @Test
+    fun aDecisionStaysWhileTheDeviceHasARecordOfItsMail() =
+        runTest {
+            val mail = MessageKey("ada", "e1")
+            store.write(mapOf(mail to DateDecision(emptyList(), LocalDate(2027, 3, 12))))
+            val cache = InMemoryMailCache()
+            // A newer finder read a day a year later in the mail whose date the user removed.
+            val reread = bill.copy(day = LocalDate(2028, 3, 12))
+            val record = DateRecord(1, 0, "example.ch", FoundDates(listOf(reread)))
+            val recordKeptFrom = Instant.parse("2028-03-13T00:00:00Z").toEpochMilliseconds()
+            cache.write("ada") {
+                putObject(CacheKind.Dates, "e1", DateRecord.serializer(), record, recordKeptFrom)
+            }
+            val services =
+                MailServices(stores = MailDeviceStores(cache = cache, dates = store), main = Dispatchers.Unconfined)
+
+            services.trimCache(Instant.parse("2027-12-01T12:00:00Z"))
+
+            assertEquals(setOf(mail), store.read().keys)
+
+            services.trimCache(Instant.parse("2028-07-01T12:00:00Z"))
+
+            assertEquals(emptySet(), store.read().keys)
         }
 
     /** Stands for the main thread: [running] is true while something runs on it. */
