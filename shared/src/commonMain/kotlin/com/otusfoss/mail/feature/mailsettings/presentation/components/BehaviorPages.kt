@@ -7,4 +7,5 @@ class BehaviorPages(
     val filterPanel: (setting: String?) -> Unit,
     val actionBar: (setting: String?) -> Unit,
     val signatures: (setting: String?) -> Unit,
+    val storage: (setting: String?) -> Unit,
 )

@@ -146,6 +146,8 @@ internal class RelayFixture {
             image: CachedImage,
         ) = false
 
+        override suspend fun bytes(loginId: String) = 0L
+
         override suspend fun forget(loginId: String) = true
 
         override suspend fun forgetAllBut(savedLogins: suspend () -> Collection<String>?) = true

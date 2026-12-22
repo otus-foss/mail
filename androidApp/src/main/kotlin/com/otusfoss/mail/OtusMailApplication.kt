@@ -116,6 +116,7 @@ open class OtusMailApplication :
                     relayTokens = AndroidRelayTokenStore(this),
                     wakeImages = { ImagePrefetchWorker.wake(this, it) },
                     trackForwards = BuildConfig.CHANNEL == ReleaseChannel.Dev.name,
+                    savedBehavior = { behavior },
                 ),
         )
     }

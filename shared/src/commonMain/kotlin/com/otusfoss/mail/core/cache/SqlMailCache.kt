@@ -57,10 +57,27 @@ class SqlMailCache(
 
     override suspend fun trim(
         kind: CacheKind,
-        epochMillis: Long,
+        cutoffs: TrimCutoffs,
     ) {
-        io { objects.trim(kind.name, epochMillis) }
+        io {
+            database.transaction {
+                objects.trimOthers(kind.name, cutoffs.default, cutoffs.byLogin.keys)
+                cutoffs.byLogin.forEach { (loginId, before) ->
+                    if (before != null) objects.trimLogin(loginId, kind.name, before)
+                }
+            }
+        }
     }
+
+    override suspend fun sizes(): Map<String, Long> =
+        io {
+            database.transactionWithResult {
+                val rows =
+                    objects.sizes { loginId, bytes -> loginId to bytes }.executeAsList() +
+                        values.sizes { loginId, bytes -> loginId to bytes }.executeAsList()
+                rows.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+            }
+        }
 
     override suspend fun forget(loginId: String) {
         io {

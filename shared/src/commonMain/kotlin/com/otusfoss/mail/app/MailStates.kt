@@ -19,6 +19,7 @@ import com.otusfoss.mail.core.settings.presentation.AddressPinsState
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
+import com.otusfoss.mail.feature.mailsettings.presentation.StorageState
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
 import com.otusfoss.mail.feature.read.presentation.ReadRelay
 import kotlinx.coroutines.CoroutineScope
@@ -74,6 +75,9 @@ internal class MailStates(
         ) { list.refreshAll() }
 
     val addressPins = AddressPinsState(services.stores.addressPins)
+
+    /** How long each account's mail stays on the device; a shorter time trims in [work]. */
+    val storage = StorageState(behavior, services::storageUse, services::trimMail, services.work)
 
     fun cachedShipment(message: MailMessage) = services.bodies.cachedShipment(message)
 

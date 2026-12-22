@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.mailbox.sharedFolders
 import com.otusfoss.mail.feature.inbox.presentation.components.MailListPreview
 import com.otusfoss.mail.feature.mailsettings.presentation.components.FolderOption
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailListRow
+import com.otusfoss.mail.feature.mailsettings.presentation.components.storageRow
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.ActionBarSettingsScreen
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.AllowedSendersScreen
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.MailBehaviorScreen
@@ -70,8 +71,8 @@ internal fun MailListSettingsPage(
 }
 
 /**
- * Mail behavior, whose Sidebar, Filter panel, Action bar, and Signatures rows open their own
- * pages, and whose swipes can move mail to any shared folder.
+ * Mail behavior, whose Sidebar, Filter panel, Action bar, Signatures, and Storage rows open their
+ * own pages, and whose swipes can move mail to any shared folder.
  */
 @Composable
 internal fun MailBehaviorPage(
@@ -79,13 +80,15 @@ internal fun MailBehaviorPage(
     navigation: MailNavigation,
     back: () -> Unit,
 ) {
+    val pages = behaviorPages { page -> { navigation.go(page) } }
     MailBehaviorScreen(
         states.behavior,
         rememberFolderPills(states),
         // Not remembered: folder colors change apart from the accounts.
         sidebarPinOptions(states.folders.all.accounts, states.folders.colors::groupColorOf),
         rememberSharedFolders(states).map { FolderOption(it.path, states.folders.colors.groupColorOf(it)) },
-        behaviorPages { page -> { navigation.go(page) } },
+        pages,
+        storageRow(states.storage, states.accounts.accounts, pages.storage),
         onBack = back,
     )
 }

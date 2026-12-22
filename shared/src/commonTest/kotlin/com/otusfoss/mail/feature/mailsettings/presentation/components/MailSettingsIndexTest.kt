@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.mailsettings.presentation.components
 
+import com.otusfoss.core.accounts.domain.ConnectedAccount
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.settings.presentation.SettingsItem
@@ -22,12 +23,15 @@ import com.otusfoss.mail.core.settings.domain.SidebarLayout
 import com.otusfoss.mail.core.settings.domain.SidebarSection
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
+import com.otusfoss.mail.feature.mailsettings.presentation.StorageState
 import kotlinx.coroutines.CoroutineScope
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+private val ADA = ConnectedAccount("ada", "Ada", "ada@example.org", "example.org")
 
 class MailSettingsIndexTest {
     private val opened = mutableListOf<String>()
@@ -42,6 +46,7 @@ class MailSettingsIndexTest {
                 filterPanel = { opened += "Filter panel: $it" },
                 actionBar = { opened += "Action bar: $it" },
                 signatures = { opened += "Signatures: $it" },
+                storage = { opened += "Storage: $it" },
             )
         return settingsIndex {
             page("Appearance", { opened += "Appearance: $it" }) {
@@ -49,7 +54,9 @@ class MailSettingsIndexTest {
                 row(mailListRow(state, dates) { opened += "Mail list: $it" })
             }
             page("Mail behavior", { opened += "Mail behavior: $it" }) {
-                sections(mailBehaviorSettings(state, emptyList(), emptyList(), rtl = false, pages))
+                val storage = StorageState(state, { null }, {}, scope)
+                val row = storageRow(storage, listOf(ADA), pages.storage)
+                sections(mailBehaviorSettings(state, emptyList(), emptyList(), rtl = false, pages, row))
             }
             page("Privacy & security", { opened += "Privacy: $it" }) {
                 val device = DevicePrivacy(screen = true, keyboard = true)
@@ -81,6 +88,16 @@ class MailSettingsIndexTest {
     @Test
     fun downloadingMailAheadIsFoundUnderMailBehavior() {
         assertEquals(listOf("Mail behavior"), index().path("Download mail ahead"))
+    }
+
+    @Test
+    fun storageAndHowLongMailStaysAreFound() {
+        assertEquals(listOf("Mail behavior"), index().path("Storage"))
+        listOf("keep mail", "90 days", "Everything").forEach { query ->
+            assertTrue("Keep mail for" in index().search(query).map { it.title }, query)
+        }
+        assertTrue("Storage" in index().search("space").map { it.title })
+        assertEquals(listOf("Mail behavior", "Storage"), index().path("Keep mail for"))
     }
 
     @Test

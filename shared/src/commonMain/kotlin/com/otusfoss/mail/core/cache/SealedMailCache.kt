@@ -45,8 +45,10 @@ class SealedMailCache(
 
     override suspend fun trim(
         kind: CacheKind,
-        epochMillis: Long,
-    ) = cache.trim(kind, epochMillis)
+        cutoffs: TrimCutoffs,
+    ) = cache.trim(kind, cutoffs)
+
+    override suspend fun sizes(): Map<String, Long> = cache.sizes()
 
     override suspend fun forget(loginId: String) = cache.forget(loginId)
 

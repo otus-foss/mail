@@ -56,17 +56,27 @@ class InMemoryMailCache : MailCache {
 
     override suspend fun trim(
         kind: CacheKind,
-        epochMillis: Long,
+        cutoffs: TrimCutoffs,
     ) {
         lock.withLock {
             logins =
-                logins.mapValues { (_, login) ->
-                    val kept =
-                        login.objects[kind].orEmpty().filterValues { (it.receivedMillis ?: epochMillis) >= epochMillis }
+                logins.mapValues { (loginId, login) ->
+                    val before = cutoffs.of(loginId) ?: return@mapValues login
+                    val kept = login.objects[kind].orEmpty().filterValues { (it.receivedMillis ?: before) >= before }
                     login.copy(objects = login.objects + (kind to kept))
                 }
         }
     }
+
+    override suspend fun sizes(): Map<String, Long> =
+        lock.withLock {
+            logins.mapValues { (_, login) ->
+                val texts =
+                    login.objects.values.flatMap { byId -> byId.values.map { it.json } } +
+                        login.values.values
+                texts.sumOf { it.encodeToByteArray().size.toLong() }
+            }
+        }
 
     override suspend fun forget(loginId: String) {
         lock.withLock { logins = logins - loginId }

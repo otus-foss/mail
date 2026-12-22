@@ -40,8 +40,10 @@ internal class RecoveringMailCache(
 
     override suspend fun trim(
         kind: CacheKind,
-        epochMillis: Long,
-    ): Unit = access { trim(kind, epochMillis) }
+        cutoffs: TrimCutoffs,
+    ): Unit = access { trim(kind, cutoffs) }
+
+    override suspend fun sizes(): Map<String, Long> = reading { sizes() }
 
     override suspend fun forget(loginId: String) {
         lock.withLock {
@@ -70,12 +72,11 @@ internal class RecoveringMailCache(
             used.operation()
         } catch (unavailable: CacheStorageException) {
             if (unavailable.transient || used !== disk) throw unavailable
-            val result = memory().operation()
+            // Every caller that finds the disk broken gets the same memory cache in its place.
+            active = fallback
+            val result = fallback.operation()
             if (reportWriteFailure) throw unavailable
             result
         }
     }
-
-    /** Puts the memory cache in the broken disk's place; every caller that finds it broken gets the same one. */
-    private fun memory(): MailCache = fallback.also { active = it }
 }

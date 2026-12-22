@@ -31,10 +31,19 @@ deleteKind:
 DELETE FROM cached_object
 WHERE login_id = :loginId AND kind = :kind;
 
--- Objects without a received time stay.
-trim:
+-- Objects without a received time stay. The logins in :except have a cutoff of their own.
+trimOthers:
 DELETE FROM cached_object
-WHERE kind = :kind AND received_millis < :epochMillis;
+WHERE kind = :kind AND received_millis < :epochMillis AND login_id NOT IN :except;
+
+trimLogin:
+DELETE FROM cached_object
+WHERE login_id = :loginId AND kind = :kind AND received_millis < :epochMillis;
+
+-- What each login's rows take; a blob's length counts bytes, a text's counts characters.
+sizes:
+SELECT login_id, SUM(LENGTH(CAST(json AS BLOB))) FROM cached_object
+GROUP BY login_id;
 
 forgetLogin:
 DELETE FROM cached_object
