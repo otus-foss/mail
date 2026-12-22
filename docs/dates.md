@@ -307,24 +307,20 @@ whether the sender can be trusted.
     - a due date on a bill that was cancelled or voided, needs no payment, or is taken back by a
       credit note named in the subject or a heading. It counts for this bill only: another number,
       or "this one replaces it", leaves the new bill due;
-    - a due date on a paid bill, also one that still prints a due date ahead. A subject that says a
-      payment arrived counts, and so does "Invoice 42 was paid", "paid in full", "Paid on" with a
-      day that is past, a balance of zero, or an amount paid that equals the total. News of a
-      payment that names another time ("last month", a month), or stands in a mail that still states
-      an open amount, is about an earlier one. So is a zero beside an old or past due balance. A
-      subject that only thanks gives way to an open bill;
+    - a due date on a paid bill, also one that still prints a due date ahead (see
+      [Paid](#paid));
     - a due date in the minutes of a meeting, as the subject or a heading names them. "Recap" and
       "Zusammenfassung" name minutes only beside a word for a meeting;
     - a renewal or trial that was cancelled or will not renew, whoever ended it, also in a label
-      ("Auto-renewal: Off") or a noun ("la résiliation de votre abonnement"). "You can turn off
-      auto-renew" ends nothing;
+      ("Auto-renewal: Off") or a noun ("la résiliation de votre abonnement"). A line such as
+      "Status: Cancelled" counts in a mail that speaks of a plan. "You can turn off auto-renew"
+      ends nothing;
     - an event that was cancelled, not confirmed, or said not to take place ("findet nicht statt",
-      "won't go ahead", "there is no class"), unless the mail names its new day. A sender who asks
-      for another day and says why (illness, "unfortunately") calls it off too, while "To arrange
-      another day, call us" does not. A delay leaves the day. A rule is not news: a condition ("in
-      the event", "falls", "au cas où", "qualora"), "when", "where", "any", "every" and their kin,
-      "a booking is cancelled", and a cancellation policy in the subject silence nothing, and
-      neither does a practice that moved or the sender's own party;
+      "won't go ahead", "there is no class", "Friday's session is off"), unless the mail names its
+      new day. "We have cancelled" counts when the booked thing is what was cancelled, not a fee or
+      a setting beside it. A sender who asks for another day and says why (illness,
+      "unfortunately") calls it off too, while "To arrange another day, call us" does not. A delay
+      leaves the day. A practice that moved and the sender's own party silence nothing;
     - an event from a request, an offer, a quote, a price alert, a basket, a booking left
       unfinished or one that waits for a yes. The subject or heading must say so, or a sentence
       about this booking. A mail that says it is confirmed keeps its day beside any offer;
@@ -332,6 +328,40 @@ whether the sender can be trusted.
       payment, a subscription, or a trial.
 15. **Agreement.** All mentions of a kind must fit one day. Two different times leave an event
     without a time. A trial and a renewal on the same day are the trial.
+
+### When a sentence hides a date
+
+A real bill or a confirmed booking that disappears is the worst mistake, so a sentence hides or
+takes back a date only when it states why. Paid, cancelled, ended, and nothing owed all ask the
+same check (`Statement.kt`). These state nothing:
+
+- a question, also one without a question mark ("Wurde die Rechnung bezahlt");
+- anything asked, wished, allowed, or still to come before the fact ("please make sure", "bis",
+  "veuillez", "receipt to follow");
+- a condition or a rule ("if", "sobald", "au cas où", "when", a cancellation policy);
+- anyone's case ("a booking that is cancelled", "passengers whose flight");
+- a part of the whole ("partly paid", "£50.00 is missing").
+
+A condition reaches over the rest of its sentence, a wish over its clause, so "Your booking is
+cancelled, please call us" is stated.
+
+### Paid
+
+A mail asks for money when an amount above zero stands beside a label for what is owed or for a
+new bill, or when it asks the reader to pay. Such a mail keeps its bill unless a sentence states
+that this bill is paid:
+
+- by "this invoice" or "your bill";
+- by its number, which the mail also gives elsewhere;
+- by the sum it asks for, told in the past below that sum ("£84.17 went through"). Money that
+  went back or paid something else does not count;
+- by its state ("Payment status: Completed", "No payment needed").
+
+A mail that asks for nothing is also paid by news of a payment: a receipt, "paid in full", "Paid
+on" with a day that is past, a balance of zero, or an amount paid that equals the total. News that
+names another time ("last month", a month) is about an earlier bill, and so is a zero or a payment
+that stands before the amount owed now. A subject follows the same rules and gives way to a body
+that asks for money. "Not paid" is the opposite of paid.
 
 Each date keeps the words it was read from, at most about 120 characters, with the place of the
 date in them. A body is quoted before the subject.
@@ -410,11 +440,11 @@ for nothing. Within one mail nothing changes: its soonest date ahead counts.
 wurde abgesagt" names no day, but the mail it answers still shows one. A cancellation and a move
 both count, in the subject or in a sentence about a visit or a booking, whatever booking data the
 mail holds. A rule for every visit, a condition, one seat, ticket or passenger of several, and a
-denial ("has not been moved") do not. It takes the sender's word only when the server verified
+denial ("has not been moved") do not, by the check of
+[when a sentence hides a date](#when-a-sentence-hides-a-date). It takes the sender's word only when the server verified
 them, and it counts within its conversation only. A mail that names a visit's new day gives that day
-from its words (see [Dates in the words](#dates-in-the-words)). A sentence saying that something
-must be cancelled reads in English ("we have to cancel your appointment") and in German with
-"leider"; the same in French or Italian does not.
+from its words (see [Dates in the words](#dates-in-the-words)). A line such as "Status:
+Cancelled" takes the visit back when the mail names one.
 
 A withdrawal takes the **day** its sentence names, so a visit on another day stays. A day the
 sentence says stays, moves to, or was cancelled on is not it, and two named days give two. A day
@@ -424,9 +454,9 @@ none by its subject.
 
 A newer mail also takes back:
 
-- **The due date**, when it says that this bill is cancelled, credited, settled or paid. A mail that
-  itself asks for money is a new bill, so there only news of this payment counts. A failed or part
-  payment, a rest that is still open, a deposit and thanks in advance take nothing.
+- **The due date**, when it says that this bill is cancelled, credited, settled or paid, by the
+  rules of [Paid](#paid). A failed or part payment, a rest that is still open, a deposit and thanks
+  in advance take nothing.
 - **The renewal and the trial's end**, when it says that a plan or a trial was cancelled or has
   ended, or no longer renews. "You can cancel" and a changed or upgraded plan do not.
 

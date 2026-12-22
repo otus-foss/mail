@@ -60,7 +60,9 @@ says nothing about the code or names two different lifetimes, also of other thin
   after a sentence about the code, or no subject at all ("Valid for 10 minutes"). A ticket, a pass,
   a reservation, an offer, the mail itself ("This email is valid for"), or a link that works for a
   while gives the code no lifetime. "The code and link" speak of the code. A sentence that only
-  warns ("Do not share it with anyone") may stand between the code and its lifetime.
+  warns ("Do not share it with anyone") may stand between the code and its lifetime. A warning
+  about a link ("Do not share this link") moves on to the link, so an "it" after it is not the
+  code.
 - The lifetime of a temporary password, a password reset, a login, a session, an invitation, a
   trial, or a download is not the code's, unless the sentence names the code.
 
