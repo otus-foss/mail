@@ -107,4 +107,33 @@ class BlockDatesTest {
             mail("Minutes", "Date: 29 January 2027\nTime: 14:00\nPresent: everyone"),
             mail("Ticket 4411 updated", "Date: 29 January 2027\nTime: 19:00\nOwner: Sam"),
         )
+
+    @Test
+    fun ofTwoTripEndsSideBySideTheFirstCellSpeaks() =
+        check(
+            DateCase(
+                "English",
+                table("Pick-up|Drop-off", "Fri, Jul 2, 2027<br>9:30 AM|Fri, Jul 9, 2027<br>5:00 PM"),
+                "Event 2027-07-02 09:30",
+            ),
+            DateCase(
+                "German",
+                table("Abholung|Rückgabe", "Fr, 02.07.2027<br>09:30 Uhr|Fr, 09.07.2027<br>17:00 Uhr"),
+                "Event 2027-07-02 09:30",
+            ),
+            DateCase(
+                "French",
+                table("Départ|Retour", "vendredi 2 juillet 2027<br>09h30|vendredi 9 juillet 2027<br>17h00"),
+                "Event 2027-07-02 09:30",
+            ),
+            DateCase(
+                "Italian",
+                table("Ritiro|Riconsegna", "2 luglio 2027<br>09:30|9 luglio 2027<br>17:00"),
+                "Event 2027-07-02 09:30",
+            ),
+            DateCase(
+                "headings of something else",
+                table("Ordered|Updated", "Fri, Jul 2, 2027<br>9:30 AM|Fri, Jul 9, 2027<br>5:00 PM"),
+            ),
+        )
 }

@@ -13,6 +13,11 @@ internal object BlockWords {
             """travel date|besuchsdatum|termindatum|veranstaltungsdatum|reisedatum|date de la visite|""" +
             """date du rendez-vous|date du voyage|data della visita|data dell'appuntamento|data del viaggio|""" +
             """date|datum|data|appointment|termin|rendez-vous|appuntamento|when|wann|quand|quando|$STARTS"""
+    private const val TRIP_ENDS =
+        """pick-?up|drop-?off|collection|return|check-?in|check-?out|departure|arrival|outbound|abholung|""" +
+            """ubernahme|anmietung|ruckgabe|abgabe|anreise|abreise|abfahrt|ankunft|hinflug|ruckflug|hinfahrt|""" +
+            """ruckfahrt|depart|arrivee|retour|aller|prise en charge|restitution|partenza|arrivo|ritiro|""" +
+            """riconsegna|restituzione|andata|ritorno"""
     private const val TIMES = """appointment time|entry time|time|uhrzeit|zeit|heure|orario|ora"""
     private const val DOOR_TIMES =
         """doors(?: open)?|admission|einlass|ouverture des portes|apertura (?:delle )?porte"""
@@ -24,6 +29,7 @@ internal object BlockWords {
     val timeHeading = Regex("""(?:$STARTS|$TIMES|$DOOR_TIMES):?""")
     val start = Regex("""^(?:$STARTS)""")
     val leaving = Regex(LEAVING)
+    val tripEnd = Regex("""(?:$TRIP_ENDS):?""")
     val doors = Regex("""^(?:$DOOR_TIMES)""")
     val arrivalTime = Regex("""^(?:an|arr\.?|arrival|arrivee|arrivo) """)
     val bareTime = Regex("""(?:ab )?\d{1,2}[:.h]\d\d(?: ?(?:uhr|am|pm))?""")

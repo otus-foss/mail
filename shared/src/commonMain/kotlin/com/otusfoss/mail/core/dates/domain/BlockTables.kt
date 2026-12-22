@@ -56,4 +56,36 @@ internal fun tripDay(
     return listOfNotNull(found).firstOfEachDay()
 }
 
+/**
+ * "Pick-up" and "Drop-off" side by side, over two cells that each set a day above its time. The
+ * cells come apart line by line, the first one first, and it is when to be there.
+ */
+internal fun pairDay(
+    lines: List<DateLine>,
+    index: Int,
+    context: SourceContext,
+): List<Mention> {
+    val date = lines.getOrNull(index + 1)?.loneDate()
+    if (date == null || !lines[index].isTwoTripEnds()) return emptyList()
+    val time = lines.getOrNull(index + 2)?.takeIf { BlockWords.bareTime.matches(it.folded) }?.timeFrom(0)
+    val found =
+        time
+            ?.takeUnless { BlockWords.anotherMatter.containsMatchIn(context.subject) }
+            ?.let { lines.outing(Day(index + 1, date, date.range), it, context) }
+    return listOfNotNull(found).firstOfEachDay()
+}
+
+private fun DateLine.isTwoTripEnds(): Boolean {
+    val names = cells.filterNot { it.isEmpty() }.map { folded.substring(it) }
+    return names.size == 2 && names.distinct().size == 2 && names.all(BlockWords.tripEnd::matches)
+}
+
+/** The one date of a line that holds nothing else than it and its weekday. */
+private fun DateLine.loneDate(): WrittenDate? =
+    dates.singleOrNull()?.takeIf {
+        DAY_ALONE.matches(folded.substring(0, it.range.first)) && it.range.last == folded.lastIndex
+    }
+
 private fun List<Mention>.firstOfEachDay(): List<Mention> = distinctBy { it.days }.map { it.asDeparture() }
+
+private val DAY_ALONE = Regex("""(?:\p{L}{2,10}\.?,? )?""")

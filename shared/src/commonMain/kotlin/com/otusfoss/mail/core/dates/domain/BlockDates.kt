@@ -15,7 +15,10 @@ internal fun blockDates(
 ): List<Mention> {
     if (lines.all { it.dates.isEmpty() }) return emptyList()
     return labelledDays(lines, context) +
-        lines.indices.flatMap { tableDays(lines, it, context) + tripDay(lines, it, context) }
+        lines.indices.flatMap {
+            tableDays(lines, it, context) + tripDay(lines, it, context) +
+                pairDay(lines, it, context)
+        }
 }
 
 private fun labelledDays(
@@ -55,11 +58,19 @@ internal fun List<DateLine>.visit(
     context: SourceContext,
     showsOnly: Boolean = false,
 ): Mention? {
-    val line = get(day.at)
     val rows = (block.first - ROWS_AROUND..block.last + ROWS_AROUND).mapNotNull(::getOrNull)
-    val days = possibleDays(day.date, context.arrived, DateKind.Event)
-    if (days == null || !context.speaksOfAGathering(rows.joinToString(" ") { it.folded }, showsOnly)) return null
-    val words = line.quote(day.label, day.date.range, day.date.range.last + 1, follows = false)
+    return outing(day, time, context)
+        ?.takeIf { context.speaksOfAGathering(rows.joinToString(" ") { it.folded }, showsOnly) }
+}
+
+/** An event on [day] at [time], quoted from its line, when the day can be one. */
+internal fun List<DateLine>.outing(
+    day: Day,
+    time: EventTime,
+    context: SourceContext,
+): Mention? {
+    val days = possibleDays(day.date, context.arrived, DateKind.Event) ?: return null
+    val words = get(day.at).quote(day.label, day.date.range, day.date.range.last + 1, follows = false)
     return Mention(DateKind.Event, days, time, words)
 }
 

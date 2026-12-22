@@ -50,6 +50,9 @@ class HtmlTextTest {
                     markCells = true,
                 ).replace("\n\n", "\n"),
         )
+        // A cell that runs over two lines keeps its last one to itself.
+        val stacked = "<tr><td>A<br>1</td><td>B<br>2</td><td>C</td></tr><tr><td>D</td><td>E</td></tr>"
+        assertEquals("A\n1\nB\n2\nC\nD\tE", "<table>$stacked</table>".htmlToText(markCells = true))
         val hostile = "<td colspan=999999999>".repeat(10_000) + "x"
         assertEquals(51, hostile.htmlToText(markCells = true).length)
     }

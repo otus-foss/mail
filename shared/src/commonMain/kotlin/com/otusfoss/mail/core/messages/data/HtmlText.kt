@@ -190,6 +190,9 @@ private class CellMarks {
     private var span = 0
     private var written = false
 
+    /** Whether the last cell's text runs over more lines than one. */
+    private var stacked = false
+
     fun open(attributes: String) {
         owed = minOf(owed + span, MOST_OWED)
         span = colspan(attributes)
@@ -200,11 +203,15 @@ private class CellMarks {
         text: StringBuilder,
         onItsLine: Boolean,
     ): Boolean {
-        val mark = owed > 0 && (onItsLine || !written)
+        if (owed == 0 && written && !onItsLine) stacked = true
+        val apart = owed > 0 && stacked && onItsLine
+        if (apart) text.append('\n')
+        val mark = owed > 0 && !apart && (onItsLine || !written)
+        if (owed > 0) stacked = false
         if (mark) repeat(owed) { text.append('\t') }
         owed = 0
         written = span > 0
-        return mark
+        return mark || apart
     }
 
     /** The cells left empty at the end of a row count too. */
@@ -216,6 +223,7 @@ private class CellMarks {
         owed = 0
         span = 0
         written = false
+        stacked = false
     }
 
     private fun colspan(attributes: String): Int {
