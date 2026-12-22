@@ -59,7 +59,7 @@ internal fun MailMessage.inConversation(
             members = listed.map { ThreadMember(it.id, it.boxes, mailboxId, it.flags, location.mailboxRole) },
             emails =
                 newestFirst.mapNotNull { email ->
-                    email.received?.let { FiledEmail(email.id, email.boxes, receivedAt(it, zone)) }
+                    email.received?.let { FiledEmail(email.id, email.boxes, it) }
                 },
             exchanged = counted.any(view::isSent) && counted.any { !view.isSent(it) },
             reply =
@@ -111,7 +111,7 @@ private fun merge(
     val emails =
         (conversation.emails + other.conversation?.emails.orEmpty())
             .distinctBy { it.emailId }
-            .sortedByDescending { it.received.sortKey }
+            .sortedByDescending { it.arrived }
     val latest = latest(conversation, other.conversation)
     return kept.copy(
         conversation =

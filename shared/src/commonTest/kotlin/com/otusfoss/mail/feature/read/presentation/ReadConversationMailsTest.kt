@@ -101,7 +101,7 @@ class ReadConversationMailsTest {
 
     @Test
     fun aMailTheDeviceHoldsNoPageOfIsReadInItsPlaceForItsDate() {
-        val emails = listOf("e3", "a1", "e2", "e1").map { FiledEmail(it, setOf("archive"), row.received) }
+        val emails = listOf("e3", "a1", "e2", "e1").map { FiledEmail(it, setOf("archive"), row.arrived) }
         val knowing = row.copy(conversation = row.conversation?.copy(emails = emails))
 
         state.showPages(device(page("e3"), page("e1")))

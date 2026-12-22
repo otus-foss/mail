@@ -51,7 +51,7 @@ private fun List<MailMessage>.parcelRow(): MailMessage {
             senders = rows.map { it.sender }.distinctBy { EmailAddressKey(it.address) },
             answered = rows.any { it.attributes.answered },
             members = rows.map { it.member() },
-            emails = rows.map { FiledEmail(it.emailId, it.location.mailboxIds, it.received) },
+            emails = rows.map { FiledEmail(it.emailId, it.location.mailboxIds, it.arrived) },
             invite = rows.any { it.attributes.invite },
             shipmentPages = rows.map { it.copy(conversation = null) },
         )

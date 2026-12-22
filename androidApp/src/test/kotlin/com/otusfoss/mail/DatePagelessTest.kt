@@ -42,7 +42,7 @@ class DatePagelessTest {
         compose.showDated(row, dateContext(pages, dates, toasts = toasts, complete = false))
     }
 
-    private fun MailMessage.filedIn(mailbox: String) = FiledEmail(emailId, setOf(mailbox), received)
+    private fun MailMessage.filedIn(mailbox: String) = FiledEmail(emailId, setOf(mailbox), arrived)
 
     private fun shows(text: String) = compose.waitForNode(hasText(text, substring = true))
 
