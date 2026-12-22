@@ -136,7 +136,8 @@ internal class HeldEditTest : OutgoingMailFixture() {
         val ran = mutableListOf<String>()
         val actions =
             ScheduledActions(edit = { ran += "edit" }, sendNow = { ran += "now" }, cancel = { ran += "cancel" })
-        val page = PageSubject(offerMessage("1"), MailboxRole.Scheduled, onCompose = {}, scheduled = actions)
+        val page =
+            PageSubject(offerMessage("1"), MailboxRole.Scheduled, onCompose = {}, onForward = {}, scheduled = actions)
         val edit = assertNotNull(page.offerScheduled(MailAction.EditScheduled))
         val now = assertNotNull(page.offerScheduled(MailAction.SendNow))
         val cancel = assertNotNull(page.offerScheduled(MailAction.CancelSend))
@@ -146,7 +147,9 @@ internal class HeldEditTest : OutgoingMailFixture() {
         now.run()
         cancel.run()
         assertEquals(listOf("edit", "now", "cancel"), ran)
-        assertNull(PageSubject(offerMessage("1"), MailboxRole.Inbox, {}, actions).offerScheduled(MailAction.SendNow))
+        assertNull(
+            PageSubject(offerMessage("1"), MailboxRole.Inbox, {}, {}, actions).offerScheduled(MailAction.SendNow),
+        )
     }
 
     @Test

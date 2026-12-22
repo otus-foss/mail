@@ -38,6 +38,29 @@ class MessageExtrasTest {
     }
 
     @Test
+    fun aForwardAttachesEveryFileThenTheImagesTheBodyShows() {
+        val invite = EmailBodyPart("4", type = "text/calendar", blobId = "b-invite", size = 700)
+        val mail = EmailBodyPart("5", type = "message/rfc822", blobId = "b-mail", size = 1_200)
+        // Sent in a multipart/mixed body: in both text and HTML bodies, so not among the attachments.
+        val photo = EmailBodyPart("6", "beach.jpg", "image/jpeg", blobId = "b-photo", size = 5_000)
+        val words = EmailBodyPart("7", type = "text/plain", blobId = "b-words", size = 20)
+        val full =
+            email.copy(
+                attachments = listOf(logo, report, invite, mail),
+                textBody = listOf(words, photo),
+                htmlBody = listOf(words, photo),
+            )
+        val carried = full.forwardFiles("""<img src="cid:logo@x">""")
+        assertEquals(listOf("b-report", "b-invite", "b-mail", "b-photo", "b-logo"), carried.map { it.blobId })
+        assertEquals(listOf("report.pdf", "", "", "beach.jpg", "logo.png"), carried.map { it.name })
+        assertEquals(
+            listOf("report.pdf", "Attachment", "Attachment"),
+            full.files("""<img src="cid:logo@x">""").map { it.name },
+            "Read keeps naming them",
+        )
+    }
+
+    @Test
     fun aPostHeaderMarksOnlyAPublicHttpsAddressAsOneClick() {
         val urls = listOf("<ignored>", "mailto:leave@lists.example.org?subject=bye", "https://lists.example.org/u/1")
         val plain = email.copy(listUnsubscribe = urls)

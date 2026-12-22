@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.compose.domain
 
 import com.otusfoss.mail.core.files.MAX_ATTACHMENT_BYTES
 import com.otusfoss.mail.core.files.UploadException
+import com.otusfoss.mail.core.files.UploadFailure
 import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import com.otusfoss.mail.core.messages.domain.accountId
 
@@ -16,4 +17,11 @@ fun interface AttachmentUploads {
         bytes: ByteArray,
         type: String,
     ): Result<AttachmentBlob>
+
+    /** The bytes of [blob], at most [maxBytes], to upload them to another account. */
+    suspend fun download(
+        blob: AttachmentBlob,
+        type: String,
+        maxBytes: Int,
+    ): Result<ByteArray> = Result.failure(UploadException(UploadFailure.Failed))
 }
