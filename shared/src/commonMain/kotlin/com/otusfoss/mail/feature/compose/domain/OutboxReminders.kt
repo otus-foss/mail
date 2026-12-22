@@ -1,9 +1,12 @@
 package com.otusfoss.mail.feature.compose.domain
 
-import com.otusfoss.mail.core.messages.domain.ReplyReminder
-import com.otusfoss.mail.core.messages.domain.ReplyReminders
+import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.messages.domain.remindAt
+import com.otusfoss.mail.core.reminders.domain.Reminder
+import com.otusfoss.mail.core.reminders.domain.ReminderReason
+import com.otusfoss.mail.core.reminders.domain.Reminders
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -15,7 +18,7 @@ import kotlin.time.Instant
  */
 internal class OutboxReminders(
     private val entries: OutboxEntries,
-    private val reminders: ReplyReminders?,
+    private val reminders: Reminders?,
 ) {
     /** Lets [entry], whose message went, leave once its reminder is set. */
     suspend fun leave(entry: OutboxEntry) {
@@ -35,20 +38,22 @@ internal class OutboxReminders(
     /** Tries again to set a reminder [entry] still has. */
     suspend fun retry(entry: OutboxEntry) = if (entry.held == null) leave(entry) else hold(entry)
 
-    /** The reminder set, or still to set, for [message]. */
-    suspend fun find(message: SentMessage): ReplyReminder? =
-        entries.all().firstNotNullOfOrNull { entry -> entry.reminder?.takeIf { it.isFor(message) } }
-            ?: reminders?.find(message.accountId, message.emailId)
+    /** How long [message] waits for a reply, whether its reminder is set or still to set; null without one. */
+    suspend fun replyWait(message: SentMessage): ReplyWait? {
+        val unset = entries.all().firstNotNullOfOrNull { entry -> entry.reminder?.takeIf { it.mail == message.mail } }
+        val reminder = unset ?: reminders?.load()?.get(message.mail)
+        return (reminder?.reason as? ReminderReason.NoReply)?.wait
+    }
 
     /** Drops the reminder of [message], whose send was canceled. */
     suspend fun forget(message: SentMessage) {
-        entries.removeIf { entry -> entry.onlyReminds && entry.reminder?.isFor(message) == true }
-        reminders?.forget(message.accountId, message.emailId)
+        entries.removeIf { it.onlyReminds && it.reminder?.mail == message.mail }
+        reminders?.change(message.mail) { kept -> kept.takeUnless { it.reason is ReminderReason.NoReply } }
     }
 
     private suspend fun set(entry: OutboxEntry): Boolean {
         val reminder = entry.reminder ?: return true
-        return reminders == null || failSafe { reminders.remind(reminder) }.isSuccess
+        return reminders == null || failSafe { Result.success(reminders.set(reminder)) }.isSuccess
     }
 }
 
@@ -67,14 +72,18 @@ internal fun OutboxEntry.reminding(
     val remindAt = replyWait.remindAt(sentAt.toLocalDateTime(zone)).toInstant(zone)
     return copy(
         reminder =
-            ReplyReminder(
+            Reminder(
                 draft.accountId,
                 emailId,
-                draft.messageId,
-                (draft.to + draft.cc + draft.bcc).distinct(),
-                sentAt.toEpochMilliseconds(),
                 remindAt.toEpochMilliseconds(),
-                replyWait,
+                setMillis = submitted.toEpochMilliseconds(),
+                reason =
+                    ReminderReason.NoReply(
+                        draft.messageId,
+                        (draft.to + draft.cc + draft.bcc).distinct(),
+                        sentAt.toEpochMilliseconds(),
+                        replyWait,
+                    ),
             ),
     )
 }
@@ -85,4 +94,4 @@ internal fun OutboxEntry.remindingFound(): OutboxEntry {
     return reminding(copy.emailId, Instant.fromEpochMilliseconds(copy.atMillis))
 }
 
-private fun ReplyReminder.isFor(message: SentMessage) = accountId == message.accountId && emailId == message.emailId
+private val SentMessage.mail: MessageKey get() = MessageKey(accountId, emailId)

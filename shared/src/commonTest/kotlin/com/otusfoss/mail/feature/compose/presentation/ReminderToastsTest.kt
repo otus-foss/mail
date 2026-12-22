@@ -2,7 +2,7 @@ package com.otusfoss.mail.feature.compose.presentation
 
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.ReplyWait
-import com.otusfoss.mail.testing.FakeReplyReminders
+import com.otusfoss.mail.testing.FakeReminders
 import com.otusfoss.mail.testing.OutgoingMailFixture
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 /** A send whose reminder could not be set says so, and Retry sets only the reminder. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ReminderToastsTest : OutgoingMailFixture() {
-    private val reminders = FakeReplyReminders()
+    private val reminders = FakeReminders()
     private val reminding =
         Outgoing(
             message.draft,

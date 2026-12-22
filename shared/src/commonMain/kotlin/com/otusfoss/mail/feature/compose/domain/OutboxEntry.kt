@@ -2,11 +2,11 @@ package com.otusfoss.mail.feature.compose.domain
 
 import com.otusfoss.mail.core.messages.domain.AnsweredMessage
 import com.otusfoss.mail.core.messages.domain.Draft
-import com.otusfoss.mail.core.messages.domain.ReplyReminder
 import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.messages.domain.SERVER_SPARE
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.messages.domain.answered
+import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.storage.StoreField
 import com.otusfoss.mail.core.storage.StoreSpec
 import com.otusfoss.mail.core.storage.TextCodec
@@ -47,7 +47,7 @@ data class OutboxEntry(
     /** The device id the draft waited under before it was sent, so Undo can put it back. */
     val deviceDraftId: String? = null,
     val replyWait: ReplyWait? = null,
-    val reminder: ReplyReminder? = null,
+    val reminder: Reminder? = null,
 ) {
     /** The time the message was given, or null when it goes as soon as it is due. */
     val sendAt: Instant? get() = sendAtMillis?.let(Instant::fromEpochMilliseconds)

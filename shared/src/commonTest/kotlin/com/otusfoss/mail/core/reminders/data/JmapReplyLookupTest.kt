@@ -1,9 +1,11 @@
-package com.otusfoss.mail.core.messages.data
+package com.otusfoss.mail.core.reminders.data
 
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
-import com.otusfoss.mail.core.messages.domain.ReplyFinding
-import com.otusfoss.mail.core.messages.domain.ReplyReminder
 import com.otusfoss.mail.core.messages.domain.ReplyWait
+import com.otusfoss.mail.core.reminders.domain.ReminderReason
+import com.otusfoss.mail.core.reminders.domain.ReplyFinding
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.testing.MARA
 import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -15,16 +17,15 @@ class JmapReplyLookupTest {
     private val calls = mutableListOf<String>()
     private val sent = Instant.parse("2026-10-30T12:00:00Z")
     private val mail = email("e9", "ada@example.org", "2026-10-30T12:00:01Z")
-    private val reminder =
-        ReplyReminder(
-            "ada",
-            "e9",
+    private val reason =
+        ReminderReason.NoReply(
             "m1@otus.mail",
-            recipients = emptyList(),
-            sent.toEpochMilliseconds(),
+            listOf(MARA),
             sent.toEpochMilliseconds(),
             ReplyWait.Days(3),
         )
+    private var own: OwnAddresses? =
+        OwnAddresses(mapOf("ada" to listOf("ada@example.org"), "work" to listOf("ada@work.example")))
 
     /** What a server with these [thread] emails, and these [named] by a header search, says of the mail. */
     private suspend fun find(
@@ -36,7 +37,7 @@ class JmapReplyLookupTest {
                 calls += body
                 if ("Thread/get" in body) threadAnswer(thread.toList()) else named
             }
-        return JmapReplyLookup(connections) { OwnAddresses(mapOf("ada" to listOf("ada@example.org"))) }.find(reminder)
+        return JmapReplyLookup(connections) { own }.find(MessageKey("ada", "e9"), reason)
     }
 
     @Test
@@ -79,7 +80,8 @@ class JmapReplyLookupTest {
                         more = """, "header:Content-Type:asRaw": " Multipart/Report; a=b"""",
                     ),
                     email("e12", "post@example.org", more = """, "header:Return-Path:asRaw": " <>""""),
-                    email("e13", "ada@example.org"),
+                    email("e13", "Ada@Example.org"),
+                    email("e14", "ada@work.example"),
                 )
             assertEquals(ReplyFinding.NoReply, find(*thread))
         }
@@ -106,6 +108,14 @@ class JmapReplyLookupTest {
     @Test
     fun aFailedLookupIsUnknown() =
         runTest { assertEquals(ReplyFinding.Unknown, find(mail, named = failed("serverUnavailable"))) }
+
+    @Test
+    fun aPossibleReplyIsUnknownWhileTheUsersAddressesAre() =
+        runTest {
+            own = null
+            assertEquals(ReplyFinding.Unknown, find(mail, email("e10", "ada@example.org")))
+            assertEquals(ReplyFinding.NoReply, find(mail), "Without a message to judge, nobody replied")
+        }
 
     private fun threadAnswer(emails: List<String>) =
         """{"methodResponses": [

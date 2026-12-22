@@ -1,5 +1,8 @@
 package com.otusfoss.mail.core.reminders.domain
 
+import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.shownName
+
 /** What becomes of a reminder when its time has come. */
 sealed interface DueOutcome {
     /** [mail] is back at the top of the Inbox, with a notification. */
@@ -16,11 +19,23 @@ sealed interface DueOutcome {
 
 /** Decides at its due time what becomes of a reminder, by its [ReminderReason]. */
 class ReminderRules(
+    private val replies: ReplyLookup,
     private val mails: RemindedMails,
 ) {
     suspend fun atDueTime(reminder: Reminder): DueOutcome =
-        when (reminder.reason) {
+        when (val reason = reminder.reason) {
             ReminderReason.Asked -> whileItExists(reminder)
+            is ReminderReason.NoReply -> whileUnanswered(reminder, reason)
+        }
+
+    private suspend fun whileUnanswered(
+        reminder: Reminder,
+        reason: ReminderReason.NoReply,
+    ): DueOutcome =
+        when (replies.find(reminder.mail, reason)) {
+            ReplyFinding.NoReply -> whileItExists(reminder)
+            ReplyFinding.Replied, ReplyFinding.Gone -> DueOutcome.Dropped
+            ReplyFinding.Unknown -> DueOutcome.Undecided
         }
 
     private suspend fun whileItExists(reminder: Reminder): DueOutcome =
@@ -36,4 +51,11 @@ val ReminderReason.returnedLine: String
     get() =
         when (this) {
             ReminderReason.Asked -> "Reminder"
+            is ReminderReason.NoReply -> "No reply from ${recipients.joined()}"
         }
+
+/** The first of these people, and how many more there are, as a row names several: "Mara König +2". */
+private fun List<MailSender>.joined(): String {
+    val others = size - 1
+    return first().shownName + if (others > 0) " +$others" else ""
+}

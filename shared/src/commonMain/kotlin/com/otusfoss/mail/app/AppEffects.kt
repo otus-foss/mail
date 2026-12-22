@@ -86,6 +86,7 @@ private fun ServerChangeEffects(
     LaunchedEffect(states) {
         reloadWhileShown(services.serverChanges.changes, services.visibility.shown) {
             states.compose.fileScheduled()
+            services.work.launch { services.reminders.mailArrived() }
             states.folders.all.refresh()
             states.list.refreshPages(keepReport = true)
             if (inboxShown()) states.list.feed.refresh(keepReport = true)

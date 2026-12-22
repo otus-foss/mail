@@ -1,4 +1,4 @@
-package com.otusfoss.mail.core.messages.data
+package com.otusfoss.mail.core.reminders.data
 
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
@@ -19,46 +19,66 @@ import com.otusfoss.mail.core.mail.isAutomatic
 import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.receivedTime
+import com.otusfoss.mail.core.messages.data.threadEmails
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
-import com.otusfoss.mail.core.messages.domain.PossibleReply
-import com.otusfoss.mail.core.messages.domain.ReplyFinding
-import com.otusfoss.mail.core.messages.domain.ReplyLookup
-import com.otusfoss.mail.core.messages.domain.ReplyReminder
-import com.otusfoss.mail.core.messages.domain.isAnsweredBy
+import com.otusfoss.mail.core.reminders.domain.PossibleReply
+import com.otusfoss.mail.core.reminders.domain.ReminderReason
+import com.otusfoss.mail.core.reminders.domain.ReplyFinding
+import com.otusfoss.mail.core.reminders.domain.ReplyLookup
+import com.otusfoss.mail.core.reminders.domain.mayBeAnsweredBy
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 
 /**
  * Looks for a reply in the sent mail's thread (RFC 8621, section 3). When that has none, it searches
  * for messages whose `In-Reply-To` or `References` header names the mail, which a server may keep in
- * another thread, as after a changed subject. [own] gives the user's addresses.
+ * another thread, as after a changed subject. [own] gives the user's addresses for a mail of a
+ * login, or null when they could not be read, since the user's own mail must not count as a reply.
+ * It is asked only once some message could be one.
  */
 class JmapReplyLookup(
     private val connections: JmapConnections,
-    private val own: () -> OwnAddresses,
+    private val own: suspend (loginId: String) -> OwnAddresses?,
 ) : ReplyLookup {
-    override suspend fun find(reminder: ReplyReminder): ReplyFinding =
+    override suspend fun find(
+        mail: MessageKey,
+        reason: ReminderReason.NoReply,
+    ): ReplyFinding =
         jmapCallOr(ReplyFinding.Unknown) {
-            val account = connections.mailAccount(reminder.accountId) ?: return ReplyFinding.Unknown
-            val thread = account.threadEmails(reminder.emailId, PROPERTIES)
-            val mail = thread.firstOrNull { it.id == reminder.emailId }
-            when {
-                mail == null || mail.isDraft -> ReplyFinding.Gone
-                reminder.isAnsweredByAny(thread, inThread = true) -> ReplyFinding.Replied
-                reminder.isAnsweredByAny(account.naming(reminder), inThread = false) -> ReplyFinding.Replied
-                else -> ReplyFinding.NoReply
-            }
+            val account = connections.mailAccount(mail.loginId) ?: return ReplyFinding.Unknown
+            val thread = account.threadEmails(mail.emailId, PROPERTIES)
+            val sent = thread.firstOrNull { it.id == mail.emailId }
+            if (sent == null || sent.isDraft) return ReplyFinding.Gone
+            val inThread = found(mail, reason, thread, inThread = true)
+            if (inThread != ReplyFinding.NoReply) return inThread
+            found(mail, reason, account.naming(reason.messageId), inThread = false)
         }
 
-    private fun ReplyReminder.isAnsweredByAny(
+    /** Whether one of [emails], other than [mail] itself, is a reply that the user did not write. */
+    private suspend fun found(
+        mail: MessageKey,
+        reason: ReminderReason.NoReply,
         emails: List<EmailObject>,
         inThread: Boolean,
-    ): Boolean = jmapDecoding { emails.any { !it.isDraft && isAnsweredBy(it.possibleReply(inThread), own()) } }
+    ): ReplyFinding {
+        val replies =
+            jmapDecoding {
+                emails.filterNot { it.isDraft || it.id == mail.emailId }.map { it.possibleReply(inThread) }
+            }.filter(reason::mayBeAnsweredBy)
+        if (replies.isEmpty()) return ReplyFinding.NoReply
+        val mine = own(mail.loginId)
+        return when {
+            mine == null -> ReplyFinding.Unknown
+            replies.all { mine.isMineAnywhere(it.sender) } -> ReplyFinding.NoReply
+            else -> ReplyFinding.Replied
+        }
+    }
 
     /**
-     * The emails with a header that contains [reminder]'s Message-ID. None on a server that cannot
+     * The emails with a header that contains [messageId]. None on a server that cannot
      * search headers, where the thread alone has to tell.
      */
-    private suspend fun MailAccount.naming(reminder: ReplyReminder): List<EmailObject> {
-        val messageId = reminder.messageId ?: return emptyList()
+    private suspend fun MailAccount.naming(messageId: String?): List<EmailObject> {
+        if (messageId == null) return emptyList()
         val filter = anyOf(headerFilter("In-Reply-To", messageId), headerFilter("References", messageId))
         return try {
             connection

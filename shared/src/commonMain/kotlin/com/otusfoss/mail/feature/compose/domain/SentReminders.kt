@@ -28,7 +28,7 @@ class SentReminders internal constructor(
         }
 
     /** How long [message], which the server holds, waits for a reply; null when it asked for no reminder. */
-    suspend fun replyWait(message: SentMessage): ReplyWait? = lock.withLock { reminding.find(message)?.wait }
+    suspend fun replyWait(message: SentMessage): ReplyWait? = lock.withLock { reminding.replyWait(message) }
 
     /** Drops the reminder of [message], whose send was canceled. */
     suspend fun forget(message: SentMessage) = lock.withLock { reminding.forget(message) }

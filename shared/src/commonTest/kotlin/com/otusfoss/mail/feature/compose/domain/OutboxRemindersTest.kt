@@ -11,8 +11,10 @@ import com.otusfoss.mail.core.messages.domain.SendException
 import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.messages.domain.remindAt
+import com.otusfoss.mail.core.reminders.domain.Reminder
+import com.otusfoss.mail.core.reminders.domain.ReminderReason
 import com.otusfoss.mail.core.storage.DeviceStore
-import com.otusfoss.mail.testing.FakeReplyReminders
+import com.otusfoss.mail.testing.FakeReminders
 import com.otusfoss.mail.testing.FakeScheduledSends
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -21,6 +23,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
@@ -32,7 +35,7 @@ import kotlin.time.Instant
 class OutboxRemindersTest {
     private val store = InMemoryStringMapStore()
     private val server = FakeScheduledSends()
-    private val reminders = FakeReplyReminders()
+    private val reminders = FakeReminders()
     private var sends = 0
     private var failure: SendFailure? = null
     private var check = SendCheck.NotSent
@@ -54,6 +57,8 @@ class OutboxRemindersTest {
             now = { now },
             reminders = reminders,
         )
+
+    private val Reminder.noReply get() = assertIs<ReminderReason.NoReply>(reason)
 
     private fun saved() = OutboxStore.ENTRIES.of(store.saved).orEmpty()
 
@@ -81,11 +86,12 @@ class OutboxRemindersTest {
             assertTrue(reminders.set.isEmpty(), "Nothing waits for a reply before the message goes")
             outbox.send(id)
             val reminder = reminders.set.single()
+            val reason = reminder.noReply
             assertEquals("e9", reminder.emailId)
-            assertEquals("$id@otus.mail", reminder.messageId)
-            assertEquals(listOf(mara), reminder.recipients)
-            assertEquals(NOW, reminder.sentAt)
-            assertEquals(aWeekAfter(NOW), reminder.remindAt)
+            assertEquals("$id@otus.mail", reason.messageId)
+            assertEquals(listOf(mara), reason.recipients)
+            assertEquals(NOW, reason.sentAt)
+            assertEquals(aWeekAfter(NOW), reminder.at)
             assertTrue(saved().isEmpty())
         }
 
@@ -103,8 +109,13 @@ class OutboxRemindersTest {
             val outbox = outbox()
             val monday = NOW + 3.days
             outbox.send(outbox.addReminding(sendAt = monday))
-            assertEquals(monday, reminders.set.single().sentAt)
-            assertEquals(aWeekAfter(monday), reminders.set.single().remindAt)
+            assertEquals(
+                monday,
+                reminders.set
+                    .single()
+                    .noReply.sentAt,
+            )
+            assertEquals(aWeekAfter(monday), reminders.set.single().at)
             assertEquals(ReplyWait.Days(7), outbox.reminders.replyWait(copy), "Edit opens with the wait it had")
 
             val scheduled = RemindedSends(server, outbox.reminders)
@@ -160,7 +171,13 @@ class OutboxRemindersTest {
             check = SendCheck.Sent
             now = NOW + 5.minutes
             outbox().resume()
-            assertEquals(NOW, reminders.set.single().sentAt, "It waits from the try that went")
+            assertEquals(
+                NOW,
+                reminders.set
+                    .single()
+                    .noReply.sentAt,
+                "It waits from the try that went",
+            )
             assertEquals("e9", reminders.set.single().emailId)
             assertTrue(saved().isEmpty())
         }
@@ -196,7 +213,12 @@ class OutboxRemindersTest {
             reminders.fails = false
             assertTrue(restarted.reminders.set(id))
             assertEquals(1, sends, "The message never goes twice")
-            assertEquals(NOW, reminders.set.single().sentAt)
+            assertEquals(
+                NOW,
+                reminders.set
+                    .single()
+                    .noReply.sentAt,
+            )
             assertTrue(saved().isEmpty())
         }
 

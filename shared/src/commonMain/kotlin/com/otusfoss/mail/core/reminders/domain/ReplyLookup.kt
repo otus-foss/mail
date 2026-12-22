@@ -1,10 +1,14 @@
-package com.otusfoss.mail.core.messages.domain
+package com.otusfoss.mail.core.reminders.domain
 
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlin.time.Instant
 
-/** Asks the server whether anyone replied to a sent mail. */
+/** Asks the server whether anyone replied to the sent mail that waits for a reply. */
 fun interface ReplyLookup {
-    suspend fun find(reminder: ReplyReminder): ReplyFinding
+    suspend fun find(
+        mail: MessageKey,
+        reason: ReminderReason.NoReply,
+    ): ReplyFinding
 }
 
 /** What the server says of the replies to a sent mail. */
@@ -33,15 +37,11 @@ data class PossibleReply(
 )
 
 /**
- * Whether [reply] answers the mail this reminder is for. It must come from a person other than the
- * user, whose addresses are [own]. It also arrived in the mail's thread after the mail went out, or
- * names the mail's Message-ID, which holds even when the device's clock is ahead of the server's.
+ * Whether [reply] answers the mail that waits for this reason, unless the user wrote it. It arrived
+ * in the mail's thread after the mail went out, or names the mail's Message-ID, which holds even
+ * when the device's clock is ahead of the server's.
  */
-fun ReplyReminder.isAnsweredBy(
-    reply: PossibleReply,
-    own: OwnAddresses,
-): Boolean {
-    val fromSomeoneElse = reply.sender.isNotBlank() && !own.isMineAnywhere(reply.sender)
+fun ReminderReason.NoReply.mayBeAnsweredBy(reply: PossibleReply): Boolean {
     val followsInThread = reply.inThread && reply.receivedAt > sentAt
-    return fromSomeoneElse && !reply.automatic && (followsInThread || messageId in reply.answers)
+    return reply.sender.isNotBlank() && !reply.automatic && (followsInThread || messageId in reply.answers)
 }

@@ -26,7 +26,6 @@ internal fun SendLaterSheet(
     onSchedule: (LocalDateTime?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val dates = LocalDateFormatter.current
     val earliest = remember(now) { earliestPick(now) }
     val sendNow = TimeSheetRow("Send now", Res.drawable.symbol_send) { onSchedule(null) }
     TimeSheet(
