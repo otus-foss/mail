@@ -143,4 +143,29 @@ class HtmlTextTest {
         assertEquals("Shown", "<img style=\"display:none\" src=\"x\">Shown".htmlToText())
         assertEquals("Shown", "<div style=\"display:none\"/>Shown".htmlToText())
     }
+
+    @Test
+    fun textHiddenTheWayOutlookAndPreviewLinesHideItGoes() {
+        listOf(
+            "mso-hide:all",
+            "font-size:0",
+            "font-size: 0px !important",
+            "max-height:0",
+            "max-height:0px; overflow:hidden",
+            "mso-hide:all; font-size:0; max-height:0",
+        ).forEach { assertEquals("Body", "<div style=\"$it\">Preview</div>Body".htmlToText(), it) }
+        listOf("font-size:0.9em", "font-size:10px", "max-height:0.5em", "max-height:100px", "mso-hide:none").forEach {
+            assertEquals("Shown\nBody", "<div style=\"$it\">Shown</div>Body".htmlToText(), it)
+        }
+    }
+
+    @Test
+    fun aColumnWithNoFontSizeKeepsWhatSizesItsTextAgain() {
+        val columns =
+            """<table><tr><td style="font-size:0px"><div style="font-size:0">
+            <div style="font-family:Arial;font-size:13px">Due 29.01.2027</div></div></td></tr></table>"""
+        assertEquals("Due 29.01.2027", columns.htmlToText())
+        assertEquals("Due", "<div style=\"font-size:0\"><p style=\"font: 14px Arial\">Due</p></div>".htmlToText())
+        assertEquals("After", "<div style=\"font-size:0\"><b style=\"font-size:0\">x</b></div>After".htmlToText())
+    }
 }

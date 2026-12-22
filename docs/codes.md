@@ -15,7 +15,8 @@ one, after removing copies of the same code.
    subject prefix, have no code. Mail that names no code anywhere has none.
 2. **Reading.** Links go, digits of any script read as 0 to 9, every space and dash becomes a
    plain one, and invisible characters go. `htmlToText` already drops hidden elements, such as a
-   preview line in `display:none`.
+   preview line in `display:none`, `mso-hide:all`, `max-height:0`, or a `font-size:0` that nothing
+   inside sets again.
 3. **Shapes.** 4 to 8 digits; two groups of three or of four digits ("482 913", "4829-1374");
    digits a space apart, as separate table cells come out ("4 8 2 9 1 3"); `G-` before digits,
    which Google writes; 5 to 10 letters and digits mixed ("K7M2QX", "tt226-5398x"); two groups

@@ -9,22 +9,43 @@ import com.otusfoss.mail.core.text.tagEnd
 
 /**
  * Whether a tag's [attributes] hide its element: a `hidden` attribute, or a `style` that sets
- * `display: none` or `visibility: hidden`. Mail hides preview lines and tracking text that way,
- * which a reader of the text should not see either. Other attributes and properties that merely
- * contain those words, such as `overflow: hidden` or `class="hidden"`, hide nothing.
+ * `display: none`, `visibility: hidden`, `mso-hide: all`, or `max-height: 0`. Mail hides preview
+ * lines and tracking text that way, which a reader of the text should not see either. Other
+ * attributes and properties that merely contain those words, such as `overflow: hidden` or
+ * `class="hidden"`, hide nothing.
  */
 internal fun hidesElement(attributes: String): Boolean =
     htmlAttributes(attributes).any { (name, value) ->
-        name == "hidden" || (name == "style" && hidingStyle(value))
+        name == "hidden" || (name == "style" && declarations(value).any(::hides))
     }
 
-/** Whether a `style` attribute's [style] declares `display: none` or `visibility: hidden`. */
-private fun hidingStyle(style: String): Boolean =
+/**
+ * Whether a tag's [attributes] set a font size of zero. That hides its text only when nothing inside
+ * sizes it again, as the columns of a newsletter do.
+ */
+internal fun zeroesText(attributes: String): Boolean =
+    htmlAttributes(attributes).any { (name, value) ->
+        name == "style" && declarations(value).any { (property, size) -> property == "font-size" && ZERO.matches(size) }
+    }
+
+/** Each property of a `style` attribute's [style] with its value, both in lowercase. */
+private fun declarations(style: String): Sequence<Pair<String, String>> =
     style
-        .split(';')
+        .splitToSequence(';')
         .map { declaration -> declaration.split(':', limit = 2).map { it.trim().lowercase() } }
         .filter { it.size == 2 }
-        .any { (property, value) -> HIDING.any { (hiding, start) -> property == hiding && value.startsWith(start) } }
+        .map { (property, value) -> property to value }
+
+private fun hides(declaration: Pair<String, String>): Boolean {
+    val (property, value) = declaration
+    return when (property) {
+        "display" -> value.startsWith("none")
+        "visibility" -> value.startsWith("hidden")
+        "mso-hide" -> value.startsWith("all")
+        "max-height" -> ZERO.matches(value)
+        else -> false
+    }
+}
 
 /**
  * Where the elements of [html] that an end tag closes end. The whole markup is matched once, at the
@@ -34,6 +55,7 @@ internal class ElementEnds(
     private val html: String,
 ) {
     private var ends: Map<Int, Int>? = null
+    private val sizes by lazy { SIZED.findAll(html).map { it.range.first }.toList() }
 
     /**
      * The index after the end tag that closes the element whose content starts at [contentStart], or
@@ -43,6 +65,15 @@ internal class ElementEnds(
         val known = ends ?: html.elementEnds()
         ends = known
         return known[contentStart]
+    }
+
+    /** Whether the markup from [start] until [end] declares a font size other than zero. */
+    fun sizesTextBetween(
+        start: Int,
+        end: Int,
+    ): Boolean {
+        val next = sizes.binarySearch(start).let { if (it < 0) -it - 1 else it }
+        return next < sizes.size && sizes[next] < end
     }
 }
 
@@ -86,5 +117,9 @@ private fun String.matchTag(
     return if (!closing && name in HIDDEN) hiddenContentEnd(end, name) else end
 }
 
-/** The style declarations that hide an element, by property and the start of its value. */
-private val HIDING = listOf("display" to "none", "visibility" to "hidden")
+private const val NOTHING = """0(?:\.0*)?(?:px|pt|em|rem|%)?"""
+private val ZERO = Regex("""$NOTHING(?: ?!important)?""")
+
+/** A `font-size` or `font` declaration that is not zero. */
+private val SIZED =
+    Regex("""font(?:-size)?\s*:(?!\s*$NOTHING\s*(?:[;!"'}]|$))""", RegexOption.IGNORE_CASE)

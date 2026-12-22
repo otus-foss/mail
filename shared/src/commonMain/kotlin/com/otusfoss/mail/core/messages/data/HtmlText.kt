@@ -48,13 +48,26 @@ private fun String.tag(
     val name = substring(nameStart, nameEnd).lowercase()
     val end = tagEnd(nameEnd)
     val attributes = substring(nameEnd, maxOf(nameEnd, end - 1)).trimEnd()
-    val hides = !closing && name !in VOID && !attributes.endsWith('/') && hidesElement(attributes)
-    // A hidden element with no end tag to find keeps its content rather than taking the rest away.
-    val hiddenEnd = if (hides) elements.after(end) else null
+    val hiddenEnd =
+        if (closing || name in VOID || attributes.endsWith('/')) null else elements.hiddenEnd(end, attributes)
     if (hiddenEnd != null) return hiddenEnd
     text.tag(name, closing, attributes)
     return if (!closing && name in HIDDEN) hiddenContentEnd(end, name) else end
 }
+
+/**
+ * Where the element whose content starts at [from] ends, when its [attributes] hide it. A hidden
+ * element with no end tag to find keeps its content rather than taking the rest away.
+ */
+private fun ElementEnds.hiddenEnd(
+    from: Int,
+    attributes: String,
+): Int? =
+    when {
+        hidesElement(attributes) -> after(from)
+        zeroesText(attributes) -> after(from)?.takeUnless { sizesTextBetween(from, it) }
+        else -> null
+    }
 
 /** The index after the end tag of the hidden element [name] whose content starts at [from], or the end. */
 internal fun String.hiddenContentEnd(
