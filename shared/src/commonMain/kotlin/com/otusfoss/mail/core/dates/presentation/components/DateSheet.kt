@@ -38,6 +38,7 @@ import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.dates.presentation.dateTitle
+import com.otusfoss.mail.core.messages.presentation.components.mailZone
 import kotlinx.datetime.LocalDate
 
 /**
@@ -57,6 +58,7 @@ fun DateSheet(
     onUnsave: (() -> Unit)? = null,
 ) {
     var changing by remember(date) { mutableStateOf(false) }
+    val zone = mailZone()
     val title = LocalDateFormatter.current.dateTitle(date, today)
     SheetFrame(title, onDismiss, done = null, closeButton = true) {
         Column(
@@ -92,7 +94,7 @@ fun DateSheet(
         DayAndTimePicker(date.day, date.time, today, onClose = { changing = false }) { day, time ->
             onDismiss()
             // Confirming what is there decides nothing, so a later mail can still change the date.
-            val moved = date.movedTo(day, time)
+            val moved = date.movedTo(day, time, zone)
             if (moved != date) onChange(moved)
         }
     }

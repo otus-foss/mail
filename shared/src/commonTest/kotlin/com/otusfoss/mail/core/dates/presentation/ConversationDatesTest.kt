@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.dates.domain.off
 import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -122,7 +123,11 @@ class ConversationDatesTest {
     @Test
     fun aDateTheUserChangedStaysWhenItsDayIsRepeatedAfterwards() {
         val conversation = Conversation("first" to record(0, said(12)))
-        conversation.dates.change(MessageKey("ada", "first"), said(12), said(12).movedTo(LocalDate(2027, 3, 16), null))
+        conversation.dates.change(
+            MessageKey("ada", "first"),
+            said(12),
+            said(12).movedTo(LocalDate(2027, 3, 16), null, TimeZone.UTC),
+        )
 
         conversation.arrives("again", record(0, said(12)))
 

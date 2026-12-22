@@ -10,6 +10,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,7 +23,7 @@ class DateEventsTest {
     private val scene = DateEventsScene()
 
     /** The ticket's date as the date sheet changes it to [day] of March. */
-    private fun on(day: Int) = leg(12).movedTo(LocalDate(2027, 3, day), leg(12).time)
+    private fun on(day: Int) = leg(12).movedTo(LocalDate(2027, 3, day), leg(12).time, TimeZone.UTC)
 
     @Test
     fun whatTheInviteCardSavesOrRemovesIsKnownWithoutALookup() =
@@ -145,7 +146,11 @@ class DateEventsTest {
 
             scene.calendar.moves = EventMove.Moved
             val changed = DatedMail(scene.mail, scene.dates[scene.mail].single())
-            events.change(changed, changed.date.movedTo(LocalDate(2027, 3, 16), changed.date.time), scene.toasts)
+            events.change(
+                changed,
+                changed.date.movedTo(LocalDate(2027, 3, 16), changed.date.time, TimeZone.UTC),
+                scene.toasts,
+            )
             runCurrent()
 
             assertEquals(listOf(12, 12), scene.calendar.movedFrom.map { it.day.day })

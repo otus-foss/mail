@@ -15,6 +15,7 @@ import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -120,7 +121,7 @@ class MailDatesTest {
     @Test
     fun aCorrectionOutlivesARestartAndARereadByANewerFinder() {
         addTicket()
-        val moved = leg(12).movedTo(LocalDate(2027, 3, 14), leg(12).time)
+        val moved = leg(12).movedTo(LocalDate(2027, 3, 14), leg(12).time, TimeZone.UTC)
         dates.change(ticket, leg(12), moved)
 
         val later = MailDates(store)

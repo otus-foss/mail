@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -33,7 +34,7 @@ class WithdrawalTest {
 
     @Test
     fun aDateTheUserMovedIsStillTheOneItsMailStated() {
-        val moved = outbound.movedTo(LocalDate(2027, 3, 20), outbound.time)
+        val moved = outbound.movedTo(LocalDate(2027, 3, 20), outbound.time, TimeZone.UTC)
 
         assertTrue(takesBack(Withdrawal(DateKind.Event, LocalDate(2027, 3, 12)), moved))
         assertFalse(takesBack(Withdrawal(DateKind.Event, LocalDate(2027, 3, 20)), moved))

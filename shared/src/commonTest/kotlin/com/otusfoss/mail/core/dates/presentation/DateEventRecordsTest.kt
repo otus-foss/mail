@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.inbox.presentation.actions.offerMessage
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -48,7 +49,7 @@ class DateEventRecordsTest {
     fun aDateTheUserMovedKeepsItsEvent() {
         add(12)
         save(12)
-        val moved = leg(12).movedTo(LocalDate(2027, 3, 14), leg(12).time)
+        val moved = leg(12).movedTo(LocalDate(2027, 3, 14), leg(12).time, TimeZone.UTC)
 
         dates.change(mail, leg(12), moved)
 

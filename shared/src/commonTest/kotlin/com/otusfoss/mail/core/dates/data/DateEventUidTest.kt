@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -31,9 +32,9 @@ class DateEventUidTest {
     fun aDateKeepsItsUidOnEveryDeviceAndAfterTheUserChangesIt() {
         // Another device names the login differently and knows the same account and mail.
         assertEquals(date.uid(), date.copy(mail = MessageKey("other-login", "m1")).uid())
-        val moved = ticket.movedTo(LocalDate(2027, 3, 19), LocalTime(21, 0))
+        val moved = ticket.movedTo(LocalDate(2027, 3, 19), LocalTime(21, 0), TimeZone.UTC)
         assertEquals(date.uid(), date.copy(date = moved).uid())
-        assertEquals(date.uid(), date.copy(date = moved.movedTo(day, time)).uid())
+        assertEquals(date.uid(), date.copy(date = moved.movedTo(day, time, TimeZone.UTC)).uid())
     }
 
     @Test
@@ -68,7 +69,7 @@ class DateEventUidTest {
         val there = date.copy(date = ticket.copy(booking = "QX4TZ9"), sharesBooking = true)
         val back = there.copy(date = there.date.copy(day = LocalDate(2027, 3, 14)))
         assertNotEquals(there.uid(), back.uid())
-        val moved = there.date.movedTo(LocalDate(2027, 3, 13), time)
+        val moved = there.date.movedTo(LocalDate(2027, 3, 13), time, TimeZone.UTC)
         assertEquals(there.uid(), there.copy(date = moved).uid())
     }
 

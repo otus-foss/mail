@@ -484,8 +484,11 @@ button, so that one does not turn into another. The sheet keeps Add to calendar.
 
 **Change date** picks a day from today to five years ahead, or to the date itself when that is
 later. A date with a time then picks a time, starting on its own, with its odd minute if it has
-one. The new date keeps its kind, title, source, and length. A new time drops the mail's time zone,
-since it is a clock time the user picked. `MailDate.found` keeps the day the mail names while the
+one. The new date keeps its kind, title, source, and length.
+
+A mail's offset that is not the device's at that time names another place, and stays. The device's
+own offset names none, so on another day the time counts as local: a concert at 20:00 stays at
+20:00 past a clock change. `MailDate.found` keeps the day the mail names while the
 user's day is another one. Confirming the same day and time saves nothing. A day picked before
 midnight that is past by the time the time step is confirmed brings back the day step.
 

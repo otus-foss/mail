@@ -4,6 +4,7 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -138,8 +139,8 @@ class ConversationDateTest {
 
     @Test
     fun aDayTheUserChangedInTheNewerMailIsTheOnlyOneLeftOfTheRepeatedDate() {
-        val later = mail(words(25).movedTo(LocalDate(2027, 1, 27), null))
-        val sooner = mail(words(29).movedTo(LocalDate(2027, 1, 25), null))
+        val later = mail(words(25).movedTo(LocalDate(2027, 1, 27), null, TimeZone.UTC))
+        val sooner = mail(words(29).movedTo(LocalDate(2027, 1, 25), null, TimeZone.UTC))
 
         assertEquals(0 to 27, named(later, mail(words(25))))
         assertNull(named(later, mail(words(25)), today = 28))
@@ -148,7 +149,7 @@ class ConversationDateTest {
 
     @Test
     fun aDayTheUserChangedInTheOlderMailOutlivesAReminderButNotANewDay() {
-        val moved = mail(words(25).movedTo(LocalDate(2027, 1, 29), null))
+        val moved = mail(words(25).movedTo(LocalDate(2027, 1, 29), null, TimeZone.UTC))
         val reminder = mail(words(25))
 
         assertEquals(0 to 25, named(reminder, moved))

@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -206,7 +207,7 @@ class TicketLeavingTest {
             val reply = MessageKey("ada", "re")
             val named = dates[reply].single()
 
-            dates.change(reply, named, named.movedTo(named.day, LocalTime(20, 0)))
+            dates.change(reply, named, named.movedTo(named.day, LocalTime(20, 0), TimeZone.UTC))
 
             scene.shows("m1", "re", "paid", "m2")
         }

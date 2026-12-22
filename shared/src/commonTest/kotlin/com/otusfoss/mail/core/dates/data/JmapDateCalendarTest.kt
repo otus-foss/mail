@@ -163,7 +163,7 @@ class JmapDateCalendarTest {
         runTest {
             val server = FakeCalendarServer()
             calendar(server).save(date(), entry())
-            val changed = CONCERT.movedTo(LocalDate(2027, 3, 19), LocalTime(21, 0))
+            val changed = CONCERT.movedTo(LocalDate(2027, 3, 19), LocalTime(21, 0), ZURICH)
             assertEquals(EventMove.Moved, calendar(server).move(date(changed), from = CONCERT))
             val event = server.events.single()
             assertEquals("2027-03-19T21:00:00", event.text("start"))
@@ -185,7 +185,7 @@ class JmapDateCalendarTest {
     fun anEventTheUserMovedOrDeletedIsLeftAlone() =
         runTest {
             val server = FakeCalendarServer()
-            val changed = CONCERT.movedTo(LocalDate(2027, 3, 19), LocalTime(20, 0))
+            val changed = CONCERT.movedTo(LocalDate(2027, 3, 19), LocalTime(20, 0), ZURICH)
             assertEquals(EventMove.Gone, calendar(server).move(date(changed), from = CONCERT))
             calendar(server).save(date(), entry(CONCERT.copy(time = LocalTime(18, 0))))
             assertEquals(EventMove.Left, calendar(server).move(date(changed), from = CONCERT))
@@ -219,7 +219,7 @@ class JmapDateCalendarTest {
             val server = FakeCalendarServer()
             calendar(server).save(date(), entry())
             server.refused = setOf("CalendarEvent/set")
-            val changed = CONCERT.movedTo(LocalDate(2027, 3, 19), LocalTime(20, 0))
+            val changed = CONCERT.movedTo(LocalDate(2027, 3, 19), LocalTime(20, 0), ZURICH)
             assertNull(calendar(server).save(date(), entry()))
             assertEquals(EventMove.Failed, calendar(server).move(date(changed), from = CONCERT))
             assertFalse(calendar(server).remove(date()))

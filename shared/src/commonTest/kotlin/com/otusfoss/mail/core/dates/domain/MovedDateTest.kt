@@ -2,11 +2,19 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.core.jmap.JmapJson
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+
+private val ZURICH = TimeZone.of("Europe/Zurich")
+private val NEW_YORK = TimeZone.of("America/New_York")
+private val WINTER = UtcOffset(hours = 1)
+private val SUMMER = UtcOffset(hours = 2)
+private val EVENING = LocalTime(20, 0)
 
 class MovedDateTest {
     private val train =
@@ -14,40 +22,97 @@ class MovedDateTest {
             DateKind.Event,
             LocalDate(2027, 2, 23),
             LocalTime(18, 23),
-            UtcOffset(hours = 1),
+            WINTER,
             minutes = 45,
             title = "Birkental - Seewil",
             booking = "K7",
             source = DateSource.Booking,
         )
 
-    @Test
-    fun anotherDayKeepsTheTimeAndItsZoneAndRemembersTheDayTheMailNames() {
-        val moved = train.movedTo(LocalDate(2027, 2, 25), train.time)
+    private fun concert(
+        day: LocalDate,
+        offset: UtcOffset,
+        time: LocalTime = EVENING,
+    ) = MailDate(DateKind.Event, day, time, offset, source = DateSource.Booking)
 
-        assertEquals(train.copy(day = LocalDate(2027, 2, 25), found = train.day), moved)
+    /** Where a calendar of [zone] puts this date. */
+    private fun MailDate.startsIn(zone: TimeZone) = (span(zone) as DateSpan.Timed).start
+
+    @Test
+    fun anotherPlaceKeepsItsOffsetThroughAnotherDayAndTime() {
+        val day = LocalDate(2027, 4, 2)
+        val moved = train.movedTo(day, train.time, NEW_YORK)
+
+        assertEquals(train.copy(day = day, found = train.day), moved)
+        assertEquals(WINTER, train.movedTo(train.day, LocalTime(19, 0), NEW_YORK).offset)
     }
 
     @Test
-    fun anotherTimeDropsTheZone() {
-        val moved = train.movedTo(train.day, LocalTime(19, 0))
+    fun aDayPastTheSpringClockChangeKeepsTheHourTheUserSees() {
+        val march = concert(LocalDate(2027, 3, 12), WINTER)
+
+        val april = march.movedTo(LocalDate(2027, 4, 2), EVENING, ZURICH)
+
+        assertNull(april.offset)
+        assertEquals(LocalDateTime(2027, 4, 2, 20, 0), april.startsIn(ZURICH))
+    }
+
+    @Test
+    fun aDayPastTheAutumnClockChangeKeepsTheHourTheUserSees() {
+        val october = concert(LocalDate(2027, 10, 20), SUMMER)
+
+        val november = october.movedTo(LocalDate(2027, 11, 5), EVENING, ZURICH)
+
+        assertNull(november.offset)
+        assertEquals(LocalDateTime(2027, 11, 5, 20, 0), november.startsIn(ZURICH))
+    }
+
+    @Test
+    fun aDateChangedTwiceStaysALocalTime() {
+        val march = concert(LocalDate(2027, 3, 12), WINTER)
+
+        val twice =
+            march
+                .movedTo(LocalDate(2027, 4, 2), EVENING, ZURICH)
+                .movedTo(LocalDate(2027, 4, 9), EVENING, ZURICH)
+
+        assertNull(twice.offset)
+        assertEquals(LocalDateTime(2027, 4, 9, 20, 0), twice.startsIn(ZURICH))
+    }
+
+    @Test
+    fun aNewTimeOnTheSameDayKeepsTheOffset() {
+        val moved = train.movedTo(train.day, LocalTime(19, 0), ZURICH)
 
         assertEquals(LocalTime(19, 0), moved.time)
-        assertNull(moved.offset)
+        assertEquals(WINTER, moved.offset)
         assertNull(moved.found, "The mail names this day")
     }
 
     @Test
+    fun aNewTimeOnTheOtherSideOfThatDaysClockChangeCountsAsLocal() {
+        val night = concert(LocalDate(2027, 3, 28), WINTER, LocalTime(1, 0))
+
+        val moved = night.movedTo(night.day, EVENING, ZURICH)
+
+        assertNull(moved.offset)
+        assertEquals(LocalDateTime(2027, 3, 28, 20, 0), moved.startsIn(ZURICH))
+    }
+
+    @Test
     fun theDayTheMailNamesStaysThroughAnyNumberOfChanges() {
-        val twice = train.movedTo(LocalDate(2027, 2, 25), train.time).movedTo(LocalDate(2027, 3, 1), train.time)
+        val twice =
+            train
+                .movedTo(LocalDate(2027, 2, 25), train.time, ZURICH)
+                .movedTo(LocalDate(2027, 3, 1), train.time, ZURICH)
 
         assertEquals(train.day, twice.found)
-        assertNull(twice.movedTo(train.day, train.time).found, "Back on the mail's own day")
+        assertNull(twice.movedTo(train.day, train.time, ZURICH).found, "Back on the mail's own day")
     }
 
     @Test
     fun theSameDayAndTimeChangeNothing() {
-        assertEquals(train, train.movedTo(train.day, train.time))
+        assertEquals(train, train.movedTo(train.day, train.time, ZURICH))
     }
 
     @Test

@@ -1,8 +1,12 @@
 package com.otusfoss.mail.core.dates.domain
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.offsetAt
+import kotlinx.datetime.toInstant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration
@@ -56,20 +60,41 @@ internal val MailDate.bookingNumber: String? get() = booking?.substringBefore('|
 internal val MailDate.namedDay: LocalDate get() = found ?: day
 
 /**
- * This date on [day] at [time], as the user chose them. A new time drops [MailDate.offset], since it
- * is a clock time of the user's own, and [MailDate.found] holds the day the mail names while [day]
- * is another one.
+ * This date on [day] at [time], as the user chose them on a device in [zone]. [MailDate.found] holds
+ * the day the mail names while [day] is another one.
  */
 fun MailDate.movedTo(
     day: LocalDate,
     time: LocalTime?,
+    zone: TimeZone,
 ): MailDate =
     copy(
         day = day,
         time = time,
-        offset = offset.takeIf { time == this.time },
+        offset = offsetOn(day, time, zone),
         found = (found ?: this.day).takeIf { it != day },
     )
+
+/**
+ * The offset this date keeps on [day] at [time]. One that [zone] did not have at the old clock names
+ * another place, which stays. The device's own names no place, so on another day the time counts as
+ * local, also over a clock change. It counts as local too when a clock change on the same day gives
+ * the new time another offset.
+ */
+private fun MailDate.offsetOn(
+    day: LocalDate,
+    time: LocalTime?,
+    zone: TimeZone,
+): UtcOffset? {
+    val local = offset != null && this.time?.let { zone.offsetOf(this.day, it) } == offset
+    val stays = !local || (day == this.day && time?.let { zone.offsetOf(day, it) } == offset)
+    return offset.takeIf { stays }
+}
+
+private fun TimeZone.offsetOf(
+    day: LocalDate,
+    time: LocalTime,
+): UtcOffset = offsetAt(LocalDateTime(day, time).toInstant(this))
 
 /** Whether [other] is this date of its mail, whatever day and time the user gave one of them. */
 internal fun MailDate.isSameDateAs(other: MailDate): Boolean =
