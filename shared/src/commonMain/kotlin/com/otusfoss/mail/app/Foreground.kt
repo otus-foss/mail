@@ -1,10 +1,11 @@
 package com.otusfoss.mail.app
 
 import com.otusfoss.mail.core.messages.domain.MailScope
-import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.core.messages.domain.PeopleSearch
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
+import com.otusfoss.mail.feature.read.data.AttachmentStream
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,15 +85,17 @@ internal fun MailSource.watched(foreground: Foreground): MailSource {
             query: MailQuery,
         ): InboxSnapshot = foreground.during { source.more(scope, query) }
 
-        override suspend fun rowsOf(
-            mails: Set<MessageKey>,
-            cached: Boolean,
-            listed: Boolean,
-        ): InboxSnapshot = foreground.during { source.rowsOf(mails, cached, listed) }
-
         override suspend fun count(
             scope: MailScope,
             query: MailQuery,
         ): Long? = foreground.during { source.count(scope, query) }
     }
 }
+
+/** This search, counted as something the user waits for. */
+internal fun PeopleSearch.watched(foreground: Foreground): PeopleSearch =
+    PeopleSearch { field, text, logins -> foreground.during { find(field, text, logins) } }
+
+/** These downloads, counted as something the user waits for. */
+internal fun AttachmentStream.watched(foreground: Foreground): AttachmentStream =
+    AttachmentStream { message, file, receive -> foreground.during { stream(message, file, receive) } }

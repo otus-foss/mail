@@ -226,7 +226,7 @@ class MailServices(
     /** Attachments streamed to the device, the ones kept offline, and when the others go; see docs/storage.md. */
     internal val retention by lazy { AttachmentRetention(stores.downloads) }
     internal val attachments by lazy {
-        AttachmentCache(JmapAttachmentDownloads(connections), stores.downloads, retention)
+        AttachmentCache(JmapAttachmentDownloads(connections).watched(dates.foreground), stores.downloads, retention)
     }
     internal val knownPeople by lazy { JmapKnownPeople(connections, mailboxes) }
 

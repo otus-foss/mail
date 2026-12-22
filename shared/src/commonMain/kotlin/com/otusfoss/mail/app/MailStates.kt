@@ -134,7 +134,8 @@ internal class MailStates(
         )
 
     /** The message's body without waiting for its inline images, which a reply does not quote. */
-    suspend fun messageContent(message: MailMessage): MessageContent? = services.bodies.content(message).first()
+    suspend fun messageContent(message: MailMessage): MessageContent? =
+        services.dates.foreground.during { services.bodies.content(message).first() }
 }
 
 /** Avatars load from outside the user's servers only while Website icons is on. */

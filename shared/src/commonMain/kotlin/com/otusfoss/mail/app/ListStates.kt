@@ -104,7 +104,11 @@ internal class ListStates(
 
     val pageFilters = PageFilters()
 
-    val filterLookups = FilterLookups(pageMail, services.people) { mailScope().accountId?.let(::setOf) }
+    val filterLookups =
+        FilterLookups(
+            pageMail.watched(services.dates.foreground),
+            services.people.watched(services.dates.foreground),
+        ) { mailScope().accountId?.let(::setOf) }
 
     private val marking = MessageMarking(edits)
 
