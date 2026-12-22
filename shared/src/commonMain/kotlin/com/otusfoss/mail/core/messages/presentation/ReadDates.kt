@@ -18,11 +18,17 @@ fun DateFormatter.shortLabel(
     return recentDayLabel(date, received.time, today) ?: formatNamedDay(date, withYear = date.year != today.year)
 }
 
-/** A day with its weekday, such as "Fri 29 Jan", with the year when it is not that of [today]. */
+/** A day with its weekday, such as "Fri 29 Jan", or with [withYear] "Fri 29 Jan 2027". */
+fun DateFormatter.weekdayLabel(
+    date: LocalDate,
+    withYear: Boolean = false,
+): String = "${shortWeekday(date.dayOfWeek)} ${formatNamedDay(date, withYear)}"
+
+/** A day with its weekday, and the year when it is not that of [today]. */
 fun DateFormatter.weekdayLabel(
     date: LocalDate,
     today: LocalDate,
-): String = "${shortWeekday(date.dayOfWeek)} ${formatNamedDay(date, withYear = date.year != today.year)}"
+): String = weekdayLabel(date, withYear = date.year != today.year)
 
 /** The full timestamp the date pill opens, such as "Oct 12, 2026, 09:14". */
 fun DateFormatter.fullLabel(received: ReceivedAt): String =

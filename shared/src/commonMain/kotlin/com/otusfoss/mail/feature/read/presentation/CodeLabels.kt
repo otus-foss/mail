@@ -2,7 +2,7 @@ package com.otusfoss.mail.feature.read.presentation
 
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.dateformat.clockTime
-import com.otusfoss.mail.core.messages.presentation.components.datedDay
+import com.otusfoss.mail.core.messages.presentation.weekdayLabel
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
@@ -18,6 +18,6 @@ internal fun DateFormatter.codeEndLabel(
 ): String {
     val time = clockTime(end.time)
     if (end.date == today) return if (expired) "Expired at $time" else "Valid until $time"
-    val day = datedDay(end.date, withYear = end.date.year != today.year)
+    val day = weekdayLabel(end.date, today)
     return if (expired) "Expired $day, $time" else "Valid until $day, $time"
 }
