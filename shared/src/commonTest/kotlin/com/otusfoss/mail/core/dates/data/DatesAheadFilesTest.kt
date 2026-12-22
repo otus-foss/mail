@@ -49,6 +49,21 @@ class DatesAheadFilesTest {
         }
 
     @Test
+    fun aServerThatFailsOnEveryFileSetsNoneAside() =
+        runTest {
+            val app = harness.Run()
+            val mails = listOf(fileMail("m1"), fileMail("m2"))
+            app.records.read(harness.cache, "ada", mails) { app.files.note("ada", it) }
+            server.refusesFiles = true
+
+            repeat(5) { app.files.retry() }
+            server.refusesFiles = false
+            app.files.retry()
+
+            assertEquals(emptySet(), harness.waiting())
+        }
+
+    @Test
     fun aRetryCutShortByOneLoginStartsWithTheOtherNextTime() =
         runTest {
             val app = harness.Run()

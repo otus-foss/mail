@@ -105,7 +105,7 @@ internal class AheadReader(
     ): Set<String>? {
         val rules = rulesFor(login) ?: return null
         val envelopes = mail.envelopes(mailboxes, ids, rules)
-        val later = stillQueued(login.id, envelopes.unreadable)
+        val later = stillQueued(login.id, envelopes.unreadable, worked = envelopes.found.isNotEmpty())
         val wanted = envelopes.found.filterValues { it.wanted }.keys
         place.finish(ids - wanted - later, envelopes.found.values.mapNotNull { it.received })
         // Several that all failed point at the server rather than at one mail.
@@ -127,23 +127,26 @@ internal class AheadReader(
         val kept = account.readIds(loginId, ids)
         // None of those that came could be kept, which points at the server or the device.
         val unkept = if (kept.isEmpty()) bodies.found.keys else emptySet()
-        val later = stillQueued(loginId, bodies.unreadable + unkept)
+        val later = stillQueued(loginId, bodies.unreadable + unkept, worked = kept.isNotEmpty())
         place.finish(ids - later)
         return kept.isNotEmpty() || (bodies.found.isEmpty() && later.size <= 1)
     }
 
     /**
      * Which of the [failed] mails stay queued. This pass does not ask for them again, and once they
-     * failed in a few passes they are passed over.
+     * failed in a few passes they are passed over. When several failed and none [worked], the
+     * server is at fault rather than one of them, so that counts against none.
      */
     private fun stillQueued(
         loginId: String,
         failed: Set<String>,
-    ): Set<String> =
-        failed
-            .filterNot { failures.givesUp(loginId, it) }
-            .toSet()
-            .also { later -> skipped += later.map { MessageKey(loginId, it) } }
+        worked: Boolean,
+    ): Set<String> {
+        val later =
+            if (!worked && failed.size > 1) failed else failed.filterNot { failures.givesUp(loginId, it) }.toSet()
+        skipped += later.map { MessageKey(loginId, it) }
+        return later
+    }
 
     /** Which of [ids] this finder has read already. */
     private suspend fun MailCache.readIds(

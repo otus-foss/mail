@@ -145,8 +145,9 @@ the next.
 - **A mail that fails.** When a request's answer is too large, does not read, never comes, or is
   `serverFail` or an HTTP 5xx, its mails are asked one by one. One that still fails stays in the
   queue while the others are read, and is passed over after it failed in three passes. A failure
-  counts only while the server answers something else, so nothing is dropped while the device is
-  offline or the server is down.
+  counts only while the server answers something else, and when several mails fail and none of them
+  reads, it counts against none. So nothing is dropped while the device is offline, the server is
+  down, or it fails every mail.
 - **Calendar files.** A pass reads them too, for the mails it reads: a mail left out above gets its
   file's date once it is opened or listed. Each request of five bodies that hold files costs one
   more request.
@@ -583,7 +584,7 @@ keeps the file waiting until the server answered, so a finder that reads the bod
 answer and asks nothing. A server out of reach leaves it waiting: it is asked again after a later
 list load once nothing else runs, the login whose last such turn lies longest back first, and
 after the next launch. A file the server fails to read three
-times is left until the next launch.
+times is left until the next launch, but when it reads none of several, that counts against none.
 
 ## Trying to break it
 

@@ -90,7 +90,8 @@ internal class DateFiles(
         val blobs = pending.mapNotNull { (id, record) -> record.file?.let { id to it.blobId } }.toMap()
         if (blobs.isEmpty()) return
         val events = server.parse(loginId, blobs) ?: return
-        count((blobs.keys - events.keys).map { MessageKey(loginId, it) })
+        // When several files were asked about and none read, the server is at fault rather than one.
+        if (events.isNotEmpty() || blobs.size == 1) count((blobs.keys - events.keys).map { MessageKey(loginId, it) })
         val zone = zone()
         val read =
             events.mapValues { (id, file) ->

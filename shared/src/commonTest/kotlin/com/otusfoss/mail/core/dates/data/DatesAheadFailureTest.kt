@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.data
 
+import com.otusfoss.mail.testing.MethodCall
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
@@ -68,6 +69,29 @@ class DatesAheadFailureTest {
 
             assertEquals(setOf("m1", "m2"), harness.read())
         }
+
+    /** Runs many passes while [fails] gets 500, then one once the server is well again. */
+    private suspend fun dropsNothingWhile(fails: (MethodCall) -> Boolean) {
+        addEight()
+        server.status = { calls ->
+            if (calls.any(fails)) HttpStatusCode.InternalServerError else HttpStatusCode.OK
+        }
+        val ahead = harness.ahead()
+
+        repeat(30) { ahead.pass() }
+
+        assertEquals(ids.toSet(), queued().toSet())
+        server.status = { HttpStatusCode.OK }
+        ahead.pass()
+        assertEquals(ids.toSet(), harness.read())
+    }
+
+    @Test
+    fun aServerThatFailsOnEveryBodyDropsNothing() = runTest { dropsNothingWhile { listOf(it).readsBodies() } }
+
+    @Test
+    fun aServerThatFailsOnEveryEnvelopeDropsNothing() =
+        runTest { dropsNothingWhile { it.name == "Email/get" && "subject" in it.arguments.toString() } }
 
     @Test
     fun aServerThatStopsAnsweringDropsNothing() =
