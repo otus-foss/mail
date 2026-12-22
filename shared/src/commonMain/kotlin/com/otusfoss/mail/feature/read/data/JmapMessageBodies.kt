@@ -12,6 +12,7 @@ import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
+import com.otusfoss.mail.core.mail.AUTHENTICATION_RESULTS_PROPERTY
 import com.otusfoss.mail.core.mail.DELIVERED_TO_PROPERTY
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
@@ -233,6 +234,9 @@ class JmapMessageBodies(
                 "id",
                 "receivedAt",
                 "subject",
+                // With the fields below, a saved body tells who sent it.
+                "from",
+                AUTHENTICATION_RESULTS_PROPERTY,
                 "textBody",
                 "htmlBody",
                 "bodyValues",

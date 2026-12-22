@@ -14,9 +14,8 @@ import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.mailbox.ancestors
-import com.otusfoss.mail.core.messages.data.dmarcPassDomain
 import com.otusfoss.mail.core.messages.data.toSender
-import com.otusfoss.mail.core.messages.domain.isVerified
+import com.otusfoss.mail.core.messages.data.verifiedDomain
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchCandidate
 
 /**
@@ -72,7 +71,7 @@ private fun EmailObject.candidate(
 ): PrefetchCandidate? {
     val time = received ?: return null
     val sender = from?.firstOrNull().toSender(loginId)
-    val verified = sender.copy(brandDomain = dmarcPassDomain(authenticationResults, sender.address, site)).isVerified
+    val verified = verifiedDomain(site) != null
     val boxes = mailboxIds.filterValues { it }.keys
     val own = isDraft || boxes.any { it in places.own }
     return PrefetchCandidate(id, sender.address, verified, time, boxes.any { it in places.bins }, own)

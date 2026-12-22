@@ -204,6 +204,8 @@ class JmapMessageBodiesTest {
             assertEquals(2, requests.size, "A copy without an attachments list is not trusted")
             assertTrue("\"attachments\"" in requests.first() && "\"cid\"" in requests.first(), requests.first())
             assertTrue("header:List-Unsubscribe:asURLs" in requests.first(), requests.first())
+            assertTrue("\"from\"" in requests.first(), "A saved body tells who sent it")
+            assertTrue("header:Authentication-Results:asRaw:all" in requests.first(), requests.first())
         }
 
     @Test
