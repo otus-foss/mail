@@ -18,14 +18,18 @@ internal class WrittenBody(
     val markup: String?,
 )
 
-/** [forwarding] keeps what the mail quotes, since that is what a forward is read for. */
+/**
+ * [forwarding] keeps what the mail quotes, since that is what a forward is read for. Each part is cut
+ * before it is read, so a huge one costs no more than a long one.
+ */
 internal fun EmailObject.writtenBody(forwarding: Boolean): WrittenBody {
     val plain =
         copy(textBody = textBody.orEmpty().filterNot { it.isHtml })
             .textBodyValues()
             .joinToString("\n") { it.value }
+            .cutAtLine(MAX_TEXT)
             .displayText()
-    val html = toMessageHtml()?.html
+    val html = toMessageHtml()?.html?.cutBetweenTags(MAX_MARKUP)
     if (forwarding) return WrittenBody(listOfNotNull(plain, html?.shownText()).filter { it.isNotBlank() }, html)
     val own = html?.let(::ownMarkup)
     val plainOwn = ownText(plain)
@@ -38,4 +42,22 @@ internal fun EmailObject.writtenBody(forwarding: Boolean): WrittenBody {
     )
 }
 
-private fun String.shownText(): String = htmlToText().displayText()
+private fun String.shownText(): String = htmlToText().cutAtLine(MAX_TEXT).displayText()
+
+/** This text, or its first [most] characters up to the last line that fits. */
+private fun String.cutAtLine(most: Int): String =
+    if (length <= most) this else take(most).let { it.substringBeforeLast('\n', it) }
+
+/** As [cutAtLine], and without a tag the cut left open, which would be read as text. */
+private fun String.cutBetweenTags(most: Int): String {
+    if (length <= most) return this
+    val part = cutAtLine(most)
+    val open = part.lastIndexOf('<')
+    return if (open > part.lastIndexOf('>')) part.substring(0, open) else part
+}
+
+/** As much text as the finder reads of a mail. */
+private const val MAX_TEXT = 128_000
+
+/** As much markup as `schemaItems` reads, so that no booking is lost to the cut. */
+private const val MAX_MARKUP = 200_000

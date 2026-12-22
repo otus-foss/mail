@@ -159,7 +159,9 @@ The caller passes the sender's own words. It leaves out quoted mail and forwards
 whether the sender can be trusted.
 
 1. **Reading.** A source is read up to 64,000 characters, and a line the cut may have broken is
-   dropped. The first eight bodies are read, 128,000 characters between them. A line past 2,000
+   dropped. The first eight bodies are read, 128,000 characters between them. The reader cuts each
+   part before it looks for quoted mail or a code: text at 128,000 characters, at a line's end, and
+   HTML at 200,000, which is what booking data reads, between tags. A line past 2,000
    characters is read in pieces. A line of 50 characters or more that ends in a word such as "until" or
    "bis" is joined to a next line that holds one date at its start. A source with more than 100 dates is a table or a calendar and
    gives nothing. The subject of a reply or a forward is not read.
