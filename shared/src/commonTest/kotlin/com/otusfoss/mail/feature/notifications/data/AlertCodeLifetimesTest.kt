@@ -71,7 +71,7 @@ class AlertCodeLifetimesTest {
             assertEquals("482913", alert.code)
             val request = textRequests().single().toString()
             assertTrue("\"ids\":[\"m1\"]" in request, request)
-            assertTrue("\"maxBodyValueBytes\":16384" in request, request)
+            assertTrue("\"maxBodyValueBytes\":65536" in request, request)
         }
 
     @Test
@@ -80,6 +80,25 @@ class AlertCodeLifetimesTest {
             arrives(text = "<p>Your code is <b>482913</b>.</p><p>It expires in 10 minutes.</p>", type = "text/html")
 
             assertEquals(Instant.parse("2026-10-14T08:11:00Z"), alert().codeExpiresAt)
+        }
+
+    @Test
+    fun anHtmlPartIsReadPastItsStyling() =
+        runTest {
+            val styling = "<style>${".a{color:red}".repeat(2_000)}</style>"
+            arrives(text = "$styling<p>Your code is 482913. It expires in 10 minutes.</p>", type = "text/html")
+
+            assertEquals(Instant.parse("2026-10-14T08:11:00Z"), alert().codeExpiresAt)
+        }
+
+    @Test
+    fun aPlainPartIsReadNoFurtherThanItsFirst16Kilobytes() =
+        runTest {
+            val filler = "Hello. ".repeat(2_500)
+            arrives(text = "Your code is 482913.\\n\\n$filler\\n\\nIt is valid for 10 minutes.")
+
+            assertNull(alert().codeExpiresAt)
+            assertEquals(1, textRequests().size)
         }
 
     @Test

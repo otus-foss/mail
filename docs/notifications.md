@@ -262,8 +262,9 @@ preview, with its end counted from when the mail arrived; the user's own draft g
 
 The alert of a code that says how long it works goes when the code ends, also when it hides its
 message. `toNewMail` reads the lifetime from the preview. When the preview has none,
-`AlertCodeLifetimes` reads the text of those mails alone, at most 16 KB a part, and waits up to two
-seconds. After that the alert goes without an end. `NewMail.codeExpiresAt` carries the end, and
+`AlertCodeLifetimes` reads the text of those mails alone, at most 16 KB of a plain part and 64 KB
+of an HTML part, whose styling comes before its words, and waits up to two seconds. After that the
+alert goes without an end. `NewMail.codeExpiresAt` carries the end, and
 `MailNotifications` sets it as the notification's timeout. Android reports a timed-out alert the
 same way as a swiped one, and `AlertActionReceiver` then removes the account's summary if it was
 the last alert, never the mail's own alert, which a reminder may have posted again meanwhile. Up to

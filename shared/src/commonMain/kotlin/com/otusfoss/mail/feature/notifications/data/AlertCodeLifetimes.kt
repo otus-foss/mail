@@ -4,11 +4,13 @@ import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.mail.core.codes.domain.codeKey
+import com.otusfoss.mail.core.mail.EmailBodyValue
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.messages.data.htmlBeside
+import com.otusfoss.mail.core.messages.data.isHtml
 import com.otusfoss.mail.core.messages.data.textBodyValues
 import com.otusfoss.mail.core.messages.data.toMessageHtml
 import com.otusfoss.mail.core.messages.domain.displayText
@@ -47,7 +49,20 @@ internal class AlertCodeLifetimes(
                     GetMethod(EmailType, account.id, JmapIds.Of(ids), TEXT_PROPERTIES, TEXT_ARGUMENTS),
                 )
             }
-        }?.list.orEmpty().associateBy { it.id }
+        }?.list.orEmpty().associate { it.id to it.withShortPlainParts() }
+
+    /** The request has one limit for every part, so the plain parts are cut to their own here. */
+    private fun EmailObject.withShortPlainParts(): EmailObject {
+        val plain =
+            (textBody.orEmpty() + htmlBody.orEmpty()).filterNot { it.isHtml }.mapNotNull { it.partId }.toSet()
+        return copy(bodyValues = bodyValues.mapValues { (part, body) -> if (part in plain) body.cut() else body })
+    }
+
+    private fun EmailBodyValue.cut(): EmailBodyValue {
+        val bytes = value.encodeToByteArray()
+        // A character split at the cut reads as a replacement mark, which no code or lifetime has.
+        return if (bytes.size <= MAX_PLAIN_BYTES) this else copy(value = bytes.decodeToString(0, MAX_PLAIN_BYTES))
+    }
 
     /** When the code [value] ends, by the lifetime [body], this email's text, says of that same code. */
     private fun EmailObject.codeEndIn(
@@ -65,7 +80,10 @@ internal class AlertCodeLifetimes(
         val TEXT_WAIT = 2.seconds
 
         /** A code and its lifetime stand near the top; this is room to spare. */
-        const val MAX_TEXT_BYTES = 16 * 1024
+        const val MAX_PLAIN_BYTES = 16 * 1024
+
+        /** HTML carries its styling before its words, often more of it than a plain part would hold. */
+        const val MAX_HTML_BYTES = 64 * 1024
 
         // `receivedAt` is a property an Email cannot be read without.
         val TEXT_PROPERTIES = listOf("id", "receivedAt", "textBody", "htmlBody", "bodyValues")
@@ -74,7 +92,7 @@ internal class AlertCodeLifetimes(
                 "bodyProperties" to JsonArray(listOf("partId", "type").map(::JsonPrimitive)),
                 "fetchTextBodyValues" to JsonPrimitive(true),
                 "fetchHTMLBodyValues" to JsonPrimitive(true),
-                "maxBodyValueBytes" to JsonPrimitive(MAX_TEXT_BYTES),
+                "maxBodyValueBytes" to JsonPrimitive(MAX_HTML_BYTES),
             )
     }
 }
