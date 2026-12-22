@@ -22,6 +22,10 @@ counts as finished at the next launch, because an account exists.
 `MailBehavior.onboarded` is false until the run finishes. A store that never saved it reads false;
 a `MailBehavior()` that was never saved reads true, so tests and hosts without storage open on the
 Inbox. `rememberOnboarding` starts the run once the saved accounts have loaded and there are none.
+Calendar's first run on the same device offers Mail's accounts, and copies the login of the one the user taps.
+`CalendarLoginProvider` hands it over to Calendar's build of the same channel only, signed with the same key. See Core's
+[decision 0023](https://github.com/otus-foss/core/blob/main/docs/decisions/0023-copy-mail-sign-in.md).
+
 A device with an account was set up before the first run existed, so it is marked finished without
 seeing it.
 

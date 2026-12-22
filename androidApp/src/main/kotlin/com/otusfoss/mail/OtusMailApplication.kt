@@ -67,7 +67,7 @@ open class OtusMailApplication :
     }
 
     /** Names kept from the first release so saved accounts keep working. */
-    private val logins: AndroidLoginStore by lazy {
+    internal val logins: AndroidLoginStore by lazy {
         AndroidLoginStore(this, preferencesName = "otus_accounts", keyAlias = "otus.account.credentials")
     }
 
