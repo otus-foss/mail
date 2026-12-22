@@ -3,6 +3,20 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.text.overlappingWords
 import com.otusfoss.mail.core.text.wholeWords
 
+/** A word for what is due and a word for the limit make a phrase together, whichever they are. */
+private val PAIRS =
+    listOf(
+        listOf("due", "payable", "to be paid", "to be received") to
+            listOf("no later than", "not later than", "on or before", "before"),
+        listOf("zahlbar", "fällig", "zu zahlen", "zu bezahlen", "zu begleichen", "zu überweisen") to
+            listOf("bis spätestens", "spätestens bis", "spätestens am"),
+        listOf("à payer", "à régler", "payable", "exigible") to listOf("au plus tard le", "avant le", "jusqu'au"),
+        listOf("da pagare", "pagabile", "da versare", "da saldare") to listOf("entro il", "entro e non oltre"),
+    ).flatMap { (words, limits) -> words.flatMap { word -> limits.map { "$word $it" } } }
+
+/** The same pairs, which by themselves say nothing of what is due. */
+internal val BARE_PAIRS = wholeWords(PAIRS)
+
 private val DUE =
     overlappingWords(
         listOf("due", "due on", "due by", "due date", "is due", "payment due", "amount due", "balance due") +
@@ -30,7 +44,8 @@ private val DUE =
             listOf("délai de paiement", "date limite de remise") +
             listOf("da pagare entro", "pagabile entro", "pagamento entro", "termine di pagamento") +
             listOf("termine ultimo", "last day to pay", "action required by", "réponse souhaitée avant le") +
-            listOf("rückgabe bis", "rückgabedatum"),
+            listOf("rückgabe bis", "rückgabedatum") +
+            PAIRS,
     )
 
 /** "fällig" alone needs a colon, or its date right after it. */

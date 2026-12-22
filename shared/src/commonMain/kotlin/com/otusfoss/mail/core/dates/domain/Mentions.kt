@@ -66,7 +66,7 @@ private fun DateLine.mentions(context: SourceContext): List<Mention> {
 }
 
 internal fun DateLine.cuesBefore(): List<Cue> =
-    (dueCues() + renewalCues() + trialCues() + eventCues())
+    (dueCues() + limitLabelCues() + renewalCues() + trialCues() + eventCues())
         .filterNot { statesTerm(it.range) }
         .sortedBy { it.range.first }
 

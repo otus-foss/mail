@@ -45,11 +45,12 @@ private fun DateLine.namesSomethingDue(
 
         folded.substring(cue.range).startsWith("deadline") -> {
             !CANCELLING_BEFORE.containsMatchIn(folded.substring(0, cue.range.first)) &&
-                ANSWERING.containsMatchIn("${context.subject} $folded ${context.near}")
+                ANSWERING.containsMatchIn("${context.subject} $folded ${context.near}") &&
+                !isAnyonesDeadline(cue, context)
         }
 
         else -> {
-            folded.substring(cue.range) !in BARE_DUE ||
+            (folded.substring(cue.range).let { it !in BARE_DUE && !BARE_PAIRS.matches(it) }) ||
                 labels(cue) ||
                 OWED.containsMatchIn(sentence) ||
                 followsAnAmount(cue) ||
