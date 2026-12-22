@@ -18,11 +18,11 @@ internal fun DateLine.allows(
         }
 
         DateKind.Renewal -> {
-            !negated(cue)
+            !negated(cue) && isTheReadersPlan(cue, sentence, context)
         }
 
         DateKind.TrialEnd -> {
-            !negated(cue)
+            !negated(cue) && isTheReadersTrial(sentence, context)
         }
 
         DateKind.Event -> {
@@ -39,7 +39,8 @@ private fun DateLine.allowsVisit(
 ): Boolean =
     !thanksToday(date, sentence, context.arrived) &&
         !saysWhenConfirmed(cue, date) &&
-        !(cue.stay && speaksOfParcels("${context.subject} $sentence"))
+        !(cue.stay && speaksOfParcels("${context.subject} $sentence")) &&
+        !(PARCEL_OR_CAR.containsMatchIn(folded.substring(cue.range)) && !context.words.car)
 
 /** "Thank you for your booking on" the day the mail arrived dates the booking, not the visit. */
 private fun thanksToday(
@@ -80,11 +81,11 @@ private fun DateLine.meets(
         }
 
         Need.Asking -> {
-            isAsked(cue)
+            isAsked(cue, context.below)
         }
 
         Need.Ask -> {
-            isValueLabel(cue.range, date) || isAsked(cue)
+            isValueLabel(cue.range, date) || isAsked(cue, context.below)
         }
 
         Need.Subscription -> {
@@ -94,11 +95,32 @@ private fun DateLine.meets(
         Need.Bill -> {
             namesABill(cue.range, context) && !TRIAL.containsMatchIn(folded)
         }
+
+        Need.Term -> {
+            !EXPIRY.containsMatchIn("${context.subject} ${sentenceText(cue.range)}")
+        }
+
+        Need.Moment -> {
+            !context.words.alerts &&
+                possibleDays(date, context.arrived, cue.kind)?.all { it > context.arrived } == true
+        }
+
+        Need.Trip -> {
+            context.words.trip
+        }
+
+        Need.Car -> {
+            context.words.car
+        }
     }
 
-private fun DateLine.isAsked(cue: Cue): Boolean {
+private fun DateLine.isAsked(
+    cue: Cue,
+    below: String,
+): Boolean {
     val around = sentence(cue.range)
-    return asks(folded.substring(around), cue.range.first - around.first)
+    val sentence = folded.substring(around)
+    return asks(sentence, cue.range.first - around.first) && !isAnswered(around, below)
 }
 
 /** Whether the phrase at [range] labels [date]: a colon follows it, or the two are all the line says. */
@@ -122,7 +144,7 @@ private val OFFER =
                 listOf("(?:sonder)?angebote?", "skonto", "frühbucher(?:rabatt)?", "sparen") +
                 listOf("soldes", "promotions?", "remises?", "réductions?") +
                 listOf("offert[ae]", "scont[oi]", "saldi", "promozion[ei]") +
-                listOf("to extend", "to lock in", "to claim", "to win", "monate nichts"),
+                listOf("to extend", "to lock in", "to claim", "to win", "and win", "monate nichts"),
         ).pattern + """|% ?off(?![\p{L}])|(?<![\p{L}])um sich(?![\p{L}])[^!?]{0,60} zu sichern""",
     )
 
@@ -135,5 +157,10 @@ internal val CANCELLING =
 
 private const val NEGATION_REACH = 30
 private val NOT = Regex("""(?<![\p{L}])(?:not|nicht|pas|non)(?![\p{L}])|n't""")
+
+private val PARCEL_OR_CAR = Regex(PICK_UP_TERMIN)
+
+private val EXPIRY =
+    wholeWords(listOf("contrat", "permis", "carte", "police", "assurance", "passeport", "garantie"))
 
 private val TRIAL = wholeWords(listOf("prova gratuita", "periodo di prova"))

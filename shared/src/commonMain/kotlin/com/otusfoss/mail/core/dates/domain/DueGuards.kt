@@ -13,6 +13,7 @@ internal fun DateLine.stillDue(
     context: SourceContext,
 ): Boolean =
     namesSomethingDue(cue, sentence, context) &&
+        !isNotTheReaders(cue, sentence, context) &&
         !isGranted(cue.range) &&
         !comesIn(date, sentence) &&
         !MOVED.containsMatchIn(sentence) &&
@@ -30,11 +31,19 @@ private fun DateLine.namesSomethingDue(
     context: SourceContext,
 ): Boolean =
     when {
+        PETITION.containsMatchIn(sentence) -> {
+            false
+        }
+
         BORROWED_BY.containsMatchIn(sentence) -> {
             BORROWED.containsMatchIn("${context.subject} $sentence")
         }
 
-        folded.substring(cue.range) == "deadline" -> {
+        folded.substring(cue.range).startsWith("ruckgabe") -> {
+            context.words.lends
+        }
+
+        folded.substring(cue.range).startsWith("deadline") -> {
             !CANCELLING_BEFORE.containsMatchIn(folded.substring(0, cue.range.first)) &&
                 ANSWERING.containsMatchIn("${context.subject} $folded")
         }
@@ -102,18 +111,19 @@ private val BARE_DUE =
         setOf("payable avant le", "payable jusqu'au", "payable au plus tard le") +
         setOf("est du le", "est due le", "sera du le", "sont dus le")
 
-private val BORROWED_BY = wholeWords(listOf("return by", "register by"))
+private val BORROWED_BY = wholeWords(listOf("return by", "register by", "sign ?up", "signup"))
+private val PETITION = wholeWords(listOf("petition", "pétition", "petizione"))
 private val BORROWED =
     wholeWords(
         listOf("library", "loans?", "rental", "hired?", "borrowed", "books?", "keys?", "forms?", "class(?:es)?") +
-            listOf("courses?"),
+            listOf("courses?", "camps?", "elections?"),
     )
 
 private val ANSWERING =
     wholeWords(
         listOf("submit", "submission", "pay", "payment", "reply", "respond", "response", "register") +
             listOf("registration", "rsvp", "return", "send", "hand in", "apply", "application", "forms?") +
-            listOf("fees?", "invoices?", "entry", "entries", "sign up"),
+            listOf("fees?", "invoices?", "entry", "entries", "sign up", "enrol", "enroll", "enrolment", "enrollment"),
     )
 private val CANCELLING_BEFORE = Regex("""(?<![\p{L}])(?:cancel|cancellation) $""")
 

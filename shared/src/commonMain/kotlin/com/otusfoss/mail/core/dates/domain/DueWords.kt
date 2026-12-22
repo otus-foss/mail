@@ -14,7 +14,17 @@ internal val OWED =
             listOf("\\p{L}{0,20}beiträge", "\\p{L}{0,20}zahlung(?:en)?", "\\p{L}{0,20}steuern?", "anzahlung") +
             listOf("\\p{L}{0,20}formular", "\\p{L}{0,20}antrag", "hausaufgaben?", "darlehen", "kredit", "saldo") +
             listOf("\\p{L}{0,12}erklärung", "unterlagen", "bücher", "ausleihe", "abonnement", "mitgliedschaft") +
-            listOf("factures?", "montant", "loyer", "cotisation", "prime", "acompte", "solde", "paiements?") +
+            listOf(
+                "factures?",
+                "montant",
+                "loyer",
+                "cotisation",
+                "prime",
+                "acompte",
+                "solde",
+                "paiements?",
+                "déclaration",
+            ) +
             listOf("échéance", "impôts?", "taxe", "redevance", "mensualité", "formulaire", "devoirs?", "frais") +
             listOf("fattur[ae]", "importo", "affitto", "rat[ae]", "premio", "quota", "acconto", "bollett[ae]") +
             listOf("pagament[oi]", "canone", "tass[ae]", "imposta", "modulo", "compito", "spese", "contributo"),

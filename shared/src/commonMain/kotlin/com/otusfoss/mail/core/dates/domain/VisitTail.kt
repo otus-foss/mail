@@ -1,0 +1,75 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.text.folded
+
+/**
+ * Whether nothing in [words], folded, takes back or holds up a visit. What stands under a condition,
+ * as "if you can't make it", says nothing about this one.
+ */
+internal fun nothingIsOff(words: String): Boolean {
+    val said = FREE_TO_CANCEL.replace(CONDITIONAL.replace(words, " "), " ")
+    return !OFF.containsMatchIn(said)
+}
+
+/**
+ * Whether the [rest] of a sentence whose verb is still to come is known to be harmless: nothing, a
+ * time, a place or a name after a preposition, people, or "is confirmed". Once its first clause has
+ * a verb, a further one only has to take nothing back.
+ */
+internal fun isHarmlessRest(rest: String): Boolean {
+    val said = PLACES.replace(IN_BRACKETS.replace(rest, " "), " ").trim { it in AROUND }
+    if (said.isEmpty()) return nothingIsOff(rest.folded())
+    val clauses = said.split(NEXT_CLAUSE).map { it.trim { char -> char in AROUND } }
+    val first = clauses.first()
+    val others = { clauses.drop(1).all { isHarmlessClause(it) || isAddress(it) } }
+    return nothingIsOff(rest.folded()) &&
+        isHarmlessClause(first) &&
+        (VERB.containsMatchIn(first.lowercase()) || others())
+}
+
+private fun isHarmlessClause(clause: String): Boolean = isHarmlessMiddle(clause, weekdayNext = false, most = MOST_AFTER)
+
+/** "Bahnhofstrasse 3, Bern" behind a place: names and numbers only. */
+private fun isAddress(clause: String): Boolean =
+    clause.split(' ').filter { it.isNotEmpty() }.all { it.first().isUpperCase() || it.first().isDigit() }
+
+private const val MOST_AFTER = 16
+private const val AROUND = " .!?;:-–|\n"
+
+private val IN_BRACKETS = Regex("""\([^()]{0,60}\)""")
+
+/** Where in a building, and by which clock: "room 3", "2nd floor", "MEZ", "Ortszeit". */
+private val PLACES =
+    Regex(
+        """(?<![\p{L}])(?:(?:[Rr]oom|[Ff]loor|Raum|Zimmer|[Ss]alle|[Ss]ala|[Ss]uite|[Gg]ate|Gleis) [\p{L}\d]{1,6}|""" +
+            """\d{1,2}(?:st|nd|rd|th|\.)? (?:[Ff]loor|Stock|OG)|Ortszeit|local time|ET|EST|CET|CEST|MEZ|MESZ|""" +
+            """GMT|UTC|BST)(?![\p{L}])""",
+    )
+private val NEXT_CLAUSE = Regex(""",| [-–|] | (?:and|und|et|ed|e) (?!\d)""")
+
+/** Read in the text as written, where "è" is not "e" and "a été" keeps its accents. */
+internal val VERB =
+    Regex(
+        """(?<![\p{L}])(?:is|are|was|were|has|have|been|will|ist|sind|war|wurde|wird|findet|est|sera|è|sarà|""" +
+            """booked|scheduled|confirmed|set|reserved|bestätigt|gebucht|geplant|reserviert|confirmée?|prévue?|""" +
+            """fixée?|réservée?|confermat[oa]|fissat[oa]|prenotat[oa]|aura lieu)(?![\p{L}])""",
+    )
+private val CONDITIONAL =
+    Regex(
+        """(?<![\p{L}])(?:if|unless|in case|falls|wenn|sollten?|sofern|si|se|s'il|qualora)""" +
+            """(?![\p{L}])[^,;:!?]*""",
+    )
+private val FREE_TO_CANCEL = Regex("""(?:free|kostenlose) (?:cancellation|stornierung)\p{L}{0,4}""")
+
+/** A negation, or a word for cancelled, moved, delayed, not yet certain, full or cheaper. */
+private val OFF =
+    Regex(
+        """n't|(?<![\p{L}])(?:not|no(?![.]| ?\d)|never|nicht|nichts|kein\p{L}{0,2}|pas|aucune?|non|cannot|""" +
+            """cancell?ed|cancelling|cancellation|called off|moved|rescheduled|postponed|delayed|delay|pending|""" +
+            """waiting ?list|wait ?list(?:ed)?|declined|provisional(?:ly)?|tentative|full|reduced|unavailable|""" +
+            """storniert|abgesagt|gestrichen|entfallt|fallt|verschoben|verlegt|verspat\p{L}{0,5}|ausstehend|""" +
+            """warteliste|abgelehnt|vorlaufig|ausgebucht|voll|ermassigt|reduziert|annulee?s?|supprimee?|""" +
+            """reportee?|deplacee?|retard\p{L}{0,2}|en attente|liste d'attente|refusee?|provisoire|complete?t|""" +
+            """reduite?|annullat\p{L}|cancellat\p{L}|soppress\p{L}|rinviat\p{L}|spostat\p{L}|ritardo|""" +
+            """in attesa|lista d'attesa|rifiutat\p{L}|provvisori\p{L}|al completo|ridott\p{L})(?![\p{L}])""",
+    )

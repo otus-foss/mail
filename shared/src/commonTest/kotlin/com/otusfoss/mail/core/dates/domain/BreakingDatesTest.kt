@@ -13,7 +13,7 @@ class BreakingDatesTest {
             DateCase("struck off", "Il suo appuntamento del 29 gennaio è disdetto."),
             DateCase("never confirmed", "Your appointment on 29 January could not be confirmed."),
             DateCase("not yet confirmed", "Ihr Termin am 29.01.2027 ist noch nicht bestätigt."),
-            DateCase("moved away", "We have moved your appointment from 22 January to 29 January."),
+            DateCase("moved", "We have moved your appointment from 22 January to 29 January.", "Event 2027-01-29"),
             DateCase("table given up", "Your booking for 29 January at 19:30 has now been cancelled."),
         )
 

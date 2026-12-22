@@ -28,7 +28,8 @@ private val DUE =
             listOf("date limite de paiement", "date limite de réponse", "date limite d'inscription") +
             listOf("délai de paiement", "date limite de remise") +
             listOf("da pagare entro", "pagabile entro", "pagamento entro", "termine di pagamento") +
-            listOf("termine ultimo"),
+            listOf("termine ultimo", "last day to pay", "action required by", "réponse souhaitée avant le") +
+            listOf("rückgabe bis", "rückgabedatum"),
     )
 
 /** "fällig" alone needs a colon, or its date right after it. */
@@ -36,7 +37,29 @@ private val WITH_COLON = overlappingWords(listOf("fällig"))
 private val LABELS = overlappingWords(listOf("échéance"))
 
 /** A contract's end is worded like a bill's due day, so these need a word about a bill. */
-private val ENDS = overlappingWords(listOf("date d'échéance"))
+private val ENDS =
+    overlappingWords(
+        listOf("date d'échéance", "date d'échéance de la facture", "arrive à échéance le", "scadenza pagamento") +
+            listOf("data di scadenza della fattura"),
+    )
+
+/** "The deadline to enroll is", with what to do by then between. */
+private val DEADLINE_TO = overlappingWords(listOf("deadline to", "deadline for"))
+private val IS = overlappingWords(listOf("is"))
+
+/** "You have until … to pay": the verb behind the date says what is due by then. */
+private val UNTIL =
+    overlappingWords(
+        listOf("you have until", "you've got until", "vous avez jusqu'au", "tu as jusqu'au", "hai tempo fino al") +
+            listOf("avete tempo fino al", "sie haben bis(?: zum)?", "du hast bis(?: zum)?", "ihr habt bis(?: zum)?"),
+    )
+private val UNTIL_WHAT =
+    Regex(
+        """(?: (?:at|um|alle) [\d:.h]{1,6}(?: uhr| am| pm)?)?,? (?:""" +
+            """to (?:return|reply|respond|pay|send(?! back)|enrol{1,2}|submit)|""" +
+            """pour (?:payer|repondre|renvoyer|retourner|envoyer|vous inscrire|regler)|""" +
+            """per (?:pagare|rispondere|inviare|restituire|iscriverti)|zeit)(?![\p{L}])""",
+    )
 
 /** Worded the same whoever is to act, so the sentence has to ask the reader, or the phrase label. */
 private val ASKED =
@@ -47,7 +70,8 @@ private val ASKED =
             listOf("no later than"),
     )
 private val ITALIAN = overlappingWords(listOf("scadenza", "data di scadenza", "scade il"))
-private val PREPOSITIONS = overlappingWords(listOf("by", "before", "bis", "avant le", "d'ici au", "d'ici le", "entro"))
+private val PREPOSITIONS =
+    overlappingWords(listOf("by", "before", "bis", "avant le", "d'ici au", "d'ici le", "entro", "pour le"))
 private val AFTER =
     overlappingWords(listOf("is due", "is the deadline", "fällig", "zahlbar", "date limite"))
 
@@ -71,7 +95,9 @@ internal fun DateLine.dueCues(): List<Cue> =
         .filterNot { folded.substring(it).endsWith("due") && DUE_TO.matchesAt(folded, it.last + 1) }
         .map { Cue(DateKind.Due, it, amount = AMOUNT.matches(folded.substring(it))) } +
         places(WITH_COLON).filter { hasColonAfter(it) || isRightBeforeADate(it) }.map { Cue(DateKind.Due, it) } +
-        places(LABELS).filter(::isLabel).map { Cue(DateKind.Due, it, Need.Bill) } +
+        places(LABELS).filter(::isLabel).map { Cue(DateKind.Due, it, labelNeed(it)) } +
+        spanCues(DateKind.Due, DEADLINE_TO, IS, MOST_BETWEEN, OTHER_CLAUSE) +
+        cues(DateKind.Due, UNTIL, follows = UNTIL_WHAT) +
         cues(DateKind.Due, ENDS, Need.Bill) +
         cues(DateKind.Due, ASKED, Need.Ask) +
         cues(DateKind.Due, ITALIAN, Need.Bill) +
@@ -82,6 +108,9 @@ internal fun DateLine.dueCues(): List<Cue> =
 /** The phrases on this line that a due date may stand before. */
 internal fun DateLine.dueAfterCues(): List<Cue> = cues(DateKind.Due, AFTER)
 
+/** "Échéance :" with its colon is a bill's unless it names a contract or a card. */
+private fun DateLine.labelNeed(label: IntRange): Need = if (hasColonAfter(label)) Need.Term else Need.Bill
+
 private fun DateLine.isRightBeforeADate(range: IntRange): Boolean = dates.any { it.range.first == range.last + 2 }
 
 private fun DateLine.meansTwo(range: IntRange): Boolean =
@@ -91,3 +120,5 @@ private fun DateLine.wordBefore(range: IntRange): String =
     folded.substring(maxOf(0, range.first - WORD_BEFORE), range.first)
 
 private const val WORD_BEFORE = 20
+private const val MOST_BETWEEN = 4
+private val OTHER_CLAUSE = Regex("""[,;:]""")

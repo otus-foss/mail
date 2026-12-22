@@ -52,7 +52,6 @@ class CalledOffDatesTest {
             "Votre réservation a bien été annulée.",
             "Vos places ont malheureusement été annulées.",
             "La tua prenotazione è stata regolarmente annullata.",
-            "Ihr Termin wurde vom 27. Januar auf den 5. Februar verschoben.",
             "Das Konzert findet am 9. Mai nicht statt.",
         )
 

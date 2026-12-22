@@ -9,9 +9,10 @@ import com.otusfoss.mail.core.text.folded
 internal fun isHarmlessMiddle(
     between: String,
     weekdayNext: Boolean,
+    most: Int = MOST_WORDS,
 ): Boolean {
     val words = between.split(' ').filter { it.isNotEmpty() }
-    return words.size <= MOST_WORDS && commasPause(words, weekdayNext) && areKnown(words)
+    return words.size <= most && commasPause(words, weekdayNext) && areKnown(words)
 }
 
 /** Whether each comma stands beside a weekday or a time; [weekdayNext] says the date opens with one. */
@@ -31,8 +32,9 @@ private fun areKnown(words: List<String>): Boolean {
         val word = words[index].plain()
         val named = naming && (words[index].first().isUpperCase() || word in TITLES)
         val leads = word in NAME_LEADS || (naming && (word in ARTICLES || named))
-        val known = named || leads || isSmall(word, words.getOrNull(index - 1))
-        naming = leads
+        val kind = naming && word in KIND_WORDS
+        val known = named || leads || kind || isSmall(word, words.getOrNull(index - 1))
+        naming = leads || kind
         known
     }
 }
@@ -42,7 +44,7 @@ private fun isSmall(
     before: String?,
 ): Boolean = word in MIDDLE_WORDS || isWhen(word) || (word in PEOPLE_WORDS && before?.all(Char::isDigit) == true)
 
-private fun String.plain(): String = trimEnd(',', '.').folded()
+private fun String.plain(): String = trimEnd(',', '.', '!').folded()
 
 /** Whether [word] is a weekday, a time or a part of one. */
 private fun isWhen(word: String): Boolean = isWeekday(word) || CLOCK_WORD.matches(word)
@@ -50,4 +52,4 @@ private fun isWhen(word: String): Boolean = isWeekday(word) || CLOCK_WORD.matche
 private const val MOST_WORDS = 10
 
 private val CLOCK_WORD =
-    Regex("""\d{1,2}(?:[:.h]\d\d)?(?:am|pm|uhr|h)?|-|uhr|am|pm|h|a\.m|p\.m|o'clock|ore""")
+    Regex("""\d{1,2}(?:[:.h]\d\d)?(?:am|pm|uhr|h)?|-|–|uhr|am|pm|h|a\.m|p\.m|o'clock|ore""")

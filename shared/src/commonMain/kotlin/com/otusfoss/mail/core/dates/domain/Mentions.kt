@@ -8,7 +8,11 @@ internal class Mention(
     val days: Set<LocalDate>,
     val time: EventTime?,
     val words: DateSource.Words,
-    val stay: Boolean = false,
+    /** Of the days so marked only the earliest speaks, as of a stay or of the books of one loan. */
+    val earliest: Boolean = false,
+    /** Whether its time is that of leaving or checking in. */
+    val leaves: Boolean = false,
+    val anew: Boolean = false,
 )
 
 /** What a source's sentences are judged with: its subject, and whether it speaks of a subscription. */
@@ -16,16 +20,22 @@ internal class SourceContext(
     val arrived: LocalDate,
     val subject: String,
     val renews: Boolean,
+    val words: MailWords = MailWords(),
     /** The folded lines before and after the one being read. */
     val near: String = "",
+    /** The folded line after it. */
+    val below: String = "",
 ) {
+    fun renewing(renews: Boolean): SourceContext = SourceContext(arrived, subject, renews, words)
+
     /** This context for the line at [index] of [lines]. */
     fun beside(
         lines: List<DateLine>,
         index: Int,
     ): SourceContext {
         val around = listOfNotNull(lines.getOrNull(index - 1), lines.getOrNull(index + 1))
-        return SourceContext(arrived, subject, renews, around.joinToString(" ") { it.folded })
+        val below = lines.getOrNull(index + 1)?.folded.orEmpty()
+        return SourceContext(arrived, subject, renews, words, around.joinToString(" ") { it.folded }, below)
     }
 }
 
@@ -45,7 +55,7 @@ private fun DateLine.mentions(context: SourceContext): List<Mention> {
     val after = cuesAfter()
     return dates.indices
         .filterNot(::crowded)
-        .flatMap { mentionsOf(it, before, after, context) }
+        .flatMap { mentionsOf(it, before, after, context) } + movedMentions(context)
 }
 
 internal fun DateLine.cuesBefore(): List<Cue> =
@@ -110,7 +120,7 @@ private fun DateLine.reachesBack(
         !isDatedFrom(date)
 }
 
-private fun DateLine.mention(
+internal fun DateLine.mention(
     date: WrittenDate,
     cue: Cue,
     follows: Boolean,
@@ -121,10 +131,14 @@ private fun DateLine.mention(
     val days = possible?.takeIf { allows(cue, date, sentenceText(around), context) } ?: return null
     val time = if (cue.kind == DateKind.Event) timeAfter(date.range.last) else null
     val words = quote(cue.range, date.range, time?.end ?: (date.range.last + 1), follows)
-    return Mention(cue.kind, days, time, words, cue.stay)
+    val oneOfALoan = cue.kind == DateKind.Due && context.words.lends && folded.substring(cue.range) in EACH_BOOK
+    return Mention(cue.kind, days, time, words, cue.stay || oneOfALoan, cue.leaves, cue.anew)
 }
 
 private const val LONGEST_LINK = 10
+
+/** The labels a library prints beside each book. */
+private val EACH_BOOK = setOf("due date", "ruckgabe bis", "ruckgabedatum")
 
 private val NOT_AT_A_START = setOf(DateKind.Renewal, DateKind.TrialEnd)
 private val BETWEEN_DATES = Regex("""(?:[ ,/&+|-]|(?:and|or|to|bis|und|oder|au|a|e|o|al) )*""")

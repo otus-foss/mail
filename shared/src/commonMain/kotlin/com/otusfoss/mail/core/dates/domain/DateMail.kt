@@ -27,15 +27,39 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
     // Bodies come first, so a date is quoted from a body when one states it.
     val sources = mail.texts.partsRead().map(::dateLines) + listOf(heading)
     val title = heading.title
-    val mentions =
-        sources.flatMap { lines ->
-            val renews = SUBSCRIPTION.containsMatchIn(title) || lines.any { SUBSCRIPTION.containsMatchIn(it.folded) }
-            mentions(lines, SourceContext(mail.arrived, title, renews))
-        }
+    val lines = sources.flatten()
+    val mentions = stated(sources, SourceContext(mail.arrived, title, renews = false, words = MailWords(lines)))
     val dueAhead = mentions.any { it.kind == DateKind.Due && it.days.any { day -> day > mail.arrived } }
-    val advert = DateKind.Due.takeIf { isJobAdvert(title, sources.flatten()) }
-    val ruledOut = ruledOut(title, sources.flatten(), mail.fromList, dueAhead) + listOfNotNull(advert)
-    return agreed(mentions.filterNot { it.kind in ruledOut }, mail.arrived)
+    // A new day for a visit outweighs the words that called the old one off.
+    val moved = mentions.any { it.anew }
+    val advert = DateKind.Due.takeIf { isJobAdvert(title, lines) }
+    val off = DateKind.Event.takeIf { !moved && saysOff(title, lines) }
+    val ruledOut = ruledOut(title, lines, mail.fromList, dueAhead) + listOfNotNull(advert, off)
+    val standing = mentions.filterNot { it.kind in ruledOut || (moved && it.kind == DateKind.Event && !it.anew) }
+    return agreed(standing, mail.arrived)
+}
+
+/** What the phrases of each source say, and the date of a show when none of them names a visit's. */
+private fun stated(
+    sources: List<List<DateLine>>,
+    context: SourceContext,
+): List<Mention> {
+    val said =
+        sources.flatMap { lines ->
+            val renews =
+                SUBSCRIPTION.containsMatchIn(context.subject) ||
+                    lines.any { SUBSCRIPTION.containsMatchIn(it.folded) }
+            mentions(lines, context.renewing(renews))
+        }
+    if (said.any { it.kind == DateKind.Event }) return said
+    val ahead =
+        sources
+            .flatten()
+            .flatMap { it.dates }
+            .flatMap { possibleDays(it, context.arrived, DateKind.Event).orEmpty() }
+            .filter { it > context.arrived }
+            .toSet()
+    return said + sources.flatMap { shownDates(it, context, ahead) }
 }
 
 /** The subject as the finder reads it; that of a reply or a forward reads as empty. */

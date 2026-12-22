@@ -1,0 +1,58 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.text.wholeWords
+
+/**
+ * Whether the due phrase at [cue] speaks of nothing its reader has to do by then: a day that is past
+ * already, a birth, a contest, goods of an order to send back, or work someone else takes on.
+ */
+internal fun DateLine.isNotTheReaders(
+    cue: Cue,
+    sentence: String,
+    context: SourceContext,
+): Boolean {
+    val said = folded.substring(cue.range)
+    val led = folded.substring(maxOf(0, cue.range.first - LEAD), cue.range.last + 1)
+    return WAS_DUE.containsMatchIn(led) ||
+        (context.words.pregnancy && said.startsWith("due")) ||
+        (said == "einsendeschluss" && !HANDED_IN.containsMatchIn(sentence)) ||
+        (context.words.order && SENT_BACK.containsMatchIn(sentence)) ||
+        takenOn(cue, context)
+}
+
+/** Whether the sentence, the rest of its line or the line under it says who sees to it. */
+private fun DateLine.takenOn(
+    cue: Cue,
+    context: SourceContext,
+): Boolean {
+    val from = sentence(cue.range).first
+    val rest = "${folded.substring(from, minOf(folded.length, cue.range.last + LOOK))} ${context.below}"
+    return SEEN_TO.containsMatchIn(rest) || NAMED_PAYS.containsMatchIn(text.substring(from))
+}
+
+private const val LOOK = 200
+private const val LEAD = 10
+
+private val WAS_DUE =
+    wholeWords(listOf("was due", "were due", "war(?:en)? fällig", "était due?", "scadeva", "was payable"))
+private val HANDED_IN =
+    wholeWords(listOf("formular", "unterlagen", "antrag", "arbeit(?:en)?", "aufgaben?", "gesuch", "anmeldung"))
+
+/** A tax return is no parcel. */
+private val SENT_BACK =
+    Regex(
+        """(?<![\p{L}])(?<!tax )(?:return|send (?:it |them )?back|zurucksend\p{L}{0,3}|zuruckschick\p{L}{0,3}|""" +
+            """retourner|renvoyer|restituire|rendere)(?![\p{L}])""",
+    )
+
+/** "Our accountant is on it." */
+private val SEEN_TO =
+    Regex(
+        """(?<![\p{L}])(?:(?:our|unsere?|notre|il nostro|la nostra) \p{L}{2,20} (?:is on it|is handling|""" +
+            """will take care|takes care|will handle|handles|kummert sich|ubernimmt|s'en occupe|se ne occupa))""" +
+            """(?![\p{L}])""",
+    )
+
+/** "…, Dora pays it", read in the text as written for the name. */
+private val NAMED_PAYS =
+    Regex(""", \p{Lu}\p{L}{1,20} (?:pays|will pay|takes care|will take care|handles it|is on it)(?![\p{L}])""")

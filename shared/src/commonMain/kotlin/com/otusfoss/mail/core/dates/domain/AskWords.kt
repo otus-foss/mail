@@ -16,7 +16,9 @@ internal val ACTS =
             listOf("inscrire", "inscrivez", "confirmer", "confirmez", "envoyer", "envoyez", "transmettre") +
             listOf("transmettez", "procéder", "procédez", "effectuer", "faire parvenir", "nous parvenir") +
             listOf("pagare", "paga", "pagate", "pagamento", "versare", "saldare", "restituire", "inviare", "invii") +
-            listOf("provvedere", "provvedi", "provveda") +
+            listOf("provvedere", "provvedi", "provveda", "inviarci", "consegnare", "compilare") +
+            listOf("let me know", "get back to", "fill in", "fill out", "enrol", "enroll", "provide", "renew") +
+            listOf("melde", "meldet", "bescheid", "überweist", "schickt", "sendet", "zukommen", "eintragen") +
             listOf("inviate", "rispondere", "rispondi", "iscriversi", "confermare", "conferma", "effettuare") +
             listOf("fare pervenire"),
     )
@@ -26,7 +28,29 @@ internal val SPLIT_VERB =
     Regex(
         """(?<![\p{L}])(?:(?:geben|gib|gebt)(?![\p{L}])[^!?]{0,120} ab|""" +
             """(?:reichen|reiche|reicht)(?![\p{L}])[^!?]{0,120} ein|""" +
-            """(?:senden|sende|schicken|schicke|schickt)(?![\p{L}])[^!?]{0,120} zuruck)(?![\p{L}])""",
+            """(?:senden|sende|schicken|schicke|schickt)(?![\p{L}])[^!?]{0,120} zuruck|""" +
+            """(?:fullen|fulle|fullt|fuellen)(?![\p{L}])[^!?]{0,120} aus|""" +
+            """(?:tragen|trag|tragt)(?![\p{L}])[^!?]{0,120} ein)(?![\p{L}])""",
+    )
+
+/** "Please note that" tells the reader something and asks for nothing. */
+internal val NOTE =
+    wholeWords(
+        listOf("please note(?: that)?", "bitte beachten sie,?(?: dass)?", "veuillez noter que", "si prega di notare"),
+    )
+
+/** What a bill or a form must have done to it, when the sentence has to show that it is the reader's. */
+internal val FILING =
+    Regex(
+        """(?<![\p{L}])(?:(?:must|has to|needs to|should|is to) be (?:filed|submitted|returned|handed in)|""" +
+            """doit etre (?:deposee?|remise?|retournee?|renvoyee?))(?![\p{L}])""",
+    )
+
+/** "The annual report" is nobody's in particular; "your report" and "the form" are the reader's. */
+internal val THEIRS =
+    wholeWords(
+        listOf("your", "this", "ihre?[mnrs]?", "dein\\p{L}{0,2}", "votre", "vos", "tuo", "tua", "suo", "forms?") +
+            listOf("slip", "formular", "formulaire", "modulo"),
     )
 
 /** Asks the reader, or says what the reader must do; the act follows in the same clause. */
@@ -41,7 +65,8 @@ internal val REQUESTS =
             listOf("do not forget", "sie müssen", "müssen sie", "du musst", "musst du", "denken sie daran") +
             listOf("vergessen sie nicht", "vous devez", "tu dois", "n'oubliez pas", "non dimenticare") +
             listOf("non dimentichi", "denk daran", "denk dran", "denkt daran", "pensez à", "pense à") +
-            listOf("ricordati di", "ricordatevi di", "ricordate di", "si ricordi di"),
+            listOf("ricordati di", "ricordatevi di", "ricordate di", "si ricordi di") +
+            listOf("we need your", "we would appreciate", "we'd appreciate"),
     )
 
 /** Asks when its sentence ends in a question mark, and grants otherwise: "Puoi pagare entro il". */
@@ -80,7 +105,6 @@ internal val IMPERATIVE =
 internal val BILL_MUST =
     Regex(
         """(?<![\p{L}])(?:(?:must|has to|needs to|should|is to) be (?:paid|settled|made|received)|""" +
-            """(?:must|has to|needs to|should|is to) be (?:filed|submitted|returned|handed in)|""" +
             """(?:must|has to) reach us|""" +
             """(?:muss|mussen)(?![\p{L}])[^!?]{0,80}(?:bezahlt|uberwiesen|beglichen) (?:werden|sein)|""" +
             """(?:muss|mussen)(?![\p{L}])[^!?]{0,80}(?:eingehen|eintreffen|erfolgen)|""" +

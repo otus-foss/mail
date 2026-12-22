@@ -4,24 +4,15 @@ import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.overlappingWords
 
 /**
- * The bookings on this line whose sentence holds no surprise up to its date: an opening of confirming
- * or reminding, the booking, small words and names, the date. An unknown word gives nothing.
+ * The bookings on this line whose sentence holds no surprise: an opening of confirming or reminding,
+ * the booking, small words and names, the date. The visit has to be the reader's, and the sentence
+ * is read to its end, as [BookingLead.isStated] says. An unknown word gives nothing.
  */
 internal fun DateLine.bookingCues(): List<Cue> =
     if (dates.isEmpty()) emptyList() else places(BOOKING).mapNotNull(::bookingCue)
 
 /** "Sie haben am … einen Termin" and "On … you have an appointment": the date first. */
 internal fun DateLine.bookingAfterCues(): List<Cue> = dates.mapNotNull(::bookingAfter)
-
-private fun DateLine.bookingCue(booking: IntRange): Cue? =
-    dates
-        .firstOrNull { it.range.first > booking.last }
-        ?.takeIf { it.range.first - booking.last <= LONGEST_MIDDLE && opensPlainly(booking) }
-        ?.let { date ->
-            val between = text.substring(booking.last + 1, date.range.first)
-            Cue(DateKind.Event, booking.first..booking.last + between.trimEnd().length)
-                .takeIf { isHarmlessMiddle(between, weekdayNext = date.weekdays.isNotEmpty()) }
-        }
 
 private fun DateLine.bookingAfter(date: WrittenDate): Cue? {
     val from = sentence(date.range).first
@@ -32,7 +23,43 @@ private fun DateLine.bookingAfter(date: WrittenDate): Cue? {
             in DATE_FIRST -> HAVE_AFTER
             else -> null
         }?.takeIf { date.range.first - from <= LONGEST_OPENING }
-    return after?.matchAt(folded, date.range.last + 1)?.let { Cue(DateKind.Event, it.range) }
+    return after
+        ?.matchAt(folded, date.range.last + 1)
+        ?.takeIf { nothingIsOff(folded.substring(it.range.last + 1, sentence(date.range).last + 1)) }
+        ?.let { Cue(DateKind.Event, it.range) }
+}
+
+private fun DateLine.bookingCue(booking: IntRange): Cue? =
+    dates
+        .firstOrNull { it.range.first > booking.last }
+        ?.takeIf { it.range.first - booking.last <= LONGEST_MIDDLE && opensPlainly(booking) }
+        ?.let { cueUpTo(booking, it) }
+
+/** The cue from [booking] to [date] when the words between, the reader and the rest all hold. */
+private fun DateLine.cueUpTo(
+    booking: IntRange,
+    date: WrittenDate,
+): Cue? {
+    val between = text.substring(booking.last + 1, date.range.first)
+    val opening = plainWords(folded.substring(sentence(booking).first, booking.first)).joinToString(" ")
+    val lead = BookingLead(opening, folded.substring(booking), between.lowercase())
+    val holds =
+        isHarmlessMiddle(between, weekdayNext = date.weekdays.isNotEmpty()) &&
+            lead.isTheReaders &&
+            readsToItsEnd(date, lead.isStated)
+    val range = booking.first..booking.last + between.trimEnd().length
+    return Cue(DateKind.Event, range, anew = lead.saysNew).takeIf { holds }
+}
+
+/** Whether what follows [date] in its sentence leaves the visit standing on that day. */
+private fun DateLine.readsToItsEnd(
+    date: WrittenDate,
+    stated: Boolean,
+): Boolean {
+    val after = timeAfter(date.range.last)?.end ?: (date.range.last + 1)
+    val end = sentence(date.range).last + 1
+    val rest = if (after < end) text.substring(after, end) else ""
+    return if (stated) nothingIsOff(rest.folded()) else isHarmlessRest(rest)
 }
 
 /** Whether only a greeting and words of confirming or reminding stand before [place] in its sentence. */

@@ -1,0 +1,95 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.text.folded
+import com.otusfoss.mail.core.text.overlappingWords
+import com.otusfoss.mail.core.text.wholeWords
+
+/*
+ * The labels of the days of a stay or a trip, which form one group whose earliest day is the date.
+ * A return is no start, so no label of one is here.
+ */
+
+/** They name a trip or a stay themselves. */
+private val OWN_TRIP =
+    listOf("check-in", "check in", "check-in date", "check in date", "abflug", "abfahrt", "hinflug") +
+        listOf("hinfahrt", "hinreise", "check-out", "check-out date")
+
+private val LEAVING =
+    listOf("departure", "departing", "departs", "outbound", "outward", "outward journey", "départ", "aller") +
+        listOf("andata", "partenza")
+private val ARRIVING = listOf("arrival", "arriving", "anreise", "ankunft", "arrivée", "arrivo", "abreise")
+
+/** Labels that say "date" themselves. */
+private val LEAVING_DATES = listOf("departure date", "date de départ", "data di partenza")
+private val ARRIVING_DATES = listOf("arrival date", "date d'arrivée", "data di arrivo")
+
+/** Parcels are picked up too, so these need a mail about a car. */
+private val FETCHING = listOf("pick-up", "pick-up date", "pickup", "abholung", "prise en charge", "ritiro")
+
+private val LABELS =
+    overlappingWords(OWN_TRIP + LEAVING + ARRIVING + LEAVING_DATES + ARRIVING_DATES + FETCHING)
+
+/**
+ * A colleague leaves and new stock arrives, so with a colon these need a mail about a trip, or a
+ * second label.
+ */
+private val NEEDS_TRIP = (LEAVING + ARRIVING).folded()
+private val NEEDS_CAR = FETCHING.folded()
+
+/** The labels whose time counts when a trip leaves and arrives on one day. */
+private val LEAVES =
+    (LEAVING + LEAVING_DATES + FETCHING + listOf("check-in", "check in", "check-in date", "check in date")).folded() +
+        listOf("abflug", "abfahrt", "hinflug", "hinfahrt", "hinreise")
+
+/** A line of its own that heads the date under it. */
+private val HEADINGS =
+    setOf("check-in", "arrival", "arrivee", "arrivo", "departure", "outbound", "outbound flight") +
+        setOf("outward journey", "abflug", "hinflug", "hinfahrt", "aller", "andata")
+
+private fun List<String>.folded(): Set<String> = map { it.folded() }.toSet()
+
+/**
+ * The stay or trip labels on this line: one with a colon, one that is a table's cell, or one that
+ * opens its line and leads to the date with a small word, as "Hinfahrt am" does. Not the day online
+ * check-in opens.
+ */
+internal fun DateLine.travelCues(): List<Cue> =
+    places(LABELS)
+        .filterNot { folded.substring(0, it.first).endsWith("online ") }
+        .mapNotNull { range ->
+            val cell = isCell(range)
+            val labelled = cell || (hasColonAfter(range) && opensPlainly(range))
+            travelCue(range, folded.substring(range), cell).takeIf { labelled }
+        }
+
+internal fun travelHeading(
+    said: String,
+    range: IntRange,
+): Cue? = if (said in HEADINGS) travelCue(range, said, cell = true) else null
+
+/** A table's [cell] or a heading with its date is a clear statement of its own. */
+private fun travelCue(
+    range: IntRange,
+    label: String,
+    cell: Boolean,
+): Cue {
+    val need =
+        when {
+            label in NEEDS_CAR -> Need.Car
+            label in NEEDS_TRIP && !cell -> Need.Trip
+            else -> Need.Nothing
+        }
+    return Cue(DateKind.Event, range, need, stay = true, leaves = label in LEAVES)
+}
+
+/** How many different lines of a mail carry one of these labels. */
+internal fun travelLabelLines(lines: List<DateLine>): Int = lines.count { LABELS.containsMatchIn(it.folded) }
+
+/** Whether parcels or orders are spoken of, whose arrival is no stay's. */
+internal fun speaksOfParcels(words: String): Boolean = PARCELS.containsMatchIn(words)
+
+private val PARCELS =
+    wholeWords(
+        listOf("parcel", "package", "delivery", "shipment", "order", "paket", "lieferung", "sendung") +
+            listOf("bestellung", "livraison", "colis", "commande", "consegna", "pacco", "ordine", "spedizione"),
+    )

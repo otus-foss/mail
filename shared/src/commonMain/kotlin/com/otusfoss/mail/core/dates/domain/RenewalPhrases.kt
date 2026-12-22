@@ -16,7 +16,8 @@ private val RENEWS =
             listOf("si rinnova(?: automaticamente)? il", "si rinnoverà(?: automaticamente)? il") +
             listOf("sarà(?: automaticamente)? rinnovat[oa](?: automaticamente)? il") +
             listOf("verrà(?: automaticamente)? rinnovat[oa](?: automaticamente)? il") +
-            listOf("data di rinnovo", "prossimo rinnovo"),
+            listOf("data di rinnovo", "prossimo rinnovo", "rinnovo automatico", "due for renewal on") +
+            listOf("sera reconduit(?: tacitement)? le", "arrive à échéance de renouvellement le"),
     )
 
 /** A phrase about a charge: many things are charged, so the mail has to speak of a subscription. */
@@ -26,12 +27,21 @@ private val CHARGES =
             listOf("will be charged", "will be billed", "nächste abbuchung", "nächste zahlung") +
             listOf("nächste abrechnung", "nächster abrechnungstermin", "nächstes abrechnungsdatum") +
             listOf("prochain prélèvement", "prochain paiement", "prochaine facturation") +
-            listOf("prossimo addebito", "prossimo pagamento"),
+            listOf("prossimo addebito", "prossimo pagamento", "will continue on") +
+            listOf("nächste zahlung für (?:dein|ihr|das) \\p{L}{1,20}"),
     )
+
+/** "Your next payment of $9 for your subscription is on". */
+private val NEXT_CHARGE = overlappingWords(listOf("next payment", "next charge"))
+private val IS_ON = overlappingWords(listOf("is on", "will be on"))
+
+/** "steht am 20.02. zur Verlängerung an". */
+private val STANDS = overlappingWords(listOf("steht am"))
+private val FOR_RENEWAL = Regex(""" zur (?:verlangerung|erneuerung) an(?![\p{L}])""")
 
 /** German puts words between: "verlängert sich automatisch um ein weiteres Jahr am". */
 private val EXTENDS = overlappingWords(listOf("verlängert sich"))
-private val ON = overlappingWords(listOf("am"))
+private val ON = overlappingWords(listOf("am", "zum"))
 
 /** With these between, "am" names when to cancel, not when it renews. */
 private val CONDITION =
@@ -75,6 +85,10 @@ internal fun speaksOfAPlan(words: String): Boolean = LOOSE.containsMatchIn(NO_PL
 internal fun DateLine.renewalCues(): List<Cue> =
     cues(DateKind.Renewal, RENEWS) +
         cues(DateKind.Renewal, CHARGES, Need.Subscription) +
+        cues(DateKind.Renewal, STANDS, follows = FOR_RENEWAL) +
+        spanCues(DateKind.Renewal, NEXT_CHARGE, IS_ON, MOST_BETWEEN, OTHER_CHARGE).map {
+            it.copy(need = Need.Subscription)
+        } +
         spanCues(DateKind.Renewal, EXTENDS, ON, MOST_BETWEEN, CONDITION)
 
 /** The phrases on this line that a renewal date may stand before. */
@@ -82,3 +96,4 @@ internal fun DateLine.renewalAfterCues(): List<Cue> =
     cues(DateKind.Renewal, RENEWS_AFTER) + cues(DateKind.Renewal, CHARGES_AFTER, Need.Subscription)
 
 private const val MOST_BETWEEN = 8
+private val OTHER_CHARGE = Regex("""[,;:]""")

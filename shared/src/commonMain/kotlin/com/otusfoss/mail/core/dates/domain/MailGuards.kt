@@ -21,7 +21,6 @@ internal fun ruledOut(
         if (paid || saysBillOff(title, sentences, folded)) add(DateKind.Due)
         if (sentences.any(::saysEnded)) addAll(listOf(DateKind.Renewal, DateKind.TrialEnd))
         if (sentences.any(::saysPlanEnds)) add(DateKind.Renewal)
-        if (callsOff(title) || sentences.any(::saysCalledOff)) add(DateKind.Event)
         if (fromList) add(DateKind.Event)
         if (fromList && !LIST_TOPIC.containsMatchIn(title)) addAll(DateKind.entries)
     }
@@ -39,6 +38,12 @@ internal fun saysEnded(sentence: String): Boolean =
                 !isHypothetical(sentence) &&
                 !AFTERWARDS.containsMatchIn(sentence)
         )
+
+/** Whether the mail calls a visit off, which a sentence that gives it a new day outweighs. */
+internal fun saysOff(
+    title: String,
+    lines: List<DateLine>,
+): Boolean = callsOff(title) || lines.any { it.sentences().any(::saysCalledOff) }
 
 internal fun saysPlanEnds(sentence: String): Boolean = PLAN_ENDS.containsMatchIn(sentence) && !isHypothetical(sentence)
 

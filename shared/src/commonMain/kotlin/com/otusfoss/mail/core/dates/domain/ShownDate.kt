@@ -1,0 +1,51 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.text.wholeWords
+import kotlinx.datetime.LocalDate
+
+/**
+ * The show of a ticket or a registration: a date alone on its line, with a weekday or a time, under a
+ * line that names something. Only when the subject speaks of a booking and the mail names no other
+ * day [ahead], since a date on its own says nothing else.
+ */
+internal fun shownDates(
+    lines: List<DateLine>,
+    context: SourceContext,
+    ahead: Set<LocalDate>,
+): List<Mention> {
+    if (ahead.size != 1 || !speaksOfABooking(context.subject)) return emptyList()
+    return lines.indices.drop(1).mapNotNull { index ->
+        lines[index].takeIf { lines[index - 1].namesSomething() }?.shown(context)
+    }
+}
+
+private fun speaksOfABooking(subject: String): Boolean =
+    BOOKED_SUBJECT.containsMatchIn(subject) && !OTHER_SUBJECT.containsMatchIn(subject)
+
+private fun DateLine.namesSomething(): Boolean =
+    dates.isEmpty() && text.length <= LONGEST_NAME && !text.trimEnd().endsWith(':') && text.any { it.isUpperCase() }
+
+private fun DateLine.shown(context: SourceContext): Mention? =
+    dates.singleOrNull()?.takeIf(::standsAlone)?.let { date ->
+        val time = timeAfter(date.range.last)
+        val words = quote(date.range, date.range, time?.end ?: (date.range.last + 1), follows = false)
+        possibleDays(date, context.arrived, DateKind.Event)?.let { Mention(DateKind.Event, it, time, words) }
+    }
+
+/** Whether the line says [date], with a weekday or a time, and nothing else but what is in brackets. */
+private fun DateLine.standsAlone(date: WrittenDate): Boolean {
+    val time = timeAfter(date.range.last)
+    val rest = IN_BRACKETS.replace(text.substring(time?.end ?: (date.range.last + 1)), "")
+    val alone = text.substring(0, date.range.first).all { it in AROUND } && rest.all { it in AROUND }
+    return alone && (date.weekdays.isNotEmpty() || time != null)
+}
+
+private const val LONGEST_NAME = 100
+private const val AROUND = " .,;|*-•·()"
+private val IN_BRACKETS = Regex("""\([^()]{0,60}\)""")
+private val BOOKED_SUBJECT =
+    wholeWords(
+        listOf("(?:your|deine|ihre|vos|i tuoi|le tue) (?:e-?)?(?:tickets|billets|biglietti)", "booking", "booked") +
+            listOf("\\p{L}{0,12}buchung", "gebucht", "réservation", "prenotazione", "registration", "registered") +
+            listOf("anmeldung", "anmeldebestätigung", "inscription", "iscrizione"),
+    )

@@ -10,7 +10,7 @@ class MinutesDatesTest {
 
     private fun dates(
         subject: String,
-        body: String = "Hi all,\n\nThe venue deposit is due on 28 February 2027, Dora pays it.",
+        body: String = "Hi all,\n\nThe venue deposit is due on 28 February 2027.",
     ) = reader.read(dateMail(plain = body, subject = subject)).dates.size
 
     @Test

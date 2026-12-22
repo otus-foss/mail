@@ -38,6 +38,7 @@ private fun isQuestion(
     val asked =
         COULD_YOU
             .find(sentence)
+            ?.takeUnless { NOTHING_DUE.containsMatchIn(sentence) }
             ?.range
             ?.last
             ?.takeIf { it < place && sentence.trimEnd().endsWith('?') }
@@ -60,14 +61,18 @@ private fun DateLine.isMayGoverning(range: IntRange): Boolean {
     return MAY.containsMatchIn(before.substring(start) + after.substring(0, end))
 }
 
-private fun isRequested(sentence: String): Boolean =
-    REQUESTS.findAll(sentence).any { request ->
-        val clause = sentence.substring(request.range.last + 1).removePrefix(",")
+private fun isRequested(sentence: String): Boolean {
+    val said = NOTE.replace(sentence, " ")
+    return REQUESTS.findAll(said).any { request ->
+        val clause = said.substring(request.range.last + 1).removePrefix(",")
         val asked = clause.substring(0, CLAUSE_BREAK.find(clause)?.range?.first ?: clause.length)
         ACTS.containsMatchIn(asked) || SPLIT_VERB.containsMatchIn(asked)
     }
+}
 
-private fun isObliged(sentence: String): Boolean = BILL_MUST.containsMatchIn(sentence) && OWED.containsMatchIn(sentence)
+private fun isObliged(sentence: String): Boolean =
+    OWED.containsMatchIn(sentence) &&
+        (BILL_MUST.containsMatchIn(sentence) || (FILING.containsMatchIn(sentence) && THEIRS.containsMatchIn(sentence)))
 
 /** Whether a verb that opens a clause, or paying as a noun, leads to the phrase at [place]. */
 private fun isTold(
@@ -98,6 +103,13 @@ private val CLAUSE_BREAK = Regex("""[;!?]|, """)
 
 /** A comma or a word such as "so" or "damit" starts another clause, with its own "can". */
 private val CLAUSE_END = Regex("""[,;!?]|\. (?!\d)| (?:so|damit|afin|pour que|cosi|perche) """)
+
+/** Questions a sender would like answered, and no deadline. */
+private val NOTHING_DUE =
+    wholeWords(
+        listOf("survey", "feedback", "review", "demo", "call", "umfrage", "bewertung", "sondage", "avis") +
+            listOf("sondaggio", "recensione", "quiz"),
+    )
 
 /** "that", "whether" and "when" lead to what someone else does or to what the reader is asked to tell. */
 private val OTHER_CLAUSE =

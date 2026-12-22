@@ -32,7 +32,7 @@ private val ENGLISH =
         opening =
             "we we're are am is this a an the reminder of confirm confirms confirming confirmation pleased happy " +
                 "delighted to just friendly quick look looking forward seeing you thank thanks for reminding your " +
-                "good news",
+                "good news that have upcoming about kind you've we've booked scheduled an",
         determiners = "your the our a an",
         kinds =
             "next upcoming new dental dentist's medical doctor's eye vet hospital hair haircut massage physio " +
@@ -40,64 +40,65 @@ private val ENGLISH =
         nouns =
             listOf("appointment", "booking", "reservation", "table", "visit", "consultation", "check-?up", "flight") +
                 listOf("trip", "stay", "interview", "viewing", "inspection", "class", "course", "lesson") +
-                listOf("you have an appointment", "you have a booking", "you have a reservation") +
-                listOf("you've got an appointment", "you(?:'re| are) booked(?: in)?", "car service") +
-                listOf("we(?:'ve| have) booked your (?:service|mot)"),
+                listOf("haircut", "eye test", "session", "call", "fitting", "car service") +
+                listOf("you(?: have|'ve got) (?:an? |your )?(?:\\p{L}{1,14} )?(?:appointment|booking|reservation)") +
+                listOf("you(?:'re| are) booked(?: in)?", "we(?:'ve| have) booked your (?:service|mot)") +
+                listOf("booked in for (?:its |an? |your )?(?:mot|service)") +
+                listOf("(?:engineer|technician|installer|plumber|electrician) will (?:visit|call|come)(?: you)?"),
         middle =
             "is has been was are confirmed booked scheduled reserved set on for at in with the a an your our new " +
-                "now clinic surgery practice office salon studio restaurant",
+                "now clinic surgery practice office salon studio restaurant approaching coming up soon",
         prepositions = "with at in for",
     )
-
-/** "Termin" also ends words for a deadline or a delivery, which are no visit. */
-internal const val NOT_A_VISIT =
-    "(?!abgabe|zahlungs|abrechnungs|liefer|kuendigungs|kundigungs|falligkeits|faelligkeits|einsende|versand)"
 
 private val GERMAN =
     VisitLanguage(
         greetings = "guten hallo liebe lieber liebes sehr gruezi",
         opening =
             "hiermit bestätigen wir ihnen dir gerne gern erinnern sie an dich erinnerung freuen uns auf vielen " +
-                "dank für das ist eine ihren ihre",
+                "dank für das ist eine ihren ihre hinweis kurzer zum zu einem laden du haben",
         determiners = "ihr ihre ihren ihrem ihrer dein deine deinen deinem unser unsere unseren der die das den ein",
         kinds = "neuer neue neuen nächster nächste nächsten kommender kommende kommenden",
         nouns =
-            listOf("$NOT_A_VISIT\\p{L}{0,20}termin", "\\p{L}{0,20}reservierung", "reservation") +
-                listOf("\\p{L}{0,20}buchung", "besuch", "flug", "reise", "aufenthalt", "behandlung", "sitzung") +
-                listOf("kurs", "terminbestätigung", "sie haben einen termin", "du hast einen termin"),
+            listOf(TERMIN, PICK_UP_TERMIN, GERMAN_BOOKING, "reservation", "vorstellungsgespräch") +
+                listOf("besuch", "flug", "reise", "aufenthalt", "behandlung", "sitzung", "kurs", "terminbestätigung") +
+                listOf("(?:sie haben|du hast|ihr habt) (?:einen |ein )?(?:\\p{L}{1,20} )?termin") +
+                listOf("techniker(?:in)? (?:besucht|kommt)(?: sie| dich| bei ihnen)?"),
         middle =
             "ist wurde bestätigt gebucht reserviert am um für im in bei mit vom an auf der die das den dem ihre " +
-                "ihren neu neuen",
+                "ihren neu neuen uns findet statt fest fix steht bevor bald",
         prepositions = "bei mit in im für",
     )
 
 private val FRENCH =
     VisitLanguage(
         greetings = "bonjour bonsoir madame monsieur cher chère",
-        opening = "nous vous confirmons rappelons rappel de votre avons le plaisir confirmer",
+        opening = "nous vous confirmons rappelons rappel de votre avons le plaisir confirmer que",
         determiners = "votre vos ton ta la le l' un une",
         kinds = "prochain prochaine nouveau nouvelle",
         nouns =
             listOf("rendez-vous", "réservation", "consultation", "visite", "vol", "séjour", "séance", "cours") +
-                listOf("vous avez rendez-vous", "vous avez un rendez-vous"),
+                listOf("entretien", "(?:vous avez|tu as) (?:un )?(?:\\p{L}{1,14} )?rendez-vous") +
+                listOf("technicien(?:ne)? (?:passera|viendra)(?: chez vous| chez toi)?"),
         middle =
             "est a été confirmé confirmée prévu prévue fixé fixée réservé réservée le la les du au à pour chez " +
-                "avec dans votre de contrôle cabinet",
+                "avec dans votre de contrôle cabinet aura lieu docteur approche bientôt",
         prepositions = "chez avec à pour dans au",
     )
 
 private val ITALIAN =
     VisitLanguage(
         greetings = "gentile buongiorno buonasera ciao salve",
-        opening = "le ti vi la confermiamo ricordiamo promemoria siamo lieti di confermare",
+        opening = "le ti vi la confermiamo ricordiamo promemoria siamo lieti di confermare che",
         determiners = "il la l' tuo suo tua sua vostro vostra un una",
         kinds = "prossimo prossima nuovo nuova",
         nouns =
             listOf("appuntamento", "prenotazione", "visita", "volo", "soggiorno", "seduta", "lezione", "corso") +
-                listOf("ha un appuntamento", "hai un appuntamento", "avete un appuntamento"),
+                listOf("colloquio", "tavolo", "(?:ha|hai|avete) un (?:\\p{L}{1,14} )?appuntamento") +
+                listOf("tecnico (?:passera|verra)(?: da (?:te|lei|voi))?"),
         middle =
             "è stato stata confermato confermata fissato fissata prenotato prenotata il del per da con presso in " +
-                "al alle ore la lo di un una controllo tavolo giorno studio ambulatorio",
+                "al alle ore la lo di un una controllo tavolo giorno studio ambulatorio si avvicina presto",
         prepositions = "con presso da in per",
     )
 
@@ -109,11 +110,16 @@ internal val GREETINGS = words { it.greetings }
 internal val OPENING_WORDS = words { it.opening } + words { it.determiners } + words { it.kinds }
 internal val MIDDLE_WORDS = words { it.middle }
 internal val NAME_LEADS = words { it.prepositions }
-internal val ARTICLES = setOf("the", "der", "die", "das", "den", "dem", "la", "le", "les", "il", "l'", "your")
-internal val TITLES = setOf("dr", "prof", "med", "mr", "mrs", "ms", "herr", "herrn", "frau", "mme", "dott", "sig")
+internal val ARTICLES =
+    setOf("the", "der", "die", "das", "den", "dem", "la", "le", "les", "il", "l'", "your", "our") +
+        setOf("unserem", "unserer", "ihrem", "ihrer", "notre", "nos", "nostro", "nostra")
+internal val TITLES =
+    setOf("dr", "drs", "prof", "med", "mr", "mrs", "ms", "herr", "herrn", "frau", "mme", "docteur") +
+        setOf("dott", "dott.ssa", "dr.ssa", "sig", "sig.ra")
 internal val PEOPLE_WORDS =
     setOf("people", "persons", "guests", "personen", "gaste", "personnes", "couverts", "persone")
 
 internal val BOOKING_NOUNS = LANGUAGES.flatMap { it.nouns }
-internal val DETERMINERS = words { it.determiners }
-internal val KIND_WORDS = words { it.kinds }
+
+/** What may stand after a preposition without being a name: "for a dental check-up". */
+internal val KIND_WORDS = words { it.determiners } + words { it.kinds }

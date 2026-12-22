@@ -13,15 +13,31 @@ internal enum class Need {
     /** A word about a bill on the line or in the subject, since "scadenza" also means expiry. */
     Bill,
 
+    /** No word for a contract or a card in the sentence or the subject, which expire. */
+    Term,
+
     /** A word only a subscription has anywhere in the mail, or "plan" or its kin close by. */
     Subscription,
+
+    /**
+     * A day after the mail arrived, in a mail about no sign-in or payment: "When:" stands over the
+     * moment an alert happened, too.
+     */
+    Moment,
+
+    /** A mail about a trip or a stay, or with a second label of one. */
+    Trip,
+
+    /** A mail about a car. */
+    Car,
 }
 
 /**
  * A phrase at [range] of a line, saying that a date beside it is a date of [kind]. [follows] is what
  * must come right after the date, as in "läuft am … ab". An [amount] phrase may have an amount
  * after it that looks like a date without a year. A [stay] phrase names a day of a stay or a trip,
- * of which the earliest counts.
+ * of which the earliest counts, and one that [leaves] gives the time when both fall on it. An [anew]
+ * phrase says where a visit went, which replaces every other day of it.
  */
 internal data class Cue(
     val kind: DateKind,
@@ -30,6 +46,8 @@ internal data class Cue(
     val follows: Regex? = null,
     val amount: Boolean = false,
     val stay: Boolean = false,
+    val anew: Boolean = false,
+    val leaves: Boolean = false,
 )
 
 /** The places of [pattern], one made by [com.otusfoss.mail.core.text.overlappingWords], on this line. */

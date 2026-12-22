@@ -6,8 +6,9 @@ package com.otusfoss.mail.core.dates.domain
  */
 internal fun DateLine.isCell(range: IntRange): Boolean {
     val date = dates.firstOrNull { it.range.first > range.last } ?: return false
+    val linked = LINK.replaceFirst(folded.substring(range.last + 1, date.range.first), "")
     return folded.substring(0, range.first).all { it in BETWEEN_CELLS } &&
-        folded.substring(range.last + 1, date.range.first).all { it in BETWEEN_CELLS } &&
+        linked.all { it in BETWEEN_CELLS } &&
         endsRow(date)
 }
 
@@ -22,7 +23,7 @@ internal fun timedRows(
 ): List<Mention> {
     val line = lines[index]
     val label = DATE_ROW.find(line.folded)?.takeIf { speaksOfAVisit(context.subject) } ?: return emptyList()
-    val date = line.dates.singleOrNull()?.takeIf { line.fillsRow(label.range.last, it) }
+    val date = line.dates.singleOrNull()?.takeIf { line.fillsRow(label.range.last, it) && !paidFor(lines, index) }
     val time = lines.getOrNull(index + 1)?.rowTime()
     val days = date?.let { possibleDays(it, context.arrived, DateKind.Event) }
     return if (date == null || time == null || days == null) {
@@ -35,6 +36,15 @@ internal fun timedRows(
 
 private fun speaksOfAVisit(subject: String): Boolean =
     VISIT_SUBJECT.containsMatchIn(subject) && !OTHER_SUBJECT.containsMatchIn(subject)
+
+/** A sum beside the rows makes them a slip's or a statement's: when something was bought. */
+private fun paidFor(
+    lines: List<DateLine>,
+    index: Int,
+): Boolean =
+    (index - ROWS_AROUND..index + ROWS_AROUND)
+        .mapNotNull(lines::getOrNull)
+        .any { SUM.containsMatchIn(it.folded) }
 
 /** Whether [date] stands right after the label that ends at [label], with nothing more on the row. */
 private fun DateLine.fillsRow(
@@ -50,6 +60,9 @@ private fun DateLine.endsRow(date: WrittenDate): Boolean {
 private fun DateLine.rowTime(): EventTime? = TIME_ROW.find(folded)?.let { timeAfter(it.range.last) }
 
 private const val BETWEEN_CELLS = " *-•|>·"
+
+/** "Hinfahrt am", "Départ le". */
+private val LINK = Regex("""^ (?:am|on|le|il)(?= )""")
 private val ROW_END = Regex("""[ |.)]{0,4}(?:\([^()]{1,25}\))?[ |.]{0,4}""")
 private val DATE_ROW =
     Regex(
@@ -60,12 +73,20 @@ private val TIME_ROW =
     Regex("""^(?:entry time|time|zeit|uhrzeit|einlass|heure|ora|doors(?: open)?)(?![\p{L}])[ :|]{0,3}""")
 private val VISIT_SUBJECT =
     Regex(
-        """appointment|reservation|booking|\p{L}{0,20}termin|reservierung|buchung|rendez-vous|""" +
-            """appuntamento|prenotazione|visit|besuch|visite|visita|""" +
-            """(?:your|ihre|vos) (?:e-?)?(?:tickets|billets)|i tuoi biglietti""",
+        """(?<![\p{L}])(?:appointment|reservation|booking|$TERMIN(?:bestatigung)?|$GERMAN_BOOKING|""" +
+            """rendez-vous|appuntamento|prenotazione|visit|besuch|visite|visita|""" +
+            """(?:your|ihre|vos) (?:e-?)?(?:tickets|billets)|i tuoi biglietti)(?![\p{L}])""",
     )
-private val OTHER_SUBJECT =
+internal val OTHER_SUBJECT =
     Regex(
         """(?<![\p{L}])(?:order|invoice|delivery|parcel|bestellung|\p{L}{0,20}rechnung|lieferung|""" +
-            """commande|facture|livraison|ordine|fattura|consegna)""",
+            """commande|facture|livraison|ordine|fattura|consegna|konto|account|survey|feedback|system|""" +
+            """maintenance|wartung)""",
+    )
+
+private const val ROWS_AROUND = 3
+private val SUM =
+    Regex(
+        """(?<![\p{L}])(?:total|amount|betrag|summe|montant|importo|totale)(?![\p{L}])|""" +
+            """(?:chf|eur|gbp|usd|€|£|\$) ?\d""",
     )
