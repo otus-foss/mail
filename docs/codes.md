@@ -84,7 +84,8 @@ another day names the day, as in "Valid until Mon 25 Jan, 14:32". Copy puts the 
 clipboard without its spaces, marked sensitive, and the strip turns into "Copied" with **Delete**,
 which runs the bar's Delete. An ended code dims, says "Expired at 14:32", and offers **Delete** in
 place of Copy, also when it ends on screen or after a copy. Mail that cannot be deleted has no
-button then.
+button then. Core's `InfoStrip` keeps a press to the button it began on, so neither a finger held on
+Copy as the code ends nor a quick second tap runs Delete.
 
 A row in a mail list finds its code the same way, from the subject and the preview, and ends its
 second line with the code as Core's `MailboxQuickUse`, in place of its marks and folder glyphs,

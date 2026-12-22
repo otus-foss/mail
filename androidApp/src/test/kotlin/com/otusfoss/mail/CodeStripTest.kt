@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.core.dateformat.DateFormatPreference
@@ -88,6 +89,33 @@ class CodeStripTest {
         assertShows(SHOWN_CODE, "Expired at 14:32", "Delete")
         assertHides("Copy")
         assertNull(scene.copied())
+    }
+
+    @Test
+    fun aPressThatBeganOnCopyDoesNotDeleteTheMailWhenTheCodeEndsUnderIt() {
+        scene.open(at = "2026-12-22T14:32:00Z")
+
+        compose.onNodeWithText("Copy").performTouchInput { down(center) }
+        scene.tick("2026-12-22T14:33:00Z")
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("Delete").performTouchInput { up() }
+        compose.waitForIdle()
+
+        assertEquals(emptyList<MailboxRole?>(), scene.movedTo)
+        assertNull(scene.copied())
+    }
+
+    @Test
+    fun aDoubleTapOnCopyCopiesAndKeepsTheMail() {
+        scene.open()
+
+        tap("Copy")
+        compose.mainClock.advanceTimeBy(100)
+        tap("Delete")
+        compose.waitForIdle()
+
+        assertEquals("482913", scene.copied())
+        assertEquals(emptyList<MailboxRole?>(), scene.movedTo)
     }
 
     @Test
