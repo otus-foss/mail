@@ -339,9 +339,7 @@ whether the sender can be trusted.
 15. **Tables.** A label alone on its line may take the date on the next line. It does not when the
     line above is another date's label, or could be a label while a second date stands alone within
     the next eight lines, and it never takes the first of a column of dates. A cell may hold the
-    label without a colon when the line has nothing but the date and a time. A "Date" and "Time"
-    pair is a visit only when the subject or the first lines speak of one in whole words, and not
-    beside a total or an amount. A library prints "Due date:" once for each book, or "due" beside
+    label without a colon when the line has nothing but the date and a time. A library prints "Due date:" once for each book, or "due" beside
     each title, so in a mail about a loan the earliest counts.
 
     A table's headings over its rows are read too (`HeadedRows.kt`). The finder's reading of the
@@ -354,6 +352,14 @@ whether the sender can be trusted.
     the dates of a row go to the headings of dates in their order, and a row with one date under
     more headings counts only for a trip. Of the bills or renewals in several rows, the earliest
     day that is not past counts, and rows of different kinds give nothing.
+
+    A block of labels and values gives a visit, a trip or a show (`BlockDates.kt`): "Date" with a
+    time within six lines, in any order, one per line, side by side, or as headings over rows.
+    "Start", "Beginn", "Début" and "Inizio" beat "Time", and both beat "Doors" or "Einlass". Rows
+    of times under an outbound trip's day give the first. The subject, the first lines or the rows
+    must name a visit, a trip or a show, and speak of no goods, payment, sign-in, survey,
+    maintenance or numbered support ticket. An order or a total counts against it unless a ticket,
+    a seat, a venue or the like stands there too.
 
     A status (`Statuses.kt`) speaks of its own row. A row is left out when its "Status" cell, or a
     cell that is one such word, says paid, complete, refunded, or cancelled, and "not paid" or

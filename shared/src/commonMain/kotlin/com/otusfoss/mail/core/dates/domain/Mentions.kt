@@ -53,9 +53,8 @@ internal fun mentions(
         lines[it].mentions(here) +
             sentenceAboveMentions(lines, it, here) +
             labeled(lines, it, here) +
-            timedRows(lines, it, here) +
             headedRows(lines, it, here)
-    }
+    } + blockDates(lines, context)
 
 private fun DateLine.mentions(context: SourceContext): List<Mention> {
     if (dates.isEmpty()) return emptyList()
