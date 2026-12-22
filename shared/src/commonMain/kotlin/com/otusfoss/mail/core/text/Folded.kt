@@ -1,0 +1,45 @@
+package com.otusfoss.mail.core.text
+
+/**
+ * This text in lowercase without accents or umlauts, so a word counts however a sender typed it.
+ * It is as long as the text, so a place found in it is the same place in the text.
+ */
+internal fun String.folded(): String = map { plainLetter(it.lowercaseChar()) }.joinToString("")
+
+/**
+ * A pattern for any of [phrases] as whole words of [folded] text, the longest first. A phrase may
+ * hold regex groups but no repetition of them. Its umlauts also match their two-letter spelling,
+ * as in "faellig".
+ */
+internal fun wholeWords(phrases: List<String>): Regex = Regex("""$WORD_START(?:${alternatives(phrases)})$WORD_END""")
+
+/**
+ * As [wholeWords], but it matches the empty string before a phrase and holds the phrase in its
+ * first group, so phrases that overlap are all found.
+ */
+internal fun overlappingWords(phrases: List<String>): Regex =
+    Regex("""$WORD_START(?=((?:${alternatives(phrases)})$WORD_END))""")
+
+private fun alternatives(phrases: List<String>): String =
+    phrases.sortedByDescending { it.length }.joinToString("|", transform = ::foldedPattern)
+
+private fun foldedPattern(phrase: String): String =
+    phrase
+        .map { char ->
+            when (char) {
+                'ä' -> "(?:ae?)"
+                'ö' -> "(?:oe?)"
+                'ü' -> "(?:ue?)"
+                else -> plainLetter(char).toString()
+            }
+        }.joinToString("")
+
+private fun plainLetter(char: Char): Char {
+    val accented = ACCENTED.indexOf(char)
+    return if (accented < 0) char else PLAIN[accented]
+}
+
+private const val ACCENTED = "äáàâãëéèêïíìîöóòôõüúùûçñ’"
+private const val PLAIN = "aaaaaeeeeiiiiooooouuuucn'"
+private const val WORD_START = """(?<![\p{L}\p{N}])"""
+private const val WORD_END = """(?![\p{L}\p{N}])"""

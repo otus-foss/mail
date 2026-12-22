@@ -40,6 +40,22 @@ could be a booking's reference, such as "ABC123", needs a word that is not about
 confirmation, since "Confirmation code: ABC123" is usually a flight. Two groups of capitals with a
 dash ("DJZ-TLX") are no reference, so "confirmation code" names them.
 
+## How long a code works
+
+`SignInCode.lifetime` is how long the mail says the code works, counted from its arrival. It comes
+from any of the mail's sources, also from the short preview of a list, and is null when the mail
+says nothing or names two different times.
+
+- A time counts after a phrase such as "valid for", "expires in", "gültig für", "expire dans", or
+  "scade tra", or before "gültig" and "geldig" ("10 Minuten gültig"). The words are in
+  `LifetimeVocabulary.kt`, in the six languages the codes are read in, and Italian.
+- Minutes, hours, and days count, in digits or words ("10 minutes", "zehn Minuten", "un'ora"),
+  from one minute to seven days.
+- "within", "innerhalb von", "entro", and their kin also say when to act. They count only when the
+  sentence names the code or asks to type it, and not when it speaks of receiving it.
+- A sentence about something else, such as a link, a session, a locked account, or a reply, says
+  nothing unless it names the code too.
+
 ## Where it shows
 
 `toMessageContent` sets `MessageContent.signInCode` when a body loads. The Read view shows the

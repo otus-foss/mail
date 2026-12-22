@@ -1,0 +1,112 @@
+package com.otusfoss.mail.core.codes.domain
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+
+private class Lifetime(
+    val rule: String,
+    val text: String,
+    val expected: Duration?,
+)
+
+/** Each case is a body under the subject "Your code is 482913", so a code is always found. */
+private fun check(vararg cases: Lifetime) =
+    cases.forEach { case ->
+        val code = findSignInCode(CodeMail("Your code is 482913", listOf(case.text)))
+        assertEquals(SignInCode("482913", case.expected), code, "${case.rule}: ${case.text}")
+    }
+
+class CodeLifetimeTest {
+    @Test
+    fun englishPhrases() =
+        check(
+            Lifetime("valid for", "This code is valid for 10 minutes.", 10.minutes),
+            Lifetime("only valid for", "It is only valid for 5 mins.", 5.minutes),
+            Lifetime("good for", "The code is good for 1 hour.", 1.hours),
+            Lifetime("active for", "Active for ten minutes.", 10.minutes),
+            Lifetime("expires in", "Your code expires in 15 minutes.", 15.minutes),
+            Lifetime("will expire in", "It will expire in an hour.", 1.hours),
+            Lifetime("expire after", "Codes expire after 2 days.", 2.days),
+            Lifetime("within", "Please enter it within 10 minutes.", 10.minutes),
+            Lifetime("within the next", "Use it within the next 30 minutes.", 30.minutes),
+            Lifetime("digits after the word", "Valid for ten (10) minutes.", 10.minutes),
+            Lifetime("word after the digits", "Valid for 10 (ten) minutes.", 10.minutes),
+            Lifetime("a short unit", "Code expires in 10 min.", 10.minutes),
+            Lifetime("hours glued", "Valid for 24h.", 24.hours),
+            Lifetime("hyphenated unit", "Valid for 30-minute use.", 30.minutes),
+        )
+
+    @Test
+    fun otherLanguages() =
+        check(
+            Lifetime("German gültig für", "Der Code ist gültig für 10 Minuten.", 10.minutes),
+            Lifetime("German gültig after", "Er ist 10 Minuten gültig.", 10.minutes),
+            Lifetime("German lang gültig", "Er ist zehn Minuten lang gültig.", 10.minutes),
+            Lifetime("German läuft ab", "Der Code läuft in einer Stunde ab.", 1.hours),
+            Lifetime("German verfällt", "Der Code verfällt nach 15 Min. automatisch.", 15.minutes),
+            Lifetime("German without umlaut", "Gueltig fuer 5 Minuten.", 5.minutes),
+            Lifetime("German innerhalb", "Bitte geben Sie ihn innerhalb von 10 Minuten ein.", 10.minutes),
+            Lifetime("German innerhalb, no code", "Wir melden uns innerhalb von 10 Stunden.", null),
+            Lifetime("German innerhalb, code named", "Der Code gilt innerhalb von 10 Minuten.", 10.minutes),
+            Lifetime("German Std", "Der Code ist 24 Std. gültig.", 24.hours),
+            Lifetime("French valable", "Ce code est valable 10 minutes.", 10.minutes),
+            Lifetime("French valable pendant", "Valable pendant une heure.", 1.hours),
+            Lifetime("French expire dans", "Ce code expire dans 15 minutes.", 15.minutes),
+            Lifetime("Italian valido per", "Il codice è valido per dieci minuti.", 10.minutes),
+            Lifetime("Italian un'ora", "Il codice scade tra un'ora.", 1.hours),
+            Lifetime("Dutch geldig", "De code is 10 minuten geldig.", 10.minutes),
+            Lifetime("Dutch verloopt", "De code verloopt over 1 uur.", 1.hours),
+            Lifetime("Spanish válido por", "El código es válido por 5 minutos.", 5.minutes),
+            Lifetime("Spanish caduca", "Caduca en un día.", 1.days),
+            Lifetime("Portuguese expira", "O código expira em 30 minutos.", 30.minutes),
+        )
+
+    @Test
+    fun timesThatSayNothingAboutTheCode() =
+        check(
+            Lifetime("no time", "Never share this code.", null),
+            Lifetime("locked", "After three tries your account is locked for 24 hours.", null),
+            Lifetime("business days", "We reply within 2 business days.", null),
+            Lifetime("an answer", "Our team will respond within 24 hours.", null),
+            Lifetime("a code that has not arrived", "If you don't receive the code within 5 minutes, retry.", null),
+            Lifetime("a code on its way", "Your code will arrive within 2 minutes.", null),
+            Lifetime("a link", "This sign-in link expires in 24 hours.", null),
+            Lifetime("a session", "Your session expires in 30 minutes.", null),
+            Lifetime("under a minute", "This code is valid for 0 minutes.", null),
+            Lifetime("over a week", "Valid for 30 days.", null),
+            Lifetime("a wait", "You can request a new code in 2 minutes.", null),
+            Lifetime("seconds", "Request another after 60 seconds.", null),
+            Lifetime("a decimal", "Valid for 1.5 hours.", null),
+        )
+
+    @Test
+    fun twoTimesGiveNone() {
+        check(
+            Lifetime("two codes' times", "Valid for 10 minutes. The backup expires in 1 hour.", null),
+            Lifetime("the same twice", "Valid for 60 minutes. It expires in 1 hour.", 1.hours),
+        )
+    }
+
+    @Test
+    fun aPreviewAndAWrappedLineSayItToo() {
+        val preview = CodeMail("Sign in", listOf("Your code is 482913. It expires in 10 minutes. Do not sh"))
+        assertEquals(10.minutes, findSignInCode(preview)?.lifetime)
+        val wrapped = "Here is your code. Please keep in mind that it is only valid for\nthe next 10 minutes."
+        check(Lifetime("wrapped paragraph", wrapped, 10.minutes))
+    }
+
+    @Test
+    fun mailWithoutACodeHasNoLifetime() {
+        assertEquals(null, findSignInCode(CodeMail("Sale", listOf("This offer is valid for 10 minutes."))))
+    }
+
+    @Test
+    fun aLineOfRepeatedPhrasesIsReadWithoutOverflowing() {
+        check(Lifetime("repeated", "valid for ".repeat(1_900), null))
+        check(Lifetime("repeated numbers", "within 1 ".repeat(2_000), null))
+    }
+}
