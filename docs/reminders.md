@@ -13,7 +13,8 @@ device shows the mail as always.
 - A mail with a due date, renewal, or trial's end also has **Remind me** on its
   [strip](dates.md#the-strip), or **Change** once it waits. All of them act on the same reminder.
 - When the sheet opens for one such mail, **The day before** leads the ready-made times: 8:00 on the
-  day before the date the strip names, while that is still ahead. Another ready-made time at the same
+  day before the date the strip names, or from a list the date the row names, while that is still
+  ahead. An open mail whose strip has no date gets none. Another ready-made time at the same
   moment is left out. Several mails, a ticket, a draft, and Send later get none. Changing the date
   moves this offer and leaves a reminder already set as it is.
 - Once the reminder is saved, a toast says when the mail comes back, such as "Reminds you today,
@@ -63,8 +64,10 @@ or the notification opens it in Write.
   It posts the notification before it saves the return, so a process that ends in between repeats a
   notification instead of losing it.
 - `ReminderChoice` is what the app's one sheet asks. Its caller may add a `ReadyTime` to the
-  ready-made ones, which is how `MailDates.dayBefore` offers the day before while the sheet knows
-  nothing of dates. The strip of the open mail reads its conversation's time through `ReminderTime`.
+  ready-made ones, which is how the day before gets there while the sheet knows nothing of dates.
+  For a list, `MailDates.dayBefore` reads it off the row. The open mail passes the day before the
+  date its strip counts, which includes mail that came after the list loaded. Its strip reads its
+  conversation's time through `ReminderTime`.
 - `ReminderEdits` observes the user's changes to mail and drops or restores reminders with them.
 - `DraftFollower` keeps a reminder on its draft. Every save stores a draft as a new Email, so
   `DeviceDrafts`, Write, and the sender tell the reminders each new id.

@@ -118,7 +118,7 @@ fun MessageScreen(
     val look = rememberPageLook(parts)
     val strips = rememberStripActions(read)
     val zen = ZenSwitch(read.display.zen(), parts::toggleZen)
-    val readActions = rememberReadActions(parts, page, zen, parts.pageExtras(page, look, strips))
+    val readActions = rememberReadActions(parts, page, zen, parts.pageExtras(page, look, strips), look.folders)
     val menu =
         rememberReadMenu(parts, look, readActions, page, index) { action ->
             confirmation.run(action.confirm) { parts.perform(action) }

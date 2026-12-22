@@ -6,11 +6,15 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.app.App
+import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.MailDate
@@ -121,18 +125,44 @@ class DateRemindFlowTest {
         compose.onNodeWithText("Welcome").performClick()
         compose.waitForNode(hasText("In 5 days"))
         compose.onNodeWithText("Remind me").performClick()
-        compose.onNodeWithText("The day before").performClick()
-        compose.waitFor { reminders.read().size == 1 }
+        chooseTheDayBefore(due)
+    }
 
-        val eight = due.day.plus(DatePeriod(days = -1)).atTime(LocalTime(hour = 8, minute = 0))
-        assertEquals(
-            millis(eight),
-            reminders
-                .read()
-                .values
-                .single()
-                .atMillis,
-        )
+    @Test
+    fun theStripsSheetNamesTheDayBeforeTheDateOfAMailNewerThanTheList() {
+        server.replies["m0"] = "2026-10-01T09:30:00Z"
+        val services = open()
+        val moved = due.copy(day = due.day.plus(DatePeriod(days = 10)))
+        arriveAfterTheList(services, moved)
+        compose.waitForNode(hasText("In 15 days"))
+        compose.onNodeWithText("Remind me").performClick()
+        chooseTheDayBefore(moved)
+    }
+
+    @Test
+    fun theOpenMailsMenuNamesTheSameDayAsItsStrip() {
+        server.replies["m0"] = "2026-10-01T09:30:00Z"
+        val services = open()
+        val moved = due.copy(day = due.day.plus(DatePeriod(days = 10)))
+        arriveAfterTheList(services, moved)
+        compose.waitForNode(hasText("In 15 days"))
+        remindMeInTheMenu()
+        chooseTheDayBefore(moved)
+    }
+
+    @Test
+    fun aStripWithNoDateLeavesTheDayBeforeOutThoughTheListHadOne() {
+        open()
+        server.folders += """{"id": "j", "name": "Junk", "role": "junk"}"""
+        server.alsoIn += "j"
+        compose.onNodeWithText("Welcome").performClick()
+        compose.waitForNode(hasText("Hello", substring = true))
+        compose.waitForIdle()
+        compose.onNodeWithText("In 5 days").assertDoesNotExist()
+        remindMeInTheMenu()
+
+        compose.waitForNode(hasText("Tomorrow morning"))
+        compose.onNodeWithText("The day before").assertDoesNotExist()
     }
 
     @Test
@@ -143,6 +173,42 @@ class DateRemindFlowTest {
         compose.onNodeWithText("Remind me").performClick()
 
         compose.waitForNode(hasText("The day before"))
+    }
+
+    /** Lets a newer mail that names [date] reach the conversation once the list is up, then opens it. */
+    private fun arriveAfterTheList(
+        services: MailServices,
+        date: MailDate,
+    ) {
+        services.dates.kept.change(MessageKey("ada", "m2"), date, date)
+        server.refuseQueries = true
+        server.replies["m2"] = "2026-10-06T09:30:00Z"
+        compose.onNodeWithText("Welcome").performClick()
+    }
+
+    /** Remind me of the open mail's ⋯ menu, which comes after the strip's and may be below its fold. */
+    private fun remindMeInTheMenu() {
+        button("More actions").performClick()
+        compose
+            .onAllNodesWithText("Remind me")
+            .onLast()
+            .performScrollTo()
+            .performClick()
+    }
+
+    /** Takes the open sheet's first row, which must bring the mail back at 8:00 the day before [date]. */
+    private fun chooseTheDayBefore(date: MailDate) {
+        compose.onNodeWithText("The day before").performClick()
+        compose.waitFor { reminders.read().size == 1 }
+        val eight = date.day.plus(DatePeriod(days = -1)).atTime(LocalTime(hour = 8, minute = 0))
+        assertEquals(
+            millis(eight),
+            reminders
+                .read()
+                .values
+                .single()
+                .atMillis,
+        )
     }
 
     /** Keeps a reminder of the mail for [at], set before the app starts, and returns its time. */
@@ -185,12 +251,13 @@ class DateRemindFlowTest {
         compose.onNodeWithText("Welcome").performClick()
     }
 
-    private fun open(showing: String = "Welcome") {
+    private fun open(showing: String = "Welcome"): MailServices {
         val services = server.services(reminders = reminders)
         // A date the user set, which reading the mail's body again leaves alone.
         services.dates.kept.change(MessageKey("ada", "m1"), due, due)
         compose.show { App(services = services) }
         compose.waitForNode(hasText(showing))
+        return services
     }
 
     private fun button(label: String) = compose.onNode(hasContentDescription(label) and hasClickAction())

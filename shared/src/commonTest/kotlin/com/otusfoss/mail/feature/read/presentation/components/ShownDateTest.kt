@@ -1,6 +1,5 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
-import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.dates.domain.leg
 import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.dates.presentation.MailDates
@@ -52,9 +51,8 @@ class ShownDateTest {
                 )
         val dates = MailDates().apply { add("ada", mapOf("ticket" to record(1, leg(12)))) }
         val today = LocalDate(2027, 3, 5)
-        val source = ReadStripSource(row, folders, emptySet(), today, null, CodeEnds(), DateReminder(null, null))
 
-        val shown = ReadState(row).countingDate(source, dates)
+        val shown = ReadState(row).countingDate(row, folders, today, dates)
 
         assertEquals(MessageKey("ada", "ticket"), shown?.mail)
         assertEquals(LocalDate(2027, 3, 12), shown?.date?.day)

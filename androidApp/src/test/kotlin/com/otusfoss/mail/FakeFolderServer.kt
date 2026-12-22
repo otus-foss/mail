@@ -54,6 +54,12 @@ class FakeFolderServer {
     /** Mailboxes grace@example.org shares with Ada, in the session account `g1`; none leaves `g1` out. */
     val sharedFolders = mutableListOf<String>()
 
+    /**
+     * More mail of the inbox message's conversation, by id, with when it arrived. A test adds one at
+     * any time, as mail does.
+     */
+    val replies = mutableMapOf<String, String>()
+
     /** Folders the message is in besides the one it was loaded from. */
     val alsoIn = mutableListOf<String>()
 
@@ -74,6 +80,9 @@ class FakeFolderServer {
 
     /** When set, every `Email/set` update is refused as forbidden. */
     var refuseUpdates = false
+
+    /** When set, every `Email/query` fails, so the lists keep what they loaded. */
+    var refuseQueries = false
 
     /** When set, every `SieveScript/set` is refused as invalid. */
     var refuseScripts = false

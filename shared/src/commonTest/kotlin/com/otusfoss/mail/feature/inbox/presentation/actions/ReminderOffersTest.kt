@@ -24,7 +24,7 @@ class ReminderOffersTest {
     private fun reminders(can: (MailMessage) -> Boolean = { true }) =
         MessageReminders(
             can = can,
-            choose = { messages, onChosen ->
+            choose = { messages, _, onChosen ->
                 asked += messages.map { it.id }
                 onChosen()
             },

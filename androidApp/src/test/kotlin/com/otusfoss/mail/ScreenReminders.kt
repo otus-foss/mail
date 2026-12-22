@@ -21,7 +21,7 @@ internal class ScreenReminders(
             reminders =
                 MessageReminders(
                     can = { offered },
-                    choose = { messages, _ -> asked += messages.map { it.emailId } },
+                    choose = { messages, _, _ -> asked += messages.map { it.emailId } },
                     opened = {},
                     waiting = { waits },
                 ),

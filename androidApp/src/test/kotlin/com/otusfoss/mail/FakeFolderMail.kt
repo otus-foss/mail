@@ -15,8 +15,8 @@ import kotlinx.serialization.json.putJsonObject
 
 /**
  * The mail of a [FakeFolderServer]: each mailbox holds one message from Grace Hopper, alone in its
- * thread. The inbox's is `m1` and any other mailbox's is `m1-<mailbox>`, titled by
- * [FakeFolderServer.subjects]. The server keeps no states, so `Email/changes`, `Thread/changes`,
+ * thread unless a test gives the inbox's [FakeFolderServer.replies]. The inbox's is `m1` and any
+ * other mailbox's is `m1-<mailbox>`, titled by [FakeFolderServer.subjects]. The server keeps no states, so `Email/changes`, `Thread/changes`,
  * and `Email/queryChanges` cannot be calculated and every load reads the lists again. Updates are
  * accepted, so tests read what was sent from [FakeFolderServer.calls]. Only keyword patches apply,
  * as on a real server, so a reload during a test keeps a message's read and flag marks.
@@ -32,7 +32,7 @@ internal class FakeFolderMail(
         arguments: JsonObject,
     ): JsonObject? =
         when (method) {
-            "Email/query" -> query(arguments)
+            "Email/query" -> query(arguments).takeUnless { server.refuseQueries }
 
             "Email/get" -> emails(arguments)
 
@@ -61,7 +61,7 @@ internal class FakeFolderMail(
             when {
                 "from" in filter -> server.senderFolders.indices.map { "$HISTORY$it" }
                 arguments["collapseThreads"] != TRUE && filter["operator"] == AND -> ruleMatches(boxes)
-                else -> boxes.map(::emailIdIn)
+                else -> boxes.map { threadOf(emailIdIn(it)).last() }
             }
         val position = arguments["position"]?.jsonPrimitive?.int ?: 0
         val limit = arguments["limit"]?.jsonPrimitive?.int ?: ids.size
@@ -92,6 +92,7 @@ internal class FakeFolderMail(
     private fun email(id: String): JsonObject? =
         when {
             id.startsWith(HISTORY) -> historyEmail(id)
+            id in server.replies -> graceEmail(id, INBOX)
             id == INBOX_EMAIL || id.startsWith(FOLDER_EMAIL) -> graceEmail(id, mailboxOf(id))
             else -> null
         }
@@ -111,7 +112,7 @@ internal class FakeFolderMail(
     ): JsonObject =
         buildJsonObject {
             put("id", id)
-            put("threadId", "T$id")
+            put("threadId", if (id in server.replies) "T$INBOX_EMAIL" else "T$id")
             putJsonObject("mailboxIds") { (listOf(mailbox) + server.alsoIn).distinct().forEach { put(it, true) } }
             putJsonArray("from") {
                 add(
@@ -123,17 +124,23 @@ internal class FakeFolderMail(
             }
             putJsonObject("keywords") { keywords[id].orEmpty().forEach { put(it, true) } }
             put("subject", server.subjects[mailbox] ?: "Welcome")
-            put("receivedAt", "2026-10-04T09:30:00Z")
+            put("receivedAt", receivedAt(id))
             put("preview", "Hello")
         }
 
     private fun thread(id: String): JsonObject? =
-        email(id.removePrefix("T"))?.let { member ->
+        email(id.removePrefix("T"))?.let {
             buildJsonObject {
                 put("id", id)
-                putJsonArray("emailIds") { add(member.getValue("id")) }
+                put("emailIds", threadOf(id.removePrefix("T")).toJsonArray())
             }
         }
+
+    /** The ids of the conversation of [emailId], oldest first as a server lists them. */
+    private fun threadOf(emailId: String): List<String> =
+        if (emailId == INBOX_EMAIL) (server.replies.keys + emailId).sortedBy(::receivedAt) else listOf(emailId)
+
+    private fun receivedAt(emailId: String): String = server.replies[emailId] ?: "2026-10-04T09:30:00Z"
 
     /**
      * Drafts get the ids `draft1`, `draft2`, and so on. Older mail a rule moves leaves

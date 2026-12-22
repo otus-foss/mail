@@ -46,8 +46,9 @@ internal class ReminderStates(
     val actions =
         MessageReminders(
             can = ::canRemind,
-            choose = { messages, onChosen ->
-                choice.choose(messages.flatMap { it.shownEmails }, onChosen, dayBefore(messages))
+            choose = { messages, dayBefore, onChosen ->
+                val first = if (dayBefore == null) rowsDayBefore(messages) else dayBefore()
+                choice.choose(messages.flatMap { it.shownEmails }, onChosen, first)
             },
             opened = ::opened,
             waiting = { message ->
@@ -56,7 +57,7 @@ internal class ReminderStates(
             },
         )
 
-    private fun dayBefore(messages: List<MailMessage>) =
+    private fun rowsDayBefore(messages: List<MailMessage>) =
         services.dates.kept.dayBefore(
             messages,
             folders = { id ->

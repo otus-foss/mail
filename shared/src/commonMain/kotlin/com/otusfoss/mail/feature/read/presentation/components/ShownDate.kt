@@ -13,6 +13,8 @@ import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.conversationDate
 import com.otusfoss.mail.core.dates.domain.isFromFileAlone
 import com.otusfoss.mail.core.dates.presentation.MailDates
+import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.byMail
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.read.presentation.ReadState
@@ -25,15 +27,18 @@ internal data class ShownDate(
 )
 
 /**
- * The date the conversation's strip names on [source]'s day. Until the pages load, the row knows the
- * thread's emails and their mailboxes, so the strip does not appear late and names what the row does.
+ * The date the conversation of [row] names on [today], which its strip shows. Until the pages load,
+ * the row knows the thread's emails and their mailboxes, so the strip does not appear late and names
+ * what the row does.
  */
 internal fun ReadState.countingDate(
-    source: ReadStripSource,
+    row: MailMessage,
+    folders: Map<String, MessageFolder>,
+    today: LocalDate,
     dates: MailDates,
 ): DatedMail? {
-    val newestFirst = source.row.byMail(threadMailboxes(source.row))
-    return conversationDate(newestFirst, source.folders, source.today, dates::speaksFor) { dates[it] }
+    val newestFirst = row.byMail(threadMailboxes(row))
+    return conversationDate(newestFirst, folders, today, dates::speaksFor) { dates[it] }
 }
 
 /**
@@ -54,7 +59,14 @@ internal fun dateTransition(
 ): Transition<ShownDate?> {
     var showing by remember { mutableStateOf(false) }
     return key(taken) {
-        val counted = if (taken || (awaited && !showing)) null else state.countingDate(source, dates)
+        val counted =
+            if (taken ||
+                (awaited && !showing)
+            ) {
+                null
+            } else {
+                state.countingDate(source.row, source.folders, source.today, dates)
+            }
         val dated = counted?.takeUnless { it.mail == page && it.date.isFromFileAlone }
         SideEffect { showing = dated != null }
         updateTransition(dated?.let { ShownDate(it, source.today) }, "date strip")

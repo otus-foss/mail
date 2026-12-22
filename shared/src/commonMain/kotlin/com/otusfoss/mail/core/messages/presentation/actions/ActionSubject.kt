@@ -13,6 +13,7 @@ import com.otusfoss.mail.core.messages.domain.MessageFlag
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarks
 import com.otusfoss.mail.core.messages.presentation.MoveTarget
+import com.otusfoss.mail.core.messages.presentation.components.ReadyTime
 import org.jetbrains.compose.resources.DrawableResource
 
 /**
@@ -22,6 +23,7 @@ import org.jetbrains.compose.resources.DrawableResource
  * picks a folder and suggests one. [page], [list], and [draft] are the open message, the list on
  * screen, and the draft being written, for the places that show them.
  * [onChosen] runs once the user picked the time Remind me asks for, such as to end the selection.
+ * [dayBefore] is the open mail's own time for that sheet; null where the app reads it off the row.
  */
 internal class ActionSubject(
     val actions: MessageActions?,
@@ -32,6 +34,7 @@ internal class ActionSubject(
     val list: ListSubject? = null,
     val draft: DraftSubject? = null,
     val onChosen: () -> Unit = {},
+    val dayBefore: (() -> ReadyTime?)? = null,
 )
 
 /** How Move picks a folder, through [choose], and where Suggested move goes, the [suggestion]. */
@@ -163,7 +166,7 @@ private fun ActionSubject.offerOnMessages(action: MailAction): OfferedAction? =
         MailAction.Read -> marks?.offer(messages, MessageFlag.Read)
         MailAction.Flag -> marks?.offer(messages, MessageFlag.Flagged)
         MailAction.ReadLater -> actions?.offerReadLater(messages)
-        MailAction.RemindMe -> actions?.offerRemindMe(messages, onChosen)
+        MailAction.RemindMe -> actions?.offerRemindMe(messages, dayBefore, onChosen)
         MailAction.Archive -> actions?.offerArchive(messages)
         MailAction.Trash, MailAction.Spam -> actions?.offerFiling(targetsOf(action), action.shortcut, action)
         MailAction.NotSpam -> actions?.offerNotSpam(messages)
