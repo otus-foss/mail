@@ -1,0 +1,81 @@
+package com.otusfoss.mail.core.dates.domain
+
+import kotlin.test.Test
+
+private const val DUE = "Due 2027-01-29"
+private const val PLEASE = "Please pay by 29 January."
+
+/** A bill that says it is paid has no deadline left. */
+class PaidDatesTest {
+    @Test
+    fun aSubjectThatConfirmsThePayment() =
+        check(
+            paid("Your payment has been received"),
+            paid("We've received your payment"),
+            paid("Thanks for your payment"),
+            paid("Payment successful"),
+            paid("Invoice 5512 - PAID"),
+            paid("Danke für deine Zahlung"),
+            paid("Zahlung eingegangen"),
+            paid("Votre paiement a bien été reçu"),
+            paid("Merci pour votre règlement"),
+            paid("Grazie per il pagamento"),
+        )
+
+    @Test
+    fun aSubjectThatStillWantsIt() =
+        check(
+            paid("Payment reminder, thank you", DUE),
+            paid("Payment not received", DUE),
+            paid("Invoice to be paid", DUE),
+            paid("Your payment is due, thanks", DUE),
+            paid("Thank you for your order", DUE),
+        )
+
+    @Test
+    fun tableCells() =
+        check(
+            DateCase("Status", "Status PAID\n$PLEASE"),
+            DateCase("Bezahlt", "Status Bezahlt\nZahlbar bis 29.01.2027"),
+            DateCase("Statut", "Statut Payée\nÀ payer avant le 29/01/2027"),
+        )
+
+    @Test
+    fun zeroBesideWhatIsOwed() =
+        check(
+            DateCase("balance", "Balance: \$0.00\n$PLEASE"),
+            DateCase("new balance", "New balance: \$0.00\n$PLEASE"),
+            DateCase("amount due", "Amount due: £0.00\n$PLEASE"),
+            DateCase("offener Betrag", "Offener Betrag: 0,00 €\nZahlbar bis 29.01.2027"),
+            DateCase("Rechnungsbetrag", "Rechnungsbetrag: 0,00 €\nZahlbar bis 29.01.2027"),
+            DateCase("montant", "Montant à payer : 0,00 €\nÀ payer avant le 29/01/2027"),
+            DateCase("currency after", "Amount due: 0 CHF\n$PLEASE"),
+            DateCase("brought forward", "Balance brought forward: 0.00\n$PLEASE", DUE),
+            DateCase("previous", "Previous balance: 0.00\n$PLEASE", DUE),
+            DateCase("VAT", "VAT 0.00\n$PLEASE", DUE),
+            DateCase("not zero", "Amount due: 0.50\n$PLEASE", DUE),
+        )
+
+    @Test
+    fun sentencesAboutThisBill() =
+        check(
+            DateCase("invoice paid", "Invoice paid\n$PLEASE"),
+            DateCase("already", "Your bill of £61.00 has already been paid. $PLEASE"),
+            DateCase("nothing to pay", "There is nothing for you to pay. $PLEASE"),
+            DateCase("TWINT", "Sie haben bereits per TWINT bezahlt. Zahlbar bis 29.01.2027."),
+            DateCase("eingegangen", "Ihre Zahlung ist bei uns eingegangen. Zahlbar bis 29.01.2027."),
+            DateCase("ricevuto", "Abbiamo ricevuto il pagamento. Pagare entro il 29/01/2027."),
+            DateCase("last payment", "Abbiamo ricevuto il suo ultimo pagamento. Pagare entro il 29/01/2027.", DUE),
+            DateCase("letzte", "Ihre letzte Zahlung ist bei uns eingegangen. Zahlbar bis 29.01.2027.", DUE),
+            DateCase(
+                "late fee",
+                "Invoices paid late cost more. Invoice paid after 29 January costs more. $PLEASE",
+                DUE,
+            ),
+        )
+}
+
+private fun paid(
+    subject: String,
+    expected: String = "",
+): DateCase = DateCase(subject, PLEASE, expected, subject)
