@@ -1,7 +1,6 @@
-package com.otusfoss.mail.feature.read.data
+package com.otusfoss.mail.core.messages.data
 
 import com.otusfoss.mail.core.mail.EmailObject
-import com.otusfoss.mail.core.messages.data.isHtml
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.text.escapeHtml
 

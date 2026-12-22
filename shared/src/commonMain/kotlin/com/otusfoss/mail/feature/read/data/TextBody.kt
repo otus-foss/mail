@@ -2,10 +2,11 @@ package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.mail.core.codes.domain.CodeMail
 import com.otusfoss.mail.core.codes.domain.findSignInCode
-import com.otusfoss.mail.core.mail.EmailBodyValue
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.htmlToText
 import com.otusfoss.mail.core.messages.data.isHtml
+import com.otusfoss.mail.core.messages.data.textBodyValues
+import com.otusfoss.mail.core.messages.data.toMessageHtml
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.displayText
@@ -63,16 +64,6 @@ internal fun EmailObject.toMessageContent(
             },
     )
 }
-
-/**
- * The value of each [EmailObject.textBody] part the server sent, HTML as readable text. The text
- * body holds the HTML part when a message has no plain alternative (RFC 8621, section 4.1.4).
- */
-private fun EmailObject.textBodyValues(onLink: ((String, String) -> Unit)?): List<EmailBodyValue> =
-    textBody.orEmpty().mapNotNull { part ->
-        val value = bodyValues[part.partId] ?: return@mapNotNull null
-        if (part.isHtml) value.copy(value = value.value.htmlToText(onLink)) else value
-    }
 
 private fun MutableList<Parcel>.readTrackingButton(
     address: String,

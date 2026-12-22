@@ -1,9 +1,8 @@
-package com.otusfoss.mail.feature.read.data
+package com.otusfoss.mail.core.messages.data
 
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailBodyValue
 import com.otusfoss.mail.core.mail.EmailObject
-import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import kotlin.test.Test
 import kotlin.test.assertEquals
