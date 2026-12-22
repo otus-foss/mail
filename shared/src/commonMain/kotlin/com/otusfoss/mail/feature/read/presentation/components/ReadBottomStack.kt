@@ -41,7 +41,8 @@ import com.otusfoss.mail.feature.read.presentation.subtitle
  * and is not spam, else the folders it is also in, else nothing. Until the pages load, the row's
  * message count tells a conversation from a single message, so the strip does not change kind
  * until the page's body shows a code, whose strip then takes the thread strip's place on that page.
- * Above them, a page in Sent names the recipients it did not reach.
+ * Above them, a page in Sent names the recipients it did not reach, and one that came back because
+ * nobody replied says so.
  * The thread strip follows the pages as [slide] turns them, and a drag on it turns them too. A
  * swipe up opens the thread strip's list or the folders sheet. [onFoldedHeight] gets the stack's
  * height, which the page leaves room for under its text.
@@ -65,6 +66,8 @@ internal fun ReadBottomStack(
         modifier.fillMaxWidth().onSizeChanged { onFoldedHeight(with(density) { it.height.toDp() }) },
         Arrangement.spacedBy(PageTokens.rowGap),
     ) {
+        // On top, so that what follows stays in place when a reply takes it away.
+        actions.reminders?.let { NoReplyStrip(page, it, source.today) }
         DeliveryStrip(page, source, actions)
         val code = content?.signInCode
         // A grouped parcel's card always shows its newest update, whichever of its mails is on screen.

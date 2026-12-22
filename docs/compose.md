@@ -367,8 +367,8 @@ again when the schedule changes. A picked time that a later schedule passes beco
 the new time. Undo, Edit of a scheduled mail, and an offer to open an unsent mail bring the choice
 back in Write. Drafts do not store it, as they do not store a scheduled time.
 
-`OutboxEntry.replyWait` carries the choice to the send, and `OutboxReminders` sets a `ReplyReminder`
-through the `ReplyReminders` contract:
+`OutboxEntry.replyWait` carries the choice to the send, and `OutboxReminders` sets a `Reminder` whose
+reason is `ReminderReason.NoReply` in the device's `Reminders`:
 
 - A message that went sets it before the outbox forgets the message. One whose answer was lost sets
   it once the lookup finds that it went, counted from the try that sent it.
@@ -376,20 +376,29 @@ through the `ReplyReminders` contract:
   it, since the message then goes without the app. A scheduled mail waits from its scheduled time.
 - A send that Undo, Edit, Send now, or Cancel send stopped drops it. `RemindedSends` does that for
   scheduled mail. Send now and Edit set it again with the next send. A cancel that came too late
-  leaves it, since the mail went.
+  leaves it, since the mail went. A reminder the user asked for on the same mail stays.
 - When it cannot be set, the message stays in the outbox with only its reminder left and never goes
   again. A "Sent, but couldn't set the reminder" toast offers Retry, which sets only the reminder. For
   a scheduled mail, which has not gone, the toast says "Couldn't set the reminder" beside the one
   with Undo. The outbox tries again when Mail starts, and the toast shows again if that fails.
 
-`JmapReplyLookup` tells whether anyone answered. Another person's message counts when it arrived in
-the thread after the mail went out, or when its `In-Reply-To` or `References` names the mail. Mail
-from any of the user's own addresses, automatic replies (RFC 3834), and delivery and read reports do
-not count. A lookup that fails is `Unknown`, never "no reply", and a mail that is a draft again or was
-deleted is `Gone`. A server that cannot search headers leaves the answer to the thread.
+When the time comes, `ReminderRules` asks `JmapReplyLookup` whether anyone answered. A reply, or a
+mail that is a draft again or was deleted, drops the reminder without a word. No reply brings the mail
+back, and an answer that could not be read is asked for again. `RepliedReminders` asks the same when new
+mail arrives, in the background or while Mail is open, for mail with such a reminder only. A reply then
+ends the reminder while it waits and after the mail came back.
 
-Nothing implements `ReplyReminders` yet, so `MailServices.replyReminders` is null and Write leaves the
-menu row out. The "No reply yet" strip, `ReadNoReplyStrip`, is not on any page yet either.
+Another person's message counts as a reply when it arrived in the thread after the mail went out, or
+when its `In-Reply-To` or `References` names the mail. Mail from any of the user's own addresses,
+automatic replies (RFC 3834), and delivery and read reports do not count. A lookup that fails is
+`Unknown`, never "no reply", and so is a possible reply while the user's own addresses cannot be read. A
+server that cannot search headers leaves the answer to the thread.
+
+Once the mail came back, its page in the Read view shows "No reply yet" and how long ago it went out
+above the bar. The strip stays after the mail was opened and folds away when somebody replies.
+
+`MailServices.replyReminders` is still null, so Write leaves the menu row out until the lists show the
+mail that came back.
 
 ### Scheduled folder
 

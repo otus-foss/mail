@@ -89,6 +89,9 @@ internal class ReadStripActions(
     /** Which recipients a sent mail did not reach; null when the server cannot say. */
     val deliveries get() = read.services.deliveries
 
+    /** Why a mail came back; null where nothing keeps reminders. */
+    val reminders get() = read.services.reminders
+
     /** Where [message]'s newsletter strip stands. */
     fun step(message: MailMessage): NewsletterStep = newsletters.of(message)
 
