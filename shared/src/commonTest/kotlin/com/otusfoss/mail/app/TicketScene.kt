@@ -21,6 +21,7 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.feature.inbox.domain.upcomingFirst
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.adaLogins
@@ -86,7 +87,8 @@ internal class TicketScene(
         box: String = "a",
     ) = device.server.add(emailAt(id, 10, box).replace("t-$id", "t-$to"))
 
-    fun ids(list: InboxFeedState = feed) = list.messages.map { it.emailId }
+    /** The rows of [list] in the order the screen gives them; a row put back stands last in the list itself. */
+    fun ids(list: InboxFeedState = feed) = list.messages.upcomingFirst().map { it.emailId }
 
     fun row(
         id: String,
