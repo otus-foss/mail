@@ -53,10 +53,10 @@ internal fun MailStates.sidebarPinOptions(): List<SidebarPinOption> =
         )
     }
 
-/** The list pages with a sidebar pin of their own, which hold mail from every folder. */
+/** The list of a pinned [page]. */
 @Composable
 internal fun PinnedListPage(
-    page: MailPage,
+    page: MailPage.Pinned,
     states: MailStates,
     navigation: MailNavigation,
 ) {
@@ -64,7 +64,7 @@ internal fun PinnedListPage(
         MailPage.ReadLater -> ReadLaterPage(states, navigation)
         MailPage.Conversations -> ConversationsPage(states, navigation)
         MailPage.Reminders -> RemindersPage(states, navigation)
-        else -> UpcomingPage(states, navigation)
+        MailPage.Upcoming -> UpcomingPage(states, navigation)
     }
 }
 
