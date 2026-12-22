@@ -152,21 +152,25 @@ class EverydayBillsTest {
             ),
         )
 
-    /**
-     * Read as nothing for now. A question with "can" or "kannst" counts as leave and not as a request,
-     * and a day repeated after ", also am" is not led to.
-     */
     @Test
-    fun askedInWaysNotRead() =
+    fun askedWithAQuestion() =
         check(
             mail(
                 "Membership fee",
                 "Hi, the club fee is £60 this year. Can you transfer it by 15 February please?",
+                "Due 2027-02-15",
             ),
             mail(
                 "Offene Rechnung",
                 "Kannst du mir die 45 Franken bis Freitag, 29. Januar, überweisen? Danke!",
+                "Due 2027-01-29",
             ),
+        )
+
+    /** A day repeated after ", also am" is not led to. */
+    @Test
+    fun dayRepeatedAfterAComma() =
+        check(
             mail(
                 "Vereinsbeitrag",
                 "Hoi zäme, der Beitrag von 80 Franken ist bis Ende Monat fällig, also am 31.01.2027.",

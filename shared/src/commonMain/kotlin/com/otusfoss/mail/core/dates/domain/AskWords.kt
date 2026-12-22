@@ -44,6 +44,14 @@ internal val REQUESTS =
             listOf("ricordati di", "ricordatevi di", "ricordate di", "si ricordi di"),
     )
 
+/** Asks when its sentence ends in a question mark, and grants otherwise: "Puoi pagare entro il". */
+internal val COULD_YOU =
+    Regex(
+        """(?<![\p{L}])(?:(?:can|could|would) you|(?:kannst|konntest) du|(?:konnen|konnten) sie|""" +
+            """(?:pouvez|pourriez)[- ]vous|(?:peux|pourrais)[- ]tu|""" +
+            """puoi|puo|potete|potresti|potrebbe|potreste)(?![\p{L}])""",
+    )
+
 /** "Überweise ich dir" is the sender's own act, though the verb comes first. */
 private const val NOT_THE_SENDER = """(?! (?:ich|wir|io|noi|nous)(?![\p{L}]))"""
 

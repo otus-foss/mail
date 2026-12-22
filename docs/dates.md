@@ -117,10 +117,11 @@ whether the sender can be trusted.
 5. **Asking.** "by", "before", "bis", "avant le", "d'ici au", and "entro" count only in a known form
    of asking (`AskWords.kt`): a request ("please", "bitte", "merci de"), an obligation of the reader
    ("you must", "remember to"), an obligation of the bill ("the invoice must be paid"), a verb that
-   opens its clause, or paying as a noun ("payment by"). The same holds for "pay by", "reply by",
-   "no later than", and their kin when they are no label. Someone else who acts, a condition, a
-   word for cancelling, or a negation beside the verb gives nothing. "can" and its kin silence a
-   date only when they govern the verb asked for.
+   opens its clause, paying as a noun ("payment by"), or a question to the reader ("Can you transfer
+   it by …?"). The same holds for "pay by", "reply by", "no later than", and their kin when they are
+   no label. Someone else who acts, a condition, a word for cancelling, or a negation beside the
+   verb gives nothing. "can" and its kin grant when no question mark ends the sentence, and silence
+   a date only when they govern the verb asked for.
 6. **Something due.** "due", "payable", "fällig", and their kin need a word for a bill or a form
    unless they label, since a baby and a version are due too. "deadline" needs something to hand in
    or answer, and "return by" or "register by" something borrowed or to be filled in. "scadenza"

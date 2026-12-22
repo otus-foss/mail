@@ -62,6 +62,24 @@ class AllowedAskingDatesTest {
         )
 
     @Test
+    fun questionsAsk() =
+        check(
+            DateCase("could you", "Hi, could you send me the signed form by 29 January?", DUE),
+            DateCase("können Sie", "Können Sie uns das Formular bis 29.01.2027 zurücksenden?", DUE),
+            DateCase("pouvez-vous", "Pouvez-vous régler la facture avant le 29/01/2027 ?", DUE),
+            DateCase("peux-tu", "Peux-tu renvoyer le formulaire avant le 29/01/2027 ?", DUE),
+            DateCase("potresti", "Potresti versare la quota entro il 29/01/2027?", DUE),
+            DateCase("no act", "Can you come by 29 January?"),
+            DateCase("Can I", "Can I pay by 29 January?"),
+            DateCase("can we", "Can we send you the money by 29 January?"),
+            DateCase("that", "Can you confirm that they pay by 29 January?"),
+            DateCase("dass", "Können Sie bestätigen, dass Sie bis 29.01.2027 überweisen?"),
+            DateCase("stated", "Puoi pagare entro il 29/01/2027."),
+            DateCase("condition", "Can you tell us if we should pay by 29 January?"),
+            DateCase("cancelling", "Can you confirm the cancellation by 29 January?"),
+        )
+
+    @Test
     fun canSilencesOnlyWhatItGoverns() =
         check(
             DateCase("so that", "Please reply by 29 January so that I can book the restaurant.", DUE),
