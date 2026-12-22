@@ -1,0 +1,92 @@
+package com.otusfoss.mail.core.dates.domain
+
+/** What a phrase still needs before it says anything about a date beside it. */
+internal enum class Need {
+    Nothing,
+
+    /** A verb of paying or handing in, in the same sentence, as "by" and "bis" do. */
+    PayingVerb,
+
+    /** A word about a bill on the line or in the subject, since "scadenza" also means expiry. */
+    Bill,
+
+    /** A sentence about no payment, delivery or renewal, since "is booked for" says little alone. */
+    Visit,
+}
+
+/**
+ * A phrase at [range] of a line, saying that a date beside it is a date of [kind]. [follows] is what
+ * must come right after the date, as in "läuft am … ab". An [amount] phrase may have an amount
+ * after it that looks like a date without a year.
+ */
+internal data class Cue(
+    val kind: DateKind,
+    val range: IntRange,
+    val need: Need = Need.Nothing,
+    val follows: Regex? = null,
+    val amount: Boolean = false,
+)
+
+/** The places of [pattern], one made by [com.otusfoss.mail.core.text.overlappingWords], on this line. */
+internal fun DateLine.places(pattern: Regex): List<IntRange> =
+    pattern
+        .findAll(folded)
+        .map { it.range.first until it.range.first + it.groupValues[1].length }
+        .toList()
+
+/** Cues of [kind] wherever [pattern] stands. */
+internal fun DateLine.cues(
+    kind: DateKind,
+    pattern: Regex,
+    need: Need = Need.Nothing,
+    follows: Regex? = null,
+): List<Cue> = places(pattern).map { Cue(kind, it, need, follows) }
+
+/** Whether a colon follows the phrase at [range]. */
+internal fun DateLine.hasColonAfter(range: IntRange): Boolean = COLON.matchesAt(folded, range.last + 1)
+
+/** Whether the phrase at [range] is a label: it opens the line, or a colon follows it. */
+internal fun DateLine.isLabel(range: IntRange): Boolean =
+    hasColonAfter(range) || folded.substring(0, range.first).all { it in BULLETS }
+
+/**
+ * A phrase in two parts: a [head] and, at most [most] words later in the same sentence, a [tail],
+ * with no date and none of [barred] between them.
+ */
+internal fun DateLine.spanCues(
+    kind: DateKind,
+    head: Regex,
+    tail: Regex,
+    most: Int,
+    barred: Regex,
+): List<Cue> {
+    val tails = places(tail)
+    return places(head).flatMap { start ->
+        val from = tails.binarySearch { it.first.compareTo(start.last + 1) }.let { if (it < 0) -it - 1 else it }
+        tails
+            .asSequence()
+            .drop(from)
+            .takeWhile { it.first - start.last <= LONGEST_SPAN }
+            .filter { holds(start.last + 1, it.first, most, barred) }
+            .map { Cue(kind, start.first..it.last) }
+            .toList()
+    }
+}
+
+/** Whether what stands from [from] until [until] may be part of one phrase. */
+private fun DateLine.holds(
+    from: Int,
+    until: Int,
+    most: Int,
+    barred: Regex,
+): Boolean {
+    val between = folded.substring(from, until)
+    return between.split(' ').count { it.isNotEmpty() } <= most &&
+        !barred.containsMatchIn(between) &&
+        sentence(from until from).last >= until &&
+        dates.none { it.range.first in from until until }
+}
+
+private const val LONGEST_SPAN = 90
+private const val BULLETS = " *-•|>·"
+private val COLON = Regex(""" ?:""")

@@ -1,0 +1,101 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.text.wholeWords
+
+/** Whether [sentence], around [cue] and its date, lets the phrase say what it says. */
+internal fun DateLine.allows(
+    cue: Cue,
+    sentence: String,
+    context: SourceContext,
+): Boolean {
+    if (OFFER.containsMatchIn(sentence) || !meets(cue.need, sentence, context)) return false
+    return when (cue.kind) {
+        DateKind.Due -> !MONEY_BACK.containsMatchIn(sentence) && (PAYS.containsMatchIn(sentence) || !elsewise(sentence))
+        DateKind.Renewal -> context.renews
+        DateKind.TrialEnd, DateKind.Event -> true
+    }
+}
+
+/** A sentence that speaks of no payment may give a day for a delivery or for cancelling instead. */
+private fun elsewise(sentence: String): Boolean =
+    DELIVERY.containsMatchIn(sentence) || CANCELLING.containsMatchIn(sentence)
+
+private fun DateLine.meets(
+    need: Need,
+    sentence: String,
+    context: SourceContext,
+): Boolean =
+    when (need) {
+        Need.Nothing -> {
+            true
+        }
+
+        Need.PayingVerb -> {
+            PAYING_VERB.containsMatchIn(sentence)
+        }
+
+        Need.Bill -> {
+            (BILL.containsMatchIn(folded) || BILL.containsMatchIn(context.subject)) &&
+                !TRIAL.containsMatchIn(folded)
+        }
+
+        Need.Visit -> {
+            !PAYS.containsMatchIn(sentence) && !elsewise(sentence) && !SUBSCRIPTION.containsMatchIn(sentence)
+        }
+    }
+
+private val OFFER =
+    Regex(
+        wholeWords(
+            listOf("sales?", "offers?", "deals?", "discounts?", "coupons?", "vouchers?", "promo(?:code)?") +
+                listOf("early[ -]?bird", "save", "rabatte?", "rabattcode", "gutschein(?:e|code)?") +
+                listOf("(?:sonder)?angebote?", "skonto", "frühbucher(?:rabatt)?", "sparen") +
+                listOf("soldes", "promotions?", "remises?", "réductions?") +
+                listOf("offert[ae]", "scont[oi]", "saldi", "promozion[ei]"),
+        ).pattern + """|% ?off(?![\p{L}])""",
+    )
+
+private val PAYING_VERB =
+    wholeWords(
+        listOf("pay", "settle", "transfer", "submit", "return", "hand in", "send us") +
+            listOf("zahlen", "bezahlen", "überweisen", "einzahlen", "begleichen", "einreichen", "retournieren") +
+            listOf("zurücksenden", "einsenden", "abgeben") +
+            listOf("payer", "régler", "verser", "virer", "acquitter", "renvoyer", "retourner") +
+            listOf("pagare", "saldare", "versare", "restituire", "inviare"),
+    )
+
+/** Words that show a sentence is about money to pay. */
+private val PAYS =
+    wholeWords(
+        listOf("pay", "pays", "payment", "payable", "paid", "invoice", "bill", "amount", "balance") +
+            listOf("\\p{L}{0,12}zahlen", "\\p{L}{0,20}zahlung(?:s\\p{L}{0,12})?", "zahlbar", "\\p{L}{0,20}rechnung") +
+            listOf("betrag", "überweisen", "begleichen", "payer", "paiement", "facture", "montant", "régler") +
+            listOf("pagare", "pagamento", "pagabile", "fattura", "bolletta", "importo", "rata"),
+    )
+
+private val DELIVERY =
+    wholeWords(
+        listOf("delivery", "delivered", "deliver", "parcel", "package", "shipment", "shipping", "arrive") +
+            listOf("arrives", "arrival", "lieferung", "geliefert", "liefern", "zustellung", "zugestellt", "paket") +
+            listOf("sendung", "livraison", "livré", "livrée", "colis", "consegna", "consegnato", "pacco") +
+            listOf("spedizione"),
+    )
+
+private val CANCELLING =
+    wholeWords(
+        listOf("cancel", "cancellation", "cancelled", "canceled", "kündigen", "kündigung", "stornieren") +
+            listOf("stornierung", "annuler", "annulation", "résilier", "résiliation", "disdire", "disdetta") +
+            listOf("annullare", "kündigungs\\p{L}{0,12}", "stornierungs\\p{L}{0,12}"),
+    )
+
+/** Money that comes to the reader is not theirs to pay. */
+private val MONEY_BACK =
+    wholeWords(
+        listOf("refund", "refunded", "reimburse", "reimbursement", "we will pay", "we'll pay") +
+            listOf("we will transfer", "we'll transfer", "we will send", "we will return", "we'll send") +
+            listOf("\\p{L}{0,12}erstattung", "erstatten", "gutschrift", "wir überweisen", "wir werden überweisen") +
+            listOf("remboursement", "rembourserons", "rimborso", "rimborseremo"),
+    )
+
+private val BILL = wholeWords(listOf("fattura", "bolletta", "pagamento", "rata", "importo"))
+private val TRIAL = wholeWords(listOf("prova gratuita", "periodo di prova"))

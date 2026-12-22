@@ -1,0 +1,42 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.messages.domain.notificationSubject
+import com.otusfoss.mail.core.text.folded
+import kotlinx.datetime.LocalDate
+
+/** A mail as the date finder reads it. */
+class DateMail(
+    val subject: String,
+    /** The sender's own words: each body part as text, without the mail it quotes. */
+    val texts: List<String>,
+    /** The day it arrived, in the device's time zone. */
+    val arrived: LocalDate,
+    /** Whether a mailing list sent it. */
+    val fromList: Boolean = false,
+)
+
+/** Raise it whenever the rules change, so mail on the device is read again. */
+const val DATE_FINDER_VERSION = 1
+
+/**
+ * The dates [mail] states beside a phrase that says what they are for, soonest first, at most one
+ * per kind. A wrong date is worse than none, so any doubt gives nothing. The subject of a reply or
+ * a forward is not read. See docs/dates.md.
+ */
+fun findWrittenDates(mail: DateMail): List<MailDate> {
+    val subject = mail.subject.notificationSubject(allowForwards = false).orEmpty()
+    val heading = dateLines(subject)
+    // Bodies come first, so a date is quoted from a body when one states it.
+    val sources = mail.texts.take(MAX_TEXTS).map(::dateLines) + listOf(heading)
+    val ruledOut = ruledOut(subject, sources.flatten(), mail.fromList)
+    if (ruledOut.size == DateKind.entries.size) return emptyList()
+    val title = subject.folded()
+    val mentions =
+        sources.flatMap { lines ->
+            val renews = SUBSCRIPTION.containsMatchIn(title) || lines.any { SUBSCRIPTION.containsMatchIn(it.folded) }
+            mentions(lines, SourceContext(mail.arrived, title, renews))
+        }
+    return agreed(mentions.filterNot { it.kind in ruledOut }, mail.arrived)
+}
+
+private const val MAX_TEXTS = 8

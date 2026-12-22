@@ -1,0 +1,39 @@
+package com.otusfoss.mail.core.dates.domain
+
+/**
+ * Whether what stands from [from] until [until] may stand between a phrase and its date: a colon, a
+ * dash, an opening bracket, an amount of money, and up to three small words. A date of [kind] takes
+ * no word that turns it into an end date, such as "bis" before a renewal.
+ */
+internal fun DateLine.leadsTo(
+    from: Int,
+    until: Int,
+    kind: DateKind,
+): Boolean {
+    if (until < from || until - from > LONGEST_GAP) return false
+    val rest = MONEY.replace(folded.substring(from, until), " ")
+    val words = GAP_WORD.findAll(rest).map { it.value }.toList()
+    val allowed = if (kind == DateKind.Renewal) SMALL_WORDS - UNTIL_WORDS else SMALL_WORDS
+    return words.size <= MOST_WORDS &&
+        words.all { it in allowed } &&
+        rest.all { it.isLetter() || it in MARKS }
+}
+
+private const val LONGEST_GAP = 60
+private const val MOST_WORDS = 3
+private const val MARKS = " :-('"
+
+private const val SIGN = """(?:chf|sfr\.?|fr\.|eur|usd|gbp|€|\$|£)"""
+private const val SIGN_AFTER = """(?:chf|eur|usd|gbp|€|\$|£|euros?|franken|francs?|pounds?|dollars?)"""
+private const val NUMBER = """\d[\d'., ]{0,14}(?:[.,]-)?"""
+private val MONEY = Regex("""$SIGN ?$NUMBER|$NUMBER ?$SIGN_AFTER(?![\p{L}])""")
+private val GAP_WORD = Regex("""\p{L}+'?""")
+
+private val SMALL_WORDS =
+    setOf("on", "by", "the", "is", "are", "at", "of", "an", "or", "be") +
+        setOf("am", "den", "dem", "der", "das", "die", "zum", "zur", "bis", "spatestens", "spaetestens", "ist") +
+        setOf("per", "auf", "le", "la", "les", "l'", "il", "du", "de", "des", "au", "a", "est") +
+        setOf("di", "del", "della", "al", "entro", "giorno", "e")
+
+/** After a renewal phrase these give the day it runs to, not the day it renews. */
+private val UNTIL_WORDS = setOf("bis", "zum", "au", "al", "a")
