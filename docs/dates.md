@@ -171,48 +171,92 @@ whether the sender can be trusted.
    a renewal. A renewal date without a year that passed within the last 31 days gives nothing. A
    date before the arrival, more than five years after it, or on the wrong weekday does not count.
 3. **Phrases.** Each kind has its own phrases, in `DuePhrases.kt`, `RenewalPhrases.kt`,
-   `TrialPhrases.kt`, and `EventPhrases.kt`. Only a colon, a dash, a weekday, an amount, a time, and
-   up to three small words may stand between a phrase and the date after it. Some phrases may follow
-   the date, in the same clause: no comma, colon, "and" or "or" between them, and at most five
-   words. "On 3 February, your plan renews" keeps its comma.
-4. **Sentences and labels.** A label with its value ("Due date:", "Zahlbar bis:", "Arrival:") is a
-   clear statement and needs little more. A sentence is read against an allow list: everything
+   `TrialPhrases.kt`, `EventPhrases.kt`, `TravelLabels.kt`, and `ComingPhrases.kt`. Only a colon, a
+   dash, a weekday, an amount, a time, and up to three small words may stand between a phrase and
+   the date after it. Some phrases may follow the date, in the same clause: no comma, colon, "and"
+   or "or" between them, and at most five words. "On 3 February, your plan renews" keeps its comma.
+4. **Sentences and labels.** A label with its value ("Due date:", "Zahlbar bis:", "Check-in:") is
+   a clear statement and needs little more. A sentence is read against an allow list: everything
    between and before the two ends must be known, and an unknown word means no date. Each list
    names what may stand there, so a new wording gives nothing until it is added.
 5. **Asking.** "by", "before", "bis", "avant le", "d'ici au", and "entro" count only in a known form
-   of asking (`AskWords.kt`): a request ("please", "bitte", "merci de"), an obligation of the reader
-   ("you must", "remember to"), an obligation of the bill ("the invoice must be paid"), a verb that
-   opens its clause, paying as a noun ("payment by"), or a question to the reader ("Can you transfer
-   it by …?"). The same holds for "pay by", "reply by", "no later than", and their kin when they are
-   no label. Someone else who acts, a condition, a word for cancelling, or a negation beside the
-   verb gives nothing. "can" and its kin grant when no question mark ends the sentence, and silence
-   a date only when they govern the verb asked for.
+   of asking (`AskWords.kt`): a request ("please", "bitte", "merci de", "we remind you to"), an
+   obligation of the reader ("you must", "remember to"), an obligation of the bill ("the invoice
+   must be paid"), a verb that opens its clause ("let us know"), paying as a noun ("payment by"),
+   or a question to the reader ("Can you transfer it by …?"). The same holds for "pay by", "reply
+   by", "no later than", and their kin when they are no label. In "let us know by Friday if you are
+   coming", "if" means "whether" and is no condition. A parted German verb may end past a comma
+   ("bis Freitag, 29. Januar, wieder mit"). These ask nothing:
+   - "please note that" and its likes;
+   - someone else who acts, a condition, a word for cancelling, or a negation beside the verb;
+   - "must be filed" and its likes without "your", "this", or a form in the sentence;
+   - a question that the mail answers right after it, or one about a survey, feedback, a review, a
+     demo, or a call.
+
+   "can" and its kin grant when no question mark ends the sentence, and silence a date only when
+   they govern the verb asked for.
 6. **Something due.** "due", "payable", "fällig", and their kin need a word for a bill or a form
    unless they label, since a baby and a version are due too. "deadline" needs something to hand in
-   or answer, and "return by" or "register by" something borrowed or to be filled in. "scadenza"
-   and "échéance" need a word about a bill in the sentence, beside it, or in the subject, and no
-   word for a contract or a card. A job advert's closing day is no due date.
+   or answer, also with words between ("the deadline to enroll is"). "return by", "register by",
+   and "sign up by" need something borrowed, filled in, or attended, and a petition asks nothing.
+   "You have until … to" counts before paying, returning, replying, sending, enrolling, or
+   submitting, not before claiming. "scadenza" needs a word about a bill in the sentence, beside
+   it, or in the subject. "Échéance:" with its colon is a bill's unless a contract or a card is
+   named, and without a colon it needs the bill. A job advert's closing day is no due date. Nor is
+   a day that "was due", a birth's due date, an "Einsendeschluss" with nothing to hand in, goods of
+   an order to send back, or work someone else takes on ("Our accountant is on it", "Dora pays
+   it").
 7. **Dates a phrase never takes.** A phrase followed by a term ("due within 14 days", "zahlbar
    innert 30 Tagen", "due upon receipt") gives nothing. A document's own date ("invoice date",
    "Rechnungsdatum", "émise le", "Invoice #1021 (20 January 2027)") is never used. A date led by a
    start or a last day ("from", "since", "until", "bis", "à partir du", "dal") is no renewal and
    no end of a trial.
-8. **Renewals and trials.** A phrase that says "renew" needs nothing more. A phrase about a charge
-   ("next payment", "will be charged") needs a word that only a subscription has, anywhere in the
-   mail, or a word such as "plan" or "Tarif" in the same sentence or the subject. A trial may carry
-   its length or the product's name.
-9. **Events.** A visit's sentence is an opening of confirming or reminding, the booking, small words
-   and names, and the date (`VisitWords.kt`), or the date first ("On … you have an appointment").
-   The labels for arriving and leaving form one group, and their earliest day is the date. A day
-   someone booked, paid, or must change by is no visit, and neither is the day a booking was
-   confirmed. An event's time is read from right after its date, or from the "Time" row under a
-   "Date" row. A time zone, by its short name or in words, drops the time.
-10. **Tables.** A label alone on its line may take the date on the next line. It does not when the
+8. **Renewals and trials.** A phrase that says "renew" needs nothing more, except that
+   "auto-renews" needs "your", a word of a subscription, or a plan. A phrase about a charge ("next
+   payment", "will be charged", "we'll charge your card … on") needs a word that only a
+   subscription has, anywhere in the mail, or a word such as "plan" or "Tarif" in the same sentence
+   or the subject. A trial may carry its length or the product's name. "The trial ends" needs a
+   mail about an account, an app, or a subscription, since a court holds trials too.
+9. **Visits in sentences.** The sentence is an opening of confirming or reminding, the booking,
+   small words and names, and the date (`VisitWords.kt`), or the date first ("On … you have an
+   appointment"). The booking has to be the reader's: "your", a confirmation, "you have", a booking
+   that is settled, or a sentence that opens with it. A German compound counts when its first part
+   is a visit's (`VisitParts.kt`), so a "Zustelltermin" is none.
+
+   The sentence is read to its end. When it has said what it says before the date (a verb stands
+   before it, the reader "has" the visit, or the opening confirms it without "that"), the rest may
+   say anything but a negation or a word for cancelled, moved, delayed, pending, waiting list,
+   declined, provisional, full, or reduced. Otherwise the rest has to be known: a time, a place, a
+   name, a number of people, or "is confirmed".
+10. **Invitations and home visits.** "We look forward to seeing you on" and an invitation to an
+    interview or a talk give an event when a time stands beside the date. A sentence with a verb of
+    coming and a phrase for the reader's home ("at your property", "bei Ihnen vorbei") gives its
+    day. A parcel, a courier, or a driver is a delivery and gives nothing.
+11. **Event labels.** "When:", "Date and time:", and their likes give only a day after the arrival,
+    and nothing in a mail about a sign-in, a device, a password, a payment, a card, or a
+    transaction, which report when something happened. The labels of a stay or a trip form one
+    group whose earliest day is the date. When it leaves and arrives on one day, the time of
+    leaving or checking in counts. A return is no start. "Departure:" and "Arrival:" need a word of
+    a trip or a stay, or a second label, and "Pick-up:" needs a car. The date line under a trip's
+    heading may run on to a station. A date alone under a name counts in a mail about tickets, a booking, or a
+    registration, when it is the only day ahead and nothing else names a visit. A line that
+    confirms a booking and ends in a colon heads the date under it.
+12. **Moved visits.** "Rescheduled to", "verschoben auf", "reporté au", or "spostato al" with a day
+    gives that day, also in a mail that says the visit is off, and the mail's other event days go.
+    A move in doubt ("might be moved", a question) gives no new day.
+
+    A day someone booked, paid, or must change by is no visit, and neither is the day a booking was
+    confirmed or, without a time, the day the mail arrived. An event's time is read from right
+    after its date, or from the "Time" row under a "Date" row. A time zone, by its short name or in
+    words, drops the time.
+13. **Tables.** A label alone on its line may take the date on the next line. It does not when the
     line above is another date's label, or could be a label while a second date stands alone within
     the next eight lines, and it never takes the first of a column of dates. A cell may hold the
     label without a colon when the line has nothing but the date and a time. A "Date" and "Time"
-    pair is a visit only when the subject speaks of one.
-11. **Doubts.** These give nothing:
+    pair is a visit only when the subject speaks of one in whole words, and not beside a total or
+    an amount. A library prints "Due date:" once for each book, so in a mail about a loan the
+    earliest counts.
+14. **Doubts.** These give nothing:
     - an offer in the date's sentence, also something the reader would get for paying early;
     - a due date beside money that comes in or is taken without the reader, a moved deadline, or
       turned round ("nothing is due");
@@ -226,13 +270,14 @@ whether the sender can be trusted.
     - a due date in the minutes of a meeting, as the subject or a heading names them;
     - a renewal or trial that was cancelled or will not renew, whoever ended it. "You can turn off
       auto-renew" ends nothing;
-    - an event that was cancelled, moved, not confirmed, or said not to take place ("findet nicht
-      statt", "won't go ahead"). A delay leaves the day. A rule is not news: a condition, "when",
-      "where", "any", "every" and their kin, "a booking is cancelled", and a cancellation policy in
-      the subject silence nothing, and neither does a practice that moved;
+    - an event that was cancelled, not confirmed, or said not to take place ("findet nicht statt",
+      "won't go ahead"), unless the mail names its new day. A delay leaves the day. A rule is not
+      news: a condition, "when", "where", "any", "every" and their kin, "a booking is cancelled",
+      and a cancellation policy in the subject silence nothing, and neither does a practice that
+      moved;
     - from a mailing list, any event, and any deadline unless the subject speaks of a bill, a
       payment, a subscription, or a trial.
-12. **Agreement.** All mentions of a kind must fit one day. Two different times leave an event
+15. **Agreement.** All mentions of a kind must fit one day. Two different times leave an event
     without a time. A trial and a renewal on the same day are the trial.
 
 Each date keeps the words it was read from, at most about 120 characters, with the place of the
@@ -292,10 +337,10 @@ wurde abgesagt" names no day, but the mail it answers still shows one. A cancell
 both count, in the subject or in a sentence about a visit or a booking, whatever booking data the
 mail holds. A rule for every visit, a condition, one seat, ticket or passenger of several, and a
 denial ("has not been moved") do not. It takes the sender's word only when the server verified
-them, and it counts within its conversation only. A mail that says a visit was moved gives no event
-from its words (see [Dates in the words](#dates-in-the-words)), so only booking data can show the
-new day. A sentence saying that something must be cancelled reads in English ("we have to cancel
-your appointment") and in German with "leider"; the same in French or Italian does not.
+them, and it counts within its conversation only. A mail that names a visit's new day gives that day
+from its words (see [Dates in the words](#dates-in-the-words)). A sentence saying that something
+must be cancelled reads in English ("we have to cancel your appointment") and in German with
+"leider"; the same in French or Italian does not.
 
 A withdrawal takes the **day** its sentence names, so a visit on another day stays. A day the
 sentence says stays, moves to, or was cancelled on is not it, and two named days give two. A day
