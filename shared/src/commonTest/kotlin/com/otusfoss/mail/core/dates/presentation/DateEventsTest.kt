@@ -99,6 +99,37 @@ class DateEventsTest {
         }
 
     @Test
+    fun anEventThatTurnsOutToBeAMeetingOrASeriesIsKeptWithoutAWord() =
+        runTest {
+            val events = scene.events(this)
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            runCurrent()
+            assertTrue(events.canRemove(scene.ticket))
+            scene.calendar.kept = true
+            scene.calendar.answer = FakeDateCalendar.found(EventState.Elsewhere, ours = false)
+
+            events.remove(scene.ticket, scene.toasts)
+            runCurrent()
+
+            assertTrue(events.isSaved(scene.ticket))
+            assertFalse(events.canRemove(scene.ticket))
+            assertEquals(emptyList(), scene.said())
+        }
+
+    @Test
+    fun aMeetingOrASeriesCountsAsSavedWhereverItIs() =
+        runTest {
+            val events = scene.events(this)
+            scene.calendar.answer = FakeDateCalendar.found(EventState.Elsewhere, ours = false)
+
+            val view = scene.open(this, events)
+
+            assertTrue(events.isSaved(scene.ticket))
+            assertFalse(events.canRemove(scene.ticket))
+            view.cancel()
+        }
+
+    @Test
     fun ofSeveralQuickTapsOnlyTheNewestCounts() =
         runTest {
             val events = scene.events(this)

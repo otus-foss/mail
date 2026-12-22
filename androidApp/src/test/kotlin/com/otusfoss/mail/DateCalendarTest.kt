@@ -188,6 +188,20 @@ class DateCalendarTest {
     }
 
     @Test
+    fun aSavedMeetingOrSeriesIsNotOfferedForRemoval() {
+        calendar.event = EventState.Elsewhere
+        calendar.ours = false
+        open()
+        shows("In your calendar")
+
+        tap("Fri 12 Mar, 20:00")
+        shows("Remove date")
+
+        compose.onAllNodesWithText(REMOVE).assertCountEquals(0)
+        compose.onAllNodesWithText(ADD).assertCountEquals(0)
+    }
+
+    @Test
     fun aLoginWithoutACalendarAddsThroughThePhonesCalendarApp() {
         calendar.failure = DateLookup.NoCalendars
         val phone = ScreenPhone()

@@ -471,6 +471,10 @@ first.
 **Remove from calendar** destroys the event and leaves the date. **Remove date** takes the date off
 the mail and leaves the event.
 
+**A meeting or a series.** An event that has participants or repeats is one the user made their own.
+The app changes nothing about it: **Change date** leaves it, **Remove from calendar** is not offered,
+and the strip still says `In your calendar`, wherever the event is.
+
 ### The phone's calendar
 
 A login without calendars, or with none it can write to, gets Add to calendar only where the phone

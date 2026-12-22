@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.dates.domain.DateLookup
 import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.EventMove
+import com.otusfoss.mail.core.dates.domain.EventRemoval
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.PhoneCalendar
@@ -35,7 +36,7 @@ class DateEvents(
 ) {
     /** The phone's calendar app, which takes the dates of a login without a calendar. */
     val phone = PhoneFallback(phone)
-    private val lookups = DateLookups(scope)
+    internal val lookups = DateLookups(scope)
 
     /** Whether a date is saved, while a change of that is under way. */
     private val pending = mutableStateMapOf<DateKey, Boolean>()
@@ -92,19 +93,21 @@ class DateEvents(
         }
     }
 
-    /** Takes the event of [dated] out of the calendar. */
+    /** Takes the event of [dated] out of the calendar, unless it turns out to be a meeting or a series. */
     fun remove(
         dated: DatedMail,
         toasts: ToastState,
     ) {
         val record = dates.eventRecorder(dated.mail)
         put(dated, saved = false, toasts, "Couldn't remove it. Try again.") { calendar, date ->
-            val removed = calendar.remove(date)
-            if (removed) {
+            val removal = calendar.remove(date)
+            if (removal == EventRemoval.Removed) {
                 record(dated.date, null, null)
                 changes.count(dated.mail)
             }
-            removed
+            // Nothing was changed: asked again, the answer takes the row away.
+            if (removal == EventRemoval.Kept) lookups.refresh(dated.key()) { ask(calendar, dated) }
+            removal != EventRemoval.Failed
         }
     }
 
@@ -183,12 +186,16 @@ class DateEvents(
         // A change under way as this began, or made meanwhile, knows better: the server may have
         // answered from before it.
         if (answer is DateLookup.Writable && !underWay && turns[key] == turn) {
-            when (answer.event) {
-                EventState.AtDate -> record(dated.date, answer.uid, answer.zone)
-                EventState.Missing -> record(dated.date, null, null)
-                EventState.Elsewhere -> Unit
+            when {
+                answer.event == EventState.Missing -> record(dated.date, null, null)
+
+                // A meeting or a series holds its date wherever it was moved to.
+                answer.event == EventState.AtDate || !answer.ours -> record(dated.date, answer.uid, answer.zone)
             }
         }
         return answer
     }
 }
+
+/** Whether Remove from calendar leads anywhere: not for an event known to be a meeting or a series. */
+fun DateEvents.canRemove(dated: DatedMail): Boolean = (lookups[dated.key()] as? DateLookup.Writable)?.ours != false

@@ -10,6 +10,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.format.char
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -50,6 +51,13 @@ internal fun removing(
     accountId: String,
     id: String,
 ): SetMethod = SetMethod(CalendarEventType, accountId, destroy = listOf(id), extra = QUIET)
+
+/**
+ * Whether this event is still the app's to change: nobody else is in it, and it does not repeat.
+ * The app makes neither kind, so the user did.
+ */
+internal val CalendarEvent.isOurs: Boolean
+    get() = participants.isEmpty() && REPEATS.none { json[it] is JsonObject || json[it] is JsonArray }
 
 /** Whether this event starts when [span] does, both as whole days or both at a time. */
 internal fun CalendarEvent.startsAs(span: DateSpan): Boolean =
@@ -111,3 +119,6 @@ private val JSCALENDAR =
 private val QUIET = mapOf("sendSchedulingMessages" to JsonPrimitive(false))
 
 private const val CREATION = "date"
+
+/** The properties that make a series of an event, under the names of RFC 8984 and its successor. */
+private val REPEATS = listOf("recurrenceRule", "recurrenceRules", "recurrenceOverrides")

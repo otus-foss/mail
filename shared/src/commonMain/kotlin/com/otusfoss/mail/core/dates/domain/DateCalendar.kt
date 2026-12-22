@@ -38,7 +38,8 @@ sealed interface DateLookup {
     /**
      * Events can be saved into one of [calendars], and into [chosen] when the user picks none: the
      * one the event is in, else the default. [uid] names the date's event, which is [event] now,
-     * in [zone] when it has a time there.
+     * in [zone] when it has a time there. It is not [ours] to move or remove once others are in it
+     * or it repeats.
      */
     data class Writable(
         val calendars: List<CalendarChoice>,
@@ -46,6 +47,7 @@ sealed interface DateLookup {
         val uid: String,
         val event: EventState,
         val zone: String? = null,
+        val ours: Boolean = true,
     ) : DateLookup
 }
 
@@ -64,13 +66,25 @@ enum class EventState {
 enum class EventMove {
     Moved,
 
-    /** The user put it somewhere else, where it stays. */
+    /** The user put it somewhere else, or made it a meeting or a series, and it stays as it is. */
     Left,
 
     /** There is none to move. */
     Gone,
 
     /** It could not be moved. */
+    Failed,
+}
+
+/** How taking a date's event out of the calendar went. */
+enum class EventRemoval {
+    /** It is gone, also one that was gone already. */
+    Removed,
+
+    /** It is a meeting or a series by now, which removing would take from others or delete. */
+    Kept,
+
+    /** It could not be removed. */
     Failed,
 }
 
@@ -96,6 +110,6 @@ interface DateCalendar {
         from: MailDate,
     ): EventMove
 
-    /** Takes the event of [date] out of the calendar; true also when it is gone already. */
-    suspend fun remove(date: CalendarDate): Boolean
+    /** Takes the event of [date] out of the calendar, when it is still the app's to remove. */
+    suspend fun remove(date: CalendarDate): EventRemoval
 }

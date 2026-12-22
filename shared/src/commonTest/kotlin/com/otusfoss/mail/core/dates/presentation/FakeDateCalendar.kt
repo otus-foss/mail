@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.dates.domain.CalendarEntry
 import com.otusfoss.mail.core.dates.domain.DateCalendar
 import com.otusfoss.mail.core.dates.domain.DateLookup
 import com.otusfoss.mail.core.dates.domain.EventMove
+import com.otusfoss.mail.core.dates.domain.EventRemoval
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.MailDate
 import kotlinx.coroutines.CompletableDeferred
@@ -18,6 +19,9 @@ internal class FakeDateCalendar : DateCalendar {
     var answer: DateLookup = found(EventState.Missing)
     var works = true
     var moves = EventMove.Moved
+
+    /** Whether the event is a meeting or a series, which is not removed. */
+    var kept = false
     var held: CompletableDeferred<Unit>? = null
     val calls = mutableListOf<String>()
 
@@ -44,7 +48,14 @@ internal class FakeDateCalendar : DateCalendar {
             moves
         }
 
-    override suspend fun remove(date: CalendarDate): Boolean = ask("remove") { works }
+    override suspend fun remove(date: CalendarDate): EventRemoval =
+        ask("remove") {
+            when {
+                kept -> EventRemoval.Kept
+                works -> EventRemoval.Removed
+                else -> EventRemoval.Failed
+            }
+        }
 
     private suspend fun <T> ask(
         name: String,
@@ -62,9 +73,10 @@ internal class FakeDateCalendar : DateCalendar {
         fun found(
             event: EventState,
             zone: String? = null,
+            ours: Boolean = true,
         ): DateLookup {
             val home = CalendarChoice("home", "Home", color = null)
-            return DateLookup.Writable(listOf(home), home, UID, event, zone)
+            return DateLookup.Writable(listOf(home), home, UID, event, zone, ours)
         }
     }
 }

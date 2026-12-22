@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.dates.domain.DateCalendar
 import com.otusfoss.mail.core.dates.domain.DateLookup
 import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.EventMove
+import com.otusfoss.mail.core.dates.domain.EventRemoval
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.PhoneCalendar
@@ -19,6 +20,9 @@ internal class ScreenCalendar : DateCalendar {
     /** The calendars it offers; the first takes new events. */
     var calendars = listOf(personal, CalendarChoice("work", "Work", color = "#f2a65a"))
     var event = EventState.Missing
+
+    /** Whether the event is still the app's to move or remove. */
+    var ours = true
     var failure: DateLookup? = null
     var works = true
     var held: CompletableDeferred<Unit>? = null
@@ -27,7 +31,7 @@ internal class ScreenCalendar : DateCalendar {
 
     override suspend fun find(date: CalendarDate): DateLookup {
         held?.await()
-        return failure ?: DateLookup.Writable(calendars, calendars.first(), "uid", event)
+        return failure ?: DateLookup.Writable(calendars, calendars.first(), "uid", event, ours = ours)
     }
 
     override suspend fun save(
@@ -45,11 +49,12 @@ internal class ScreenCalendar : DateCalendar {
         from: MailDate,
     ): EventMove = if (works) EventMove.Moved else EventMove.Failed
 
-    override suspend fun remove(date: CalendarDate): Boolean {
-        if (!works) return false
+    override suspend fun remove(date: CalendarDate): EventRemoval {
+        if (!ours) return EventRemoval.Kept
+        if (!works) return EventRemoval.Failed
         removals++
         event = EventState.Missing
-        return true
+        return EventRemoval.Removed
     }
 }
 

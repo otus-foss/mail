@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.dates.domain.DateLookup
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.EventMove
+import com.otusfoss.mail.core.dates.domain.EventRemoval
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.movedTo
@@ -197,7 +198,7 @@ class JmapDateCalendarTest {
         runTest {
             val server = FakeCalendarServer()
             calendar(server).save(date(), entry())
-            assertTrue(calendar(server).remove(date()))
+            assertEquals(EventRemoval.Removed, calendar(server).remove(date()))
             assertEquals(emptyList(), server.events)
             assertEquals(
                 "new",
@@ -209,7 +210,7 @@ class JmapDateCalendarTest {
                     .single()
                     .jsonPrimitive.content,
             )
-            assertTrue(calendar(server).remove(date()))
+            assertEquals(EventRemoval.Removed, calendar(server).remove(date()))
             assertEquals(2, server.sets().size)
         }
 
@@ -222,7 +223,7 @@ class JmapDateCalendarTest {
             val changed = CONCERT.movedTo(LocalDate(2027, 3, 19), LocalTime(20, 0), ZURICH)
             assertNull(calendar(server).save(date(), entry()))
             assertEquals(EventMove.Failed, calendar(server).move(date(changed), from = CONCERT))
-            assertFalse(calendar(server).remove(date()))
+            assertEquals(EventRemoval.Failed, calendar(server).remove(date()))
         }
 
     @Test
@@ -233,7 +234,7 @@ class JmapDateCalendarTest {
             assertEquals(DateLookup.Unreachable, calendar(server).find(date()))
             assertNull(calendar(server).save(date(), entry()))
             assertEquals(EventMove.Failed, calendar(server).move(date(), from = CONCERT))
-            assertFalse(calendar(server).remove(date()))
+            assertEquals(EventRemoval.Failed, calendar(server).remove(date()))
         }
 
     @Test
@@ -243,7 +244,7 @@ class JmapDateCalendarTest {
             val calendar = JmapDateCalendar(adaConnections()) { ZURICH }
             assertEquals(DateLookup.NoCalendars, calendar.find(date()))
             assertNull(calendar.save(date(), entry()))
-            assertFalse(calendar.remove(date()))
+            assertEquals(EventRemoval.Failed, calendar.remove(date()))
         }
 
     @Test

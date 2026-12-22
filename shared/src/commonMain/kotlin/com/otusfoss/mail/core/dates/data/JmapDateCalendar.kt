@@ -22,6 +22,7 @@ import com.otusfoss.mail.core.dates.domain.CalendarEntry
 import com.otusfoss.mail.core.dates.domain.DateCalendar
 import com.otusfoss.mail.core.dates.domain.DateLookup
 import com.otusfoss.mail.core.dates.domain.EventMove
+import com.otusfoss.mail.core.dates.domain.EventRemoval
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.span
@@ -44,7 +45,8 @@ class JmapDateCalendar(
                 writable.firstOrNull { it.id in holding } ?: writable.preferred() ?: return DateLookup.ReadOnly
             val choices = writable.map { it.asChoice() }
             val state = found.event.stateAt(date)
-            DateLookup.Writable(choices, chosen.asChoice(), found.uid, state, found.event?.timeZone)
+            val ours = found.event?.isOurs ?: true
+            DateLookup.Writable(choices, chosen.asChoice(), found.uid, state, found.event?.timeZone, ours)
         }
 
     override suspend fun save(
@@ -52,6 +54,8 @@ class JmapDateCalendar(
         entry: CalendarEntry,
     ): String? =
         change(date, otherwise = null) { found ->
+            // A meeting or a series holds the date already and is not written over.
+            if (found.event?.isOurs == false) return@change found.uid
             val free = date.date.kind.isDeadline
             val saved = accepts(entry.saving(id, found.uid, found.event?.id, free))
             found.uid.takeIf { saved }
@@ -68,16 +72,22 @@ class JmapDateCalendar(
             val target = date.date.span(own)
             when {
                 event.startsAs(target) -> EventMove.Moved
+                !event.isOurs -> EventMove.Left
                 !event.startsAs(from.span(own)) -> EventMove.Left
                 accepts(moving(id, stored, target)) -> EventMove.Moved
                 else -> EventMove.Failed
             }
         }
 
-    override suspend fun remove(date: CalendarDate): Boolean =
-        change(date, otherwise = false) { found ->
-            val stored = found.event?.id ?: return@change true
-            accepts(removing(id, stored))
+    override suspend fun remove(date: CalendarDate): EventRemoval =
+        change(date, otherwise = EventRemoval.Failed) { found ->
+            val event = found.event
+            val stored = event?.id ?: return@change EventRemoval.Removed
+            when {
+                !event.isOurs -> EventRemoval.Kept
+                accepts(removing(id, stored)) -> EventRemoval.Removed
+                else -> EventRemoval.Failed
+            }
         }
 
     /** [run] on what the server holds now for [date]; [otherwise] when that cannot be read or changed. */

@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.presentation.DateEvents
+import com.otusfoss.mail.core.dates.presentation.canRemove
 import com.otusfoss.mail.core.dates.presentation.key
 import com.otusfoss.mail.core.dates.presentation.removeWithUndo
 import com.otusfoss.mail.core.dates.presentation.stillHas
@@ -44,7 +45,7 @@ fun MailDateSheet(
         onRemove = { events.dates.removeWithUndo(dated.mail, toasts) },
         onDismiss = onDismiss,
         onAdd = { adding = true }.takeIf { !saved && !addsInStrip && events.canAdd(dated) },
-        onUnsave = { events.remove(dated, toasts) }.takeIf { saved },
+        onUnsave = { events.remove(dated, toasts) }.takeIf { saved && events.canRemove(dated) },
     )
     if (adding) {
         AddToCalendar(dated, subject, events, today, toasts, onClose = { adding = false }, onDone = onDismiss)

@@ -47,6 +47,14 @@ internal class DateLookups(
         return answers[key]?.takeUnless { it == DateLookup.Unreachable } ?: start(key, ask).await()
     }
 
+    /** Asks about [key] again, after something showed that the last answer no longer holds. */
+    fun refresh(
+        key: DateKey,
+        ask: suspend () -> DateLookup,
+    ) {
+        start(key, ask)
+    }
+
     /** Returns once no lookup of [key] is under way. */
     suspend fun settle(key: DateKey) {
         running[key]?.join()
