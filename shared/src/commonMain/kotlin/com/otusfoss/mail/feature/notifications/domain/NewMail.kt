@@ -25,8 +25,11 @@ data class NewMail(
      * for Bcc and list mail, for previews chosen per address.
      */
     val recipients: List<String> = emptyList(),
-    /** Whether [recipients] were left out to fit [encoded], so previews count it as sent to any address. */
-    val recipientsCut: Boolean = false,
+    /**
+     * Whether [recipients] may lack addresses, left out to fit [encoded] or never read, so previews
+     * count it as sent to any address.
+     */
+    val recipientsPartial: Boolean = false,
     /** The roles of its account's mailboxes, such as Archive, which decide the alert's buttons. */
     val mailboxRoles: Set<MailboxRole> = emptySet(),
     /** Whether its account can send, so the alert can offer Reply. */
@@ -44,7 +47,7 @@ data class NewMail(
 ) {
     /**
      * This alert as one line of JSON. WorkManager throws above 10,240 bytes, so the words are cut
-     * short and a long list of addresses is left out whole, which [recipientsCut] records.
+     * short and a long list of addresses is left out whole, which [recipientsPartial] records.
      */
     fun encoded(): String = Json.encodeToString(carried())
 
@@ -55,7 +58,7 @@ data class NewMail(
             subject = subject.cutTo(MAX_CARRIED_SUBJECT),
             preview = preview.cutTo(MAX_CARRIED_PREVIEW),
             recipients = recipients.takeIf { fits }.orEmpty(),
-            recipientsCut = recipientsCut || !fits,
+            recipientsPartial = recipientsPartial || !fits,
         )
     }
 

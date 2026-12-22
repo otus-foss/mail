@@ -9,10 +9,12 @@ import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.mail.DELIVERED_TO_PROPERTY
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.MailAccount
+import com.otusfoss.mail.core.mail.ORIGINAL_TO_PROPERTY
 import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.core.mail.objects
@@ -81,7 +83,7 @@ internal class JmapRemindedMails(
     private companion object {
         val PROPERTIES =
             listOf("id", "mailboxIds", "keywords", "from", "to", "cc", "subject", "preview", "receivedAt") +
-                LIST_ID_PROPERTY
+                listOf(LIST_ID_PROPERTY, DELIVERED_TO_PROPERTY, ORIGINAL_TO_PROPERTY)
     }
 }
 
@@ -102,12 +104,13 @@ private fun EmailObject.lookup(
                 from?.firstOrNull()?.toSender(reminder.loginId),
                 subject.orEmpty().displayLine(),
                 preview.displayText(),
-                (to.orEmpty() + cc.orEmpty()).map { it.email },
+                (to.orEmpty() + cc.orEmpty()).map { it.email } + deliveredAddresses,
                 inInbox = holding.any { it.role == MailboxRole.Inbox },
                 mailboxRoles = folders.mapNotNull { it.role }.toSet(),
                 canSend,
                 arrived = received,
                 fromList = listId != null,
+                recipientsPartial = deliveredTo == null && originalTo == null,
             ),
         )
     }

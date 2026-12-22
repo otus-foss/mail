@@ -70,6 +70,7 @@ private fun ReturnedMail.alert(
         mail.preview,
         receivedAt = reminder.at,
         recipients = mail.recipients,
+        recipientsPartial = mail.recipientsPartial,
         mailboxRoles = if (mail.inInbox) mail.mailboxRoles else mail.mailboxRoles - MailboxRole.Archive,
         canSend = mail.canSend,
         draft = reminder.draft,

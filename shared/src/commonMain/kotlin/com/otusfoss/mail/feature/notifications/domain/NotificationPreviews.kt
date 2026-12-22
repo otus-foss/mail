@@ -48,18 +48,18 @@ data class PreviewChoices(
      * login's own choice for it, else the login's choice, which falls back to the choice for all
      * mail, and the more private one wins. A wildcard address such as `*@example.org` covers every
      * address of its domain without a choice of its own. An [unclaimed] choice counts only when it
-     * hides, because its login is not known yet. A list that was [cut] may have named any address,
-     * so then every choice that hides counts.
+     * hides, because its login is not known yet. A [partial] list may lack any address, so then
+     * every choice that hides counts.
      */
     fun forMail(
         loginId: String,
         recipients: List<String>,
-        cut: Boolean = false,
+        partial: Boolean = false,
     ): NotificationPreviews {
         val addressed = recipients.map(String::lowercase)
         val own = addresses[loginId].orEmpty()
         val login = forLogin(loginId)
-        val missing = if (cut) own.values + unclaimed.values + login else emptyList()
+        val missing = if (partial) own.values + unclaimed.values + login else emptyList()
         val shown =
             addressed.map { own.choiceFor(it) ?: login }.ifEmpty { listOf(login) } +
                 addressed.mapNotNull { unclaimed.choiceFor(it) }.filter { it == NotificationPreviews.Hidden } +

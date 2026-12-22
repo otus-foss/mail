@@ -10,6 +10,7 @@ import com.otusfoss.mail.testing.reminder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -83,6 +84,17 @@ class ReminderAlertsTest {
 
         assertEquals("482913", alerts.shown.single().code)
         assertNull(alerts.shown.single().codeExpiresAt)
+    }
+
+    @Test
+    fun theAlertKnowsWhoTheMailWasSentToAndWhetherThatIsAll() {
+        val mail = remindedMail().copy(recipients = listOf("ada@example.org"), recipientsPartial = true)
+
+        show(ReturnedMail(reminder("m1", noon), mail))
+
+        val shown = alerts.shown.single()
+        assertEquals(listOf("ada@example.org"), shown.recipients)
+        assertTrue(shown.recipientsPartial)
     }
 
     private fun show(

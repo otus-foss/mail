@@ -10,7 +10,7 @@ data class RemindedMail(
     val sender: MailSender?,
     val subject: String,
     val preview: String,
-    /** The To and Cc addresses, for previews chosen per address. */
+    /** The To and Cc addresses and those it was delivered to, for previews chosen per address. */
     val recipients: List<String>,
     val inInbox: Boolean,
     /** The roles of its account's mailboxes, which decide its notification's buttons. */
@@ -21,6 +21,8 @@ data class RemindedMail(
     val arrived: Instant? = null,
     /** Whether a mailing list sent it, whose mail never gives a code. */
     val fromList: Boolean = false,
+    /** Whether [recipients] may lack the delivery addresses, which the device's copy of a list does not keep. */
+    val recipientsPartial: Boolean = false,
 )
 
 sealed interface MailLookup {

@@ -15,7 +15,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class JmapRemindedMailsTest {
@@ -82,6 +84,26 @@ class JmapRemindedMailsTest {
             assertEquals(MailLookup.Unknown, offline.find(due))
             cache.write(ADA_LOGIN.id) { put(CacheKind.Email, "m1", email("a")) }
             assertIs<MailLookup.Found>(offline.find(due))
+        }
+
+    @Test
+    fun itNamesTheAddressItWasDeliveredToAndSaysSoWhenItCannotTell() =
+        runTest {
+            val headers =
+                """{"to": [{"email": "list@lists.example.org"}],
+                    "header:Delivered-To:asAddresses:all": [[{"email": "ada@example.org"}]],
+                    "header:X-Original-To:asAddresses:all": [], "id""""
+            val delivered = email("a").replace("{\"id\"", headers)
+
+            val found = assertIs<MailLookup.Found>(holding(delivered).find(due)).mail
+
+            assertEquals(listOf("list@lists.example.org", "ada@example.org"), found.recipients)
+            assertFalse(found.recipientsPartial)
+
+            // The device's copy of a list was read without the delivery headers.
+            cache.write(ADA_LOGIN.id) { put(CacheKind.Email, "m1", email("a")) }
+            val offline = mails { throw IOException("offline") }
+            assertTrue(assertIs<MailLookup.Found>(offline.find(due)).mail.recipientsPartial)
         }
 
     @Test

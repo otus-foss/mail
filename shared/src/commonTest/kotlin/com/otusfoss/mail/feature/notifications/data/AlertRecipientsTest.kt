@@ -47,7 +47,7 @@ class AlertRecipientsTest {
                 PreviewChoices().withAddress(mail.loginId, "ada@example.org", NotificationPreviews.Hidden)
             assertEquals(
                 NotificationPreviews.Hidden,
-                hiding.forMail(mail.loginId, mail.recipients, mail.recipientsCut),
+                hiding.forMail(mail.loginId, mail.recipients, mail.recipientsPartial),
             )
             assertEquals(named, mail.recipients)
             assertEquals(named, ruled.single().to)

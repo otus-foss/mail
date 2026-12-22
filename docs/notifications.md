@@ -154,7 +154,9 @@ what they show, in a `ChoiceSheet` that applies a choice at once, saved by
 **Accounts and addresses** opens a page that overrides the choice for one login's mail, or for
 that login's mail sent to one of its addresses. Mail counts as sent to an address when To or Cc
 names it, or when the topmost `Delivered-To` or `X-Original-To` header does, which covers Bcc and
-list mail. A wildcard identity such as `*@example.org` covers every address of its domain that has
+list mail. A [reminder's](reminders.md#notifications) alert reads the same headers. Offline it
+reads the device's copy, which lacks them, and then counts as sent to any address, so every choice
+that hides applies. A wildcard identity such as `*@example.org` covers every address of its domain that has
 no choice of its own. Its row on the Notifications page says how many have a setting of their own,
 and says nothing while none do.
 
@@ -243,7 +245,7 @@ button.
 Each button carries its alert for that, as `NewMail.encoded` writes it. WorkManager takes 10,240
 bytes and throws above that, so the sender is cut to 100 characters, the subject to 300 and the
 preview to 400, and a list of more than 500 characters of addresses is left out.
-`NewMail.recipientsCut` records the last, and previews then count every address choice that hides,
+`NewMail.recipientsPartial` records the last, and previews then count every address choice that hides,
 so an alert that comes back is never more open than the first one.
 
 Reply opens Mail as tapping the alert does, with `MailRequests.reply` instead of `openMessage`.
