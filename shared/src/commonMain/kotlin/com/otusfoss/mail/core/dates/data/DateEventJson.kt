@@ -57,7 +57,11 @@ internal fun removing(
  * The app makes neither kind, so the user did.
  */
 internal val CalendarEvent.isOurs: Boolean
-    get() = participants.isEmpty() && REPEATS.none { json[it] is JsonObject || json[it] is JsonArray }
+    get() = participants.isEmpty() && REPEATS.none { json[it].holdsAny() }
+
+/** An empty object or list says as little as a property that is not there. */
+private fun JsonElement?.holdsAny(): Boolean =
+    (this is JsonObject && isNotEmpty()) || (this is JsonArray && isNotEmpty())
 
 /** Whether this event starts when [span] does, both as whole days or both at a time. */
 internal fun CalendarEvent.startsAs(span: DateSpan): Boolean =

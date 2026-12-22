@@ -45,7 +45,10 @@ class JmapOwnEventsTest {
     @Test
     fun anEventWithEmptyPropertiesIsStillTheApps() =
         runTest {
-            val server = server("\"participants\": {}, \"recurrenceRule\": null")
+            val server =
+                server(
+                    """"participants": {}, "recurrenceRule": null, "recurrenceRules": [], "recurrenceOverrides": {}""",
+                )
 
             assertTrue(assertIs<DateLookup.Writable>(calendar(server).find(DATE)).ours)
             assertEquals(EventRemoval.Removed, calendar(server).remove(DATE))
