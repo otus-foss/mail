@@ -206,7 +206,8 @@ the open message's **More actions** menu show them; see [action bar](action-bar.
   nothing is permanently deleted. Spam sets no keyword.
 - Every move, including Archive, Trash, Spam, and Move to, shows a toast above the action bar
   with **Undo**, such as "Email deleted" or "Moved to Clients". Moves to the same folder while
-  its toast is up count up in it, such as "3 emails deleted", and Undo puts all of them back
+  its toast is up count up in it, and so do deletes, archives, and spam whichever folder or account
+  took them, such as "3 emails deleted", and Undo puts all of them back
   once their own moves have finished. The toast comes from Core's `ToastHost`; dismissing it
   keeps the move. Marks share these toasts (`MoveToasts`).
 - **Read later**, when it is on, adds the account's Read later folder and keeps the message where
@@ -273,6 +274,28 @@ top opens offline.
 
 A ticket that waits for a [reminder](reminders.md) stays hidden until then, also on its own day.
 Once it came back it stands in the ticket's place and says "Reminder" until opened.
+
+### Putting a ticket away
+
+Filing a ticket from the top of the Inbox, or from the mail opened there, means the user has seen
+it. It then stays off the top for that date, also when a newer mail of the conversation repeats
+it. A later day, such as the return leg of a trip, comes up on its own day before. The date and its
+pill stay. A date the user changes comes up again.
+
+- **In the Inbox:** Archive, Move, and Read later work as on every row, and put it away. Undo
+  brings both back, and so does a move the server refuses.
+- **Elsewhere,** as in the Archive or a folder of the user's: Archive moves nothing. It only puts
+  the ticket away, with the toast "Email archived" and Undo, so Archive is offered for such a row
+  also where the mail already is in Archive. Move and Read later move the mail from its folder, as
+  there, and put it away.
+- **Delete and Spam** work as everywhere, so Undo brings the mail back on top.
+- Marking read, flagging, and answering leave the row where it is.
+
+Today's and tomorrow's days are put away together, so one Archive always takes the row down.
+Filing the mail from its folder's page, from Upcoming, or from an alert does not put it away, and
+an alert's Archive still lets the date come up on its day. `DateEdits` follows the edits, and
+`PutAway` ends a ticket and a reminder that came back with one Archive. Read later gives no toast,
+so no Undo brings a ticket back after it.
 
 ## Message rows
 

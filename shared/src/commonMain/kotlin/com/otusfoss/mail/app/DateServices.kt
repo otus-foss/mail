@@ -65,6 +65,8 @@ class DateServices internal constructor(
 
             override fun speaksFor(mail: MessageKey) = kept.speaksFor(mail)
 
+            override fun putAway(mail: MessageKey) = kept.decisions[mail]?.putAway
+
             override suspend fun load() = this@DateServices.load()
 
             /** The record and body go too, or the next run would read the mail again. */

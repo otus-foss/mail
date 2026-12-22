@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.domain.byMail
 import com.otusfoss.mail.core.messages.domain.listedQuietly
 import com.otusfoss.mail.core.messages.domain.threadMailboxes
+import com.otusfoss.mail.core.messages.domain.threadMails
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
@@ -33,6 +34,9 @@ interface ListDates {
 
     /** What [mail] speaks for among its conversation's older mail. */
     fun speaksFor(mail: MessageKey): SpokenFor
+
+    /** The day up to which the user put the tickets of [mail] away, if ever. */
+    fun putAway(mail: MessageKey): LocalDate?
 
     /** Shows the dates saved on the device, once per process; a caller waits until it is done. */
     suspend fun load()
@@ -87,12 +91,12 @@ class DatedMailSource(
         val days = now..now.plus(1, DateTimeUnit.DAY)
         val coming = dates.withEventOn(days)
         if (coming.isEmpty()) return this
-        val listed = messages.flatMap { it.mails() }.toSet()
+        val listed = messages.flatMap { it.threadMails }.toSet()
         val beyond =
             rowsBeyond(coming - listed, cached).filterNot { found -> messages.any { it.sharesThread(found) } }
         val counting = coming.map { it.loginId }.distinct().associateWith { folders(it) }
         val onTop = { row: MailMessage ->
-            row.takeIf { it.mails().any(coming::contains) }?.onTop(counting[row.location.accountId].orEmpty(), days)
+            row.takeIf { it.threadMails.any(coming::contains) }?.onTop(counting[row.location.accountId].orEmpty(), days)
         }
         val tickets = beyond.mapNotNull(onTop)
         return copy(messages = (messages.map { onTop(it) ?: it } + tickets).upcomingFirst())
@@ -109,32 +113,25 @@ class DatedMailSource(
     }
 
     /**
-     * This row on top, when the event its conversation names is on one of [days]; else null. A day
-     * without a time comes before the day's times.
+     * This row on top, when the event its conversation names is on one of [days] and was not put
+     * away; else null. A day without a time comes before the day's times.
      */
     private fun MailMessage.onTop(
         folders: Map<String, MessageFolder>,
         days: ClosedRange<LocalDate>,
     ): MailMessage? {
+        val away = threadMails.mapNotNull(dates::putAway).maxOrNull()
+        val coming = { mail: MessageKey -> dates.events(mail).filter { away == null || it.day > away } }
         val event =
             takeUnless { listedQuietly }
-                ?.let {
-                    conversationDate(
-                        byMail(threadMailboxes),
-                        folders,
-                        days.start,
-                        dates::speaksFor,
-                        dates::events,
-                    )?.date
-                }?.takeIf { it.day in days }
+                ?.let { conversationDate(byMail(threadMailboxes), folders, days.start, dates::speaksFor, coming)?.date }
+                ?.takeIf { it.day in days }
         return event?.let {
             val at = it.day.atTime(it.time ?: LocalTime(0, 0))
             copy(placedBy = RowPlacement(at, upcoming = true, dated = true))
         }
     }
 }
-
-private fun MailMessage.mails(): List<MessageKey> = byMail(threadMailboxes).map { it.first }
 
 private fun MailMessage.sharesThread(other: MailMessage): Boolean {
     val thread = conversation?.threadId

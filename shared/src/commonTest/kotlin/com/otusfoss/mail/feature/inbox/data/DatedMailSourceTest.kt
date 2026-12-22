@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.Withdrawal
 import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.dates.presentation.MailDates
+import com.otusfoss.mail.core.dates.presentation.putAwayTickets
 import com.otusfoss.mail.core.messages.domain.FilterSort
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.ReadStatus
@@ -68,6 +69,45 @@ class DatedMailSourceTest {
                 listOf("old", "filed", "m2"),
                 searchMessages(rows, InboxSearch(), oldestFirst).take(3).map { it.emailId },
             )
+        }
+
+    @Test
+    fun aTicketPutAwayStaysAwayWhenTheConversationRepeatsIt() =
+        runTest {
+            server.add(emailAt("again", 10).replace("t-again", "t-bill"))
+            val dates = FakeListDates { add(ADA_LOGIN.id, mapOf("bill" to ticket(10), "again" to ticket(10))) }
+            val source = ticketsOnTop(plain, dates)
+            assertEquals(listOf("again", "m1", "m2"), source.ids())
+
+            dates.load()
+            val top = source.messages(MailScope.Inbox, MailQuery()).messages.first()
+            dates.kept.putAwayTickets(top, TICKET_DAY)
+            server.add(emailAt("third", 11).replace("t-third", "t-bill"))
+            dates.kept.add(ADA_LOGIN.id, mapOf("third" to ticket(10)))
+
+            assertEquals(listOf("third", "m1", "m2"), source.ids())
+            assertEquals(
+                null,
+                source
+                    .messages(MailScope.Inbox, MailQuery())
+                    .messages
+                    .first()
+                    .placedBy,
+            )
+        }
+
+    @Test
+    fun aSearchOrAFilterShowsTheRowsAsTheyArrived() =
+        runTest {
+            val source = inbox("bill" to ticket(10))
+            val rows = source.messages(MailScope.Inbox, MailQuery()).messages
+            assertEquals(listOf("bill", "m1", "m2"), rows.map { it.emailId })
+
+            val searched = searchMessages(rows, InboxSearch(query = "Hi"))
+            val filtered = searchMessages(rows, InboxSearch(), InboxFilters(status = ReadStatus.Unread))
+
+            assertEquals(listOf("m1", "m2", "bill"), searched.map { it.emailId })
+            assertEquals(listOf("m1", "m2", "bill"), filtered.map { it.emailId })
         }
 
     @Test

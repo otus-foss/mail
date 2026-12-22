@@ -48,7 +48,9 @@ call.
   store, and written before the screen shows it. It replaces what the finder reads in that mail,
   also on a later read, and a later mail takes nothing back from it. A change made to a date that
   was read again meanwhile replaces the new reading of the same kind and booking. A decision without
-  dates leaves them as found, and one that says nothing is not kept.
+  dates leaves them as found, and one that says nothing is not kept. `putAway` is the day up to
+  which the user [put the mail's tickets away](inbox.md#putting-a-ticket-away); changing or removing
+  a date clears it.
 
 `MailDates` in `core/dates/presentation` is what screens read (`services.dates.kept`). It answers
 with every date of a mail, past ones too. It changes on the main thread. What was read is made ready

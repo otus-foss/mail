@@ -60,6 +60,8 @@ internal class ListStates(
 
     val reminders = ReminderStates(services, edits, dates) { behavior.behavior.list.inbox }
 
+    private val putAway = PutAway(services, reminders, edits) { behavior.behavior.list.inbox }
+
     val feed =
         feedIn(
             inboxScope,
@@ -192,11 +194,17 @@ internal class ListStates(
                 ),
             marks = marking.marks(feed, folders.all::mayMark),
             ruleForSender = folders.senderRules::start,
-            readLater = { message -> folders.filing.readLater(feed, message)?.takeIf { behavior.behavior.readLater } },
+            readLater = { message ->
+                folders.filing
+                    .readLater(feed, message)
+                    ?.takeIf { behavior.behavior.readLater }
+                    ?.let { putAway.readLater(message, it) }
+            },
             saved = { behavior.behavior.actions },
             markReadOnOpen = { behavior.behavior.read.markReadOnOpen },
             cleanup = folders.cleaning.cleanup(feed),
-            reminders = reminders.of(feed),
+            reminders = reminders.actions,
+            putAway = { putAway.archive(feed, it) },
         )
 }
 

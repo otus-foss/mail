@@ -27,7 +27,7 @@ class MailDates(
     internal var shown by mutableStateOf(GroupedDates(emptyMap(), store?.read().orEmpty()))
 
     /** How often each login was forgotten, so an undo from before a removal does nothing. */
-    private val removals = mutableMapOf<String, Int>()
+    internal val removals = mutableMapOf<String, Int>()
 
     /** The dates of every mail; none while the switch is off. */
     internal val counted: Map<MessageKey, List<MailDate>> get() = if (enabled()) shown.counted else emptyMap()
@@ -85,13 +85,15 @@ class MailDates(
      * back as they were, and nothing else.
      */
     fun remove(mail: MessageKey): () -> Unit {
-        val before = current[mail]?.dates
-        if ((before ?: counted[mail]).isNullOrEmpty()) return {}
+        val before = current[mail]
+        if ((before?.dates ?: counted[mail]).isNullOrEmpty()) return {}
         val removal = removals[mail.loginId]
         decide(mail) { emptyList() }
         return {
             val decision = current[mail]
-            if (decision != null && removals[mail.loginId] == removal) write(mail, decision.copy(dates = before))
+            if (decision != null && removals[mail.loginId] == removal) {
+                write(mail, decision.copy(dates = before?.dates, putAway = before?.putAway))
+            }
         }
     }
 
@@ -132,14 +134,15 @@ class MailDates(
                     ?.dates
                     .orEmpty()
         val until = (named.map { it.day } + listOfNotNull(before?.until)).maxOrNull() ?: return
-        write(mail, before?.copy(dates = dates, until = until) ?: DateDecision(dates, until))
+        // A date the user changed comes up again.
+        write(mail, before?.copy(dates = dates, until = until, putAway = null) ?: DateDecision(dates, until))
     }
 
     /** The store's current content, which may no longer hold what was read before. */
-    private val current: Map<MessageKey, DateDecision> get() = store?.read() ?: shown.decisions
+    internal val current: Map<MessageKey, DateDecision> get() = store?.read() ?: shown.decisions
 
     /** Keeps [decision] for [mail], or none once it says nothing. */
-    private fun write(
+    internal fun write(
         mail: MessageKey,
         decision: DateDecision,
     ) {

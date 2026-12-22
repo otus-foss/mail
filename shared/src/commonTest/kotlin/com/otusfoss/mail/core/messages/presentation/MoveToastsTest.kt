@@ -35,13 +35,23 @@ class MoveToastsTest {
             val undone = mutableListOf<Int>()
             (1..3).forEach { n -> moves.moved(trash) { undone += n } }
             moves.moved(clients) { undone += 4 }
-            assertEquals(listOf(trash.folderId, clients.folderId), toasts.messages.map { it.group })
+            assertEquals(listOf<Any>(MailboxRole.Trash, clients.folderId), toasts.messages.map { it.group })
             val deleted = toasts.messages.first()
             assertEquals("3 emails deleted", deleted.text)
             deleted.action?.onClick?.invoke()
             runCurrent()
             assertEquals(listOf(1, 2, 3), undone)
         }
+
+    @Test
+    fun archivedMailCountsUpAsOneWhicheverFolderTookIt() {
+        val toasts = ToastState()
+        val moves = MoveToasts(toasts, CoroutineScope(Job()))
+        moves.moved(MoveTarget("ada-archive", listOf("Archive"), MailboxRole.Archive)) {}
+        moves.moved(MoveTarget("put-away", listOf("Archive"), MailboxRole.Archive)) {}
+
+        assertEquals("2 emails archived", toasts.messages.single().text)
+    }
 
     @Test
     fun aNewToastStartsCountingAgain() {

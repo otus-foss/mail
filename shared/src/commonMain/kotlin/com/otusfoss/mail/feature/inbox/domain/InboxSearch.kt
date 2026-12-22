@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.messages.domain.QuickFacet
 import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.domain.TypeFacet
+import com.otusfoss.mail.core.messages.domain.isDated
 
 data class InboxSearch(
     val query: String = "",
@@ -48,7 +49,12 @@ fun searchMessages(
             .split(Regex("\\s+"))
             .filter(String::isNotEmpty)
     val order = if (filters.sort == FilterSort.NewestFirst) newestFirst else newestFirst.reversed()
-    return messages.filter { message -> message.isMatch(search, filters, terms) }.upcomingFirst(order)
+    // Only the list's own mail has tickets on top. A search or a filter shows them as they arrived.
+    val narrowed = search != InboxSearch() || filters.activeCount > 0
+    return messages
+        .filter { message -> message.isMatch(search, filters, terms) }
+        .map { if (narrowed && it.isDated) it.copy(placedBy = null) else it }
+        .upcomingFirst(order)
 }
 
 private fun MailMessage.isMatch(

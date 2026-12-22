@@ -1,0 +1,143 @@
+package com.otusfoss.mail.app
+
+import androidx.compose.runtime.snapshots.Snapshot
+import com.otusfoss.core.jmap.JmapClient
+import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.dates.data.testSuffixes
+import com.otusfoss.mail.core.dates.domain.DateKind
+import com.otusfoss.mail.core.dates.domain.DateSource
+import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.MailDateStore
+import com.otusfoss.mail.core.dates.domain.record
+import com.otusfoss.mail.core.messages.domain.BarButton
+import com.otusfoss.mail.core.messages.domain.MailAction
+import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.messages.domain.MailScopeChoice
+import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
+import com.otusfoss.mail.core.messages.presentation.actions.offer
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
+import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.adaLogins
+import com.otusfoss.mail.testing.emailAt
+import com.otusfoss.mail.testing.stalwartLike
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.plus
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * The app over one server, with tickets in three folders: `old`, filed in the Archive, today at
+ * 7:00; `m1`, in the Inbox, today at 9:00; `paid`, in the user's Receipts, tomorrow. `m2` in the
+ * Inbox has none. The device's cache and date decisions stay across [TicketScene]s.
+ */
+internal class TicketScene(
+    private val scope: CoroutineScope,
+    private val device: TicketDevice = TicketDevice(),
+) {
+    val server = device.server
+    val services =
+        MailServices(
+            adaLogins(),
+            stores =
+                MailDeviceStores(
+                    cache = device.cache,
+                    dates = DeviceStore(device.decisions, MailDateStore),
+                ),
+            // A JVM test has no main thread.
+            main = Dispatchers.Unconfined,
+            domains = testSuffixes(),
+            createClient = { JmapClient(stalwartLike(api = server::answer)) },
+        )
+    val states =
+        MailStates(services, scope, MailBehaviorState(), { MailScopeChoice.All }, {}) { error("no dates") }
+    val feed = states.list.feed
+
+    init {
+        val today = services.clock.today
+        val event = { days: Int, hour: Int ->
+            val day = today.plus(days, DateTimeUnit.DAY)
+            record(0, MailDate(DateKind.Event, day, LocalTime(hour, 0), source = DateSource.Booking))
+        }
+        services.dates.kept.add("ada", mapOf("old" to event(0, 7), "m1" to event(0, 9), "paid" to event(1, 8)))
+    }
+
+    fun ids(list: InboxFeedState = feed) = list.messages.map { it.emailId }
+
+    fun row(
+        id: String,
+        list: InboxFeedState = feed,
+    ) = list.messages.first { it.emailId == id }
+
+    /** The toasts on screen, which the actions fill. */
+    fun toasts() =
+        services.moveToasts.toasts.messages
+            .map { it.text }
+
+    fun undo() =
+        requireNotNull(
+            services.moveToasts.toasts.messages
+                .single()
+                .action,
+        ).onClick()
+
+    /** The offer of [button] on the rows [ids] of [list], as its swipe, bar, or menu runs it. */
+    fun offer(
+        button: BarButton = MailAction.Archive,
+        vararg ids: String,
+        list: InboxFeedState = feed,
+    ) = ActionSubject(states.list.messageActions(list), ids.map { row(it, list) }).offer(button)
+
+    fun putAway(id: String) =
+        services.dates.kept.decisions[MessageKey("ada", id)]
+            ?.putAway
+
+    /** Loads the folders, then the Inbox, until it shows [top] first. */
+    suspend fun open(vararg top: String) {
+        states.folders.all.refresh()
+        await {
+            !states.folders.all.loading &&
+                states.folders.all.accounts
+                    .isNotEmpty()
+        }
+        feed.refresh()
+        await { !feed.loading && ids().take(top.size) == top.toList() }
+    }
+
+    /** Waits for [state], passing on the state writes that no screen is there to apply. */
+    suspend fun await(state: () -> Boolean) =
+        withContext(Dispatchers.Default) {
+            withTimeout(10.seconds) {
+                while (!state()) {
+                    Snapshot.sendApplyNotifications()
+                    delay(10)
+                }
+            }
+        }
+
+    fun mailboxes(id: String) = server.email(id)?.get("mailboxIds")?.toString()
+
+    fun search(scope: MailScope) = states.list.feedOf(scope, this.scope)
+}
+
+/** What outlasts a restart of the app: the server, the cache, and the date decisions. */
+internal class TicketDevice {
+    val server =
+        FakeMailServer(
+            """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "z", "name": "Archive", "role": "archive"},
+            {"id": "r", "name": "Receipts"}, {"id": "w", "name": "Work"},
+            {"id": "t", "name": "Trash", "role": "trash"}""",
+            listOf(emailAt("m1", 9), emailAt("m2", 8), emailAt("old", 1, "z"), emailAt("paid", 2, "r"))
+                .joinToString(),
+        )
+    val cache = InMemoryMailCache()
+    val decisions = InMemoryStringMapStore()
+}

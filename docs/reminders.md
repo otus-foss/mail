@@ -34,6 +34,9 @@ or the notification opens it in Write.
 - Deleting the mail, or moving it to Trash or Spam, drops its reminder without a word. Undo brings it
   back, as does a change the server refuses.
 - Mail that came back drops it once it leaves the Inbox, here or on another device.
+- Archive on mail that came back and lies outside the Inbox only takes it off the list and drops
+  it, with **Undo**. When its [ticket holds it on top](inbox.md#putting-a-ticket-away), the same
+  Archive puts that away too.
 - A draft that was sent, scheduled, or discarded drops it. Undo of a send or a discard keeps it.
 - Removing an account drops all of its reminders.
 - Setting a reminder again replaces the earlier one. A conversation has one reminder.

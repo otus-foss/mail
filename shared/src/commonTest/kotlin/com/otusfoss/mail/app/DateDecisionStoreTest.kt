@@ -75,7 +75,7 @@ class DateDecisionStoreTest {
 
     @Test
     fun aDecisionALaterReleaseAddedFieldsToStillReads() {
-        memory.write(mapOf("ada\ne1" to """{"dates":[],"until":"2027-03-12","putAway":"2027-03-11"}"""))
+        memory.write(mapOf("ada\ne1" to """{"dates":[],"until":"2027-03-12","snoozed":"2027-03-11"}"""))
 
         assertEquals(DateDecision(emptyList(), LocalDate(2027, 3, 12)), store.read().values.single())
     }

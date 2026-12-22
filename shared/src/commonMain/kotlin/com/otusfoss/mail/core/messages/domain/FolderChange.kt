@@ -52,6 +52,9 @@ val MailMessage.threadMailboxes: Map<String, Set<String>>
 fun MailMessage.byMail(mailboxes: Map<String, Set<String>>): List<Pair<MessageKey, Set<String>>> =
     mailboxes.map { (emailId, boxes) -> MessageKey(location.accountId, emailId) to boxes }
 
+/** Every mail of the row's conversation that the list knows of, newest first. */
+internal val MailMessage.threadMails: List<MessageKey> get() = byMail(threadMailboxes).map { it.first }
+
 /** This row with each email of [mailboxes], by Email id, in exactly those mailboxes. */
 fun MailMessage.withMailboxes(mailboxes: Map<String, Set<String>>): MailMessage =
     copy(
