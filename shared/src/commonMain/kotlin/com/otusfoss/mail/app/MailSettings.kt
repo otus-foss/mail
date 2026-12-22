@@ -78,7 +78,8 @@ internal fun mailSettingsIndex(
             summary = "Inbox, sidebar, swipes, reading, and writing",
         ) {
             val startPages = sidebarPinOptions(states.folders.all.accounts, states.folders.colors::groupColorOf)
-            sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, behaviorPages(open)))
+            val pages = behaviorPages(states, open)
+            sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, pages))
         }
         page(
             PRIVACY_TITLE,
@@ -100,13 +101,18 @@ internal fun mailSettingsIndex(
 }
 
 /** The pages Mail behavior's rows lead to, each opened with [open]. */
-internal fun behaviorPages(open: (MailPage) -> (String?) -> Unit): BehaviorPages =
+internal fun behaviorPages(
+    states: MailStates,
+    open: (MailPage) -> (String?) -> Unit,
+): BehaviorPages =
     BehaviorPages(
         sidebar = open(MailPage.SidebarSettings),
         pinned = open(MailPage.PinnedSettings),
         filterPanel = open(MailPage.FilterPanelSettings),
         actionBar = open(MailPage.ActionBarSettings),
         signatures = open(MailPage.Signatures),
+        templates = open(MailPage.Templates),
+        templateCount = states.templates.templates.size,
     )
 
 /** The Appearance page, with Mail's App icon and [mailList] rows among the shared ones. */

@@ -43,8 +43,7 @@ private fun PageContent(
     when (page) {
         MailPage.Inbox -> InboxPage(states, navigation)
         is MailPage.Compose -> ComposePage(page, states, back)
-        MailPage.Signatures -> SignaturesPage(states, navigation, back)
-        is MailPage.SignatureEditor -> SignatureEditorPage(page, states, back)
+        is MailPage.WritingPage -> WritingPageContent(page, states, navigation, back)
         is MailPage.SettingsPage -> SettingsPageContent(page, states, settings, navigation, back)
         MailPage.Privacy, MailPage.AllowedSenders -> PrivacyPage(page, states, navigation, back)
         is MailPage.Folder -> FolderPage(page, states, navigation)

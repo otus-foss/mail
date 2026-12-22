@@ -85,7 +85,7 @@ internal fun MailBehaviorPage(
         // Not remembered: folder colors change apart from the accounts.
         sidebarPinOptions(states.folders.all.accounts, states.folders.colors::groupColorOf),
         rememberSharedFolders(states).map { FolderOption(it.path, states.folders.colors.groupColorOf(it)) },
-        behaviorPages { page -> { navigation.go(page) } },
+        behaviorPages(states) { page -> { navigation.go(page) } },
         onBack = back,
     )
 }

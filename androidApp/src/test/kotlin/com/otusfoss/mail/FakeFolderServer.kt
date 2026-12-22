@@ -92,6 +92,7 @@ class FakeFolderServer {
         folderColorStore: DeviceStore<FolderKey, String>? = null,
         withBob: Boolean = false,
         host: MailPlatform = MailPlatform(instantPush = instantPush),
+        templates: DeviceStore<String, String>? = null,
     ): MailServices {
         val store = InMemoryLoginStore()
         store.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
@@ -100,7 +101,7 @@ class FakeFolderServer {
         }
         return MailServices(
             store,
-            stores = MailDeviceStores(FolderStores(colors = folderColorStore)),
+            stores = MailDeviceStores(FolderStores(colors = folderColorStore), templates = templates),
             host = host,
         ) {
             JmapClient(engine)

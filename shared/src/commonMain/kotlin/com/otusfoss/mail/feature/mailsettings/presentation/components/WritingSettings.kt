@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.mailsettings.presentation.components
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_notes
 import com.otusfoss.core.designsystem.resources.symbol_schedule_send
 import com.otusfoss.core.designsystem.resources.symbol_signature
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
@@ -19,11 +20,12 @@ import com.otusfoss.mail.core.settings.presentation.icon
 
 /**
  * The Mail behavior page's Writing rows: how long a sent message waits on the device so Undo can
- * stop it, or Off to send at once, and the signatures' page, which [openSignatures] opens.
+ * stop it, or Off to send at once, then the pages of the signatures and templates, which [pages]
+ * opens.
  */
 fun writingRows(
     state: MailBehaviorState,
-    openSignatures: (setting: String?) -> Unit,
+    pages: BehaviorPages,
 ): List<SettingRowSpec> {
     val write = state.behavior.write
     return listOf(
@@ -37,12 +39,20 @@ fun writingRows(
         ),
         PageRowSpec(
             "Signatures",
-            openSignatures,
+            pages.signatures,
             description = "One for each address you send from",
             icon = Res.drawable.symbol_signature,
         ) { signaturesSettings(state) },
+        PageRowSpec(
+            "Templates",
+            pages.templates,
+            description = templatesSummary(pages.templateCount),
+            icon = Res.drawable.symbol_notes,
+        ),
     )
 }
+
+private fun templatesSummary(count: Int): String = if (count == 0) "None saved yet" else "$count saved on this device"
 
 // SignaturesScreen lives in the compose feature, which cannot import this one, so its switch is
 // repeated here for search.
