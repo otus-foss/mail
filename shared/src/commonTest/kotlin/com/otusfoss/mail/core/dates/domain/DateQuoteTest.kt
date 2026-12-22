@@ -58,7 +58,7 @@ class DateQuoteTest {
     @Test
     fun afterTheDate() =
         quoted(
-            Quoted("to the phrase", "29.01.2027 is due.", "29.01.2027 is due", "29.01.2027"),
+            Quoted("to the phrase", "29.01.2027 is due for rent.", "29.01.2027 is due", "29.01.2027"),
             Quoted(
                 "the sentence's start",
                 "Der Betrag ist am 29.01.2027 fällig, danke.",

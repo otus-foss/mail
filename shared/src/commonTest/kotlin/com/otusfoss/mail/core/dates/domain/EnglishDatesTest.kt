@@ -24,7 +24,7 @@ class EnglishDatesTest {
             DateCase("submit by", "Submit by 29-Jan-2027", DUE),
             DateCase("respond by", "Please respond by Friday 29 January.", DUE),
             DateCase("rsvp by", "RSVP by 29 January", DUE),
-            DateCase("deadline", "The deadline is 29 January 2027.", DUE),
+            DateCase("deadline", "Reply deadline: 29 January 2027.", DUE),
             DateCase("date before is due", "29 January 2027 is due for the second instalment.", DUE),
             DateCase("US order, only way", "Due on 01/29/2027", DUE),
             DateCase("an abbreviation between sentences", "Dear Dr. Frei, payment is due on 29 Jan.", DUE),

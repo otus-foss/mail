@@ -68,7 +68,7 @@ class ItalianDatesTest {
             DateCase("valido fino al", "Biglietto valido fino al 29 gennaio 2027."),
             DateCase("scade without a bill", "La tua tessera scade il 29 gennaio."),
             DateCase("scadenza without a bill", "Scadenza: 29/01/2027"),
-            DateCase("a bill on another line", "Bolletta del gas\nScadenza: 29/01/2027"),
+            DateCase("a bill on the line beside", "Bolletta del gas\nScadenza: 29/01/2027", DUE),
             DateCase("due means two", "Ci vediamo alle due del 29 gennaio."),
             DateCase("entro without a verb", "Torniamo entro il 29 gennaio."),
             DateCase("offerta", "Offerta: da pagare entro il 29 gennaio."),

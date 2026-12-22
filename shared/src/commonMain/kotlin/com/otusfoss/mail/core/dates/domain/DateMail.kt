@@ -38,7 +38,8 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
             mentions(lines, SourceContext(mail.arrived, title, renews))
         }
     val dueAhead = mentions.any { it.kind == DateKind.Due && it.days.any { day -> day > mail.arrived } }
-    val ruledOut = ruledOut(title, sources.flatten(), mail.fromList, dueAhead)
+    val advert = DateKind.Due.takeIf { isJobAdvert(title, sources.flatten()) }
+    val ruledOut = ruledOut(title, sources.flatten(), mail.fromList, dueAhead) + listOfNotNull(advert)
     return agreed(mentions.filterNot { it.kind in ruledOut }, mail.arrived)
 }
 

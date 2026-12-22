@@ -7,7 +7,7 @@ class ClauseDatesTest {
     @Test
     fun aPhraseAfterItsDate() =
         check(
-            DateCase("right after", "29.01.2027 fällig", "Due 2027-01-29"),
+            DateCase("right after", "29.01.2027 Rechnung fällig", "Due 2027-01-29"),
             DateCase("words between", "On 3 February 2027 your plan renews.", "Renewal 2027-02-03"),
             DateCase("German order", "Am 3. Februar 2027 verlängert sich Ihr Abo.", "Renewal 2027-02-03"),
             DateCase("an opening comma", "On February 3, 2027, your plan renews.", "Renewal 2027-02-03"),

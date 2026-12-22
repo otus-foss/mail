@@ -11,14 +11,14 @@ class ListedWordsDatesTest {
     @Test
     fun anAndOrOrEndsTheClause() =
         check(
-            DateCase("control", "29 January is due.", DUE),
-            DateCase("and", "29 January and is due."),
-            DateCase("or", "29 January or is due."),
-            DateCase("control German", "29.01.2027 fällig", DUE),
-            DateCase("und", "29.01.2027 und fällig"),
+            DateCase("control", "29 January is due for rent.", DUE),
+            DateCase("and", "29 January and is due for rent."),
+            DateCase("or", "29 January or is due for rent."),
+            DateCase("control German", "29.01.2027 Miete fällig", DUE),
+            DateCase("und", "29.01.2027 und Miete fällig"),
             DateCase("control French", "29/01/2027 date limite", DUE),
             DateCase("et", "29/01/2027 et date limite"),
-            DateCase("e", "29.01.2027 e is due."),
+            DateCase("e", "29.01.2027 e is due for rent."),
         )
 
     @Test

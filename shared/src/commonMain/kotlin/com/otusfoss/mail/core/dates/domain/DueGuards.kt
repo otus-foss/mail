@@ -1,0 +1,193 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.text.wholeWords
+
+/**
+ * Whether the due phrase at [cue] still leaves the reader a date to keep: something can be due, no
+ * money comes in, and nothing grants, moves or turns it round.
+ */
+internal fun DateLine.stillDue(
+    cue: Cue,
+    date: WrittenDate,
+    sentence: String,
+    context: SourceContext,
+): Boolean =
+    namesSomethingDue(cue, sentence, context) &&
+        !isGranted(cue.range) &&
+        !comesIn(date, sentence) &&
+        !MOVED.containsMatchIn(sentence) &&
+        !NEGATED.containsMatchIn(folded.substring(maxOf(0, cue.range.first - REACH), cue.range.first)) &&
+        (PAYS.containsMatchIn(sentence) || !elsewise(sentence))
+
+/**
+ * A baby, a version and results are due too, so a bare "due" needs a word for a bill or a form
+ * unless it labels. A "deadline" needs something to hand in or answer, and "return by" something
+ * borrowed or to be filled in.
+ */
+private fun DateLine.namesSomethingDue(
+    cue: Cue,
+    sentence: String,
+    context: SourceContext,
+): Boolean =
+    when {
+        BORROWED_BY.containsMatchIn(sentence) -> {
+            BORROWED.containsMatchIn("${context.subject} $sentence")
+        }
+
+        folded.substring(cue.range) == "deadline" -> {
+            !CANCELLING_BEFORE.containsMatchIn(folded.substring(0, cue.range.first)) &&
+                ANSWERING.containsMatchIn("${context.subject} $folded")
+        }
+
+        else -> {
+            folded.substring(cue.range) !in BARE_DUE || labels(cue) || OWED.containsMatchIn(sentence)
+        }
+    }
+
+/** Whether the phrase opens its line or its sentence, or a colon follows it. */
+private fun DateLine.labels(cue: Cue): Boolean =
+    isLabel(cue.range) || folded.substring(sentence(cue.range).first, cue.range.first).isBlank()
+
+/** Money that comes to the reader, or that is taken without them, is not theirs to pay. */
+private fun DateLine.comesIn(
+    date: WrittenDate,
+    sentence: String,
+): Boolean =
+    MONEY_BACK.containsMatchIn(sentence) ||
+        INCOMING.containsMatchIn(sentence) ||
+        BY_ITSELF.containsMatchIn(folded.substring(date.range.last + 1, sentence(date.range).last + 1))
+
+/** A sentence that speaks of no payment may give a day for a delivery or for cancelling instead. */
+private fun elsewise(sentence: String): Boolean =
+    DELIVERY.containsMatchIn(sentence) || CANCELLING.containsMatchIn(sentence)
+
+/**
+ * Whether the "scadenza" or "échéance" at [label] speaks of a bill, since contracts, licences and
+ * cards expire too: a word for a bill stands in its sentence, just before it, or on the line beside
+ * it, or the subject names a bill.
+ */
+internal fun DateLine.namesABill(
+    label: IntRange,
+    context: SourceContext,
+): Boolean {
+    val sentence = sentenceText(label)
+    val beside = folded.substring(maxOf(0, label.first - REACH), label.first)
+    return !EXPIRES.containsMatchIn(sentence) &&
+        (BILL.containsMatchIn("$sentence $beside ${context.near}") || BILL_SUBJECT.containsMatchIn(context.subject))
+}
+
+/**
+ * Whether the mail is about a job to apply for, whose closing day is no deadline of the reader's:
+ * two words that only such mail has, or one in the folded subject [title].
+ */
+internal fun isJobAdvert(
+    title: String,
+    lines: List<DateLine>,
+): Boolean =
+    JOB.containsMatchIn(title) ||
+        lines
+            .asSequence()
+            .flatMap { JOB.findAll(it.folded) }
+            .map { it.value }
+            .distinct()
+            .take(2)
+            .count() == 2
+
+private const val REACH = 30
+
+/** These say nothing of what is due, so their sentence has to. */
+private val BARE_DUE =
+    setOf("due", "due on", "due by", "is due", "due on or before", "payable by", "payable on", "zahlbar am") +
+        setOf("fallig", "fallig am", "fallig bis", "fallig per", "fallig zum", "exigible le", "pagabile entro") +
+        setOf("payable avant le", "payable jusqu'au", "payable au plus tard le")
+
+private val BORROWED_BY = wholeWords(listOf("return by", "register by"))
+private val BORROWED =
+    wholeWords(
+        listOf("library", "loans?", "rental", "hired?", "borrowed", "books?", "keys?", "forms?", "class(?:es)?") +
+            listOf("courses?"),
+    )
+
+private val ANSWERING =
+    wholeWords(
+        listOf("submit", "submission", "pay", "payment", "reply", "respond", "response", "register") +
+            listOf("registration", "rsvp", "return", "send", "hand in", "apply", "application", "forms?") +
+            listOf("fees?", "invoices?", "entry", "entries", "sign up"),
+    )
+private val CANCELLING_BEFORE = Regex("""(?<![\p{L}])(?:cancel|cancellation) $""")
+
+private val INCOMING =
+    Regex(
+        wholeWords(
+            listOf("dividends?", "pension", "salary", "wages", "payout", "benefit", "dividende[n]?", "rente") +
+                listOf("lohn", "gehalt", "salaire", "stipendio", "dividendo", "pensione", "guthaben"),
+        ).pattern + """|(?<![\p{L}])(?<!carte de )credit(?![\p{L}])(?![ -]card)""",
+    )
+
+/** After the date: the reader has nothing to do. */
+private val BY_ITSELF = wholeWords(listOf("will be processed", "will be taken", "will be collected"))
+
+/** Money that comes to the reader is not theirs to pay. */
+private val MONEY_BACK =
+    wholeWords(
+        listOf("refund", "refunded", "reimburse", "reimbursement", "we will pay", "we'll pay") +
+            listOf("we will transfer", "we'll transfer", "we will send", "we will return", "we'll send") +
+            listOf("we pay", "wir zahlen", "\\p{L}{0,12}auszahlung") +
+            listOf("\\p{L}{0,12}erstattung", "erstatten", "gutschrift", "wir überweisen", "wir werden überweisen") +
+            listOf("remboursement", "rembourserons", "rimborso", "rimborseremo"),
+    )
+
+/** The date beside an extended deadline is as often the old one as the new one. */
+private val MOVED =
+    wholeWords(
+        listOf("extended", "extension", "postponed", "moved to", "verlängert", "verschoben", "prolongée?") +
+            listOf("prorogée?", "reportée?", "repoussée?", "prorogat[oa]", "rinviat[oa]", "posticipat[oa]"),
+    )
+
+/** Right before a phrase these turn it round: "no longer due", "nicht fällig", "nothing is due". */
+private val NEGATED =
+    Regex(
+        """(?<![\p{L}])(?:not|no longer|nothing(?: is)?|no (?:payment|amount)(?: is)?""" +
+            """|nicht(?: mehr)?|nichts(?: ist)?|keine? (?:zahlung|betrag)(?: ist)?""" +
+            """|pas|plus|non(?: e(?: piu)?)?|nulla e) $""",
+    )
+
+/** Words that show a sentence is about money to pay. */
+private val PAYS =
+    wholeWords(
+        listOf("pay", "pays", "payment", "payable", "paid", "invoice", "bill", "amount", "balance") +
+            listOf("\\p{L}{0,12}zahlen", "\\p{L}{0,20}zahlung(?:s\\p{L}{0,12})?", "zahlbar", "\\p{L}{0,20}rechnung") +
+            listOf("betrag", "überweisen", "begleichen", "payer", "paiement", "facture", "montant", "régler") +
+            listOf("pagare", "pagamento", "pagabile", "fattura", "bolletta", "importo", "rata"),
+    )
+
+private val DELIVERY =
+    wholeWords(
+        listOf("delivery", "delivered", "deliver", "parcel", "package", "shipment", "shipping", "arrive") +
+            listOf("arrives", "arrival", "lieferung", "geliefert", "liefern", "zustellung", "zugestellt", "paket") +
+            listOf("sendung", "livraison", "livré", "livrée", "colis", "consegna", "consegnato", "pacco") +
+            listOf("spedizione"),
+    )
+
+private val BILL =
+    wholeWords(
+        listOf("fattura", "bolletta", "pagamento", "rata", "importo") +
+            listOf("factures?", "paiement", "montant", "à payer", "cotisation", "loyer"),
+    )
+
+/** A subject about a payment names no bill: "Your card payment" may be about a card that expires. */
+private val BILL_SUBJECT =
+    wholeWords(
+        listOf("fattur[ae]", "bollett[ae]", "rat[ae]", "factures?", "invoices?", "bills?", "\\p{L}{0,20}rechnung"),
+    )
+
+private val EXPIRES = wholeWords(listOf("contratto", "patente", "carta", "polizza", "documento", "passaporto"))
+
+/** Words that only mail about a job has. */
+private val JOB =
+    wholeWords(
+        listOf("vacancy", "vacancies", "applicants?", "job (?:opening|advert|offer|posting)", "position to fill") +
+            listOf("cv", "bewerbung(?:en)?", "bewerben", "stellenangebot", "stelleninserat", "offene stelle") +
+            listOf("stellenausschreibung", "candidatures?", "offre d'emploi", "poste à pourvoir") +
+            listOf("candidatur[ae]", "curriculum", "offerta di lavoro"),
+    )

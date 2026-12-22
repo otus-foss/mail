@@ -14,7 +14,7 @@ internal fun DateLine.allows(
     if (offers || !meets(cue, date, context)) return false
     return when (cue.kind) {
         DateKind.Due -> {
-            stillDue(cue, sentence)
+            stillDue(cue, date, sentence, context)
         }
 
         DateKind.Renewal -> {
@@ -69,21 +69,6 @@ private fun DateLine.negated(cue: Cue): Boolean {
     return NOT.containsMatchIn(before.takeLastWhile { it !in ",:;." })
 }
 
-/** Money coming back, a deadline that moved and a "nothing is due" leave the reader no date to keep. */
-private fun DateLine.stillDue(
-    cue: Cue,
-    sentence: String,
-): Boolean =
-    !isGranted(cue.range) &&
-        !MONEY_BACK.containsMatchIn(sentence) &&
-        !MOVED.containsMatchIn(sentence) &&
-        !NEGATED.containsMatchIn(folded.substring(maxOf(0, cue.range.first - NEGATION_REACH), cue.range.first)) &&
-        (PAYS.containsMatchIn(sentence) || !elsewise(sentence))
-
-/** A sentence that speaks of no payment may give a day for a delivery or for cancelling instead. */
-private fun elsewise(sentence: String): Boolean =
-    DELIVERY.containsMatchIn(sentence) || CANCELLING.containsMatchIn(sentence)
-
 private fun DateLine.meets(
     cue: Cue,
     date: WrittenDate,
@@ -103,8 +88,7 @@ private fun DateLine.meets(
         }
 
         Need.Bill -> {
-            (BILL.containsMatchIn(folded) || BILL.containsMatchIn(context.subject)) &&
-                !TRIAL.containsMatchIn(folded)
+            namesABill(cue.range, context) && !TRIAL.containsMatchIn(folded)
         }
     }
 
@@ -133,25 +117,9 @@ private val OFFER =
                 listOf("early[ -]?bird", "save", "rabatte?", "rabattcode", "gutschein(?:e|code)?") +
                 listOf("(?:sonder)?angebote?", "skonto", "frühbucher(?:rabatt)?", "sparen") +
                 listOf("soldes", "promotions?", "remises?", "réductions?") +
-                listOf("offert[ae]", "scont[oi]", "saldi", "promozion[ei]"),
-        ).pattern + """|% ?off(?![\p{L}])""",
-    )
-
-/** Words that show a sentence is about money to pay. */
-private val PAYS =
-    wholeWords(
-        listOf("pay", "pays", "payment", "payable", "paid", "invoice", "bill", "amount", "balance") +
-            listOf("\\p{L}{0,12}zahlen", "\\p{L}{0,20}zahlung(?:s\\p{L}{0,12})?", "zahlbar", "\\p{L}{0,20}rechnung") +
-            listOf("betrag", "überweisen", "begleichen", "payer", "paiement", "facture", "montant", "régler") +
-            listOf("pagare", "pagamento", "pagabile", "fattura", "bolletta", "importo", "rata"),
-    )
-
-private val DELIVERY =
-    wholeWords(
-        listOf("delivery", "delivered", "deliver", "parcel", "package", "shipment", "shipping", "arrive") +
-            listOf("arrives", "arrival", "lieferung", "geliefert", "liefern", "zustellung", "zugestellt", "paket") +
-            listOf("sendung", "livraison", "livré", "livrée", "colis", "consegna", "consegnato", "pacco") +
-            listOf("spedizione"),
+                listOf("offert[ae]", "scont[oi]", "saldi", "promozion[ei]") +
+                listOf("to extend", "to lock in", "to claim", "to win", "monate nichts"),
+        ).pattern + """|% ?off(?![\p{L}])|(?<![\p{L}])um sich(?![\p{L}])[^!?]{0,60} zu sichern""",
     )
 
 internal val CANCELLING =
@@ -161,37 +129,7 @@ internal val CANCELLING =
             listOf("annullare", "kündigungs\\p{L}{0,12}", "stornierungs\\p{L}{0,12}"),
     )
 
-/** Money that comes to the reader is not theirs to pay. */
-private val MONEY_BACK =
-    wholeWords(
-        listOf("refund", "refunded", "reimburse", "reimbursement", "we will pay", "we'll pay") +
-            listOf("we will transfer", "we'll transfer", "we will send", "we will return", "we'll send") +
-            listOf("we pay", "wir zahlen", "\\p{L}{0,12}auszahlung") +
-            listOf("\\p{L}{0,12}erstattung", "erstatten", "gutschrift", "wir überweisen", "wir werden überweisen") +
-            listOf("remboursement", "rembourserons", "rimborso", "rimborseremo"),
-    )
-
-/** The date beside an extended deadline is as often the old one as the new one. */
-private val MOVED =
-    wholeWords(
-        listOf("extended", "extension", "postponed", "moved to", "verlängert", "verschoben", "prolongée?") +
-            listOf("prorogée?", "reportée?", "repoussée?", "prorogat[oa]", "rinviat[oa]", "posticipat[oa]"),
-    )
-
-/** Right before a phrase these turn it round: "no longer due", "nicht fällig", "nothing is due". */
-private val NEGATED =
-    Regex(
-        """(?<![\p{L}])(?:not|no longer|nothing(?: is)?|no (?:payment|amount)(?: is)?""" +
-            """|nicht(?: mehr)?|nichts(?: ist)?|keine? (?:zahlung|betrag)(?: ist)?""" +
-            """|pas|plus|non(?: e(?: piu)?)?|nulla e) $""",
-    )
-
 private const val NEGATION_REACH = 30
 private val NOT = Regex("""(?<![\p{L}])(?:not|nicht|pas|non)(?![\p{L}])|n't""")
 
-private val BILL =
-    wholeWords(
-        listOf("fattura", "bolletta", "pagamento", "rata", "importo") +
-            listOf("factures?", "paiement", "montant", "à payer", "cotisation", "loyer"),
-    )
 private val TRIAL = wholeWords(listOf("prova gratuita", "periodo di prova"))

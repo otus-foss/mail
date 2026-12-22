@@ -83,7 +83,7 @@ class HostileDatesTest {
             DateCase("full width digits", "Due ２９.０１.２０２７", "Due 2027-01-29"),
             DateCase("invisible characters", "Du\u200Be 29.\u00AD01.2027", "Due 2027-01-29"),
             DateCase("no-break spaces and dashes", "Due\u00A0\u2013 29.01.2027", "Due 2027-01-29"),
-            DateCase("a letter that lowercases to two", "İİİ Due 29.01.2027", "Due 2027-01-29"),
+            DateCase("a letter that lowercases to two", "İİİ Due: 29.01.2027", "Due 2027-01-29"),
         )
     }
 

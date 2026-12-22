@@ -16,7 +16,18 @@ internal class SourceContext(
     val arrived: LocalDate,
     val subject: String,
     val renews: Boolean,
-)
+    /** The folded lines before and after the one being read. */
+    val near: String = "",
+) {
+    /** This context for the line at [index] of [lines]. */
+    fun beside(
+        lines: List<DateLine>,
+        index: Int,
+    ): SourceContext {
+        val around = listOfNotNull(lines.getOrNull(index - 1), lines.getOrNull(index + 1))
+        return SourceContext(arrived, subject, renews, around.joinToString(" ") { it.folded })
+    }
+}
 
 /** The mentions on each line, and of a date set alone under its label, as table cells come out. */
 internal fun mentions(
@@ -24,7 +35,8 @@ internal fun mentions(
     context: SourceContext,
 ): List<Mention> =
     lines.indices.flatMap {
-        lines[it].mentions(context) + labeled(lines, it, context) + timedRows(lines, it, context)
+        val here = context.beside(lines, it)
+        lines[it].mentions(here) + labeled(lines, it, here) + timedRows(lines, it, here)
     }
 
 private fun DateLine.mentions(context: SourceContext): List<Mention> {
