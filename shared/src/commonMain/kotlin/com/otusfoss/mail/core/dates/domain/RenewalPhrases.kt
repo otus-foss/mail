@@ -8,7 +8,7 @@ private val RENEWS =
         listOf("renews", "will renew", "will automatically renew", "renewal date", "next renewal") +
             listOf("will be renewed", "will be automatically renewed", "will automatically be renewed") +
             listOf("next billing date", "next payment", "next payment date", "next charge", "will be charged") +
-            listOf("will be billed") +
+            listOf("will be billed", "renews automatically", "will renew automatically") +
             listOf("erneuert sich am", "verlängerungsdatum", "nächste verlängerung", "nächste abbuchung") +
             listOf("nächste zahlung", "nächste abrechnung", "nächster abrechnungstermin") +
             listOf("se renouvelle(?: automatiquement)? le", "se renouvellera(?: automatiquement)? le") +
@@ -42,7 +42,16 @@ private val AFTER =
 /** Mail has to speak of something that renews for a renewal date to count. */
 internal val SUBSCRIPTION =
     wholeWords(
-        listOf("subscriptions?", "plans?", "memberships?", "licences?", "licenses?", "contracts?", "renewals?") +
+        listOf(
+            "subscriptions?",
+            "subscrib(?:ed|ing)",
+            "plans?",
+            "memberships?",
+            "licences?",
+            "licenses?",
+            "contracts?",
+            "renewals?",
+        ) +
             listOf("\\p{L}{0,20}abos?", "\\p{L}{0,20}abonnements?", "\\p{L}{0,20}mitgliedschaft") +
             listOf("\\p{L}{0,20}tarif", "\\p{L}{0,20}vertrag(?:es|s)?", "\\p{L}{0,20}lizenz") +
             listOf("\\p{L}{0,20}verlängerung", "formule", "adhésion", "contrat") +

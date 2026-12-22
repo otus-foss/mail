@@ -115,6 +115,8 @@ private val CALLED_OFF =
                 listOf("(?:has|have)(?: \\p{L}{1,14})? been (?:cancell?ed|moved|rescheduled|postponed|called off)") +
                 listOf("(?:had|have) to (?:cancel|move|reschedule|postpone)", "müssen(?: wir)? leider absagen") +
                 listOf("we(?: have|'ve)? (?:cancell?ed|moved|rescheduled|postponed) your") +
+                listOf("received your cancellation", "ihre absage erhalten", "bien reçu votre annulation") +
+                listOf("ricevuto la tua disdetta", "ricevuto la sua disdetta") +
                 listOf("a été (?:annulée?|reportée?|déplacée?)", "est (?:annulée?|reportée?)") +
                 listOf("(?:è|è stat[oa]) (?:annullat[oa]|rinviat[oa]|spostat[oa]|disdett[oa]|cancellat[oa])"),
         ).pattern + """|(?<![\p{L}])(?:wurde|ist|wird)(?![\p{L}])$DROPPED""",

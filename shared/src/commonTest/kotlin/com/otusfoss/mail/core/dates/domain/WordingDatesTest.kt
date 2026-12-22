@@ -49,6 +49,9 @@ class WordingDatesTest {
         check(
             DateCase("will be renewed", "Your plan will be renewed on 29 January.", RENEWS),
             DateCase("auto-renews", "Your plan auto-renews on 29 January.", RENEWS),
+            DateCase("renew automatically", "Your subscription will renew automatically on 29 January 2027.", RENEWS),
+            DateCase("unless cancelled", "Your plan renews automatically on 29 January unless cancelled.", RENEWS),
+            DateCase("subscribing", "Thanks for subscribing. Next billing date: 29 January 2027", RENEWS),
             DateCase("for an amount", "Your plan renews for \$99.00 on 29 January.", RENEWS),
             DateCase("automatisch", "Dein Abo verlängert sich automatisch am 29.01.2027.", RENEWS),
             DateCase(

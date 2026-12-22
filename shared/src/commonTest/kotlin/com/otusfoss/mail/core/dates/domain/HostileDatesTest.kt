@@ -124,6 +124,16 @@ class HostileDatesTest {
     fun aTableOfManyLabels() = readsSoon("Due date\n29.01.2027\n".repeat(5_000), "Name\n".repeat(20_000))
 
     @Test
+    fun bodiesShareOneBudget() {
+        val filler = repeated("word ", length = ONE_LINE)
+        val due = "Due 29.01.2027"
+        val within = DateMail("", listOf(filler, due), LocalDate.parse(ARRIVED))
+        val past = DateMail("", listOf(filler, filler, due), LocalDate.parse(ARRIVED))
+        assertEquals("Due 2027-01-29", read(findWrittenDates(within)))
+        assertEquals("", read(findWrittenDates(past)))
+    }
+
+    @Test
     fun manyTextsAreReadOnlySoFar() {
         val texts = List(1_000) { "Due 29.01.2027" }
         val mail = DateMail("", texts, LocalDate.parse(ARRIVED))
