@@ -19,6 +19,12 @@ readKind:
 SELECT id, json FROM cached_object
 WHERE login_id = :loginId AND kind = :kind;
 
+-- Newest first; SQLite sorts a missing time last in a descending order.
+readIds:
+SELECT id FROM cached_object
+WHERE login_id = :loginId AND kind = :kind
+ORDER BY received_millis DESC;
+
 upsert:
 INSERT OR REPLACE INTO cached_object(login_id, kind, id, json, received_millis)
 VALUES (:loginId, :kind, :id, :json, :receivedMillis);

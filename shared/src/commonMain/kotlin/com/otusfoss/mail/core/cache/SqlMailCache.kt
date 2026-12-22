@@ -43,6 +43,17 @@ class SqlMailCache(
                 .toMap()
         }
 
+    override suspend fun ids(
+        loginId: String,
+        kind: CacheKind,
+    ): Set<String> =
+        io {
+            objects
+                .readIds(loginId, kind.name)
+                .executeAsList()
+                .toSet()
+        }
+
     override suspend fun value(
         loginId: String,
         key: String,

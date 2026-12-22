@@ -40,6 +40,21 @@ class InMemoryMailCache : MailCache {
                 .mapValues { it.value.json }
         }
 
+    override suspend fun ids(
+        loginId: String,
+        kind: CacheKind,
+    ): Set<String> =
+        lock.withLock {
+            logins[loginId]
+                ?.objects
+                ?.get(kind)
+                .orEmpty()
+                .entries
+                .sortedByDescending { it.value.receivedMillis ?: Long.MIN_VALUE }
+                .map { it.key }
+                .toSet()
+        }
+
     override suspend fun value(
         loginId: String,
         key: String,

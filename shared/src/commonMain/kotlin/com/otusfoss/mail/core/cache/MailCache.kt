@@ -25,6 +25,9 @@ enum class CacheKind {
 
     /** ContactCard objects (RFC 9610, section 3), by account id and card id. */
     ContactCard,
+
+    /** What the date finder read in an email. It outlives the email's body. */
+    Dates,
 }
 
 /**
@@ -45,6 +48,15 @@ interface MailCache {
         loginId: String,
         kind: CacheKind,
     ): Map<String, String>
+
+    /**
+     * The ids of the objects of [kind] the cache holds for [loginId], newest received first and those
+     * without a received time last. It reads no object, so it is cheap for kinds as large as bodies.
+     */
+    suspend fun ids(
+        loginId: String,
+        kind: CacheKind,
+    ): Set<String>
 
     /** The value saved under [key], such as an `Email` state; null when none is. */
     suspend fun value(

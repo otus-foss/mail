@@ -139,6 +139,26 @@ abstract class MailCacheContractTest {
         }
 
     @Test
+    fun listsTheIdsOfOneLoginAndKindNewestFirst() =
+        runTest {
+            val cache = newCache()
+            cache.write("ada") {
+                put(CacheKind.Body, "old", "old", receivedMillis = 1_000)
+                put(CacheKind.Body, "undated", "undated")
+                put(CacheKind.Body, "new", "new", receivedMillis = 3_000)
+                put(CacheKind.Email, "row", "row", receivedMillis = 4_000)
+            }
+            cache.write("bob") { put(CacheKind.Body, "other", "other", receivedMillis = 5_000) }
+
+            assertEquals(listOf("new", "old", "undated"), cache.ids("ada", CacheKind.Body).toList())
+            assertEquals(emptySet(), cache.ids("ada", CacheKind.Dates))
+            assertEquals(emptySet(), cache.ids("carol", CacheKind.Body))
+
+            cache.write("ada") { remove(CacheKind.Body, listOf("new")) }
+            assertEquals(setOf("old", "undated"), cache.ids("ada", CacheKind.Body))
+        }
+
+    @Test
     fun readsAndRemovesManyIdsAtOnce() =
         runTest {
             val cache = newCache()

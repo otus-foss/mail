@@ -28,6 +28,11 @@ internal class RecoveringMailCache(
         kind: CacheKind,
     ): Map<String, String> = reading { readAll(loginId, kind) }
 
+    override suspend fun ids(
+        loginId: String,
+        kind: CacheKind,
+    ): Set<String> = reading { ids(loginId, kind) }
+
     override suspend fun value(
         loginId: String,
         key: String,
