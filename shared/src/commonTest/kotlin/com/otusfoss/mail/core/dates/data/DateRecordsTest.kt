@@ -1,11 +1,13 @@
 package com.otusfoss.mail.core.dates.data
 
+import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.mail.putObject
+import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.receivedMillis
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -92,10 +94,40 @@ class DateRecordsTest {
     @Test
     fun aLoginWhoseServerIsUnknownGivesNoRecord() =
         runTest {
-            val unknown = dateRecords(cache, site = { "" })
+            val unknown = dateRecords(cache, login = { null })
 
             assertEquals(emptyMap(), unknown.read(cache, "ada", listOf(shopMail())))
             assertEquals(emptyMap(), cache.records())
+        }
+
+    @Test
+    fun aServerDomainTheSuffixListCannotTellGivesNoRecord() =
+        runTest {
+            val unlisted = dateRecords(cache, ServerSites(PublicSuffixDomainResolver { error("No list") }))
+
+            assertEquals(emptyMap(), unlisted.read(cache, "ada", listOf(shopMail())))
+            assertEquals(emptyMap(), cache.records())
+        }
+
+    @Test
+    fun aRowSavedBeforeAuthenticationResultsGivesNoRecordUntilItHasThem() =
+        runTest {
+            val body = shopMail().copy(from = null, authenticationResults = null)
+            cache.saveRow(shopMail().copy(authenticationResults = null))
+
+            assertEquals(emptyMap(), records.read(cache, "ada", listOf(body)))
+            cache.saveRow(shopMail())
+
+            assertEquals(setOf("m1"), records.read(cache, "ada", listOf(body)).keys)
+        }
+
+    @Test
+    fun aServerThatSentNoAuthenticationResultsGivesARecordWithoutDates() =
+        runTest {
+            val read = records.read(cache, "ada", listOf(shopMail().copy(authenticationResults = emptyList())))
+
+            assertEquals(FoundDates(), read.getValue("m1").found)
+            assertNull(read.getValue("m1").sender)
         }
 
     @Test

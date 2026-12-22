@@ -1,9 +1,11 @@
 package com.otusfoss.mail.core.dates.data
 
+import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.AccountMailCache
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.withAccount
+import com.otusfoss.mail.testing.ADA_LOGIN
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -95,14 +97,14 @@ class DateRecordKeepingTest {
         runTest {
             val shared = AccountMailCache(cache)
             shared.saveBodies(shopMail())
-            val site = CompletableDeferred<String>()
-            val records = dateRecords(shared, site = { site.await() })
+            val login = CompletableDeferred<JmapLogin>()
+            val records = dateRecords(shared, login = { login.await() })
             var found = false
 
             val missing = launch { records.readMissing("ada") { found = true } }
             runCurrent()
             shared.forget("ada")
-            site.complete(SITE)
+            login.complete(ADA_LOGIN)
             missing.join()
 
             assertTrue(missing.isCancelled)
@@ -114,8 +116,8 @@ class DateRecordKeepingTest {
     fun anAccountRemovedBeforeASaveIsReadKeepsNothing() =
         runTest {
             val shared = AccountMailCache(cache)
-            val site = CompletableDeferred<String>()
-            val records = dateRecords(shared, site = { site.await() })
+            val login = CompletableDeferred<JmapLogin>()
+            val records = dateRecords(shared, login = { login.await() })
 
             val save =
                 launch {
@@ -123,7 +125,7 @@ class DateRecordKeepingTest {
                 }
             runCurrent()
             shared.forget("ada")
-            site.complete(SITE)
+            login.complete(ADA_LOGIN)
             save.join()
 
             assertTrue(save.isCancelled)

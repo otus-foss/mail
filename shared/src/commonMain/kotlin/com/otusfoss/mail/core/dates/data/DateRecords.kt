@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.data
 
+import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.MailCache
@@ -13,6 +14,7 @@ import com.otusfoss.mail.core.mail.allObjects
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mail.putObject
 import com.otusfoss.mail.core.mail.received
+import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.verifiedDomain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -27,14 +29,17 @@ import kotlin.time.Instant
 
 /**
  * Reads the dates in the bodies the device holds and keeps one [DateRecord] per mail beside them,
- * as [CacheKind.Dates]. Only a sender the user's server verified, as [serverSite] tells, gives
- * dates. A cache that cannot be read or written ends the work quietly. An account that is removed
- * meanwhile ends it with a cancellation, so nothing of it is saved again.
+ * as [CacheKind.Dates]. Only a sender the user's server verified gives dates: [login] names the
+ * server and [sites] its domain. A record is final for its finder version, so a mail gets one only
+ * when its sender and the server's domain are known for certain. A cache that cannot be read or
+ * written ends the work quietly. An account that is removed meanwhile ends it with a cancellation,
+ * so nothing of it is saved again.
  */
 class DateRecords(
     private val cache: MailCache,
     private val reader: MailDateReader,
-    private val serverSite: suspend (loginId: String) -> String,
+    private val sites: ServerSites,
+    private val login: suspend (loginId: String) -> JmapLogin?,
     private val work: CoroutineContext = Dispatchers.Default,
 ) {
     /** Every saved record of [loginId] by email id. */
@@ -45,18 +50,17 @@ class DateRecords(
 
     /**
      * Reads [emails], whose bodies were just saved in [account], and keeps the records beside them.
-     * A mail whose sender neither its body nor its cached row names gets none, so a later run
-     * reads it, and so does every mail while the login's server is unknown.
+     * A mail whose sender or `Authentication-Results` neither its body nor its cached row has gets
+     * none, so a later run reads it, and so does every mail while the server's domain is unknown.
      */
     suspend fun read(
         account: MailCache,
         loginId: String,
         emails: List<EmailObject>,
     ): Map<String, DateRecord> {
-        val site = if (emails.isEmpty()) "" else serverSite(loginId)
-        if (site.isEmpty()) return emptyMap()
-        // A body saved by an earlier version lacks its sender, which the list's row still knows.
-        val unnamed = emails.filter { it.from == null }.map { it.id }
+        val site = (if (emails.isEmpty()) null else login(loginId))?.let { sites.listed(it) } ?: return emptyMap()
+        // A body saved by an earlier version lacks what tells its sender, which the list's row may have.
+        val unnamed = emails.filter { it.from == null || it.authenticationResults == null }.map { it.id }
         val rows =
             quietly(emptyMap()) {
                 account.objects(loginId, CacheKind.Email, EmailObject.serializer(), unnamed)
@@ -90,12 +94,14 @@ class DateRecords(
         }
     }
 
-    private fun record(
+    private suspend fun record(
         email: EmailObject,
         site: String,
     ): DateRecord? {
-        val arrived = email.received?.takeIf { email.from != null } ?: return null
+        // Null means that it was never read from the server; a server that added none gives an empty list.
+        val arrived = email.received?.takeIf { email.from != null && email.authenticationResults != null }
         val sender = email.verifiedDomain(site)
+        if (arrived == null) return null
         val found = reader.read(email)
         // Anyone can write an unverified address, so such a mail gives no date and takes none back.
         val trusted = if (sender == null) FoundDates(codeLifetime = found.codeLifetime) else found
@@ -129,7 +135,11 @@ private fun EmailObject.namedBy(row: EmailObject?): EmailObject =
     if (row == null) {
         this
     } else {
-        copy(from = row.from, subject = subject ?: row.subject, authenticationResults = row.authenticationResults)
+        copy(
+            from = from ?: row.from,
+            subject = subject ?: row.subject,
+            authenticationResults = authenticationResults ?: row.authenticationResults,
+        )
     }
 
 /**

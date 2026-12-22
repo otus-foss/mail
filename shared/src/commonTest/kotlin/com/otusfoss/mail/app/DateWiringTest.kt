@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.dates.data.records
 import com.otusfoss.mail.core.dates.data.saveBodies
 import com.otusfoss.mail.core.dates.data.shopMail
+import com.otusfoss.mail.core.dates.data.testSuffixes
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.feature.read.data.OPENED_MESSAGE
@@ -33,11 +34,7 @@ class DateWiringTest {
     private var read = ReadBehavior()
     private val invoice = MessageKey("ada", "m1")
 
-    // Named as the login's host, which is its site where the suffix list does not load, as in a JVM test.
-    private val bill =
-        shopMail().copy(
-            authenticationResults = listOf("mail.example.org; dmarc=pass header.from=tickets.example.ch"),
-        )
+    private val bill = shopMail()
 
     private fun services(
         logins: LoginStore = adaLogins(),
@@ -48,6 +45,7 @@ class DateWiringTest {
         host = MailPlatform(readBehavior = { read }),
         // A JVM test has no main thread.
         main = Dispatchers.Unconfined,
+        domains = testSuffixes(),
         createClient = {
             JmapClient(stalwartLike(DOWNLOAD_SESSION, emptyMap(), { api ?: error("unexpected API call: $it") }))
         },

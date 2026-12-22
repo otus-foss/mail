@@ -105,6 +105,7 @@ class MailServices(
     private val io: CoroutineContext = Dispatchers.IO,
     /** Where the dates in mail change: the main thread. */
     internal val main: CoroutineContext = Dispatchers.Main,
+    private val domains: PublicSuffixDomainResolver = PublicSuffixDomainResolver(),
     createClient: () -> JmapClient = { JmapClient() },
 ) : PushServices {
     internal val nightly: NightlyUpdates get() = host.nightly
@@ -133,7 +134,6 @@ class MailServices(
     internal val mailboxes by lazy { Mailboxes(cache) }
     private val client by lazy(createClient)
     internal val connections by lazy { JmapConnections(client, logins, io) }
-    private val domains by lazy { PublicSuffixDomainResolver() }
     private val serverSites by lazy { ServerSites(domains) }
     internal val avatars by lazy { avatarService(connections, domains, avatarStore) }
 

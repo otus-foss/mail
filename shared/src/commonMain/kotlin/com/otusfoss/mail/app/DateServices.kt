@@ -37,7 +37,7 @@ class DateServices internal constructor(
     /** The dates in mail, for every screen. */
     val kept = MailDates(stores.dates, ::enabled)
 
-    private val records = DateRecords(cache, MailDateReader(trackForwards = host.trackForwards), ::serverSite)
+    private val records = DateRecords(cache, MailDateReader(trackForwards = host.trackForwards), sites, ::login)
     private val loading = Mutex()
     private var loaded = false
 
@@ -110,11 +110,7 @@ class DateServices internal constructor(
             null
         }
 
-    /** The domain of the login's server, or empty while it is unknown. */
-    private suspend fun serverSite(loginId: String): String =
-        sites.known(loginId).ifEmpty {
-            savedLogins()?.firstOrNull { it.id == loginId }?.let { sites.find(it) }.orEmpty()
-        }
+    private suspend fun login(loginId: String): JmapLogin? = savedLogins()?.firstOrNull { it.id == loginId }
 }
 
 /** Runs [work] for one account, whose removal cancels the work without ending the caller's. */

@@ -33,8 +33,12 @@ bodies on the device that have no record of the current finder.
   version, when the mail arrived, the sender's verified domain, and what was found. A mail that
   gave nothing has a record too, so it is not read again.
 - **Senders.** Only a sender whose domain the user's server verified (DMARC) gives dates or calls
-  them off. Any other mail keeps only how long its one-time code works. While the login's server or
-  the mail's sender is unknown, the mail gets no record, and a later run reads it.
+  them off. Any other mail keeps only how long its one-time code works.
+- **Only what is certain is kept.** A record is final for its finder version, so a mail gets none
+  while something about its sender is not known, and a later run reads it: the server's domain
+  while the Public Suffix List cannot be read, or the sender or `Authentication-Results` of a mail
+  saved by an earlier version whose list row lacks them too. A server that added no such field is
+  certain, and the mail gets a record without dates.
 - **Decisions.** A date the user changes or removes is kept as a `DateDecision` in the `mail_dates`
   store, and written before the screen shows it. It replaces what the finder reads in that mail,
   also on a later read, and a later mail takes nothing back from it.

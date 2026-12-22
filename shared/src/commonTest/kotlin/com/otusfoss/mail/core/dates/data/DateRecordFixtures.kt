@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.data
 
+import com.otusfoss.core.avatar.PublicSuffixDomainResolver
+import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.CacheWrite
@@ -10,11 +12,16 @@ import com.otusfoss.mail.core.mail.EmailAddress
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.allObjects
 import com.otusfoss.mail.core.mail.putObject
+import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.receivedMillis
+import com.otusfoss.mail.testing.ADA_LOGIN
 import kotlinx.datetime.TimeZone
 
-/** The server's domain the made-up mail of these tests arrives through. */
+/** The server's domain the made-up mail of these tests arrives through: that of [ADA_LOGIN]. */
 internal const val SITE = "example.org"
+
+/** A short Public Suffix List, since a JVM test cannot read the bundled one. */
+internal fun testSuffixes(): PublicSuffixDomainResolver = PublicSuffixDomainResolver { "ch\ncom\norg" }
 
 internal const val BILL = "Payable by 29 January 2027"
 internal const val CODE = "Your sign-in code is 482913. It is valid for 10 minutes."
@@ -35,8 +42,9 @@ internal fun shopMail(
 
 internal fun dateRecords(
     cache: MailCache,
-    site: suspend (String) -> String = { SITE },
-): DateRecords = DateRecords(cache, MailDateReader(zone = { TimeZone.UTC }), site)
+    sites: ServerSites = ServerSites(testSuffixes()),
+    login: suspend (String) -> JmapLogin? = { ADA_LOGIN },
+): DateRecords = DateRecords(cache, MailDateReader(zone = { TimeZone.UTC }), sites, login)
 
 internal suspend fun MailCache.saveBodies(
     vararg emails: EmailObject,
