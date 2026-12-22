@@ -21,7 +21,7 @@ internal fun ruledOut(
         if (paid || saysBillOff(title, sentences, folded)) add(DateKind.Due)
         if (sentences.any(::saysEnded)) addAll(listOf(DateKind.Renewal, DateKind.TrialEnd))
         if (sentences.any(::saysPlanEnds)) add(DateKind.Renewal)
-        if (fromList) add(DateKind.Event)
+        if (fromList || saysNotBooked(title, lines)) add(DateKind.Event)
         if (fromList && !LIST_TOPIC.containsMatchIn(title)) addAll(DateKind.entries)
     }
 }
