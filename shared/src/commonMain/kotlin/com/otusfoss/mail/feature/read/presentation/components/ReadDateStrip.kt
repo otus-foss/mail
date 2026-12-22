@@ -10,10 +10,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
 import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_calendar_add_on
 import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoStrip
@@ -22,18 +24,24 @@ import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.presentation.DateEvents
 import com.otusfoss.mail.core.dates.presentation.dateTitle
 import com.otusfoss.mail.core.dates.presentation.daysAway
+import com.otusfoss.mail.core.dates.presentation.key
+import com.otusfoss.mail.feature.read.presentation.ReadSheet
 import kotlinx.datetime.LocalDate
 
 /**
- * The date's place: its strip, or [otherwise] while there is none. As a date comes or goes, the two
- * cross-fade while the room opens or closes.
+ * The date's place: its strip, or [otherwise] while there is none. A strip says whether its date is
+ * in the calendar, which it looks up in [events] while it shows. [onSheet] opens the sheet that a tap
+ * on the strip or its button asks for. As a date comes or goes, the two cross-fade while the room
+ * opens or closes.
  */
 @Composable
 internal fun ReadDateSlot(
     date: Transition<ShownDate?>,
-    onOpen: (DatedMail) -> Unit,
+    events: DateEvents,
+    onSheet: (ReadSheet) -> Unit,
     otherwise: @Composable () -> Unit,
 ) {
     val appear = fadeIn(motionTween(curve = MotionCurve.Enter))
@@ -53,25 +61,45 @@ internal fun ReadDateSlot(
             if (shown == null) {
                 otherwise()
             } else {
-                ReadDateStrip(shown.dated.date, shown.today, onOpen = { onOpen(shown.dated) })
+                val dated = shown.dated
+                LaunchedEffect(dated.key()) { events.watch(dated) }
+                ReadDateStrip(
+                    dated.date,
+                    shown.today,
+                    saved = events.isSaved(dated),
+                    step =
+                        UiAction("Add to calendar", Res.drawable.symbol_calendar_add_on) {
+                            onSheet(ReadSheet.AddDate(dated))
+                        }.takeIf { events.addsFromStrip(dated) },
+                    onOpen = { onSheet(ReadSheet.Date(dated)) },
+                )
             }
         }
     }
 }
 
-/** A [date]'s strip: what it is and how far away it is from [today]. A tap calls [onOpen]. */
+/** Whether [dated]'s strip has the Add to calendar button, so that the sheet it opens needs no row for it. */
+internal fun DateEvents.addsFromStrip(dated: DatedMail): Boolean =
+    !dated.date.kind.isDeadline && !isSaved(dated) && canAdd(dated)
+
+/**
+ * A [date]'s strip: what it is, and how far away it is from [today] or that it is [saved] in the
+ * calendar, with the one [step] it offers. A tap calls [onOpen].
+ */
 @Composable
 internal fun ReadDateStrip(
     date: MailDate,
     today: LocalDate,
+    saved: Boolean,
+    step: UiAction?,
     modifier: Modifier = Modifier,
     onOpen: () -> Unit,
 ) {
     InfoStrip(
         Res.drawable.symbol_event,
         LocalDateFormatter.current.dateTitle(date, today),
-        daysAway(date.day, today),
-        action = null,
+        if (saved) "In your calendar" else daysAway(date.day, today),
+        action = step,
         modifier = modifier,
         open = UiAction("Show the date", onClick = onOpen),
     )

@@ -31,6 +31,7 @@ import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.MailDateStore
+import com.otusfoss.mail.core.dates.presentation.DateEvents
 import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.messages.domain.MailConversation
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -143,6 +144,7 @@ internal fun dateContext(
     zen: () -> Boolean = { false },
     toasts: ToastState = ToastState(),
     loads: ((MailMessage) -> Flow<MessageContent>)? = null,
+    events: DateEvents = DateEvents(dates),
     content: (MailMessage) -> MessageContent = ReadViewFixtures::content,
 ): ReadContext =
     ReadViewFixtures.read(
@@ -160,7 +162,7 @@ internal fun dateContext(
                 services.files,
                 services.categories,
                 services.sender,
-                dates = dates,
+                events = events,
             )
         display = ReadDisplay(display.showQuotes, zen, display.setZen, today)
     }
@@ -180,7 +182,7 @@ internal fun ReadContext.withDates(dates: MailDates): ReadContext =
             services.categories,
             services.sender,
             invites = services.invites,
-            dates = dates,
+            events = DateEvents(dates),
         ),
         effects,
         display,

@@ -89,6 +89,9 @@ internal class ReadStripActions(
     /** The dates in mail. */
     val dates get() = read.services.dates
 
+    /** Which of those dates are in the calendar. */
+    val events get() = read.services.events
+
     /** Which recipients a sent mail did not reach; null when the server cannot say. */
     val deliveries get() = read.services.deliveries
 

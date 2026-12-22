@@ -1,0 +1,52 @@
+package com.otusfoss.mail
+
+import com.otusfoss.mail.core.calendars.domain.CalendarChoice
+import com.otusfoss.mail.core.dates.domain.CalendarDate
+import com.otusfoss.mail.core.dates.domain.CalendarEntry
+import com.otusfoss.mail.core.dates.domain.DateCalendar
+import com.otusfoss.mail.core.dates.domain.DateLookup
+import com.otusfoss.mail.core.dates.domain.EventMove
+import com.otusfoss.mail.core.dates.domain.EventState
+import com.otusfoss.mail.core.dates.domain.MailDate
+import kotlinx.coroutines.CompletableDeferred
+
+/** A calendar that answers as a test sets it. While [held] is set, a lookup waits for it. */
+internal class ScreenCalendar : DateCalendar {
+    private val personal = CalendarChoice("personal", "Personal", color = "#a9c7ff")
+
+    /** The calendars it offers; the first takes new events. */
+    var calendars = listOf(personal, CalendarChoice("work", "Work", color = "#f2a65a"))
+    var event = EventState.Missing
+    var failure: DateLookup? = null
+    var works = true
+    var held: CompletableDeferred<Unit>? = null
+    val saved = mutableListOf<CalendarEntry>()
+    var removals = 0
+
+    override suspend fun find(date: CalendarDate): DateLookup {
+        held?.await()
+        return failure ?: DateLookup.Writable(calendars, calendars.first(), "uid", event)
+    }
+
+    override suspend fun save(
+        date: CalendarDate,
+        entry: CalendarEntry,
+    ): String? {
+        if (!works) return null
+        saved += entry
+        event = EventState.AtDate
+        return "uid"
+    }
+
+    override suspend fun move(
+        date: CalendarDate,
+        from: MailDate,
+    ): EventMove = if (works) EventMove.Moved else EventMove.Failed
+
+    override suspend fun remove(date: CalendarDate): Boolean {
+        if (!works) return false
+        removals++
+        event = EventState.Missing
+        return true
+    }
+}

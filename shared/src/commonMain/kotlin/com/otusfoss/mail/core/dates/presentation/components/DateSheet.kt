@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.presentation.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,13 +22,16 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
 import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_calendar_add_on
 import com.otusfoss.core.designsystem.resources.symbol_edit_calendar
+import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.resources.symbol_remove
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.shared.rows.components.GroupRow
 import com.otusfoss.core.designsystem.shared.rows.components.RowGroup
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
+import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.dates.domain.DateSource
@@ -38,7 +42,9 @@ import kotlinx.datetime.LocalDate
 
 /**
  * A [date]'s sheet as of [today]: what it is and when, and where it came from. Change date hands the
- * date as chosen to [onChange], and Remove date calls [onRemove], each after [onDismiss] closed the sheet.
+ * date as chosen to [onChange], Remove date calls [onRemove], and Remove from calendar calls
+ * [onUnsave], each after [onDismiss] closed the sheet. Add to calendar calls [onAdd] over the sheet,
+ * which stays. A calendar row without its call does not show.
  */
 @Composable
 fun DateSheet(
@@ -47,18 +53,31 @@ fun DateSheet(
     onChange: (MailDate) -> Unit,
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
+    onAdd: (() -> Unit)? = null,
+    onUnsave: (() -> Unit)? = null,
 ) {
     var changing by remember(date) { mutableStateOf(false) }
     val title = LocalDateFormatter.current.dateTitle(date, today)
     SheetFrame(title, onDismiss, done = null, closeButton = true) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).sheetBodyInset(),
+            Modifier.verticalScroll(rememberScrollState()).sheetBodyInset().animateContentSize(motionTween()),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
             DateOrigin(date.source)
             RowGroup(
-                listOf(
+                listOfNotNull(
                     { GroupRow(Res.drawable.symbol_edit_calendar, "Change date", { changing = true }, opens = true) },
+                    onAdd?.let { add ->
+                        { GroupRow(Res.drawable.symbol_calendar_add_on, "Add to calendar", add, opens = true) }
+                    },
+                    onUnsave?.let { unsave ->
+                        {
+                            GroupRow(Res.drawable.symbol_event, "Remove from calendar", {
+                                onDismiss()
+                                unsave()
+                            })
+                        }
+                    },
                     {
                         GroupRow(Res.drawable.symbol_remove, "Remove date", {
                             onDismiss()

@@ -19,8 +19,9 @@ import kotlinx.datetime.LocalDate
 
 /**
  * Add to calendar, wherever it is tapped, for [dated] in the mail with [subject]: it waits for what
- * the calendar says, then shows the event sheet, or says in [toasts] that it could not. [onClose]
- * ends it, as does a date that is over or gone.
+ * the calendar says, then shows the event sheet, or says in [toasts] that it could not. [onDone]
+ * runs when it saved or could not add, and [onClose] when the event sheet closes or the date is over
+ * or gone.
  */
 @Composable
 fun AddToCalendar(
@@ -30,6 +31,7 @@ fun AddToCalendar(
     today: LocalDate,
     toasts: ToastState,
     onClose: () -> Unit,
+    onDone: () -> Unit = onClose,
 ) {
     if (!events.dates.stillHas(dated, today)) {
         LaunchedEffect(dated) { onClose() }
@@ -43,11 +45,15 @@ fun AddToCalendar(
             remember(dated) {
                 CalendarEntry(eventTitle(dated.date.title, subject), dated.date.span(zone), found.chosen.id)
             }
-        EventSheet(draft, found.calendars, today, { events.save(dated, it, toasts) }, onClose)
+        val save = { entry: CalendarEntry ->
+            events.save(dated, entry, toasts)
+            onDone()
+        }
+        EventSheet(draft, found.calendars, today, save, onClose)
     } else if (found != null) {
         LaunchedEffect(found) {
             if (found == DateLookup.Unreachable) toasts.show(ToastMessage("Couldn't add it. Try again."))
-            onClose()
+            onDone()
         }
     }
 }

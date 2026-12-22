@@ -7,6 +7,8 @@ import androidx.compose.runtime.produceState
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentKind
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.mail.core.codes.presentation.CodeEnds
+import com.otusfoss.mail.core.dates.domain.DatedMail
+import com.otusfoss.mail.core.dates.presentation.components.AddToCalendar
 import com.otusfoss.mail.core.dates.presentation.components.MailDateSheet
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.FolderChange
@@ -67,6 +69,10 @@ internal class ReadParts(
     /** The loaded body of [page]; null while it loads or after it failed. */
     fun content(page: MailMessage): MessageContent? = (state.bodies.body(page) as? PageBody.Loaded)?.content
 }
+
+/** The subject of the mail that holds [dated], which the row stands for until its pages load. */
+private fun ReadParts.subjectOf(dated: DatedMail): String =
+    state.pages.firstOrNull { it.emailId == dated.mail.emailId }?.subject ?: row.subject
 
 /** The sheet for a person a message names, which the app supplies; it shows until it runs `onDismiss`. */
 fun interface PersonSheet {
@@ -197,7 +203,28 @@ internal fun ReadSheets(
         }
 
         is ReadSheet.Date -> {
-            MailDateSheet(sheet.dated, read.services.dates, read.display.today(), read.effects.toasts, dismiss)
+            val events = read.services.events
+            MailDateSheet(
+                sheet.dated,
+                parts.subjectOf(sheet.dated),
+                events,
+                read.display.today(),
+                read.effects.toasts,
+                dismiss,
+                addsInStrip = events.addsFromStrip(sheet.dated),
+            )
+        }
+
+        is ReadSheet.AddDate -> {
+            val subject = parts.subjectOf(sheet.dated)
+            AddToCalendar(
+                sheet.dated,
+                subject,
+                read.services.events,
+                read.display.today(),
+                read.effects.toasts,
+                dismiss,
+            )
         }
     }
 }

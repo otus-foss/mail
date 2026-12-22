@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.categories.domain.CategoryPlacement
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.categories.domain.MailCategory
 import com.otusfoss.mail.core.codes.presentation.CodeEnds
+import com.otusfoss.mail.core.dates.presentation.DateEvents
 import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.files.SavedFiles
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
@@ -129,7 +130,8 @@ class ReadFiles(
  * [categories]; each is null where none is wired, and without [person] the pills stay plain.
  * [files] handles attachments and printing, [sender] acts on the message's sender, and
  * [deliveries] says which recipients a sent mail did not reach, [invites] reads and answers
- * the calendar invitations that mail brings, and [dates] holds the dates the mail names.
+ * the calendar invitations that mail brings, and [events] holds the dates the mail names and which
+ * of them are in the calendar.
  */
 class ReadServices(
     val newsletters: Newsletters?,
@@ -141,8 +143,11 @@ class ReadServices(
     val sender: ReadSender,
     val deliveries: Deliveries? = null,
     val invites: Invites? = null,
-    val dates: MailDates = MailDates(),
-)
+    val events: DateEvents = DateEvents(MailDates()),
+) {
+    /** The dates in mail. */
+    val dates: MailDates get() = events.dates
+}
 
 /**
  * What the Read view does with a message's sender: [blocks] sends their mail to Spam, and [mail]

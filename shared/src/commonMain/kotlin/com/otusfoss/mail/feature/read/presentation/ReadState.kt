@@ -46,6 +46,11 @@ sealed interface ReadSheet {
     data class Date(
         val dated: DatedMail,
     ) : ReadSheet
+
+    /** Puts the date of [dated] in the calendar. */
+    data class AddDate(
+        val dated: DatedMail,
+    ) : ReadSheet
 }
 
 /**
