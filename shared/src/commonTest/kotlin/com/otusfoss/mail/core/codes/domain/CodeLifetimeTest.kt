@@ -191,4 +191,15 @@ class CodeLifetimeTest {
         check(Lifetime("repeated", "valid for ".repeat(1_900), null))
         check(Lifetime("repeated numbers", "within 1 ".repeat(2_000), null))
     }
+
+    @Test
+    fun aWarningBetweenTheCodeAndItsLifetimeKeepsIt() =
+        check(
+            *listOf(
+                "Do not share it with anyone. It expires in 10 minutes.",
+                "Gib ihn niemals weiter. Er ist 10 Minuten gültig.",
+                "Ne le partagez avec personne. Il expire dans 10 minutes.",
+                "Non condividerlo, non lo condividere. Scade tra 10 minuti.",
+            ).map { Lifetime("warning", "Your code is 482913. $it", 10.minutes) }.toTypedArray(),
+        )
 }

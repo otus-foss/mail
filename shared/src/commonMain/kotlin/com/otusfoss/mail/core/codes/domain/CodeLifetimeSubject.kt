@@ -5,6 +5,20 @@ import com.otusfoss.mail.core.text.folded
 /** Whether [word] names a code in a sentence about how long something works. */
 internal fun Word.namesLifetimeCode(): Boolean = names || text == "codice"
 
+/** Whether the folded [sentence] only warns about the code of the sentence before. */
+internal fun warnsOnly(sentence: String): Boolean = WARNING.containsMatchIn(sentence)
+
+private val WARNING =
+    Regex(
+        """(?<![\p{L}])(?:do not|don't|never) (?:share|forward|disclose|give) (?:it|this)(?![\p{L}])|""" +
+            """(?<![\p{L}])(?:keep (?:it|this) (?:secret|private|to yourself)|did(?: not|n't) request (?:it|this)|""" +
+            """gib (?:ihn|es|sie) (?:niemals |nie |an niemanden |nicht )?weiter|""" +
+            """geben sie (?:ihn|es|sie) (?:niemals |nie |an niemanden |nicht )?weiter|""" +
+            """teilen sie (?:ihn|es|sie)|teile (?:ihn|es|sie)|ne le (?:partagez|communiquez|transmettez)|""" +
+            """ne la (?:partagez|communiquez|transmettez)|non (?:lo|la) (?:condividere|condivida|comunicare))""" +
+            """(?![\p{L}])""",
+    )
+
 /**
  * Whether what [head], the folded words before a lifetime, speaks of may be the code. Only a code
  * word, "it" after words [aboutCode], or no subject at all will do, so a ticket, a pass or a

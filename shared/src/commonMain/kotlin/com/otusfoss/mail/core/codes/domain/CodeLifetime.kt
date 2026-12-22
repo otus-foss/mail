@@ -39,8 +39,9 @@ private fun stated(lines: List<CodeLine>): List<Stated> {
         .flatMap { sentence ->
             val words = words(sentence)
             val found = lifetimes(sentence, words, aboutCode)
-            // A line of digits alone, such as the code itself, leaves what was spoken of.
-            if (words.isNotEmpty()) aboutCode = words.any { it.namesLifetimeCode() }
+            // A line of digits alone, such as the code itself, leaves what was spoken of. So does "do
+            // not share it", which stands between a code and how long it works.
+            if (words.isNotEmpty() && !warnsOnly(sentence)) aboutCode = words.any { it.namesLifetimeCode() }
             found
         }
 }
