@@ -14,6 +14,7 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.dates.domain.DateLookup
 import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.EventState
+import com.otusfoss.mail.core.dates.domain.PhoneCalendar
 import com.otusfoss.mail.core.dates.presentation.DateEvents
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import kotlinx.coroutines.CompletableDeferred
@@ -32,9 +33,12 @@ class DateCalendarTest {
     private val calendar = ScreenCalendar()
     private val toasts = ToastState()
 
-    private fun open(message: MailMessage = DateScene.ticket) {
+    private fun open(
+        message: MailMessage = DateScene.ticket,
+        phone: PhoneCalendar? = null,
+    ) {
         val dates = mailDates("ticket" to DateScene.concert, "bill" to DateScene.due)
-        val events = DateEvents(dates, calendar)
+        val events = DateEvents(dates, calendar, phone = phone)
         compose.showDated(message, dateContext(listOf(message), dates, toasts = toasts, events = events))
     }
 
@@ -196,6 +200,40 @@ class DateCalendarTest {
         shows("Remove date")
 
         compose.onAllNodesWithText(ADD).assertCountEquals(0)
+    }
+
+    @Test
+    fun aLoginWithoutACalendarAddsThroughThePhonesCalendarApp() {
+        calendar.failure = DateLookup.NoCalendars
+        val phone = ScreenPhone()
+        open(phone = phone)
+
+        tap(ADD)
+        compose.waitFor { phone.asked.isNotEmpty() }
+        compose.waitForIdle()
+
+        assertEquals("Dein Ticket: Nachtfalter, live", phone.asked.single().first)
+        assertEquals(
+            LocalDate(2027, 3, 12),
+            phone.asked
+                .single()
+                .second.firstDay,
+        )
+        absent("Save")
+        shows("In 47 days")
+        shows(ADD)
+    }
+
+    @Test
+    fun aPhoneCalendarThatDoesNotOpenIsNoLongerOffered() {
+        calendar.failure = DateLookup.ReadOnly
+        val phone = ScreenPhone().apply { opens = false }
+        open(phone = phone)
+
+        tap(ADD)
+
+        absent(ADD)
+        shows("In 47 days")
     }
 
     private companion object {

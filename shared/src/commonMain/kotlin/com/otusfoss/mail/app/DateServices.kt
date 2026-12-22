@@ -90,7 +90,12 @@ class DateServices internal constructor(
 
     /** Which of them are in the calendar, for every screen. */
     val events =
-        DateEvents(kept, JmapDateCalendar(connections).watched(foreground), CoroutineScope(SupervisorJob() + main))
+        DateEvents(
+            kept,
+            JmapDateCalendar(connections).watched(foreground),
+            CoroutineScope(SupervisorJob() + main),
+            host.calendar,
+        )
 
     private val records =
         DateRecords(cache, MailDateReader(trackForwards = host.trackForwards), sites, { id ->

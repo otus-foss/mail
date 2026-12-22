@@ -1,5 +1,6 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.mail.core.dates.domain.PhoneCalendar
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.messages.domain.NetworkCost
 import com.otusfoss.mail.core.relay.data.InMemoryRelayTokenStore
@@ -27,7 +28,8 @@ import kotlin.time.Instant
  * runs the relay route's background fetches at a time, or stops them with null; without it they
  * run from a timer while the process lives. [relayHealth] answers Settings' Test connection; null
  * asks the relay itself, over a connection of its own. [wakeReminders] runs
- * [ReminderServices.check] at a time, even with the app closed, where the platform can.
+ * [ReminderServices.check] at a time, even with the app closed, where the platform can. [calendar]
+ * opens the phone's calendar app; null where the platform offers none.
  */
 class MailPlatform(
     internal val nightly: NightlyUpdates = NightlyUpdates(),
@@ -43,6 +45,7 @@ class MailPlatform(
     relayHealth: RelayHealth? = null,
     internal val trackForwards: Boolean = false,
     internal val wakeReminders: (Instant) -> Unit = {},
+    internal val calendar: PhoneCalendar? = null,
 ) {
     /** Answers Settings' Test connection; nothing of it is built before the first tap. */
     internal val relayHealth: RelayHealth by lazy { relayHealth ?: RelayHttpHealth(platformRelayHttp()) }

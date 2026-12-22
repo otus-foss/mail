@@ -5,9 +5,11 @@ import com.otusfoss.mail.core.dates.domain.CalendarDate
 import com.otusfoss.mail.core.dates.domain.CalendarEntry
 import com.otusfoss.mail.core.dates.domain.DateCalendar
 import com.otusfoss.mail.core.dates.domain.DateLookup
+import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.EventMove
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.PhoneCalendar
 import kotlinx.coroutines.CompletableDeferred
 
 /** A calendar that answers as a test sets it. While [held] is set, a lookup waits for it. */
@@ -48,5 +50,21 @@ internal class ScreenCalendar : DateCalendar {
         removals++
         event = EventState.Missing
         return true
+    }
+}
+
+/** A phone with a calendar app, which opens while [opens] is true. */
+internal class ScreenPhone : PhoneCalendar {
+    var opens = true
+    val asked = mutableListOf<Pair<String, DateSpan>>()
+
+    override fun canOpen(): Boolean = true
+
+    override fun open(
+        title: String,
+        span: DateSpan,
+    ): Boolean {
+        asked += title to span
+        return opens
     }
 }

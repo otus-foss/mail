@@ -117,6 +117,7 @@ open class OtusMailApplication :
                     wakeImages = { ImagePrefetchWorker.wake(this, it) },
                     wakeReminders = { ReminderWorker.wake(this, it) },
                     trackForwards = BuildConfig.CHANNEL == ReleaseChannel.Dev.name,
+                    calendar = AndroidPhoneCalendar(this),
                 ),
         )
     }

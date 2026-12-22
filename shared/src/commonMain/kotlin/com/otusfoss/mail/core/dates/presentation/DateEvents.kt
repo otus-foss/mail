@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.EventMove
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.PhoneCalendar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.awaitCancellation
@@ -21,14 +22,18 @@ import kotlinx.coroutines.sync.withLock
 /**
  * The [dates] that are in the calendar, for every screen. A change shows at once and is saved behind
  * it in [scope], one at a time, where only the newest of several quick ones is sent. When it is
- * refused it goes back to what is known. Without a [calendar] nothing is offered. One per process,
- * on the main thread; it is Compose state.
+ * refused it goes back to what is known. Without a [calendar] nothing is offered, and a login
+ * without a calendar to write to is offered the [phone]'s calendar app. One per process, on the
+ * main thread; it is Compose state.
  */
 class DateEvents(
     val dates: MailDates,
     private val calendar: DateCalendar? = null,
     private val scope: CoroutineScope = MainScope(),
+    phone: PhoneCalendar? = null,
 ) {
+    /** The phone's calendar app, which takes the dates of a login without a calendar. */
+    val phone = PhoneFallback(phone)
     private val lookups = DateLookups(scope)
 
     /** Whether a date is saved, while a change of that is under way. */
@@ -41,11 +46,15 @@ class DateEvents(
     /** Whether [dated] is in the calendar, as far as this device knows. */
     fun isSaved(dated: DatedMail): Boolean = pending[dated.key()] ?: (dates.event(dated.mail, dated.date) != null)
 
-    /** Whether Add to calendar leads anywhere: not once its login is known to have no calendar to write to. */
-    fun canAdd(dated: DatedMail): Boolean {
-        val known = lookups[dated.key()]
-        return calendar != null && known != DateLookup.NoCalendars && known != DateLookup.ReadOnly
-    }
+    /**
+     * Whether Add to calendar leads anywhere: once a login is known to have no calendar to write to,
+     * only while the phone's calendar app can be opened.
+     */
+    fun canAdd(dated: DatedMail): Boolean =
+        when (lookups[dated.key()]) {
+            DateLookup.NoCalendars, DateLookup.ReadOnly -> phone.offered
+            else -> calendar != null
+        }
 
     /**
      * Looks [dated] up while a view shows it, until cancelled: what the calendar holds then corrects
