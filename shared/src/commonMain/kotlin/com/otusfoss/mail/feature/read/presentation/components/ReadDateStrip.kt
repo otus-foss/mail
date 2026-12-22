@@ -133,7 +133,7 @@ internal fun ReadDateSheet(
     onDismiss: () -> Unit,
 ) {
     if (dates.stillHas(dated, today)) {
-        DateSheet(dated.date, today, onDismiss)
+        DateSheet(dated.date, today, onChange = { dates.change(dated.mail, dated.date, it) }, onDismiss = onDismiss)
     } else {
         LaunchedEffect(dated) { onDismiss() }
     }

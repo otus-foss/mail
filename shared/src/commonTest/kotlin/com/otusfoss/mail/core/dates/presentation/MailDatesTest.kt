@@ -2,10 +2,12 @@ package com.otusfoss.mail.core.dates.presentation
 
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.StringMapStore
+import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
 import com.otusfoss.mail.core.dates.domain.DateDecision
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDateStore
 import com.otusfoss.mail.core.dates.domain.leg
+import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.dates.domain.off
 import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
@@ -111,6 +113,18 @@ class MailDatesTest {
         dates.change(ticket, shown, leg(20))
 
         assertEquals(listOf(15, 20), days())
+    }
+
+    @Test
+    fun aCorrectionOutlivesARestartAndARereadByANewerFinder() {
+        addTicket()
+        val moved = leg(12).movedTo(LocalDate(2027, 3, 14), leg(12).time)
+        dates.change(ticket, leg(12), moved)
+
+        val later = MailDates(store)
+        later.add("ada", mapOf("ticket" to record(1, leg(12)).copy(version = DATE_FINDER_VERSION + 1)))
+
+        assertEquals(listOf(moved), later[ticket])
     }
 
     @Test

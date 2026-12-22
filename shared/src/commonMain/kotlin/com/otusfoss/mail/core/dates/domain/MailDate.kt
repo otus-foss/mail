@@ -43,7 +43,25 @@ data class MailDate(
     val title: String? = null,
     val booking: String? = null,
     val source: DateSource,
+    /** The day the mail itself names, once the user chose another. It tells the date from the mail's others. */
+    val found: LocalDate? = null,
 )
+
+/**
+ * This date on [day] at [time], as the user chose them. A new time drops [MailDate.offset], since it
+ * is a clock time of the user's own, and [MailDate.found] holds the day the mail names while [day]
+ * is another one.
+ */
+fun MailDate.movedTo(
+    day: LocalDate,
+    time: LocalTime?,
+): MailDate =
+    copy(
+        day = day,
+        time = time,
+        offset = offset.takeIf { time == this.time },
+        found = (found ?: this.day).takeIf { it != day },
+    )
 
 /** By day, then time, a day without a time first. */
 internal fun List<MailDate>.soonestFirst(): List<MailDate> =

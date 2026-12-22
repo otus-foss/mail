@@ -8,6 +8,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -16,23 +20,38 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_edit_calendar
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
+import com.otusfoss.core.designsystem.shared.rows.components.GroupRow
+import com.otusfoss.core.designsystem.shared.rows.components.RowGroup
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.dates.presentation.dateTitle
+import com.otusfoss.mail.core.messages.presentation.components.DayThenTimePicker
+import com.otusfoss.mail.core.messages.presentation.components.TimeStep
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.plus
 
-/** A [date]'s sheet as of [today]: what it is and when, and where it came from. */
+/**
+ * A [date]'s sheet as of [today]: what it is and when, where it came from, and Change date, which
+ * hands the date as chosen to [onChange] after [onDismiss] closed the sheet.
+ */
 @Composable
 fun DateSheet(
     date: MailDate,
     today: LocalDate,
+    onChange: (MailDate) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var changing by remember(date) { mutableStateOf(false) }
     val title = LocalDateFormatter.current.dateTitle(date, today)
     SheetFrame(title, onDismiss, done = null, closeButton = true) {
         Column(
@@ -40,8 +59,38 @@ fun DateSheet(
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
             DateOrigin(date.source)
+            RowGroup(
+                listOf {
+                    GroupRow(Res.drawable.symbol_edit_calendar, "Change date", { changing = true }, opens = true)
+                },
+            )
         }
     }
+    if (changing) {
+        ChangeDatePicker(date, today, onClose = { changing = false }) { moved ->
+            onDismiss()
+            // Confirming what is there decides nothing, so a later mail can still change the date.
+            if (moved != date) onChange(moved)
+        }
+    }
+}
+
+/** A day from [today] on for [date], then its time, only when it has one. */
+@Composable
+private fun ChangeDatePicker(
+    date: MailDate,
+    today: LocalDate,
+    onClose: () -> Unit,
+    onPick: (MailDate) -> Unit,
+) {
+    val latest = maxOf(today.plus(YEARS_AHEAD, DateTimeUnit.YEAR), date.day)
+    DayThenTimePicker(
+        days = today..latest,
+        initialDay = date.day,
+        confirmLabel = "Go",
+        time = { date.time?.let { TimeStep(it, WHOLE_DAY) } },
+        onClose = onClose,
+    ) { day, time -> onPick(date.movedTo(day, time)) }
 }
 
 /**
@@ -81,3 +130,6 @@ private fun quoted(
         append('”')
     }
 }
+
+private const val YEARS_AHEAD = 5
+private val WHOLE_DAY = LocalTime(0, 0)..LocalTime(23, 59)
