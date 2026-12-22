@@ -46,7 +46,9 @@ private val ENGLISH =
                 listOf("you(?: have|'ve got) (?:an? |your )?(?:\\p{L}{1,14} )?(?:appointment|booking|reservation)") +
                 listOf("you(?:'re| are) booked(?: in)?", "we(?:'ve| have) booked your (?:service|mot)") +
                 listOf("booked in for (?:its |an? |your )?(?:(?:full|annual|interim) )?(?:mot|service)") +
-                listOf("(?:engineer|technician|installer|plumber|electrician) will (?:visit|call|come)(?: you)?"),
+                listOf(
+                    "(?:engineer|technician|installer|plumber|electrician) will (?:visit|come|call(?! the))(?: you)?",
+                ),
         middle =
             "is has been was are confirmed booked scheduled reserved set on for at in with the a an your our new " +
                 "now clinic surgery practice office salon studio restaurant approaching coming up soon",

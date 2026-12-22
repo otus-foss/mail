@@ -47,7 +47,9 @@ private val FORMS =
         Regex("""(?<![\p{L}])($GERMAN),? (?:den|dem|der) $DAY\.(?! ?\d)"""),
         Regex(
             """(?<![\p{L}])($ROMANCE) $DAY(?:er)?""" +
-                """(?=[!?;)]|\.(?! ?\d)|$|,? (?:a|alle|des|dalle|vers|verso) \d)""",
+                // What may follow tells it from a count, as in "lundi 15 personnes".
+                """(?= ?[!?;]|[,)]|\.(?! ?\d)|$|,? (?:a|alle|des|dalle|vers|verso) \d|""" +
+                """ (?:pour(?! cent)|per(?! cento)|ad|avec|con|chez|si|se) )""",
         ),
     )
 

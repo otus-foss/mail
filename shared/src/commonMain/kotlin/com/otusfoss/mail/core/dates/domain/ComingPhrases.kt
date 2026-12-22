@@ -21,8 +21,15 @@ private val COMES =
             listOf("interviendra", "verrà", "verranno", "passerà", "passeranno"),
     )
 
-/** A parcel that comes to the door is a delivery, whoever carries it. */
-private val CARRIER = wholeWords(listOf("driver", "courier", "fahrer", "kurier", "chauffeur", "corriere"))
+/** A parcel that comes to the door is a delivery, whoever carries it; a collector or snow is no visit. */
+private val CARRIER =
+    wholeWords(
+        listOf("driver", "courier", "fahrer", "kurier", "chauffeur", "corriere") +
+            listOf("\\p{L}{0,12}sammlung", "door-to-door", "porte-à-porte", "porta a porta", "collecte", "raccolta") +
+            listOf("bins", "rubbish", "\\p{L}{0,12}abfuhr", "poubelles", "rifiuti") +
+            listOf("snow", "rain", "storms?", "schnee", "regen", "sturm", "gewitter", "neige", "pluie", "orages?") +
+            listOf("tempête", "neve", "pioggia", "temporale", "tempesta"),
+    )
 
 /** The days on which a sentence of this line sends somebody to the reader's home. */
 internal fun DateLine.homeMentions(context: SourceContext): List<Mention> =
@@ -59,4 +66,4 @@ private val PROPOSED =
             """pouvez|puo|possiamo|potremmo|potete)(?![\p{L}])""",
     )
 
-private fun isADelivery(words: String): Boolean = speaksOfParcels(words) || CARRIER.containsMatchIn(words)
+internal fun isADelivery(words: String): Boolean = speaksOfParcels(words) || CARRIER.containsMatchIn(words)

@@ -23,7 +23,7 @@ internal fun saysNotBooked(
     val pending =
         headings.any(::headsSomethingOpen) ||
             sentences.any { saysStillOpen(it, title) && !it.isSupposed() }
-    return pending && (headings + sentences).none(::saysConfirmed)
+    return pending && (headings + sentences).none(::saysConfirmed) && sentences.none(::isInvitedAtATime)
 }
 
 /** "Your quote" heads an offer, and "Your quote visit" an appointment. A "pre-book" heads an advert. */

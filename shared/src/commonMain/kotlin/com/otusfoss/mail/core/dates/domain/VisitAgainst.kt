@@ -21,11 +21,16 @@ internal fun speaksAgainst(sentence: AroundDate): Boolean =
 
 /** A condition or a "could" before the date, or a condition that runs on from its time. */
 private fun isOnlyPossible(sentence: AroundDate): Boolean {
-    val head = POLITE.replace(sentence.head, " ")
+    // "I can do Thursday, I'll be with you" promises; the "can" only says so.
+    val promised = if (WILL_BE.containsMatchIn(sentence.all)) CAN_DO.replace(sentence.head, " ") else sentence.head
+    val head = POLITE.replace(promised, " ")
     return CONDITION_OR_MAY.containsMatchIn(head) ||
         CONDITION_OR_MAY.containsMatchIn(sentence.rest) ||
         PROPOSAL.containsMatchIn(POLITE.replace(sentence.all, " "))
 }
+
+private val CAN_DO = Regex("""(?<![\p{L}])i can (?:do|make|fit)(?![\p{L}])""")
+private val WILL_BE = Regex("""(?<![\p{L}])i(?:'ll| will) be (?:with you|round)(?![\p{L}])""")
 
 /** "We would like to confirm", "if you like": polite words that say nothing about the visit. */
 private val POLITE =
@@ -41,7 +46,10 @@ private val CONDITION_OR_MAY =
             listOf("if", "unless", "whether", "in case", "can", "could", "might", "shall", "should", "would") +
                 listOf("falls", "wenn", "sofern", "sollten?", "ob", "kann", "können", "könnte", "könnten") +
                 listOf("peut", "pouvons", "pouvez", "pourrait", "pourriez", "pourrions", "qualora") +
-                listOf("puo", "puoi", "possiamo", "potete", "potrebbe", "potremmo"),
+                listOf("puo", "puoi", "possiamo", "potete", "potrebbe", "potremmo") +
+                listOf("maybe", "perhaps", "possibly", "vielleicht", "eventuell", "peut-être", "forse", "magari") +
+                listOf("probably", "eventually", "wahrscheinlich", "probablement", "probabilmente") +
+                listOf("if all", "wenn alles", "si tout", "se tutto"),
         ).pattern +
             """|(?<![\p{L}])(?<!\d )(?<!in )may(?! ?\d)(?![\p{L}])""" +
             """|(?<![\p{L}])(?:si (?:vous|tu|votre|ton|ta|on)|s'il|""" +
@@ -115,7 +123,7 @@ private fun isAdvertised(all: String): Boolean =
     INVITES_ANYONE.containsMatchIn(all) || (ADVERT_WORDS.containsMatchIn(all) && !TAKEN.containsMatchIn(all))
 
 /** Whether the words right before the date make it a limit or a start: "by", "from", "seit". */
-private fun isALimit(lead: String): Boolean = LIMIT.containsMatchIn(lead)
+internal fun isALimit(lead: String): Boolean = LIMIT.containsMatchIn(lead)
 
 private val LIMIT =
     foldedRegex(

@@ -51,7 +51,7 @@ private fun DateLine.shapeMention(
     if (!told || !isTheOnlyDayAhead(date, around, context)) return null
     val thing =
         (VISIT_THING.find(said) ?: SOMEBODY_DOWN.find(said))?.takeIf {
-            isTheReadersVisit(said, text.substring(around)) &&
+            isTheReadersVisit(said, text.substring(around), context) &&
                 !isDocumentDate(date) &&
                 !speaksAgainst(around(date, time, around))
         }

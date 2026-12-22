@@ -44,11 +44,22 @@ private val GERMAN_ENDS = overlappingWords(listOf("endet"))
 private val GERMAN_TRIAL = overlappingWords(listOf("\\p{L}{0,12}$TEST"))
 private val OTHER_END = Regex("""[,;]""")
 
+/** "You're trying Planwise free until": what is tried for nothing ends as a trial does. */
+private val TRYING =
+    overlappingWords(
+        listOf("you(?:'re| are) (?:trying|testing)", "du testest", "sie testen", "ihr testet") +
+            listOf("vous (?:essayez|testez)", "tu (?:essaies|testes)", "stai provando", "sta provando"),
+    )
+private val FREE =
+    Regex("""(?<![\p{L}])(?:free|gratis|kostenlos|gratuit(?:ement|e)?|gratuitamente)(?![\p{L}])""")
+private val UNTIL = overlappingWords(listOf("until", "till", "bis zum", "bis", "jusqu'au", "fino al"))
+
 /** The phrases on this line that the end of a trial may follow. */
 internal fun DateLine.trialCues(): List<Cue> =
     cues(DateKind.TrialEnd, ENDS) +
         cues(DateKind.TrialEnd, RUNS_OUT, follows = OUT) +
-        spanCues(DateKind.TrialEnd, TRIAL_OF, ENDS_ON, MOST_BETWEEN, OTHER_END)
+        spanCues(DateKind.TrialEnd, TRIAL_OF, ENDS_ON, MOST_BETWEEN, OTHER_END) +
+        trialOnTheRunCues()
 
 /** The phrases on this line that the end of a trial may stand before. */
 internal fun DateLine.trialAfterCues(): List<Cue> =
@@ -56,3 +67,17 @@ internal fun DateLine.trialAfterCues(): List<Cue> =
         spanCues(DateKind.TrialEnd, GERMAN_ENDS, GERMAN_TRIAL, MOST_BETWEEN, OTHER_END)
 
 private const val MOST_BETWEEN = 4
+
+/** The stretch from "du testest" to "bis zum", in a sentence that says it costs nothing. */
+private fun DateLine.trialOnTheRunCues(): List<Cue> =
+    spanCues(DateKind.TrialEnd, TRYING, UNTIL, MOST_UNTIL, OTHER_END)
+        .filter { FREE.containsMatchIn(folded.substring(it.range.first, clauseEnd(it.range.last))) }
+
+/** Where the clause of the date after [place] ends, so that "free" speaks of the trial and its day. */
+private fun DateLine.clauseEnd(place: Int): Int {
+    val comma = folded.indexOf(',', place)
+    val sentence = sentence(place..place).last + 1
+    return if (comma < 0) sentence else minOf(comma, sentence)
+}
+
+private const val MOST_UNTIL = 6

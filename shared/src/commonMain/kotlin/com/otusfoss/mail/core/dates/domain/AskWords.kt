@@ -55,7 +55,14 @@ internal val REQUESTS =
     wholeWords(
         listOf("please", "kindly", "we ask you to", "we kindly ask you to", "you are asked to") +
             listOf("bitte", "wir bitten", "wir bitten sie", "wir bitten dich", "wir ersuchen sie") +
-            listOf("merci de", "merci d", "veuillez", "prière de", "s'il vous plaît", "nous vous prions de") +
+            listOf(
+                "merci de(?! (?:votre|ta|ton|vos|tes) )",
+                "merci d",
+                "veuillez",
+                "prière de",
+                "s'il vous plaît",
+                "nous vous prions de",
+            ) +
             listOf("si prega di", "la preghiamo di", "ti preghiamo di", "vi preghiamo di", "la invitiamo a") +
             listOf("le chiediamo di", "ti chiediamo di", "vi chiediamo di", "nous vous demandons de") +
             listOf("you must", "you need to", "you have to", "make sure", "remember to", "don't forget") +
@@ -108,7 +115,7 @@ internal val COULD_YOU =
 /** A request put as a question in the present: "Me li mandi entro …?", "Schickst du mir … bis …?" */
 internal val DO_YOU =
     Regex(
-        """(?<![\p{L}])(?:(?:me|mi|ce|ci) (?:(?:lo|li|la|le) )?\p{L}{2,12}[ia](?: \p{L}{1,12}){0,2}(?= entro)|""" +
+        """(?<![\p{L}])(?:(?:me|mi|ce|ci) (?:(?:lo|li|la|le) )?\p{L}{2,12}[ia](?: \p{L}{1,12}){0,4}(?= entro)|""" +
             """(?:schickst|sendest|gibst|sagst|bringst|meldest) du|tu (?:me|m'|nous) \p{L}{2,12}s)(?![\p{L}])""",
     )
 

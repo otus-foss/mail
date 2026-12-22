@@ -42,10 +42,33 @@ internal fun List<DateLine>.timedDays(
         val time =
             days
                 .takeIf { it.isNotEmpty() }
-                ?.let { line.timeBeside(date, line.sentence(date.range)) ?: below?.let { atDate(date, it) } }
+                ?.let {
+                    line.timeBeside(date, line.sentence(date.range))
+                        ?: (below ?: line.startNamedNext(date))?.let { atDate(date, it) }
+                }
         time?.let { TimedDay(line, date, it, days) }
     }
 }
+
+/** "… on Friday 12 March. The coach leaves at 8.45": the next sentence says when it starts. */
+private fun DateLine.startNamedNext(date: WrittenDate): VisitTime? {
+    val next = sentence(date.range).last + 2
+    val said = next.takeIf { it < folded.length }?.let { sentence(it..it) }
+    return said
+        ?.takeIf { dates.none { other -> other.range.first in it } }
+        ?.let { STARTS_AT.find(folded.substring(it)) }
+        ?.let { said.first + it.range.last }
+        ?.let { at -> timeAfter(at, labelled = true)?.let { VisitTime(it, at + 1) } }
+}
+
+/** Who or what starts, and the word before its hour; the hour follows the match. */
+private val STARTS_AT =
+    Regex(
+        """(?<![\p{L}])(?:(?:coach|bus|train|boat|match|show|doors|service|walk|tour|we|it) """ +
+            """(?:leaves?|departs?|starts?|sets? off|kicks? off|begins?|opens?)|abfahrt|beginn|anpfiff|treffpunkt|""" +
+            """(?:der )?(?:car|bus|zug) fahrt|(?:le )?(?:car|bus) part|depart|nous partons|rendez-vous|""" +
+            """partenza|si parte|ritrovo|inizio)(?![\p{L}])[^.!?\d]{0,60}?(?<![\p{L}])(?:at|um|a|alle)? ?(?=\d)""",
+    )
 
 /** A line that is only a time or a range of them: "11:00 - 11:45" below its date. */
 private fun DateLine.onlyTime(): VisitTime? {

@@ -88,6 +88,8 @@ private fun isTold(
     CLAUSE_OPENING
         .findAll(sentence)
         .map { it.range.last + 1 }
+        // A semicolon ends what a verb before it asked for.
+        .filter { it > sentence.lastIndexOf(';', place) }
         .takeWhile { it <= place }
         .any { opening ->
             IMPERATIVE.matchAt(sentence, opening) != null ||

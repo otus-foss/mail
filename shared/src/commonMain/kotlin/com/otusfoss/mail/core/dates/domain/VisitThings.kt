@@ -78,6 +78,7 @@ private val VERBS =
         listOf("(?:booked|scheduled|signed) you(?: in)?", "welcom(?:e|ing) you", "(?:see|seeing) you") +
         listOf("expect(?:ing)? (?:you|your (?:car|vehicle))", "will be with you", "interviewing you") +
         listOf("(?:$VISITOR) will (?:visit|call|come|arrive|be with you)", "wir sehen uns") +
+        listOf("(?:look|looking) forward to seeing") +
         listOf("wir erwarten (?:sie|dich|euch|ihr (?:fahrzeug|auto)|dein (?:fahrzeug|auto)|euer (?:fahrzeug|auto))") +
         listOf(
             "begrußen",

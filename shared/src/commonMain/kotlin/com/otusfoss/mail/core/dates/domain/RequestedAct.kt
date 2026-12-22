@@ -34,7 +34,9 @@ private fun asksFor(
     val clause = CLAUSE_STOP.find(said, maxOf(request.last + 1, place))?.range?.first ?: said.length
     val whole = said.substring(from, clause)
     val between = if (request.first < place) said.substring(request.last + 1, maxOf(request.last + 1, place)) else ""
-    return !LURES.containsMatchIn(whole) &&
+    // A semicolon ends the request, and what follows it says something else.
+    return ';' !in between &&
+        !LURES.containsMatchIn(whole) &&
         !SENDER_ACTS.containsMatchIn(toLimit) &&
         !REFUSES.containsMatchIn(between)
 }

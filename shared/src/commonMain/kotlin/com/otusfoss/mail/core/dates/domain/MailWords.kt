@@ -44,6 +44,9 @@ internal class MailWords(
             distinct.any { it.dates.isEmpty() && IMPERATIVE.matchesAt(it.folded, 0) }
     }
 
+    /** Whether the mail tells the reader how to attend: what to bring, or how to say they cannot. */
+    val attends by lazy { ATTENDING.containsMatchIn(whole) }
+
     /** A library prints "Due date:" once for each book. */
     val lends by lazy { LENDS.containsMatchIn(whole) }
 
@@ -75,6 +78,13 @@ private val TRAVELLERS =
         ) +
             listOf("standing", "rooms?", "nights?", "zimmer", "chambre", "camera", "rental", "car hire", "mietwagen") +
             listOf("noleggio", "check-?in", "reisende", "erwachsene", "adultes?", "adulti", BILLET, BIGLIETTO),
+    )
+
+private val ATTENDING =
+    wholeWords(
+        listOf("please (?:bring|arrive)", "if you (?:can't|cannot|are unable to) (?:make|attend)") +
+            listOf("bitte bringen", "falls (?:sie|du) verhindert", "veuillez (?:apporter|arriver)") +
+            listOf("en cas d'empêchement", "si prega di (?:portare|arrivare)", "se non (?:puo|può|puoi) venire"),
     )
 
 private val SIGN_UP =

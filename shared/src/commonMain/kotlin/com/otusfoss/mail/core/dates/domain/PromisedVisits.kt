@@ -1,0 +1,135 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.text.wholeWords
+import kotlinx.datetime.LocalDate
+
+/*
+ * A visit said in the active voice, often without a time: somebody has been booked for the reader,
+ * or the sender promises to come to them, or invites them over in answer to their enquiry. It counts
+ * only when the whole mail names one day ahead.
+ */
+
+/** The visit that a sentence of [lines] promises, on the only day [ahead]. */
+internal fun promisedDates(
+    lines: List<DateLine>,
+    context: SourceContext,
+    ahead: Set<LocalDate>,
+): List<Mention> {
+    if (ahead.size != 1 || context.words.advert) return emptyList()
+    val enquired = lines.any { ENQUIRY_ANSWERED.containsMatchIn(it.folded) }
+    return lines.flatMap { line ->
+        line.dates.indices
+            .filterNot(line::crowded)
+            .mapNotNull { line.promised(line.dates[it], context, enquired) }
+    }
+}
+
+private fun DateLine.promised(
+    date: WrittenDate,
+    context: SourceContext,
+    enquired: Boolean,
+): Mention? {
+    val around = sentence(date.range)
+    val said = folded.substring(around)
+    val time = timeBeside(date, around)
+    val written = text.substring(around)
+    val coming =
+        PROMISED.find(said)?.takeIf {
+            speaksToTheReader(said, written) && !speaksAgainst(around(date, time, around)) && !isADelivery(said) &&
+                !CHANGED.containsMatchIn(said)
+        }
+    val welcome = time?.takeIf { enquired && isWelcomed(said) && !isALimit(around(date, it, around).lead) }
+    // Of an invitation only the modal is the cue, since German puts its verb after the date.
+    val words =
+        coming?.range ?: welcome?.let {
+            MAY_COME
+                .find(said)
+                ?.groups
+                ?.get(1)
+                ?.range
+        }
+    return words?.takeUnless { isSomebodyElses(said, written) }?.let {
+        val cue = Cue(DateKind.Event, around.first + it.first..around.first + it.last, time = time?.value)
+        mention(date, cue, cue.range.first > date.range.first, context)
+    }
+}
+
+/** "You can view it on Saturday at 11" sets a time, so an enquiry it answers is settled. */
+internal fun isInvitedAtATime(sentence: String): Boolean = isWelcomed(sentence) && AT_AN_HOUR.containsMatchIn(sentence)
+
+private val AT_AN_HOUR = Regex("""(?<![\p{L}])(?:at|um|a|alle) \d""")
+
+/** "You can view it on Saturday": an answer to an enquiry, with nothing that calls it off. */
+private fun isWelcomed(said: String): Boolean =
+    MAY_COME.containsMatchIn(said) && nothingIsOff(said) && !said.trimEnd().endsWith('?') &&
+        !UNSETTLED.containsMatchIn(said)
+
+/** Within a sentence: the dot of "9. März" ends none. */
+private const val SAME = """(?:[^.!?]|(?<=\d)\.)"""
+
+private val PROMISED =
+    wholeWords(
+        // English: booked for the reader, or coming to them.
+        listOf(
+            "we(?:'ve| have) (?:booked|arranged|scheduled) (?:an?|our|your|the) (?:\\p{L}{1,14} )?" +
+                "(?:engineer|technician|installer|fitter|surveyor|plumber|electrician|mechanic|cleaner|visit)",
+            "(?:i|we)(?:'ll| will) be (?:with you" +
+                "(?! (?:in (?!the (?:morning|afternoon|evening))|on the (?:radio|air)|every|all|throughout))|" +
+                "round(?! (?:your way|to it)))",
+            "(?:i|we)(?:'ll| will) (?:come|call|pop|drop) (?:round|over|by|in to you)(?! all)",
+            "(?:our|your) (?:engineer|technician|installer|fitter|surveyor|plumber|electrician) " +
+                "(?:will|'ll) (?:be with you(?! in (?!the (?:morning|afternoon)))|visit|arrive|come)",
+        ) +
+            // German
+            listOf(
+                "wir haben (?:einen|eine|unsere?n?) [\\p{L}-]{0,20}(?:techniker|monteur|installateur)\\p{L}{0,2}" +
+                    "$SAME{0,60}?(?:gebucht|eingeplant|vereinbart|reserviert|aufgeboten)",
+                "(?:ich komme|wir kommen)(?![\\p{L}])$SAME{0,50}?(?:bei (?:ihnen|dir|euch)|vorbei)",
+                "(?:unser|der) [\\p{L}-]{0,20}(?:techniker|monteur|installateur)\\p{L}{0,2} kommt",
+            ) +
+            // French
+            listOf(
+                "nous avons (?:reserve|programme|prevu|planifie|mandate) (?:un|une|notre) " +
+                    "(?:technicien|intervention|installateur|passage|monteur)",
+                "(?:je passerai|nous passerons|je viendrai|nous viendrons)(?=$SAME{0,50}chez (?:vous|toi))",
+                "(?:je passerai|nous passerons) (?:le |ce )?(?=lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)",
+                "notre (?:technicien|installateur|monteur) (?:passera|viendra|interviendra)",
+            ) +
+            // Italian
+            listOf(
+                "abbiamo (?:prenotato|fissato|programmato|incaricato) (?:un|il nostro|l') ?(?:tecnico|intervento)",
+                "(?:passero|passeremo|verro|verremo) " +
+                    "(?:da (?:te|lei|voi)|(?=lunedi|martedi|mercoledi|giovedi|venerdi))",
+                "(?:il nostro )?tecnico (?:passera|verra|sara da)",
+            ),
+    )
+
+/** "I'm afraid we will be with you a week later than …" moves a visit. */
+private val CHANGED =
+    wholeWords(
+        listOf("(?:later|earlier) than", "i'm afraid", "unfortunately", "später als", "früher als", "leider") +
+            listOf("plus (?:tard|tôt) que", "malheureusement", "più (?:tardi|presto) (?:di|del)", "purtroppo"),
+    )
+
+private val ENQUIRY_ANSWERED =
+    wholeWords(
+        listOf("(?:thanks|thank you) for (?:your|the) (?:enquiry|inquiry|message|interest|note)") +
+            listOf("(?:danke|besten dank) fur (?:ihre|deine) (?:anfrage|nachricht|interesse)") +
+            listOf("(?:vielen|herzlichen) dank fur (?:ihre|deine) (?:anfrage|nachricht|interesse)") +
+            listOf("merci (?:de|pour) (?:votre|ta) (?:demande|message|interet)", "merci de l'interet") +
+            listOf(
+                "grazie (?:per|della|del) (?:la sua |la tua |sua |tua |il suo |il tuo |il vostro )?" +
+                    "(?:richiesta|messaggio|interesse)",
+            ),
+    )
+
+private val MAY_COME =
+    Regex(
+        """(?<![\p{L}])(sie konnen|du kannst|ihr konnt|you can|you are welcome to|you're welcome to|""" +
+            """vous pouvez|tu peux|puo|puoi|potete)(?![\p{L}])$SAME{0,90}?(?<![\p{L}])""" +
+            """(?:anschauen|ansehen|besichtigen|vorbeikommen|view|come (?:and see|round|by|over)|""" +
+            """visiter|venir(?: voir)?|passer|visitar(?:e|l[oa])|vederl[oa]|vedere|passare|venire)(?![\p{L}])""",
+    )
+
+private val UNSETTLED =
+    Regex("""(?<![\p{L}])(?:if|unless|falls|wenn|sofern|si|se|qualora)(?![\p{L}])""")

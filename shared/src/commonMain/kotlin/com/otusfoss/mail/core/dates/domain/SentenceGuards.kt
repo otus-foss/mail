@@ -140,7 +140,9 @@ private fun DateLine.isAsked(
     val sentence = folded.substring(around)
     // "Va versata entro …" that opens its paragraph stands for what the subject names.
     val before = if (around.first > 1) sentenceText(around.first - 2..around.first - 2) else context.subject
-    return asks(sentence, cue.range.first - around.first, before) && !isAnswered(around, context.below)
+    return asks(sentence, cue.range.first - around.first, before) &&
+        !isAnswered(around, context.below) &&
+        !SHUT_UNTIL.containsMatchIn(sentence)
 }
 
 /** Whether the phrase at [range] labels [date]: a colon follows it, or the two are all the line says. */
@@ -154,6 +156,13 @@ private val CLOSING =
     wholeWords(
         listOf("closed", "closure", "closing", "geschlossen", "bleibt zu", "fermée?s?", "fermeture", "chius[oaie]") +
             listOf("chiusura"),
+    )
+
+/** "Closed until Friday, please bring nothing": the day something opens again is no deadline. */
+private val SHUT_UNTIL =
+    Regex(
+        """(?<![\p{L}])(?:bleibt|bleiben|is|are|stays?|reste(?:ra)?|resta)(?![\p{L}])(?:[^.!?;]|(?<=\d)\.){0,60}?""" +
+            """(?<![\p{L}])(?:geschlossen|closed|fermee?s?|chius[oaie])(?![\p{L}])""",
     )
 
 private val CONFIRMED_ON =
@@ -171,7 +180,14 @@ private val OFFER =
                 listOf("(?:sonder)?angebote?", "skonto", "frühbucher(?:rabatt)?", "sparen") +
                 listOf("soldes", "promotions?", "remises?", "réductions?") +
                 listOf("offert[ae]", "scont[oi]", "saldi", "promozion[ei]") +
-                listOf("to extend", "to lock in", "to claim", "to win", "and win", "monate nichts"),
+                listOf("to extend", "to lock in", "to claim", "to win", "and win", "monate nichts") +
+                listOf(
+                    "half price",
+                    "zum halben preis",
+                    "zum preis von (?:einer|einem|eins)",
+                    "à moitié prix",
+                    "a metà prezzo",
+                ),
         ).pattern + """|% ?off(?![\p{L}])|(?<![\p{L}])um sich(?![\p{L}])[^!?]{0,60} zu sichern""",
     )
 

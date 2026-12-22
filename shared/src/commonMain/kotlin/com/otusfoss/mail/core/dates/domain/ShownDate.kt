@@ -15,7 +15,9 @@ internal fun wholeMailDates(
             .flatMap { possibleDays(it, context.arrived, DateKind.Event).orEmpty() }
             .filter { it > context.arrived }
             .toSet()
-    return sources.flatMap { shownDates(it, context, ahead) } + settledDates(lines, context)
+    return sources.flatMap { shownDates(it, context, ahead) } +
+        settledDates(lines, context) +
+        promisedDates(lines, context, ahead)
 }
 
 /**
