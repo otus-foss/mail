@@ -104,5 +104,8 @@ private val ENTITIES =
         "&#39;" to "'",
         "&#64;" to "@",
         "&nbsp;" to " ",
+        // The accented letters in the field names Outlook writes in French.
+        "&eacute;" to "é",
+        "&Agrave;" to "À",
         "&amp;" to "&",
     )

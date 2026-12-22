@@ -40,10 +40,31 @@ internal fun fieldsHeader(lines: List<String>): QuoteHeader? {
         lines
             .mapNotNull { FIELD.matchEntire(it.trim()) }
             .associate { it.groupValues[1].lowercase() to it.groupValues[2].trim() }
-    if (fields.size < FEWEST_FIELDS) return null
-    val from = FROM_FIELDS.firstNotNullOfOrNull(fields::get) ?: return null
-    return person(from, DATE_FIELDS.firstNotNullOfOrNull(fields::get))
+    val from = FROM_FIELDS.firstNotNullOfOrNull(fields::get).takeIf { fields.size >= FEWEST_FIELDS }
+    return from?.let { person(it, DATE_FIELDS.firstNotNullOfOrNull(fields::get)) }
 }
+
+/**
+ * Whether [lines] open with the header of a quoted message: a From line, and among the fields under
+ * it one that says when it was sent or what it was about. A ticket's "From:" and "To:" open none.
+ */
+internal fun opensQuoteHeader(lines: Sequence<String>): Boolean {
+    if (lines.firstOrNull()?.fieldName() !in FROM_FIELDS) return false
+    val names =
+        lines
+            .filter { it.isNotBlank() }
+            .take(MOST_FIELDS)
+            .map { it.fieldName() }
+            .takeWhile { it != null }
+    return names.any { it in SENT_OR_SUBJECT }
+}
+
+private fun String.fieldName(): String? =
+    FIELD
+        .matchEntire(trim())
+        ?.groupValues
+        ?.get(1)
+        ?.lowercase()
 
 /** Whether [line] is a field such as "From: Ada", the kind Outlook writes above a quote. */
 internal fun isHeaderField(line: String): Boolean = FIELD.matches(line.trim())
@@ -103,6 +124,9 @@ private val FIELD =
 private val FROM_FIELDS = listOf("from", "von", "de", "da")
 private val DATE_FIELDS = listOf("sent", "date", "gesendet", "datum", "envoyé", "inviato")
 private const val FEWEST_FIELDS = 2
+private const val MOST_FIELDS = 8
+private val SENT_OR_SUBJECT =
+    setOf("sent", "gesendet", "envoyé", "inviato", "subject", "betreff", "objet", "oggetto")
 
 /** One `@` splits the address, so a run of them is not tried at every one. */
 private val ADDRESS = Regex("""<([^<>\s@]+@[^<>\s]+)>""")

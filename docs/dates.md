@@ -9,9 +9,15 @@ these dates yet.
 `MailDateReader` in `core/dates/data` reads a body as the device keeps it and returns `FoundDates`.
 It does not check who sent the mail; its caller does.
 
-- A forward gives nothing, unless forwards count, as they do for parcels on the Dev channel.
-- Only what the sender wrote is read. The quoted mail is cut with the splitters in
-  `core/messages/domain/quotes`, and lines that start with `>` are left out.
+- A forward gives nothing, unless forwards count, as they do for parcels on the Dev channel. Then
+  its quoted mail is read too.
+- Only what the sender wrote is read. The reader cuts harder than the Read view's fold, since a
+  date from quoted mail would pass as the sender's. From the HTML it takes every blockquote, the
+  quote blocks of Gmail and Yahoo, and everything from an Outlook header on. A text ends at an
+  "Original Message" line, an "On … wrote:" line over unmarked text, or Outlook's fields (a From
+  line with a sent or subject line under it), in English, German, French, or Italian. Lines that
+  start with `>` are left out.
+- When a text was cut and the HTML shows no quote, the booking data in the HTML is not read.
 - A mail with a calendar file has no event from its words: the invite card speaks for it.
 - When booking data gives or calls off a booking, the words give no event. Deadlines stay.
 - A body it cannot read gives no dates.

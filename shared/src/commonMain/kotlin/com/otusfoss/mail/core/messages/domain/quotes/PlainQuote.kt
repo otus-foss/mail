@@ -110,12 +110,14 @@ private fun List<String>.originalAt(
         ?: QuoteStart(index, fieldsHeader(fields), last + 1 + fields.size)
 }
 
-private fun List<String>.nextNonBlank(index: Int): Int? = (index + 1 until size).firstOrNull { this[it].isNotBlank() }
+internal fun List<String>.nextNonBlank(index: Int): Int? = (index + 1 until size).firstOrNull { this[it].isNotBlank() }
 
-private fun isMarkedOrBlank(line: String): Boolean = line.isBlank() || line.trimStart().startsWith('>')
+internal fun String.isMarked(): Boolean = trimStart().startsWith('>')
+
+private fun isMarkedOrBlank(line: String): Boolean = line.isBlank() || line.isMarked()
 
 private val MARK = Regex("""^\s?>\s?""")
-private val ORIGINAL = Regex("^$ORIGINAL_MESSAGE$", RegexOption.IGNORE_CASE)
+internal val ORIGINAL = Regex("^$ORIGINAL_MESSAGE$", RegexOption.IGNORE_CASE)
 
 /** The separator line Outlook and Proton Mail write above a quoted message, in English or German. */
 internal const val ORIGINAL_MESSAGE = """-{2,}\s*(?:Original Message|Ursprüngliche Nachricht)\s*-{2,}"""

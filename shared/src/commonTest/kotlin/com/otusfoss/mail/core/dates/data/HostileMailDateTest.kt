@@ -71,6 +71,10 @@ class HostileMailDateTest {
             "</p",
             "&#",
             "&",
+            "<a",
+            "</blockquote>",
+            "<div class=\"a b ",
+            "<div class=class=",
         ).forEach { quick(it, item + it.repeat(MEGABYTE / it.length)) }
     }
 
@@ -98,7 +102,16 @@ class HostileMailDateTest {
     @Test
     fun aMegabyteOfTextIsReadOnce() {
         val zulu = concert("2027-03-12T20:00:00Z")
-        listOf("20:00 ", "8 p.m.", "20.00.", "1", "1:", "> ", "-----Original Message-----\n", "On a wrote\n").forEach {
+        listOf(
+            "20:00 ",
+            "8 p.m.",
+            "20.00.",
+            "1",
+            "1:",
+            "> ",
+            "-----Original Message-----\n",
+            "On a wrote\n",
+        ).plus(QUOTE_LINES).forEach {
             val text = it.repeat(MEGABYTE / it.length)
             quick(it, zulu, text)
         }
@@ -106,6 +119,9 @@ class HostileMailDateTest {
         quick("spaces", plain = "Hi", subject = "Re" + " ".repeat(MEGABYTE))
     }
 }
+
+private val QUOTE_LINES =
+    listOf("On a wrote:\n\n", "From: a\n", "From: a\n\n\n\n", "From: a\nSubject: b\n")
 
 private const val DEEP = 100_000
 private const val MANY = 10_000

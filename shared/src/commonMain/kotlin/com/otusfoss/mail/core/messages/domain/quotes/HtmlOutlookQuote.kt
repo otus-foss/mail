@@ -7,19 +7,29 @@ package com.otusfoss.mail.core.messages.domain.quotes
  * first [MAX_BORDERED_DIVS] bordered divs are read for the lines, so a message full of them stays quick.
  */
 internal fun outlookQuote(html: String): HtmlQuoteSplit? {
-    val start =
-        startTags(html, "div", OUTLOOK_WEB).firstOrNull()
-            ?: startTags(
-                html,
-                "div",
-                OUTLOOK_DESKTOP,
-            ).take(MAX_BORDERED_DIVS).firstOrNull { fieldsAt(html, it) != null }
-            ?: return null
+    val start = outlookStart(html) { fieldsAt(html, it) != null } ?: return null
     val (_, end) = elementEnd(html, start, "div")
     val header = fieldsAt(html, start)
     val cut = startTagBefore(html, start, HR) ?: start
     return HtmlQuoteSplit(html.substring(0, cut), withoutWrapperEnds(html.substring(end)), header)
 }
+
+/**
+ * Where Outlook's header starts: at its `divRplyFwdMsg` div, or at the first of the bordered divs
+ * that [isHeader] takes.
+ */
+internal fun outlookStart(
+    html: String,
+    isHeader: (Int) -> Boolean,
+): Int? =
+    startTags(html, "div", OUTLOOK_WEB).firstOrNull()
+        ?: startTags(html, "div", OUTLOOK_DESKTOP).take(MAX_BORDERED_DIVS).firstOrNull(isHeader)
+
+/** The lines of text in the div opening at [start]. */
+internal fun divLines(
+    html: String,
+    start: Int,
+): List<String> = markupText(innerHtml(html, start, elementEnd(html, start, "div").first)).lines()
 
 /**
  * [quote] without the end tags of elements that opened before it, such as the reply's own `</div></body>`.
@@ -41,10 +51,7 @@ private fun withoutWrapperEnds(quote: String): String {
 private fun fieldsAt(
     html: String,
     start: Int,
-): QuoteHeader? {
-    val (closeStart, _) = elementEnd(html, start, "div")
-    return fieldsHeader(markupText(innerHtml(html, start, closeStart)).lines())
-}
+): QuoteHeader? = fieldsHeader(divLines(html, start))
 
 /** In a `<div>` start tag: the id Outlook on the web gives the header. */
 private val OUTLOOK_WEB = Regex("""\bid\s*=\s*["']?divRplyFwdMsg""", RegexOption.IGNORE_CASE)

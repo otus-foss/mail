@@ -55,6 +55,15 @@ const val SELF_NAME = "yourself"
 internal val String.isForward: Boolean
     get() = trim().noticePrefixes().any { it.groups[1] != null }
 
+/** Whether the mail is itself a forward, and not a reply to one. */
+internal val String.startsAsForward: Boolean
+    get() =
+        trim()
+            .noticePrefixes()
+            .firstOrNull()
+            ?.groups
+            ?.get(1) != null
+
 /** The reply and forward prefixes at the start of a subject, in many languages. */
 private fun String.noticePrefixes(): Sequence<MatchResult> =
     generateSequence(NOTICE_PREFIX.matchAt(this, 0)) { NOTICE_PREFIX.matchAt(this, it.range.last + 1) }

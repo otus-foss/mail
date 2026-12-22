@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.hasInvite
 import com.otusfoss.mail.core.messages.data.schemaItems
 import com.otusfoss.mail.core.messages.domain.isForward
+import com.otusfoss.mail.core.messages.domain.startsAsForward
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -32,9 +33,10 @@ class MailDateReader(
     private fun datesIn(email: EmailObject): FoundDates {
         val zone = zone()
         val arrived = Instant.parse(email.receivedAt).toLocalDateTime(zone).date
-        val body = email.writtenBody()
+        // Reading a forward at all means forwards count, so what it quotes is what it is read for.
+        val body = email.writtenBody(forwarding = email.subject.orEmpty().startsAsForward)
         val booked =
-            body.html
+            body.markup
                 ?.let { bookingDates(schemaItems(it), body.texts, arrived, zone) }
                 ?: FoundDates()
         // The invite card and the booking data speak for an event better than a phrase does.
