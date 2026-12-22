@@ -35,7 +35,18 @@ class LiveListingTest {
             val all = mail.services.mail.more(scope, MailQuery())
             assertEquals((60 downTo 1).map { "Mail $it" }, all.messages.map { it.subject })
             assertTrue(!all.hasMore)
-            assertEquals(60L, mail.services.mail.count(scope, MailQuery()))
+        }
+
+    @Test
+    fun countsWhatAFilterKeeps() =
+        live { server ->
+            val other = OtherClient(server, server.user)
+            val folder = other.newFolder()
+            other.create(folder, listOf(SeedMail("Read", keywords = setOf(Keywords.SEEN)), SeedMail("Unread")))
+            val mail = LiveMail.signedIn(server)
+
+            val unread = MailQuery(InboxFilters(status = ReadStatus.Unread))
+            assertEquals(1L, mail.services.mail.count(MailScope.Folder(mail.loginId, folder), unread))
         }
 
     @Test

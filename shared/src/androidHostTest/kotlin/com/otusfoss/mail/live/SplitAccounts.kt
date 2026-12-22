@@ -19,7 +19,7 @@ import okio.Buffer
 
 /**
  * Makes a server that serves every capability from one account look like one that keeps each in an
- * account of its own. RFC 8620 allows that, and neither test server does it. A request that names
+ * account of its own. RFC 8620 allows that, and no test server does it. A request that names
  * another capability's account for a method reaches the server as an account that does not exist,
  * and is listed in [wrong].
  */
@@ -86,29 +86,36 @@ internal class SplitAccounts : Interceptor {
         val accounts = json.getValue("accounts").jsonObject
         val primary = json.getValue("primaryAccounts").jsonObject
         val split =
-            OWNERS.values.distinct().mapNotNull { capability ->
-                val real = primary[capability]?.jsonPrimitive?.content ?: return@mapNotNull null
-                val account = accounts.getValue(real).jsonObject
-                val own = account.getValue("accountCapabilities").jsonObject.filterKeys { it == capability }
-                realIds[alias(capability) + real] = real
-                Triple(
-                    capability,
-                    alias(capability) + real,
-                    JsonObject(account + ("accountCapabilities" to JsonObject(own))),
-                )
+            OWNERS.values.distinct().mapNotNull { owner ->
+                val real = primary[owner]?.jsonPrimitive?.content ?: return@mapNotNull null
+                realIds[alias(owner) + real] = real
+                owner to alias(owner) + real
             }
-        val moved = split.map { it.first }.toSet()
-        val kept =
-            accounts.mapValues { (_, account) ->
-                val capabilities = account.jsonObject.getValue("accountCapabilities").jsonObject
-                JsonObject(account.jsonObject + ("accountCapabilities" to JsonObject(capabilities - moved)))
+        val moved = split.flatMap { heldWith(it.first) }.toSet()
+        val own =
+            split.associate { (owner, id) ->
+                id to withCapabilities(accounts.getValue(realIds.getValue(id))) { it in heldWith(owner) }
             }
+        val kept = accounts.mapValues { (_, account) -> withCapabilities(account) { it !in moved } }
+        val primaries = split.flatMap { (owner, id) -> heldWith(owner).map { it to JsonPrimitive(id) } }
         return JsonObject(
             json +
-                ("accounts" to JsonObject(kept + split.associate { it.second to it.third })) +
-                ("primaryAccounts" to JsonObject(primary + split.associate { it.first to JsonPrimitive(it.second) })),
+                ("accounts" to JsonObject(kept + own)) +
+                ("primaryAccounts" to JsonObject(primary + primaries)),
         )
     }
+
+    private fun withCapabilities(
+        account: JsonElement,
+        keep: (String) -> Boolean,
+    ): JsonObject {
+        val capabilities = account.jsonObject.getValue("accountCapabilities").jsonObject
+        return JsonObject(account.jsonObject + ("accountCapabilities" to JsonObject(capabilities.filterKeys(keep))))
+    }
+
+    /** Identities and submissions live in the account that holds the mail (RFC 8621, section 7). */
+    private fun heldWith(owner: String): Set<String> =
+        if (owner == JmapCapability.MAIL) setOf(owner, JmapCapability.SUBMISSION) else setOf(owner)
 
     private fun alias(capability: String): String = "only-${capability.substringAfterLast(':')}-"
 
@@ -120,8 +127,8 @@ internal class SplitAccounts : Interceptor {
                 "Email" to JmapCapability.MAIL,
                 "Thread" to JmapCapability.MAIL,
                 "SearchSnippet" to JmapCapability.MAIL,
-                "Identity" to JmapCapability.SUBMISSION,
-                "EmailSubmission" to JmapCapability.SUBMISSION,
+                "Identity" to JmapCapability.MAIL,
+                "EmailSubmission" to JmapCapability.MAIL,
                 "AddressBook" to JmapCapability.CONTACTS,
                 "ContactCard" to JmapCapability.CONTACTS,
                 "SieveScript" to JmapCapability.SIEVE,

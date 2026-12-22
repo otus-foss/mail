@@ -6,6 +6,7 @@ the machine. The images are pinned by digest.
 
 from __future__ import annotations
 
+import json
 import os
 import shlex
 import shutil
@@ -25,6 +26,32 @@ CYRUS = (
     "ghcr.io/cyrusimap/cyrus-docker-test-server"
     "@sha256:41454bbd1501a1400f318b03d80cd49269ebf706b607182817d1677c1a923325"
 )
+
+
+# Gives each user every right on their folders. The image's own step matches only the inbox of a
+# user with a domain, whose folders are named user/ada/Drafts@example.org.
+CYRUS_GRANT = r"""
+use IO::Socket::INET;
+my $imap = IO::Socket::INET->new(PeerAddr => "127.0.0.1:8143", Timeout => 10) or die "no IMAP";
+sub send_line {
+    my ($line) = @_;
+    my @answer;
+    print $imap "t $line\r\n";
+    while (defined(my $reply = <$imap>)) {
+        die "$line: $reply" if $reply =~ /^t (NO|BAD)/;
+        return @answer if $reply =~ /^t OK/;
+        push @answer, $reply;
+    }
+    die "$line: no answer";
+}
+scalar <$imap>;
+send_line("login admin admin");
+for my $user (@ARGV) {
+    for (send_line(qq(list "" "user/$user/*\@example.org"))) {
+        send_line(qq(setacl "$1" $user\@example.org lrswipkxtecdan)) if m{ "/" "?([^"\r]+)"?\r};
+    }
+}
+"""
 
 
 def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -136,38 +163,46 @@ class James(Container):
 
 
 class Cyrus(Container):
-    """The Cyrus project's test server, whose postfix keeps outgoing mail in Mailpit.
+    """The Cyrus project's test server, whose postfix keeps mail for other domains in Mailpit.
 
     Its login service accepts any password, so password checks cannot be tested on it.
     """
 
     name = "cyrus"
     image = CYRUS
+    management = "http://127.0.0.1:38201"
 
     def options(self) -> list[str]:
+        # A user of the default domain gets an identity without an address, so pick another one.
         environment = {
-            "DEFAULTDOMAIN": "example.org",
+            "DEFAULTDOMAIN": "internal.invalid",
             "JMAPBASEURL": "http://127.0.0.1:38280",
             "SERVERNAME": "mail.example.org",
         }
         settings = [value for pair in environment.items() for value in ("-e", "=".join(pair))]
-        return ["-p", "127.0.0.1:38280:8080", *settings]
+        return ["-p", "127.0.0.1:38280:8080", "-p", "127.0.0.1:38201:8001", *settings]
 
     def provision(self) -> None:
-        wait_for("http://127.0.0.1:38280/jmap/")
-        # The image makes user1 to user5 after its web server starts to answer.
-        for _ in range(60):
-            status, _body = call("http://127.0.0.1:38280/jmap/", ("user2", PASSWORD))
-            if status == 200:
-                return
-            subprocess.run(["sleep", "1"], check=True)
-        raise RuntimeError("Cyrus did not create its users")
+        # The image makes user1 to user5 and only then starts its management server.
+        wait_for(f"{self.management}/user1")
+        status, empty = call(f"{self.management}/user1")
+        if status != 200:
+            raise RuntimeError(f"Cyrus did not export user1: {status}")
+        for name in ("ada", "grace"):
+            # Only the image's older routes take a dot in a user name.
+            path = f"{self.management}/{name}@example.org"
+            status, reply = call(path, body=json.loads(empty), method="PUT")
+            if status != 204:
+                raise RuntimeError(f"Cyrus refused {name}: {status} {reply[:200]!r}")
+        deliver = "postconf -e virtual_mailbox_domains=example.org && postfix reload"
+        docker("exec", self.container, "sh", "-c", deliver)
+        docker("exec", self.container, "perl", "-e", CYRUS_GRANT, "ada", "grace")
 
     def properties(self) -> dict[str, str]:
         return {
             "version": "Cyrus IMAP 3.13.8-650-g373ea661b",
             "url": "http://127.0.0.1:38280/.well-known/jmap",
             "password": PASSWORD,
-            "user": "user1",
-            "other": "user2",
+            "user": "ada@example.org",
+            "other": "grace@example.org",
         }

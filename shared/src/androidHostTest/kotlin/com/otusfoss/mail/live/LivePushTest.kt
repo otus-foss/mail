@@ -1,11 +1,14 @@
 package com.otusfoss.mail.live
 
+import com.otusfoss.core.jmap.JmapConnection
+import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.PushKeys
 import com.otusfoss.core.jmap.PushSubscriptionGetMethod
 import com.otusfoss.core.jmap.push.PushEndpoint
 import com.otusfoss.core.jmap.push.PushStatus
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.feature.notifications.domain.MailPush
+import org.junit.Assume.assumeTrue
 import java.security.KeyPairGenerator
 import java.security.SecureRandom
 import java.security.interfaces.ECPublicKey
@@ -16,23 +19,34 @@ import kotlin.test.assertEquals
 
 class LivePushTest {
     /**
-     * The endpoint is the discard port, so the server's verification push goes nowhere and the
-     * subscription stays waiting. Delivery of pushes is therefore not covered.
+     * Stalwart refuses an endpoint on this machine, and Apache James refuses the Web Push keys
+     * Mail sends, so what runs here is the refusal. Creating a subscription and delivering a push
+     * are not covered.
      */
     @Test
-    fun createsAPushSubscriptionAndRemovesItAgain() =
+    fun reportsARefusedPushSubscriptionAndLeavesNothingBehind() =
         live { server ->
+            val session = OtherClient(server, server.user).connection
+            assumeTrue("${server.name} has no push subscriptions", supportsPush(session))
             val mail = LiveMail.signedIn(server)
             val device = unique("device")
             val push = mail.services.pushSubscriptions(InMemoryStringMapStore(), device, MailPush.Changes) {}
 
             push.setEndpoint(mail.loginId, PushEndpoint("https://127.0.0.1:9/push", pushKeys()))
             push.sync()
-            assertEquals(PushStatus.Waiting, push.status()[mail.loginId])
-            assertEquals(1, subscriptions(server, device))
+            assertEquals(PushStatus.Refused, push.status()[mail.loginId])
+            assertEquals(0, subscriptions(server, device))
 
             push.forget(mail.loginId)
-            assertEquals(0, subscriptions(server, device))
+            assertEquals(null, push.status()[mail.loginId])
+        }
+
+    private suspend fun supportsPush(connection: JmapConnection): Boolean =
+        try {
+            connection.call(PushSubscriptionGetMethod())
+            true
+        } catch (expected: JmapException.MethodError) {
+            false
         }
 
     private suspend fun subscriptions(

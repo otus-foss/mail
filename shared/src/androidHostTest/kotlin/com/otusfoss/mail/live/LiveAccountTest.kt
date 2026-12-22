@@ -1,11 +1,13 @@
 package com.otusfoss.mail.live
 
+import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapCapability
+import com.otusfoss.core.jmap.JmapIds
+import com.otusfoss.core.jmap.JmapType
 import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.mail.feature.folders.domain.FolderOutcome
 import com.otusfoss.mail.feature.folders.domain.RuleAvailability
 import io.ktor.client.engine.okhttp.OkHttp
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -117,19 +119,24 @@ class LiveAccountTest {
         person: String,
         readable: Boolean,
     ) {
-        val patch: JsonObject =
+        val account = owner.account()
+        val patch =
             buildJsonObject {
-                if (readable) {
-                    putJsonObject("shareWith/$person") { put("mayReadItems", true) }
-                } else {
-                    put("shareWith/$person", JsonNull)
+                putJsonObject("shareWith") {
+                    if (readable) putJsonObject(person) { put("mayReadItems", true) }
                 }
             }
-        val result = owner.connection.call(SetMethod(MAILBOX, owner.account(), update = mapOf(folderId to patch)))
+        // Cyrus wants the mail capability named beside the sharing one.
+        val result =
+            owner.connection.request {
+                call(GetMethod(MAILBOX, account, JmapIds.Of(listOf(folderId)), listOf("id")))
+                call(SetMethod(SHARED_MAILBOX, account, update = mapOf(folderId to patch)))
+            }
         check(folderId in result.updated) { "Sharing was not set: ${result.firstError}" }
     }
 
     private companion object {
         const val MAIL_SHARE = "urn:ietf:params:jmap:mail:share"
+        val SHARED_MAILBOX = JmapType("Mailbox", MAIL_SHARE, JsonObject.serializer())
     }
 }

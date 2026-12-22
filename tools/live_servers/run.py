@@ -42,6 +42,8 @@ def run_tests(server, gradle: list[str], tests: str) -> int:
     shutil.rmtree(RESULTS, ignore_errors=True)
     task = [":shared:testAndroidHostTest", "--tests", tests, "--rerun", *flags]
     status = subprocess.run([*gradle, *task], cwd=ROOT).returncode
+    if RESULTS.exists():
+        shutil.copytree(RESULTS, server.work / "junit", dirs_exist_ok=True)
     report = server.work / "results.txt"
     report.write_text(summary(properties["version"]))
     print(report.read_text())

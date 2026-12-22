@@ -46,39 +46,41 @@ class LiveActionsTest {
     fun addsAMailToASecondFolderAndDeletesOnlyOneCopy() =
         live { server ->
             val other = OtherClient(server, server.user)
-            val first = other.newFolder()
-            val second = other.newFolder()
-            val id = other.create(first, SeedMail("Twice"))
+            val folder = other.newFolder()
+            val trash = other.mailbox("trash")
+            val subject = unique("Twice")
+            val id = other.create(folder, SeedMail(subject))
             val mail = LiveMail.signedIn(server)
 
-            assertTrue(mail.services.writer.setInFolder(mail.row(first, "Twice"), second, inFolder = true))
-            assertEquals(setOf(first, second), other.mailboxIds(id))
+            assertTrue(mail.services.writer.setInFolder(mail.row(folder, subject), trash, inFolder = true))
+            assertEquals(setOf(folder, trash), other.mailboxIds(id))
 
-            mail.services.writer.delete(listOf(mail.row(second, "Twice")))
-            assertEquals(setOf(first), other.mailboxIds(id), "Deleting in one folder must keep the other copy")
+            mail.services.writer.delete(listOf(mail.row(trash, subject)))
+            assertEquals(setOf(folder), other.mailboxIds(id), "Deleting in Trash must keep the other copy")
         }
 
     @Test
-    fun deletesForGoodAndEmptiesAFolder() =
+    fun deletesForGoodAndEmptiesTheTrash() =
         live { server ->
             val other = OtherClient(server, server.user)
-            val folder = other.newFolder()
-            val gone = other.create(folder, SeedMail("Gone"))
-            val rest = other.create(folder, List(5) { SeedMail("Rest $it") })
+            val trash = other.mailbox("trash")
+            val subject = unique("Gone")
+            val gone = other.create(trash, SeedMail(subject))
+            val rest = other.create(trash, List(5) { SeedMail(unique("Rest")) })
             val mail = LiveMail.signedIn(server)
 
             assertEquals(
                 1,
                 mail.services.writer
-                    .delete(listOf(mail.row(folder, "Gone")))
+                    .delete(listOf(mail.row(trash, subject)))
                     .size,
             )
             assertNull(other.email(gone))
 
-            val emptied = mail.services.writer.empty(mail.loginId, folder)
+            val emptied = mail.services.writer.empty(mail.loginId, trash)
             assertTrue(emptied.complete)
-            assertEquals(rest.toSet(), emptied.emailIds)
-            assertEquals(emptyList(), other.emailsIn(folder))
+            assertTrue(emptied.emailIds.containsAll(rest), "Only emptied ${emptied.emailIds}")
+            assertEquals(emptyList(), other.emailsIn(trash))
         }
 
     /** More than the low limits of the `stalwart-limits` run take in one request. */
@@ -87,8 +89,8 @@ class LiveActionsTest {
         live { server ->
             val other = OtherClient(server, server.user)
             val from = other.newFolder()
-            val to = other.newFolder()
-            val ids = other.create(from, List(10) { SeedMail("Many $it") })
+            val trash = other.mailbox("trash")
+            val ids = other.create(from, List(10) { SeedMail(unique("Many")) })
             val mail = LiveMail.signedIn(server)
             val writer = mail.services.writer
 
