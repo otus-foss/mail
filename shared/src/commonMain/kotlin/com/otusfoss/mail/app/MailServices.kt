@@ -103,6 +103,8 @@ class MailServices(
     internal val host: MailPlatform = MailPlatform(),
     /** Where saved logins and waiting changes are read and written, off the main thread. */
     private val io: CoroutineContext = Dispatchers.IO,
+    /** Where the dates in mail change: the main thread. */
+    internal val main: CoroutineContext = Dispatchers.Main,
     createClient: () -> JmapClient = { JmapClient() },
 ) : PushServices {
     internal val nightly: NightlyUpdates get() = host.nightly
@@ -146,7 +148,17 @@ class MailServices(
             connections,
             logins,
             MailAccountService,
-            listOf(device, changes, compose.drafts, folderChanges, reminders.kept, accountCache, retention, avatars),
+            listOf(
+                device,
+                changes,
+                compose.drafts,
+                folderChanges,
+                reminders.kept,
+                accountCache,
+                dates,
+                retention,
+                avatars,
+            ),
         )
     }
 
@@ -163,13 +175,18 @@ class MailServices(
         ReminderServices(connections, cache, mailboxes, { compose.drafts.list }, stores, host, io)
     }
 
+    /** The dates found in mail; see docs/dates.md. */
+    val dates by lazy { DateServices(connections, cache, serverSites, stores, host, main) }
+
     /** The changes a notification's buttons make to one email. */
     val byIdWriter: EmailByIdWriter by lazy { JmapEmailByIdWriter(connections, changes, mailboxes) }
     internal val mail: MailSource by lazy {
         mailSource(connections, cache, WaitingMail(changes, compose.drafts), mailboxes, serverSites, host.categoriesOn)
     }
     internal val trackForwards: Boolean get() = host.trackForwards
-    internal val bodies: MessageBodies by lazy { JmapMessageBodies(connections, cache, trackForwards = trackForwards) }
+    internal val bodies: MessageBodies by lazy {
+        JmapMessageBodies(connections, cache, trackForwards = trackForwards, bodiesSaved = dates::bodiesSaved)
+    }
     private val compose: JmapComposeMail by lazy {
         JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox, reminders.kept)
     }

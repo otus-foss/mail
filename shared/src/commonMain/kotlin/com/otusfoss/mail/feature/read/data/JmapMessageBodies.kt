@@ -66,6 +66,9 @@ class JmapMessageBodies(
     private val parsing: CoroutineContext = Dispatchers.Default,
     private val trackForwards: Boolean = false,
     private val saving: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    /** Told of the bodies just saved in an account's cache, on [saving]. */
+    private val bodiesSaved: suspend (account: MailCache, loginId: String, emails: List<EmailObject>) -> Unit =
+        { _, _, _ -> },
 ) : MessageBodies {
     private val savedBodies = MutableSharedFlow<Pair<String, String>>()
 
@@ -202,6 +205,7 @@ class JmapMessageBodies(
                 remove(CacheKind.Category, emails.map { it.id })
             }
             emails.forEach { savedBodies.emit(loginId to it.id) }
+            bodiesSaved(this, loginId, emails)
         } catch (expected: CacheStorageException) {
             // A fetched body can still be opened without a persistent copy.
         }

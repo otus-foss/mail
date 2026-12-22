@@ -1,6 +1,7 @@
 package com.otusfoss.mail.app
 
 import com.otusfoss.mail.core.cache.CacheKind
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -28,12 +29,15 @@ suspend fun MailServices.trimCache(now: Instant = Clock.System.now()) {
  * Drops what the user made of mails whose last date is more than [DECISION_RETENTION] past [now],
  * and writes only when some went.
  */
-private fun MailServices.trimDateDecisions(now: Instant) {
+private suspend fun MailServices.trimDateDecisions(now: Instant) {
     val store = stores.dates ?: return
     val oldest = (now - DECISION_RETENTION).toLocalDateTime(TimeZone.currentSystemDefault()).date
-    val saved = store.read()
-    val kept = saved.filterValues { it.until >= oldest }
-    if (kept.size < saved.size) store.write(kept)
+    // The user's steps are written on the main thread, so none made meanwhile is lost to this.
+    withContext(main) {
+        val saved = store.read()
+        val kept = saved.filterValues { it.until >= oldest }
+        if (kept.size < saved.size) store.write(kept)
+    }
 }
 
 /**

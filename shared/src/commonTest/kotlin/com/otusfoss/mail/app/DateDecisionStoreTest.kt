@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.MailDateStore
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -87,7 +88,7 @@ class DateDecisionStoreTest {
                 ),
             )
             writes = 0
-            val services = MailServices(stores = MailDeviceStores(dates = store))
+            val services = MailServices(stores = MailDeviceStores(dates = store), main = Dispatchers.Unconfined)
 
             services.trimCache(now)
             services.trimCache(now)

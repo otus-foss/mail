@@ -6,6 +6,7 @@ import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
@@ -31,6 +32,7 @@ internal fun AppEffects(
     AvatarEffects(states, behaviorState)
     ImageEffects(services, states, behaviorState)
     CategoryEffects(states, behaviorState)
+    DateEffects(services, behaviorState)
     PageRequestEffects(services, states, show)
     MessageOpenEffects(states, navigation::go)
 }
@@ -182,3 +184,22 @@ private fun CategoryEffects(
             .collect { on -> if (on) states.list.feed.refresh() }
     }
 }
+
+/**
+ * Shows the dates in mail at launch, and a little later reads the bodies this version of the finder
+ * has not read. Turning Find dates in mail on does the same; off, both do nothing.
+ */
+@Composable
+private fun DateEffects(
+    services: MailServices,
+    behaviorState: MailBehaviorState,
+) {
+    LaunchedEffect(services, behaviorState.behavior.read.findDates) {
+        services.dates.load()
+        delay(FIRST_LIST_TIME)
+        services.dates.readMissing()
+    }
+}
+
+/** The first seconds after launch belong to the first list. */
+private val FIRST_LIST_TIME = 3.seconds
