@@ -270,10 +270,11 @@ first. A mail the server no longer has loses its date record. A row on top for i
 nothing about how far the list has loaded.
 
 The place is decided when the list loads, so a row does not move at midnight; the next load moves
-it. A date the user changes or removes, and the **Find dates in mail** switch, load the list again
-at once. A list's first rows wait for the dates saved on the device (`DateServices.load`), so
-pills and tickets are there from the start. The first rows' bodies download ahead, so a ticket on
-top opens offline.
+it. Mail that comes on screen on another day than before loads the Inbox and the open list pages
+again, as after a change on the server (`reloadOnNewDay`). A date the user changes or removes, and
+the **Find dates in mail** switch, load the list again at once. A list's first rows wait for the
+dates saved on the device (`DateServices.load`), so pills and tickets are there from the start. The
+first rows' bodies download ahead, so a ticket on top opens offline.
 
 A ticket that waits for a [reminder](reminders.md) stays hidden until then, also on its own day.
 Once it came back it stands in the ticket's place and says "Reminder" until opened.
@@ -284,8 +285,8 @@ Filing a ticket from the top of the Inbox, or from the mail opened there, means 
 it. It then stays off the top for that date, also when a newer mail of the conversation repeats
 it. A later day, such as the return leg of a trip, comes up on its own day before. The date and its
 pill stay. A date the user changes afterwards comes up again, also when another mail of the
-conversation still names the old one. Only the action that put it away brings it
-back, by its Undo or when the server refuses it, so an Undo of a later move leaves it put away.
+conversation still names the old one. Only the action that put it away brings it back, by its Undo
+or when the server refuses it, so an Undo of a later move leaves it put away.
 
 - **In the Inbox:** Archive, Move, and Read later work as on every row, and put it away. Undo
   brings both back, and so does a move the server refuses.

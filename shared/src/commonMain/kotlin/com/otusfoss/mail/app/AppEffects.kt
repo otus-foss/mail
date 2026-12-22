@@ -109,6 +109,10 @@ private fun ServerChangeEffects(
             .filter { it }
             .collect { services.reminders.check() }
     }
+    // A new day moves tickets on and off the top, so every list loads again as after a change.
+    LaunchedEffect(services) {
+        services.clock.reloadOnNewDay(services.visibility.shown, services.serverChanges::changed)
+    }
     LaunchedEffect(services) {
         checkWhileShown(services.visibility.shown, { SERVER_CHECK_INTERVAL }) {
             if (services.serverStates.changed()) {

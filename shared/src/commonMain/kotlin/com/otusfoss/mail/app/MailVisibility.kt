@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
@@ -66,6 +67,26 @@ internal suspend fun checkWhileShown(
         while (visible) {
             check()
             delay(wait())
+        }
+    }
+}
+
+/**
+ * Runs [reload] when Mail comes on screen on another day than it last did, by the zone the phone is
+ * in then. Lists stay in memory overnight, and which rows stand on top of one depends on the day.
+ * While Mail stays on screen over midnight, rows stay where they are.
+ */
+internal suspend fun MailClock.reloadOnNewDay(
+    shown: StateFlow<Boolean>,
+    reload: () -> Unit,
+) {
+    read()
+    var seen = today
+    shown.filter { it }.collect {
+        read()
+        if (today != seen) {
+            seen = today
+            reload()
         }
     }
 }
