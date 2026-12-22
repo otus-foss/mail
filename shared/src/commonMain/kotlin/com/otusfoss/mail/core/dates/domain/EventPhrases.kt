@@ -8,7 +8,8 @@ private val DATE_LABELS =
     overlappingWords(
         listOf("appointment date", "reservation date", "travel date", "date of travel", "event date") +
             listOf("reisedatum", "reisetermin", "veranstaltungsdatum", "date du rendez-vous", "date de voyage") +
-            listOf("date du voyage", "data dell'appuntamento", "data del viaggio"),
+            listOf("date du voyage", "data dell'appuntamento", "data del viaggio", "visit date", "date of visit") +
+            listOf("besuchsdatum", "date de la visite", "data della visita"),
     )
 
 /** Labels of the days of a stay or a trip. The earliest of them is the date. */

@@ -99,7 +99,8 @@ private const val REACH = 30
 private val BARE_DUE =
     setOf("due", "due on", "due by", "is due", "due on or before", "payable by", "payable on", "zahlbar am") +
         setOf("fallig", "fallig am", "fallig bis", "fallig per", "fallig zum", "exigible le", "pagabile entro") +
-        setOf("payable avant le", "payable jusqu'au", "payable au plus tard le")
+        setOf("payable avant le", "payable jusqu'au", "payable au plus tard le") +
+        setOf("est du le", "est due le", "sera du le", "sont dus le")
 
 private val BORROWED_BY = wholeWords(listOf("return by", "register by"))
 private val BORROWED =

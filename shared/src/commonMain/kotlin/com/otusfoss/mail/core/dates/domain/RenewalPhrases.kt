@@ -8,6 +8,7 @@ private val RENEWS =
     overlappingWords(
         listOf("renews", "will renew", "will automatically renew", "is set to renew", "renewal date", "next renewal") +
             listOf("will be renewed", "will be automatically renewed", "will automatically be renewed") +
+            listOf("auto-renews", "will auto-renew", "is set to auto-renew", "will be auto-renewed") +
             listOf("erneuert sich am", "verlängerungsdatum", "nächste verlängerung") +
             listOf("se renouvelle(?: automatiquement)? le", "se renouvellera(?: automatiquement)? le") +
             listOf("sera(?: automatiquement)? renouvelée?(?: automatiquement)? le") +
@@ -42,6 +43,7 @@ private val CONDITION =
 private val RENEWS_AFTER =
     overlappingWords(
         listOf("will renew", "will automatically renew", "is set to renew", "renews") +
+            listOf("auto-renews", "will auto-renew") +
             listOf("sera renouvelée?", "se renouvellera", "se renouvelle") +
             listOf("si rinnova", "si rinnoverà", "verrà rinnovat[oa]"),
     )

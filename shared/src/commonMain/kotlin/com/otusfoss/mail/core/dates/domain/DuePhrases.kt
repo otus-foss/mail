@@ -24,6 +24,7 @@ private val DUE =
             listOf("à payer avant le", "à payer au plus tard le", "à payer jusqu'au", "à régler avant le") +
             listOf("à régler au plus tard le", "à régler jusqu'au", "payable avant le", "payable jusqu'au") +
             listOf("payable au plus tard le", "exigible le", "date limite") +
+            listOf("est dû le", "est due le", "sera dû le", "sont dus le") +
             listOf("date limite de paiement", "date limite de réponse", "date limite d'inscription") +
             listOf("délai de paiement", "date limite de remise") +
             listOf("da pagare entro", "pagabile entro", "pagamento entro", "termine di pagamento") +
@@ -46,7 +47,7 @@ private val ASKED =
             listOf("no later than"),
     )
 private val ITALIAN = overlappingWords(listOf("scadenza", "data di scadenza", "scade il"))
-private val PREPOSITIONS = overlappingWords(listOf("by", "before", "bis", "avant le", "entro"))
+private val PREPOSITIONS = overlappingWords(listOf("by", "before", "bis", "avant le", "d'ici au", "d'ici le", "entro"))
 private val AFTER =
     overlappingWords(listOf("is due", "is the deadline", "fällig", "zahlbar", "date limite"))
 

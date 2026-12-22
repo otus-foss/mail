@@ -41,7 +41,8 @@ private val ENGLISH =
             listOf("appointment", "booking", "reservation", "table", "visit", "consultation", "check-?up", "flight") +
                 listOf("trip", "stay", "interview", "viewing", "inspection", "class", "course", "lesson") +
                 listOf("you have an appointment", "you have a booking", "you have a reservation") +
-                listOf("you've got an appointment"),
+                listOf("you've got an appointment", "you(?:'re| are) booked(?: in)?", "car service") +
+                listOf("we(?:'ve| have) booked your (?:service|mot)"),
         middle =
             "is has been was are confirmed booked scheduled reserved set on for at in with the a an your our new " +
                 "now clinic surgery practice office salon studio restaurant",
@@ -74,7 +75,7 @@ private val FRENCH =
     VisitLanguage(
         greetings = "bonjour bonsoir madame monsieur cher chère",
         opening = "nous vous confirmons rappelons rappel de votre avons le plaisir confirmer",
-        determiners = "votre vos ton ta la le un une",
+        determiners = "votre vos ton ta la le l' un une",
         kinds = "prochain prochaine nouveau nouvelle",
         nouns =
             listOf("rendez-vous", "réservation", "consultation", "visite", "vol", "séjour", "séance", "cours") +
@@ -89,7 +90,7 @@ private val ITALIAN =
     VisitLanguage(
         greetings = "gentile buongiorno buonasera ciao salve",
         opening = "le ti vi la confermiamo ricordiamo promemoria siamo lieti di confermare",
-        determiners = "il la tuo suo tua sua vostro vostra un una",
+        determiners = "il la l' tuo suo tua sua vostro vostra un una",
         kinds = "prossimo prossima nuovo nuova",
         nouns =
             listOf("appuntamento", "prenotazione", "visita", "volo", "soggiorno", "seduta", "lezione", "corso") +

@@ -16,6 +16,7 @@ internal val ACTS =
             listOf("inscrire", "inscrivez", "confirmer", "confirmez", "envoyer", "envoyez", "transmettre") +
             listOf("transmettez", "procéder", "procédez", "effectuer", "faire parvenir", "nous parvenir") +
             listOf("pagare", "paga", "pagate", "pagamento", "versare", "saldare", "restituire", "inviare", "invii") +
+            listOf("provvedere", "provvedi", "provveda") +
             listOf("inviate", "rispondere", "rispondi", "iscriversi", "confermare", "conferma", "effettuare") +
             listOf("fare pervenire"),
     )
@@ -39,7 +40,8 @@ internal val REQUESTS =
             listOf("you must", "you need to", "you have to", "make sure", "remember to", "don't forget") +
             listOf("do not forget", "sie müssen", "müssen sie", "du musst", "musst du", "denken sie daran") +
             listOf("vergessen sie nicht", "vous devez", "tu dois", "n'oubliez pas", "non dimenticare") +
-            listOf("non dimentichi"),
+            listOf("non dimentichi", "denk daran", "denk dran", "denkt daran", "pensez à", "pense à") +
+            listOf("ricordati di", "ricordatevi di", "ricordate di", "si ricordi di"),
     )
 
 /** "Überweise ich dir" is the sender's own act, though the verb comes first. */
@@ -70,6 +72,7 @@ internal val IMPERATIVE =
 internal val BILL_MUST =
     Regex(
         """(?<![\p{L}])(?:(?:must|has to|needs to|should|is to) be (?:paid|settled|made|received)|""" +
+            """(?:must|has to|needs to|should|is to) be (?:filed|submitted|returned|handed in)|""" +
             """(?:must|has to) reach us|""" +
             """(?:muss|mussen)(?![\p{L}])[^!?]{0,80}(?:bezahlt|uberwiesen|beglichen) (?:werden|sein)|""" +
             """(?:muss|mussen)(?![\p{L}])[^!?]{0,80}(?:eingehen|eintreffen|erfolgen)|""" +

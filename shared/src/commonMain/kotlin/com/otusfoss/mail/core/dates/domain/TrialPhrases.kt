@@ -4,8 +4,8 @@ import com.otusfoss.mail.core.text.overlappingWords
 
 private const val TRIAL = "(?:\\d{1,3}[ -]day )?(?:free )?trial(?: period)?"
 private const val TEST = "(?:testphase|testzeitraum|testabo|probeabo|probezeitraum|probemonat)(?: von \\d{1,3} tagen)?"
-private const val ESSAI = "(?:essai gratuit|période d'essai)(?: de \\d{1,3} jours)?"
-private const val PROVA = "(?:prova gratuita|periodo di prova)(?: di \\d{1,3} giorni)?"
+private const val ESSAI = "(?:essai gratuit|période d'essai(?: gratuite?)?)(?: de \\d{1,3} jours)?"
+private const val PROVA = "(?:prova gratuita|periodo di prova(?: gratuit[oa])?)(?: di \\d{1,3} giorni)?"
 
 private val ENDS =
     overlappingWords(
