@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.dates.domain.DateMail
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.findWrittenDates
+import com.otusfoss.mail.core.dates.domain.saysVisitOff
 import com.otusfoss.mail.core.dates.domain.soonestFirst
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.hasInvite
@@ -57,6 +58,7 @@ class MailDateReader(
         return found.copy(
             dates = (found.dates + phrased).soonestFirst(),
             codeLifetime = code?.lifetime,
+            callsOffVisit = attempt { saysVisitOff(subject, body.texts) } == true,
         )
     }
 

@@ -18,13 +18,18 @@ data class SpokenFor(
 /**
  * What a mail speaks for. A kind it names a date of in words, also one that is over, or one of the
  * [removed] kinds the user took its dates of, speaks for every older date of the kind. A kind it
- * books speaks for the older dates without a booking.
+ * books speaks for the older dates without a booking. A mail that calls a visit off speaks for every
+ * older event.
  */
 fun spokenFor(
     dates: List<MailDate>,
     removed: Set<DateKind> = emptySet(),
-): SpokenFor =
-    SpokenFor(
-        kinds = dates.filter { it.source is DateSource.Words }.map { it.kind }.toSet() + removed,
+    callsOffVisit: Boolean = false,
+): SpokenFor {
+    val inWords = dates.filter { it.source is DateSource.Words }.map { it.kind }
+    val calledOff = listOfNotNull(DateKind.Event.takeIf { callsOffVisit })
+    return SpokenFor(
+        kinds = (inWords + calledOff).toSet() + removed,
         unbookedKinds = dates.filter { it.booking != null }.map { it.kind }.toSet(),
     )
+}

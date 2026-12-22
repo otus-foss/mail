@@ -173,7 +173,8 @@ private fun EmailObject.namedBy(row: EmailObject?): EmailObject =
  * The time [MailCache.trim] goes by for this record: the end of its last date's day in [zone], or
  * its arrival when that is later. A mail that names a booking, for a date or to call it off, stays
  * as long as a later mail can move that booking, which is as far as the finder looks. Mails about
- * one booking count against each other, so none of them may go before the others.
+ * one booking count against each other, so none of them may go before the others. A mail that calls
+ * a visit off stays as long, since the visit can be months ahead.
  */
 private fun DateRecord.keptFrom(zone: TimeZone): Long {
     val bookingUntil =
@@ -182,7 +183,7 @@ private fun DateRecord.keptFrom(zone: TimeZone): Long {
             .toLocalDateTime(zone)
             .date
             .plus(YEARS_AHEAD, DateTimeUnit.YEAR)
-            .takeIf { found.calledOff.isNotEmpty() || found.dates.any { it.booking != null } }
+            .takeIf { found.callsOffVisit || found.calledOff.isNotEmpty() || found.dates.any { it.booking != null } }
     val lastDay = (found.dates.map { it.day } + listOfNotNull(bookingUntil)).maxOrNull() ?: return arrived
     return maxOf(
         arrived,

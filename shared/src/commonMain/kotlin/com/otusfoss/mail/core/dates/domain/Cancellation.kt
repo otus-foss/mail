@@ -34,6 +34,35 @@ internal fun saysCancelled(
         .maxOrNull() ?: Cancellation.Nothing
 }
 
+/**
+ * Whether [subject] or [texts] say that a visit or a booking does not happen as it stood: cancelled,
+ * moved or "fällt aus". Unlike [saysCancelled] a move counts, since the old day is wrong either way.
+ * One part of several says nothing, and neither does one leg of a trip.
+ */
+internal fun saysVisitOff(
+    subject: String,
+    texts: List<String>,
+): Boolean {
+    val title = subject.partRead().folded()
+    val sentences = texts.flatMap { text -> dateLines(text).flatMap { it.sentences() } } + title
+    if (sentences.any(::keepsAPart)) return false
+    val said =
+        sentences.map(::asDone).filter { saysCalledOff(it) && namesWhatIsBooked(it) } +
+            listOf(title).filter { TITLE.containsMatchIn(it) && !isHouseRule(it) }
+    return said.any {
+        !NOT_CANCELLED.containsMatchIn(it) && !ONE_WAY.containsMatchIn(it) && !PART.containsMatchIn(it)
+    }
+}
+
+/**
+ * [sentence] as [saysCalledOff] can read it. It takes the "to cancel" of "we have to cancel your
+ * appointment" for what anyone may do, and the dot of "auf den 19. März verschoben" for an end.
+ */
+private fun asDone(sentence: String): String =
+    sentence.replace(WE_MUST_CANCEL, "we have cancelled your").replace(ORDINAL_DOT, "$1 ")
+
+private fun keepsAPart(sentence: String): Boolean = CANCEL.containsMatchIn(sentence) && PART.containsMatchIn(sentence)
+
 private fun howMuch(sentence: String): Cancellation =
     if (WHOLE.containsMatchIn(sentence) && !ONE_WAY.containsMatchIn(sentence)) {
         Cancellation.Everything
@@ -43,12 +72,14 @@ private fun howMuch(sentence: String): Cancellation =
 
 /** Whether [sentence] says that only a part was cancelled, or that something else was booked instead. */
 private fun keepsSomething(sentence: String): Boolean =
-    (CANCEL.containsMatchIn(sentence) && PART.containsMatchIn(sentence)) ||
+    keepsAPart(sentence) ||
         (BOOKED_ANEW.containsMatchIn(sentence) && !OFFER.containsMatchIn(sentence))
 
 private fun namesWhatIsBooked(sentence: String): Boolean =
     WHOLE.containsMatchIn(sentence) || ONE.containsMatchIn(sentence) || ALONE.matches(sentence)
 
+private val WE_MUST_CANCEL = Regex("""(?<![\p{L}])we (?:have|had) to cancel your(?![\p{L}])""")
+private val ORDINAL_DOT = Regex("""(?<!\d)(\d{1,2})\. """)
 private val CANCEL = Regex("""cancel|called off|abgesagt|absage|storn(?:ier|obestatigung)|annul|disdett""")
 private const val CALLED = """(?:cancell?ed|abgesagt|storniert|annulee?|annullat[oa]|cancellat[oa]|disdett[oa])"""
 

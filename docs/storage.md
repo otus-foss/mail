@@ -296,7 +296,7 @@ already in the target book counts as that card, like a matching address.
 At each start the app removes cached bodies and Inbox categories of mail received more than 90 days
 ago (`trimCache` in `app/MailCacheUpkeep.kt`). Opening such a message fetches its body again, and a
 list that shows it sorts it again. Records of a mail's dates go 90 days after their last date, those
-of a booking later, and the user's changes to dates 90 days after the last day they named; see
+of a booking or a called-off visit later, and the user's changes to dates 90 days after the last day they named; see
 [dates](dates.md#how-long). The other kinds stay until sync replaces or destroys them.
 
 The same start-up trim, `AttachmentRetention.trim`, deletes `.partial` files that an earlier process left, and downloaded

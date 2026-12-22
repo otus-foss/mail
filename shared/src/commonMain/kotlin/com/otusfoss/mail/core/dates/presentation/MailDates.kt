@@ -40,7 +40,11 @@ class MailDates(
         if (!enabled()) return SpokenFor()
         // Removing leaves no date, so the kinds the user took off are those the mail was found with.
         val removed = records[mail]?.found?.dates.takeIf { decisions[mail]?.dates?.isEmpty() == true }
-        return spokenFor(counted[mail].orEmpty(), removed.orEmpty().map { it.kind }.toSet())
+        return spokenFor(
+            dates = counted[mail].orEmpty(),
+            removed = removed.orEmpty().map { it.kind }.toSet(),
+            callsOffVisit = records[mail]?.found?.callsOffVisit == true,
+        )
     }
 
     /** How long the one-time code in [mail] works; null when the mail does not say or the switch is off. */
