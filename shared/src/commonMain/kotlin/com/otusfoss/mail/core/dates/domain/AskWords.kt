@@ -82,6 +82,13 @@ internal val REQUESTS =
                 "nous vous saurions gré de",
             ) +
             listOf("we(?: would|'d| should)? be grateful (?:if you (?:could|would)|for your)", "we require your") +
+            listOf("we need you to", "we(?:'d| would) like you to", "be sure to", "è gradit[oa]") +
+            listOf(
+                "si prega",
+                "(?:sono|siete) pregat[io] di",
+                "vous êtes priée?s? de",
+                "bitten wir (?:sie|dich|euch)",
+            ) +
             listOf(
                 "wir wären (?:ihnen )?(?:dankbar|froh),? wenn (?:sie|du)",
                 "vi saremmo grati se",
@@ -94,7 +101,14 @@ internal val COULD_YOU =
     Regex(
         """(?<![\p{L}])(?:(?:can|could|would) you|(?:kannst|konntest) du|(?:konnen|konnten) sie|""" +
             """(?:pouvez|pourriez)[- ]vous|(?:peux|pourrais)[- ]tu|""" +
-            """puoi|puo|potete|potresti|potrebbe|potreste)(?![\p{L}])""",
+            """konnt ihr|puoi|puo|potete|potresti|potrebbe|potreste)(?![\p{L}])""",
+    )
+
+/** A request put as a question in the present: "Me li mandi entro …?", "Schickst du mir … bis …?" */
+internal val DO_YOU =
+    Regex(
+        """(?<![\p{L}])(?:(?:me|mi|ce|ci) (?:(?:lo|li|la|le) )?\p{L}{2,12}[ia](?: \p{L}{1,12}){0,2}(?= entro)|""" +
+            """(?:schickst|sendest|gibst|sagst|bringst|meldest) du|tu (?:me|m'|nous) \p{L}{2,12}s)(?![\p{L}])""",
     )
 
 /** "Überweise ich dir" is the sender's own act, though the verb comes first. */
@@ -161,7 +175,8 @@ internal val WHETHER =
     Regex(
         """(?<![\p{L}])(?:let (?:me|us) know|dites-(?:moi|nous)|dis-(?:moi|nous)|""" +
             """(?:faites|fais)[- ](?:moi|nous) savoir|fatemi sapere|fateci sapere|fammi sapere)""" +
-            """[^.!?,;]{0,40}(?<![\p{L}])(?:if|si|se)(?![\p{L}])(?! (?:we|i|nous|je|noi|io)(?![\p{L}]))""",
+            """[^.!?,;]{0,40}(?<![\p{L}])(?:if|si|se)(?![\p{L}])(?! (?:we|i|nous|je|noi|io)(?![\p{L}]))|""" +
+            """(?<![\p{L}])whether(?![\p{L}])[^.!?;]{0,60}?(?<![\p{L}])(?:and|or) if(?![\p{L}])""",
     )
 
 /** Reminders that are worded with "not", and polite words that look like a condition. */

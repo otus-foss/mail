@@ -17,7 +17,7 @@ internal fun asks(
     val refused = CANCELLING.containsMatchIn(words) || CONDITION.containsMatchIn(words) || negatesAnAct(words)
     return !refused &&
         (
-            isRequested(sentence) || isQuestion(sentence, place) || isObliged(sentence) ||
+            isRequested(sentence, place) || isQuestion(sentence, place) || isObliged(sentence) ||
                 owesWhatWasNamed(sentence, before) || NEEDED.containsMatchIn(sentence) ||
                 isTold(sentence, place) || VERB_THEN_READER.containsMatchIn(sentence)
         )
@@ -38,15 +38,15 @@ private fun isQuestion(
     place: Int,
 ): Boolean {
     val asked =
-        COULD_YOU
-            .find(sentence)
+        (COULD_YOU.find(sentence) ?: DO_YOU.find(sentence))
             ?.takeUnless { NOTHING_DUE.containsMatchIn(sentence) }
             ?.range
             ?.last
             ?.takeIf { it < place && sentence.trimEnd().endsWith('?') }
     return asked != null &&
         !OTHER_CLAUSE.containsMatchIn(sentence.substring(asked + 1, place)) &&
-        sentence.substring(asked + 1).let { ACTS.containsMatchIn(it) || SPLIT_VERB.containsMatchIn(it) }
+        !NO_ASKING.containsMatchIn(sentence.substring(asked + 1)) &&
+        !LURES.containsMatchIn(sentence.substring(asked + 1))
 }
 
 private fun DateLine.isMayGoverning(range: IntRange): Boolean {
@@ -62,24 +62,6 @@ private fun DateLine.isMayGoverning(range: IntRange): Boolean {
     val end = CLAUSE_END.find(after)?.range?.first ?: after.length
     return MAY.containsMatchIn(before.substring(start) + after.substring(0, end))
 }
-
-private fun isRequested(sentence: String): Boolean {
-    val said = NOTE.replace(sentence, " ")
-    return REQUESTS.findAll(said).any { request ->
-        val clause = said.substring(request.range.last + 1).removePrefix(",")
-        val end = CLAUSE_BREAK.find(clause)?.range?.first ?: clause.length
-        ACTS.containsMatchIn(clause.substring(0, end)) || splitsAround(clause, end)
-    }
-}
-
-/**
- * Whether a parted verb opens before [end]; its other part may stand past a comma, such as the one
- * in "bis Montag, 25. Januar, eurem Kind mit".
- */
-private fun splitsAround(
-    clause: String,
-    end: Int,
-): Boolean = SPLIT_VERB.find(clause)?.let { it.range.first < end } == true
 
 private fun isObliged(sentence: String): Boolean =
     OWED.containsMatchIn(sentence) &&
@@ -116,7 +98,6 @@ private const val AFTER_ACT = 20
 private const val CLAUSE = 120
 
 private val CLAUSE_OPENING = Regex("""^|[;:!?,.] """)
-private val CLAUSE_BREAK = Regex("""[;!?]|, """)
 
 /** A comma or a word such as "so" or "damit" starts another clause, with its own "can". */
 private val CLAUSE_END = Regex("""[,;!?]|\. (?!\d)| (?:so|damit|afin|pour que|cosi|perche) """)
@@ -127,6 +108,10 @@ private val NOTHING_DUE =
         listOf("survey", "feedback", "review", "demo", "call", "umfrage", "bewertung", "sondage", "avis") +
             listOf("sondaggio", "recensione", "quiz"),
     )
+
+/** "Would you like to" offers and "can you believe" marvels; neither asks for anything. */
+private val NO_ASKING =
+    wholeWords(listOf("like to", "like a", "believe", "imagine", "guess", "resist", "afford", "wait"))
 
 /** "that", "whether" and "when" lead to what someone else does or to what the reader is asked to tell. */
 private val OTHER_CLAUSE =
