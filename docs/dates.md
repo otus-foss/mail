@@ -250,7 +250,9 @@ the first date that is not over and that no newer mail speaks for. Every action 
 that date is in. Until the server has given the conversation, the list's row supplies the mails that
 no page holds, and their mailboxes, so a load that fails or an offline copy loses no date. The row
 holds every email of the thread (`MailConversation.emails`, newest first), in every folder, so a
-row and its open mail name the same date.
+row and its open mail name the same date. Offline, the device holds too little of some mails for a
+page, such as an older one that was archived. Its date still shows, and the sheet can change or
+remove it. The Read view cannot turn to that mail.
 
 A newer mail speaks for older dates of a kind (`SpokenFor`):
 

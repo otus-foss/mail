@@ -20,6 +20,7 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
 import com.otusfoss.mail.feature.read.presentation.PageBody
@@ -86,7 +87,7 @@ internal class RelayFixture {
         route: ImageRoute,
         relay: ReadRelay,
     ) = ReadContext(
-        ReadLoads(ConversationMessages { listOf(it) }, content = { flowOf(null) }),
+        ReadLoads(ConversationMessages { ConversationPages(listOf(it), complete = true) }, content = { flowOf(null) }),
         ReadFolders(of = { emptyList() }, cameFrom = { emptySet() }, newFolder = null),
         ReadPrivacy({ setting }, { emptyList() }, KnownPeople { emptySet() }, {}, { route }, relay),
         ReadServices(

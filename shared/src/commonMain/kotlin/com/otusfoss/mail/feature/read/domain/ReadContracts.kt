@@ -6,7 +6,7 @@ import com.otusfoss.mail.core.messages.domain.MailingList
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
 
-/** A conversation's [pages]. They are [complete] when the server gave them; the device may lack some. */
+/** A conversation's [pages], which are [complete] when the server gave them. The device may lack some. */
 data class ConversationPages(
     val pages: List<MailMessage>,
     val complete: Boolean,
@@ -17,13 +17,9 @@ fun interface ConversationMessages {
     /**
      * Every message of [message]'s conversation, newest first, without drafts. Each has no
      * [MailMessage.conversation], so an action on it changes only that email. A message that
-     * stands alone returns itself. Null when the server could not be reached.
+     * stands alone returns itself. Null when neither the server nor the device can tell.
      */
-    suspend fun messages(message: MailMessage): List<MailMessage>?
-
-    /** As [messages], saying where they came from. */
-    suspend fun load(message: MailMessage): ConversationPages? =
-        messages(message)?.let { ConversationPages(it, complete = true) }
+    suspend fun load(message: MailMessage): ConversationPages?
 }
 
 /** The addresses the user knows on an account: their contacts and the people they wrote to. */

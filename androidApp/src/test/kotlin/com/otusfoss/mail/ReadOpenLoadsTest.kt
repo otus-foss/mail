@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.presentation.ReadPrivacy
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
@@ -51,7 +52,7 @@ class ReadOpenLoadsTest {
                 this.pages =
                     ConversationMessages {
                         delay(PAGES_MILLIS)
-                        pages
+                        ConversationPages(pages, complete = true)
                     }
                 privacy =
                     ReadPrivacy(

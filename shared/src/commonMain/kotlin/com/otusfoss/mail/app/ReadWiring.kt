@@ -133,7 +133,7 @@ internal class ReadWiring(
     /** What opening a mail loads, which nothing in the background may slow down. */
     private fun loads(): ReadLoads {
         val foreground = services.dates.foreground
-        return ReadLoads({ foreground.during { services.conversationMessages.messages(it) } }) {
+        return ReadLoads({ foreground.during { services.conversationMessages.load(it) } }) {
             foreground.watched(services.bodies.content(it))
         }
     }

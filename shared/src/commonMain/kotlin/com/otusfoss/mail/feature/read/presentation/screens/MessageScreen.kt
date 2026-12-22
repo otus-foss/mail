@@ -277,8 +277,7 @@ private fun ObserveConversation(
         val checkpoint = edits?.checkpoint()
         val found =
             if (updates.isEmpty()) read.loads.pages.load(message) else ConversationPages(updates, complete = true)
-        val missed = checkpoint?.let(edits::since).orEmpty()
-        state.showPages(found?.pages, missed, found?.complete == true)?.let { pager.scrollToPage(it) }
+        state.showPages(found, checkpoint?.let(edits::since).orEmpty())?.let { pager.scrollToPage(it) }
     }
     LaunchedEffect(message.id, updates.isEmpty()) {
         state.muted = if (updates.isEmpty()) edits?.isMuted(message) else null

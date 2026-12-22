@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.messages.domain.threadMailboxes
 import com.otusfoss.mail.core.messages.presentation.EditObserver
 import com.otusfoss.mail.core.messages.presentation.MailEdit
 import com.otusfoss.mail.core.messages.presentation.empty
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.domain.Participant
 
 /**
@@ -101,18 +102,16 @@ class ReadState(
 
     /**
      * Takes the conversation's pages, with the [edits] their load may have missed; a failed or
-     * empty load keeps the ones shown. [complete] is false for pages the device may lack some of.
-     * Returns the index of the page that was on screen before the screen was recreated, if it is
-     * still there.
+     * empty load keeps the ones shown. Returns the index of the page that was on screen before
+     * the screen was recreated, if it is still there.
      */
     fun showPages(
-        found: List<MailMessage>?,
+        found: ConversationPages?,
         edits: List<MailEdit> = emptyList(),
-        complete: Boolean = true,
     ): Int? {
-        if (!found.isNullOrEmpty()) {
-            pages = found
-            this.complete = complete
+        if (found != null && found.pages.isNotEmpty()) {
+            pages = found.pages
+            complete = found.complete
         }
         edits.forEach(::apply)
         loaded = true

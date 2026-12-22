@@ -45,6 +45,8 @@ import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
 import com.otusfoss.mail.feature.read.presentation.ReadFiles
@@ -140,7 +142,10 @@ internal fun MailDates.keep(
     vararg found: MailDate,
 ) = add("acc", mapOf(emailId to DateRecord(DATE_FINDER_VERSION, 0, found = FoundDates(found.toList()))))
 
-/** This Read view with [dates] behind it, on the day [today] answers. */
+/**
+ * This Read view with [dates] behind it, on the day [today] answers. The [pages] are the server's
+ * when [complete], else those the device has.
+ */
 internal fun dateContext(
     pages: List<MailMessage>,
     dates: MailDates,
@@ -151,6 +156,7 @@ internal fun dateContext(
     events: DateEvents = DateEvents(dates),
     files: ReadFiles? = null,
     launch: (suspend () -> Unit) -> Unit = {},
+    complete: Boolean = true,
     content: (MailMessage) -> MessageContent = ReadViewFixtures::content,
 ): ReadContext =
     ReadViewFixtures.read(
@@ -160,6 +166,7 @@ internal fun dateContext(
         launch = launch,
     ) {
         loadContent = loads ?: { flowOf(content(it)) }
+        this.pages = ConversationMessages { ConversationPages(pages, complete) }
         services =
             ReadServices(
                 services.newsletters,

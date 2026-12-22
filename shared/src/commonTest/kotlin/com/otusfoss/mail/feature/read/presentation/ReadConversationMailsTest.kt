@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.SpokenFor
 import com.otusfoss.mail.core.dates.domain.conversationDate
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.FiledEmail
 import com.otusfoss.mail.core.messages.domain.MailConversation
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -16,6 +17,7 @@ import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.messages.presentation.MailEdit
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,6 +55,9 @@ class ReadConversationMailsTest {
         emailId = id,
     )
 
+    /** Pages from the device, which may lack some of the conversation. */
+    private fun device(vararg pages: MailMessage) = ConversationPages(pages.toList(), complete = false)
+
     private fun mails() =
         state
             .mailboxes(row)
@@ -89,14 +94,28 @@ class ReadConversationMailsTest {
 
     @Test
     fun pagesTheDeviceMayLackSomeOfKeepTheRowsMailsInOrder() {
-        state.showPages(listOf(page("s1", "sent"), page("e3"), page("e1")), complete = false)
+        state.showPages(device(page("s1", "sent"), page("e3"), page("e1")))
 
         assertEquals(listOf("s1", "e3", "e2", "e1"), mails())
     }
 
     @Test
+    fun aMailTheDeviceHoldsNoPageOfIsReadInItsPlaceForItsDate() {
+        val emails = listOf("e3", "a1", "e2", "e1").map { FiledEmail(it, setOf("archive"), row.received) }
+        val knowing = row.copy(conversation = row.conversation?.copy(emails = emails))
+
+        state.showPages(device(page("e3"), page("e1")))
+
+        val dated = state.threadMailboxes(knowing)
+        assertEquals(listOf("e3", "a1", "e2", "e1"), dated.keys.toList())
+        assertEquals(setOf("inbox"), dated["e3"], "A page tells where its mail is now")
+        assertEquals(setOf("archive"), dated["a1"])
+        assertEquals(setOf("e3", "e2", "e1"), state.mailboxes(knowing).keys, "What the folder sheet changes")
+    }
+
+    @Test
     fun whatTheServersPagesLeaveOutIsGone() {
-        state.showPages(listOf(page("s1", "sent"), page("e3"), page("e1")))
+        state.showPages(ConversationPages(listOf(page("s1", "sent"), page("e3"), page("e1")), complete = true))
 
         assertEquals(listOf("s1", "e3", "e1"), mails())
     }
@@ -113,7 +132,7 @@ class ReadConversationMailsTest {
 
     @Test
     fun aPageAnEditTookAwayDoesNotComeBackFromTheRow() {
-        state.showPages(listOf(page("e3"), page("e1")), complete = false)
+        state.showPages(device(page("e3"), page("e1")))
 
         take("e3") { null }
 

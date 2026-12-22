@@ -84,7 +84,7 @@ class JmapConversationMessagesTest {
                     ),
                 )
             }
-            val messages = pages.messages(row)!!
+            val messages = pages.load(row)!!.pages
             assertEquals(
                 listOf("ada/s1", "ada/r2", "ada/r1"),
                 messages.map { it.id },
@@ -103,7 +103,7 @@ class JmapConversationMessagesTest {
     fun aPageFromTheRowsSenderKeepsItsOwnServerCheck() =
         runTest {
             val verifiedRow = row.copy(sender = sender.copy(brandDomain = "example.org"))
-            val fromGrace = pages.messages(verifiedRow)!!.filter { it.sender.address == sender.address }
+            val fromGrace = pages.load(verifiedRow)!!.pages.filter { it.sender.address == sender.address }
             assertTrue(fromGrace.isNotEmpty())
             assertTrue(fromGrace.all { it.sender.brandDomain == null }, "These emails carry no DMARC pass")
         }
@@ -113,7 +113,7 @@ class JmapConversationMessagesTest {
         runTest {
             assertEquals(true, pages.load(row)?.complete)
             server.down = true
-            assertNull(pages.messages(row), "Nothing was saved for this thread")
+            assertNull(pages.load(row)?.pages, "Nothing was saved for this thread")
             cache.write("ada") {
                 putObject(CacheKind.Thread, "t1", ThreadObject.serializer(), ThreadObject("t1", listOf("r1", "r2")))
                 listOf("r1" to "2026-10-01T09:00:00Z", "r2" to "2026-10-03T09:00:00Z").forEach { (id, at) ->
@@ -121,8 +121,23 @@ class JmapConversationMessagesTest {
                     putObject(CacheKind.Email, id, EmailObject.serializer(), email)
                 }
             }
-            assertEquals(listOf("ada/r2", "ada/r1"), pages.messages(row)?.map { it.id })
+            assertEquals(listOf("ada/r2", "ada/r1"), pages.load(row)?.pages?.map { it.id })
             assertEquals(false, pages.load(row)?.complete, "The device may lack some of the thread")
+        }
+
+    @Test
+    fun offlineAMailTheListOnlyCountsMakesNoPage() =
+        runTest {
+            server.down = true
+            cache.write("ada") {
+                putObject(CacheKind.Thread, "t1", ThreadObject.serializer(), ThreadObject("t1", listOf("r1", "r2")))
+                listOf(CacheKind.Email to "r2", CacheKind.Member to "r1").forEach { (kind, id) ->
+                    val email = EmailObject(id, threadId = "t1", receivedAt = "2026-10-03T09:00:00Z")
+                    putObject(kind, id, EmailObject.serializer(), email)
+                }
+            }
+
+            assertEquals(listOf("ada/r2"), pages.load(row)?.pages?.map { it.id })
         }
 
     @Test
@@ -137,7 +152,7 @@ class JmapConversationMessagesTest {
                     Mailboxes(cache),
                     zone = { TimeZone.UTC },
                 )
-            assertEquals(listOf("ada/s1", "ada/r2", "ada/x1", "ada/r1"), chunked.messages(row)?.map { it.id })
+            assertEquals(listOf("ada/s1", "ada/r2", "ada/x1", "ada/r1"), chunked.load(row)?.pages?.map { it.id })
             assertEquals(1, server.fetchedIds().count { it.size > 2 }, "Only the back-reference asks for too many")
         }
 

@@ -32,6 +32,7 @@ import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.MessagePrinter
@@ -182,7 +183,7 @@ internal object ReadViewFixtures {
         launch: (suspend () -> Unit) -> Unit = {},
         block: ReadContextBuilder.() -> Unit = {},
     ) = readContext {
-        this.pages = ConversationMessages { pages }
+        this.pages = ConversationMessages { ConversationPages(pages, complete = true) }
         folders = ReadFolders(of = { ReadViewFixtures.folders }, cameFrom = { cameFrom }, newFolder = newFolder)
         privacy =
             ReadPrivacy(

@@ -13,7 +13,7 @@ data class Withdrawal(
     val day: LocalDate? = null,
 ) {
     /** A date the user moved is still the one its mail stated. */
-    fun covers(date: MailDate): Boolean = date.kind == kind && (day == null || day == (date.found ?: date.day))
+    fun covers(date: MailDate): Boolean = date.kind == kind && (day == null || day == date.namedDay)
 }
 
 /** What [subject] and [texts], the sender's own words, take back. */
