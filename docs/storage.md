@@ -22,8 +22,9 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   each contacts account's name, sharing, and `AddressBook` and `ContactCard` states.
 - The Inbox category of each listed email, with its reasons and the classifier's version; see
   [categories](categories.md).
-- What the device found in each saved body: its dates, the verified sender's registrable
-  domain, and the finder's version; see [dates](dates.md#what-is-kept).
+- What the device found in each saved body, and in each mail it
+  [read ahead](dates.md#reading-ahead) without keeping the body: its dates, the verified sender's
+  registrable domain, and the finder's version; see [dates](dates.md#what-is-kept).
 - Each login's identities with their signatures, so Write offers the From addresses and signs a
   message offline, and Settings › Signatures lists them. A load that the server answers replaces
   them; one it does not answer returns the kept ones.
@@ -66,7 +67,8 @@ serves the cache, every store, and the image cache.
   a row copied over another does not open.
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
   [reminders](reminders.md), waiting contact changes, folder settings, address pins, the
-  [dates](dates.md) the user changed or removed, mail states, push subscriptions, and the image
+  [dates](dates.md) the user changed or removed, where
+  [reading ahead](dates.md#reading-ahead) stands, mail states, push subscriptions, and the image
   relay's queue, states, and data count, whose image addresses name the recipient to senders, and
   its unspent Privacy Pass tokens, which are written at once. A store is kept as one sealed value,
   so its keys are hidden too. The own relay's static token is a credential and lives apart, like

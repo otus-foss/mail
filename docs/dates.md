@@ -28,7 +28,7 @@ It does not check who sent the mail; its caller does.
 ## What is kept
 
 `DateServices` in `app` reads each body after it is saved, both the one an open fetched and those
-downloaded ahead. At launch it shows the dates kept before, and three seconds later reads the
+downloaded ahead, and new mail that is [read ahead](#reading-ahead) for its dates alone. At launch it shows the dates kept before, and three seconds later reads the
 bodies on the device that have no record of the current finder. What cannot be read at launch, such
 as the logins before the first unlock or one login's records in a locked cache, is read by the next
 call.
@@ -80,10 +80,47 @@ decisions, on the main thread, where decisions are written.
 
 **Find dates in mail** in Settings › Mail behavior turns this off. Nothing is then read or saved,
 and no screen gets a date. What was kept stays, and turning it on shows it again and reads what is
-missing.
+missing. Reading ahead starts again from where it stopped.
 
 A newer finder version reads again the bodies still on the device. A record whose body was already
 trimmed keeps what the older finder found.
+
+## Reading ahead
+
+Without this, a mail gets dates only once a list or the Read view brought its body. A bill that a
+rule files into a folder, or a ticket that came while the phone was off, would not be found. So
+`DatesAhead` in `core/dates/data` reads the text of new mail, one login after another in turns.
+
+- **What is read.** Mail in a folder that [counts](#which-date-shows), from a verified sender, with
+  1 to 256,000 bytes of text, that has no record of the current finder. The envelope is asked for
+  first, and only mail that passes has its body read. A body already on the device is read from
+  there.
+- **Lists and forwards.** A forward is left out unless forwards count. A mail with list headers is
+  read only when its subject passes the finder's test for list mail: it speaks of a bill, a
+  payment, a subscription, or a trial. So booking data in list mail under another subject is not
+  read ahead. Listing or opening that mail still finds it.
+- **The first pass.** Once per account, it reads the newest 500 mails of the last 180 days, only on
+  an unmetered network, whatever the setting.
+- **After that.** It reads what `Email/changes` names as created. A login more than 500 mails
+  behind, or whose server forgot the state, is asked with `Email/query` for what arrived since the
+  newest mail seen, again at most 500, newest first, of the last 180 days. Older ones beyond that
+  are not read ahead.
+- **When.** While Mail is on screen, two seconds after a list loaded and nothing the user waits for
+  runs. A list load, an opened mail, or leaving the screen cancels it at once (`Foreground` in
+  `app`), and it goes on at the next quiet moment. A request cut off this way is sent again.
+- **Settings.** **Download mail ahead** decides as it does for bodies: **Always**, only on
+  unmetered networks, or **Never**, which stops reading ahead too. Data Saver stops it. While
+  **Find dates in mail** is off, nothing is read and no login moves on.
+- **What is kept.** The date record, not the body, so reading ahead does not fill the cache. Each
+  login's place is in the `mail_read_ahead` store and moves after each batch, so a restart goes on
+  from there. A lost place starts a first pass again, which skips mail that has a record.
+- **A mail that fails.** When a request's answer is too large, does not read, or comes back as
+  `serverFail`, its mails are asked one by one and the bad one is passed over. A batch of which
+  nothing reads is kept for later, and passed over after three runs. An account that cannot be
+  reached waits for the next list load, while the others go on. Removing an account drops its
+  place.
+
+What a pass costs is in [network destinations](network.md#reading-mail-ahead-for-its-dates).
 
 ## Dates in the words
 

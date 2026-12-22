@@ -59,6 +59,35 @@ Every account talks to one JMAP server (RFC 8620), at the address typed on the s
 Mail has no OAuth sign-in flow. `JmapAuth.Bearer` accepts an OAuth access token, but no Mail
 screen obtains one, so no OAuth endpoint is contacted.
 
+### Reading mail ahead for its dates
+
+With **Find dates in mail** on, the app reads the text of new mail before any list shows it; see
+[reading ahead](dates.md#reading-ahead).
+
+- **When:** in the foreground only, after a list has loaded. **Download mail ahead** › **Never** and
+  Data Saver stop it, and the first pass over older mail waits for an unmetered network.
+- **Sends:** the JMAP server gets `Email/changes` or `Email/query`, then `Email/get` for envelopes,
+  25 mails a request, and `Email/get` for the text parts of those worth reading, 5 a request. No
+  other host hears of it.
+- **Off:** **Find dates in mail** off, or **Download mail ahead** › **Never**.
+
+What one pass costs one login, measured against the test server with 4,000 bytes of text in each
+mail ([`AheadCostTest`](../shared/src/commonTest/kotlin/com/otusfoss/mail/core/dates/data/AheadCostTest.kt)).
+The bytes are request and response bodies, without HTTP headers and the session.
+
+| Pass | Requests | Bytes |
+| --- | --- | --- |
+| No new mail, after a list loaded | 0 | 0 |
+| No new mail, no list loaded since the last pass | 1 | about 330 |
+| 10 new mails | 4 | about 50 kB |
+| 500 new mails | 125 | about 2.5 MB |
+| First pass over 500 mails | 122 | about 2.5 MB |
+
+A pass asks nothing about new mail when the `Email` state the last list load saved is the one it
+stands at. Mail that holds no date for certain, such as from an unverified sender, costs its
+envelope only. A login more than 500 mails behind reads up to 50 pages of `Email/changes` before it
+turns to `Email/query`.
+
 ### Other hosts the session names
 
 The session's `apiUrl`, `downloadUrl`, and `uploadUrl` may sit on another origin, and the session

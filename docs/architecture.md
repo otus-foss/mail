@@ -45,7 +45,9 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   model, `EmailWriter`, and in `domain/quotes` the split between what a reply says and what it
   quotes), the writer and change queue in `data`, and in `presentation` the edits every list and
   Read view observe, the action offers and bars, toasts, the Move sheet, and `MailClock`, the time
-  the screens follow. `app` moves the clock while Mail is on screen and provides it as
+  the screens follow. Its `data` also holds what more than one background reader of mail needs:
+  the mail created since a state, the request for a body, and passing over mail that does not read.
+  `app` moves the clock while Mail is on screen and provides it as
   `LocalMailClock`; screens ask `mailToday()`, `mailHasPassed()`, and `mailZone()`.
 - `core/settings`: the settings models, their store, and the labels settings and lists share.
 - `core/calendars`: the user's calendars, for invitations and for any other event Mail saves: the
@@ -59,7 +61,8 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
 - `core/dates`: the [dates a mail gives](dates.md), such as a booking's: the model and the rules
   for which date counts in `domain`, in `data` the reader of a cached body and the records it keeps,
   and in `presentation` the state screens read, their wording, and the date sheet.
-  `app/DateServices` connects it to saved bodies.
+  `data` also reads new mail ahead for its dates. `app/DateServices` connects both to saved bodies,
+  and `app/Foreground` keeps the reading out of the way of what the user waits for.
 - `core/tracking` checks [package tracking](tracking.md) numbers and delivery stages for the inbox
   and Read view. The Read feature extracts structured data from HTML.
 - `core/relay`: the client of a blind image relay: its endpoint and credentials, the tunnel
