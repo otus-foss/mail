@@ -45,13 +45,17 @@ class MailDates(
         this.records = this.records - read.keys + read.filterValues { it.hasFindings }
     }
 
-    /** Puts [to] in the place of [from], and keeps this mail's dates as they are from then on. */
+    /**
+     * Puts [to] in the place of [from], and keeps this mail's dates as they are from then on. When the
+     * mail was read again meanwhile and [from] is gone, [to] takes the place of the dates of the same
+     * kind and booking, so that the new reading does not stay beside it.
+     */
     fun change(
         mail: MessageKey,
         from: MailDate,
         to: MailDate,
     ) {
-        decide(mail) { dates -> (dates - from + to).distinct().soonestFirst() }
+        decide(mail) { dates -> (dates.without(from) + to).distinct().soonestFirst() }
     }
 
     /** Takes every date off [mail]. Calling the result puts them back as they were. */
@@ -107,3 +111,7 @@ class MailDates(
         decisions = next
     }
 }
+
+/** These dates without [from], or, when a reread took [from] away, without those of its kind and booking. */
+private fun List<MailDate>.without(from: MailDate): List<MailDate> =
+    if (from in this) this - from else filterNot { it.kind == from.kind && it.booking == from.booking }

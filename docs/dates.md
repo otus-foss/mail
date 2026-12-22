@@ -43,7 +43,8 @@ call.
   certain, and the mail gets a record without dates.
 - **Decisions.** A date the user changes or removes is kept as a `DateDecision` in the `mail_dates`
   store, and written before the screen shows it. It replaces what the finder reads in that mail,
-  also on a later read, and a later mail takes nothing back from it.
+  also on a later read, and a later mail takes nothing back from it. A change made to a date that
+  was read again meanwhile replaces the new reading of the same kind and booking.
 
 `MailDates` in `core/dates/presentation` is what screens read (`services.dates.kept`). It answers
 with every date of a mail, past ones too.

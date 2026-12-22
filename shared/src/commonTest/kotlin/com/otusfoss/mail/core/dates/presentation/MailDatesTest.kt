@@ -90,6 +90,17 @@ class MailDatesTest {
     }
 
     @Test
+    fun changingADateThatWasReadAgainMeanwhileReplacesItsNewReading() {
+        dates.add("ada", mapOf("ticket" to record(1, leg(12), leg(15, booking = "K2"))))
+        val shown = dates[ticket].first()
+        dates.add("ada", mapOf("ticket" to record(1, leg(13), leg(15, booking = "K2"))))
+
+        dates.change(ticket, shown, leg(20))
+
+        assertEquals(listOf(15, 20), days())
+    }
+
+    @Test
     fun aDecisionLastsUntilTheLastDayAnyOfItsDatesNamed() {
         addTicket(20)
 
