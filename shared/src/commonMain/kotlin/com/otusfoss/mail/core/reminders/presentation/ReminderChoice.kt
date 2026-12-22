@@ -7,7 +7,7 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.drop
-import com.otusfoss.mail.core.reminders.domain.isAbout
+import com.otusfoss.mail.core.reminders.domain.isSetOn
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -67,7 +67,7 @@ internal class ReminderChoice(
         all: Collection<Reminder>,
     ): LocalDateTime? =
         messages
-            .map { message -> all.firstOrNull { it.waits && it.isAbout(message) }?.at }
+            .map { message -> all.firstOrNull { it.waits && it.isSetOn(message) }?.at }
             .distinct()
             .singleOrNull()
             ?.toLocalDateTime(zone())
@@ -79,7 +79,7 @@ internal class ReminderChoice(
     ) {
         val setMillis = now().toEpochMilliseconds()
         messages.forEach { message ->
-            val earlier = reminders.load().values.filter { it.isAbout(message) }
+            val earlier = reminders.load().values.filter { it.isSetOn(message) }
             val next = at?.toInstant(zone())?.let { message.reminder(it.toEpochMilliseconds(), setMillis) }
             next?.let { reminders.set(it) }
             earlier.filter { it.mail != next?.mail }.forEach { reminders.drop(it.mail) }

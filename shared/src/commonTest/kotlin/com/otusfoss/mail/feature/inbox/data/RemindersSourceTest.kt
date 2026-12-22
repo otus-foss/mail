@@ -13,6 +13,7 @@ import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.INBOX_AND_RECEIPTS
 import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.emailAt
+import com.otusfoss.mail.testing.noReplyReminder
 import com.otusfoss.mail.testing.reminder
 import com.otusfoss.mail.testing.source
 import kotlinx.coroutines.test.runTest
@@ -21,6 +22,7 @@ import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -45,6 +47,15 @@ class RemindersSourceTest {
             assertEquals(listOf("r1", "m1"), rows.map { it.emailId })
             assertEquals("2026-10-19" to "10:00", rows.first().listedAt.let { it.date to it.time })
             assertEquals(rows, searchMessages(rows.reversed(), InboxSearch()))
+        }
+
+    @Test
+    fun sentMailThatWaitsForAReplyIsListedLikeAnyOther() =
+        runTest {
+            reminders.set(noReplyReminder("m1", monday))
+            val row = page().single()
+            assertEquals("m1" to "10:00", row.emailId to row.listedAt.time)
+            assertNull(row.returnedLine)
         }
 
     @Test

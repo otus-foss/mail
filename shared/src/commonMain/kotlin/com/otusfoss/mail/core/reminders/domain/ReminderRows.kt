@@ -26,15 +26,26 @@ internal fun Reminder.isSentIn(row: MailMessage): Boolean =
 
 /**
  * Whether the Inbox leaves [row] out while the reminder waits. Another email that arrived in the
- * conversation since the reminder was set shows it again, so a reply is never hidden.
+ * conversation since the reminder was set shows it again, so a reply is never hidden. Sent mail that
+ * waits for a reply hides nothing, since the user did not put its conversation away.
  */
 internal fun Reminder.hides(
     row: MailMessage,
     zone: TimeZone,
 ): Boolean {
     val answered = row.emailId != emailId && row.received >= setAt.toLocalDateTime(zone).toReceivedAt()
-    return waits && isAbout(row) && !answered
+    return waits && reason == ReminderReason.Asked && isAbout(row) && !answered
 }
+
+/**
+ * Whether the reminder is the one Remind me shows and replaces for [message]. Waiting for a reply
+ * concerns the sent mail alone, so another email of its conversation can have a reminder too.
+ */
+internal fun Reminder.isSetOn(message: MailMessage): Boolean =
+    when (reason) {
+        ReminderReason.Asked -> isAbout(message)
+        is ReminderReason.NoReply -> loginId == message.location.accountId && emailId == message.emailId
+    }
 
 /**
  * This row at the place its [reminder] brought it back to, saying why until it is opened. A row
@@ -49,6 +60,10 @@ internal fun MailMessage.returnedBy(
     return if (at.toReceivedAt() < lastReceived) {
         this
     } else {
-        copy(placedBy = RowPlacement(at), returnedLine = reminder.reason.returnedLine.takeUnless { back.opened })
+        copy(
+            placedBy = RowPlacement(at),
+            returnedLine = reminder.reason.returnedLine.takeUnless { back.opened },
+            awaited = reminder.reason.awaited?.copy(accountKey = location.accountId),
+        )
     }
 }

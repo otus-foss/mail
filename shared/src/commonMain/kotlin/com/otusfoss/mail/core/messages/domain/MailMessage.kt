@@ -45,12 +45,21 @@ data class MailMessage(
     val placedBy: RowPlacement? = null,
     /** Why the mail came back, which the row's second line says until it is opened; null for any other mail. */
     val returnedLine: String? = null,
+    /**
+     * Who has not replied to this mail, which came back for it: the row shows their avatar, and
+     * [returnedLine] names them in place of the row's people. Null for any other mail.
+     */
+    val awaited: MailSender? = null,
 ) {
     /** Source rows stay separate in the feed so a later match cannot widen a pending action. */
     internal val sourceRowIds: List<String> get() = shipmentPages.map { it.id }.ifEmpty { listOf(id) }
 
     internal val shipmentPages: List<MailMessage> get() = conversation?.shipmentPages.orEmpty()
 }
+
+/** Whose avatar the row shows: the sender's, or that of the person who has not replied. */
+val MailMessage.pictured: MailSender
+    get() = awaited ?: sender
 
 /** The rows this one stands for: each email of a parcel, or the row itself. */
 internal val MailMessage.shownEmails: List<MailMessage>

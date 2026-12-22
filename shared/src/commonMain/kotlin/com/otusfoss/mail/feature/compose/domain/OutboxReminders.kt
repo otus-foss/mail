@@ -1,5 +1,8 @@
 package com.otusfoss.mail.feature.compose.domain
 
+import com.otusfoss.mail.core.mail.EmailAddressKey
+import com.otusfoss.mail.core.messages.domain.Draft
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.messages.domain.remindAt
@@ -80,13 +83,26 @@ internal fun OutboxEntry.reminding(
                 reason =
                     ReminderReason.NoReply(
                         draft.messageId,
-                        (draft.to + draft.cc + draft.bcc).distinct(),
+                        draft.awaited,
                         sentAt.toEpochMilliseconds(),
                         replyWait,
                     ),
             ),
     )
 }
+
+/** Who can reply: every recipient but the sender's own address, unless the mail goes nowhere else. */
+private val Draft.awaited: List<MailSender>
+    get() =
+        (to + cc + bcc).distinctBy { EmailAddressKey(it.address) }.let { all ->
+            all
+                .filterNot {
+                    EmailAddressKey(it.address) ==
+                        from?.let { own ->
+                            EmailAddressKey(own.address)
+                        }
+                }.ifEmpty { all }
+        }
 
 /** [reminding] for a message a lookup found on the server, by the copy its earlier try stored. */
 internal fun OutboxEntry.remindingFound(): OutboxEntry {

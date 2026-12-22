@@ -45,8 +45,6 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   model, `EmailWriter`), the writer and change queue in `data`, and in `presentation` the edits
   every list and Read view observe, the action offers and bars, toasts, the Move sheet, and the
   sheet that picks a time (`TimeSheet`).
-- `core/reminders`: mail that comes back at a time, because the user asked or because nobody replied:
-  the reminders, their check when they are due, what ends them, and the reply lookup in `data`.
 - `core/settings`: the settings models, their store, and the labels settings and lists share.
 - `core/categories`: the Inbox's categories that the list, the Read view, and settings share: the
   categories, a message's verdict and its reasons, the user's category settings, and their labels.
@@ -60,7 +58,8 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
 - `core/remoteimages`: remote images fetched ahead through the relay: finding them in a message,
   the fetcher, the cache, and their state in an open message. See [image relay](image-relay.md).
 - `core/reminders`: mail and drafts that come back at a time: the records, the due check and its
-  rules, the time sheet, and what the user's changes do to them. See [reminders](reminders.md).
+  rules, the reply lookup in `data`, the time sheet, and what the user's changes do to them. See
+  [reminders](reminders.md).
 - `core/cache`, `core/files`, `core/text`: the mail cache, picked, saved, and downloaded files,
   size text, and clipboard text.
 - `core/storage`: `StoreSpec` and `DeviceStore`, the typed app-private stores each feature

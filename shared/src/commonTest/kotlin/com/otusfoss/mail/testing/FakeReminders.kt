@@ -27,6 +27,7 @@ internal fun noReplyReminder(
 ): Reminder =
     reminder(emailId, at, loginId)
         .copy(
+            threadId = "",
             reason =
                 ReminderReason.NoReply(
                     "$emailId@otus.mail",

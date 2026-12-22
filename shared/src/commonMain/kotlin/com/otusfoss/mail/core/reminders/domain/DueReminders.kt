@@ -51,10 +51,14 @@ class DueReminders(
         val mail = (outcome as? DueOutcome.Returns)?.mail
         // Notifying first: a process that ends in between shows the same notification again, not none.
         mail?.let { notify(ReturnedMail(reminder, it)) }
-        val back = mail?.let { ReminderReturn(now().toEpochMilliseconds(), it.inInbox) }
-        reminders.change(reminder.mail) { kept ->
-            if (kept == reminder) back?.let { reminder.copy(back = it) } else kept
-        }
+        val returned =
+            mail?.let {
+                reminder.copy(
+                    threadId = it.threadId.ifEmpty { reminder.threadId },
+                    back = ReminderReturn(now().toEpochMilliseconds(), it.inInbox),
+                )
+            }
+        reminders.change(reminder.mail) { kept -> if (kept == reminder) returned else kept }
     }
 
     /** The next due time, or a little later when a due mail could not be looked up now. */

@@ -96,6 +96,21 @@ class OutboxRemindersTest {
         }
 
     @Test
+    fun aCopyToTheUsersOwnAddressIsNotWaitedFor() =
+        runTest {
+            val me = MailSender("Ada", "ada@example.org")
+            val copied = draft.copy(from = me, cc = listOf(me.copy(address = "Ada@Example.org")))
+            val outbox = outbox()
+            outbox.send(outbox.add(copied, null, NOW, replyWait = ReplyWait.Days(7)))
+            assertEquals(
+                listOf(mara),
+                reminders.set
+                    .single()
+                    .noReply.recipients,
+            )
+        }
+
+    @Test
     fun aMessageWithoutAWaitSetsNone() =
         runTest {
             val outbox = outbox()

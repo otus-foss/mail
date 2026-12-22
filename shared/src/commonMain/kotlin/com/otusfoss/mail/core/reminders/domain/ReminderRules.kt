@@ -54,6 +54,14 @@ val ReminderReason.returnedLine: String
             is ReminderReason.NoReply -> "No reply from ${recipients.joined()}"
         }
 
+/** Who the returned row shows because they have not replied; null when it shows its own sender. */
+internal val ReminderReason.awaited: MailSender?
+    get() =
+        when (this) {
+            ReminderReason.Asked -> null
+            is ReminderReason.NoReply -> recipients.first()
+        }
+
 /** The first of these people, and how many more there are, as a row names several: "Mara König +2". */
 private fun List<MailSender>.joined(): String {
     val others = size - 1

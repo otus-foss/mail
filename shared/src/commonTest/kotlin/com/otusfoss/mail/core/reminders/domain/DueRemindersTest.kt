@@ -126,8 +126,10 @@ class DueRemindersTest {
             assertTrue(reminders.load().isEmpty(), "Both go without a word")
 
             finding = ReplyFinding.NoReply
+            lookup = MailLookup.Found(remindedMail().copy(threadId = "t7"))
             reminders.set(noReplyReminder("unanswered", noon))
             check()
+            assertEquals("t7", kept("unanswered")?.threadId, "Only now it is known, and finds its conversation's row")
             assertEquals(listOf("unanswered"), shown)
             assertEquals(noon - 7.days, kept("unanswered")?.unansweredSince)
         }
