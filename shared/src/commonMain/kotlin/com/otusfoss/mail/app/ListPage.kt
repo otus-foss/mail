@@ -57,6 +57,7 @@ internal fun ListPage(
                 title = base.title,
                 emptyTitle = base.emptyTitle,
                 emptyHint = base.emptyHint,
+                emptyIcon = base.emptyIcon,
                 mailboxSearch = mailboxSearch,
                 pills = base.pills,
                 onCompose = { navigation.go(MailPage.Compose(it, parent = page)) },

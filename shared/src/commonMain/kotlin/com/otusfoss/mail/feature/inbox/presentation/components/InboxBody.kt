@@ -231,7 +231,7 @@ internal fun InboxEmptyState(
                 status.connected -> context.emptyHint
                 else -> "Connect an account in Settings to see your mail."
             },
-        icon = if (searching) Res.drawable.symbol_search else Res.drawable.symbol_inbox,
+        icon = if (searching) Res.drawable.symbol_search else context.emptyIcon,
         actionLabel = "Clear search and filters".takeIf { filtered },
         onAction = onReset,
     )

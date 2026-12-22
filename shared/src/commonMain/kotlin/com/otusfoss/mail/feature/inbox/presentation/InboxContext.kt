@@ -1,5 +1,7 @@
 package com.otusfoss.mail.feature.inbox.presentation
 
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_inbox
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.FolderRef
@@ -11,6 +13,7 @@ import com.otusfoss.mail.core.settings.presentation.InboxPills
 import com.otusfoss.mail.core.settings.presentation.title
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
+import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * What a message list shows by default, how it names itself, which other mailboxes its search
@@ -23,6 +26,7 @@ data class InboxContext(
     val emptyTitle: String,
     /** What will show on the page, said under [emptyTitle]. */
     val emptyHint: String = NEW_MAIL_HINT,
+    val emptyIcon: DrawableResource = Res.drawable.symbol_inbox,
     val mailboxSearch: MailboxSearch,
     val pills: InboxPills,
     /** Opens a draft for a new message, reply, or forward. */

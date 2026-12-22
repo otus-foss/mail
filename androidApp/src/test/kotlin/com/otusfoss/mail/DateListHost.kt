@@ -23,9 +23,11 @@ import com.otusfoss.mail.core.dates.presentation.DateEvents
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.presentation.MailClock
+import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.components.LocalMailClock
 import com.otusfoss.mail.core.messages.presentation.components.LocalToday
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
+import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
 import com.otusfoss.mail.feature.inbox.presentation.RowDates
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
 import com.otusfoss.mail.feature.inbox.presentation.screens.InboxScreen
@@ -33,12 +35,18 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlin.time.Duration.Companion.minutes
 
-/** Shows [list] as the Inbox in [base]'s colors, with [calendar] behind its dates. */
+/**
+ * Shows [list] as the Inbox in [base]'s colors, with [calendar] behind its dates; [page] makes it
+ * another list's page.
+ */
 internal fun AndroidComposeTestRule<*, MainActivity>.showDateList(
     list: DateList,
     base: ThemeBase = ThemeBase.Otus,
     direction: LayoutDirection = LayoutDirection.Ltr,
     calendar: DateCalendar = ScreenCalendar(),
+    status: InboxStatus = InboxStatus(),
+    actions: MessageActions? = null,
+    page: InboxContextBuilder.() -> Unit = {},
 ) {
     val clock = MailClock({ list.now.toInstant(TimeZone.UTC) }, { TimeZone.UTC })
     clock.read()
@@ -64,11 +72,14 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showDateList(
                     InboxScreen(
                         list.rows,
                         dateFormatter = formatter,
+                        status = status,
+                        messageActions = actions,
                         context =
                             inboxContext {
                                 this.filters = filters
                                 filterOptions = FilterPanelFixtures.options
                                 rowLook = look
+                                page()
                             },
                     )
                 }

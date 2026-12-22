@@ -19,6 +19,9 @@ enum class ListKind {
     Spam,
     Conversations,
 
+    /** The Upcoming page: mail from any folder, in the order of its dates. */
+    Upcoming,
+
     /** Any other folder: Archive, Trash, Read later, and the user's own. */
     Folder,
     ;
@@ -31,8 +34,20 @@ enum class ListKind {
     val outgoing: Boolean
         get() = unsent || this == Sent
 
-    /** Status has nothing to split in mail the user wrote, which is always read. */
-    fun offers(section: FilterSection): Boolean = section != FilterSection.Status || !outgoing
+    /** Whether a search looks through the page's own rows, not all mail. */
+    val searchesOwnRows: Boolean
+        get() = this == Upcoming
+
+    /**
+     * Status has nothing to split in mail the user wrote, which is always read, and there is no
+     * other order than that of the dates.
+     */
+    fun offers(section: FilterSection): Boolean =
+        when (section) {
+            FilterSection.Status -> !outgoing
+            FilterSection.Sort -> this != Upcoming
+            else -> true
+        }
 
     fun offers(facet: QuickFacet): Boolean = facet !in hiddenQuick
 
@@ -40,8 +55,13 @@ enum class ListKind {
     val offersTypes: Boolean
         get() = !outgoing
 
-    /** A row pill shows where the filter it turns on does: Unread with Status, the others as quick filters. */
-    fun offers(pill: InboxPill.Filter): Boolean = pill.quick?.let { offers(it) } ?: offers(FilterSection.Status)
+    /**
+     * A row pill shows where the filter it turns on does: Unread with Status, the others as quick
+     * filters. Upcoming keeps its row to Unread and Attachments.
+     */
+    fun offers(pill: InboxPill.Filter): Boolean =
+        (this != Upcoming || pill in UPCOMING_PILLS) &&
+            (pill.quick?.let { offers(it) } ?: offers(FilterSection.Status))
 
     private val hiddenQuick: Set<QuickFacet>
         get() =
@@ -58,7 +78,7 @@ enum class ListKind {
                 // Nobody answers spam.
                 Spam -> NO_THREADS + QuickFacet.Forwarded
 
-                Conversations, Folder -> setOf(QuickFacet.ReadLater)
+                Conversations, Upcoming, Folder -> setOf(QuickFacet.ReadLater)
             }
 
     companion object {
@@ -72,6 +92,8 @@ enum class ListKind {
                 MailboxRole.Junk -> Spam
                 MailboxRole.Archive, MailboxRole.Trash, null -> Folder
             }
+
+        private val UPCOMING_PILLS = setOf(InboxPill.Filter.Unread, InboxPill.Filter.Attachments)
 
         /**
          * Read later is a folder of its own, so only the Inbox, which spans folders, can narrow to

@@ -514,6 +514,13 @@ change puts the row back as it was, and so does Undo. A swipe settles back. Tras
 deleting take the row off, and Undo brings it back. Mail opened from the page closes when it is
 filed, as from any list. Lists say whether they keep filed mail with `MailScope.keepsFiled`.
 
+`ListBase.upcoming` names the page: "Upcoming", with "Search Upcoming". Of the user's filter pills
+it shows Unread and Attachments. The filter panel has no sort, since the order is that of the dates
+(`ListKind.Upcoming`). Its search looks through the page's own rows. Without a date still coming it
+says "Nothing coming up" and "Dates from your mail will appear here." under the calendar symbol.
+Rows don't tell a mail's size or its Bcc recipients, so a filter on either shows no row, as on
+Reminders.
+
 ## Booking data
 
 Shops, airlines, and hotels add schema.org data to mail for apps. `schemaItems` in

@@ -55,6 +55,7 @@ private fun resolvedScope(
     searchFolders: Set<FolderRef>,
 ): MailScope? =
     when {
+        context.filterOptions.kind.searchesOwnRows -> null
         !state.searching -> shown?.scopeFor(state.search.accounts) ?: state.search.scopeToLoad(context.defaultSearch)
         shown != null && !applied.hasFolderOverride -> shown.scopeFor(state.search.accounts)
         else -> state.search.searchScope(searchFolders, applied)
@@ -74,9 +75,9 @@ private fun InboxContext.withFolderPill(
         )
     } ?: this
 
-/** A search offers the folder picker on every page, with Spam and Trash to add. */
+/** A search offers the folder picker, with Spam and Trash to add, on every page that searches beyond itself. */
 private fun InboxContext.withSearchFoldersOption(searching: Boolean): InboxContext =
-    if (searching && filterOptions.accounts.isNotEmpty()) {
+    if (searching && filterOptions.accounts.isNotEmpty() && !filterOptions.kind.searchesOwnRows) {
         copy(filterOptions = filterOptions.copy(folders = true, bins = true))
     } else {
         this

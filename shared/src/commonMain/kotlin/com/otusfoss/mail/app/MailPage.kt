@@ -138,6 +138,9 @@ internal sealed interface MailPage {
     /** The mail that waits to come back to the Inbox. */
     data object Reminders : Fixed
 
+    /** Every conversation with a date still coming; see docs/dates.md. */
+    data object Upcoming : Fixed
+
     /** One of the user's folders, merged across accounts; [key] is its lower-case path. */
     data class Shared(
         val key: List<String>,
@@ -189,6 +192,7 @@ internal sealed interface MailPage {
                 ReadLater,
                 Conversations,
                 Reminders,
+                Upcoming,
                 Contacts,
             )
         }

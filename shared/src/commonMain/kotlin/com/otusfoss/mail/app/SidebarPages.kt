@@ -91,6 +91,20 @@ internal fun ConversationsPage(
 }
 
 @Composable
+internal fun UpcomingPage(
+    states: MailStates,
+    navigation: MailNavigation,
+) {
+    FeedPage(
+        MailPage.Upcoming,
+        MailScope.Upcoming,
+        ListBase.upcoming(states.behavior.behavior.list.pills),
+        states,
+        navigation,
+    )
+}
+
+@Composable
 internal fun RemindersPage(
     states: MailStates,
     navigation: MailNavigation,

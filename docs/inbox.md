@@ -166,7 +166,8 @@ search; scrolling a search near its end loads more pages of the same mailboxes.
 A folder opened from the sidebar uses the same screen. `InboxContext` gives it its default scope
 (every message of that folder, not the Inbox scope), its search prompt ("Search <folder>"), and its
 empty-state title. Closing search and clearing filters return to that default. Folder pages offer
-no inbox choices. `ListPage` builds the inputs of the Inbox and of every folder page, so a folder
+no inbox choices. [The Upcoming page](dates.md#the-upcoming-page) uses the same screen for mail
+with a date still coming. `ListPage` builds the inputs of the Inbox and of every folder page, so a folder
 page pulls down into the same quick view, searches in the same search room, grows the same
 filters, and has the same scope switcher as the Inbox. `MailSource.messages(MailScope)` loads named mailboxes across accounts, folders
 with a shared role through `MailScope.Role`, or selected folders from their own accounts. The

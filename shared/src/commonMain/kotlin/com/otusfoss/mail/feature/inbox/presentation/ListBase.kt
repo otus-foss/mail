@@ -1,5 +1,8 @@
 package com.otusfoss.mail.feature.inbox.presentation
 
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_event
+import com.otusfoss.core.designsystem.resources.symbol_inbox
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailScope
@@ -12,12 +15,13 @@ import com.otusfoss.mail.core.settings.presentation.title
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.ListKind
+import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * What a list page calls itself, by [title], [searchPrompt], and when it is empty by [emptyTitle] and
  * [emptyHint], what its search starts from and can widen to, its row of [pills], the filters it opens with, the
  * [kind] of list that decides which filters it offers, and the [categories] that sort its mail into
- * pills, null on a page that shows none.
+ * pills, null on a page that shows none. [emptyIcon] stands over [emptyTitle].
  */
 data class ListBase(
     val title: String,
@@ -30,6 +34,7 @@ data class ListBase(
     val categories: InboxCategories? = null,
     val searchPrompt: String = "Search $title",
     val emptyHint: String = NEW_MAIL_HINT,
+    val emptyIcon: DrawableResource = Res.drawable.symbol_inbox,
 ) {
     companion object {
         /**
@@ -89,6 +94,15 @@ data class ListBase(
                 searchPrompt = SEARCH_MAIL,
             )
 
+        /** Upcoming, whose mail is in any folder, in the order of its dates. Its search looks through the page. */
+        fun upcoming(pills: List<InboxPill>): ListBase =
+            folder(UPCOMING_TITLE, pills, ListKind.Upcoming).copy(
+                emptyTitle = "Nothing coming up",
+                emptyHint = "Dates from your mail will appear here.",
+                emptyIcon = Res.drawable.symbol_event,
+            )
+
+        private const val UPCOMING_TITLE = "Upcoming"
         private const val SEARCH_MAIL = "Search mail"
     }
 }
