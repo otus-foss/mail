@@ -13,17 +13,23 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.concurrent.ExecutionException
 
 /**
  * Hears an alert's button that changes its message without opening Mail: the change is queued for
  * [AlertActionWorker], which tells the server, and then the alert goes at once, with its account's
  * summary when it was the last. Copy code puts the code on the clipboard first and marks the
- * message read; a code that ended meanwhile is not copied. It also hears that an alert went with its
+ * message read; a code that ended meanwhile is not copied. When the change cannot be saved, as on a
+ * full disk, the alert stays and says which change failed. It also hears that an alert went with its
  * code, or was swiped away, and takes the summary with the last one. Alerts are cleared on
- * [background], since that waits for alerts that are posting.
+ * [background], since that waits for alerts that are posting. [save] queues the change and returns
+ * once it is on disk.
  */
 class AlertActionReceiver(
     private val background: CoroutineDispatcher = Dispatchers.IO,
+    private val save: (Context, MailAction, NewMail) -> Unit = { context, action, mail ->
+        AlertActionWorker.enqueue(context, action, mail).result.get()
+    },
 ) : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
@@ -48,11 +54,21 @@ class AlertActionReceiver(
                 ?: return
         val code = mail.code
         if (copy && code != null && mail.codeTimeLeft(codesEnd())?.isPositive() != false) copyCode(code)
-        inBackground {
-            // Saved before the alert goes, so a press never loses both.
-            AlertActionWorker.enqueue(this, action, mail).result.get()
-            MailNotifications(this).clear(listOf(mail.alerted))
+        inBackground { saveThenClear(action, mail) }
+    }
+
+    /** Saved before the alert goes, so a press never loses both. */
+    private fun Context.saveThenClear(
+        action: MailAction,
+        mail: NewMail,
+    ) {
+        try {
+            save(this, action, mail)
+        } catch (expected: ExecutionException) {
+            MailNotifications(this).showFailed(mail, action)
+            return
         }
+        MailNotifications(this).clear(listOf(mail.alerted))
     }
 
     /** Runs [work] off the main thread and keeps the process until it is done. */

@@ -242,6 +242,9 @@ and says which button failed, such as "Archive didn't work", in the header. Dele
 move the email, never destroy it, so it can be restored from Trash or Spam; alerts have no Undo
 button.
 
+A press that cannot be saved, as on a full disk, keeps the alert, which comes back the same way and
+says which button failed.
+
 Each button carries its alert for that, as `NewMail.encoded` writes it. WorkManager takes 10,240
 bytes and throws above that, so the sender is cut to 100 characters, the subject to 300 and the
 preview to 400, and a list of more than 500 characters of addresses is left out.
@@ -333,9 +336,9 @@ cannot run are dropped and the rest keep their order, that no choice gives no bu
 the choice. `AlertActionsTest` checks that tapping an alert names its message and a summary names
 none, that only alerts that show the message have buttons, that they are the chosen ones the account
 can run, that Reply opens Mail on a reply, that every button but Reply asks to unlock, that a button
-clears its alert and queues the change, that a failed change brings the alert back saying so, and
-that a change for a removed account stops without one. `AlertButtonLockTest` checks that on Android
-11 a button on a locked phone keeps its alert and queues nothing, that it acts once unlocked, and
+clears its alert and queues the change, that a failed change brings the alert back saying so, as
+does a press that cannot be saved, and that a change for a removed account stops without one.
+`AlertButtonLockTest` checks that on Android 11 a button on a locked phone keeps its alert and queues nothing, that it acts once unlocked, and
 that Android 12 and later never check the lock. `AlertButtonSizeTest` checks that every button of
 a mail with a thousand recipients and endless words queues its change, that the change is saved
 before the alert goes, and that the alert that comes back stays hidden where an address hides it.
