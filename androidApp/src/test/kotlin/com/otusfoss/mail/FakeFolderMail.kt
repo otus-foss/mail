@@ -27,6 +27,9 @@ internal class FakeFolderMail(
     private var draftCount = 0
     private var keywords = mapOf<String, Set<String>>()
 
+    /** The folders of each mail an `Email/set` has filed, which it keeps from then on. */
+    private var filed = mapOf<String, Set<String>>()
+
     fun answer(
         method: String,
         arguments: JsonObject,
@@ -114,7 +117,7 @@ internal class FakeFolderMail(
         buildJsonObject {
             put("id", id)
             put("threadId", if (id in server.replies) "T$INBOX_EMAIL" else "T$id")
-            putJsonObject("mailboxIds") { (listOf(mailbox) + server.alsoIn).distinct().forEach { put(it, true) } }
+            putJsonObject("mailboxIds") { folders(id, mailbox).forEach { put(it, true) } }
             putJsonArray("from") {
                 add(
                     buildJsonObject {
@@ -128,6 +131,11 @@ internal class FakeFolderMail(
             put("receivedAt", receivedAt(id))
             put("preview", "Hello")
         }
+
+    private fun folders(
+        emailId: String,
+        mailbox: String,
+    ): Set<String> = filed[emailId] ?: (listOf(mailbox) + server.alsoIn).toSet()
 
     private fun thread(id: String): JsonObject? =
         email(id.removePrefix("T"))?.let {
@@ -158,7 +166,16 @@ internal class FakeFolderMail(
                     put("notUpdated", JsonObject(updates.mapValues { FORBIDDEN }))
                 } else {
                     server.olderMail -= updates.keys
-                    keywords += updates.mapValues { (id, patch) -> patched(keywords[id].orEmpty(), patch.jsonObject) }
+                    keywords +=
+                        updates.mapValues { (id, patch) ->
+                            patched(keywords[id].orEmpty(), patch.jsonObject, KEYWORD_PATH)
+                        }
+                    filed +=
+                        updates
+                            .filterValues { patch -> patch.jsonObject.keys.any { it.startsWith(FOLDER_PATH) } }
+                            .mapValues { (id, patch) ->
+                                patched(folders(id, mailboxOf(id)), patch.jsonObject, FOLDER_PATH)
+                            }
                     put("updated", JsonObject(updates.mapValues { JsonNull }))
                 }
             }
@@ -180,20 +197,22 @@ internal class FakeFolderMail(
     }
 }
 
-/** [keywords] after an `Email/set` [patch]: `keywords/<name>` set to true adds the keyword, null removes it. */
+/** [names] after an `Email/set` [patch]: `<path><name>` set to true adds the name, null removes it. */
 private fun patched(
-    keywords: Set<String>,
+    names: Set<String>,
     patch: JsonObject,
+    path: String,
 ): Set<String> =
     patch
-        .filterKeys { it.startsWith(KEYWORD_PATH) }
+        .filterKeys { it.startsWith(path) }
         .entries
-        .fold(keywords) { kept, (path, value) ->
-            val name = path.removePrefix(KEYWORD_PATH)
+        .fold(names) { kept, (key, value) ->
+            val name = key.removePrefix(path)
             if (value == JsonNull) kept - name else kept + name
         }
 
 private const val KEYWORD_PATH = "keywords/"
+private const val FOLDER_PATH = "mailboxIds/"
 
 /** The mailboxes a filter names: an AND's first condition holds them, and an OR lists them. */
 private fun mailboxesIn(filter: JsonObject): Set<String> {
