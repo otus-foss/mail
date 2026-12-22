@@ -59,14 +59,8 @@ internal fun dateTransition(
 ): Transition<ShownDate?> {
     var showing by remember { mutableStateOf(false) }
     return key(taken) {
-        val counted =
-            if (taken ||
-                (awaited && !showing)
-            ) {
-                null
-            } else {
-                state.countingDate(source.row, source.folders, source.today, dates)
-            }
+        val held = taken || (awaited && !showing)
+        val counted = if (held) null else state.countingDate(source.row, source.folders, source.today, dates)
         val dated = counted?.takeUnless { it.mail == page && it.date.isFromFileAlone }
         SideEffect { showing = dated != null }
         updateTransition(dated?.let { ShownDate(it, source.today) }, "date strip")
