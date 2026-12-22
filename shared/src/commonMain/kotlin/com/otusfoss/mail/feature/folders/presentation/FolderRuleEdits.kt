@@ -49,9 +49,9 @@ fun FolderRulesState.sheetActions(
     onMoved: () -> Unit = {},
 ): RuleSheetActions =
     RuleSheetActions(
-        existingCount = { existingCount(folder, it) },
+        existingCount = { existingCount(folder.accountId, folder.id, it) },
         onSave = { rule, move ->
-            val then: suspend () -> Unit = { if (move) moveExisting(folder, rule) { onMoved() } }
+            val then: suspend () -> Unit = { if (move) moveExisting(folder.accountId, folder.id, rule) { onMoved() } }
             if (editing == null) add(folder, rule, then) else replace(folder, editing, rule, then)
             onClose()
         },

@@ -49,9 +49,15 @@ fun MailRule.splitGroups(): List<MailRule> {
 
 /** The folder and chip this rule is on the folder page, or null when it is not a chip. */
 private fun MailRule.folderChip(): Pair<String, FolderRule>? =
-    (actions.singleOrNull() as? RuleAction.FileInto)
-        ?.takeIf { builtIn == null && !stop }
-        ?.let { action ->
+    filing?.takeIf { actions.size == 1 && builtIn == null && !stop }
+
+/**
+ * The folder this rule files into with its conditions as one chip, whatever else it does. Null
+ * when it files nowhere or a chip cannot hold its conditions, such as "any of" several.
+ */
+val MailRule.filing: Pair<String, FolderRule>?
+    get() =
+        actions.filterIsInstance<RuleAction.FileInto>().singleOrNull()?.let { action ->
             val parts = (condition as? Condition.AllOf)?.conditions ?: listOf(condition)
             parts.map { it.toRuleCondition() }.allOrNull()?.let { action.folderId to FolderRule(it) }
         }

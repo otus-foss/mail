@@ -6,7 +6,9 @@ import com.otusfoss.mail.core.messages.domain.AddressBook
 class FolderDetailStates(
     val folders: FoldersState,
     val colors: FolderColorsState,
-    val rules: FolderRulesState,
+    val editor: RuleEditorState,
     /** The people search the rule sheet suggests addresses from. */
     val addressBook: AddressBook,
-)
+) {
+    val rules: FolderRulesState get() = editor.rules
+}
