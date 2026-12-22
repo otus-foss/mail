@@ -1,6 +1,8 @@
 package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -17,7 +19,7 @@ import com.otusfoss.mail.feature.subscriptions.data.JmapSubscriptions
 import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionAvatars
 import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionsNavigation
 import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionsState
-import com.otusfoss.mail.feature.subscriptions.presentation.components.SubscriptionDates
+import com.otusfoss.mail.feature.subscriptions.presentation.components.SubscriptionLook
 import com.otusfoss.mail.feature.subscriptions.presentation.screens.SubscriptionsScreen
 import kotlinx.coroutines.launch
 
@@ -65,10 +67,17 @@ private fun SubscriptionsPage(
     navigation: MailNavigation,
 ) {
     val uriHandler = LocalUriHandler.current
+    val accounts = states.accounts.accounts
+    val avatars = remember(states.ownAvatars) { MailAccountAvatars(states.ownAvatars) }
+    LaunchedEffect(accounts) { avatars.load(accounts) }
     SubscriptionsScreen(
         states.subscriptions,
         states.mailScope,
-        SubscriptionDates(LocalDateFormatter.current, states.behavior.behavior.list.layout),
+        SubscriptionLook(
+            LocalDateFormatter.current,
+            states.behavior.behavior.list.layout,
+            accounts.associate { it.id to avatars.accountAvatar(it) },
+        ),
         SubscriptionsNavigation(
             navigation.openSidebar,
             onOpen = { navigation.go(MailPage.SubscriptionMail(it.key.accountId, it.name, it.addresses)) },

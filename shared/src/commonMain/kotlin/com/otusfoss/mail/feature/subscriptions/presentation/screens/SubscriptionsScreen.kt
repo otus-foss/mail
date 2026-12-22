@@ -24,8 +24,8 @@ import com.otusfoss.mail.core.newsletters.presentation.components.UnsubscribeWeb
 import com.otusfoss.mail.feature.subscriptions.domain.Subscription
 import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionsNavigation
 import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionsState
-import com.otusfoss.mail.feature.subscriptions.presentation.components.SubscriptionDates
 import com.otusfoss.mail.feature.subscriptions.presentation.components.SubscriptionList
+import com.otusfoss.mail.feature.subscriptions.presentation.components.SubscriptionLook
 import com.otusfoss.mail.feature.subscriptions.presentation.components.SubscriptionRowActions
 import com.otusfoss.mail.feature.subscriptions.presentation.components.SubscriptionsPlaceholder
 import kotlinx.coroutines.launch
@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 internal fun SubscriptionsScreen(
     state: SubscriptionsState,
     mailScope: MailScopeChoice,
-    dates: SubscriptionDates,
+    look: SubscriptionLook,
     navigation: SubscriptionsNavigation,
 ) {
     LaunchedEffect(state) { state.load() }
@@ -63,7 +63,7 @@ internal fun SubscriptionsScreen(
                         rows,
                         state,
                         left,
-                        dates,
+                        look,
                         SubscriptionRowActions(navigation.onOpen) { state.unsubscribe(it, navigation.openLink) },
                         Modifier.fillMaxSize().pageSideInset(),
                     )

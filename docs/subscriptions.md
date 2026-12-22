@@ -11,8 +11,11 @@ and by sender address when the mail has no list id. The same newsletter in two a
 rows, since each account leaves it on its own.
 
 A row shows the sender's name, or the list's name when several people write to the list, with the
-initials of that name when there is no picture, and the date of its newest mail. Rows are ordered by that date, newest first. Tapping a row opens that
-newsletter's mail: the list filtered to the sender's addresses, across folders.
+initials of that name when there is no picture, and the date of its newest mail. Rows are ordered
+by that date, newest first. When the rows shown come from several accounts, a small account avatar
+on each row says which, as in the [inbox](inbox.md), and screen readers hear the account's name.
+Tapping a row opens that newsletter's mail: the list filtered to the sender's addresses, across
+folders.
 
 ## Where the list comes from
 

@@ -4,6 +4,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -53,6 +54,28 @@ class SubscriptionsScreenshotTest {
 
     @Test
     fun theListInBlack() = themed(ThemeBase.Black, "subscriptions/list_black")
+
+    @Test
+    fun rowsOfTwoAccountsSayWhichTheyBelongTo() {
+        leftBefore()
+        open(withBob = true)
+        // Bob gets the same newsletters, and only Ada left the chess club's list.
+        compose.onNode(hasText(GAZETTE) and hasContentDescription("Ada account", substring = true)).assertExists()
+        compose.onNode(hasText(GAZETTE) and hasContentDescription("Bob account", substring = true)).assertExists()
+        compose.screenshot("subscriptions/accounts")
+    }
+
+    @Test
+    fun rowsOfOneAccountNameNone() {
+        open()
+        compose.onNode(hasContentDescription("Ada account", substring = true)).assertDoesNotExist()
+    }
+
+    @Test
+    fun twoAccountsInLight() = themed(ThemeBase.Light, "subscriptions/accounts_light", withBob = true)
+
+    @Test
+    fun twoAccountsInBlack() = themed(ThemeBase.Black, "subscriptions/accounts_black", withBob = true)
 
     @Test
     fun leavingSaysSoAtOnceAndCanBeUndone() {
@@ -134,10 +157,11 @@ class SubscriptionsScreenshotTest {
     private fun themed(
         base: ThemeBase,
         shot: String,
+        withBob: Boolean = false,
     ) {
         leftBefore()
         val theme = ThemeSettingsState(inMemoryChoice()).apply { select(ThemeChoice(base)) }
-        open(SharedSettings(theme = theme))
+        open(SharedSettings(theme = theme), withBob = withBob)
         compose.screenshot(shot)
     }
 
@@ -146,13 +170,14 @@ class SubscriptionsScreenshotTest {
         Unsubscriptions(kept).confirmed(SubscriptionKey.of("ada", "chess.example.org", "chess@example.com"))
     }
 
-    /** Signs in as Ada and opens Subscriptions from the sidebar, waiting for [waitFor]. */
+    /** Signs in as Ada, and Bob [withBob], and opens Subscriptions from the sidebar, waiting for [waitFor]. */
     private fun open(
         settings: SharedSettings = SharedSettings(),
         fontScale: Float = 1f,
         waitFor: String = GAZETTE,
+        withBob: Boolean = false,
     ) {
-        val services = server.services(unsubscribed = kept)
+        val services = server.services(unsubscribed = kept, withBob = withBob)
         compose.show {
             val density = LocalDensity.current.density
             CompositionLocalProvider(
