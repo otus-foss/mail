@@ -62,7 +62,7 @@ class MailDates(
 
     /** Takes every date off [mail]. Calling the result puts them back as they were. */
     fun remove(mail: MessageKey): () -> Unit {
-        val before = saved()[mail]
+        val before = current[mail]
         val removal = removals[mail.loginId]
         if (!decide(mail) { emptyList() }) return {}
         return { if (removals[mail.loginId] == removal) write(mail, before) }
@@ -72,7 +72,7 @@ class MailDates(
     fun forget(loginId: String) {
         removals[loginId] = (removals[loginId] ?: 0) + 1
         records = records.filterKeys { it.loginId != loginId }
-        val saved = saved()
+        val saved = current
         val kept = saved.filterKeys { it.loginId != loginId }
         if (kept.size < saved.size) store?.write(kept)
         decisions = kept
@@ -91,7 +91,7 @@ class MailDates(
         mail: MessageKey,
         change: (List<MailDate>) -> List<MailDate>,
     ): Boolean {
-        val before = saved()[mail]
+        val before = current[mail]
         val shown = before?.dates ?: counted[mail].orEmpty()
         val dates = change(shown)
         val named = shown + dates + records[mail]?.found?.dates.orEmpty()
@@ -101,13 +101,13 @@ class MailDates(
     }
 
     /** The store's current content, which may no longer hold what was read before. */
-    private fun saved(): Map<MessageKey, DateDecision> = store?.read() ?: decisions
+    private val current: Map<MessageKey, DateDecision> get() = store?.read() ?: decisions
 
     private fun write(
         mail: MessageKey,
         decision: DateDecision?,
     ) {
-        val saved = saved()
+        val saved = current
         val next = if (decision == null) saved - mail else saved + (mail to decision)
         store?.write(next)
         decisions = next
