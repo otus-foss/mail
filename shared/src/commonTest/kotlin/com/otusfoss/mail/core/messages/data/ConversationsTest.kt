@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
 import com.otusfoss.mail.core.messages.domain.ThreadMember
+import com.otusfoss.mail.core.messages.domain.memberMailboxes
 import com.otusfoss.mail.core.messages.domain.threadMailboxes
 import com.otusfoss.mail.core.messages.domain.withMailboxes
 import kotlinx.datetime.TimeZone
@@ -162,6 +163,13 @@ class ConversationsTest {
         assertEquals(setOf("archive"), moved.threadMailboxes["e2"])
         assertEquals(setOf("trash"), moved.threadMailboxes["e3"], "An email outside the row's own too")
         assertEquals(setOf("inbox"), moved.threadMailboxes["e1"])
+    }
+
+    @Test
+    fun aFolderChangeKeepsTheFoldersOfTheThreadsOtherMail() {
+        val message = row(second, listOf(first, second, reply))
+        val moved = message.withMailboxes(message.memberMailboxes.mapValues { setOf("archive") })
+        assertEquals(setOf("archive", "sent"), moved.location.mailboxIds)
     }
 
     @Test

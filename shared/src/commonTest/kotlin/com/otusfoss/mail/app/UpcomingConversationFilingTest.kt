@@ -38,10 +38,13 @@ class UpcomingConversationFilingTest {
         return scene
     }
 
-    private suspend fun TicketScene.upcoming(pageScope: CoroutineScope): InboxFeedState {
+    private suspend fun TicketScene.upcomingPage(
+        pageScope: CoroutineScope,
+        shows: String = "again",
+    ): InboxFeedState {
         val page = states.list.feedOf(MailScope.Upcoming, pageScope)
         page.refresh()
-        await { !page.loading && "again" in ids(page) }
+        await { !page.loading && shows in ids(page) }
         return page
     }
 
@@ -51,7 +54,7 @@ class UpcomingConversationFilingTest {
     fun theRowOffersWhatTheInboxRowDoes() =
         runTest {
             val scene = answered(backgroundScope)
-            val page = scene.upcoming(backgroundScope)
+            val page = scene.upcomingPage(backgroundScope)
 
             assertEquals(scene.row("again").id, scene.row("again", page).id)
             assertNotNull(scene.offer(MailAction.Archive, "again", list = page))
@@ -62,7 +65,7 @@ class UpcomingConversationFilingTest {
     fun readingItOnUpcomingShowsInTheInbox() =
         runTest {
             val scene = answered(backgroundScope)
-            val page = scene.upcoming(backgroundScope)
+            val page = scene.upcomingPage(backgroundScope)
 
             assertNotNull(scene.offer(MailAction.Read, "again", list = page)).run()
 
@@ -79,6 +82,43 @@ class UpcomingConversationFilingTest {
             assertSameFiling { scene, list -> assertNotNull(scene.offer(MailAction.Trash, "again", list = list)).run() }
         }
 
+    /** The row's thread is in the inbox and, with an earlier answer, in Work. */
+    private suspend fun inboxAndWork(scope: CoroutineScope): TicketScene {
+        val scene = TicketScene(scope)
+        scene.reply("labelled", to = "m1", box = "w")
+        scene.open()
+        return scene
+    }
+
+    private suspend fun TicketScene.archiveFromInboxAndWork(page: InboxFeedState) {
+        await { row("m1", page).location.mailboxIds == setOf("a", "w") }
+        assertNotNull(offer(MailAction.Archive, "m1", list = page)).run()
+    }
+
+    @Test
+    fun aRefusedArchiveKeepsEveryFolderOfTheThread() =
+        runTest {
+            val scene = inboxAndWork(backgroundScope)
+            val page = scene.upcomingPage(backgroundScope, shows = "m1")
+            scene.server.refusedUpdates = setOf("m1")
+
+            scene.archiveFromInboxAndWork(page)
+
+            scene.await { page.notice != null }
+            assertEquals(setOf("a", "w"), scene.row("m1", page).location.mailboxIds)
+        }
+
+    @Test
+    fun aSavedArchiveKeepsTheThreadsOtherFolder() =
+        runTest {
+            val scene = inboxAndWork(backgroundScope)
+            val page = scene.upcomingPage(backgroundScope, shows = "m1")
+
+            scene.archiveFromInboxAndWork(page)
+
+            assertEquals(setOf("z", "w"), scene.row("m1", page).location.mailboxIds)
+        }
+
     private fun TicketScene.moveToWork(list: InboxFeedState) {
         val row = row("again", list)
         val actions = states.list.messageActions(list)
@@ -92,7 +132,7 @@ class UpcomingConversationFilingTest {
         inbox.await { inbox.filed() != before }
 
         val scene = answered(backgroundScope)
-        act(scene, scene.upcoming(backgroundScope))
+        act(scene, scene.upcomingPage(backgroundScope))
 
         scene.await { scene.filed() == inbox.filed() }
     }

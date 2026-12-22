@@ -55,17 +55,25 @@ fun MailMessage.byMail(mailboxes: Map<String, Set<String>>): List<Pair<MessageKe
 /** Every mail of the row's conversation that the list knows of, newest first. */
 internal val MailMessage.threadMails: List<MessageKey> get() = byMail(threadMailboxes).map { it.first }
 
-/** This row with each email of [mailboxes], by Email id, in exactly those mailboxes. */
-fun MailMessage.withMailboxes(mailboxes: Map<String, Set<String>>): MailMessage =
+/**
+ * This row with each email of [mailboxes], by Email id, in exactly those mailboxes. A
+ * conversation's row keeps showing the folders of all its mail.
+ */
+fun MailMessage.withMailboxes(mailboxes: Map<String, Set<String>>): MailMessage {
+    val thread = conversation?.filed(mailboxes)
+    val folders = thread?.folders?.takeIf { it.isNotEmpty() } ?: mailboxes[emailId] ?: location.mailboxIds
+    return copy(location = location.copy(mailboxIds = folders), conversation = thread)
+}
+
+private fun MailConversation.filed(mailboxes: Map<String, Set<String>>): MailConversation =
     copy(
-        location = location.copy(mailboxIds = mailboxes[emailId] ?: location.mailboxIds),
-        conversation =
-            conversation?.let { thread ->
-                val members = thread.members.map { it.copy(mailboxIds = mailboxes[it.emailId] ?: it.mailboxIds) }
-                val emails = thread.emails.map { it.copy(mailboxIds = mailboxes[it.emailId] ?: it.mailboxIds) }
-                thread.copy(members = members, emails = emails)
-            },
+        members = members.map { it.copy(mailboxIds = mailboxes[it.emailId] ?: it.mailboxIds) },
+        emails = emails.map { it.copy(mailboxIds = mailboxes[it.emailId] ?: it.mailboxIds) },
     )
+
+/** Every folder a mail of the conversation is in. */
+private val MailConversation.folders: Set<String>
+    get() = (members.flatMap { it.mailboxIds } + emails.flatMap { it.mailboxIds }).toSet()
 
 /**
  * The folders a move to [shortcut] (or a regular folder when null) takes this row out of. Trash

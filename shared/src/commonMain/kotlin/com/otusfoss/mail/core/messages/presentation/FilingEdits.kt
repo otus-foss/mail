@@ -1,6 +1,5 @@
 package com.otusfoss.mail.core.messages.presentation
 
-import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.inFolder
 import com.otusfoss.mail.core.messages.domain.memberMailboxes
@@ -23,7 +22,7 @@ internal fun leaveEdit(
         message.memberMailboxes.keys,
         leaves = feed.mailScope,
         row = filed,
-        undo = { it.shownFrom(message.memberMailboxes, message.location) },
+        undo = { it.withMailboxes(message.memberMailboxes).copy(location = message.location) },
         discards = discards,
     )
 
@@ -59,19 +58,10 @@ private fun MailMessage.movedTo(
         memberMailboxes.mapValues { (_, boxes) ->
             if (boxes.any(left::contains)) boxes - left + target.folderId else boxes
         }
+    val filed = withMailboxes(moved)
     val name = target.shortcut?.title ?: target.name
-    return shownFrom(moved, location.copy(mailboxId = target.folderId, mailbox = name, mailboxRole = target.shortcut))
-}
-
-/** This row with its emails in [mailboxes], shown from the folder [shown] names. */
-private fun MailMessage.shownFrom(
-    mailboxes: Map<String, Set<String>>,
-    shown: MailLocation,
-): MailMessage {
-    val filed = withMailboxes(mailboxes)
-    val from =
-        filed.location.copy(mailboxId = shown.mailboxId, mailbox = shown.mailbox, mailboxRole = shown.mailboxRole)
-    return filed.copy(location = from)
+    val shown = filed.location.copy(mailboxId = target.folderId, mailbox = name, mailboxRole = target.shortcut)
+    return filed.copy(location = shown)
 }
 
 /** [move] with the Undo toast, whose Undo waits for the move so the two cannot cross. */
