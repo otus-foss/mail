@@ -11,6 +11,8 @@ data class CalendarDate(
     val sender: String? = null,
     /** The uid of the event this device saved from this mail, which then names it. */
     val uid: String? = null,
+    /** Whether the mail holds another date of the same booking, as for a trip there and back. */
+    val sharesBooking: Boolean = false,
 )
 
 /** What goes into the calendar: what the user saw, in the calendar they chose. */

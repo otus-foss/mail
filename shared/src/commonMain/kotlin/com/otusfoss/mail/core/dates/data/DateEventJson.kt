@@ -22,16 +22,17 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * The uid of a date's event, the same on every device and at every try, so saving twice makes one
  * event. A booking is one event whichever of its sender's mails names it; any other date belongs to
- * its mail. Everyone the calendar is shared with can read a uid, so it is a hash.
+ * its mail. A booking number that one mail gives two dates does not tell them apart, so their days
+ * do. Everyone the calendar is shared with can read a uid, so it is a hash.
  */
 internal fun CalendarDate.eventUid(accountId: String): String {
     val booking = date.booking
+    val day = (date.found ?: date.day).toString()
     val names =
         if (booking != null && sender != null) {
-            listOf("booking", accountId, sender, booking)
+            listOfNotNull("booking", accountId, sender, booking, day.takeIf { sharesBooking })
         } else {
-            val day = date.found ?: date.day
-            listOf("mail", accountId, mail.emailId, date.kind.name, date.title.orEmpty(), day.toString())
+            listOf("mail", accountId, mail.emailId, date.kind.name, date.title.orEmpty(), day)
         }
     // As JSON, so that no two lists of names read the same.
     return sha256(JsonArray(names.map(::JsonPrimitive)).toString().encodeToByteArray()).toHexString()

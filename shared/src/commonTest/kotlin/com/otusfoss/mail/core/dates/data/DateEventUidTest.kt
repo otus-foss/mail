@@ -64,6 +64,15 @@ class DateEventUidTest {
     }
 
     @Test
+    fun twoDatesOfOneBookingInOneMailAreTwoEvents() {
+        val there = date.copy(date = ticket.copy(booking = "QX4TZ9"), sharesBooking = true)
+        val back = there.copy(date = there.date.copy(day = LocalDate(2027, 3, 14)))
+        assertNotEquals(there.uid(), back.uid())
+        val moved = there.date.movedTo(LocalDate(2027, 3, 13), time)
+        assertEquals(there.uid(), there.copy(date = moved).uid())
+    }
+
+    @Test
     fun aBookingOfAnUnknownSenderBelongsToItsMail() {
         val booked = date.copy(date = ticket.copy(booking = "QX4TZ9"), sender = null)
         assertNotEquals(booked.uid(), booked.copy(mail = MessageKey("login", "m9")).uid())
