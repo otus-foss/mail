@@ -23,6 +23,9 @@ class PaidDatesTest {
         )
 
     @Test
+    fun aFrenchReceiptInTheSubject() = check(paid("Reçu de paiement"), paid("Reçu de règlement"))
+
+    @Test
     fun aSubjectThatStillWantsIt() =
         check(
             paid("Payment reminder, thank you", DUE),

@@ -81,12 +81,8 @@ private fun Said.takenDays(arrived: LocalDate): Taken {
     return Taken(named, all = named.isEmpty() && stays.isEmpty() && !oneLeg)
 }
 
-/**
- * [sentence] as [saysCalledOff] can read it. It takes the "to cancel" of "we have to cancel your
- * appointment" for what anyone may do, and the dot of "auf den 19. März verschoben" for an end.
- */
-private fun asDone(sentence: String): String =
-    sentence.replace(WE_MUST_CANCEL, "we have cancelled your").replace(ORDINAL_DOT, "$1 ")
+/** "We have to cancel your appointment" reads as what anyone may do, and here it is done. */
+private fun asDone(sentence: String): String = sentence.replace(WE_MUST_CANCEL, "we have cancelled your")
 
 /**
  * Whether the mail says that a bill is cancelled, credited or paid. A mail that asks for money is a
@@ -166,4 +162,3 @@ private val CHANGED =
     )
 
 private val WE_MUST_CANCEL = Regex("""(?<![\p{L}])we (?:have|had) to cancel your(?![\p{L}])""")
-private val ORDINAL_DOT = Regex("""(?<!\d)(\d{1,2})\. """)

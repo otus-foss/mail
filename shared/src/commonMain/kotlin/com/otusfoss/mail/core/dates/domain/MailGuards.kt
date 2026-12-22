@@ -83,7 +83,12 @@ private val ENDED =
         listOf("will not renew", "won't renew", "will not be renewed", "no longer renews?") +
             listOf("(?:has|have) been cancell?ed", "wurde gekündigt", "wird nicht verlängert", "ist gekündigt") +
             listOf("(?:your|the) (?:plan|subscription|membership|trial) is(?: now)? cancell?ed") +
-            listOf("a été résiliée?", "ne sera pas renouvelée?", "è stat[ao] disdett[ao]", "non si rinnoverà"),
+            listOf(
+                "a(?: \\p{L}{1,14})? été résiliée?",
+                "ne sera pas renouvelée?",
+                "è stat[ao] disdett[ao]",
+                "non si rinnoverà",
+            ),
     )
 
 /** Parts of the words below, which most sentences do not hold. */

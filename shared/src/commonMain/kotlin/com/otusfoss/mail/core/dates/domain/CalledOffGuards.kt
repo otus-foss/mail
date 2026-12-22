@@ -75,9 +75,10 @@ private val STEMS =
         listOf("supprim", "soppress", "statt", " aus", "ahead", "place", "lieu", "luogo", "terr", "entfall") +
         listOf("confirm", "bestatig", "bestaetig", "confermat")
 
+/** The dot in "27. Januar" ends no sentence. */
 private const val DROPPED =
-    """[^.!?]{0,60}?(?<![\p{L}])(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben|gestrichen)""" +
-        """(?![\p{L}])"""
+    """(?:[^.!?]|(?<=\d)\.){0,60}?(?<![\p{L}])""" +
+        """(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben|gestrichen)(?![\p{L}])"""
 
 private val OFF_WORDS =
     wholeWords(
@@ -103,6 +104,10 @@ private val OFF_ALONE =
             """annullat[oa]|disdett[oa]|supprimee?|soppress[oa])[.!]?""",
     )
 
+/** An adverb, as in "a bien été annulée" or "è stata regolarmente annullata". */
+private const val WORD = """\p{L}{1,20}"""
+private const val ITALIAN = """(?:è|è(?: $WORD)? stat[oa](?: $WORD)?)"""
+
 private val CALLED_OFF =
     Regex(
         wholeWords(
@@ -113,12 +118,16 @@ private val CALLED_OFF =
                 listOf("we(?: have|'ve)? cancell?ed (?:the|this)") +
                 listOf("received your cancellation", "ihre absage erhalten", "bien reçu votre annulation") +
                 listOf("ricevuto la tua disdetta", "ricevuto la sua disdetta") +
-                listOf("a été (?:annulée?|reportée?|déplacée?|supprimée?)", "est (?:annulée?|reportée?|supprimée?)") +
-                listOf("(?:sont|ont été) (?:annulée?s|reportée?s|supprimée?s)") +
-                listOf("(?:è|è stat[oa]) (?:annullat[oa]|rinviat[oa]|spostat[oa]|disdett[oa]|cancellat[oa])") +
-                listOf("(?:è|è stat[oa]) soppress[oa]", "(?:sono|sono stat[ie]) (?:annullat[ie]|soppress[ie])"),
+                listOf("a(?: $WORD)? été(?: $WORD)? (?:annulée?|reportée?|déplacée?|supprimée?)") +
+                listOf("est(?: bien)? (?:annulée?|reportée?|supprimée?)") +
+                listOf("(?:sont|ont(?: $WORD)? été(?: $WORD)?) (?:annulée?s|reportée?s|supprimée?s)") +
+                listOf("$ITALIAN (?:annullat[oa]|rinviat[oa]|spostat[oa]|disdett[oa]|cancellat[oa]|soppress[oa])") +
+                listOf("(?:sono|sono(?: $WORD)? stat[ie](?: $WORD)?) (?:annullat[ie]|soppress[ie])"),
         ).pattern + """|(?<![\p{L}])(?:wurde|wurden|ist|sind|wird)(?![\p{L}])$DROPPED""",
     )
+
+/** A word, or a day with its ordinal dot. */
+private const val TOKEN = """(?:\d{1,2}\.|[^ .!?]{1,20})"""
 
 /** What does not take place, in the four languages. A delay is none of these: the day stands. */
 private val NOT_HAPPENING =
@@ -126,9 +135,9 @@ private val NOT_HAPPENING =
         """(?<![\p{L}])(?:""" +
             """(?:can ?not|can't|can no longer|could not|couldn't|will not|won't|will no longer|is not|isn't|""" +
             """are not|aren't)(?: now| be)? (?:go(?:ing)? ahead|take place|taking place)|""" +
-            """(?:kann|konnen|koennen|wird|werden)(?: [^ .!?]{1,20}){0,6}? nicht(?: mehr)? stattfinden|""" +
-            """(?:findet|finden)(?: [^ .!?]{1,20}){0,6}? nicht(?: mehr)? statt|""" +
-            """(?:fae?llt|fallen)(?: [^ .!?]{1,20}){0,4}? aus|""" +
+            """(?:kann|konnen|koennen|wird|werden)(?: $TOKEN){0,6}? nicht(?: mehr)? stattfinden|""" +
+            """(?:findet|finden)(?: $TOKEN){0,6}? nicht(?: mehr)? statt|""" +
+            """(?:fae?llt|fallen)(?: $TOKEN){0,4}? aus|""" +
             """ne (?:pourra|pourront|peut|peuvent) (?:pas|plus) avoir lieu|""" +
             """n'au(?:ra|ront|rait) (?:pas|plus) lieu|""" +
             """non (?:potra(?:nno)? (?:avere|aver) (?:piu )?luogo|avra(?:nno)? (?:piu )?luogo|""" +
@@ -138,7 +147,7 @@ private val NOT_HAPPENING =
 /** "Your appointment has not been moved" says that everything stays. */
 internal val DENIED =
     Regex(
-        """(?:(?<![\p{L}])(?:not|never|nicht|nie|pas|non)|n't)(?: [\p{L}']{1,14}){0,2} """ +
+        """(?:(?<![\p{L}])(?:not|never|nicht|nie|pas|jamais|non)|n't)(?: [\p{L}']{1,14}){0,2} """ +
             """(?:cancel|called off|moved|rescheduled|postponed|changed|abgesagt|stornier|verschob|verlegt|""" +
             """gestrichen|annul|disdett|supprim|soppress|deplace|reporte|spostat|rinviat)""",
     )
@@ -158,7 +167,7 @@ private val THIS_WAS_CANCELLED =
     Regex(
         """^(?:(?:unfortunately|sorry|leider|malheureusement|purtroppo),? )?""" +
             """(?:(?:your|ihre?|dein[e]?|votre|il (?:tuo|suo)) [^,]{0,60}?""" +
-            """(?<![\p{L}])(?:has been|have been|was|wurde|a été|a ete|è stat[oa]|e stat[oa]) [^,]{0,30}?""" +
+            """(?<![\p{L}])(?:has been|have been|was|wurde|a (?:bien )?ete|è stat[oa]|e stat[oa]) [^,]{0,30}?""" +
             """(?<![\p{L}])(?:cancell?ed|abgesagt|storniert|gestrichen|annulee?|supprimee?|annullat[oa]|""" +
             """soppress[oa]|disdett[oa])|""" +
             """(?:[^,]{0,60}, )?we(?: have|'ve)? cancell?ed your)""",
@@ -198,7 +207,8 @@ private val THE_READERS =
 /** Words for what did happen, so that a sentence with one is about something real. */
 private val HAPPENED =
     wholeWords(
-        listOf("was", "were", "has", "have", "had", "got", "wurde", "wurden", "hat", "haben", "a été", "ont été") +
+        listOf("was", "were", "has", "have", "had", "got", "wurde", "wurden", "hat", "haben") +
+            listOf("(?:a|ont)(?: $WORD)? été") +
             listOf("avons", "abbiamo", "stat[oaie]"),
     )
 

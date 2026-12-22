@@ -102,7 +102,8 @@ private val PAID_ALONE =
 private val RECEIPT =
     Regex(
         """(?<![\p{L}])(?<!checkout )(?:receipt|payment confirmation|zahlungsbestatigung|quittung|""" +
-            """confirmation de paiement|conferma di pagamento|ricevuta di pagamento)(?![\p{L}])""",
+            """confirmation de paiement|recu de (?:paiement|reglement)|conferma di pagamento|""" +
+            """ricevuta di pagamento)(?![\p{L}])""",
     )
 
 /** A subject with one of these still wants something. */
@@ -120,6 +121,8 @@ private const val NOTHING_OWED =
         """offener betrag|rechnungsbetrag|zu zahlen|montant a payer|solde|importo da pagare|saldo)""" +
         """ ?:? ?(?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?)?0(?:[.,]00)?(?![\d.,])"""
 
+private const val PAID_FR = "(?:payée|réglée|acquittée|soldée)"
+
 private val THIS_BILL_PAID =
     Regex(
         wholeWords(
@@ -129,7 +132,9 @@ private val THIS_BILL_PAID =
                 listOf("invoice paid(?! on| after| late| by| within)", "nothing (?:for you )?to pay") +
                 listOf("(?:haben sie|sie haben) bereits(?: (?:per|mit) \\p{L}{1,12})? bezahlt") +
                 listOf("(?:ihre|diese) rechnung (?:wurde|ist)(?: \\p{L}{1,12}){0,2} (?:bezahlt|beglichen)") +
-                listOf("(?:cette|votre) facture (?:a été|est)(?: \\p{L}{1,12})? (?:payée|réglée|acquittée|soldée)") +
+                listOf(
+                    "(?:cette|votre) facture (?:a(?: bien)? été|est)(?: \\p{L}{1,12})? $PAID_FR",
+                ) +
                 listOf("facture (?:payée|acquittée|soldée)", "fattura (?:pagata|saldata)") +
                 listOf("betrag dankend erhalten", "la (?:bolletta|fattura) è(?: stata)? (?:già )?(?:pagata|saldata)") +
                 listOf("(?:questa|la tua|la sua|la vostra) fattura (?:è(?: stata)? )?(?:già )?(?:pagata|saldata)"),
@@ -158,7 +163,7 @@ private val PAID_WORDS =
             listOf("we received your payment", "we have received your payment", "thank you for your payment") +
             listOf("wurde bezahlt", "ist bezahlt", "bezahlt am", "zahlung erhalten", "zahlungseingang") +
             listOf("zahlungsbestätigung", "vielen dank für ihre zahlung", "quittung", "dankend erhalten") +
-            listOf("a été payée?", "paiement reçu", "confirmation de paiement", "merci pour votre paiement") +
+            listOf("a(?: bien)? été payée?", "paiement reçu", "confirmation de paiement", "merci pour votre paiement") +
             listOf("è stat[ao] pagat[ao]", "pagamento ricevuto", "conferma di pagamento", "ricevuta di pagamento"),
     )
 
