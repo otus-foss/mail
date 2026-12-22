@@ -54,6 +54,8 @@ internal fun ActionBarCopySheet(
                 }
                 onDismiss()
             }),
+        // Replacing whole bars needs its word; a check reads as Done.
+        doneIcon = null,
     ) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).sheetInset(),
