@@ -21,7 +21,8 @@ It does not check who sent the mail; its caller does.
 - A mail with a calendar file has no event from its words: the invite card speaks for it.
 - When the booking data holds a reservation, the words give no event, also when the reservation is
   cancelled, pending, or gives no date. Deadlines stay.
-- A body it cannot read gives no dates.
+- A body it cannot read gives no dates. An error in the booking data, the words or the code
+  lifetime loses only what that one gives.
 
 ## What is kept
 
@@ -214,6 +215,10 @@ cut at the limit, a microdata item still open there is left out.
 car, or taxi, also inside a `ReservationPackage`. A bare `Event`, `Flight`, or `Invoice` does not,
 since newsletters add them to advertise.
 
+**Stamps.** A date or a date and time such as `2027-03-12T20:00:00+01:00`, `…+01`, `T8:00`,
+`20270312T200000`, or `12.03.2027 20:00`. When a reservation writes a start that nothing can read,
+and no reservation of the mail says more, the words give the event instead.
+
 **Status.** A reservation without a `reservationStatus`, or a confirmed one, counts. A cancelled
 one, or one whose event is cancelled or postponed, gives no date and is listed in `calledOff`, with
 the day it was for. Any other status, such as pending, gives nothing.
@@ -221,10 +226,15 @@ the day it was for. Any other status, such as pending, gives nothing.
 **Time.** A time with an offset such as `+01:00`, or with none, is the clock as the item writes
 it. Many shops write a local time and mark it as UTC, so for `Z` and a zero offset the mail's text
 decides. The instant then has two readings: the clock as written, and the clock on this device.
-*Beside* a day means on a line that prints it, on the line before, or on the two after. A reading is
-confirmed when its day is printed and its clock is the only one printed beside it, leaving aside the
-item's own end. A date without a year counts when day and month fit, and one with two readings when
-either fits.
+*Beside* a day means on a line that prints it; when that line has no clock, also on the line before
+and on the two after. A reading is confirmed when its day is printed and its clock is the only one
+printed beside it, leaving aside the item's own end. A date without a year counts when day and month
+fit, and one with two readings when either fits. A date in a deadline for cancelling ("free
+cancellation until 11 March") confirms nothing.
+
+Some clocks say nothing about the start and are left out first: those for a gate, boarding, the
+doors, a desk, an order, cancelling, opening and closing. So is a check-in, except for a stay, and a
+trip's arrival. A clock is named by the words before it on its line, or by the label above it.
 
 | The text | Result |
 | --- | --- |

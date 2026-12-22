@@ -28,48 +28,51 @@ internal data class Reading(
  * the device's clock in [zone], and only the text beside its day tells which.
  */
 internal class BookingClock(
-    texts: List<String>,
+    private val texts: List<String>,
     private val zone: TimeZone,
 ) {
-    private val printed = PrintedText(texts)
+    private val printedFor = mutableMapOf<StartWords, PrintedText>()
 
     /**
      * Null when not even the day is sure. [other] is the stamp at the item's other end, whose clock
-     * says nothing against this one. An [overnight] stay has no midnight: it stands for the day.
+     * says nothing against this one. The [type] says which printed clocks are about the start, and a
+     * stay has no midnight: it stands for the day.
      */
     fun read(
         stamp: Stamp,
-        other: Stamp? = null,
-        overnight: Boolean = false,
+        other: Stamp?,
+        type: ReservationType,
     ): Reading? {
         val time = stamp.time ?: return Reading(stamp.day)
         val written = Reading(stamp.day, time, stamp.offset.takeUnless { stamp.zulu })
+        val printed = printedFor.getOrPut(type.startWords) { PrintedText(texts, type.startWords) }
+        val overnight = type == ReservationType.LodgingReservation
         return when {
             time == MIDNIGHT -> written.takeIf { !overnight && printed.midnight(stamp.day) } ?: Reading(stamp.day)
-            stamp.offset == UtcOffset.ZERO -> readUtc(written, time, other)
+            stamp.offset == UtcOffset.ZERO -> printed.readUtc(written, time, other)
             else -> written
         }
     }
 
-    private fun readUtc(
+    private fun PrintedText.readUtc(
         written: Reading,
         time: LocalTime,
         other: Stamp?,
     ): Reading? {
         val instant = LocalDateTime(written.day, time).toInstant(UtcOffset.ZERO)
         val local = instant.toLocalDateTime(zone)
-        val asWritten = written.takeIf { printed.onlyClock(written.day, time, other?.time) }
+        val asWritten = written.takeIf { onlyClock(written.day, time, other?.time) }
         if (local.date == written.day && local.time == time) return asWritten ?: dayAlone(written.day)
         val device = Reading(local.date, local.time, zone.offsetAt(instant), instant = true)
-        val onDevice = device.takeIf { printed.onlyClock(local.date, local.time, other?.deviceTime()) }
+        val onDevice = device.takeIf { onlyClock(local.date, local.time, other?.deviceTime()) }
         return listOfNotNull(asWritten, onDevice).singleOrNull() ?: dayAlone(written.day)
     }
 
     /** The one day the text prints among those an instant written on [day] can fall on somewhere. */
-    private fun dayAlone(day: LocalDate): Reading? =
+    private fun PrintedText.dayAlone(day: LocalDate): Reading? =
         (-1..1)
             .map { day.plus(it, DateTimeUnit.DAY) }
-            .filter(printed::prints)
+            .filter(::prints)
             .singleOrNull()
             ?.let { Reading(it) }
 

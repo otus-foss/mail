@@ -47,12 +47,64 @@ class UtcBookingTest {
     @Test
     fun twoClocksBesideTheDayLeaveTheDayAlone() {
         val start = "2027-03-12T20:00:00Z"
-        assertEquals(listOf("2027-03-12"), read(start, "12 March 2027\nDoors 19:00, show 20:00"))
+        assertEquals(listOf("2027-03-12"), read(start, "12 March 2027\nShow 19:00, late show 20:00"))
         assertEquals(listOf("2027-03-12"), read("2027-03-12T19:00:00Z", "12.03.2027, 19:00 oder 20:00"))
         // One on the line before the day, or two lines after it, is beside it too.
-        assertEquals(listOf("2027-03-12"), read(start, "Doors 19:00\n12 March 2027\nShow 20:00"))
-        assertEquals(listOf("2027-03-12"), read(start, "12 March 2027\nShow 20:00\nDoors 19:00"))
+        assertEquals(listOf("2027-03-12"), read(start, "Show 19:00\n12 March 2027\nShow 20:00"))
+        assertEquals(listOf("2027-03-12"), read(start, "12 March 2027\nShow 20:00\nShow 19:00"))
         assertEquals(listOf("2027-03-12 | 20:00"), read(start, "12 March 2027\nShow 20:00\na\nOffice 09:00"))
+    }
+
+    @Test
+    fun aDaysOwnLineSpeaksBeforeTheLinesAroundIt() {
+        val start = "2027-03-12T20:00:00Z"
+        assertEquals(listOf("2027-03-12 | 20:00"), read(start, "12.03.2027 20:00\n13.03.2027 18:20"))
+        assertEquals(listOf("2027-03-13 | 18:20"), read("2027-03-13T18:20:00Z", "12.03.2027 20:00\n13.03.2027 18:20"))
+    }
+
+    @Test
+    fun clocksForDoorsGatesDesksOrdersAndDeadlinesSayNothingAboutTheStart() {
+        val start = "2027-03-12T20:00:00Z"
+        listOf(
+            "Doors 19:00. Show 20:00",
+            "19:00 Einlass, 20:00 Uhr Beginn",
+            "Einlass: 19:00 Uhr\nBeginn: 20:00 Uhr",
+            "Order placed at 21:00\n20:00",
+            "Bestellt am 4. Januar um 21:00\n20:00",
+            "20:00\nYou can cancel until 12:00",
+            "20:00\nDesk open 07:00 - 23:00",
+            "20:00\nKüchenschluss 22:00",
+            "20:00\nEmbarquement 19:30",
+            "Online check-in 09:00\n20:00",
+        ).forEach { assertEquals(listOf("2027-03-12 | 20:00"), read(start, "12 March 2027\n$it"), it) }
+        // With no other clock left the time is not known, and none of these is taken for it.
+        listOf(
+            "19:00" to "Doors 19:00",
+            "19:00" to "Doors\n19:00",
+            "19:00" to "Gate closes 19:00",
+            "18:00" to "Check-in desk open until 18:00",
+            "21:00" to "Order placed at 21:00",
+        ).forEach { (clock, text) ->
+            assertEquals(listOf("2027-03-12"), read("2027-03-12T$clock:00Z", "12 March 2027\n$text"), text)
+        }
+        val gate = "9 July 2027\nGate closes 19:00\nZRH - VIE\n\n20:00 - 22:00"
+        assertEquals(false, read("2027-07-09T18:00:00Z", gate).any { "19:00" in it })
+    }
+
+    @Test
+    fun aStaysCheckInIsItsStart() {
+        val json = """{"@type":"LodgingReservation","checkinTime":"2027-03-12T15:00:00Z"}"""
+        assertEquals(
+            listOf("2027-03-12 | 15:00"),
+            bookings(jsonLdMail(json), "Check-in: 12 March 2027 from 15:00").lines(),
+        )
+    }
+
+    @Test
+    fun aDeadlineForCancellingConfirmsNoDay() {
+        val start = "2027-03-11T23:00:00Z"
+        assertEquals(emptyList(), read(start, "Free cancellation until 11 March 2027."))
+        assertEquals(listOf("2027-03-12"), read(start, "Kostenlose Stornierung bis 11.03.2027.\n\n\n12.03.2027"))
     }
 
     @Test

@@ -41,15 +41,15 @@ class MailDateZoneTest {
     fun anInstantAroundMidnightTakesTheDevicesDay() {
         assertEquals(
             listOf("2027-02-13 | 00:30 | +13:00"),
-            read("2027-02-12T11:30:00Z", "Pacific/Auckland", "13.02.2027 Boarding 00:30"),
+            read("2027-02-12T11:30:00Z", "Pacific/Auckland", "13.02.2027 Start 00:30"),
         )
         assertEquals(
             listOf("2027-02-11 | 23:30 | -08:00"),
-            read("2027-02-12T07:30:00Z", "America/Los_Angeles", "11.02.2027 Boarding 11:30 PM"),
+            read("2027-02-12T07:30:00Z", "America/Los_Angeles", "11.02.2027 Start 11:30 PM"),
         )
         assertEquals(
             listOf("2027-02-13 | 00:15 | +01:00"),
-            read("2027-02-12T23:15:00Z", "Europe/Zurich", "13.02.2027 Boarding 00:15"),
+            read("2027-02-12T23:15:00Z", "Europe/Zurich", "13.02.2027 Start 00:15"),
         )
         // The mail prints no day that the instant could fall on.
         assertEquals(emptyList(), read("2027-02-12T11:30:00Z", "Pacific/Auckland"))

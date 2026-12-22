@@ -16,9 +16,9 @@ class VisitBookingsTest {
             listOf("2027-03-12 | 20:00 | 180 | $title"),
             bookings(jsonLdMail(json), "12 March 2027, show starts at 20:00.").lines(),
         )
-        // With the doors' time beside the day too, only the day is sure.
+        // The doors' time says nothing about the start.
         assertEquals(
-            listOf("2027-03-12 | $title"),
+            listOf("2027-03-12 | 20:00 | 180 | $title"),
             bookings(jsonLdMail(json), "12 March 2027\nDoors 19:00. Show starts at 20:00.").lines(),
         )
     }
