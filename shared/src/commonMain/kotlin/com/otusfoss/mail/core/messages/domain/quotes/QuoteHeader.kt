@@ -32,13 +32,15 @@ private fun germanHeader(text: String): QuoteHeader? =
 
 /**
  * The header in the fields Outlook writes above a quote, "From:" and "Sent:" or "Date:" lines,
- * also in German. Null without a From line.
+ * also in German, French, and Italian. Null without a From line and a second field, since a lone
+ * "De :" or "Da:" is more often a word of the message.
  */
 internal fun fieldsHeader(lines: List<String>): QuoteHeader? {
     val fields =
         lines
             .mapNotNull { FIELD.matchEntire(it.trim()) }
             .associate { it.groupValues[1].lowercase() to it.groupValues[2].trim() }
+    if (fields.size < FEWEST_FIELDS) return null
     val from = FROM_FIELDS.firstNotNullOfOrNull(fields::get) ?: return null
     return person(from, DATE_FIELDS.firstNotNullOfOrNull(fields::get))
 }
@@ -91,9 +93,16 @@ private val SPACES = Regex("""\s+""")
 private val ENGLISH = Regex("""^On (.+?),? wrote:$""")
 private val GERMAN = Regex("""^Am (.+?) schrieb (.+?):$""")
 private val GERMAN_TIME = Regex(""",? um \d{1,2}:\d{2}.*$""")
-private val FIELD = Regex("""^(From|Von|Sent|Date|Gesendet|Datum|To|An|Cc|Subject|Betreff):\s*(.*)$""")
-private val FROM_FIELDS = listOf("from", "von")
-private val DATE_FIELDS = listOf("sent", "date", "gesendet", "datum")
+
+/** French puts a space, often one that does not break, before the colon. */
+private val FIELD =
+    Regex(
+        """^(From|Von|De|Da|Sent|Date|Gesendet|Datum|Envoyé|Inviato|To|An|À|A|Cc|Subject|Betreff|Objet|Oggetto)""" +
+            """[ \u00A0\u202F]*:\s*(.*)$""",
+    )
+private val FROM_FIELDS = listOf("from", "von", "de", "da")
+private val DATE_FIELDS = listOf("sent", "date", "gesendet", "datum", "envoyé", "inviato")
+private const val FEWEST_FIELDS = 2
 
 /** One `@` splits the address, so a run of them is not tried at every one. */
 private val ADDRESS = Regex("""<([^<>\s@]+@[^<>\s]+)>""")
