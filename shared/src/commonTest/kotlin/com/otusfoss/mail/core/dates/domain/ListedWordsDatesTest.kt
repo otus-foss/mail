@@ -76,7 +76,7 @@ class ListedWordsDatesTest {
             DateCase("free of charge", "Your appointment is free of charge on 29 January."),
             DateCase("kostenlos", "Ihr Termin ist kostenlos am 29.01.2027."),
             DateCase("gratuit", "Votre rendez-vous gratuit le 29/01/2027."),
-            DateCase("thank you for", "Thank you for your appointment on 29 January."),
+            DateCase("thank you for", "Thank you for your appointment on 29 January.", VISITED),
             DateCase("modifier", "Pour modifier votre rendez-vous du 29/01/2027, appelez-nous."),
         )
 

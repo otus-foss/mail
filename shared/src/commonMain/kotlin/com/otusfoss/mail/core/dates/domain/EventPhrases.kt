@@ -3,78 +3,73 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.text.overlappingWords
 import com.otusfoss.mail.core.text.wholeWords
 
-/** "is booked for" and its kin, which payments and deliveries say too. */
-private val LOOSE = overlappingWords(listOf("is scheduled for", "is booked for", "is confirmed for"))
-
-private val NAMED =
+/** Labels that name a visit's day, whose value follows. */
+private val DATE_LABELS =
     overlappingWords(
-        listOf("your appointment on", "your appointment is on", "appointment date", "reservation date") +
-            listOf("you have an appointment on", "votre rendez-vous du", "arrival date", "date d'arrivée") +
-            listOf("data di arrivo") +
-            listOf("travel date", "date of travel", "departure date", "event date") +
-            listOf("reisedatum", "reisetermin", "veranstaltungsdatum") +
-            listOf("rendez-vous est (?:confirmé|fixé|prévu) (?:le|au)", "date du rendez-vous", "date de voyage") +
-            listOf("date du voyage", "date de départ") +
-            listOf("data dell'appuntamento", "data del viaggio", "data di partenza"),
+        listOf("appointment date", "reservation date", "travel date", "date of travel", "event date") +
+            listOf("reisedatum", "reisetermin", "veranstaltungsdatum", "date du rendez-vous", "date de voyage") +
+            listOf("date du voyage", "data dell'appuntamento", "data del viaggio"),
     )
-private val WITH_COLON = overlappingWords(listOf("appointment", "termin", "rendez-vous", "appuntamento"))
-private val LABELS = overlappingWords(listOf("anreise"))
-private val CHECK_IN = overlappingWords(listOf("check-in"))
+
+/** Labels of the days of a stay or a trip. The earliest of them is the date. */
+private val STAY_DATES =
+    overlappingWords(
+        listOf("arrival date", "departure date", "date d'arrivée", "date de départ") +
+            listOf("data di arrivo", "data di partenza"),
+    )
+private val STAY_WORDS =
+    overlappingWords(
+        listOf("arrival", "arriving", "departure", "departing", "check-in", "check-out", "anreise", "abreise") +
+            listOf("arrivée", "départ", "arrivo", "partenza"),
+    )
+
+private val WITH_COLON =
+    overlappingWords(listOf("appointment", "$NOT_A_VISIT\\p{L}{0,20}termin", "rendez-vous", "appuntamento"))
+
+/** What a table's cell may say before a date, without a colon. */
+private val CELLS =
+    overlappingWords(
+        listOf("appointment", "your appointment", "termin", "ihr termin", "rendez-vous", "appuntamento") +
+            listOf("check-in", "arrival", "arrivée", "arrivo"),
+    )
 
 /** A line of its own that heads the date under it. */
-private val HEADINGS = setOf("termin", "your appointment", "votre rendez-vous", "appuntamento")
-
-/** Each pair is a phrase's two ends, with up to eight words between them. */
-private val SPANS =
-    listOf(
-        listOf("your reservation", "your booking") to listOf("for", "on"),
-        listOf("your appointment") to listOf("for", "on"),
-        listOf("(?:ihr|ihre[mnr]?|dein|deine[mnr]?|unser|unsere[mnr]?) termin", "terminbestätigung") to listOf("am"),
-        listOf("reservierung", "reservation") to listOf("am", "für"),
-        listOf("(?:votre|ton) rendez-vous") to listOf("le"),
-        listOf("réservation") to listOf("pour le"),
-        listOf("(?:il )?(?:tuo|suo) appuntamento") to listOf("il", "del"),
-        listOf("prenotazione") to listOf("per il"),
-    ).map { (heads, tails) -> overlappingWords(heads) to overlappingWords(tails) }
-
-/** With these between, the date is when someone booked or must pay, not when they come. */
-private val NOT_THE_VISIT =
-    Regex(
-        """(?<![\p{L}])(?:made|created|placed|received|booked|requested|submitted|paid|payment|due|cancel\p{L}*|""" +
-            """gemacht|erstellt|gebucht|eingegangen|erhalten|bezahlt|haben|hast|sie|vom|faite|effectuée|reçue|""" +
-            """payée|effettuata|ricevuta|pagata|you|request|until|bis|avant|entro|free of charge|kostenlos|""" +
-            """gratuit|gratuite)(?![\p{L}])""",
-    )
-
-/** Before a phrase these make its date about something else than the visit. */
-private val ABOUT_A_CHANGE =
-    wholeWords(
-        listOf("received", "thank you for", "cancel(?:ling|ing)?", "change", "changing", "annuler", "modifier") +
-            listOf("spostare", "disdire", "wir halten", "absagen", "verschieben", "ändern", "stornieren"),
-    )
+private val HEADINGS =
+    setOf("termin", "ihr termin", "appointment", "your appointment", "rendez-vous", "votre rendez-vous") +
+        setOf("appuntamento")
+private val STAY_HEADINGS = setOf("check-in", "arrival", "arrivee", "arrivo")
 
 /** The phrases on this line that an appointment's or a booking's day may follow. */
 internal fun DateLine.eventCues(): List<Cue> =
-    (
-        cues(DateKind.Event, NAMED) +
-            cues(DateKind.Event, LOOSE, Need.Visit) +
-            places(WITH_COLON).filter(::hasColonAfter).map { Cue(DateKind.Event, it) } +
-            places(LABELS).filter(::isLabel).map { Cue(DateKind.Event, it) } +
-            places(CHECK_IN).filter(::isArrival).map { Cue(DateKind.Event, it) } +
-            SPANS.flatMap { (head, tail) -> spanCues(DateKind.Event, head, tail, MOST_BETWEEN, NOT_THE_VISIT) }
-    ).filterNot { followsAChange(it.range) }
+    bookingCues() +
+        cues(DateKind.Event, DATE_LABELS) +
+        cues(DateKind.Event, STAY_DATES).map { it.copy(stay = true) } +
+        places(WITH_COLON).filter { hasColonAfter(it) && opensPlainly(it) }.map { Cue(DateKind.Event, it) } +
+        places(STAY_WORDS).filter(::labelsStay).map { Cue(DateKind.Event, it, stay = true) } +
+        places(CELLS).filter(::isCell).map { Cue(DateKind.Event, it, stay = isStayWord(it)) }
 
 /** The cue of this line when all it says is a heading for the date under it. */
-internal fun DateLine.headingCues(): List<Cue> =
-    listOf(folded.trim(' ', ':'))
-        .filter { it in HEADINGS }
-        .map { Cue(DateKind.Event, folded.indexOf(it) until folded.indexOf(it) + it.length) }
+internal fun DateLine.headingCues(): List<Cue> {
+    val said = folded.trim(' ', ':')
+    val stay = said in STAY_HEADINGS
+    if (!stay && said !in HEADINGS) return emptyList()
+    val from = folded.indexOf(said)
+    return listOf(Cue(DateKind.Event, from until from + said.length, stay = stay))
+}
 
-/** Whether "Check-in" labels an arrival, not the day online check-in opens. */
-private fun DateLine.isArrival(range: IntRange): Boolean =
-    hasColonAfter(range) && !folded.substring(0, range.first).endsWith("online ")
+/** "Arrival:", and not the day online check-in opens. "Anreise" may open its line without a colon. */
+private fun DateLine.labelsStay(range: IntRange): Boolean {
+    val colon = hasColonAfter(range) && opensPlainly(range) && !folded.substring(0, range.first).endsWith("online ")
+    return colon || (folded.substring(range) == "anreise" && isLabel(range))
+}
 
-private fun DateLine.followsAChange(range: IntRange): Boolean =
-    ABOUT_A_CHANGE.containsMatchIn(folded.substring(sentence(range).first, range.first))
+private fun DateLine.isStayWord(range: IntRange): Boolean = folded.substring(range) in STAY_HEADINGS
 
-private const val MOST_BETWEEN = 8
+/** Whether parcels or orders are spoken of, whose arrival is no stay's. */
+internal fun speaksOfParcels(words: String): Boolean = PARCELS.containsMatchIn(words)
+
+private val PARCELS =
+    wholeWords(
+        listOf("parcel", "package", "delivery", "shipment", "order", "paket", "lieferung", "sendung") +
+            listOf("bestellung", "livraison", "colis", "commande", "consegna", "pacco", "ordine", "spedizione"),
+    )

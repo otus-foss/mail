@@ -8,6 +8,7 @@ internal class Mention(
     val days: Set<LocalDate>,
     val time: EventTime?,
     val words: DateSource.Words,
+    val stay: Boolean = false,
 )
 
 /** What a source's sentences are judged with: its subject, and whether it speaks of a subscription. */
@@ -21,7 +22,10 @@ internal class SourceContext(
 internal fun mentions(
     lines: List<DateLine>,
     context: SourceContext,
-): List<Mention> = lines.indices.flatMap { lines[it].mentions(context) + labeled(lines, it, context) }
+): List<Mention> =
+    lines.indices.flatMap {
+        lines[it].mentions(context) + labeled(lines, it, context) + timedRows(lines, it, context)
+    }
 
 private fun DateLine.mentions(context: SourceContext): List<Mention> {
     if (dates.isEmpty()) return emptyList()
@@ -38,7 +42,7 @@ internal fun DateLine.cuesBefore(): List<Cue> =
         .sortedBy { it.range.first }
 
 private fun DateLine.cuesAfter(): List<Cue> =
-    (dueAfterCues() + renewalAfterCues() + trialAfterCues()).filterNot { statesTerm(it.range) }
+    (dueAfterCues() + renewalAfterCues() + trialAfterCues() + bookingAfterCues()).filterNot { statesTerm(it.range) }
 
 /** Whether another date follows or leads the one at [index] directly, as columns of a table do. */
 internal fun DateLine.crowded(index: Int): Boolean =
@@ -105,7 +109,7 @@ private fun DateLine.mention(
     val days = possible?.takeIf { allows(cue, date, sentenceText(around), context) } ?: return null
     val time = if (cue.kind == DateKind.Event) timeAfter(date.range.last) else null
     val words = quote(cue.range, date.range, time?.end ?: (date.range.last + 1), follows)
-    return Mention(cue.kind, days, time, words)
+    return Mention(cue.kind, days, time, words, cue.stay)
 }
 
 private const val LONGEST_LINK = 10

@@ -12,15 +12,13 @@ internal enum class Need {
 
     /** A word about a bill on the line or in the subject, since "scadenza" also means expiry. */
     Bill,
-
-    /** A sentence about no payment, delivery or renewal, since "is booked for" says little alone. */
-    Visit,
 }
 
 /**
  * A phrase at [range] of a line, saying that a date beside it is a date of [kind]. [follows] is what
  * must come right after the date, as in "läuft am … ab". An [amount] phrase may have an amount
- * after it that looks like a date without a year.
+ * after it that looks like a date without a year. A [stay] phrase names a day of a stay or a trip,
+ * of which the earliest counts.
  */
 internal data class Cue(
     val kind: DateKind,
@@ -28,6 +26,7 @@ internal data class Cue(
     val need: Need = Need.Nothing,
     val follows: Regex? = null,
     val amount: Boolean = false,
+    val stay: Boolean = false,
 )
 
 /** The places of [pattern], one made by [com.otusfoss.mail.core.text.overlappingWords], on this line. */

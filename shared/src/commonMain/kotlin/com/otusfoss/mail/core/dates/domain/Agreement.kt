@@ -10,11 +10,20 @@ internal fun agreed(
     mentions: List<Mention>,
     arrived: LocalDate,
 ): List<MailDate> {
-    val dates = mentions.groupBy { it.kind }.mapNotNull { (kind, said) -> date(kind, said, arrived) }
+    val dates = mentions.earliestStay().groupBy { it.kind }.mapNotNull { (kind, said) -> date(kind, said, arrived) }
     val trialDay = dates.firstOrNull { it.kind == DateKind.TrialEnd }?.day
     return dates
         .filterNot { it.kind == DateKind.Renewal && it.day == trialDay }
         .sortedWith(compareBy<MailDate> { it.day }.thenBy { it.kind })
+}
+
+/**
+ * A stay's arrival comes before its departure and a flight leaves before it lands, so of the days so
+ * labelled only the earliest speaks.
+ */
+private fun List<Mention>.earliestStay(): List<Mention> {
+    val first = filter { it.stay }.flatMap { it.days }.minOrNull()
+    return filterNot { it.stay && first !in it.days }
 }
 
 private fun date(

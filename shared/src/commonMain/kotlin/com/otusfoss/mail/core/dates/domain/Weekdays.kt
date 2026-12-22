@@ -34,6 +34,9 @@ private val WEEKDAYS: Map<String, Set<DayOfWeek>> =
         .groupBy({ it.first }, { it.second })
         .mapValues { it.value.toSet() }
 
+/** Whether [word] of folded text names a weekday, in full or shortened. */
+internal fun isWeekday(word: String): Boolean = word in WEEKDAYS
+
 private const val WINDOW = 20
 
 /** A word right before a date, perhaps with a dot, a comma and an article: "Freitag, den ". */

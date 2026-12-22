@@ -63,6 +63,10 @@ class VisitDatesTest {
             DateCase("your appointment alone", "Your appointment\n29 January 2027", "Event 2027-01-29"),
             DateCase("votre alone", "Votre rendez-vous :\n29/01/2027", "Event 2027-01-29"),
             DateCase("appuntamento alone", "Appuntamento\n29 gennaio 2027", "Event 2027-01-29"),
-            DateCase("arrival and departure", "Date d'arrivée : 29/01/2027\nDate de départ : 31/01/2027"),
+            DateCase(
+                "arrival and departure",
+                "Date d'arrivée : 29/01/2027\nDate de départ : 31/01/2027",
+                "Event 2027-01-29",
+            ),
         )
 }

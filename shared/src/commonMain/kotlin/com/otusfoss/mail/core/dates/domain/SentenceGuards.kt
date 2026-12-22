@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.wholeWords
+import kotlinx.datetime.LocalDate
 
 /** Whether [sentence], around [cue] and its date, lets the phrase say what it says. */
 internal fun DateLine.allows(
@@ -12,12 +13,44 @@ internal fun DateLine.allows(
     val offers = OFFER.containsMatchIn(sentence.replace(HANDING_IN, " "))
     if (offers || !meets(cue, date, sentence, context)) return false
     return when (cue.kind) {
-        DateKind.Due -> stillDue(cue, sentence)
-        DateKind.Renewal -> context.renews && !negated(cue)
-        DateKind.TrialEnd -> !negated(cue)
-        DateKind.Event -> !saysWhenConfirmed(cue, date)
+        DateKind.Due -> {
+            stillDue(cue, sentence)
+        }
+
+        DateKind.Renewal -> {
+            context.renews && !negated(cue)
+        }
+
+        DateKind.TrialEnd -> {
+            !negated(cue)
+        }
+
+        DateKind.Event -> {
+            allowsVisit(cue, date, sentence, context)
+        }
     }
 }
+
+private fun DateLine.allowsVisit(
+    cue: Cue,
+    date: WrittenDate,
+    sentence: String,
+    context: SourceContext,
+): Boolean =
+    !thanksToday(date, sentence, context.arrived) &&
+        !saysWhenConfirmed(cue, date) &&
+        !(cue.stay && speaksOfParcels("${context.subject} $sentence"))
+
+/** "Thank you for your booking on" the day the mail arrived dates the booking, not the visit. */
+private fun thanksToday(
+    date: WrittenDate,
+    sentence: String,
+    arrived: LocalDate,
+): Boolean =
+    THANKS.containsMatchIn(sentence) &&
+        date.readings.any { it.month == arrived.month.ordinal + 1 && it.day == arrived.day }
+
+private val THANKS = wholeWords(listOf("thank you", "thanks", "danke", "vielen dank", "merci", "grazie"))
 
 /** "Your booking was confirmed on 20 January" dates the confirmation, not the visit. */
 private fun DateLine.saysWhenConfirmed(
@@ -74,13 +107,6 @@ private fun DateLine.meets(
             (BILL.containsMatchIn(folded) || BILL.containsMatchIn(context.subject)) &&
                 !TRIAL.containsMatchIn(folded)
         }
-
-        Need.Visit -> {
-            VISIT.containsMatchIn(sentence) &&
-                !PAYS.containsMatchIn(sentence) &&
-                !elsewise(sentence) &&
-                !SUBSCRIPTION.containsMatchIn(sentence)
-        }
     }
 
 /** Whether the phrase at [range] labels [date]: a colon follows it, or the two are all the line says. */
@@ -92,14 +118,6 @@ private fun DateLine.isValueLabel(
 private val CONFIRMED_ON =
     Regex("""(?<![\p{L}])(?:was|been|ete|stat[ao]) (?:confirmed|confirmee?|confermat[oa]) (?:on|le|il) $""")
 private val CONFIRMED_AFTER = Regex(""" (?:um [\d:. ]{1,8}(?:uhr )?)?bestatigt""")
-
-/** What "is scheduled for" has to speak of, since maintenance and deliveries are scheduled too. */
-private val VISIT =
-    wholeWords(
-        listOf("appointment", "visit", "reservation", "booking", "table", "consultation", "meeting with you") +
-            listOf("check-?up", "flight", "trip", "stay", "interview", "viewing", "inspection", "class", "course") +
-            listOf("lesson"),
-    )
 
 /** "remise" is a discount, but not here. */
 private const val HANDING_IN = "date limite de remise"

@@ -21,7 +21,7 @@ internal fun DateLine.leadsTo(
 
 private const val LONGEST_GAP = 60
 private const val MOST_WORDS = 3
-private const val MARKS = " :-('"
+private const val MARKS = " :-('|"
 
 private const val SIGN = """(?:chf|sfr\.?|fr\.|eur|usd|gbp|€|\$|£)"""
 private const val SIGN_AFTER = """(?:chf|eur|usd|gbp|€|\$|£|euros?|franken|francs?|pounds?|dollars?)"""
