@@ -98,11 +98,25 @@ internal fun EmailObject.waitsIn(inboxes: Set<String>): Boolean =
         !isDraft
 
 /** The one-time code this email's subject and [texts] give. */
-internal fun EmailObject.findCode(texts: List<String>): SignInCode? =
-    findSignInCode(CodeMail(subject.orEmpty(), texts, fromList = listId != null))
+internal fun EmailObject.findCode(texts: List<String>): SignInCode? = findSignInCode(codeMail(texts))
+
+private fun EmailObject.codeMail(texts: List<String>) = CodeMail(subject.orEmpty(), texts, fromList = listId != null)
 
 /** When [this] code of mail that arrived at [arrived] ends; null when it does not say how long it works. */
 internal fun SignInCode.expiresAt(arrived: Instant): Instant? = lifetime?.let { codeEnd(arrived, it).expiresAt }
+
+/**
+ * This alert with the code that [mail] gives and, while [findDates], the end of that code, counted
+ * from when the mail [arrived].
+ */
+internal fun NewMail.withCode(
+    mail: CodeMail,
+    arrived: Instant?,
+    findDates: Boolean,
+): NewMail {
+    val found = findSignInCode(mail)
+    return copy(code = found?.value, codeExpiresAt = arrived?.takeIf { findDates }?.let { found?.expiresAt(it) })
+}
 
 /**
  * The alert for this email, its text cleaned as the inbox cleans it, so a sender cannot fake another.
@@ -113,7 +127,6 @@ internal fun EmailObject.toNewMail(
     findDates: Boolean,
 ): NewMail {
     val from = from?.firstOrNull()
-    val found = findCode(listOf(preview))
     val arrived = received
     return NewMail(
         loginId = account.login.id,
@@ -125,10 +138,8 @@ internal fun EmailObject.toNewMail(
             ),
         subject = subject.orEmpty().displayLine(),
         preview = preview.displayText(),
-        code = found?.value,
-        codeExpiresAt = arrived?.takeIf { findDates }?.let { found?.expiresAt(it) },
         // One malformed date must not stop every later check.
         receivedAt = arrived ?: Clock.System.now(),
         recipients = (to.orEmpty() + cc.orEmpty()).map { it.email } + deliveredAddresses,
-    )
+    ).withCode(codeMail(listOf(preview)), arrived, findDates)
 }

@@ -11,10 +11,12 @@ import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
+import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.core.mail.objects
+import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -78,7 +80,8 @@ internal class JmapRemindedMails(
 
     private companion object {
         val PROPERTIES =
-            listOf("id", "mailboxIds", "keywords", "from", "to", "cc", "subject", "preview", "receivedAt")
+            listOf("id", "mailboxIds", "keywords", "from", "to", "cc", "subject", "preview", "receivedAt") +
+                LIST_ID_PROPERTY
     }
 }
 
@@ -103,6 +106,8 @@ private fun EmailObject.lookup(
                 inInbox = holding.any { it.role == MailboxRole.Inbox },
                 mailboxRoles = folders.mapNotNull { it.role }.toSet(),
                 canSend,
+                arrived = received,
+                fromList = listId != null,
             ),
         )
     }

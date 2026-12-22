@@ -51,6 +51,7 @@ class JmapRemindedMailsTest {
                 listOf("Grace", "Lunch", "true"),
                 listOf(found.sender?.name, found.subject, "${found.inInbox}"),
             )
+            assertEquals(Instant.parse("2026-10-01T09:00:00Z"), found.arrived)
         }
 
     @Test

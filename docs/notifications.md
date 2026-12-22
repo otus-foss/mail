@@ -256,7 +256,9 @@ it in `NewMail.code`. Copy code is no `MailAction`: `AlertActionReceiver` puts t
 clipboard at once, marked sensitive so Android 13 and later leave it out of their copy preview, then
 removes the alert and queues Mark read like the Mark read button. Copy code already marks the
 message read, so an alert with a code has no Mark read button. Like the buttons, Copy code asks to
-unlock on a lock screen, and alerts that hide their message have none.
+unlock on a lock screen, and alerts that hide their message have none. A
+[reminder's](reminders.md#notifications) alert offers a code the same way, from the subject and the
+preview, with its end counted from when the mail arrived; the user's own draft gives none.
 
 The alert of a code that says how long it works goes when the code ends, also when it hides its
 message. `toNewMail` reads the lifetime from the preview. When the preview has none,

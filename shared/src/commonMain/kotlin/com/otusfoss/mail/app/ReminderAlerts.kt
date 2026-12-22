@@ -1,5 +1,6 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.mail.core.codes.domain.CodeMail
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.reminders.domain.MailLookup
@@ -8,6 +9,7 @@ import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.ReturnedMail
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.feature.notifications.data.withCode
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.feature.notifications.domain.NewMail
@@ -24,7 +26,11 @@ internal fun MailAlerts.show(returned: ReturnedMail) {
     show(listOf(returned.alert()))
 }
 
-/** The alert of mail that came back, at the time it did. Archive is no button for mail outside the inbox. */
+/**
+ * The alert of mail that came back, at the time it did. Archive is no button for mail outside the
+ * inbox. A code it gives is offered as on new mail, but not one in the user's own draft; posting
+ * leaves its end out while codes do not end.
+ */
 private fun ReturnedMail.alert(): NewMail =
     NewMail(
         reminder.loginId,
@@ -37,7 +43,10 @@ private fun ReturnedMail.alert(): NewMail =
         mailboxRoles = if (mail.inInbox) mail.mailboxRoles else mail.mailboxRoles - MailboxRole.Archive,
         canSend = mail.canSend,
         draft = reminder.draft,
-    )
+    ).let { alert ->
+        val code = CodeMail(mail.subject, listOf(mail.preview), mail.fromList)
+        if (reminder.draft) alert else alert.withCode(code, mail.arrived, findDates = true)
+    }
 
 /**
  * The due reminders the user has not opened, by the mail of their alert. One counts before its return

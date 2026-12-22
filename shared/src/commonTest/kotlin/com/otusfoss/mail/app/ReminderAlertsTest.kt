@@ -33,6 +33,31 @@ class ReminderAlertsTest {
         assertEquals(roles - MailboxRole.Archive, alerts.shown.single().mailboxRoles)
     }
 
+    @Test
+    fun aCodeThatCameBackIsOfferedWithItsEndFromTheMailsArrival() {
+        alerts.show(ReturnedMail(reminder("m1", noon), codeMail()))
+
+        val shown = alerts.shown.single()
+        assertEquals("482913", shown.code)
+        // Ten minutes after it arrived at 09:00, not after it came back at noon.
+        assertEquals(Instant.parse("2026-10-19T09:11:00Z"), shown.codeExpiresAt)
+    }
+
+    @Test
+    fun aDraftOrAListMailThatCameBackOffersNoCode() {
+        alerts.show(ReturnedMail(reminder("m1", noon).copy(draft = true), codeMail()))
+        alerts.show(ReturnedMail(reminder("m2", noon), codeMail().copy(fromList = true)))
+
+        assertEquals(listOf(null, null), alerts.shown.map { it.code })
+    }
+
+    private fun codeMail() =
+        remindedMail().copy(
+            subject = "Sign in",
+            preview = "Your code is 482913. It is valid for 10 minutes.",
+            arrived = Instant.parse("2026-10-19T09:00:30Z"),
+        )
+
     private class RecordedAlerts : MailAlerts {
         val calls = mutableListOf<String>()
         val shown = mutableListOf<NewMail>()
