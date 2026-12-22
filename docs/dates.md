@@ -40,7 +40,8 @@ call.
   while something about its sender is not known, and a later run reads it: the server's domain
   while the Public Suffix List cannot be read, or the sender or `Authentication-Results` of a mail
   saved by an earlier version whose list row lacks them too. A server that added no such field is
-  certain, and the mail gets a record without dates.
+  certain, and the mail gets a record without dates. A mail that gets no record is read once per run
+  of the app, not at every recreation of the activity.
 - **Decisions.** A date the user changes or removes is kept as a `DateDecision` in the `mail_dates`
   store, and written before the screen shows it. It replaces what the finder reads in that mail,
   also on a later read, and a later mail takes nothing back from it. A change made to a date that

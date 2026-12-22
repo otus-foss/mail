@@ -16,7 +16,10 @@ import com.otusfoss.mail.core.mail.putObject
 import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.verifiedDomain
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import kotlinx.datetime.DateTimeUnit
@@ -42,6 +45,9 @@ class DateRecords(
     private val login: suspend (loginId: String) -> JmapLogin?,
     private val work: CoroutineContext = Dispatchers.Default,
 ) {
+    /** The mails a run of this process found no record for. */
+    private val skipped = MutableStateFlow(emptySet<MessageKey>())
+
     /** Every saved record of [loginId] by email id; null when the cache cannot be read now. */
     suspend fun saved(loginId: String): Map<String, DateRecord>? =
         quietly(null) {
@@ -58,40 +64,58 @@ class DateRecords(
         loginId: String,
         emails: List<EmailObject>,
     ): Map<String, DateRecord> {
-        val site = (if (emails.isEmpty()) null else login(loginId))?.let { sites.listed(it) } ?: return emptyMap()
-        // A body saved by an earlier version lacks what tells its sender, which the list's row may have.
-        val unnamed = emails.filter { it.from == null || it.authenticationResults == null }.map { it.id }
-        val rows =
-            quietly(emptyMap()) {
-                account.objects(loginId, CacheKind.Email, EmailObject.serializer(), unnamed)
-            }
-        val records =
-            withContext(work) {
-                emails
-                    .mapNotNull { email -> record(email.namedBy(rows[email.id]), site)?.let { email.id to it } }
-                    .toMap()
-            }
-        quietly(Unit) { account.keep(loginId, records) }
-        return records
+        val site = (if (emails.isEmpty()) null else site(loginId)) ?: return emptyMap()
+        val rows = quietly(emptyMap()) { account.rowsFor(loginId, emails) }
+        return account.keepRecords(loginId, emails, rows, site)
     }
 
     /**
      * Reads every body on the device that this finder has not read, newest first and a few at a
      * time, and hands each batch's records to [found]. [found] runs while the account is held, so
-     * a removal cancels it.
+     * a removal cancels it. A body that gives no record is not read again by this process.
      */
     suspend fun readMissing(
         loginId: String,
         found: suspend (Map<String, DateRecord>) -> Unit,
     ) = quietly(Unit) {
         cache.withAccount(loginId) { account ->
+            val site = site(loginId) ?: return@withAccount
             account.unread(loginId).chunked(BATCH).forEach { ids ->
-                val bodies = account.objects(loginId, CacheKind.Body, EmailObject.serializer(), ids)
-                val records = read(account, loginId, bodies.values.toList())
+                val emails = account.objects(loginId, CacheKind.Body, EmailObject.serializer(), ids).values.toList()
+                // A row that cannot be read now ends the run, so that it does not count as a mail without one.
+                val records = account.keepRecords(loginId, emails, account.rowsFor(loginId, emails), site)
+                skipped.update { keys -> keys + ids.filterNot { it in records }.map { MessageKey(loginId, it) } }
                 if (records.isNotEmpty()) found(records)
                 yield()
             }
         }
+    }
+
+    private suspend fun site(loginId: String): String? = login(loginId)?.let { sites.listed(it) }
+
+    /** The list rows of those [emails] whose body, saved by an earlier version, does not tell their sender. */
+    private suspend fun MailCache.rowsFor(
+        loginId: String,
+        emails: List<EmailObject>,
+    ): Map<String, EmailObject> {
+        val unnamed = emails.filter { it.from == null || it.authenticationResults == null }.map { it.id }
+        return objects(loginId, CacheKind.Email, EmailObject.serializer(), unnamed)
+    }
+
+    private suspend fun MailCache.keepRecords(
+        loginId: String,
+        emails: List<EmailObject>,
+        rows: Map<String, EmailObject>,
+        site: String,
+    ): Map<String, DateRecord> {
+        val records =
+            withContext(work) {
+                emails
+                    .mapNotNull { email -> record(email.namedBy(rows[email.id]), site)?.let { email.id to it } }
+                    .toMap()
+            }
+        quietly(Unit) { keep(loginId, records) }
+        return records
     }
 
     private suspend fun record(
@@ -110,13 +134,13 @@ class DateRecords(
         return DateRecord(DATE_FINDER_VERSION, arrived.toEpochMilliseconds(), sender, trusted)
     }
 
-    /** The ids of the bodies without a record of this finder, newest first. */
+    /** The ids of the bodies without a record of this finder that are still worth reading, newest first. */
     private suspend fun MailCache.unread(loginId: String): List<String> {
         val read =
             allObjects(loginId, CacheKind.Dates, DateRecord.serializer())
                 .filterValues { it.version == DATE_FINDER_VERSION }
                 .keys
-        return ids(loginId, CacheKind.Body).filterNot { it in read }
+        return ids(loginId, CacheKind.Body).filterNot { it in read || MessageKey(loginId, it) in skipped.value }
     }
 
     private suspend fun MailCache.keep(

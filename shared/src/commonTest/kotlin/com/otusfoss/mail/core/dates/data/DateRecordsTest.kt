@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.data
 
 import com.otusfoss.core.avatar.PublicSuffixDomainResolver
+import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
@@ -9,6 +10,7 @@ import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.mail.putObject
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.receivedMillis
+import com.otusfoss.mail.testing.ADA_LOGIN
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -173,13 +175,28 @@ class DateRecordsTest {
         }
 
     @Test
-    fun anOlderBodyWithoutARowIsReadOnceItsRowIsThere() =
+    fun aMailThatGetsNoRecordIsTriedOnceByEachProcess() =
         runTest {
             cache.saveBodies(shopMail().copy(from = null, authenticationResults = null))
             records.readMissing("ada") {}
-            assertEquals(emptyMap(), cache.records())
-
             cache.saveRow(shopMail())
+            records.readMissing("ada") {}
+            assertEquals(emptyMap(), cache.records(), "Not read again")
+
+            dateRecords(cache).readMissing("ada") {}
+
+            assertEquals(setOf("m1"), cache.records().keys)
+        }
+
+    @Test
+    fun aMailIsNotGivenUpWhileTheServerIsUnknown() =
+        runTest {
+            var login: JmapLogin? = null
+            val records = dateRecords(cache, login = { login })
+            cache.saveBodies(shopMail())
+            records.readMissing("ada") {}
+
+            login = ADA_LOGIN
             records.readMissing("ada") {}
 
             assertEquals(setOf("m1"), cache.records().keys)
