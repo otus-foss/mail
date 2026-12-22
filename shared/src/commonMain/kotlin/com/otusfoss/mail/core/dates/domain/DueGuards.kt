@@ -53,9 +53,16 @@ private fun DateLine.namesSomethingDue(
                 labels(cue) ||
                 OWED.containsMatchIn(sentence) ||
                 followsAnAmount(cue) ||
-                context.words.lends
+                isABooksRow(cue, context)
         }
     }
+
+/** "The Salt Path due 19 January", a row of a library's list. "is due" stays a sentence's. */
+private fun DateLine.isABooksRow(
+    cue: Cue,
+    context: SourceContext,
+): Boolean =
+    context.words.lends && folded.substring(cue.range) == "due" && !folded.substring(0, cue.range.first).endsWith("is ")
 
 /** Whether the phrase opens its line or its sentence, or a colon follows it. */
 private fun DateLine.labels(cue: Cue): Boolean =

@@ -17,7 +17,7 @@ class MissedFormDatesTest {
             ),
             tuesday(
                 "one row of a booking",
-                "Outbound Fri 5 March 2027 08:15 Portsmouth to Caen",
+                "Your ferry booking\nOutbound Fri 5 March 2027 08:15 Portsmouth to Caen",
                 "Event 2027-03-05 08:15",
             ),
             tuesday(
@@ -90,5 +90,12 @@ class MissedFormDatesTest {
                 "Event 2027-02-02 11:00",
                 subject = "Booking for Pickle",
             ),
+        )
+
+    @Test
+    fun whatMerelyLooksLikeOneOfTheseGivesNothing() =
+        check(
+            tuesday("a colleague leaves", "Departing Friday 5 March 2027 17:00, Sam will be leaving the team."),
+            tuesday("a baby in a library's mail", "The baby is due 3 February 2027. Your library sends its love."),
         )
 }

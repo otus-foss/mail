@@ -60,8 +60,9 @@ internal fun DateLine.travelCues(): List<Cue> =
     places(LABELS)
         .filterNot { folded.substring(0, it.first).endsWith("online ") }
         .mapNotNull { range ->
-            val cell = isCell(range) || opensRowOfATrip(range)
-            val labelled = cell || (hasColonAfter(range) && opensPlainly(range))
+            val cell = isCell(range)
+            // A row that goes on past its time may be a colleague's leaving, so it still needs a trip.
+            val labelled = cell || opensRowOfATrip(range) || (hasColonAfter(range) && opensPlainly(range))
             travelCue(range, folded.substring(range), cell).takeIf { labelled }
         }
 
