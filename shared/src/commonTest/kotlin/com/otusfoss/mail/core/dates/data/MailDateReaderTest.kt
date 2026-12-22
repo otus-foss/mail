@@ -148,7 +148,7 @@ class MailDateReaderTest {
     fun nothingItCannotReadMakesItThrow() {
         val due = words(DateKind.Due, "2027-01-29")
         assertEquals(FoundDates(), reader(due).read(dateMail(plain = "Hi", receivedAt = "yesterday")))
-        assertEquals(FoundDates(), MailDateReader { _, _, _, _ -> error("broken") }.read(dateMail(plain = "Hi")))
+        assertEquals(FoundDates(), MailDateReader(written = { error("broken") }).read(dateMail(plain = "Hi")))
     }
 
     @Test
