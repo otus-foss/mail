@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.data
 
+import com.otusfoss.mail.core.codes.domain.CodeMail
+import com.otusfoss.mail.core.codes.domain.findSignInCode
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateMail
 import com.otusfoss.mail.core.dates.domain.FoundDates
@@ -16,8 +18,8 @@ import kotlin.time.Instant
 
 /**
  * Reads the dates in a mail from its body, as the device keeps it. [written] finds those the mail
- * puts in words; booking data is read here. Who sent the mail is for the caller to check. A forward
- * gives nothing unless [trackForwards] is on, as with parcels.
+ * puts in words; booking data is read here, and how long a one-time code works. Who sent the mail
+ * is for the caller to check. A forward gives nothing unless [trackForwards] is on, as with parcels.
  */
 class MailDateReader(
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
@@ -42,6 +44,10 @@ class MailDateReader(
         val phrased =
             written(DateMail(email.subject.orEmpty(), body.texts, arrived, email.fromList))
                 .filter { !eventsSpokenFor || it.kind != DateKind.Event }
-        return found.copy(dates = (found.dates + phrased).sortedWith(SOONEST_FIRST))
+        val code = findSignInCode(CodeMail(email.subject.orEmpty(), body.texts, email.fromList))
+        return found.copy(
+            dates = (found.dates + phrased).sortedWith(SOONEST_FIRST),
+            codeLifetime = code?.lifetime,
+        )
     }
 }

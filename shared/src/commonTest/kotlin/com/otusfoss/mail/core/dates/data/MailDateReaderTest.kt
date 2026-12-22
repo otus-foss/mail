@@ -11,6 +11,7 @@ import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 class MailDateReaderTest {
     private var seenTexts: List<String> = emptyList()
@@ -168,6 +169,15 @@ class MailDateReaderTest {
         val due = words(DateKind.Due, "2027-01-29")
         assertEquals(FoundDates(), reader(due).read(dateMail(plain = "Hi", receivedAt = "yesterday")))
         assertEquals(FoundDates(), MailDateReader(written = { error("broken") }).read(dateMail(plain = "Hi")))
+    }
+
+    @Test
+    fun howLongAOneTimeCodeWorksComesWithTheDates() {
+        val code = dateMail(plain = "Your sign-in code is 482913. It is valid for 10 minutes.", subject = "Sign in")
+
+        assertEquals(10.minutes, reader().read(code).codeLifetime)
+        assertEquals(null, reader().read(dateMail(plain = "Your code is 482913.")).codeLifetime)
+        assertEquals(null, reader().read(code.copy(listId = "News <news.example.org>")).codeLifetime)
     }
 
     @Test

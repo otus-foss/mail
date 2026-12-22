@@ -5,6 +5,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.UtcOffset
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.time.Duration
 
 /** What a date in a mail is for. */
 @Serializable
@@ -62,11 +63,15 @@ sealed interface DateSource {
     data object Booking : DateSource
 }
 
-/** What the finder read in one mail: its [dates], soonest first, and the bookings it [calledOff]. */
+/**
+ * What the finder read in one mail: its [dates], soonest first, the bookings it [calledOff], and how
+ * long its one-time code works from its arrival, when the mail says.
+ */
 @Serializable
 data class FoundDates(
     val dates: List<MailDate> = emptyList(),
     val calledOff: List<CalledOff> = emptyList(),
+    val codeLifetime: Duration? = null,
 )
 
 /**

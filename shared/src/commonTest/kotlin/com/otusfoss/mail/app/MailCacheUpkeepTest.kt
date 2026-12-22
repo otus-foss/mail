@@ -40,6 +40,8 @@ class MailCacheUpkeepTest {
                 put(CacheKind.Email, "old", "old", (now - 91.days).toEpochMilliseconds())
                 put(CacheKind.Category, "old", "old", (now - 91.days).toEpochMilliseconds())
                 put(CacheKind.Category, "recent", "recent", (now - 89.days).toEpochMilliseconds())
+                put(CacheKind.Dates, "old", "old", (now - 91.days).toEpochMilliseconds())
+                put(CacheKind.Dates, "ahead", "ahead", (now + 30.days).toEpochMilliseconds())
             }
 
             MailServices(stores = MailDeviceStores(cache = cache)).trimCache(now)
@@ -47,6 +49,7 @@ class MailCacheUpkeepTest {
             assertEquals(setOf("recent"), cache.readAll("ada", CacheKind.Body).keys)
             assertEquals(setOf("recent"), cache.readAll("ada", CacheKind.Category).keys)
             assertEquals(setOf("old"), cache.readAll("ada", CacheKind.Email).keys)
+            assertEquals(setOf("ahead"), cache.readAll("ada", CacheKind.Dates).keys)
         }
 
     @Test
