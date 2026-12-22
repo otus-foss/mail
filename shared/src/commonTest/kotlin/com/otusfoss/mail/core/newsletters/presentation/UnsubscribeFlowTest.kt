@@ -36,7 +36,6 @@ class UnsubscribeFlowTest {
     private val toasts = ToastState()
     private val kept = Unsubscriptions()
     private val opened = mutableListOf<String>()
-    private val steps = mutableListOf<Boolean>()
     private val flow =
         UnsubscribeFlow(
             Unsubscriber { _, _ ->
@@ -48,7 +47,7 @@ class UnsubscribeFlowTest {
             tasks::add,
         )
 
-    private fun unsubscribe(how: Unsubscribe = oneClick) = flow.unsubscribe(message, how, opened::add, steps::add)
+    private fun unsubscribe(how: Unsubscribe = oneClick) = flow.unsubscribe(message, how, opened::add)
 
     /** The Undo toast closes without Undo, and the request it held back runs. */
     private suspend fun closeToast() {
@@ -81,7 +80,6 @@ class UnsubscribeFlowTest {
             ?.onClick
             ?.invoke()
         assertEquals(false, left())
-        assertEquals(listOf(true, false), steps)
     }
 
     @Test

@@ -92,7 +92,7 @@ import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.Newsletters
 import com.otusfoss.mail.feature.read.domain.SenderMails
-import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
+import com.otusfoss.mail.feature.read.presentation.ArchivedNewsletters
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -137,7 +137,7 @@ class MailServices(
     private val client by lazy(createClient)
     internal val connections by lazy { JmapConnections(client, logins, io) }
     private val avatarImages by lazy { HttpAvatarImageLoader() }
-    private val domains by lazy { PublicSuffixDomainResolver() }
+    internal val domains by lazy { PublicSuffixDomainResolver() }
     internal val serverSites by lazy { ServerSites(domains) }
     internal val avatars by lazy {
         AvatarService(
@@ -249,7 +249,7 @@ class MailServices(
     val requests by lazy { MailRequests(work) }
 
     /** Each newsletter strip's step while the process runs, so a reopened message shows it. */
-    internal val newsletterSteps = NewsletterSteps()
+    internal val archivedNewsletters = ArchivedNewsletters()
 
     /** Lives as long as the process, so its lock also covers the loads of a recreated activity. */
     internal val readLater by lazy { ReadLaterFolders(folders, stores.folders.readLater) }

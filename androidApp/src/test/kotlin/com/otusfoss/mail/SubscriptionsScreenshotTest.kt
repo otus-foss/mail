@@ -143,7 +143,7 @@ class SubscriptionsScreenshotTest {
 
     /** Ada left the chess club's list before the app started. */
     private fun leftBefore() {
-        Unsubscriptions(kept).confirmed(SubscriptionKey.of("ada", "chess.example.org", "chess@example.org"))
+        Unsubscriptions(kept).confirmed(SubscriptionKey.of("ada", "chess.example.org", "chess@example.com"))
     }
 
     /** Signs in as Ada and opens Subscriptions from the sidebar, waiting for [waitFor]. */
@@ -178,10 +178,10 @@ class SubscriptionsScreenshotTest {
 
         val NEWSLETTERS =
             listOf(
-                FakeNewsletter("n1", GAZETTE, "gazette@example.org", "2026-10-31"),
-                FakeNewsletter("n2", "The Analytical Engine Society Weekly Digest", "digest@example.org", "2026-10-29"),
-                FakeNewsletter("n3", "Chess Club", "chess@example.org", "2026-10-18"),
-                FakeNewsletter("n4", "", "updates@garden.example.org", "2026-10-02"),
+                FakeNewsletter("n1", GAZETTE, "gazette@example.com", "2026-10-31"),
+                FakeNewsletter("n2", "The Analytical Engine Society Weekly Digest", "digest@example.com", "2026-10-29"),
+                FakeNewsletter("n3", "Chess Club", "chess@example.com", "2026-10-18"),
+                FakeNewsletter("n4", "", "updates@garden.example.com", "2026-10-02"),
                 FakeNewsletter("n5", "Library notices", "library@example.org", "2026-09-12", leavable = false),
             )
     }

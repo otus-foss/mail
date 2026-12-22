@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.subscriptions.data
 
+import com.otusfoss.core.avatar.AvatarDomainResolver
 import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapIds
@@ -21,6 +22,7 @@ import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.boxes
+import com.otusfoss.mail.core.newsletters.data.ListAddresses
 import com.otusfoss.mail.feature.subscriptions.domain.NewsletterMail
 import com.otusfoss.mail.feature.subscriptions.domain.Subscription
 import com.otusfoss.mail.feature.subscriptions.domain.SubscriptionLoad
@@ -45,9 +47,12 @@ internal class JmapSubscriptions(
     private val cache: MailCache,
     private val mailboxes: Mailboxes,
     private val sites: ServerSites,
+    domains: AvatarDomainResolver,
     private val clock: Clock = Clock.System,
     private val zone: () -> TimeZone = TimeZone::currentSystemDefault,
 ) : SubscriptionSource {
+    private val addresses = ListAddresses(domains)
+
     override suspend fun cached(): List<Subscription> = logins().flatMap { held(it) }.subscriptions()
 
     override fun load(): Flow<SubscriptionLoad> =
@@ -97,7 +102,7 @@ internal class JmapSubscriptions(
             val bins = mailboxes.of(account).bins
             NewsletterScan(account, bins, clock.now() - LOOKBACK).read { page, more ->
                 emails += page.filter { it.fromList }
-                found += page.mapNotNull(owner::mail)
+                found += page.mapNotNull { owner.mail(it) }
                 val readTo = page.lastOrNull()?.received
                 if (more && readTo != null) onLoad(AccountLoad(found.toList(), readTo))
             }
@@ -123,11 +128,11 @@ internal class JmapSubscriptions(
             (listed + scanned.mapValues { (id, email) -> email.inFoldersOf(listed[id]) })
                 .values
                 .filter { email -> email.boxes.none { it in bins } }
-                .mapNotNull(owner::mail)
+                .mapNotNull { owner.mail(it) }
                 .filter { it.received >= since }
         }
 
-    private suspend fun owner(login: JmapLogin) = NewsletterOwner(login, sites.find(login), zone())
+    private suspend fun owner(login: JmapLogin) = NewsletterOwner(login, sites.find(login), zone(), addresses)
 
     private suspend fun logins(): List<JmapLogin> =
         try {

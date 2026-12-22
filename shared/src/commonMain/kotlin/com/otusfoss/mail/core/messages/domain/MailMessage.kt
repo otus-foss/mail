@@ -3,8 +3,12 @@ package com.otusfoss.mail.core.messages.domain
 import com.otusfoss.core.avatar.ResolvedAvatar
 import com.otusfoss.mail.core.categories.domain.CategoryVerdict
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlin.time.Instant
 
 /** Portable, supplied message data. No account connection or persistence is implied. */
 data class MailMessage(
@@ -103,7 +107,10 @@ private const val AT_SIGNS = "@\uFE6B\uFF20"
 data class ReceivedAt(
     val date: String,
     val time: String,
-)
+) {
+    /** This moment, which the data source gave in the device's time zone. */
+    fun instant(): Instant = LocalDateTime.parse("${date}T$time").toInstant(TimeZone.currentSystemDefault())
+}
 
 data class MailLocation(
     val mailbox: String,

@@ -10,8 +10,8 @@ Mail with a `List-Unsubscribe` header or a `List-Id`. Rows are grouped per accou
 and by sender address when the mail has no list id. The same newsletter in two accounts is two
 rows, since each account leaves it on its own.
 
-A row shows the sender's name, or the list's name when several people write to the list, and the
-date of its newest mail. Rows are ordered by that date, newest first. Tapping a row opens that
+A row shows the sender's name, or the list's name when several people write to the list, with the
+initials of that name when there is no picture, and the date of its newest mail. Rows are ordered by that date, newest first. Tapping a row opens that
 newsletter's mail: the list filtered to the sender's addresses, across folders.
 
 ## Where the list comes from
@@ -40,11 +40,13 @@ page then only adds rows below the ones shown.
 **Unsubscribe** does what the newsletter strip of an open mail does, with the same routes, checks,
 toast, and errors; see [network destinations](network.md#unsubscribing). It acts on the newest mail
 of the row that names a way out, read from the server at that moment, since the cached list rows do
-not hold every header it needs. A row whose mail names no way out has no button. A list that only
-offers a web page opens it and stays subscribed, because Mail cannot tell what happened there.
+not hold every header it needs. A row whose mail names no way out has no button, and neither has
+one whose only way is an address Mail would never write to: the sender is not confirmed, the address
+is on another domain, or it is on the account's own. A list that only offers a web page opens it and
+stays subscribed, because Mail cannot tell what happened there.
 
-A row reads **Unsubscribed** once tapped. The device remembers the request after it went out,
-so it survives a restart; Undo, a failed request, or closing the app before the toast closes leaves
-the list subscribed. Lists get 14 days to stop, which covers the ten business days US law gives
-them. Mail that arrives later than that shows the row as subscribed again. Removing the account
-forgets what it left.
+A row reads **Unsubscribed** once tapped. The device remembers the request after it went out, so it
+survives a restart, and the strip of the list's open mail offers no second one. Undo, a failed
+request, or closing the app before the toast closes leaves the list subscribed. Lists get 14 days to
+stop, which covers the ten business days US law gives them. Mail that arrives later than that shows
+the row as subscribed again. Removing the account forgets what it left.

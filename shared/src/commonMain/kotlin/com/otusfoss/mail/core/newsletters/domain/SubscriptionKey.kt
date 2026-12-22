@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.newsletters.domain
 
+import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.Unsubscribe
 import kotlinx.serialization.Serializable
 
 /**
@@ -12,6 +14,12 @@ data class SubscriptionKey(
     val newsletter: String,
 ) {
     companion object {
+        /** The newsletter that sent [message], which [how] leaves. */
+        fun of(
+            message: MailMessage,
+            how: Unsubscribe,
+        ): SubscriptionKey = of(message.location.accountId, how.listId, message.sender.address)
+
         fun of(
             accountId: String,
             listId: String?,

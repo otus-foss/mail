@@ -53,7 +53,7 @@ internal class ReadWiring(
         ReadEffects(
             edits.toasts.toasts,
             launch = { task -> services.work.launch { task() } },
-            services.newsletterSteps,
+            services.archivedNewsletters,
             services.stores.unsubscriptions,
         )
     private val privacy =

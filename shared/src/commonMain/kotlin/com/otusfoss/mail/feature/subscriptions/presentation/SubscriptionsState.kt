@@ -60,10 +60,10 @@ internal class SubscriptionsState(
 
     fun avatar(subscription: Subscription): ResolvedAvatar? = avatars[subscription.key]
 
+    /** Loads the avatar of the newest sender, with the initials of the name the row shows. */
     suspend fun loadAvatar(subscription: Subscription) {
-        val request =
-            subscription.newest.message.sender
-                .avatarRequest() ?: return
+        val sender = subscription.newest.message.sender
+        val request = sender.copy(name = subscription.name).avatarRequest() ?: return
         val options = avatarLoading.options()
         avatarLoading.service.cached(request, options)?.let { avatars[subscription.key] = it }
         avatars[subscription.key] = avatarLoading.service.resolve(request, options)

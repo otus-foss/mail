@@ -107,7 +107,7 @@ private fun ContextStrip(
             ReadNewsletterStrip(
                 title,
                 list?.subtitle() ?: "Mailing list",
-                actions.step(page),
+                actions.step(page, unsubscribe),
                 list?.olderIds?.size ?: 0,
                 onUnsubscribe = { actions.unsubscribe(page, unsubscribe) },
                 onArchive = { list?.let { actions.archiveOlder(page, it) } },

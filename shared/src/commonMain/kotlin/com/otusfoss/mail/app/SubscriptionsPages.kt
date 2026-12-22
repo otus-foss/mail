@@ -30,7 +30,13 @@ internal fun subscriptionsState(
     val toasts = services.moveToasts.toasts
     val unsubscriptions = services.stores.unsubscriptions
     return SubscriptionsState(
-        JmapSubscriptions(services.connections, services.cache, services.mailboxes, services.serverSites),
+        JmapSubscriptions(
+            services.connections,
+            services.cache,
+            services.mailboxes,
+            services.serverSites,
+            services.domains,
+        ),
         unsubscriptions,
         UnsubscribeFlow(services.newsletters, unsubscriptions, toasts, launch),
         SubscriptionAvatars(services.avatars, behavior::avatarOptions),

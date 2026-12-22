@@ -28,35 +28,28 @@ class UnsubscribeFlow(
     /** The unsubscribe page waiting for the user to open it, if any. */
     var webPage by mutableStateOf<String?>(null)
 
-    /** Leaves [message]'s list by [how]. [onStep] hears whether the list now shows as left. */
+    /** Leaves [message]'s list by [how], which [unsubscriptions] shows as left from now on. */
     fun unsubscribe(
         message: MailMessage,
         how: Unsubscribe,
         openLink: (String) -> Unit,
-        onStep: (left: Boolean) -> Unit = {},
     ) {
         val web = how.web
         if (!how.takesRequest && web != null) return openLink(web)
-        val key = SubscriptionKey.of(message.location.accountId, how.listId, message.sender.address)
+        val key = SubscriptionKey.of(message, how)
         unsubscriptions.requesting(key)
-        onStep(true)
-        val subscribed = {
-            unsubscriptions.cancelled(key)
-            onStep(false)
-        }
-        val send = { launch { send(message, how, key, subscribed) } }
-        toasts.show(ToastMessage("Unsubscribed", UiAction("Undo", onClick = subscribed), onClose = send))
+        val undo = UiAction("Undo") { unsubscriptions.cancelled(key) }
+        toasts.show(ToastMessage("Unsubscribed", undo, onClose = { launch { send(message, how, key) } }))
     }
 
     private suspend fun send(
         message: MailMessage,
         how: Unsubscribe,
         key: SubscriptionKey,
-        subscribed: () -> Unit,
     ) {
         val result = unsubscriber.unsubscribe(message, how)
         if (result == UnsubscribeResult.Done) return unsubscriptions.confirmed(key)
-        subscribed()
+        unsubscriptions.cancelled(key)
         // The list took no request, so the user stays subscribed until they finish on its page,
         // which opens only once they agree.
         if (result is UnsubscribeResult.OpenLink) {

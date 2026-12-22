@@ -23,7 +23,7 @@ import com.otusfoss.mail.feature.inbox.presentation.RowLook
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
-import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
+import com.otusfoss.mail.feature.read.presentation.ArchivedNewsletters
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
 import com.otusfoss.mail.feature.read.presentation.ReadEffects
@@ -122,7 +122,7 @@ internal class ReadContextBuilder {
             categories = null,
             sender = ReadSender(blocks = null),
         )
-    var effects = ReadEffects(ToastState(), launch = {}, NewsletterSteps())
+    var effects = ReadEffects(ToastState(), launch = {}, ArchivedNewsletters())
     var display =
         ReadDisplay(showQuotes = { false }, zen = { false }, setZen = {})
     var own = OwnAddresses(emptyMap())

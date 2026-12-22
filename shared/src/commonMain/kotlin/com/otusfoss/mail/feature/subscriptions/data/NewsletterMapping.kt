@@ -11,6 +11,9 @@ import com.otusfoss.mail.core.mail.ORIGINAL_TO_PROPERTY
 import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.messages.data.toMessage
 import com.otusfoss.mail.core.messages.domain.MailLocation
+import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.Unsubscribe
+import com.otusfoss.mail.core.newsletters.data.ListAddresses
 import com.otusfoss.mail.core.newsletters.data.listIdentifier
 import com.otusfoss.mail.core.newsletters.data.listName
 import com.otusfoss.mail.core.newsletters.data.unsubscribe
@@ -40,18 +43,29 @@ internal class NewsletterOwner(
     /** The server domain DMARC results count from. */
     val serverSite: String,
     val zone: TimeZone,
+    private val addresses: ListAddresses,
 ) {
     private val place = MailLocation("", login.name, login.id, login.username)
 
     /** [email] as one mail of a newsletter; null when it is from no list or has no date. */
-    fun mail(email: EmailObject): NewsletterMail? {
+    suspend fun mail(email: EmailObject): NewsletterMail? {
         val received = email.received?.takeIf { email.fromList } ?: return null
+        val message = email.toMessage(place, zone, serverSite)
         return NewsletterMail(
-            email.toMessage(place, zone, serverSite),
+            message,
             received,
             listIdentifier(email.listId),
             listName(email.listId),
-            email.unsubscribe(),
+            email.unsubscribe()?.usable(message.sender),
         )
+    }
+
+    /**
+     * The routes that can work for [sender]; null when none can. Mail never writes to an address
+     * that [ListAddresses] refuses, so a row with only that offers no Unsubscribe.
+     */
+    private suspend fun Unsubscribe.usable(sender: MailSender): Unsubscribe? {
+        val mail = mail?.takeIf { addresses.find(it, sender, listOf(login.username)) != null }
+        return copy(mail = mail).takeIf { mail != null || web != null }
     }
 }

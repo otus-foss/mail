@@ -38,12 +38,15 @@ class JmapSubscriptionsTest {
             override fun now() = Instant.parse("2026-12-22T00:00:00Z")
         }
 
+    private val domains = AvatarDomainResolver { host -> host.split('.').takeLast(2).joinToString(".") }
+
     private fun source(connections: JmapConnections = server.connections()) =
         JmapSubscriptions(
             connections,
             cache,
             Mailboxes(cache),
-            ServerSites(AvatarDomainResolver { host -> host.split('.').takeLast(2).joinToString(".") }),
+            ServerSites(domains),
+            domains,
             clock,
         ) { TimeZone.UTC }
 
@@ -132,6 +135,30 @@ class JmapSubscriptionsTest {
             assertEquals(true, source.reread(row)?.unsubscribe?.oneClick)
         }
 
+    @Test
+    fun aListMailWouldNeverWriteToOffersNoUnsubscribe() =
+        runTest {
+            server.emails +=
+                listOf(
+                    mail("s1", "2026-12-20", from = "a@sure.example", leave = "mailto:x@sure.example", verified = true),
+                    mail("s2", "2026-12-19", from = "b@forged.example", leave = "mailto:x@forged.example"),
+                    mail(
+                        "s3",
+                        "2026-12-18",
+                        from = "c@mine.example.org",
+                        leave = "mailto:x@example.org",
+                        verified = true,
+                    ),
+                )
+            val found =
+                source()
+                    .load()
+                    .toList()
+                    .last()
+                    .found
+            assertEquals(listOf(true, false, false), found.map { it.leavable != null })
+        }
+
     private fun mail(
         id: String,
         day: String,
@@ -140,12 +167,15 @@ class JmapSubscriptionsTest {
         leave: String? = "https://shop.example.org/u",
         post: Boolean = false,
         box: String = "a",
+        verified: Boolean = false,
     ): String {
         val unsubscribe = leave?.let { """, "header:List-Unsubscribe:asURLs": ["$it"]""" }.orEmpty()
         val oneClick =
             if (post) """, "header:List-Unsubscribe-Post:asText": "List-Unsubscribe=One-Click"""" else ""
+        val pass = "mail.example.org; dmarc=pass header.from=${from.substringAfter('@')}"
+        val results = if (verified) """, "header:Authentication-Results:asRaw:all": ["$pass"]""" else ""
         return """{"id": "$id", "receivedAt": "${day}T08:00:00Z", "mailboxIds": {"$box": true},
-            "from": [{"name": "$name", "email": "$from"}]$unsubscribe$oneClick}"""
+            "from": [{"name": "$name", "email": "$from"}]$unsubscribe$oneClick$results}"""
     }
 }
 

@@ -8,7 +8,10 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-/** A newsletter's last mail. It is left by mail only, so no test reaches a sender's server. */
+/**
+ * A newsletter's last mail, from a sender the server confirmed. It is left by mail only, so no test
+ * reaches a sender's server.
+ */
 data class FakeNewsletter(
     val id: String,
     val name: String,
@@ -18,6 +21,7 @@ data class FakeNewsletter(
 ) {
     internal fun email(): JsonObject =
         buildJsonObject {
+            val domain = address.substringAfter('@')
             put("id", id)
             put("threadId", "T$id")
             putJsonObject("mailboxIds") { put("a", true) }
@@ -33,7 +37,10 @@ data class FakeNewsletter(
             put("preview", "What happened this week")
             put("receivedAt", "${day}T09:30:00Z")
             put("header:List-Id:asText", "<${address.substringBefore('@')}.example.org>")
-            if (leavable) putJsonArray("header:List-Unsubscribe:asURLs") { add("mailto:leave@example.org") }
+            putJsonArray("header:Authentication-Results:asRaw:all") {
+                add("mail.example.org; dmarc=pass header.from=$domain")
+            }
+            if (leavable) putJsonArray("header:List-Unsubscribe:asURLs") { add("mailto:leave@$domain") }
         }
 }
 
