@@ -1,7 +1,7 @@
-package com.otusfoss.mail.feature.read.data
+package com.otusfoss.mail.core.newsletters.data
 
 import com.otusfoss.core.avatar.isPublicHttpsUrl
-import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribeResult
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine

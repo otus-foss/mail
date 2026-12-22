@@ -50,7 +50,12 @@ internal class ReadWiring(
     private val relay: ReadRelay = ReadRelay(),
 ) {
     private val effects =
-        ReadEffects(edits.toasts.toasts, launch = { task -> services.work.launch { task() } }, services.newsletterSteps)
+        ReadEffects(
+            edits.toasts.toasts,
+            launch = { task -> services.work.launch { task() } },
+            services.newsletterSteps,
+            services.stores.unsubscriptions,
+        )
     private val privacy =
         ReadPrivacy(
             setting = { behavior.behavior.read.remoteImages },

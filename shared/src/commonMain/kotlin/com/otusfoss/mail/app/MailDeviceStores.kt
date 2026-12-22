@@ -10,6 +10,9 @@ import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.messages.domain.EmailChangeStore
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
+import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribedStore
+import com.otusfoss.mail.core.newsletters.domain.Unsubscriptions
 import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenRecord
 import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenStore
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
@@ -32,6 +35,7 @@ import com.otusfoss.mail.feature.notifications.domain.MailStateStore
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviewStore
 import com.otusfoss.mail.feature.notifications.domain.forgetAccount
 import kotlinx.serialization.json.JsonObject
+import kotlin.time.Instant
 
 /**
  * App-private settings and mail kept on this device only; null where a platform keeps none. The
@@ -49,7 +53,11 @@ class MailDeviceStores(
     val downloads: DownloadFolder = InMemoryDownloadFolder(),
     val images: ImageStores = ImageStores(),
     val relayTokens: DeviceStore<String, RelayTokenRecord>? = null,
+    val unsubscribed: DeviceStore<SubscriptionKey, Instant> = DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
 ) {
+    /** The mailing lists the user left, which the Read view and the Subscriptions page share. */
+    internal val unsubscriptions by lazy { Unsubscriptions(unsubscribed) }
+
     /**
      * What each store keeps of one login, dropped when its account is removed. Every store that
      * keeps something per login is here; the outbox, the waiting changes, and the waiting drafts
@@ -65,6 +73,7 @@ class MailDeviceStores(
             alerts.previews?.let { store -> store::forgetAccount },
             contacts?.let { store -> { loginId: String -> store.update { ContactStore.forget(it, loginId) } } },
             alerts.mailStates?.forgetting { it },
+            unsubscribed.forgetting(SubscriptionKey::accountId),
         )
 
     /** Drops everything these stores keep for [loginId], when its account is removed. */
@@ -103,6 +112,7 @@ class MailDeviceStores(
                     imageCache,
                 ),
                 opened(RelayTokenStore),
+                opened(UnsubscribedStore),
             )
         }
     }

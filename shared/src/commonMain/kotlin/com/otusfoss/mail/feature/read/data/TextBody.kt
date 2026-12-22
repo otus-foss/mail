@@ -10,6 +10,8 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.displayText
 import com.otusfoss.mail.core.messages.domain.isVerified
+import com.otusfoss.mail.core.newsletters.data.listName
+import com.otusfoss.mail.core.newsletters.data.unsubscribe
 import com.otusfoss.mail.core.tracking.domain.Parcel
 import com.otusfoss.mail.core.tracking.domain.findShipment
 import com.otusfoss.mail.core.tracking.domain.knownShipper

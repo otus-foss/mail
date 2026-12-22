@@ -1,4 +1,4 @@
-package com.otusfoss.mail.feature.read.data
+package com.otusfoss.mail.core.newsletters.data
 
 import com.otusfoss.core.avatar.AvatarDomainResolver
 import com.otusfoss.mail.core.messages.domain.Draft
@@ -11,7 +11,8 @@ import com.otusfoss.mail.core.messages.domain.Unsubscribe
 import com.otusfoss.mail.core.messages.domain.isVerified
 import com.otusfoss.mail.core.messages.domain.mailtoRequest
 import com.otusfoss.mail.core.messages.domain.sendingAs
-import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribeResult
+import com.otusfoss.mail.core.newsletters.domain.Unsubscriber
 
 /**
  * Leaves a list by the first route that works. Mail to its `mailto:` address goes first, because
@@ -25,9 +26,9 @@ internal class ListUnsubscriber(
     private val drafts: DraftRepository,
     private val sender: DraftSender,
     private val domains: AvatarDomainResolver,
-    private val post: OneClickPost,
-) {
-    suspend fun unsubscribe(
+    private val post: OneClickPost = OneClickPost(),
+) : Unsubscriber {
+    override suspend fun unsubscribe(
         message: MailMessage,
         how: Unsubscribe,
     ): UnsubscribeResult =
