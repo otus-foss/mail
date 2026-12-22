@@ -31,7 +31,7 @@ fun countsForDates(
 /**
  * The date a conversation names on [today]: that of the newest of its mails that counts and has a
  * date still coming that no newer one speaks for, since older mail often names what a newer one
- * changed. An event today or tomorrow comes before a deadline on a later day, whichever of the mails
+ * changed. An event today or tomorrow comes before any date on a later day, whichever of the mails
  * holds it, unless a newer one speaks for it. [newestFirst] pairs each mail with its mailboxes,
  * [speaksFor] says what a mail says, and [datesOf] gives those of its dates that may show, which a
  * caller can narrow without changing what the mail said. A mail that does not count speaks for
@@ -71,18 +71,17 @@ fun conversationDate(
 }
 
 /**
- * The soonest event today or tomorrow among these mails' dates that is on a day before that of
- * [deadline]; null when there is none, or [deadline] is no deadline.
+ * The event today or tomorrow among these mails' dates that is on the soonest day before that of
+ * [later], the newest mail's on one day; null when there is none.
  */
 private fun Sequence<Pair<MessageKey, List<MailDate>>>.eventBefore(
-    deadline: MailDate,
+    later: MailDate,
     today: LocalDate,
 ): DatedMail? {
-    if (!deadline.kind.isDeadline) return null
-    val days = today..minOf(today.plus(1, DateTimeUnit.DAY), deadline.day.minus(1, DateTimeUnit.DAY))
+    val days = today..minOf(today.plus(1, DateTimeUnit.DAY), later.day.minus(1, DateTimeUnit.DAY))
     return flatMap { (mail, open) ->
         open.filter { it.kind == DateKind.Event && it.day in days }.map { DatedMail(mail, it) }
-    }.minWithOrNull(compareBy(COUNTING_ORDER) { it.date })
+    }.minByOrNull { it.date.day }
 }
 
 /** Which kind counts first on one day at one time. */

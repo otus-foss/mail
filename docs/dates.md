@@ -387,10 +387,11 @@ In a conversation, `conversationDate` goes from the newest mail that counts to t
 the first date that is not over and that no newer mail speaks for. Every action works on the mail
 that date is in.
 
-**An event today or tomorrow comes before a later deadline.** When the first date found is a due date,
-a renewal, or a trial's end on a later day, the walk goes on: an event today or tomorrow in an older
-mail that counts, and that no newer mail speaks for, wins over it. So a row on top for its ticket
-says the ticket's day, and the strip has its ticket. A deadline on an earlier day or on the same day
+**An event today or tomorrow comes before any later day.** When the first date found is on a later
+day, the walk goes on: an event today or tomorrow in an older mail that counts, and that no newer
+mail speaks for, wins over it. Today's flight stays before the bill, and before a flight home that
+was booked by itself and mailed later. So a row on top for its ticket says the ticket's day, and the
+strip has its ticket. A deadline on an earlier day or on the same day
 keeps its place, as within one mail: a bill due today shows although the ticket is for tomorrow. An
 event that was [put away](inbox.md#putting-a-ticket-away) keeps its date and loses only its place on
 top.

@@ -185,6 +185,18 @@ class ConversationDateTest {
     }
 
     @Test
+    fun aTicketForTodayComesBeforeAnotherTicketOfANewerMail() {
+        val outbound = mail(booked(24, "AB12|1"))
+        val back = mail(booked(30, "CD34|1"))
+        val bill = mail(words(31))
+
+        assertEquals(1 to 24, named(back, outbound))
+        assertEquals(2 to 24, named(bill, back, outbound))
+        assertEquals(0 to 30, named(back, outbound, today = 25), "Once its day is over")
+        assertEquals(0 to 24, named(mail(booked(24, "CD34|1")), outbound), "The newest mail's on one day")
+    }
+
+    @Test
     fun aDeadlineOnAnEarlierDayOrTheSameDayKeepsItsPlace() {
         assertEquals(0 to 24, named(mail(words(24)), mail(booked(25))))
         assertEquals(0 to 24, named(mail(words(24)), mail(booked(24))))
