@@ -22,19 +22,13 @@ import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.newsletters.presentation.components.UnsubscribeWebPrompt
 import com.otusfoss.mail.feature.subscriptions.domain.Subscription
+import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionsNavigation
 import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionsState
 import com.otusfoss.mail.feature.subscriptions.presentation.components.SubscriptionDates
 import com.otusfoss.mail.feature.subscriptions.presentation.components.SubscriptionList
 import com.otusfoss.mail.feature.subscriptions.presentation.components.SubscriptionRowActions
 import com.otusfoss.mail.feature.subscriptions.presentation.components.SubscriptionsPlaceholder
 import kotlinx.coroutines.launch
-
-/** Where the page leads: the sidebar, a newsletter's mail, and a web page outside the app. */
-internal class SubscriptionsNavigation(
-    val onOpenNavigation: () -> Unit,
-    val onOpen: (Subscription) -> Unit,
-    val openLink: (String) -> Unit,
-)
 
 /**
  * The newsletters in the mail [mailScope] shows, one row each, with a way to leave each. It loads

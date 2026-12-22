@@ -51,11 +51,11 @@ internal fun SubscriptionList(
         contentPadding = PaddingValues(vertical = PageTokens.contentInset),
         verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
     ) {
-        itemsIndexed(subscriptions, key = { _, it -> "${it.key.accountId}/${it.key.newsletter}" }) { index, it ->
+        itemsIndexed(subscriptions, key = { _, row -> "${row.key.accountId}/${row.key.newsletter}" }) { index, row ->
             SubscriptionRow(
-                it,
+                row,
                 state,
-                it.status(left),
+                row.status(left),
                 dates,
                 actions,
                 entryNeighbors(index, subscriptions.size),

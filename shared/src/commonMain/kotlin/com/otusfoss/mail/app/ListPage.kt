@@ -41,12 +41,11 @@ internal fun ListPage(
     val messageActions = rememberMessageActions(states, feed, navigation)
     val mailboxSearch = mailboxSearch(states, base, feed)
     val searchFolders = rememberSearchFolders(base, feed, states)
-    // A list reached from another page leads back to it instead of opening the sidebar.
-    val child = page.parent != null
     InboxScreen(
         labeled,
         LocalDateFormatter.current,
-        if (child) ({ navigation.back(page) }) else navigation.openSidebar,
+        // A list reached from another page leads back to it instead of opening the sidebar.
+        if (page.parent != null) ({ navigation.back(page) }) else navigation.openSidebar,
         feed.status(connected = states.accounts.accounts.isNotEmpty()),
         onRefresh = {
             states.compose.fileScheduled()
@@ -90,7 +89,7 @@ internal fun ListPage(
                 categories = base.categories,
                 searchPrompt = base.searchPrompt,
                 searchFolders = searchFolders,
-                navigationLabel = if (child) "Back" else "Open navigation",
+                navigationLabel = if (page.parent != null) "Back" else "Open navigation",
             ),
         messageActions = messageActions,
     )

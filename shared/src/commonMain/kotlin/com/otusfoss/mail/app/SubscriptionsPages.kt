@@ -13,10 +13,11 @@ import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.presentation.ListBase
+import com.otusfoss.mail.feature.subscriptions.data.JmapSubscriptions
 import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionAvatars
+import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionsNavigation
 import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionsState
 import com.otusfoss.mail.feature.subscriptions.presentation.components.SubscriptionDates
-import com.otusfoss.mail.feature.subscriptions.presentation.screens.SubscriptionsNavigation
 import com.otusfoss.mail.feature.subscriptions.presentation.screens.SubscriptionsScreen
 import kotlinx.coroutines.launch
 
@@ -29,7 +30,7 @@ internal fun subscriptionsState(
     val toasts = services.moveToasts.toasts
     val unsubscriptions = services.stores.unsubscriptions
     return SubscriptionsState(
-        services.subscriptions,
+        JmapSubscriptions(services.connections, services.cache, services.mailboxes, services.serverSites),
         unsubscriptions,
         UnsubscribeFlow(services.newsletters, unsubscriptions, toasts, launch),
         SubscriptionAvatars(services.avatars, behavior::avatarOptions),
@@ -38,8 +39,22 @@ internal fun subscriptionsState(
     )
 }
 
+/** The Subscriptions page, and one newsletter's mail. */
 @Composable
-internal fun SubscriptionsPage(
+internal fun SubscriptionPages(
+    page: MailPage,
+    states: MailStates,
+    navigation: MailNavigation,
+) {
+    if (page is MailPage.SubscriptionMail) {
+        SubscriptionMailPage(page, states, navigation)
+    } else {
+        SubscriptionsPage(states, navigation)
+    }
+}
+
+@Composable
+private fun SubscriptionsPage(
     states: MailStates,
     navigation: MailNavigation,
 ) {
@@ -58,7 +73,7 @@ internal fun SubscriptionsPage(
 
 /** One newsletter's mail: the list filtered to its sender. */
 @Composable
-internal fun SubscriptionMailPage(
+private fun SubscriptionMailPage(
     page: MailPage.SubscriptionMail,
     states: MailStates,
     navigation: MailNavigation,
