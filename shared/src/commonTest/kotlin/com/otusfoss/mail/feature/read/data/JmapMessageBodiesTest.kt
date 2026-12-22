@@ -127,7 +127,7 @@ class JmapMessageBodiesTest {
             assertNull(content.html)
             assertEquals(text, opened.withContent(content).body, "Replies quote all of it")
             val request = requests.single()
-            assertTrue("\"fetchAllBodyValues\":true" in request, request)
+            assertTrue("\"fetchTextBodyValues\":true" in request, request)
             assertTrue("\"textBody\"" in request && "\"htmlBody\"" in request, request)
         }
 

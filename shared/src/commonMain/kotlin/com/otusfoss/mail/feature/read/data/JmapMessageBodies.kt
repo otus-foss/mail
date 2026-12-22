@@ -48,7 +48,8 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * Loads one message's `textBody` and `htmlBody` parts and their values with `Email/get` (RFC 8621,
- * sections 4.1.4 and 4.2), up to [MAX_BODY_BYTES] per part, with its files and list headers. The
+ * sections 4.1.4 and 4.2), up to [MAX_BODY_BYTES] per part, with its files' names and list headers.
+ * No content of an attached file comes, a text file's neither. The
  * list loads only previews, so the body comes when a message opens. An email's body never changes,
  * so [cache] keeps the fetched Email object, with only these properties, under its id per login;
  * the message opens again at once and offline. The save runs on [saving] and outlives the open.
@@ -245,14 +246,19 @@ class JmapMessageBodies(
                 ORIGINAL_TO_PROPERTY,
             )
 
-        /** Each part's `type` tells an HTML part from a plain one; the rest name and fetch files. */
+        /**
+         * Each part's `type` tells an HTML part from a plain one; the rest name and fetch files.
+         * Values come for the two bodies alone, since asking for all of them brings every attached
+         * text file too.
+         */
         val ARGUMENTS =
             mapOf(
                 "bodyProperties" to
                     JsonArray(
                         listOf("partId", "type", "blobId", "size", "name", "cid", "disposition").map(::JsonPrimitive),
                     ),
-                "fetchAllBodyValues" to JsonPrimitive(true),
+                "fetchTextBodyValues" to JsonPrimitive(true),
+                "fetchHTMLBodyValues" to JsonPrimitive(true),
                 "maxBodyValueBytes" to JsonPrimitive(MAX_BODY_BYTES),
             )
     }

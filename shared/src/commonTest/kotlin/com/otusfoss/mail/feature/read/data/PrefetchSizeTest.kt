@@ -40,6 +40,16 @@ class PrefetchSizeTest {
         }
 
     @Test
+    fun aBodyComesWithoutTheContentOfAttachedTextFiles() =
+        runTest {
+            comesAhead(""""textBody":[${part("1", 2_000)}],"htmlBody":[]""")
+
+            val body = requests.last()
+            assertTrue("\"fetchTextBodyValues\":true" in body && "\"fetchHTMLBodyValues\":true" in body, body)
+            assertTrue("fetchAllBodyValues" !in body, body)
+        }
+
+    @Test
     fun longTextWaitsUntilTheMailIsOpened() =
         runTest {
             val parts = """"textBody":[${part("1", 200_000)}],"htmlBody":[${part("2", 200_000, "text/html")}]"""
