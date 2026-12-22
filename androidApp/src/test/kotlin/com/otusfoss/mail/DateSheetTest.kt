@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
@@ -21,10 +23,12 @@ import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import kotlinx.datetime.LocalDate
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -79,6 +83,29 @@ class DateSheetTest {
     fun theSheetInLight() {
         open(theme = ThemeBase.Light)
         compose.screenshot("read/date_sheet_light")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h480dp-mdpi")
+    fun onASmallScreenAtTwiceTheTextSizeEveryRowIsReachedInReadingOrder() {
+        val words =
+            "Bitte überweisen Sie den offenen Betrag von CHF 84.60 ohne Abzug auf unser Konto, " +
+                "zahlbar bis 29. Januar 2027"
+        open(mailDates("bill" to DateScene.due(DateScene.friday, words)), fontScale = 2f)
+
+        // The strip behind the sheet names the date too, so the sheet's title is its heading.
+        val title = hasText("Due Fri 29 Jan") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        val tops =
+            listOf(title, hasText("“$words”"), hasText("Change date"), hasText("Remove date"))
+                .map {
+                    compose
+                        .onNode(it)
+                        .fetchSemanticsNode()
+                        .positionInRoot.y
+                }
+        assertEquals(tops.sorted(), tops)
+        compose.onNodeWithText("Remove date").performScrollTo().assertIsDisplayed()
+        compose.screenshot("read/date_sheet_small_screen")
     }
 
     @Test

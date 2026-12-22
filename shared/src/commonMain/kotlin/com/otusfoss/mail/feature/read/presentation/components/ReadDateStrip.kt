@@ -30,8 +30,10 @@ import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.dates.presentation.components.DateSheet
 import com.otusfoss.mail.core.dates.presentation.dateTitle
 import com.otusfoss.mail.core.dates.presentation.daysAway
+import com.otusfoss.mail.core.dates.presentation.removeWithUndo
 import com.otusfoss.mail.core.dates.presentation.stillHas
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import kotlinx.datetime.LocalDate
 
@@ -128,12 +130,19 @@ internal fun ReadDateStrip(
 @Composable
 internal fun ReadDateSheet(
     dated: DatedMail,
-    dates: MailDates,
-    today: LocalDate,
+    read: ReadContext,
     onDismiss: () -> Unit,
 ) {
+    val dates = read.services.dates
+    val today = read.display.today()
     if (dates.stillHas(dated, today)) {
-        DateSheet(dated.date, today, onChange = { dates.change(dated.mail, dated.date, it) }, onDismiss = onDismiss)
+        DateSheet(
+            dated.date,
+            today,
+            onChange = { dates.change(dated.mail, dated.date, it) },
+            onRemove = { dates.removeWithUndo(dated.mail, read.effects.toasts) },
+            onDismiss = onDismiss,
+        )
     } else {
         LaunchedEffect(dated) { onDismiss() }
     }

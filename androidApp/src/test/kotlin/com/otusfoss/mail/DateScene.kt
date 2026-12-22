@@ -1,14 +1,22 @@
 package com.otusfoss.mail
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.unit.Density
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.core.designsystem.shared.pages.components.BottomClearance
+import com.otusfoss.core.designsystem.shared.pages.components.LocalBottomClearance
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.colors.OtusPalette
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
@@ -153,17 +161,29 @@ internal fun dateContext(
         display = ReadDisplay(display.showQuotes, zen, display.setZen, today)
     }
 
-/** [message]'s Read view in [palette], with dates written day first. */
+/**
+ * [message]'s Read view in [palette], with dates written day first and the app's toasts above its
+ * action bar. The toasts stay once the view is no longer [open].
+ */
 @Composable
 internal fun DatedScreen(
     message: MailMessage,
     context: ReadContext,
     palette: OtusPalette = OtusPalette.Otus,
+    open: Boolean = true,
 ) {
     OtusTheme(palette) {
-        CompositionLocalProvider(LocalDateFormatter provides DateFormatter(DateFormatPreference.DayMonthYearDots)) {
+        CompositionLocalProvider(
+            LocalDateFormatter provides DateFormatter(DateFormatPreference.DayMonthYearDots),
+            LocalBottomClearance provides remember { BottomClearance() },
+        ) {
             ProvideTextStyle(panelTextStyle()) {
-                MessageScreen(message, ReadViewFixtures.actions(), null, context, setOf("in"), onClose = {})
+                Box(Modifier.fillMaxSize()) {
+                    if (open) {
+                        MessageScreen(message, ReadViewFixtures.actions(), null, context, setOf("in"), onClose = {})
+                    }
+                    ToastHost(context.effects.toasts, Modifier.align(Alignment.BottomCenter))
+                }
             }
         }
     }

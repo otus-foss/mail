@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_edit_calendar
+import com.otusfoss.core.designsystem.resources.symbol_remove
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.shared.rows.components.GroupRow
@@ -41,14 +42,15 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 
 /**
- * A [date]'s sheet as of [today]: what it is and when, where it came from, and Change date, which
- * hands the date as chosen to [onChange] after [onDismiss] closed the sheet.
+ * A [date]'s sheet as of [today]: what it is and when, and where it came from. Change date hands the
+ * date as chosen to [onChange], and Remove date calls [onRemove], each after [onDismiss] closed the sheet.
  */
 @Composable
 fun DateSheet(
     date: MailDate,
     today: LocalDate,
     onChange: (MailDate) -> Unit,
+    onRemove: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var changing by remember(date) { mutableStateOf(false) }
@@ -60,9 +62,15 @@ fun DateSheet(
         ) {
             DateOrigin(date.source)
             RowGroup(
-                listOf {
-                    GroupRow(Res.drawable.symbol_edit_calendar, "Change date", { changing = true }, opens = true)
-                },
+                listOf(
+                    { GroupRow(Res.drawable.symbol_edit_calendar, "Change date", { changing = true }, opens = true) },
+                    {
+                        GroupRow(Res.drawable.symbol_remove, "Remove date", {
+                            onDismiss()
+                            onRemove()
+                        })
+                    },
+                ),
             )
         }
     }

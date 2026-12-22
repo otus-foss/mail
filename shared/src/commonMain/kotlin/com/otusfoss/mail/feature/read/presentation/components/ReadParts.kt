@@ -196,7 +196,7 @@ internal fun ReadSheets(
         }
 
         is ReadSheet.Date -> {
-            ReadDateSheet(sheet.dated, read.services.dates, read.display.today(), dismiss)
+            ReadDateSheet(sheet.dated, read, dismiss)
         }
     }
 }
