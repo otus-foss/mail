@@ -37,12 +37,13 @@ class JmapComposeMail(
     val saved: SavedDrafts = DeviceSavedDrafts(drafts, JmapSavedDrafts(connections))
 }
 
-/** What saving and sending share: the folders, lost copies, and uploaded signature images. */
+/** What saving and sending share: the folders, lost copies, uploaded signature images, and stored files. */
 internal class DraftCopies(
     val mailboxes: Mailboxes,
 ) {
     val unanswered = UnansweredDrafts()
     val images = InlineImageUploads()
+    val files = DraftFiles()
 
     /** The id of [account]'s Drafts folder; null when it has none. */
     suspend fun draftsFolder(account: MailAccount): String? =

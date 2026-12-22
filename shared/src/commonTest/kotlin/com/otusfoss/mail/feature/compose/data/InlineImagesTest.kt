@@ -62,6 +62,10 @@ class InlineImagesTest {
                 """{"methodResponses": [["Email/set", {"newState": "e2", "created": {"draft": {"id": "e9"}}}, "c0"]]}"""
             }
 
+            "Email/get" in body -> {
+                """{"methodResponses": [["Email/get", {"state": "e2", "list": []}, "c0"]]}"""
+            }
+
             else -> {
                 error("Unexpected call: $body")
             }

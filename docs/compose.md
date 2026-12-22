@@ -232,6 +232,11 @@ copy gets its own Message-ID. A save that gets no answer may still have stored i
 the app runs it remembers that Message-ID, and the next save in that account looks for it in
 Drafts with the `header` filter and destroys what it finds, other than the copy it just stored.
 
+A server may name a file by the message that holds it, as Stalwart does, so the ids Write opened a
+draft with stop working once a save destroys that copy. After each save `DraftFiles` reads the ids
+the files have in the new copy, and the next save or send uses those. They are kept while the app
+runs. When the server does not say them, the old copy stays in Drafts beside the new one.
+
 ### Sending
 
 Send closes the page at once and hands the draft to `OutgoingMail`. A "Sending…" toast with Undo
