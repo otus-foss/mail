@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,7 +20,6 @@ import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
-import com.otusfoss.mail.core.text.TYPING_PAUSE_MILLIS
 import com.otusfoss.mail.feature.folders.domain.FolderRule
 import com.otusfoss.mail.feature.folders.domain.RuleCondition
 import com.otusfoss.mail.feature.folders.presentation.KnownAddress
@@ -29,7 +27,6 @@ import com.otusfoss.mail.feature.folders.presentation.RuleSheetActions
 import com.otusfoss.mail.feature.folders.presentation.RuleSheetDraft
 import com.otusfoss.mail.feature.folders.presentation.ruleSuggestions
 import com.otusfoss.mail.feature.folders.presentation.typedCondition
-import kotlinx.coroutines.delay
 
 /**
  * "Sort into [folderName]": pick a kind of rule, then an address from [known] mail or the typed
@@ -55,7 +52,7 @@ fun AddRuleSheet(
         } else {
             picked?.takeIf { condition -> suggestions.any { it.condition == condition } }
         }
-    val existing = rememberExistingCount(chosen, actions.existingCount)
+    val existing = rememberExistingCount(chosen?.let { FolderRule(it) }, actions.existingCount)
     SheetFrame(
         "Sort into $folderName",
         actions.onDismiss,
@@ -85,7 +82,6 @@ fun AddRuleSheet(
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = SheetTokens.inset),
-            verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
             Column(Modifier.sheetInset(), verticalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
                 RuleKindChips(kind) {
@@ -99,24 +95,4 @@ fun AddRuleSheet(
             MoveExistingSwitch(existing, moveExisting, Modifier.sheetRowInset()) { moveExisting = it }
         }
     }
-}
-
-/**
- * How many Inbox and Archive messages [condition] matches, asked once typing pauses; null while
- * there is nothing to count or the server cannot tell.
- */
-@Composable
-private fun rememberExistingCount(
-    condition: RuleCondition?,
-    count: suspend (FolderRule) -> Int?,
-): Int? {
-    var found by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(condition) {
-        found = null
-        if (condition != null) {
-            delay(TYPING_PAUSE_MILLIS)
-            found = count(FolderRule(condition))
-        }
-    }
-    return found
 }
