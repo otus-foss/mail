@@ -58,7 +58,8 @@ private fun lifetimes(
     val namesCode = aboutCode || words.any { it.namesLifetimeCode() }
     return times.mapNotNull { time ->
         subjectOf(sentence, time.range, mayWait)?.let { head ->
-            Stated(time.time, ofCode = !somethingElse && speaksOfCode(head, namesCode))
+            // The subject stands near its lifetime, and reading a long line again for each is not linear.
+            Stated(time.time, ofCode = !somethingElse && speaksOfCode(head.takeLast(HEAD_LIMIT), namesCode))
         }
     }
 }
@@ -130,6 +131,7 @@ private fun timeOf(amount: MatchResult): Time? {
 private val SHORTEST = 1.minutes
 private val LONGEST = 7.days
 private const val PHRASE_WINDOW = 60
+private const val HEAD_LIMIT = 120
 
 private val SENTENCE_BREAK = Regex("""[.!?] """)
 private val AND = Regex(""" ?(?:and |und |et |e |, )?""")
