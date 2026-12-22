@@ -169,7 +169,7 @@ internal val BILL_MUST =
             """(?:muss|mussen)(?![\p{L}])[^!?]{0,80}(?:eingehen|eintreffen|erfolgen)|""" +
             """(?:ist|sind)(?![\p{L}])[^!?]{0,80}zu (?:bezahlen|zahlen|begleichen|uberweisen)|""" +
             """doit (?:etre (?:reglee?|payee?|versee?|effectuee?)|nous parvenir)|""" +
-            """va (?:pagat|saldat|versat)[oa]|deve essere (?:pagat|effettuat|saldat|versat)[oa])(?![\p{L}])""",
+            """(?:va|deve essere) (?:pagat|effettuat|saldat|versat|restituit|consegnat|rispedit|compilat)[oa])(?![\p{L}])""",
     )
 
 /** Paying as a noun that opens its clause: "Payment is required by", "Zahlung bis". */
@@ -213,5 +213,5 @@ internal val NO_CONDITION =
             listOf("vergessen sie nicht", "nicht vergessen", "n'oubliez pas", "pas plus tard que") +
             listOf("entro e non oltre", "non dimenticare", "non dimentichi", "si prega", "s'il vous plaît") +
             listOf("grateful if you (?:could|would)", "(?:dankbar|froh),? wenn (?:sie|du)", "saremmo grati se") +
-            listOf("s'il te plaît"),
+            listOf("s'il te plaît", "if (?:at all )?possible", "wenn (?:es )?möglich", "si possible", "se possibile"),
     )

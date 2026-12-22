@@ -79,7 +79,13 @@ private val VERBS =
         listOf("expect(?:ing)? (?:you|your (?:car|vehicle))", "will be with you", "interviewing you") +
         listOf("(?:$VISITOR) will (?:visit|call|come|arrive|be with you)", "wir sehen uns") +
         listOf("wir erwarten (?:sie|dich|euch|ihr (?:fahrzeug|auto)|dein (?:fahrzeug|auto)|euer (?:fahrzeug|auto))") +
-        listOf("begrußen", "begrüssen", "empfangen zu dürfen", "techniker(?:in)? (?:besucht|kommt)") +
+        listOf(
+            "begrußen",
+            "begrüssen",
+            "empfangen zu dürfen",
+            "techniker(?:in)? (?:besucht|kommt)",
+            "kommt (?:der|die|unser\\p{L}{0,2}) \\p{L}{0,16}(?:techniker|monteur)\\p{L}{0,2}",
+        ) +
         listOf("vous accueillir", "nous (?:vous|t') ?attendons", "on vous attend", "vous attendrons") +
         listOf("nous attendons votre (?:vehicule|voiture)", "technicien(?:ne)? (?:passera|viendra)") +
         listOf("(?:la|vi|ti|l') ?aspettiamo", "accoglier(?:la|ti|vi)", "tecnico (?:passera|verra)") +

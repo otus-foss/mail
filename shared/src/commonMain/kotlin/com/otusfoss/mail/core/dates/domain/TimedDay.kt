@@ -68,8 +68,11 @@ private fun atDate(
 private fun DateLine.namedStart(): VisitTime? {
     val label = START_LABEL.matchAt(folded, 0)?.takeIf { dates.isEmpty() }
     val time = label?.let { timeAfter(it.range.last) } ?: return null
-    return VisitTime(time, label.range.last + 1).takeIf { folded.substring(time.end).all { it in " .!)|" } }
+    return VisitTime(time, label.range.last + 1).takeIf { AFTER_A_START.matches(folded.substring(time.end)) }
 }
+
+/** "Abfahrt: 07.00 Uhr, Parkplatz Mehrzweckhalle": a place may follow, with no other number. */
+private val AFTER_A_START = Regex("""[ .!)|]*(?:, [^\d]{0,60})?""")
 
 private val START_LABEL =
     Regex(
