@@ -1,7 +1,9 @@
 package com.otusfoss.mail.core.dates.presentation
 
 import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.MailDateStore
+import com.otusfoss.mail.core.dates.domain.SavedDate
 import com.otusfoss.mail.core.dates.domain.leg
 import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.dates.domain.off
@@ -13,9 +15,11 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** What [MailDates] keeps of the events that hold its dates. */
 class DateEventRecordsTest {
@@ -29,7 +33,7 @@ class DateEventRecordsTest {
     private fun save(
         day: Int,
         uid: String? = "u$day",
-    ) = dates.eventRecorder(mail).invoke(leg(day), uid, null)
+    ) = dates.eventRecorder(mail).invoke(leg(day), uid?.let { SavedDate(it, leg(day)) })
 
     private fun uid(day: Int) = dates.event(mail, leg(day))?.uid
 
@@ -141,12 +145,29 @@ class DateEventRecordsTest {
     }
 
     @Test
+    fun whatThisDeviceAddedUnderAFilesUidIsKnownFromEveryMailOfTheLogin() {
+        val filed = leg(12).copy(uid = "t-1")
+        dates.add("ada", mapOf("ticket" to record(1, filed), "reminder" to record(2, filed)))
+        val later = DatedMail(MessageKey("ada", "reminder"), filed)
+        val record = dates.eventRecorder(mail)
+
+        record(filed, SavedDate("t-1", filed))
+        assertFalse(dates.calendarDate(later).written, "Finding an event does not add it")
+
+        record(filed, SavedDate("t-1", filed, written = true))
+        record(filed, SavedDate("t-1", filed))
+
+        assertTrue(dates.calendarDate(later).written)
+        assertFalse(dates.calendarDate(later.copy(mail = MessageKey("bob", "reminder"))).written)
+    }
+
+    @Test
     fun aSaveThatAnswersAfterTheAccountWasRemovedKeepsNothing() {
         add(12)
         val record = dates.eventRecorder(mail)
 
         dates.forget("ada")
-        record(leg(12), "u12", null)
+        record(leg(12), SavedDate("u12", leg(12)))
 
         assertEquals(emptyMap(), store.read())
     }

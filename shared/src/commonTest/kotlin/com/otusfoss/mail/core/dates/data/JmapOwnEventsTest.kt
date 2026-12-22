@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.dates.domain.DateLookup
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.EventMove
 import com.otusfoss.mail.core.dates.domain.EventRemoval
+import com.otusfoss.mail.core.dates.domain.EventSave
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.dates.domain.span
@@ -63,7 +64,7 @@ class JmapOwnEventsTest {
             assertFalse(assertIs<DateLookup.Writable>(calendar(server).find(DATE)).ours)
             assertEquals(EventMove.Left, calendar(server).move(later, from = CONCERT))
             assertEquals(EventRemoval.Kept, calendar(server).remove(DATE))
-            assertEquals(DATE.newUid(ACCOUNT), calendar(server).save(later, entry))
+            assertEquals(EventSave(DATE.newUid(ACCOUNT), written = false), calendar(server).save(later, entry))
 
             assertEquals(emptyList(), server.sets())
         }

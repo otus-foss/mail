@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.dates.domain.DateCalendar
 import com.otusfoss.mail.core.dates.domain.DateLookup
 import com.otusfoss.mail.core.dates.domain.EventMove
 import com.otusfoss.mail.core.dates.domain.EventRemoval
+import com.otusfoss.mail.core.dates.domain.EventSave
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.MailDate
 import kotlinx.coroutines.CompletableDeferred
@@ -19,6 +20,9 @@ internal class FakeDateCalendar : DateCalendar {
     var answer: DateLookup = found(EventState.Missing)
     var works = true
     var moves = EventMove.Moved
+
+    /** Whether somebody else's event holds the date, so that saving writes nothing. */
+    var others = false
 
     /** Whether the event is a meeting or a series, which is not removed. */
     var kept = false
@@ -36,7 +40,7 @@ internal class FakeDateCalendar : DateCalendar {
     override suspend fun save(
         date: CalendarDate,
         entry: CalendarEntry,
-    ): String? = ask("save") { UID.takeIf { works } }
+    ): EventSave? = ask("save") { EventSave(UID, written = !others).takeIf { works } }
 
     override suspend fun move(
         date: CalendarDate,

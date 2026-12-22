@@ -15,6 +15,17 @@ data class CalendarDate(
     val sharesBooking: Boolean = false,
     /** The time zone of the event this device saved, which the date's own times are of. */
     val zone: String? = null,
+    /**
+     * Whether this device added the event of the date's file uid, from any mail. Without that, an
+     * event under that uid is somebody else's entry, such as the file as the user imported it.
+     */
+    val written: Boolean = false,
+)
+
+/** What adding a date came to: its event's [uid], not [written] where somebody else's holds the date. */
+data class EventSave(
+    val uid: String,
+    val written: Boolean = true,
 )
 
 /** What goes into the calendar: what the user saw, in the calendar they chose. */
@@ -39,7 +50,7 @@ sealed interface DateLookup {
      * Events can be saved into one of [calendars], and into [chosen] when the user picks none: the
      * one the event is in, else the default. [uid] names the date's event, which is [event] now,
      * in [zone] when it has a time there. It is not [ours] to move or remove once others are in it
-     * or it repeats.
+     * or it repeats, nor under a file's uid when this device did not add it.
      */
     data class Writable(
         val calendars: List<CalendarChoice>,
@@ -66,7 +77,7 @@ enum class EventState {
 enum class EventMove {
     Moved,
 
-    /** The user put it somewhere else, or made it a meeting or a series, and it stays as it is. */
+    /** The user put it somewhere else, or it is not the app's to change, and it stays as it is. */
     Left,
 
     /** There is none to move. */
@@ -81,7 +92,7 @@ enum class EventRemoval {
     /** It is gone, also one that was gone already. */
     Removed,
 
-    /** It is a meeting or a series by now, which removing would take from others or delete. */
+    /** It is not the app's to remove: a meeting, a series, or somebody else's entry. */
     Kept,
 
     /** It could not be removed. */
@@ -97,12 +108,12 @@ interface DateCalendar {
 
     /**
      * Saves [entry] as the event of [date], moving the event that is there instead of adding a
-     * second one. Returns its uid, or null when it was not saved.
+     * second one. Null when it was not saved.
      */
     suspend fun save(
         date: CalendarDate,
         entry: CalendarEntry,
-    ): String?
+    ): EventSave?
 
     /** Moves the event of [date] to where the date is now, when it still starts where [from] did. */
     suspend fun move(

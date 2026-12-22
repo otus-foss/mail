@@ -17,13 +17,13 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * The invites of an open conversation's pages, by message id, once found. [stored] hears of each
- * one that was put in a calendar or taken out.
+ * one that was put in a calendar or taken out, as it then is.
  */
 @Stable
 internal class InviteCards(
     private val invites: Invites?,
     private val effects: ReadEffects,
-    private val stored: (MailMessage, Boolean) -> Unit = { _, _ -> },
+    private val stored: (MailMessage, Invite) -> Unit = { _, _ -> },
 ) {
     private val cards = mutableStateMapOf<String, InviteCardState>()
 
@@ -40,7 +40,8 @@ internal class InviteCards(
 
     /**
      * Looks for the invite in [source] once; it stays while the view is open. It looks again after
-     * the date sheet changed the calendar, which [changes] counts.
+     * the date sheet changed the calendar, which [changes] counts, and the next time again when
+     * that look failed.
      */
     suspend fun load(
         source: InviteFile,
@@ -50,11 +51,11 @@ internal class InviteCards(
         val card = cards[id]
         if (invites == null || (card != null && (looked[id] ?: 0) == changes)) return
         val found = invites.find(source)
-        when {
-            found == null -> without[id] = Unit
-            card == null -> cards[id] = InviteCardState(source, found, invites, effects, stored)
-            else -> card.refresh(found)
+        if (found == null) {
+            if (card == null) without[id] = Unit
+            return
         }
+        if (card == null) cards[id] = InviteCardState(source, found, invites, effects, stored) else card.refresh(found)
         looked[id] = changes
     }
 }
@@ -70,7 +71,7 @@ internal class InviteCardState(
     found: Invite,
     private val invites: Invites,
     private val effects: ReadEffects,
-    private val stored: (MailMessage, Boolean) -> Unit,
+    private val stored: (MailMessage, Invite) -> Unit,
 ) {
     var invite by mutableStateOf(found)
         private set
@@ -125,12 +126,14 @@ internal class InviteCardState(
             saved = saved.copy(calendar = calendar)
             return
         }
-        change(shown, { failed("Couldn't move it. Try again.") }) { invites.move(source, calendar.id) }
+        // Moving adds and takes out nothing.
+        change(shown, { failed("Couldn't move it. Try again.") }, done = {}) { invites.move(source, calendar.id) }
     }
 
     private fun change(
         shown: Invite,
         onFailed: () -> Unit,
+        done: () -> Unit = { stored(source.message, shown) },
         save: suspend () -> Boolean,
     ) {
         invite = shown
@@ -140,7 +143,7 @@ internal class InviteCardState(
                 if (turn != newest) return@withLock
                 if (save()) {
                     saved = shown
-                    stored(source.message, shown.stored)
+                    done()
                 } else if (turn == newest) {
                     invite = saved
                     onFailed()

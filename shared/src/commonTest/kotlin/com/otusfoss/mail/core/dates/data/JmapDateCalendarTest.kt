@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.EventMove
 import com.otusfoss.mail.core.dates.domain.EventRemoval
+import com.otusfoss.mail.core.dates.domain.EventSave
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.movedTo
@@ -39,6 +40,9 @@ private val CONCERT = MailDate(DateKind.Event, FRIDAY, LocalTime(20, 0), source 
 private val DEADLINE = MailDate(DateKind.Due, FRIDAY, source = DateSource.Booking)
 private val MAIL = MessageKey(ADA_LOGIN.id, "m1")
 
+/** A date that only the mail's calendar file gave. */
+private val FILED = CONCERT.copy(booking = "ics:t-1", uid = "t-1")
+
 class JmapDateCalendarTest {
     private fun calendar(server: FakeCalendarServer) = JmapDateCalendar(server.connections) { ZURICH }
 
@@ -67,7 +71,7 @@ class JmapDateCalendarTest {
             val event = server.created()
             val written = setOf("@type", "uid", "title", "start", "timeZone", "showWithoutTime", "duration")
             assertEquals(written + "calendarIds", event.keys)
-            assertEquals(uid, event.text("uid"))
+            assertEquals(uid.uid, event.text("uid"))
             assertEquals("Nachtfalter, live", event.text("title"))
             assertEquals("2027-03-12T20:00:00", event.text("start"))
             assertEquals("Europe/Zurich", event.text("timeZone"))
@@ -137,7 +141,7 @@ class JmapDateCalendarTest {
             val uid = calendar(server).save(date(), entry(calendarId = "home"))
             val after = writable(server)
             assertEquals(EventState.AtDate, after.event)
-            assertEquals(uid, after.uid)
+            assertEquals(uid?.uid, after.uid)
             assertEquals("home", after.chosen.id)
         }
 
@@ -245,6 +249,55 @@ class JmapDateCalendarTest {
             assertEquals(DateLookup.NoCalendars, calendar.find(date()))
             assertNull(calendar.save(date(), entry()))
             assertEquals(EventRemoval.Failed, calendar.remove(date()))
+        }
+
+    @Test
+    fun anEntryUnderAFilesUidThatThisDeviceDidNotAddStaysAsItIs() =
+        runTest {
+            val server = FakeCalendarServer()
+            val edited = FILED.copy(time = LocalTime(18, 0))
+            calendar(server).save(date(FILED), entry(edited))
+
+            assertEquals(false, writable(server, date(FILED)).ours)
+            assertEquals(EventSave("t-1", written = false), calendar(server).save(date(FILED), entry(FILED)))
+            val changed = edited.movedTo(LocalDate(2027, 3, 19), edited.time, ZURICH)
+            assertEquals(EventMove.Left, calendar(server).move(date(changed), from = edited))
+            assertEquals(EventRemoval.Kept, calendar(server).remove(date(FILED)))
+            assertEquals(1, server.sets().size)
+        }
+
+    @Test
+    fun anEventThisDeviceAddedUnderAFilesUidIsItsToChange() =
+        runTest {
+            val server = FakeCalendarServer()
+            calendar(server).save(date(FILED), entry(FILED))
+            val added = date(FILED).copy(written = true)
+
+            assertEquals(true, writable(server, added).ours)
+            assertEquals(EventRemoval.Removed, calendar(server).remove(added))
+        }
+
+    @Test
+    fun aMailWithAFileFindsTheEventAnEarlierOneAddedUnderTheBooking() =
+        runTest {
+            val booked = CONCERT.copy(booking = "QX4TZ9")
+            val server = FakeCalendarServer()
+            val first = checkNotNull(calendar(server).save(date(booked), entry(booked)))
+            val later = CalendarDate(MessageKey(ADA_LOGIN.id, "m2"), booked.copy(uid = "t-1"), sender = "example.org")
+
+            val found = writable(server, later)
+
+            assertEquals(first.uid to EventState.AtDate, found.uid to found.event)
+            assertEquals(true, found.ours)
+        }
+
+    @Test
+    fun anEventInUtcIsOnTheDevicesClock() =
+        runTest {
+            val server = FakeCalendarServer()
+            calendar(server).save(date(), entry())
+
+            assertEquals(EventState.AtDate, writable(server, date().copy(zone = "Etc/UTC")).event)
         }
 
     @Test

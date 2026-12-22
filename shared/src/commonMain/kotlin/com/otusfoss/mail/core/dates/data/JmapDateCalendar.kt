@@ -23,6 +23,7 @@ import com.otusfoss.mail.core.dates.domain.DateCalendar
 import com.otusfoss.mail.core.dates.domain.DateLookup
 import com.otusfoss.mail.core.dates.domain.EventMove
 import com.otusfoss.mail.core.dates.domain.EventRemoval
+import com.otusfoss.mail.core.dates.domain.EventSave
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.span
@@ -45,20 +46,20 @@ class JmapDateCalendar(
                 writable.firstOrNull { it.id in holding } ?: writable.preferred() ?: return DateLookup.ReadOnly
             val choices = writable.map { it.asChoice() }
             val state = found.event.stateAt(date)
-            val ours = found.event?.isOurs ?: true
+            val ours = found.event?.let { date.mayChange(it) } ?: true
             DateLookup.Writable(choices, chosen.asChoice(), found.uid, state, found.event?.timeZone, ours)
         }
 
     override suspend fun save(
         date: CalendarDate,
         entry: CalendarEntry,
-    ): String? =
+    ): EventSave? =
         change(date, otherwise = null) { found ->
-            // A meeting or a series holds the date already and is not written over.
-            if (found.event?.isOurs == false) return@change found.uid
+            // What the app may not change holds the date already and is not written over.
+            if (found.event?.let { date.mayChange(it) } == false) return@change EventSave(found.uid, written = false)
             val free = date.date.kind.isDeadline
             val saved = accepts(entry.saving(id, found.uid, found.event?.id, free))
-            found.uid.takeIf { saved }
+            EventSave(found.uid).takeIf { saved }
         }
 
     override suspend fun move(
@@ -72,7 +73,7 @@ class JmapDateCalendar(
             val target = date.date.span(own)
             when {
                 event.startsAs(target) -> EventMove.Moved
-                !event.isOurs -> EventMove.Left
+                !date.mayChange(event) -> EventMove.Left
                 !event.startsAs(from.span(own)) -> EventMove.Left
                 accepts(moving(id, stored, target)) -> EventMove.Moved
                 else -> EventMove.Failed
@@ -84,7 +85,7 @@ class JmapDateCalendar(
             val event = found.event
             val stored = event?.id ?: return@change EventRemoval.Removed
             when {
-                !event.isOurs -> EventRemoval.Kept
+                !date.mayChange(event) -> EventRemoval.Kept
                 accepts(removing(id, stored)) -> EventRemoval.Removed
                 else -> EventRemoval.Failed
             }
@@ -103,7 +104,7 @@ class JmapDateCalendar(
 
     private suspend fun MailAccount.lookUp(date: CalendarDate): Found {
         val uids = date.uids(id)
-        val known = listOfNotNull(date.uid, uids.ofDay, uids.ofBooking).distinct()
+        val known = listOfNotNull(date.uid, uids.ofFile, uids.ofDay, uids.ofBooking).distinct()
         lateinit var calendars: JmapCall<GetResult<Calendar>>
         lateinit var events: JmapCall<GetResult<CalendarEvent>>
         val response =
@@ -122,8 +123,19 @@ class JmapDateCalendar(
             else -> EventState.Elsewhere
         }
 
-    /** The zone [date]'s times are of: its saved event's, else this device's. */
-    private fun zoneOf(date: CalendarDate): TimeZone = date.zone?.let(::zoneOrNull) ?: zone()
+    /**
+     * Whether [event] is the app's to change for this date. One under the file's uid is only once
+     * this device added it, since the user may have imported the file themselves.
+     */
+    private fun CalendarDate.mayChange(event: CalendarEvent): Boolean =
+        event.isOurs && (written || event.uid != date.uid)
+
+    /**
+     * The zone [date]'s times are of: its saved event's, else this device's. An event in UTC names no
+     * place, and its date reads on the device's clock.
+     */
+    private fun zoneOf(date: CalendarDate): TimeZone =
+        date.zone?.takeUnless { it in UTC_ZONES }?.let(::zoneOrNull) ?: zone()
 
     private class Found(
         val uid: String,

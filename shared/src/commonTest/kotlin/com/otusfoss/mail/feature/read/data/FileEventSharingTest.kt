@@ -69,7 +69,7 @@ class FileEventSharingTest {
         runTest {
             val entry = CalendarEntry("Nachtfalter", date.span(ZURICH), "work")
 
-            assertEquals("t-1", calendar.save(asked, entry))
+            assertEquals("t-1", calendar.save(asked, entry)?.uid)
 
             val card = checkNotNull(invites.find(source))
             assertEquals(true to "work", card.stored to card.calendar.id)

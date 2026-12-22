@@ -86,8 +86,8 @@ internal class ReadStripActions(
 
     /** The pages' calendar invitations, once found. */
     internal val invites =
-        InviteCards(read.services.invites, read.effects) { message, stored ->
-            read.services.dates.cardStored(message.key, stored)
+        InviteCards(read.services.invites, read.effects) { message, invite ->
+            read.services.dates.cardStored(message.key, invite.stored, invite.zone)
         }
 
     /** The dates in mail. */

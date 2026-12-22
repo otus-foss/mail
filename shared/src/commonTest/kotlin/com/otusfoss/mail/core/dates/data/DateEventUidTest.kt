@@ -74,6 +74,16 @@ class DateEventUidTest {
     }
 
     @Test
+    fun aFileAloneNamesOneUidAndBookingDataWithAFileAlsoItsBookings() {
+        val alone = date.copy(date = ticket.copy(booking = "ics:t-1", uid = "t-1")).uids("a1")
+        val booked = date.copy(date = ticket.copy(booking = "QX4TZ9"))
+        val both = booked.copy(date = booked.date.copy(uid = "t-1")).uids("a1")
+
+        assertEquals(listOf("t-1", null, null), listOf(alone.ofDay, alone.ofBooking, alone.ofFile))
+        assertEquals(booked.uids("a1").copy(ofFile = "t-1"), both)
+    }
+
+    @Test
     fun aBookingOfAnUnknownSenderBelongsToItsMail() {
         val booked = date.copy(date = ticket.copy(booking = "QX4TZ9"), sender = null)
         assertNotEquals(booked.uid(), booked.copy(mail = MessageKey("login", "m9")).uid())

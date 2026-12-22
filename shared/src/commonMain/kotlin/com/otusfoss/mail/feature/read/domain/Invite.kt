@@ -88,6 +88,8 @@ data class Invite(
     val calendars: List<CalendarChoice>,
     /** The other events of its day, by start; null for a whole day, or when they could not be read. */
     val day: List<DayEvent>?,
+    /** The time zone the event is in; null for a whole day, or a time that names none. */
+    val zone: String? = null,
 )
 
 /** From [start] to [end] on the device's clock. An [allDay] event ends at the midnight after its last day. */

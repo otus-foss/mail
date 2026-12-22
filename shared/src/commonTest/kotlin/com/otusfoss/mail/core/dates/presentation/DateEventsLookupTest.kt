@@ -4,6 +4,7 @@ import com.otusfoss.mail.core.dates.domain.DateLookup
 import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.PhoneCalendar
+import com.otusfoss.mail.core.dates.domain.SavedDate
 import com.otusfoss.mail.core.dates.domain.leg
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,7 +25,7 @@ class DateEventsLookupTest {
     fun theRecordSpeaksWhileTheLookupRunsAndWhenItFails() =
         runTest {
             val events = scene.events(this)
-            scene.dates.eventRecorder(scene.mail).invoke(leg(12), "kept", null)
+            scene.dates.eventRecorder(scene.mail).invoke(leg(12), SavedDate("kept", leg(12)))
             scene.calendar.answer = DateLookup.Unreachable
             scene.calendar.held = CompletableDeferred()
             val view = scene.open(this, events)
@@ -161,7 +162,7 @@ class DateEventsLookupTest {
     fun aLookupBegunDuringARemovalDoesNotBringTheEventBack() =
         runTest {
             val events = scene.events(this)
-            scene.dates.eventRecorder(scene.mail).invoke(leg(12), "kept", null)
+            scene.dates.eventRecorder(scene.mail).invoke(leg(12), SavedDate("kept", leg(12)))
             val (removal, find) = CompletableDeferred<Unit>() to CompletableDeferred<Unit>()
             scene.calendar.held = removal
             events.remove(scene.ticket, scene.toasts)

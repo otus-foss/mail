@@ -120,16 +120,36 @@ class InviteCardsTest {
         }
 
     @Test
+    fun aLookThatFailedAfterAChangeIsTriedTheNextTime() =
+        runTest {
+            val invites = SlowInvites(invite)
+            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, NewsletterSteps())
+            val cards = InviteCards(invites, effects)
+            cards.load(source)
+            invites.found = null
+            cards.load(source, changes = 1)
+
+            invites.found = invite.copy(stored = true)
+            cards.load(source, changes = 1)
+
+            assertEquals(true, cards.of("m1")?.invite?.stored)
+        }
+
+    @Test
     fun theCardTellsWhatItPutInTheCalendar() =
         runTest {
             val invites = SlowInvites(invite)
             val effects = ReadEffects(ToastState(), { task -> launch { task() } }, NewsletterSteps())
             val told = mutableListOf<Boolean>()
-            val cards = InviteCards(invites, effects) { _, stored -> told += stored }
+            val cards = InviteCards(invites, effects) { _, invite -> told += invite.stored }
             cards.load(source)
             val card = checkNotNull(cards.of("m1"))
 
             card.add()
+            runCurrent()
+            invites.settle(saved = true)
+            // Moving it to another calendar adds and takes out nothing.
+            card.pick(home)
             runCurrent()
             invites.settle(saved = true)
             runCurrent()
@@ -166,7 +186,7 @@ private class SlowInvites(
     invite: Invite,
 ) : Invites {
     val sent = mutableListOf<String>()
-    var found = invite
+    var found: Invite? = invite
     var finds = 0
     private var outcome = CompletableDeferred<Boolean>()
 

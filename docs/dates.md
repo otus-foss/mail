@@ -492,7 +492,9 @@ first.
   (`MailDate.span`).
 - **One event.** The event's uid is a hash, the same on every device, so saving twice writes one
   event. A booking is one event whichever of its sender's mails names it; any other date belongs to
-  its mail. A date from a calendar file takes the file's uid. A booking with two dates gets one uid
+  its mail. A date from a calendar file takes the file's uid. When booking data names that date too
+  and nothing is under the file's uid, the booking's own uids are looked up, so a mail with a file
+  finds the event an earlier mail of the booking added. A booking with two dates gets one uid
   per day, else one uid for its number alone, and both are looked up, so a confirmation and a
   reminder find each other's event (`DateUids`). Two mails that each give one of the two dates read
   as one date that moved, until a mail that names both was read. No server is asked to write to
@@ -502,6 +504,7 @@ first.
   someone moved elsewhere changes nothing.
 - **Travelling.** The device keeps the event's time zone with it (`SavedDate.zone`). A time without
   an offset stays that zone's, so **Change date** after a trip still finds and moves the event.
+  An event in UTC names no place, so its times are the device's.
 - **Quick taps.** A change shows at once and is sent behind it, one at a time, and only the newest
   of several is sent (`DateEvents`). A refused one goes back, with "Couldn't add it. Try again." or
   "Couldn't remove it. Try again."
@@ -509,6 +512,11 @@ first.
 
 **Remove from calendar** destroys the event and leaves the date. **Remove date** takes the date off
 the mail and leaves the event.
+
+**Somebody else's entry.** Under a file's uid the calendar can hold the file as the user imported
+it. The app changes or removes an event under a file's uid only when this device added it, from the
+sheet or the card (`SavedDate.written`). Any other counts as being in the calendar: the strip says
+`In your calendar`, nothing is written, and `Remove from calendar` is not offered.
 
 **A meeting or a series.** An event that has participants or repeats is one the user made their own.
 The app changes nothing about it: **Change date** leaves it, **Remove from calendar** is not offered,
@@ -677,25 +685,35 @@ verified sender, and not on a forward unless forwards count. The server reads it
 `CalendarEvent/parse`; the app has no iCalendar parser. A server without that capability, or an
 account without calendars, gives nothing and is asked nothing.
 
-**An event to keep** is one event in the file, not repeating and not a single occurrence, not
-cancelled, without a method or with `publish`, and with no participants besides its organizer
+**An event to keep** is one event in the file, neither repeating, by a rule or by listed
+occurrences, nor a single occurrence, neither cancelled nor tentative, without a method or with
+`publish`, and with no participants besides its organizer, where one without an address counts
 (`FileEvents.kt` in `core/calendars/data`, which the card reads too). A meeting invitation gives no
 date, whatever its answer. The card offers **Add** for some files that give no date, such as a
 repeating event.
 
 **The date** holds the event's day, time, length, and offset, its title up to 200 characters, and
-its uid, with `ics:` and the uid as its booking. A start before the mail arrived or more than five
-years after it gives nothing, as do an unknown time zone and a uid over 1,000 characters. When
-booking data names the same event, one date stays, as the data reads it, with the file's uid. Data
-that only calls a booking off adds none from the file.
+its uid, with `ics:` and the uid as its booking. A named time zone keeps that place's clock. A time
+in UTC names no place, so it is read on the device's clock, as on the card. A start before the mail
+arrived or more than five years after it gives nothing, as do an unknown time zone and a uid over
+1,000 characters. A date that the mail's own words take back is left out.
+
+**Booking data and file.** When booking data names the same event, one date stays, as the data reads
+it, with the file's uid. The two are the same event when they start at the same time, or up to 15
+minutes apart on one day under titles that agree, or with a booking that has no title. Where only one
+of them has a time, the day and the titles must agree. Titles compare without case and accents. A
+file that cancels such an event contradicts the data, so the mail gives nothing for it. Data that
+only calls a booking off adds no date from the file.
 
 **Later mail.** A file of the same sender with the same uid moves the event, and one with the
 method `cancel` or a cancelled status calls it off, by the rules of
 [a later mail](#a-later-mail-about-the-same-booking).
 
 **One event in the calendar.** The card and the date sheet use the file's uid, so what one saves
-the other finds, on every device. The card records what it saves, and a change from the sheet
-makes an open card look again.
+the other finds, on every device. The card records what it adds, at the file's day and time, and
+in the file's time zone. After **Change date** the date is apart from that event, so the sheet
+offers **Add to calendar**, which moves the one event. A change from the sheet makes an open card
+look again.
 
 **When it is read.** After a body is saved or read ahead, up to five files a request. The record
 keeps the file waiting until the server answered, so a finder that reads the body again keeps the

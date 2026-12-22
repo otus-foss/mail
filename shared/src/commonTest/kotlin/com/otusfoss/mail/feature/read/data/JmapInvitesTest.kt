@@ -164,6 +164,7 @@ class JmapInvitesTest {
     fun anEventElsewhereAlsoSaysItsOwnTime() =
         runTest {
             val invite = find(FakeCalendarServer(review(start = "2026-10-14T09:00:00", zone = "America/New_York")))
+            assertEquals("America/New_York", invite.zone)
             assertEquals(LocalTime(15, 0), invite.time.start.time)
             assertEquals(EventClock("New York", LocalTime(9, 0), LocalTime(10, 30)), invite.elsewhere)
         }

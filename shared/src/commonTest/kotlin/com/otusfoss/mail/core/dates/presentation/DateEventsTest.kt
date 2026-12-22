@@ -1,9 +1,12 @@
 package com.otusfoss.mail.core.dates.presentation
 
+import com.otusfoss.mail.core.dates.domain.DateFile
 import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.EventMove
 import com.otusfoss.mail.core.dates.domain.EventState
+import com.otusfoss.mail.core.dates.domain.FoundDates
+import com.otusfoss.mail.core.dates.domain.SavedDate
 import com.otusfoss.mail.core.dates.domain.leg
 import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.dates.domain.record
@@ -42,6 +45,42 @@ class DateEventsTest {
 
             scene.dates.cardStored(scene.mail, stored = false)
             assertFalse(events.isSaved(dated))
+        }
+
+    @Test
+    fun theCardAddsTheFilesDaySoAChangedDateIsStillToAdd() =
+        runTest {
+            val events = scene.events(this)
+            val filed = leg(12).copy(uid = "t-1")
+            val file = DateFile("b1", FoundDates(listOf(filed)))
+            scene.dates.add("ada", mapOf("ticket" to record(1, filed).copy(file = file)))
+            val changed = filed.movedTo(LocalDate(2027, 3, 14), filed.time, TimeZone.UTC)
+            scene.dates.change(scene.mail, filed, changed)
+
+            scene.dates.cardStored(scene.mail, stored = true, zone = "Europe/Zurich")
+
+            val added = SavedDate("t-1", filed, "Europe/Zurich", written = true, apart = true)
+            assertEquals(added, scene.dates.event(scene.mail, changed))
+            val dated = DatedMail(scene.mail, changed)
+            assertFalse(events.isSaved(dated))
+
+            events.save(dated, scene.entry, scene.toasts)
+            runCurrent()
+
+            assertTrue(events.isSaved(dated))
+        }
+
+    @Test
+    fun somebodyElsesEventUnderADateIsInTheCalendarAndNotThisDevices() =
+        runTest {
+            val events = scene.events(this)
+            scene.calendar.others = true
+
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            runCurrent()
+
+            assertTrue(events.isSaved(scene.ticket))
+            assertEquals(false, scene.dates.event(scene.mail, leg(12))?.written)
         }
 
     @Test

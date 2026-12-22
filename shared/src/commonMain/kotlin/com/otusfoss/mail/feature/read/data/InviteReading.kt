@@ -50,6 +50,7 @@ internal fun InviteLookup.invite(
         calendar = target.asChoice(),
         calendars = writable.map { it.asChoice() },
         day = null,
+        zone = current.timeZone.takeUnless { time.allDay },
     )
 }
 

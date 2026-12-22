@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.dates.domain.EventRemoval
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.PhoneCalendar
+import com.otusfoss.mail.core.dates.domain.SavedDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.awaitCancellation
@@ -49,7 +50,8 @@ class DateEvents(
     val changes = EventChanges()
 
     /** Whether [dated] is in the calendar, as far as this device knows. */
-    fun isSaved(dated: DatedMail): Boolean = pending[dated.key()] ?: (dates.event(dated.mail, dated.date) != null)
+    fun isSaved(dated: DatedMail): Boolean =
+        pending[dated.key()] ?: (dates.event(dated.mail, dated.date)?.apart == false)
 
     /**
      * Whether Add to calendar leads anywhere: once a login is known to have no calendar to write to,
@@ -85,16 +87,17 @@ class DateEvents(
     ) {
         val record = dates.eventRecorder(dated.mail)
         put(dated, saved = true, toasts, "Couldn't add it. Try again.") { calendar, date ->
-            val uid = calendar.save(date, entry)
-            if (uid != null) {
-                record(dated.date, uid, (entry.span as? DateSpan.Timed)?.zone?.id)
+            val done = calendar.save(date, entry)
+            if (done != null) {
+                val zone = (entry.span as? DateSpan.Timed)?.zone?.id
+                record(dated.date, SavedDate(done.uid, dated.date, zone, written = done.written))
                 changes.count(dated.mail)
             }
-            uid != null
+            done != null
         }
     }
 
-    /** Takes the event of [dated] out of the calendar, unless it turns out to be a meeting or a series. */
+    /** Takes the event of [dated] out of the calendar, unless it turns out not to be the app's to remove. */
     fun remove(
         dated: DatedMail,
         toasts: ToastState,
@@ -103,7 +106,7 @@ class DateEvents(
         put(dated, saved = false, toasts, "Couldn't remove it. Try again.") { calendar, date ->
             val removal = calendar.remove(date)
             if (removal == EventRemoval.Removed) {
-                record(dated.date, null, null)
+                record(dated.date, null)
                 changes.count(dated.mail)
             }
             // Nothing was changed: asked again, the answer takes the row away.
@@ -135,8 +138,8 @@ class DateEvents(
                 val outcome = calendar.move(dates.calendarDate(moved), from = saved.date)
                 if (outcome == EventMove.Moved) changes.count(moved.mail)
                 when (outcome) {
-                    EventMove.Moved -> record(to, saved.uid, saved.zone)
-                    EventMove.Gone -> record(to, null, null)
+                    EventMove.Moved -> record(to, saved.copy(date = to, apart = false))
+                    EventMove.Gone -> record(to, null)
                     EventMove.Left -> Unit
                     EventMove.Failed -> toasts.show(ToastMessage("Couldn't move it. Try again."))
                 }
@@ -188,15 +191,19 @@ class DateEvents(
         // answered from before it.
         if (answer is DateLookup.Writable && !underWay && turns[key] == turn) {
             when {
-                answer.event == EventState.Missing -> record(dated.date, null, null)
+                answer.event == EventState.Missing -> {
+                    record(dated.date, null)
+                }
 
-                // A meeting or a series holds its date wherever it was moved to.
-                answer.event == EventState.AtDate || !answer.ours -> record(dated.date, answer.uid, answer.zone)
+                // What the app may not change holds its date wherever it was moved to.
+                answer.event == EventState.AtDate || !answer.ours -> {
+                    record(dated.date, SavedDate(answer.uid, dated.date, answer.zone))
+                }
             }
         }
         return answer
     }
 }
 
-/** Whether Remove from calendar leads anywhere: not for an event known to be a meeting or a series. */
+/** Whether Remove from calendar leads anywhere: not for an event known not to be the app's to remove. */
 fun DateEvents.canRemove(dated: DatedMail): Boolean = (lookups[dated.key()] as? DateLookup.Writable)?.ours != false

@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.dates.domain.DateLookup
 import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.EventMove
 import com.otusfoss.mail.core.dates.domain.EventRemoval
+import com.otusfoss.mail.core.dates.domain.EventSave
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.PhoneCalendar
@@ -37,11 +38,11 @@ internal class ScreenCalendar : DateCalendar {
     override suspend fun save(
         date: CalendarDate,
         entry: CalendarEntry,
-    ): String? {
+    ): EventSave? {
         if (!works) return null
         saved += entry
         event = EventState.AtDate
-        return "uid"
+        return EventSave("uid")
     }
 
     override suspend fun move(

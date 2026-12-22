@@ -2,10 +2,12 @@ package com.otusfoss.mail.core.dates.presentation
 
 import com.otusfoss.mail.core.dates.domain.CalendarDate
 import com.otusfoss.mail.core.dates.domain.DateDecision
+import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.SavedDate
 import com.otusfoss.mail.core.dates.domain.isSameDateAs
+import com.otusfoss.mail.core.dates.domain.namedDay
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 
 /** The event that this device knows holds [date] of [mail]; null when it knows of none. */
@@ -15,28 +17,56 @@ fun MailDates.event(
 ): SavedDate? = decisions[mail]?.events?.firstOrNull { it.date.isSameDateAs(date) }
 
 /**
- * What records that the calendar holds a date of [mail] as the event of a uid in a time zone, or
- * with no uid that it holds none. It does nothing once the login was forgotten, however late it is
- * called.
+ * What records which event holds a date of [mail], or with none that no event does. It does nothing
+ * once the login was forgotten, however late it is called.
  */
-fun MailDates.eventRecorder(mail: MessageKey): (date: MailDate, uid: String?, zone: String?) -> Unit {
+fun MailDates.eventRecorder(mail: MessageKey): (date: MailDate, event: SavedDate?) -> Unit {
     val removal = removals[mail.loginId]
-    return { date, uid, zone ->
-        if (removals[mail.loginId] == removal) recordEvent(mail, date, uid?.let { SavedDate(it, date, zone) })
+    return { date, event ->
+        if (removals[mail.loginId] == removal) recordEvent(mail, date, event)
     }
 }
 
 /**
- * Records that the invite card of [mail] put its file's event in the calendar, or took it out, so
- * that the mail's date from that file says so without asking the server.
+ * Records that the invite card of [mail] added its file's event, in the time [zone] the file gives
+ * it, or took it out, so that the mail's date from that file says so without asking the server.
  */
 fun MailDates.cardStored(
     mail: MessageKey,
     stored: Boolean,
+    zone: String? = null,
 ) {
     val record = eventRecorder(mail)
-    // The time zone is the file's own, which the next lookup of the event supplies.
-    get(mail).filter { it.uid != null }.forEach { record(it, it.uid.takeIf { stored }, null) }
+    val read = shown.records[mail]
+    get(mail).forEach { date ->
+        val uid = date.uid ?: return@forEach
+        record(date, read.cardEvent(date, uid, zone).takeIf { stored })
+    }
+}
+
+/**
+ * The event the card adds for [date]: at the file's day and time, also where the user changed the
+ * date since it was read. The date is then apart from the event, and adding it moves the one event.
+ */
+private fun DateRecord?.cardEvent(
+    date: MailDate,
+    uid: String,
+    zone: String?,
+): SavedDate {
+    val asRead = this?.found?.dates?.firstOrNull { it.isSameDateAs(date) } ?: date
+    val filed =
+        this
+            ?.file
+            ?.found
+            ?.dates
+            ?.firstOrNull()
+    val added =
+        filed?.let { file ->
+            val named = asRead.namedDay.takeIf { it != file.day }
+            asRead.copy(day = file.day, time = file.time, offset = file.offset, found = named)
+        } ?: asRead
+    val apart = date.day != asRead.day || date.time != asRead.time
+    return SavedDate(uid, added, zone, written = true, apart = apart)
 }
 
 /** [dated] as the calendar is asked about it. */
@@ -50,8 +80,19 @@ internal fun MailDates.calendarDate(dated: DatedMail): CalendarDate {
         uid = saved?.uid,
         sharesBooking = sharesBooking(dated.mail.loginId, sender, dated.date.booking),
         zone = saved?.zone,
+        written = added(dated.mail.loginId, dated.date.uid),
     )
 }
+
+/** Whether this device added the event of a file's [uid], from any mail of the login. */
+private fun MailDates.added(
+    loginId: String,
+    uid: String?,
+): Boolean =
+    uid != null &&
+        decisions.any { (mail, decision) ->
+            mail.loginId == loginId && decision.events.any { it.written && it.uid == uid }
+        }
 
 /**
  * Whether a mail of this login and [sender] gives [booking] two dates, as a confirmation of a trip
@@ -79,7 +120,9 @@ private fun MailDates.recordEvent(
     val others = saved.filterNot { it.date.isSameDateAs(date) }
     // Where it was, so that looking up a mail's dates in turn does not count as a change of them.
     val at = saved.takeWhile { !it.date.isSameDateAs(date) }.size
-    val events = others.take(at) + listOfNotNull(entry) + others.drop(at)
+    // Finding an event again says nothing of who added it.
+    val kept = entry?.let { new -> new.copy(written = new.written || saved.any { it.written && it.uid == new.uid }) }
+    val events = others.take(at) + listOfNotNull(kept) + others.drop(at)
     if (events == saved) return
     val until = lastDay(mail, listOf(date)) ?: return
     val next = before?.copy(events = events, until = until) ?: DateDecision(null, until, events = events)
