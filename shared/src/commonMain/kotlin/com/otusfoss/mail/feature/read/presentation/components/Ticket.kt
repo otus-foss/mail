@@ -59,7 +59,8 @@ private fun ReadState.ticketIn(message: MailMessage): Ticket? =
 
 /**
  * Loads the mail that holds [dated] once a ticket could be in it, since the user may not have turned
- * to that page of the conversation.
+ * to that page of the conversation. A mail that lists no files is loaded too: the list names them
+ * only where the server flags the mail, which RFC 8621 lets it leave off for a PDF shown inline.
  */
 @Composable
 internal fun LoadTicketMail(

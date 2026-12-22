@@ -180,6 +180,14 @@ class DateTicketTest {
     }
 
     @Test
+    fun aPdfThatTheMailDoesNotListIsStillItsTicket() {
+        open(message = DateScene.ticket.copy(attributes = MailAttributes(hasAttachment = false)))
+
+        shows(OPEN)
+        assertEquals(listOf("ticket"), loaded)
+    }
+
+    @Test
     fun theTicketOfAnOlderMailOpensFromTheNewestPage() {
         val dates = mailDates("invoiced" to DateScene.concert)
         open(message = DateScene.threadRow, pages = DateScene.thread, dates = dates, holder = "invoiced")
