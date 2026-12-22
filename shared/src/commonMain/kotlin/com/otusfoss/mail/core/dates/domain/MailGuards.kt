@@ -39,9 +39,14 @@ private fun saysPlanEnds(sentence: String): Boolean =
     PLAN_ENDS.containsMatchIn(sentence) && !CONDITION.containsMatchIn(sentence)
 
 private fun saysCalledOff(sentence: String): Boolean =
-    (CALLED_OFF.containsMatchIn(sentence) || OFF_ALONE.matches(sentence)) &&
+    (CALLED_OFF.containsMatchIn(sentence) || OFF_ALONE.matches(sentence) || doesNotHappen(sentence)) &&
         !CONDITION.containsMatchIn(sentence) &&
         !HOW_TO_CANCEL.containsMatchIn(sentence)
+
+/** "entfällt" also speaks of a fee, so it counts only beside a word for the visit. */
+private fun doesNotHappen(sentence: String): Boolean =
+    UNCONFIRMED.containsMatchIn(sentence) ||
+        (VISIT.containsMatchIn(sentence) && NO_SHOW.containsMatchIn(sentence))
 
 private fun callsOff(title: String): Boolean = OFF_WORDS.containsMatchIn(title.replace("free cancellation", ""))
 
@@ -97,16 +102,36 @@ private val OFF_WORDS =
             listOf("\\p{L}{0,12}verschiebung", "\\p{L}{0,12}absage", "\\p{L}{0,12}stornierung"),
     )
 private val OFF_ALONE =
-    Regex("""(?:cancell?ed|rescheduled|postponed|abgesagt|storniert|verschoben|annulee?|annullat[oa])[.!]?""")
+    Regex(
+        """(?:cancell?ed|rescheduled|postponed|abgesagt|storniert|verschoben|annulee?|annullat[oa]|disdett[oa])[.!]?""",
+    )
 private val CALLED_OFF =
     Regex(
         wholeWords(
-            listOf("(?:has been|have been|was|is|got) (?:cancell?ed|moved|rescheduled|postponed|called off)") +
+            listOf("(?:was|is|got)(?: \\p{L}{1,14})? (?:cancell?ed|moved|rescheduled|postponed|called off)") +
+                listOf("(?:has|have)(?: \\p{L}{1,14})? been (?:cancell?ed|moved|rescheduled|postponed|called off)") +
                 listOf("(?:had|have) to (?:cancel|move|reschedule|postpone)", "müssen(?: wir)? leider absagen") +
                 listOf("a été (?:annulée?|reportée?|déplacée?)", "est (?:annulée?|reportée?)") +
-                listOf("(?:è|è stat[oa]) (?:annullat[oa]|rinviat[oa]|spostat[oa])"),
+                listOf("(?:è|è stat[oa]) (?:annullat[oa]|rinviat[oa]|spostat[oa]|disdett[oa]|cancellat[oa])"),
         ).pattern + """|(?<![\p{L}])(?:wurde|ist|wird|muss|musste|mussen|mussten)(?![\p{L}])[^.!?]{0,60}?""" +
             """(?<![\p{L}])(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben)(?![\p{L}])""",
+    )
+
+private val UNCONFIRMED =
+    Regex(
+        """(?:(?<![\p{L}])(?:not|cannot|nicht|pas|non)|n't)""" +
+            """(?: (?:yet|be|been|pu|etre|ete|encore|e|ancora|stat[oa])){0,3}""" +
+            """ (?:confirmed|bestatigt|confirmee?|confermat[oa])(?![\p{L}])""",
+    )
+private val VISIT =
+    wholeWords(
+        listOf("termin", "\\p{L}{0,20}termin", "kurs", "veranstaltung", "reservierung", "buchung", "sitzung") +
+            listOf("behandlung", "rendez-vous", "réservation", "séance", "appuntamento", "prenotazione"),
+    )
+private val NO_SHOW =
+    Regex(
+        """(?<![\p{L}])(?:entfallt|findet(?: leider)? nicht statt|fallt(?: [^ .!?]{1,20}){0,4} aus|""" +
+            """n'aura(?:it)? pas lieu|non avra luogo|non si terra)(?![\p{L}])""",
     )
 
 /** What a list's mail must speak of in its subject to give a deadline. */

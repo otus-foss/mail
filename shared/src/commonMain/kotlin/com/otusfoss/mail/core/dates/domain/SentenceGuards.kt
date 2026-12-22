@@ -10,11 +10,21 @@ internal fun DateLine.allows(
 ): Boolean {
     if (OFFER.containsMatchIn(sentence) || !meets(cue.need, sentence, context)) return false
     return when (cue.kind) {
-        DateKind.Due -> !MONEY_BACK.containsMatchIn(sentence) && (PAYS.containsMatchIn(sentence) || !elsewise(sentence))
+        DateKind.Due -> stillDue(cue, sentence)
         DateKind.Renewal -> context.renews
         DateKind.TrialEnd, DateKind.Event -> true
     }
 }
+
+/** Money coming back, a deadline that moved and a "nothing is due" leave the reader no date to keep. */
+private fun DateLine.stillDue(
+    cue: Cue,
+    sentence: String,
+): Boolean =
+    !MONEY_BACK.containsMatchIn(sentence) &&
+        !MOVED.containsMatchIn(sentence) &&
+        !NEGATED.containsMatchIn(folded.substring(maxOf(0, cue.range.first - NEGATION_REACH), cue.range.first)) &&
+        (PAYS.containsMatchIn(sentence) || !elsewise(sentence))
 
 /** A sentence that speaks of no payment may give a day for a delivery or for cancelling instead. */
 private fun elsewise(sentence: String): Boolean =
@@ -96,6 +106,23 @@ private val MONEY_BACK =
             listOf("\\p{L}{0,12}erstattung", "erstatten", "gutschrift", "wir überweisen", "wir werden überweisen") +
             listOf("remboursement", "rembourserons", "rimborso", "rimborseremo"),
     )
+
+/** The date beside an extended deadline is as often the old one as the new one. */
+private val MOVED =
+    wholeWords(
+        listOf("extended", "extension", "postponed", "moved to", "verlängert", "verschoben", "prolongée?") +
+            listOf("prorogée?", "reportée?", "repoussée?", "prorogat[oa]", "rinviat[oa]", "posticipat[oa]"),
+    )
+
+/** Right before a phrase these turn it round: "no longer due", "nicht fällig", "nothing is due". */
+private val NEGATED =
+    Regex(
+        """(?<![\p{L}])(?:not|no longer|nothing(?: is)?|no (?:payment|amount)(?: is)?""" +
+            """|nicht(?: mehr)?|nichts(?: ist)?|keine? (?:zahlung|betrag)(?: ist)?""" +
+            """|pas|plus|non(?: e(?: piu)?)?|nulla e) $""",
+    )
+
+private const val NEGATION_REACH = 30
 
 private val BILL = wholeWords(listOf("fattura", "bolletta", "pagamento", "rata", "importo"))
 private val TRIAL = wholeWords(listOf("prova gratuita", "periodo di prova"))
