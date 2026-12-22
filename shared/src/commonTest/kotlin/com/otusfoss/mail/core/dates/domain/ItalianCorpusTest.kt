@@ -2,50 +2,69 @@ package com.otusfoss.mail.core.dates.domain
 
 import kotlin.test.Test
 
+/** What stands under a bill, none of which may hide its due date or give another. */
+private val STOCK =
+    listOf(
+        "Se ha già provveduto al pagamento, ignori questo messaggio.",
+        "Grazie per il suo ultimo pagamento.",
+        "In caso di ritardato pagamento saranno applicati gli interessi di mora.",
+        "Il mancato pagamento può comportare la sospensione del servizio.",
+        "La merce resta di nostra proprietà fino al pagamento completo.",
+        "Eventuali reclami devono essere presentati entro 10 giorni.",
+        "Dal 1° aprile 2027 cambiano le tariffe.",
+        "Questa e-mail è stata generata il 20/01/2027.",
+    ).joinToString("\n")
+
+private fun bill(
+    subject: String,
+    body: String,
+    expected: String,
+): DateCase = mail(subject, "$body\n$STOCK", expected)
+
 /** Whole short mails as Italian senders write them, all arriving on Wednesday 20 January 2027. */
 class ItalianCorpusTest {
     @Test
     fun billsGiveTheirDueDate() =
         check(
-            mail(
+            bill(
                 "La tua bolletta della luce",
                 "Ciao Robin,\nla bolletta di dicembre è disponibile.\nImporto: 84,60 €\n" +
                     "Scadenza: 19 febbraio 2027\nSe hai già pagato, ignora questo messaggio.",
                 "Due 2027-02-19",
             ),
-            mail(
+            bill(
                 "Fattura 2041",
                 "Numero fattura\n2041\nData fattura\n20/01/2027\nData di scadenza\n19/02/2027\nImporto\nCHF 1'200.00",
                 "Due 2027-02-19",
             ),
-            mail(
+            bill(
                 "Sollecito di pagamento",
                 "La fattura del 05/12/2026 risulta ancora aperta.\n" +
                     "La preghiamo di effettuare il pagamento entro il 29/01/2027.",
                 "Due 2027-01-29",
             ),
-            mail(
+            bill(
                 "Il tuo abbonamento telefonico",
                 "Grazie per il pagamento del mese scorso. La nuova fattura di 39 € è da pagare entro " +
                     "il 3 febbraio 2027.",
                 "Due 2027-02-03",
             ),
-            mail(
+            bill(
                 "Quota associativa 2027",
                 "Cara socia, caro socio,\npaga la quota di CHF 90 entro il 28/02/2027.",
                 "Due 2027-02-28",
             ),
-            mail(
+            bill(
                 "Modulo di iscrizione",
                 "Vi chiediamo di restituire il modulo firmato entro e non oltre il 29 gennaio 2027.",
                 "Due 2027-01-29",
             ),
-            mail(
+            bill(
                 "Avviso di pagamento",
                 "Importo da pagare: 420,00 €\nTermine di pagamento: 15/02/2027",
                 "Due 2027-02-15",
             ),
-            mail(
+            bill(
                 "Affitto di febbraio",
                 "Ciao a tutti, l'affitto va pagato entro il 1° febbraio 2027. Grazie!",
                 "Due 2027-02-01",

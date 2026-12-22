@@ -2,61 +2,81 @@ package com.otusfoss.mail.core.dates.domain
 
 import kotlin.test.Test
 
+/** What stands under a bill, none of which may hide its due date or give another. */
+private val STOCK =
+    listOf(
+        "Sollten Sie den Betrag bereits überwiesen haben, betrachten Sie dieses Schreiben als gegenstandslos.",
+        "Besten Dank für Ihre letzte Zahlung.",
+        "Bei Zahlungsverzug verrechnen wir Mahngebühren von CHF 20.",
+        "Bei verspäteter Zahlung behalten wir uns vor, die Leistung einzustellen.",
+        "Bis zur vollständigen Bezahlung bleibt die Ware unser Eigentum.",
+        "Einsprachen sind innert 10 Tagen schriftlich einzureichen.",
+        "Bitte verwenden Sie für die Zahlung die angegebene Referenznummer.",
+        "Ab dem 1. April 2027 gelten neue Tarife. Wir sind umgezogen.",
+        "Diese E-Mail wurde am 20.01.2027 automatisch erstellt.",
+    ).joinToString("\n")
+
+private fun bill(
+    subject: String,
+    body: String,
+    expected: String,
+): DateCase = mail(subject, "$body\n$STOCK", expected)
+
 /** Whole short mails as German senders write them, all arriving on Wednesday 20 January 2027. */
 class GermanCorpusTest {
     @Test
     fun billsGiveTheirDueDate() =
         check(
-            mail(
+            bill(
                 "Ihre Stromrechnung",
                 "Guten Tag\nIhre Rechnung für Dezember steht bereit.\nBetrag: CHF 84.60\n" +
                     "Zahlbar bis 19.02.2027\nSollten Sie bereits bezahlt haben, ist dieses Schreiben gegenstandslos.",
                 "Due 2027-02-19",
             ),
-            mail(
+            bill(
                 "Rechnung 2041",
                 "Rechnungsnummer\n2041\nRechnungsdatum\n20.01.2027\nZahlbar bis\n19.02.2027\nBetrag\nCHF 1'200.00",
                 "Due 2027-02-19",
             ),
-            mail(
+            bill(
                 "Zahlungserinnerung",
                 "Leider steht Ihr Zahlungseingang zur Rechnung vom 05.12.2026 noch aus.\n" +
                     "Bitte überweisen Sie den Betrag bis spätestens 29.01.2027.",
                 "Due 2027-01-29",
             ),
-            mail(
+            bill(
                 "Ihre Telefonrechnung",
                 "Vielen Dank für Ihre Zahlung im letzten Monat. Der neue Betrag von 49.00 Franken ist " +
                     "am 03.02.2027 fällig.",
                 "Due 2027-02-03",
             ),
-            mail(
+            bill(
                 "Jahresbeitrag 2027",
                 "Liebes Mitglied\nDer Jahresbeitrag beträgt CHF 90. Bitte zahle bis 28.02.2027.\nDein Verein",
                 "Due 2027-02-28",
             ),
-            mail(
+            bill(
                 "Unterlagen für die Anmeldung",
                 "Bitte reichen Sie das Formular bis am 29.01.2027 bei uns ein.\nFreundliche Grüsse",
                 "Due 2027-01-29",
             ),
-            mail(
+            bill(
                 "Steuererklärung",
                 "Die Frist zur Einreichung läuft bald ab.\nAbgabetermin: 31. März 2027",
                 "Due 2027-03-31",
             ),
-            mail(
+            bill(
                 "Ihre Prämienrechnung",
                 "Prämie für das erste Quartal: CHF 320.00\nFällig 01.02.2027\n" +
                     "Bei verspätetem Zahlungseingang wird ein Verzugszins belastet.",
                 "Due 2027-02-01",
             ),
-            mail(
+            bill(
                 "Miete Februar",
                 "Hallo zusammen, die Miete ist bis zum\n1. Februar auf das Konto zu überweisen. Gruss",
                 "Due 2027-02-01",
             ),
-            mail(
+            bill(
                 "Ihre Rechnung",
                 "Den Betrag von EUR 59,90 begleichen Sie bitte bis zum 5. Februar 2027. " +
                     "Die Ware bleibt bis zur vollständigen Bezahlung unser Eigentum.",

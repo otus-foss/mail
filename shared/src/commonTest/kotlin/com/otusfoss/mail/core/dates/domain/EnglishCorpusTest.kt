@@ -2,61 +2,83 @@ package com.otusfoss.mail.core.dates.domain
 
 import kotlin.test.Test
 
+/** What stands under a bill, none of which may hide its due date or give another. */
+private val STOCK =
+    listOf(
+        "Please ignore this reminder if you have paid in the last few days.",
+        "Thank you for your recent payment. It is included in the balance above.",
+        "A late payment charge of £12 may be applied to overdue accounts.",
+        "If your payment is not received by the due date, your service may be suspended.",
+        "Goods remain our property until payment has been received in full.",
+        "Queries about this bill must be raised within 14 days.",
+        "If you cancel your Direct Debit, you may lose your discount.",
+        "Payments made after 5pm are processed the next working day.",
+        "Prices change from 1 April 2027. We have moved to 4 Mill Lane.",
+        "You can pay online, by phone or at any bank.",
+        "This email was sent on 20 January 2027.",
+    ).joinToString("\n")
+
+private fun bill(
+    subject: String,
+    body: String,
+    expected: String,
+): DateCase = mail(subject, "$body\n$STOCK", expected)
+
 /** Whole short mails as English senders write them, all arriving on Wednesday 20 January 2027. */
 class EnglishCorpusTest {
     @Test
     fun billsGiveTheirDueDate() =
         check(
-            mail(
+            bill(
                 "Your electricity bill",
                 "Hello Robin,\nYour bill for December is ready.\nAmount: £84.60\nPlease pay by 12 February 2027.\n" +
                     "If you have already paid, thank you.",
                 "Due 2027-02-12",
             ),
-            mail(
+            bill(
                 "Invoice INV-2041 from Harbour Design",
                 "Invoice number\nINV-2041\nInvoice date\n20 January 2027\nDue date\n19 February 2027\nTotal\n£1,200.00",
                 "Due 2027-02-19",
             ),
-            mail(
+            bill(
                 "Your statement is ready",
                 "Statement date: 20 January 2027\nNew balance: \$412.08\nMinimum payment: \$25.00\n" +
                     "Payment due date: 15 February 2027",
                 "Due 2027-02-15",
             ),
-            mail(
+            bill(
                 "Council tax instalment",
                 "Your next instalment of £142.00 is due on 1 February 2027. Thank you for your payment of last month.",
                 "Due 2027-02-01",
             ),
-            mail(
+            bill(
                 "Reminder: invoice 7781 is still open",
                 "Our records show that invoice 7781 dated 5 December 2026 has not been settled.\n" +
                     "Please transfer the amount no later than 29 January 2027.",
                 "Due 2027-01-29",
             ),
-            mail(
+            bill(
                 "Membership fee 2027",
                 "Dear member,\nThe annual fee of CHF 90 is payable by 28 February 2027.\n" +
                     "Payments received after that date incur a CHF 10 charge.",
                 "Due 2027-02-28",
             ),
-            mail(
+            bill(
                 "Action needed: school trip consent",
                 "Please sign and return the attached form by Friday 29 January.\nMany thanks, the school office",
                 "Due 2027-01-29",
             ),
-            mail(
+            bill(
                 "Your water bill",
                 "Amount due\n£36.20\nDue by\n3 February 2027\nPay online at example.org/pay",
                 "Due 2027-02-03",
             ),
-            mail(
+            bill(
                 "Deposit received, balance outstanding",
                 "Your deposit of €200 was paid on 18 January. The balance is due on 10 February 2027.",
                 "Due 2027-02-10",
             ),
-            mail(
+            bill(
                 "Rent for February",
                 "Hi both, just a reminder that the rent is due by 1 February 2027. Cheers, Sam",
                 "Due 2027-02-01",
