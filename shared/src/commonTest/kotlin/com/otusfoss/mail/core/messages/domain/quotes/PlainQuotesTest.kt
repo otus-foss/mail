@@ -11,6 +11,17 @@ class PlainQuotesTest {
         assertEquals("Hi", splitPlainQuote(text)?.body)
     }
 
+    @Test
+    fun aSecondOriginalMessageLineStillLeavesTheSenderNamed() {
+        val text =
+            "$reply\n\n-----Original Message-----\n\n-----Original Message-----\n" +
+                "From: Margaret Knuth <m@x.example>\nSent: Thursday, October 10, 2026 9:14 AM\n\nI went through the plan."
+        assertEquals(
+            PlainQuote(reply, margaret("10 Oct 2026, 9:14 AM"), "I went through the plan."),
+            splitPlainQuote(text),
+        )
+    }
+
     /** Margaret's header, whose pill shows [fullDate], as the quote's own line writes it. */
     private fun margaret(fullDate: String = "10 Oct") = QuoteHeader("Margaret Knuth", "m@x.example", "10 Oct", fullDate)
 
