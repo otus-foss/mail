@@ -38,15 +38,8 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
     return agreed(mentions.filterNot { it.kind in ruledOut }, mail.arrived)
 }
 
-/**
- * Whether a mailing list's mail with [subject] is worth reading: its words count only under a subject
- * that speaks of a bill or a plan, and a ticket shop's booking data comes under one about a booking.
- */
-fun listSubjectMayGiveDates(subject: String): Boolean =
-    headingLines(subject).title.let { LIST_TOPIC.containsMatchIn(it) || BOOKED_TOPIC.containsMatchIn(it) }
-
 /** The subject as the finder reads it; that of a reply or a forward reads as empty. */
-private fun headingLines(subject: String): List<DateLine> =
+internal fun headingLines(subject: String): List<DateLine> =
     dateLines(
         subject
             .partRead()
@@ -55,7 +48,7 @@ private fun headingLines(subject: String): List<DateLine> =
     )
 
 /** Phrase after phrase is checked against the subject, so only its start counts. */
-private val List<DateLine>.title: String get() = joinToString(" ") { it.folded }.take(MAX_TITLE)
+internal val List<DateLine>.title: String get() = joinToString(" ") { it.folded }.take(MAX_TITLE)
 
 /** Each body as far as the finder reads it, all of them together at most [MAX_BODIES] characters. */
 private fun List<String>.partsRead(): List<String> {

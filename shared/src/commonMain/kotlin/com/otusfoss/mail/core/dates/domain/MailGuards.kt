@@ -60,15 +60,3 @@ internal val LIST_TOPIC =
             listOf("renouvellement", "adhésion", "essai", "fattur[ae]", "bollett[ae]", "estratto conto") +
             listOf("pagament[oi]", "rinnovo", "abbonamento", "iscrizione", "prova gratuita"),
     )
-
-/** What the subject of a mail with booking data speaks of; it says nothing about whether a date counts. */
-internal val BOOKED_TOPIC =
-    wholeWords(
-        listOf("\\p{L}{0,20}tickets?", "bookings?", "booked", "reservations?", "reserved", "itinerary", "flights?") +
-            listOf("trips?", "journey", "boarding", "check-?in", "appointments?", "stay", "confirmation", "confirmed") +
-            listOf("\\p{L}{0,20}buchung(?:en)?", "gebucht", "\\p{L}{0,20}reservierung", "\\p{L}{0,20}bestätigung") +
-            listOf("bestätigt", "\\p{L}{0,20}reise", "\\p{L}{0,20}flug", "\\p{L}{0,20}fahrt", "\\p{L}{0,20}termin") +
-            listOf("aufenthalt", "billets?", "réservations?", "réservée?", "voyage", "vol", "séjour", "rendez-vous") +
-            listOf("confirmée?", "bigliett[oi]", "prenotazion[ei]", "prenotat[oa]", "viaggio", "volo", "soggiorno") +
-            listOf("appuntamento", "conferma", "confermat[oa]"),
-    )
