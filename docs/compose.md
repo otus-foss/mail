@@ -109,6 +109,21 @@ take the other bar's height, then its width, with the content blurred while the 
 
 Send without a subject asks first: **Send** or **Add subject**.
 
+Send also asks when the text promises a file and the draft has none: "You wrote “anbei”, but no file
+is attached." **Attach file** opens the picker, and the next Send goes through once the file is
+uploaded. **Send anyway** sends the mail as it is. Back or a tap outside returns to the draft.
+Without a file picker, as on iOS for now, the dialog offers **Send anyway** and **Cancel**. When the
+subject is missing too, Write asks about that first.
+
+`missingAttachmentMention` looks for the promise on the device, in the body and in the subject. It
+skips the quote, the signature, and the subject of a reply or forward, which the user did not write.
+Any attached file or inline image counts as the promised one. The phrases are regular expressions,
+one `AttachmentPhrases` per language: English, German, Dutch, French, Italian, Spanish, Portuguese,
+Russian, Arabic, Hindi, Chinese, and Japanese. Every mail is checked against all of them, whatever
+the app's language. Each language also lists lookalikes that are skipped, such as "your attachment",
+"kein Anhang", or "can you attach". To add a language, write its phrases, list them in
+`attachmentPhrases`, and add sentences that should and should not ask to the tests by language.
+
 **Discard** stops saving and closes the page with a "Draft discarded" toast. Undo opens the
 draft again as it was. The saved copy is deleted once the toast leaves without Undo. Discard
 cancels attachment work. Undo retains the picked-file handles and previews for this session,
