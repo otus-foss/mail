@@ -21,6 +21,7 @@ import com.otusfoss.core.designsystem.shared.people.elements.BadgedAvatar
 import com.otusfoss.core.designsystem.shared.rows.components.EntryNeighbors
 import com.otusfoss.core.designsystem.shared.rows.components.RowSelection
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import com.otusfoss.mail.core.codes.presentation.components.offers
 import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.components.SenderAvatar
@@ -36,7 +37,8 @@ import kotlin.time.Duration.Companion.seconds
  * place of the sender's avatar and its badge; a null [selection] means the list is not selecting.
  * [neighbors] rounds the card less where other rows touch it. A row with a one-time code ends its
  * second line with the code as a quick use; a tap copies it, says "Copied" for a moment, and runs
- * [onCodeCopied]. A shipping notice can use the same spot to open tracking.
+ * [onCodeCopied]. Once the code has ended the row shows what it shows for other mail. A shipping
+ * notice can use the same spot to open tracking.
  */
 @Composable
 fun ConversationRow(
@@ -58,13 +60,23 @@ fun ConversationRow(
     val shipment = rememberCachedShipment(message, model.shipment, model.cachedShipment)
     val codeAction =
         model.code?.let { code ->
-            if (copied) {
-                UiAction(COPIED, Res.drawable.symbol_check) {}
-            } else {
-                UiAction(code.shown, Res.drawable.symbol_content_copy) {
-                    copyCode(code)
-                    copied = true
-                    onCodeCopied()
+            val offered = model.codeEnds.offers(message, code)
+            when {
+                // "Copied" stays for its moment, also when the code ends meanwhile.
+                copied -> {
+                    UiAction(COPIED, Res.drawable.symbol_check) {}
+                }
+
+                offered -> {
+                    UiAction(code.shown, Res.drawable.symbol_content_copy) {
+                        copyCode(code)
+                        copied = true
+                        onCodeCopied()
+                    }
+                }
+
+                else -> {
+                    null
                 }
             }
         }

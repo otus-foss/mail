@@ -17,6 +17,7 @@ import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.mail.core.codes.domain.CodeMail
 import com.otusfoss.mail.core.codes.domain.SignInCode
 import com.otusfoss.mail.core.codes.domain.findSignInCode
+import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.FolderKind
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -49,6 +50,7 @@ data class RowLook(
     val trackForwards: Boolean = false,
     val cachedShipment: ShipmentLookup? = null,
     val inboxShipments: Map<String, Shipment?> = emptyMap(),
+    val codeEnds: CodeEnds = CodeEnds(),
 ) {
     internal fun previewCode(message: MailMessage) =
         findSignInCode(CodeMail(message.subject, listOf(message.preview.ifBlank { message.body })))
@@ -77,7 +79,7 @@ data class RowLook(
  * One conversation row, worked out before composition so scrolling only draws. [read] rows step
  * back unless they are selected. [size] is how tall the row is. [badge] is the address the
  * conversation came to, shown only when the list mixes addresses. [code] is the one-time code its
- * subject and preview give.
+ * subject and preview give, and [codeEnds] says while drawing whether the row still offers it.
  */
 data class ConversationRowModel(
     val text: CompactRowText,
@@ -85,6 +87,7 @@ data class ConversationRowModel(
     val badge: ResolvedAvatar?,
     val size: EntrySize,
     val code: SignInCode? = null,
+    val codeEnds: CodeEnds = CodeEnds(),
     val shipment: Shipment? = null,
     val cachedShipment: ShipmentLookup? = null,
 )
@@ -172,6 +175,7 @@ private fun MailMessage.rowModel(
                     ?: ResolvedAvatar(generatedAvatar(location.account, it))
             },
         code = code,
+        codeEnds = look.codeEnds,
         shipment = shipment,
         cachedShipment = look.bodyLookup(this, code),
     )
