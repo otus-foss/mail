@@ -1,5 +1,6 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.core.jmap.login.LoginOffers
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.messages.domain.NetworkCost
 import com.otusfoss.mail.core.relay.data.InMemoryRelayTokenStore
@@ -26,7 +27,8 @@ import kotlin.time.Instant
  * relay, protected like login passwords where the platform can; one for the process. [wakeImages]
  * runs the relay route's background fetches at a time, or stops them with null; without it they
  * run from a timer while the process lives. [relayHealth] answers Settings' Test connection; null
- * asks the relay itself, over a connection of its own.
+ * asks the relay itself, over a connection of its own. [calendarLogins] are Calendar's logins, which
+ * the first run offers to copy; null where apps can't ask each other, such as on iOS.
  */
 class MailPlatform(
     internal val nightly: NightlyUpdates = NightlyUpdates(),
@@ -41,6 +43,7 @@ class MailPlatform(
     internal val wakeImages: ((Instant?) -> Unit)? = null,
     relayHealth: RelayHealth? = null,
     internal val trackForwards: Boolean = false,
+    internal val calendarLogins: LoginOffers? = null,
 ) {
     /** Answers Settings' Test connection; nothing of it is built before the first tap. */
     internal val relayHealth: RelayHealth by lazy { relayHealth ?: RelayHttpHealth(platformRelayHttp()) }

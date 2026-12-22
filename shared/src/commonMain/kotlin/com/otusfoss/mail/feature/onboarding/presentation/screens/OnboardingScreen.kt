@@ -1,12 +1,15 @@
 package com.otusfoss.mail.feature.onboarding.presentation.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.accounts.domain.AccountService
 import com.otusfoss.core.accounts.presentation.AccountsState
+import com.otusfoss.core.accounts.presentation.components.ConnectStep
+import com.otusfoss.core.avatar.ui.presentation.toChipAvatarOr
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingFrame
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
 import com.otusfoss.core.settings.presentation.themeTitle
@@ -14,8 +17,8 @@ import com.otusfoss.mail.core.settings.domain.privacyPreset
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.settings.presentation.title
 import com.otusfoss.mail.feature.onboarding.presentation.OnboardingStep
-import com.otusfoss.mail.feature.onboarding.presentation.components.ConnectStep
 import com.otusfoss.mail.feature.onboarding.presentation.components.LookStep
+import com.otusfoss.mail.feature.onboarding.presentation.components.MailProvidersSheet
 import com.otusfoss.mail.feature.onboarding.presentation.components.NotificationsStep
 import com.otusfoss.mail.feature.onboarding.presentation.components.OnboardingSlots
 import com.otusfoss.mail.feature.onboarding.presentation.components.PrivacyStep
@@ -40,6 +43,8 @@ fun OnboardingScreen(
     onFinish: () -> Unit,
 ) {
     var index by rememberSaveable { mutableIntStateOf(0) }
+    // From the first step on, so Calendar has answered by the time the sign-in shows.
+    LaunchedEffect(accounts) { accounts.offers.load() }
     val step = OnboardingStep.entries[index]
     val go = { next: OnboardingStep -> index = next.ordinal }
     val delivery = slots.delivery
@@ -58,7 +63,16 @@ fun OnboardingScreen(
             }
 
             OnboardingStep.Connect -> {
-                ConnectStep(accounts, service) { go(OnboardingStep.Privacy) }
+                ConnectStep(
+                    accounts,
+                    service,
+                    otherApp = "Calendar",
+                    avatar = {
+                        // Its picture is on the server, which Mail can't ask before it is signed in.
+                        null.toChipAvatarOr(it.name, it.username)
+                    },
+                    providersSheet = { MailProvidersSheet(it) },
+                ) { go(OnboardingStep.Privacy) }
             }
 
             OnboardingStep.Privacy -> {

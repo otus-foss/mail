@@ -1,5 +1,6 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.core.accounts.data.LoginOfferedAccounts
 import com.otusfoss.core.accounts.domain.ownAddresses
 import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.avatar.AvatarOptions
@@ -91,7 +92,7 @@ internal class MailStates(
         }
 
     val accounts: AccountsState =
-        AccountsState(services.accounts, scope) {
+        AccountsState(services.accounts, scope, services.host.calendarLogins?.let(::LoginOfferedAccounts)) {
             list.refreshAll()
             contacts.reload()
             folders.reload()

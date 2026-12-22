@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.work.Configuration
 import com.otusfoss.core.avatar.FileAvatarStore
 import com.otusfoss.core.jmap.login.AndroidLoginStore
+import com.otusfoss.core.jmap.login.AppLoginOffers
+import com.otusfoss.core.jmap.login.OtusApp
 import com.otusfoss.core.jmap.push.PushSubscriptions
 import com.otusfoss.core.storage.KeystoreTextCipher
 import com.otusfoss.core.storage.PreferenceMap
@@ -116,6 +118,7 @@ open class OtusMailApplication :
                     relayTokens = AndroidRelayTokenStore(this),
                     wakeImages = { ImagePrefetchWorker.wake(this, it) },
                     trackForwards = BuildConfig.CHANNEL == ReleaseChannel.Dev.name,
+                    calendarLogins = AppLoginOffers(this, OtusApp.Calendar),
                 ),
         )
     }

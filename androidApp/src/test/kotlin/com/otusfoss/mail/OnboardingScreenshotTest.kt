@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.otusfoss.core.accounts.data.LoginOfferedAccounts
 import com.otusfoss.core.accounts.domain.AccountRepository
 import com.otusfoss.core.accounts.domain.AccountService
 import com.otusfoss.core.accounts.domain.ConnectFailure
@@ -78,11 +79,30 @@ class OnboardingScreenshotTest {
         compose.screenshot("onboarding/ready")
     }
 
-    /** The first run as `app` draws it, with ntfy installed to deliver new mail. */
-    private fun showOnboarding() {
+    @Test
+    fun connectWithACalendarAccount() {
+        showOnboarding(CalendarLogins("grace@example.org"), NoAccounts)
+        compose.onNodeWithText("Connect an account").performClick()
+        compose.waitForText("Continue as grace@example.org")
+        compose.screenshot("onboarding/connect_calendar")
+    }
+
+    @Test
+    fun connectWithTwoCalendarAccounts() {
+        showOnboarding(CalendarLogins("grace@example.org", "grace@navy.example"), NoAccounts)
+        compose.onNodeWithText("Connect an account").performClick()
+        compose.waitForText("Connect 2 Calendar accounts")
+        compose.screenshot("onboarding/connect_calendar_two")
+    }
+
+    /** The first run as `app` draws it, with ntfy installed to deliver new mail and Calendar with [calendar]. */
+    private fun showOnboarding(
+        calendar: CalendarLogins = CalendarLogins(),
+        saved: AccountRepository = AdaOnly,
+    ) {
         compose.show {
             val scope = rememberCoroutineScope()
-            val accounts = remember { AccountsState(AdaOnly, scope) }
+            val accounts = remember { AccountsState(saved, scope, LoginOfferedAccounts(calendar)) }
             val behavior = remember { MailBehaviorState(initial = MailBehavior(onboarded = false)) }
             val theme = remember { ThemeSettingsState(inMemoryChoice()) }
             val push = remember { FakeNotificationPush(listOf(PushDistributor("io.heckel.ntfy", "ntfy"))) }
@@ -113,6 +133,10 @@ class OnboardingScreenshotTest {
             }
         }
         compose.waitForText("Otus Mail")
+    }
+
+    private object NoAccounts : AccountRepository by AdaOnly {
+        override suspend fun accounts() = emptyList<ConnectedAccount>()
     }
 
     /** A device that already holds Ada's account, so the sign-in step offers Continue. */
