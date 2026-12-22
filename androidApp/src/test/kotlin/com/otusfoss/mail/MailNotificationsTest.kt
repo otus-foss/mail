@@ -21,7 +21,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -195,6 +197,45 @@ class MailNotificationsTest {
         assertEquals(0L, posted("ada/m2").timeoutAfter)
         assertNull(posted("ada/m2").deleteIntent)
         assertEquals(0L, posted("ada").timeoutAfter)
+    }
+
+    @Test
+    fun aLateDeleteIntentOfACodesAlertLeavesTheRemindersAlert() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        codeAlerts(minutes = 0).show(listOf(codeMail("m1")))
+        val late = checkNotNull(posted("ada/m1").deleteIntent)
+
+        val notifications = MailNotifications(app)
+        notifications.clear(listOf(AlertedMail("ada", "m1")))
+        notifications.show(listOf(mail("m1").copy(returned = true)))
+        AlertActionReceiver().onReceive(app, shadowOf(late).savedIntent)
+
+        assertEquals(setOf("ada/m1", "ada"), manager.activeNotifications.map { it.tag }.toSet())
+    }
+
+    @Test
+    @Config(sdk = [34])
+    fun upToAndroid14AnAlertThatMayFollowACodesAlertReplacesItsTimeout() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val never = 3650.days.inWholeMilliseconds
+        val notifications = codeAlerts(minutes = 20)
+
+        notifications.show(listOf(mail("m1").copy(returned = true), codeMail("m2").copy(returned = true), mail("m3")))
+        notifications.showFailed(mail("m4"), MailAction.Read)
+
+        assertEquals(never, posted("ada/m1").timeoutAfter)
+        assertEquals("An ended code's alert has no end either", never, posted("ada/m2").timeoutAfter)
+        assertEquals("A first alert replaces nothing", 0L, posted("ada/m3").timeoutAfter)
+        assertEquals(never, posted("ada/m4").timeoutAfter)
+    }
+
+    @Test
+    fun fromAndroid15AnAlertWithoutAnEndTakesNoTimeout() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        MailNotifications(app).show(listOf(mail("m1").copy(returned = true)))
+
+        assertEquals(0L, posted("ada/m1").timeoutAfter)
     }
 
     @Test

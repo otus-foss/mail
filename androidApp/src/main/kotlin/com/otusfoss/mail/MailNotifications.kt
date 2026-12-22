@@ -103,6 +103,14 @@ class MailNotifications(
             .forEach { manager.cancel(it, SUMMARY_ID) }
     }
 
+    /**
+     * An alert of [mail] went on its own, with its code or a swipe: its account's summary goes once
+     * no alert of it is left. The mail's own tag stays, since a reminder may have posted it again.
+     */
+    internal fun gone(mail: AlertedMail) {
+        if (showing().none { it.loginId == mail.loginId }) manager.cancel(mail.loginId, SUMMARY_ID)
+    }
+
     override fun show(mail: List<NewMail>) = post(mail, failed = null)
 
     /** [mail]'s alert again, saying that its [failed] button's change did not reach the server. */
@@ -149,7 +157,7 @@ class MailNotifications(
     }.setContentIntent(context.openMessage(mail.loginId, mail.emailId))
         .setWhen(mail.receivedAt.toEpochMilliseconds())
         .setShowWhen(true)
-        .goesWithCode(context, mail, codeLeft)
+        .staysFor(context, mail, codeLeft, mayReplace = mail.returned || buttons.failed != null)
         .build()
 
     /** The account's group: "New mail" alone, so nothing in it needs hiding on a locked device. */

@@ -23,7 +23,7 @@ class AlertActionReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         if (intent.action == ALERT_GONE) {
-            intent.mail()?.let { context.clearAlert(it) }
+            intent.mail()?.let { MailNotifications(context).gone(it.alerted) }
         } else {
             context.press(intent)
         }
@@ -45,8 +45,9 @@ class AlertActionReceiver : BroadcastReceiver() {
         AlertActionWorker.enqueue(this, action, mail)
     }
 
-    private fun Context.clearAlert(mail: NewMail) =
-        MailNotifications(this).clear(listOf(AlertedMail(mail.loginId, mail.emailId)))
+    private fun Context.clearAlert(mail: NewMail) = MailNotifications(this).clear(listOf(mail.alerted))
+
+    private val NewMail.alerted get() = AlertedMail(loginId, emailId)
 }
 
 /**

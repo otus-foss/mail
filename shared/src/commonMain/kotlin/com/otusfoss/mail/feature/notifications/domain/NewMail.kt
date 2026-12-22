@@ -37,6 +37,8 @@ data class NewMail(
     val level: AlertLevel = AlertLevel.Normal,
     /** Whether it is the user's own draft that came back, whose alert has no buttons. */
     val draft: Boolean = false,
+    /** Whether a reminder brings the mail back with this alert, which may follow an earlier one of it. */
+    val returned: Boolean = false,
 ) {
     /** This alert as one line of JSON. */
     fun encoded(): String = Json.encodeToString(this)

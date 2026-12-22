@@ -43,6 +43,7 @@ private fun ReturnedMail.alert(): NewMail =
         mailboxRoles = if (mail.inInbox) mail.mailboxRoles else mail.mailboxRoles - MailboxRole.Archive,
         canSend = mail.canSend,
         draft = reminder.draft,
+        returned = true,
     ).let { alert ->
         val code = CodeMail(mail.subject, listOf(mail.preview), mail.fromList)
         if (reminder.draft) alert else alert.withCode(code, mail.arrived, findDates = true)

@@ -266,7 +266,10 @@ message. `toNewMail` reads the lifetime from the preview. When the preview has n
 seconds. After that the alert goes without an end. `NewMail.codeExpiresAt` carries the end, and
 `MailNotifications` sets it as the notification's timeout. Android reports a timed-out alert the
 same way as a swiped one, and `AlertActionReceiver` then removes the account's summary if it was
-the last alert. Android 7 has no timeout, so its alert stays. A Copy code pressed after the end
+the last alert, never the mail's own alert, which a reminder may have posted again meanwhile. Up to
+Android 14 a timeout is a system alarm that outlives a re-post without one, so a reminder's alert,
+and an alert that comes back after a failed button, take a ten-year timeout when they have no end of
+their own, which replaces the old alarm. Android 7 has no timeout, so its alert stays. A Copy code pressed after the end
 copies nothing, marks the message read, and removes the alert. A check that finds mail after its
 code ended posts the alert without Copy code, with Mark read if chosen, and without system
 suggestions. While **Find dates in mail** is off, alerts get no end and Copy code always copies.
@@ -317,7 +320,7 @@ that mail without a code and alerts that hide the message have no chip, that And
 code as the first of three buttons, and that a press copies the code, clears the alert, and queues
 Mark read. `AlertCopyTest` also checks an ended code, a late press, and a code written in groups.
 `MailNotificationsTest` checks that a code's alert goes when the code ends, that the last one takes
-the summary, and that none ends while Find dates is off. `AlertCodeLifetimesTest` checks where the
+the summary, that none ends while Find dates is off, and that a late end leaves a reminder's alert. `AlertCodeLifetimesTest` checks where the
 end comes from, and that a refused or slow text request still posts the alert.
 `EmailShortcutsTest` checks the `Email/set` patches against a mock server, an account
 without an Archive, Trash, or Spam folder, and a removed login. `MessageListingTest` checks finding
