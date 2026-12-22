@@ -18,7 +18,7 @@ internal fun DateLine.allows(
         }
 
         DateKind.Renewal -> {
-            !negated(cue) && isTheReadersPlan(cue, sentence, context)
+            !negated(cue) && isTheReadersPlan(sentence, context)
         }
 
         DateKind.TrialEnd -> {

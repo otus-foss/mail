@@ -32,8 +32,13 @@ private fun DateLine.bookingAfter(date: WrittenDate): Cue? {
 private fun DateLine.bookingCue(booking: IntRange): Cue? =
     dates
         .firstOrNull { it.range.first > booking.last }
-        ?.takeIf { it.range.first - booking.last <= LONGEST_MIDDLE && opensPlainly(booking) }
+        ?.takeIf { it.range.first - booking.last <= LONGEST_MIDDLE && mayOpen(booking) }
         ?.let { cueUpTo(booking, it) }
+
+/** "Your vehicle AB12 CDE is booked in for" names a number plate, which no list of words holds. */
+private fun DateLine.mayOpen(booking: IntRange): Boolean =
+    opensPlainly(booking) ||
+        (folded.substring(booking).startsWith("booked in") && YOUR_THING.containsMatchIn(sentenceText(booking)))
 
 /** The cue from [booking] to [date] when the words between, the reader and the rest all hold. */
 private fun DateLine.cueUpTo(
@@ -84,6 +89,7 @@ private const val LONGEST_MIDDLE = 90
 private const val MARKS = ",:!.-*•|>· "
 
 private val BOOKING = overlappingWords(BOOKING_NOUNS)
+private val YOUR_THING = Regex("""^your (?:vehicle|car|van|bike)(?![\p{L}])[^,;:?]{0,30} booked in """)
 
 /** Heads that say who has the booking, and heads that only lead to the date. */
 private val HAVING = setOf("sie haben am", "du hast am", "ihr habt am")

@@ -32,7 +32,7 @@ private val ENGLISH =
         opening =
             "we we're are am is this a an the reminder of confirm confirms confirming confirmation pleased happy " +
                 "delighted to just friendly quick look looking forward seeing you thank thanks for reminding your " +
-                "good news that have upcoming about kind you've we've booked scheduled an",
+                "good news that have upcoming about kind you've we've booked scheduled an our",
         determiners = "your the our a an",
         kinds =
             "next upcoming new dental dentist's medical doctor's eye vet hospital hair haircut massage physio " +
@@ -74,7 +74,7 @@ private val FRENCH =
     VisitLanguage(
         greetings = "bonjour bonsoir madame monsieur cher chère",
         opening = "nous vous confirmons rappelons rappel de votre avons le plaisir confirmer que",
-        determiners = "votre vos ton ta la le l' un une",
+        determiners = "votre vos ton ta la le l' un une notre nos",
         kinds = "prochain prochaine nouveau nouvelle",
         nouns =
             listOf("rendez-vous", "réservation", "consultation", "visite", "vol", "séjour", "séance", "cours") +
@@ -90,7 +90,7 @@ private val ITALIAN =
     VisitLanguage(
         greetings = "gentile buongiorno buonasera ciao salve",
         opening = "le ti vi la confermiamo ricordiamo promemoria siamo lieti di confermare che",
-        determiners = "il la l' tuo suo tua sua vostro vostra un una",
+        determiners = "il la l' tuo suo tua sua vostro vostra un una nostro nostra",
         kinds = "prossimo prossima nuovo nuova",
         nouns =
             listOf("appuntamento", "prenotazione", "visita", "volo", "soggiorno", "seduta", "lezione", "corso") +

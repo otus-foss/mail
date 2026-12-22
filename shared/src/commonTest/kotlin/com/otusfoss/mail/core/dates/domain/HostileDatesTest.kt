@@ -122,6 +122,18 @@ class HostileDatesTest {
     }
 
     @Test
+    fun oneLongLineForEachNewerForm() {
+        val phrases =
+            listOf("your appointment on 29.01.2027 and ", "your booking on 29.01.2027, at the ", "if you cancel ") +
+                listOf("your appointment has been moved to ", "ihr termin wurde auf den ", "when: 29.01.2027 ") +
+                listOf("departure: arrival: ", "your vehicle booked in for ", "you have until 29.01.2027 to ") +
+                listOf("free trial of ", "your subscription will continue ", "can you pay by 29.01.2027? yes ") +
+                listOf("please note that ", "the report must be filed by ", "engineer will ", "Booking\n29.01.2027 ")
+        readsSoon(*phrases.map { repeated(it, length = ONE_LINE) }.toTypedArray())
+        readsSoon(repeated("Outward\n29.01.2027, 10:00\n"), repeated("Show Name\nSat 30.01.2027, 20:00\n"))
+    }
+
+    @Test
     fun manyRowsOfATable() =
         readsSoon(
             "Date 29.01.2027\nTime 10:20\n".repeat(2_000),

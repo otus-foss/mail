@@ -17,6 +17,7 @@ internal class BookingLead(
      */
     val isTheReaders =
         opening.isBlank() ||
+            THE_NEW_ONE.matches(opening.trim()) ||
             confirms ||
             HAS.containsMatchIn(booked) ||
             YOURS.containsMatchIn("$opening $booked") ||
@@ -57,6 +58,8 @@ private val HAS =
             """tu as|ha un|hai un|avete un|will (?:visit|call|come)|besucht|kommt|passera|viendra|verra)(?![\p{L}])""",
     )
 
+/** "The new appointment" is the one that takes the place of the reader's. */
+private val THE_NEW_ONE = Regex("""(?:the|il|le|der|die|das) (?:new|neue[rs]?|nouveau|nouvelle|nuov[oa])""")
 private val THAT = Regex("""(?<![\p{L}])(?:that|dass|que|che)(?![\p{L}])""")
 private val NEW =
     Regex("""(?<![\p{L}])(?:new|neue[rsn]?|neu|nouveau|nouvelle|nuov[oa])(?![\p{L}])""")

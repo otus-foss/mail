@@ -14,8 +14,11 @@ internal fun shownDates(
     ahead: Set<LocalDate>,
 ): List<Mention> {
     if (ahead.size != 1 || !speaksOfABooking(context.subject)) return emptyList()
-    return lines.indices.drop(1).mapNotNull { index ->
-        lines[index].takeIf { lines[index - 1].namesSomething() }?.shown(context)
+    var above: DateLine? = null
+    return lines.mapNotNull { line ->
+        val found = line.takeIf { above?.namesSomething() == true }?.shown(context)
+        if (line.text.isNotBlank()) above = line
+        found
     }
 }
 
@@ -40,7 +43,7 @@ private fun DateLine.standsAlone(date: WrittenDate): Boolean {
     return alone && (date.weekdays.isNotEmpty() || time != null)
 }
 
-private const val LONGEST_NAME = 100
+private const val LONGEST_NAME = 120
 private const val AROUND = " .,;|*-•·()"
 private val IN_BRACKETS = Regex("""\([^()]{0,60}\)""")
 private val BOOKED_SUBJECT =

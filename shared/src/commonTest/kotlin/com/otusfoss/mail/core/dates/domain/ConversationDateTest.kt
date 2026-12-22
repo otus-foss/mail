@@ -62,6 +62,19 @@ class ConversationDateTest {
     }
 
     @Test
+    fun aMovedVisitShowsItsNewDayAndNotTheOldOne() {
+        val confirmed = mail(*datesOf("Your appointment is on 28 January 2027.").toTypedArray())
+        val moved = mail(*datesOf("Your appointment has been rescheduled to 29 January 2027.").toTypedArray())
+        val broughtForward = mail(*datesOf("Your appointment has been rescheduled to 26 January 2027.").toTypedArray())
+
+        assertEquals(0 to 29, named(moved, confirmed))
+        assertEquals(0 to 26, named(broughtForward, confirmed))
+    }
+
+    private fun datesOf(body: String): List<MailDate> =
+        findWrittenDates(DateMail("Your appointment", listOf(body), LocalDate.parse(TUESDAY)))
+
+    @Test
     fun aNewerBookingSpeaksForOlderDatesWithoutABookingOnly() {
         assertNull(named(mail(booked(20)), mail(words(28, DateKind.Event))))
         assertNull(named(mail(booked(20)), mail(booked(28, booking = null))))

@@ -19,6 +19,18 @@ internal class DateCase(
 /** A Wednesday. */
 internal const val ARRIVED = "2027-01-20"
 
+/** A Tuesday, the day the mails of the outside checks arrive. */
+internal const val TUESDAY = "2027-01-12"
+
+/** A mail that arrived on [TUESDAY]. */
+internal fun tuesday(
+    rule: String,
+    text: String,
+    expected: String = "",
+    subject: String = "",
+    fromList: Boolean = false,
+): DateCase = DateCase(rule, text, expected, subject, TUESDAY, fromList)
+
 /** A whole short mail, named by its [subject] when it reads wrongly. */
 internal fun mail(
     subject: String,

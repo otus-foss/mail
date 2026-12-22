@@ -85,8 +85,6 @@ internal val OTHER_SUBJECT =
     )
 
 private const val ROWS_AROUND = 3
-private val SUM =
-    Regex(
-        """(?<![\p{L}])(?:total|amount|betrag|summe|montant|importo|totale)(?![\p{L}])|""" +
-            """(?:chf|eur|gbp|usd|€|£|\$) ?\d""",
-    )
+
+/** Not a price alone, which a ticket prints too. */
+private val SUM = Regex("""(?<![\p{L}])(?:total|amount|betrag|summe|montant|importo|totale)(?![\p{L}])""")

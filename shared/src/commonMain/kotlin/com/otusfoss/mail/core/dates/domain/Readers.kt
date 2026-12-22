@@ -3,12 +3,11 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.text.wholeWords
 
 /** "The trade pact auto-renews" is nobody's subscription. */
-internal fun DateLine.isTheReadersPlan(
-    cue: Cue,
+internal fun isTheReadersPlan(
     sentence: String,
     context: SourceContext,
 ): Boolean =
-    "auto-renew" !in folded.substring(cue.range) ||
+    "auto-renew" !in sentence.lowercase() ||
         context.renews ||
         OF_THE_READER.containsMatchIn(sentence) ||
         speaksOfAPlan("${context.subject} $sentence")

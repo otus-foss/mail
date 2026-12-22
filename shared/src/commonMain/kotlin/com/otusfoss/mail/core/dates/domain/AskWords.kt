@@ -27,6 +27,7 @@ internal val ACTS =
 internal val SPLIT_VERB =
     Regex(
         """(?<![\p{L}])(?:(?:geben|gib|gebt)(?![\p{L}])[^!?]{0,120} ab|""" +
+            """(?:gib|gebt|geben sie) (?:mir|uns)(?![\p{L}])[^!?]{0,120} bescheid|""" +
             """(?:reichen|reiche|reicht)(?![\p{L}])[^!?]{0,120} ein|""" +
             """(?:senden|sende|schicken|schicke|schickt)(?![\p{L}])[^!?]{0,120} zuruck|""" +
             """(?:fullen|fulle|fullt|fuellen)(?![\p{L}])[^!?]{0,120} aus|""" +
@@ -84,7 +85,7 @@ private const val NOT_THE_SENDER = """(?! (?:ich|wir|io|noi|nous)(?![\p{L}]))"""
 internal val VERB_THEN_READER =
     Regex(
         """(?<![\p{L}])(?:zahlen|bezahlen|uberweisen|begleichen|reichen|senden|schicken|geben|retournieren)""" +
-            """ sie (?:bitte|uns)(?![\p{L}])""",
+            """ sie (?:bitte|uns)(?![\p{L}])|(?<![\p{L}])(?:tragt|tragen) (?:sich|euch) bitte(?![\p{L}])""",
     )
 
 /** A verb that opens a clause asks the reader: "Pay by", "Zahlen Sie", "Réglez", "Paga entro". */
@@ -94,6 +95,7 @@ internal val IMPERATIVE =
             """pay|settle|transfer|submit|return|send|reply|respond|register|rsvp|confirm|complete|sign|upload|""" +
             """hand in|(?:make|arrange)(?: your| a)? payment|payable|zahlbar|pagabile|""" +
             """(?:zahlen|bezahlen|uberweisen|begleichen|reichen|senden|schicken|geben|melden) sie|""" +
+            """(?:gib|gebt|geben sie) (?:mir|uns)|""" +
             """zahle|bezahle|uberweise|begleiche|payez|reglez|versez|virez|renvoyez|retournez|repondez|""" +
             """inscrivez|envoyez|transmettez|confirmez|procedez|effectuez|""" +
             """paga|pagate|versa|versate|salda|saldate|invia|inviate|restituisci|restituite|rispondi|conferma|""" +
