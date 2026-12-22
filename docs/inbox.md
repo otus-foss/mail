@@ -290,7 +290,10 @@ back, by its Undo or when the server refuses it, so an Undo of a later move leav
   the ticket away, with the toast "Email archived" and Undo, so Archive is offered for such a row
   also where the mail already is in Archive. Move and Read later move the mail from its folder, as
   there, and put it away.
-- **Delete and Spam** work as everywhere, so Undo brings the mail back on top.
+- **Delete and Spam** work as everywhere. In a conversation they also put away the tickets of the
+  mail that stays where it is, such as an archived one, so the row does not come straight back. What
+  went to Trash or Spam needs no decision and keeps its date; moved out by hand, it shows it again,
+  though the conversation stays off the top. Undo or a refusal brings everything back.
 - Marking read, flagging, and answering leave the row where it is.
 
 Today's and tomorrow's days are put away together, so one Archive always takes the row down.

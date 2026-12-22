@@ -9,16 +9,17 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 
 /**
- * Puts the tickets of [message]'s conversation away: those of [today] and tomorrow that hold its
- * row on top, so that neither brings it back. A later day, such as the return leg of a trip, comes
- * up on its own day before. Calling the result takes that back.
+ * Puts the tickets of [mails], by default every mail of [message]'s conversation, away: those of
+ * [today] and tomorrow that hold its row on top, so that neither brings it back. A later day, such
+ * as the return leg of a trip, comes up on its own day before. Calling the result takes that back.
  */
 internal fun MailDates.putAwayTickets(
     message: MailMessage,
     today: LocalDate,
+    mails: List<MessageKey> = message.threadMails,
 ): () -> Unit {
     val days = today..today.plus(1, DateTimeUnit.DAY)
-    val events = message.threadMails.associateWith(::events).filterValues { it.isNotEmpty() }
+    val events = mails.associateWith(::events).filterValues { it.isNotEmpty() }
     val last =
         events.values
             .flatten()

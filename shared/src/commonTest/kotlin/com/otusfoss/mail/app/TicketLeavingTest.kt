@@ -12,6 +12,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /** What takes a ticket off the top of the Inbox beyond filing its one mail, and what brings it back. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -24,6 +25,55 @@ class TicketLeavingTest {
     fun resetMain() = Dispatchers.resetMain()
 
     private suspend fun TicketScene.shows(vararg ids: String) = await { ids() == ids.toList() }
+
+    @Test
+    fun deletingAReplyKeepsTheArchivedTicketOfItsConversationOffTheTop() =
+        runTest {
+            aBinnedReplyPutsTheTicketAway(MailAction.Trash, "t", "Email deleted")
+        }
+
+    @Test
+    fun markingAReplyAsSpamDoesTheSame() =
+        runTest {
+            aBinnedReplyPutsTheTicketAway(MailAction.Spam, "j", "Email marked as spam")
+        }
+
+    private suspend fun kotlinx.coroutines.test.TestScope.aBinnedReplyPutsTheTicketAway(
+        action: MailAction,
+        bin: String,
+        toast: String,
+    ) {
+        val scene = TicketScene(backgroundScope)
+        scene.reply("re", to = "old")
+        scene.open("re", "m1", "paid", "m2")
+
+        assertNotNull(scene.offer(action, "re")).run()
+
+        scene.shows("m1", "paid", "m2")
+        scene.await { scene.mailboxes("re") == """{"$bin":true}""" }
+        assertEquals(listOf(toast), scene.toasts())
+        assertNotNull(scene.putAway("old"), "The mail that stays")
+        assertNull(scene.putAway("re"), "A binned mail needs no decision")
+
+        scene.undo()
+
+        scene.shows("re", "m1", "paid", "m2")
+        assertNull(scene.putAway("old"))
+    }
+
+    @Test
+    fun aRefusedDeleteKeepsTheConversationOnTop() =
+        runTest {
+            val scene = TicketScene(backgroundScope)
+            scene.reply("re", to = "old")
+            scene.open("re", "m1")
+            scene.server.refusedUpdates = setOf("re")
+
+            assertNotNull(scene.offer(MailAction.Trash, "re")).run()
+
+            scene.await { scene.feed.notice != null && scene.ids().take(2) == listOf("re", "m1") }
+            assertNull(scene.putAway("old"))
+        }
 
     @Test
     fun undoingALaterMoveBringsNoTicketBack() =

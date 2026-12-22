@@ -2,15 +2,17 @@ package com.otusfoss.mail.core.dates.presentation
 
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.isDated
+import com.otusfoss.mail.core.messages.domain.threadMails
 import com.otusfoss.mail.core.messages.presentation.EditObserver
 import com.otusfoss.mail.core.messages.presentation.MailEdit
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.LocalDate
 
 /**
- * Puts a ticket away once the user files its row from the top of the Inbox: a move out of the
- * list, not to Trash or Spam. It comes back when the server refuses that very change or its Undo
- * takes it back, until the mail is filed again.
+ * Puts a ticket away once the user files its row from the top of the Inbox. Delete and Spam take
+ * the row's mail, so they put away the tickets of the mail that stays in its conversation; what
+ * they took needs no decision. A ticket comes back when the server refuses that very change or its
+ * Undo takes it back, until the mail is filed again.
  */
 internal class DateEdits(
     private val dates: MailDates,
@@ -38,7 +40,7 @@ internal class DateEdits(
         // A mark or a label files nothing.
         if (edit.leaves == null && !keeps) return
         filed = filed.filterNot { it.edit.sharesMail(edit) }
-        if (edit.message.isDated && (keeps || !edit.discards)) filed += Filed(edit, putAway(edit.message))
+        if (edit.message.isDated) filed += Filed(edit, putAway(edit))
     }
 
     override fun settled(
@@ -51,6 +53,12 @@ internal class DateEdits(
     override fun reverted(edit: MailEdit) {
         // An Undo shows its move again, as a new edit of the same row.
         if (edit.leaves != null) bringBack(filed.find { it.edit.message == edit.message })
+    }
+
+    private fun putAway(edit: MailEdit): () -> Unit {
+        val mails = edit.message.threadMails
+        val staying = if (edit.discards) mails.filterNot { it.emailId in edit.emailIds } else mails
+        return dates.putAwayTickets(edit.message, today(), staying)
     }
 
     private fun bringBack(entry: Filed?) {
