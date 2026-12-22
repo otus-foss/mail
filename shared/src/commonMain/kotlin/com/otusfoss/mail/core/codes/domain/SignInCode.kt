@@ -44,7 +44,8 @@ class CodeMail(
  * forward has no code of its own. A wrong code is worse than none, so any doubt gives null.
  */
 fun findSignInCode(mail: CodeMail): SignInCode? {
-    val sources = (listOf(mail.subject) + mail.texts).map(::codeLines)
+    val texts = listOf(mail.subject) + mail.texts
+    val sources = texts.map(::codeLines)
     val labeled = sources.any { lines -> lines.any { it.words.any(Word::names) } }
     val own = !mail.fromList && !REPLY.containsMatchIn(mail.subject)
     return sources
@@ -53,7 +54,7 @@ fun findSignInCode(mail: CodeMail): SignInCode? {
         .flatMap { lines -> lines.indices.flatMap { codesAt(lines, it) } }
         .distinctBy(::codeKey)
         .singleOrNull()
-        ?.let { SignInCode(it, codeLifetime(sources)) }
+        ?.let { SignInCode(it, codeLifetime(texts)) }
 }
 
 /** The codes [lines] at [index] gives, beside a word on its line or alone under or over one. */

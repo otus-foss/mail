@@ -10,15 +10,24 @@ import com.otusfoss.mail.core.messages.domain.notificationSubject
 import com.otusfoss.mail.core.messages.domain.quotes.OwnMarkup
 import com.otusfoss.mail.core.messages.domain.quotes.ownMarkup
 import com.otusfoss.mail.core.messages.domain.quotes.ownText
+import com.otusfoss.mail.core.text.unwrapped
 
 /**
- * What a mail's sender wrote, without the mail it quotes: the [texts], which are the plain parts
- * and the HTML read as text, and the [markup] whose data may be read.
+ * What a mail's sender wrote, without the mail it quotes: the plain parts, the HTML [shown] as
+ * text, and the [markup] whose data may be read.
  */
 internal class WrittenBody(
-    val texts: List<String>,
+    private val plain: String,
+    private val shown: String?,
     val markup: String?,
-)
+) {
+    /** The texts with their lines as they are. */
+    val texts: List<String> = listOfNotNull(plain, shown).filter { it.isNotBlank() }
+
+    /** The [texts] with broken sentences whole again. Only the plain text was wrapped to a width. */
+    fun paragraphs(): List<String> =
+        listOfNotNull(plain.unwrapped(), shown?.unwrapped(byWidth = false)).filter { it.isNotBlank() }
+}
 
 /**
  * [forwarding] keeps what the mail quotes, since that is what a forward is read for. Each part is cut
@@ -32,16 +41,13 @@ internal fun EmailObject.writtenBody(forwarding: Boolean): WrittenBody {
             .cutAtLine(MAX_TEXT)
             .displayText()
     val html = toMessageHtml()?.html?.cutBetweenTags(MAX_MARKUP)
-    if (forwarding) return WrittenBody(listOfNotNull(plain, html?.shownText()).filter { it.isNotBlank() }, html)
+    if (forwarding) return WrittenBody(plain, html?.shownText(), html)
     val own = html?.let { ownMarkup(it).orLayout(it, subject.orEmpty()) }
     val plainOwn = ownText(plain)
     val shownOwn = own?.let { ownText(it.markup.shownText()) }
     // A quote cut from a text but not found in the markup may still stand there, with its booking.
     val quoteLeft = shownOwn?.headed == true || ((plainOwn.headed || plainOwn.marked) && own?.quoted == false)
-    return WrittenBody(
-        texts = listOfNotNull(plainOwn.text, shownOwn?.text).filter { it.isNotBlank() },
-        markup = own?.markup.takeUnless { quoteLeft },
-    )
+    return WrittenBody(plainOwn.text, shownOwn?.text, markup = own?.markup.takeUnless { quoteLeft })
 }
 
 /**

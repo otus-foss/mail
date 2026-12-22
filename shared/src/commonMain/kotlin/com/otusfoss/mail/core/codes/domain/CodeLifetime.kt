@@ -13,8 +13,8 @@ import kotlin.time.Duration.Companion.minutes
  * about the code, or when the mail names two different lifetimes, whatever they belong to: a code
  * shown as expired while it still works is worse than one with no time.
  */
-internal fun codeLifetime(sources: List<List<CodeLine>>): Duration? {
-    val stated = sources.flatMap(::stated)
+internal fun codeLifetime(texts: List<String>): Duration? {
+    val stated = texts.flatMap(::stated)
     return stated
         .map { it.time }
         .distinct()
@@ -29,12 +29,11 @@ private class Stated(
 )
 
 /** The lifetimes one source states, each sentence read knowing whether the one above is about a code. */
-private fun stated(lines: List<CodeLine>): List<Stated> {
+private fun stated(text: String): List<Stated> {
     // Nothing above means the subject line, which a mail with a code is about.
     var aboutCode = true
-    return lines
+    return codeLines(text.unwrapped())
         .map { it.text }
-        .unwrapped()
         .flatMap { line -> SENTENCE_BREAK.split(UNIT_DOT.replace(line.folded(), "$1")) }
         .flatMap { sentence ->
             val words = words(sentence)

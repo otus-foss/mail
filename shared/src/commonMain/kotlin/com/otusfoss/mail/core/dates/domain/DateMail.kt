@@ -1,18 +1,23 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.messages.domain.notificationSubject
+import com.otusfoss.mail.core.text.unwrapped
 import kotlinx.datetime.LocalDate
 
 /** A mail as the date finder reads it. */
 class DateMail(
     val subject: String,
     /** The sender's own words: each body part as text, without the mail it quotes. */
-    val texts: List<String>,
+    texts: List<String>,
     /** The day it arrived, in the device's time zone. */
     val arrived: LocalDate,
     /** Whether a mailing list sent it. */
     val fromList: Boolean = false,
-)
+    /** Whether the caller already put wrapped paragraphs back together, knowing which text was wrapped. */
+    joined: Boolean = false,
+) {
+    val texts: List<String> = if (joined) texts else texts.map { it.unwrapped() }
+}
 
 /** Raise it whenever the rules change, so mail on the device is read again. */
 const val DATE_FINDER_VERSION = 1
