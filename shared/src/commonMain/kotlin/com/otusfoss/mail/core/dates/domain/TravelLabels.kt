@@ -128,7 +128,8 @@ internal fun DateLine.timeOf(
     date: WrittenDate,
     cue: Cue,
 ): EventTime? =
-    timeAfter(date.range.last)
+    cue.time
+        ?: timeAfter(date.range.last)
         ?: timeBetween(cue.range, date).takeIf { cue.stay }
 
 /** "Departs: 09:30, Saturday": the time that stands between the label and its date. */

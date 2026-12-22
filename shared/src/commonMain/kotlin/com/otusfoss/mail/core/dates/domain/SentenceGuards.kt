@@ -1,6 +1,5 @@
 package com.otusfoss.mail.core.dates.domain
 
-import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
 
@@ -40,8 +39,14 @@ private fun DateLine.allowsVisit(
 ): Boolean =
     !thanksToday(date, sentence, context.arrived) &&
         !saysWhenConfirmed(cue, date) &&
-        !(cue.stay && speaksOfParcels("${context.subject} $sentence", context.words.ticketed)) &&
+        !(cue.stay && isAboutGoods(sentence, context)) &&
         !(PARCEL_OR_CAR.containsMatchIn(folded.substring(cue.range)) && !context.words.car)
+
+/** "Departure" and "Arrival" are a parcel's too. */
+private fun isAboutGoods(
+    sentence: String,
+    context: SourceContext,
+): Boolean = context.words.goods || speaksOfParcels("${context.subject} $sentence", context.words.ticketed)
 
 /** "Thank you for your booking on" the day the mail arrived dates the booking, not the visit. */
 private fun thanksToday(
@@ -112,10 +117,6 @@ private fun DateLine.meets(
         Need.Car -> {
             context.words.car
         }
-
-        Need.Invitation -> {
-            namesItsHour(cue, date)
-        }
     }
 
 /** A visit's moment still to come, in a mail that reports no sign-in or payment. */
@@ -125,13 +126,10 @@ private fun isStillAhead(
     context: SourceContext,
 ): Boolean =
     !context.words.alerts &&
+        !context.words.advert &&
+        !CLOSING.containsMatchIn("${context.subject} ${context.near}") &&
         speaksOfAnOccasion(context) &&
         possibleDays(date, context.arrived, cue.kind)?.all { it > context.arrived } == true
-
-private fun DateLine.namesItsHour(
-    cue: Cue,
-    date: WrittenDate,
-): Boolean = timeAfter(date.range.last) != null && isSettledVisit(sentenceText(cue.range).folded())
 
 private fun DateLine.isAsked(
     cue: Cue,
@@ -148,6 +146,13 @@ private fun DateLine.isValueLabel(
     range: IntRange,
     date: WrittenDate,
 ): Boolean = hasColonAfter(range) || (isLabel(range) && folded.substring(date.range.last + 1).none { it.isLetter() })
+
+/** A day something is shut is no day to come. */
+private val CLOSING =
+    wholeWords(
+        listOf("closed", "closure", "closing", "geschlossen", "bleibt zu", "fermée?s?", "fermeture", "chius[oaie]") +
+            listOf("chiusura"),
+    )
 
 private val CONFIRMED_ON =
     Regex("""(?<![\p{L}])(?:was|been|ete|stat[ao]) (?:confirmed|confirmee?|confermat[oa]) (?:on|le|il) $""")

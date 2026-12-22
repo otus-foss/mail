@@ -100,7 +100,7 @@ class ItalianCheckMailsTest {
 
                 Fibra Esempio
                 """.trimIndent(),
-                "Event 2027-01-26",
+                "Event 2027-01-26 08:00 240m",
                 subject = "Appuntamento con il tecnico",
             ),
         )

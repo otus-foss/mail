@@ -1,50 +1,10 @@
 package com.otusfoss.mail.core.dates.domain
 
-import com.otusfoss.mail.core.text.overlappingWords
 import com.otusfoss.mail.core.text.wholeWords
 
 /*
- * Visits that no noun names: the sender expects the reader, invites them to talk, or sends somebody
- * to their home.
+ * A visit at the reader's home: a sentence that sends somebody there gives its day without a time.
  */
-
-/** "We look forward to seeing you on" and its likes. */
-private val EXPECTING =
-    listOf("see you", "seeing you", "wir sehen uns", "wir erwarten (?:sie|dich|euch)", "nous vous attendons") +
-        listOf("on vous attend", "nous t'attendons", "(?:la|vi|ti) aspettiamo", "l'aspettiamo") +
-        listOf(
-            "wir erwarten (?:ihr|dein|euer) (?:fahrzeug|auto)",
-            "we(?:'re| are)? expect(?:ing)? your (?:car|vehicle)",
-        ) +
-        listOf("nous attendons votre (?:véhicule|voiture)", "aspettiamo la (?:sua|tua) (?:auto|vettura|macchina)")
-
-/** "We'd like to invite you to an interview", not to a sale. */
-private val INVITING =
-    listOf(
-        "plaisir de vous (?:inviter|convier) à un (?:entretien|rendez-vous)",
-        "freuen uns,? (?:sie|dich|euch) zu (?:einem|zum) (?:\\p{L}{1,12} )?\\p{L}{0,14}(?:gespräch|termin)",
-        "piacere di (?:invitarla|invitarti) (?:a|per) un (?:colloquio|incontro)",
-        "invite you (?:to|for) (?:an? )?(?:\\p{L}{1,12} )?(?:interview|meeting|consultation)",
-        "laden (?:wir )?(?:sie|dich|euch) (?:gerne )?(?:zu einem|zum) " +
-            "(?:\\p{L}{1,12} )?\\p{L}{0,14}(?:gespräch|termin|kennenlernen)(?: ein)?",
-        "nous vous (?:invitons|convions) à un (?:entretien|rendez-vous)(?: \\p{L}{1,12})?",
-        "(?:la|ti|vi) (?:invitiamo|convochiamo) (?:a|per) un (?:colloquio|incontro)(?: \\p{L}{1,12})?",
-    )
-
-/** "Bella is booked in for her booster on": somebody is down for a day, whoever the line names. */
-private val DOWN_FOR =
-    listOf("(?:is|are) booked in(?: for [^.!?,;:\\d]{1,40} on)?") +
-        listOf("(?:ist|sind) (?:bei uns )?(?:eingetragen|angemeldet|vorgemerkt) (?:für|am)") +
-        listOf("(?:est|sont) (?:inscrite?s?|attendue?s?) (?:pour )?le") +
-        listOf("(?:è|sono) (?:prenotat[oaie]|segnat[oaie]) (?:per )?il")
-
-private val INVITATIONS = overlappingWords(EXPECTING + INVITING)
-private val DOWN = overlappingWords(DOWN_FOR)
-
-/** The invitations on this line, which need a time of day beside their date. */
-internal fun DateLine.invitationCues(): List<Cue> =
-    cues(DateKind.Event, INVITATIONS, Need.Invitation) +
-        cues(DateKind.Event, DOWN, Need.Invitation).filterNot { speaksOfParcels(sentenceText(it.range)) }
 
 private val HOME =
     wholeWords(

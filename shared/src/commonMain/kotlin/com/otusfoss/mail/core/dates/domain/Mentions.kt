@@ -51,6 +51,7 @@ internal fun mentions(
     lines.indices.flatMap {
         val here = context.beside(lines, it)
         lines[it].mentions(here) +
+            sentenceAboveMentions(lines, it, here) +
             labeled(lines, it, here) +
             timedRows(lines, it, here) +
             headedRows(lines, it, here)
@@ -62,7 +63,8 @@ private fun DateLine.mentions(context: SourceContext): List<Mention> {
     val after = cuesAfter()
     return dates.indices
         .filterNot(::crowded)
-        .flatMap { mentionsOf(it, before, after, context) } + movedMentions(context) + homeMentions(context)
+        .flatMap { mentionsOf(it, before, after, context) } +
+        shapeMentions(context) + movedMentions(context) + homeMentions(context)
 }
 
 internal fun DateLine.cuesBefore(): List<Cue> =

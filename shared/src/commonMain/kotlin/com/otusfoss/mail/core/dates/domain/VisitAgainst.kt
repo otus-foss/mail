@@ -1,0 +1,136 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.text.wholeWords
+
+/**
+ * Whether something in [sentence] speaks against a visit of the reader's on its date. Everything
+ * that keeps a date from showing is here, so that a word this file does not know changes nothing.
+ */
+internal fun speaksAgainst(sentence: AroundDate): Boolean =
+    with(sentence) {
+        all.trimEnd().endsWith('?') ||
+            !nothingIsOff(all) ||
+            isOnlyPossible(this) ||
+            isAdvertised(all) ||
+            isALimit(lead) ||
+            isPast(all) ||
+            isForSomethingElse("$head $rest") ||
+            speaksOfParcels(all)
+    }
+
+/** A condition or a "could" before the date, or a condition that runs on from its time. */
+private fun isOnlyPossible(sentence: AroundDate): Boolean {
+    val head = POLITE.replace(sentence.head, " ")
+    return CONDITION_OR_MAY.containsMatchIn(head) ||
+        CONDITION_OR_MAY.containsMatchIn(sentence.rest) ||
+        PROPOSAL.containsMatchIn(POLITE.replace(sentence.all, " "))
+}
+
+/** "We would like to confirm", "if you like": polite words that say nothing about the visit. */
+private val POLITE =
+    Regex(
+        """(?<![\p{L}])(?:(?:would|should) (?:like|love) to (?:confirm|remind|invite|welcome|see)|""" +
+            """(?:as|wie) (?:you )?(?:requested|gewunscht|vereinbart|besprochen|convenu|concordato|richiesto)|""" +
+            """s'il (?:vous|te) plait|se gentilmente)(?![\p{L}])""",
+    )
+
+private val CONDITION_OR_MAY =
+    Regex(
+        wholeWords(
+            listOf("if", "unless", "whether", "in case", "can", "could", "might", "shall", "should", "would") +
+                listOf("falls", "wenn", "sofern", "sollten?", "ob", "kann", "konnen", "konnte", "konnten") +
+                listOf("peut", "pouvons", "pouvez", "pourrait", "pourriez", "pourrions", "qualora") +
+                listOf("puo", "puoi", "possiamo", "potete", "potrebbe", "potremmo"),
+        ).pattern +
+            """|(?<![\p{L}])(?<!\d )(?<!in )may(?! ?\d)(?![\p{L}])""" +
+            """|(?<![\p{L}])(?:si (?:vous|tu|votre|ton|ta|on)|s'il|""" +
+            """se (?:vuole|vuoi|volete|desidera|preferisce|il|lo|non))(?![\p{L}])""",
+    )
+
+/** A day asked for or offered, which nobody has taken yet. */
+private val PROPOSAL =
+    wholeWords(
+        listOf("request(?:ed|s)?", "propos(?:e|ed|al)", "suggest(?:ed|ion)?", "preferred", "enquiry", "inquiry") +
+            listOf("asked (?:for|about)", "option", "suit(?:s)? you", "wunschtermin", "anfrage", "terminvorschlag") +
+            listOf("vorschlag(?:en)?", "schlagen", "passt", "demande de", "souhaitee?", "proposons", "convient") +
+            listOf("richiesta", "proponiamo", "desiderat[oa]", "va bene"),
+    )
+
+/** Words that offer a day to whoever takes it, not one the reader has. */
+private val INVITES_ANYONE =
+    wholeWords(
+        listOf("book (?:a|an|your|now|online|early|today|here)", "to book", "booking(?:s)? (?:is |are )?now") +
+            listOf("reserve (?:a|your|now)", "register", "registration (?:is )?(?:now )?open", "sign up", "join") +
+            listOf("availab(?:le|ility)", "(?:free|few|last|next|more) (?:slots?|spaces?|places?|appointments?)") +
+            listOf("(?:slots?|spaces?|places?) (?:left|open)", "limited", "last chance", "don't miss") +
+            listOf("introducing", "launch(?:es|ing)?", "(?:grand )?opening", "open (?:day|evening|house)") +
+            listOf("walk-?in", "every", "each", "weekly", "monthly", "discover", "enjoy", "win", "come (?:and|along)") +
+            listOf("(?:come|visit) (?:us|in)", "our (?:new|next open)") +
+            listOf("buchen sie", "jetzt", "melden sie sich", "melde dich", "reservieren sie", "verfugbar") +
+            listOf("freie (?:termine|platze)", "noch (?:platze|termine)", "tag der offenen tur", "jede[nrs]?") +
+            listOf("wochentlich", "kommen sie vorbei", "reservez", "inscrivez", "disponibles?", "places restantes") +
+            listOf("portes ouvertes", "venez", "chaque", "tous les", "prenota (?:ora|subito|il|la|un)", "iscriviti") +
+            listOf("disponibil[ei]", "posti (?:liberi|limitati)", "porte aperte", "vieni", "ogni"),
+    )
+
+/** Words a booking may stand beside, which only advertise where nothing says it is booked. */
+private val ADVERT_WORDS =
+    wholeWords(
+        listOf("free(?! (?:parking|wi-?fi|cancellation))", "gratis", "kostenlos\\p{L}{0,2}", "gratuit\\p{L}{0,2}") +
+            listOf("open(?:s)?", "closed?", "closes", "geoffnet", "offnet", "geschlossen", "ouvert\\p{L}{0,2}") +
+            listOf("apert[oaie]", "chius[oaie]", "new", "neue[rsn]?", "nouveau", "nouvelle", "nuov[oa]"),
+    )
+
+private val TAKEN =
+    Regex(
+        """(?<![\p{L}])(?:confirm|booked|scheduled|reserved|gebucht|bestatig|reserviert|reservee?|prenotat|conferm)""",
+    )
+
+private fun isAdvertised(all: String): Boolean =
+    INVITES_ANYONE.containsMatchIn(all) || (ADVERT_WORDS.containsMatchIn(all) && !TAKEN.containsMatchIn(all))
+
+/** Whether the words right before the date make it a limit or a start: "by", "from", "seit". */
+private fun isALimit(lead: String): Boolean = LIMIT.containsMatchIn(lead)
+
+private val LIMIT =
+    Regex(
+        """(?<![\p{L}])(?:by|before|until|till|since|from|after|as of|starting|bis(?: zum| spatestens)?|""" +
+            """vor(?: dem)?|seit(?: dem)?|ab(?: dem)?|nach dem|spatestens(?: am)?|avant(?: le)?|""" +
+            """jusqu'(?:au|a)|depuis(?: le)?|des le|a partir du|apres(?: le)?|entro(?: il)?|prima d[\p{L}']{0,5}|""" +
+            """fino a[l]?|dal|a partire dal|dopo(?: il)?)(?: (?:the|on|le|il))?[ ,:(]*$""",
+    )
+
+/** "Your appointment on … was": news of a visit that has been. "Was booked for" is not. */
+private fun isPast(all: String): Boolean = PAST.containsMatchIn(all)
+
+private val PAST =
+    Regex(
+        """(?<![\p{L}])(?:(?:was|were|war|waren|etait|etaient|avait|era|erano|aveva|hatte|hatten)(?![\p{L}])""" +
+            """(?! (?:\p{L}{1,14} )?(?:booked|confirmed|scheduled|arranged|reserved|made|gebucht|bestatigt|""" +
+            """reserviert|vereinbart|confirmee?|reservee?|fixee?|prenotat|confermat|fissat))|""" +
+            """(?:took place|fand statt|a eu lieu|si e tenut[oa]|attending|attended|missed|verpasst|""" +
+            """manquee?|for (?:coming|your visit)|last (?:visit|appointment))(?![\p{L}]))""",
+    )
+
+/** Whether the words that lead to the date give it to something else than the visit. */
+private fun isForSomethingElse(words: String): Boolean = OTHER_PURPOSE.containsMatchIn(words)
+
+private val OTHER_PURPOSE =
+    wholeWords(
+        listOf("(?:call|ring|phone|text|email|e-mail|contact) (?:you|us|me)", "rufen (?:wir )?(?:sie|dich)") +
+            listOf("anrufen", "rappellerons", "appellerons", "chiameremo", "contatteremo", "send(?:ing|s)?", "sent") +
+            listOf(
+                "senden",
+                "schicken?",
+                "schickt",
+                "envoy\\p{L}{0,4}",
+                "enverr\\p{L}{0,4}",
+                "invi(?:o|amo|eremo|ato)",
+            ) +
+            listOf("publish\\p{L}{0,3}", "release[ds]?", "posted", "charged", "billed", "debited", "taken") +
+            listOf("abgebucht", "prelevee?", "addebitat[oa]", "invoice", "receipt", "\\p{L}{0,16}rechnung") +
+            listOf("facture", "fattura", "payment", "zahlung", "paiement", "pagamento", "reply", "respond", "rsvp") +
+            listOf("antwort\\p{L}{0,3}", "repond\\p{L}{0,3}", "rispond\\p{L}{0,4}", "deadline", "due", "expires?") +
+            listOf("frist", "fallig", "echeance", "scadenza", "maintenance", "outage", "power", "water", "strom") +
+            listOf("wasser", "results?", "ready", "bereit", "pret", "pronto", "account", "statement", "system"),
+    )

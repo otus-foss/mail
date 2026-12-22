@@ -55,7 +55,7 @@ class VisitSentenceDatesTest {
             DateCase(
                 "a name and a time",
                 "Reminder: your appointment with Dr. Anna Muster at 14:30 on 29 January.",
-                "Event 2027-01-29",
+                "Event 2027-01-29 14:30",
             ),
         )
 

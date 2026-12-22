@@ -30,9 +30,6 @@ internal enum class Need {
 
     /** A mail about a car. */
     Car,
-
-    /** A time of day beside the date, in a sentence that calls nothing off. */
-    Invitation,
 }
 
 /**
@@ -40,7 +37,8 @@ internal enum class Need {
  * must come right after the date, as in "läuft am … ab". An [amount] phrase may have an amount
  * after it that looks like a date without a year. A [stay] phrase names a day of a stay or a trip,
  * of which the earliest counts, and one that [leaves] gives the time when both fall on it. An [anew]
- * phrase says where a visit went, which replaces every other day of it.
+ * phrase says where a visit went, which replaces every other day of it. [time] is one already read
+ * where the phrase's own place would not give it.
  */
 internal data class Cue(
     val kind: DateKind,
@@ -51,6 +49,7 @@ internal data class Cue(
     val stay: Boolean = false,
     val anew: Boolean = false,
     val leaves: Boolean = false,
+    val time: EventTime? = null,
 )
 
 /** The places of [pattern], one made by [com.otusfoss.mail.core.text.overlappingWords], on this line. */

@@ -16,7 +16,7 @@ class VisitWordingDatesTest {
             tuesday(
                 "boiler",
                 "Your annual boiler service is booked for Monday 25 January 2027 between 8am and 1pm.",
-                "Event 2027-01-25",
+                "Event 2027-01-25 08:00 300m",
                 subject = "Your boiler service visit",
             ),
             tuesday("parcel", "Your parcel is booked in for delivery on 3 February 2027 at 10:00."),

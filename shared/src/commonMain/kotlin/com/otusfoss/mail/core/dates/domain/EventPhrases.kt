@@ -67,7 +67,6 @@ private val SAYS_NEW = wholeWords(listOf("new", "neue[rsn]?", "nouveau", "nouvel
 internal fun DateLine.eventCues(): List<Cue> =
     bookingCues() +
         travelCues() +
-        invitationCues() +
         cues(DateKind.Event, DATE_LABELS) +
         places(COURSE_STARTS).filter { hasColonAfter(it) && isLabel(it) }.map { Cue(DateKind.Event, it) } +
         enteredCues() +

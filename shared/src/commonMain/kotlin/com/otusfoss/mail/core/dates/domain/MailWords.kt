@@ -30,6 +30,12 @@ internal class MailWords(
 
     val trip by lazy { TRIP.containsMatchIn(whole) || travelLabelLines(lines) > 1 }
 
+    /** Things counted out, "1 x wooden train set", which leave and arrive as parcels do. */
+    val goods by lazy { lines.any { QUANTITY.containsMatchIn(it.folded) } && !TRAVELLERS.containsMatchIn(whole) }
+
+    /** Whether the mail asks anyone to sign up, and does not say that the reader has. */
+    val advert by lazy { SIGN_UP.containsMatchIn(whole) && !SIGNED_UP.containsMatchIn(whole) }
+
     /** A library prints "Due date:" once for each book. */
     val lends by lazy { LENDS.containsMatchIn(whole) }
 
@@ -40,6 +46,42 @@ internal class MailWords(
 }
 
 private const val OPENING_LINES = 3
+
+private val QUANTITY = Regex("""^[-*•· ]{0,3}\d{1,3} ?[x×] \p{L}""")
+
+/** What a "2 x" line counts where it is no goods: people, seats and nights. */
+private val TRAVELLERS =
+    wholeWords(
+        listOf(
+            "adults?",
+            "passengers?",
+            "\\p{L}{0,12}tickets?",
+            "seats? \\d{1,4}",
+            "boarding",
+            "flights?",
+            "platform",
+        ) +
+            listOf("standing", "rooms?", "nights?", "zimmer", "chambre", "camera", "rental", "car hire", "mietwagen") +
+            listOf("noleggio", "check-?in", "reisende", "erwachsene", "adultes?", "adulti", "billets?", "biglietti?"),
+    )
+
+private val SIGN_UP =
+    wholeWords(
+        listOf("register (?:now|today|here)", "sign up", "join us", "save your (?:seat|spot|place)") +
+            listOf("reserve your (?:seat|spot|place)", "book your (?:seat|spot|place)", "jetzt anmelden") +
+            listOf("inscrivez-vous", "iscriviti", "melden sie sich (?:jetzt )?an") +
+            listOf("book (?:your|an?) (?:appointment|slot|visit)", "book (?:now|online)"),
+    )
+
+private val SIGNED_UP =
+    wholeWords(
+        listOf(
+            "you(?:'re| are) (?:registered|booked|signed up)",
+            "(?<!book )your (?:registration|booking|appointment|ticket)",
+        ) +
+            listOf("sie sind angemeldet", "ihre (?:anmeldung|buchung)", "votre (?:inscription|réservation)") +
+            listOf("la (?:tua|sua) (?:iscrizione|prenotazione)"),
+    )
 
 private val ALERTS =
     wholeWords(
