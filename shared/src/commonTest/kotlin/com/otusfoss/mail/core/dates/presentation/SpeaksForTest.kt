@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.dates.domain.SpokenFor
 import com.otusfoss.mail.core.dates.domain.leg
 import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -13,6 +14,8 @@ class SpeaksForTest {
     private val dates = MailDates { on }
     private val mail = MessageKey("ada", "ticket")
     private val nothing = SpokenFor()
+    private val bookingOfTheTwelfth =
+        SpokenFor(booked = mapOf(DateKind.Event to setOf(setOf(LocalDate(2027, 3, 12)))))
 
     private fun booked() = dates.add("ada", mapOf("ticket" to record(1, leg(12))))
 
@@ -20,7 +23,7 @@ class SpeaksForTest {
     fun aBookingSpeaksForOlderDatesWithoutOne() {
         booked()
 
-        assertEquals(SpokenFor(unbookedKinds = setOf(DateKind.Event)), dates.speaksFor(mail))
+        assertEquals(bookingOfTheTwelfth, dates.speaksFor(mail))
     }
 
     @Test
@@ -28,10 +31,10 @@ class SpeaksForTest {
         booked()
 
         val undo = dates.remove(mail)
-        assertEquals(SpokenFor(kinds = setOf(DateKind.Event)), dates.speaksFor(mail))
+        assertEquals(SpokenFor(removed = setOf(DateKind.Event)), dates.speaksFor(mail))
 
         undo()
-        assertEquals(SpokenFor(unbookedKinds = setOf(DateKind.Event)), dates.speaksFor(mail))
+        assertEquals(bookingOfTheTwelfth, dates.speaksFor(mail))
     }
 
     @Test

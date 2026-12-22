@@ -257,15 +257,23 @@ A newer mail speaks for older dates of a kind (`SpokenFor`):
 | The newer mail | Older dates of that kind it speaks for |
 | --- | --- |
 | names a date of the kind in words, also one that is over | all |
-| names a date of the kind with a booking number | those without a booking |
+| names a date of the kind from booking data, with a number or without | those without a booking number |
 | had its dates of the kind removed by the user | all, until Undo |
 | takes a date back in words (`Withdrawal`) | those on the day it names, or all when it names none |
 
+**A reminder is no replacement.** When a newer mail gives a day that an older mail also has for that
+kind, it repeats the older mail, which then keeps its other dates of the kind: "Your flight is on 12
+March" under a confirmation for 12 and 15 March leaves the return flight. The repeated day is the
+newer mail's to show. This holds for each older mail by itself, so another one without that day is
+still spoken for. It compares the days the mails name, so a day the user changed still repeats. A
+day the user changed in the older mail stays when a reminder names the old one, and goes when a
+newer mail names another day. Removed dates speak for all.
+
 A booked date is moved or called off by its booking number (see [Booking data](#booking-data)), so a
-boarding pass for the outbound flight leaves the return flight of the older confirmation. A date
-from booking data without a number speaks for nothing. A date the user changed counts as what it
-was read from. A mail that does not count speaks for nothing. Within one mail nothing changes: its
-soonest date ahead counts. `MailDates.speaksFor` answers this for one mail.
+boarding pass for the outbound flight leaves the return flight of the older confirmation. A date the
+user changed counts as what it was read from. A mail that does not count speaks for nothing. Within
+one mail nothing changes: its soonest date ahead counts. `MailDates.speaksFor` answers this for one
+mail.
 
 **A visit called off in words** (`saysVisitOff`, kept in `FoundDates.withdrawals`). "Ihr Termin
 wurde abgesagt" names no day, but the mail it answers still shows one. A cancellation and a move

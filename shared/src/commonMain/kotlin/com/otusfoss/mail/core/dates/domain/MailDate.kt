@@ -47,6 +47,9 @@ data class MailDate(
     val found: LocalDate? = null,
 )
 
+/** The day the mail names, which is not [MailDate.day] once the user chose another. */
+internal val MailDate.namedDay: LocalDate get() = found ?: day
+
 /**
  * This date on [day] at [time], as the user chose them. A new time drops [MailDate.offset], since it
  * is a clock time of the user's own, and [MailDate.found] holds the day the mail names while [day]

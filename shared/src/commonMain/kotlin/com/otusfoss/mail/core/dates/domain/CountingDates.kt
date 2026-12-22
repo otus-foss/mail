@@ -37,7 +37,8 @@ fun conversationDate(
     var spoken = SpokenFor()
     for ((mail, mailboxIds) in newestFirst) {
         if (!countsForDates(mailboxIds, folders)) continue
-        val date = datesOf(mail).filterNot(spoken::covers).counting(today)
+        val dates = datesOf(mail)
+        val date = dates.filterNot { spoken.covers(it, dates) }.counting(today)
         if (date != null) return DatedMail(mail, date)
         spoken += speaksFor(mail)
     }

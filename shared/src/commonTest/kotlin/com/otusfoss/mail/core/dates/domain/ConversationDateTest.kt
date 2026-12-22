@@ -31,14 +31,17 @@ class ConversationDateTest {
 
     private fun mail(vararg dates: MailDate) = Mail(dates.toList())
 
-    /** The named date of [newestFirst] on 24 January: the mail's index and the date's day. */
-    private fun named(vararg newestFirst: Mail): Pair<Int, Int>? {
+    /** The named date of [newestFirst] on [today] in January: the mail's index and the date's day. */
+    private fun named(
+        vararg newestFirst: Mail,
+        today: Int = 24,
+    ): Pair<Int, Int>? {
         val byKey = newestFirst.withIndex().associate { MessageKey("ada", "${it.index}") to it.value }
         val found =
             conversationDate(
                 byKey.map { it.key to setOf(it.value.box) },
                 folders,
-                LocalDate(2027, 1, 24),
+                LocalDate(2027, 1, today),
                 speaksFor = { spokenFor(byKey.getValue(it).dates, byKey.getValue(it).removed) },
             ) { byKey.getValue(it).dates }
         return found?.let { it.mail.emailId.toInt() to it.date.day.day }
@@ -74,8 +77,61 @@ class ConversationDateTest {
     }
 
     @Test
-    fun bookingDataWithoutANumberSpeaksForNothing() {
-        assertEquals(1 to 28, named(mail(booked(20, booking = null)), mail(words(28, DateKind.Event))))
+    fun bookingDataWithoutANumberSpeaksForOlderDatesOfItsKindWithoutOne() {
+        val again = mail(booked(20, booking = null))
+
+        assertNull(named(again, mail(words(28, DateKind.Event))))
+        assertNull(named(again, mail(booked(28, booking = null))))
+        assertEquals(1 to 28, named(again, mail(words(28))))
+        assertEquals(1 to 28, named(again, mail(booked(28))))
+    }
+
+    @Test
+    fun aCheckInReminderLeavesTheReturnFlight() {
+        val reminder = mail(words(25, DateKind.Event))
+        val confirmation = mail(booked(25, "AB12|1"), booked(30, "AB12|2"))
+
+        assertEquals(0 to 25, named(reminder, confirmation))
+        assertEquals(1 to 30, named(reminder, confirmation, today = 26))
+    }
+
+    @Test
+    fun aMailWithoutTheRepeatedDayIsStillSpokenFor() {
+        val reminder = mail(words(25, DateKind.Event))
+        val confirmation = mail(booked(25, "AB12|1"), booked(30, "AB12|2"))
+        val unrelated = mail(words(29, DateKind.Event))
+
+        assertEquals(1 to 30, named(reminder, confirmation, unrelated, today = 26))
+        assertNull(named(reminder, unrelated, today = 26))
+    }
+
+    @Test
+    fun aNewDaySpeaksForTheInvoiceAndItsReminder() {
+        val invoice = mail(words(28))
+        val newDay = mail(words(30))
+
+        assertEquals(0 to 30, named(newDay, mail(words(28)), invoice))
+        assertNull(named(newDay, mail(words(28)), invoice, today = 31))
+    }
+
+    @Test
+    fun aDayTheUserChangedInTheNewerMailIsTheOnlyOneLeftOfTheRepeatedDate() {
+        val later = mail(words(25).movedTo(LocalDate(2027, 1, 27), null))
+        val sooner = mail(words(29).movedTo(LocalDate(2027, 1, 25), null))
+
+        assertEquals(0 to 27, named(later, mail(words(25))))
+        assertNull(named(later, mail(words(25)), today = 28))
+        assertNull(named(sooner, mail(words(29)), today = 26))
+    }
+
+    @Test
+    fun aDayTheUserChangedInTheOlderMailOutlivesAReminderButNotANewDay() {
+        val moved = mail(words(25).movedTo(LocalDate(2027, 1, 29), null))
+        val reminder = mail(words(25))
+
+        assertEquals(0 to 25, named(reminder, moved))
+        assertEquals(1 to 29, named(reminder, moved, today = 26))
+        assertNull(named(mail(words(27)), moved, today = 28))
     }
 
     @Test
