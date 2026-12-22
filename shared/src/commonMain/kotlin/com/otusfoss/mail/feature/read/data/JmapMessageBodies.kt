@@ -10,17 +10,14 @@ import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
-import com.otusfoss.mail.core.mail.AUTHENTICATION_RESULTS_PROPERTY
-import com.otusfoss.mail.core.mail.DELIVERED_TO_PROPERTY
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
-import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
-import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_PROPERTY
-import com.otusfoss.mail.core.mail.ORIGINAL_TO_PROPERTY
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mail.putObject
+import com.otusfoss.mail.core.messages.data.BODY_ARGUMENTS
+import com.otusfoss.mail.core.messages.data.BODY_PROPERTIES
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.data.receivedMillis
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -42,13 +39,11 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
 import kotlin.coroutines.CoroutineContext
 
 /**
  * Loads one message's `textBody` and `htmlBody` parts and their values with `Email/get` (RFC 8621,
- * sections 4.1.4 and 4.2), up to [MAX_BODY_BYTES] per part, with its files' names and list headers.
+ * sections 4.1.4 and 4.2), as [BODY_PROPERTIES] ask for them, with its files' names and list headers.
  * No content of an attached file comes, a text file's neither. The
  * list loads only previews, so the body comes when a message opens. An email's body never changes,
  * so [cache] keeps the fetched Email object, with only these properties, under its id per login;
@@ -158,7 +153,7 @@ class JmapMessageBodies(
             .forEach { batch ->
                 val emails =
                     account.connection
-                        .call(GetMethod(EmailType, account.id, JmapIds.Of(batch), PROPERTIES, ARGUMENTS))
+                        .call(GetMethod(EmailType, account.id, JmapIds.Of(batch), BODY_PROPERTIES, BODY_ARGUMENTS))
                         .list
                 saving.launch { save(loginId, emails) }
             }
@@ -193,8 +188,15 @@ class JmapMessageBodies(
         val account = connections.mailAccount(loginId) ?: return null
         val email =
             account.connection
-                .call(GetMethod(EmailType, account.id, JmapIds.Of(listOf(message.emailId)), PROPERTIES, ARGUMENTS))
-                .list
+                .call(
+                    GetMethod(
+                        EmailType,
+                        account.id,
+                        JmapIds.Of(listOf(message.emailId)),
+                        BODY_PROPERTIES,
+                        BODY_ARGUMENTS,
+                    ),
+                ).list
                 .firstOrNull()
         if (email != null) saving.launch { save(loginId, listOf(email)) }
         return email
@@ -219,47 +221,10 @@ class JmapMessageBodies(
     }
 
     private companion object {
-        const val MAX_BODY_BYTES = 1_000_000
-
         /** How many listed bodies one prefetch brings at most, about a screen and a half of rows. */
         const val PREFETCH_COUNT = 20
 
         /** How many bodies one prefetch request brings. */
         const val PREFETCH_BATCH = 5
-
-        val PROPERTIES =
-            listOf(
-                "id",
-                "receivedAt",
-                "subject",
-                // With the fields below, a saved body tells who sent it.
-                "from",
-                AUTHENTICATION_RESULTS_PROPERTY,
-                "textBody",
-                "htmlBody",
-                "bodyValues",
-                "attachments",
-                LIST_UNSUBSCRIBE_PROPERTY,
-                "header:List-Unsubscribe-Post:asText",
-                LIST_ID_PROPERTY,
-                DELIVERED_TO_PROPERTY,
-                ORIGINAL_TO_PROPERTY,
-            )
-
-        /**
-         * Each part's `type` tells an HTML part from a plain one; the rest name and fetch files.
-         * Values come for the two bodies alone, since asking for all of them brings every attached
-         * text file too.
-         */
-        val ARGUMENTS =
-            mapOf(
-                "bodyProperties" to
-                    JsonArray(
-                        listOf("partId", "type", "blobId", "size", "name", "cid", "disposition").map(::JsonPrimitive),
-                    ),
-                "fetchTextBodyValues" to JsonPrimitive(true),
-                "fetchHTMLBodyValues" to JsonPrimitive(true),
-                "maxBodyValueBytes" to JsonPrimitive(MAX_BODY_BYTES),
-            )
     }
 }
