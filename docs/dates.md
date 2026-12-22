@@ -507,6 +507,13 @@ stay in the stronger text color on a read row, TalkBack reads them in that place
 no date pill. Code and parcel pills, marks, and folders show as on every list. The page has no
 headings and no count, and the date sheet opens from the open mail.
 
+Upcoming is not a folder, so filing leaves a row where it is. Archive, Move, and Read later do their
+work, and the row shows its new folder at once, so Archive is not offered again. Once the server has
+saved the change the page loads again, and the row shows from wherever the mail now is. A refused
+change puts the row back as it was, and so does Undo. A swipe settles back. Trash, Spam, and
+deleting take the row off, and Undo brings it back. Mail opened from the page closes when it is
+filed, as from any list. Lists say whether they keep filed mail with `MailScope.keepsFiled`.
+
 ## Booking data
 
 Shops, airlines, and hotels add schema.org data to mail for apps. `schemaItems` in

@@ -78,6 +78,12 @@ sealed interface MailScope {
         val folders: Set<Folder>,
     ) : MailScope
 
+    /**
+     * Whether mail filed away stays on this list: Upcoming is not a folder, so only Trash, Spam, and
+     * deleting take a row off it.
+     */
+    val keepsFiled: Boolean get() = this == Upcoming
+
     companion object {
         /** Every account's inbox. */
         val Inbox: MailScope = Role(MailboxRole.Inbox)

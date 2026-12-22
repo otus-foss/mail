@@ -103,7 +103,8 @@ class InboxFeedState(
     /**
      * Shows each edit before the server saves it: a row that leaves this list's scope goes, and a
      * changed row changes. Loads keep the edit until it is kept; a rollback undoes it, and puts a
-     * row that left back only while the list still shows that scope.
+     * row that left back only while the list still shows that scope. A list that keeps filed mail
+     * changes the row instead, and loads again once it is saved.
      */
     internal val edits: EditObserver =
         object : EditObserver {
@@ -111,11 +112,12 @@ class InboxFeedState(
 
             override fun shown(edit: MailEdit) {
                 val row = edit.row
+                val changes = edit.leaves == null || edit.leaves == mailScope
                 shown[edit] =
                     edit.rowIds.mapNotNull { id ->
                         when {
-                            edit.leaves != null -> if (edit.leaves == mailScope) remove(id) else null
-                            row != null -> change(id, row, edit.undo)
+                            edit.takesFrom(mailScope) -> remove(id)
+                            row != null && changes -> change(id, row, edit.undo)
                             else -> null
                         }
                     }
@@ -127,7 +129,16 @@ class InboxFeedState(
             ) {
                 val local = shown.remove(edit) ?: return
                 local.forEach { if (kept) it.confirm() else it.rollBack() }
+                // The row now shows from wherever the server has the mail.
+                if (kept && local.isNotEmpty() && edit.stays()) refresh(keepReport = true)
             }
+
+            override fun reverted(edit: MailEdit) {
+                if (edit.stays()) messages = messages.map { if (it.id in edit.rowIds) edit.undo(it) else it }
+            }
+
+            /** Whether the edit files a row that this list keeps. */
+            private fun MailEdit.stays() = leaves == mailScope && !takesFrom(mailScope)
         }
 
     /** Shows [transform] of the row [id] until rolled back, which applies [undo]; see [edits]. */

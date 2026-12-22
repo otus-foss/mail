@@ -121,8 +121,8 @@ class MailEdits(
 
 /**
  * One change to the list rows [rowIds] and the emails [emailIds] it holds. When the row [leaves] a
- * list, only that list takes it off; otherwise [row] changes it there, and [undo] sets it back on
- * a rollback. [page] changes each Read view page of those emails, or drops it when it gives null.
+ * list, only that list takes it off, unless it keeps filed mail (see [takesFrom]); otherwise [row]
+ * changes it there, and [undo] sets it back on a rollback. [page] changes each Read view page of those emails, or drops it when it gives null.
  * [counts] marks an edit that changes folder counts, and [discards] one that sends the emails to
  * Trash or Spam or deletes them.
  */
@@ -137,6 +137,9 @@ class MailEdit internal constructor(
     internal val discards: Boolean = false,
 ) {
     val rowIds: List<String> = message.sourceRowIds
+
+    /** Whether the list of [scope] takes the row off; one that keeps filed mail only when it [discards]. */
+    internal fun takesFrom(scope: MailScope): Boolean = leaves == scope && (discards || !scope.keepsFiled)
 }
 
 /** A list of mail that edits act on: what it shows, and how it reloads and reports a refused edit. */
