@@ -9,13 +9,14 @@ package com.otusfoss.mail.core.messages.data
  */
 internal fun String.htmlToText(onLink: ((address: String, label: String) -> Unit)? = null): String {
     val text = PlainText(onLink)
+    val elements = ElementEnds(this)
     var index = 0
     while (index < length) {
         val char = this[index]
         index =
             when {
                 char == '<' && startsWith(COMMENT_START, index) -> commentEnd(index)
-                char == '<' && opensTag(index + 1) -> tag(index, text)
+                char == '<' && opensTag(index + 1) -> tag(index, text, elements)
                 char == '&' -> reference(index, text)
                 else -> text.appendAt(char, index)
             }
@@ -34,6 +35,7 @@ internal fun String.opensTag(index: Int): Boolean =
 private fun String.tag(
     start: Int,
     text: PlainText,
+    elements: ElementEnds,
 ): Int {
     val closing = this[start + 1] == '/'
     val nameStart = if (closing) start + 2 else start + 1
@@ -43,7 +45,7 @@ private fun String.tag(
     val attributes = substring(nameEnd, maxOf(nameEnd, end - 1)).trimEnd()
     val hides = !closing && name !in VOID && !attributes.endsWith('/') && hidesElement(attributes)
     // A hidden element with no end tag to find keeps its content rather than taking the rest away.
-    val hiddenEnd = if (hides) hiddenElementEnd(end, name) else null
+    val hiddenEnd = if (hides) elements.after(end) else null
     if (hiddenEnd != null) return hiddenEnd
     text.tag(name, closing, attributes)
     return if (!closing && name in HIDDEN) hiddenContentEnd(end, name) else end
@@ -68,7 +70,7 @@ internal fun String.tagEnd(from: Int): Int {
 }
 
 /** The index after the end tag of the hidden element [name] whose content starts at [from], or the end. */
-private fun String.hiddenContentEnd(
+internal fun String.hiddenContentEnd(
     from: Int,
     name: String,
 ): Int = endTagStart(from, name).let { if (it < 0) length else tagEnd(it + "</$name".length) }
@@ -191,7 +193,7 @@ internal const val COMMENT_START = "<!--"
 internal const val COMMENT_END = "-->"
 
 /** Elements whose content a browser never shows as text. */
-private val HIDDEN = setOf("script", "style", "template", "title")
+internal val HIDDEN = setOf("script", "style", "template", "title")
 
 /** Blocks set apart by a blank line, as their margins are in a browser. */
 private val PARAGRAPHS = setOf("blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "ol", "p", "pre", "table", "ul")

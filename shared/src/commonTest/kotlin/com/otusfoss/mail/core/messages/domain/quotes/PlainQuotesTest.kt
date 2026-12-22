@@ -5,6 +5,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class PlainQuotesTest {
+    @Test
+    fun aLongRunOfOriginalMessageLinesDoesNotOverflowTheStack() {
+        val text = "Hi\n" + "-----Original Message-----\n".repeat(50_000) + "Earlier text"
+        assertEquals("Hi", splitPlainQuote(text)?.body)
+    }
+
     /** Margaret's header, whose pill shows [fullDate], as the quote's own line writes it. */
     private fun margaret(fullDate: String = "10 Oct") = QuoteHeader("Margaret Knuth", "m@x.example", "10 Oct", fullDate)
 

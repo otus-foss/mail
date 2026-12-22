@@ -2,6 +2,9 @@ package com.otusfoss.mail.core.messages.data
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 class HtmlTextTest {
     @Test
@@ -91,6 +94,16 @@ class HtmlTextTest {
 
     private companion object {
         const val REPEATS = 100_000
+    }
+
+    @Test
+    fun hiddenElementsLeftOpenAreNotSearchedAgainFromEachOne() {
+        // Searching to the end from each of them takes minutes.
+        val open = "<p hidden>x".repeat(100_000)
+        assertTrue(measureTime { assertTrue(open.htmlToText().startsWith("x")) } < 5.seconds)
+        // One that is closed still goes, after and inside one left open.
+        assertEquals("ac", "a<div hidden>b<div></div></div>c".htmlToText())
+        assertEquals("a\nb\nd", "a<div hidden><div>b</div><div hidden>c</div><div>d</div>".htmlToText())
     }
 
     @Test

@@ -91,7 +91,8 @@ private fun List<String>.quoteAt(
 
 /**
  * An Outlook quote: the separator, then header fields up to the first other line. Without fields,
- * an "On … wrote:" line right after it names the quote instead, as Proton Mail writes it.
+ * an "On … wrote:" line right after it names the quote instead, as Proton Mail writes it. A second
+ * separator there is not read in turn, since a long run of them would overflow the stack.
  */
 private fun List<String>.originalAt(
     index: Int,
@@ -99,7 +100,11 @@ private fun List<String>.originalAt(
 ): QuoteStart {
     val fields = drop(index + 1).takeWhile(::isHeaderField)
     val next = (index + 1 until size).firstOrNull { this[it].isNotBlank() }
-    val attribution = next?.takeIf { fields.isEmpty() }?.let { quoteAt(it, markedFrom) }?.takeIf { it.header != null }
+    val attribution =
+        next
+            ?.takeIf { fields.isEmpty() && !ORIGINAL.matches(this[it].trim()) }
+            ?.let { quoteAt(it, markedFrom) }
+            ?.takeIf { it.header != null }
     return attribution?.let { QuoteStart(index, it.header, it.contentFrom) }
         ?: QuoteStart(index, fieldsHeader(fields), index + 1 + fields.size)
 }
