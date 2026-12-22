@@ -94,7 +94,6 @@ class MailDates(
                         dates = before?.dates,
                         until = before?.until ?: decision.until,
                         removed = before?.removed.orEmpty(),
-                        putAway = before?.putAway,
                     ),
                 )
             }
@@ -146,10 +145,12 @@ class MailDates(
         val removed = taken.map { it.kind }.toSet()
         val silent = taken.maxOfOrNull { it.day }?.plus(YEARS_AHEAD, DateTimeUnit.YEAR)
         val until = silent?.let { maxOf(it, last) } ?: last
-        // A date the user changed comes up again.
+        // A date the user changed comes up again. With none left there is nothing to come up, and what
+        // put the mail away stays, so that its Undo still finds it.
+        val putAway = before?.putAway.takeIf { dates.isEmpty() }
         write(
             mail,
-            before?.copy(dates = dates, until = until, putAway = null, removed = removed)
+            before?.copy(dates = dates, until = until, putAway = putAway, removed = removed)
                 ?: DateDecision(dates, until, removed = removed),
         )
     }

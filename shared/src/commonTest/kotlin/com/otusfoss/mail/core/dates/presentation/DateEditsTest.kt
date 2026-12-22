@@ -90,12 +90,24 @@ class DateEditsTest {
         edits.shown(leave())
 
         val undo = dates.remove(mail)
-        assertNull(away())
+        assertEquals(emptyList(), dates[mail])
         undo()
         assertEquals(day, away())
 
         dates.change(mail, dates[mail].first(), leg(11))
         assertNull(away())
+    }
+
+    @Test
+    fun anUndoneRemovalDoesNotPutAwayWhatAnUndoBroughtBackMeanwhile() {
+        val bringBack = edits.putAway(top)
+        val putBack = dates.remove(mail)
+
+        bringBack()
+        putBack()
+
+        assertNull(away())
+        assertEquals(2, dates[mail].size)
     }
 
     @Test
