@@ -7,8 +7,10 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.dates.domain.DateDecision
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.SpokenFor
 import com.otusfoss.mail.core.dates.domain.datesThatCount
 import com.otusfoss.mail.core.dates.domain.soonestFirst
+import com.otusfoss.mail.core.dates.domain.spokenFor
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
 import kotlin.time.Duration
@@ -32,6 +34,14 @@ class MailDates(
 
     /** Every date of [mail], past ones too; none while the switch is off. */
     operator fun get(mail: MessageKey): List<MailDate> = if (enabled()) counted[mail].orEmpty() else emptyList()
+
+    /** What [mail] speaks for among its conversation's older mail; nothing while the switch is off. */
+    fun speaksFor(mail: MessageKey): SpokenFor {
+        if (!enabled()) return SpokenFor()
+        // Removing leaves no date, so the kinds the user took off are those the mail was found with.
+        val removed = records[mail]?.found?.dates.takeIf { decisions[mail]?.dates?.isEmpty() == true }
+        return spokenFor(counted[mail].orEmpty(), removed.orEmpty().map { it.kind }.toSet())
+    }
 
     /** How long the one-time code in [mail] works; null when the mail does not say or the switch is off. */
     fun codeLifetime(mail: MessageKey): Duration? = if (enabled()) records[mail]?.found?.codeLifetime else null
@@ -81,9 +91,8 @@ class MailDates(
         decisions = kept
     }
 
-    /** Whether anything of [loginId] is here, so that forgetting it has something to drop. */
-    internal fun holds(loginId: String): Boolean =
-        records.keys.any { it.loginId == loginId } || decisions.keys.any { it.loginId == loginId }
+    /** The logins anything is here of, so that forgetting one of them has something to drop. */
+    internal val logins: Set<String> get() = (records.keys + decisions.keys).map { it.loginId }.toSet()
 
     /**
      * Decides that [mail] has what [change] makes of its dates; false when it never had one. The

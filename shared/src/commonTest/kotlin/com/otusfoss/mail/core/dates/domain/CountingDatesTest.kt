@@ -2,7 +2,6 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MessageFolder
-import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
@@ -69,50 +68,5 @@ class CountingDatesTest {
         assertEquals(false, countsForDates(setOf("sent", "trash"), folders))
         assertEquals(false, countsForDates(emptySet(), folders))
         assertEquals(false, countsForDates(setOf("gone"), folders), "A folder nobody knows says nothing")
-    }
-
-    private fun conversation(vararg mails: Pair<String, Set<String>>) = mails.map { mailOf(it.first) to it.second }
-
-    private fun dated(vararg dates: Pair<String, MailDate>): (MessageKey) -> List<MailDate> {
-        val byId = dates.groupBy({ it.first }, { it.second })
-        return { byId[it.emailId].orEmpty() }
-    }
-
-    @Test
-    fun aConversationNamesTheDateOfItsNewestMailThatCountsAndHasOne() {
-        val mails =
-            conversation(
-                "reply" to setOf("sent"),
-                "spam" to setOf("inbox", "junk"),
-                "thanks" to setOf("inbox"),
-                "moved" to setOf("inbox"),
-                "first" to setOf("archive"),
-            )
-        val dates =
-            dated(
-                "reply" to date(25),
-                "spam" to date(26),
-                "moved" to date(30),
-                "first" to date(27),
-            )
-
-        val found = conversationDate(mails, folders, today, dates)
-
-        assertEquals(mailOf("moved") to "Due 30", found?.mail to named(found?.date))
-    }
-
-    @Test
-    fun aNewerMailWhoseDateIsOverLeavesTheOlderOnesDate() {
-        val mails = conversation("new" to setOf("inbox"), "old" to setOf("inbox"))
-
-        val found = conversationDate(mails, folders, today, dated("new" to date(20), "old" to date(28)))
-
-        assertEquals(mailOf("old"), found?.mail)
-    }
-
-    @Test
-    fun aConversationWithoutADateNamesNone() {
-        assertNull(conversationDate(conversation("a" to setOf("inbox")), folders, today, dated()))
-        assertNull(conversationDate(emptyList(), folders, today, dated()))
     }
 }

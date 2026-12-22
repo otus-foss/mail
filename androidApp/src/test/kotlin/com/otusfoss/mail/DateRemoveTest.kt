@@ -108,15 +108,16 @@ class DateRemoveTest {
     }
 
     @Test
-    fun anOlderMailsDateShowsOnceTheNewestOnesIsRemoved() {
+    fun removingAlsoSpeaksForTheOlderMailsDatesOfThatKindUntilUndo() {
         val dates = mailDates("extended" to DateScene.extended, "invoiced" to DateScene.due)
         compose.showDated(DateScene.threadRow, dateContext(DateScene.thread, dates, toasts = toasts))
 
         removeDate()
 
-        shows("Due Fri 29 Jan")
-        assertEquals(emptyList<MailDate>(), kept(dates, "extended"))
+        absent("Due Fri")
         assertEquals(listOf(DateScene.due), kept(dates, "invoiced"))
+        undo()
+        shows("Due Fri 12 Feb")
     }
 
     @Test

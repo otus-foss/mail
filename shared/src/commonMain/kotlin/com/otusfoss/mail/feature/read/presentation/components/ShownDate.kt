@@ -27,7 +27,7 @@ internal fun ReadState.countingDate(
 ): DatedMail? {
     val loginId = source.row.location.accountId
     val newestFirst = mailboxes(source.row).map { (emailId, boxes) -> MessageKey(loginId, emailId) to boxes }
-    return conversationDate(newestFirst, source.folders, source.today) { dates[it] }
+    return conversationDate(newestFirst, source.folders, source.today, dates::speaksFor) { dates[it] }
 }
 
 /**

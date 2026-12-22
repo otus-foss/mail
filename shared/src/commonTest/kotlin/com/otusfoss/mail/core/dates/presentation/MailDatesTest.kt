@@ -252,7 +252,6 @@ class MailDatesTest {
 
         assertEquals(emptyList(), days())
         assertEquals(mapOf(bob to DateDecision(emptyList(), LocalDate(2027, 3, 12))), store.read())
-        assertEquals(false, dates.holds("ada"))
-        assertEquals(true, dates.holds("bob"))
+        assertEquals(setOf("bob"), dates.logins)
     }
 }

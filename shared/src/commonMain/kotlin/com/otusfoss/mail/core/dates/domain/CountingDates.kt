@@ -22,20 +22,27 @@ fun countsForDates(
 ): Boolean = !inJunk(mailboxIds, folders) && mailboxIds.mapNotNull(folders::get).any { it.role?.staysQuiet != true }
 
 /**
- * The date a conversation names on [today]: that of the newest of its mails that counts and has a date
- * still coming, since older mail often repeats what a newer one changed. [newestFirst] pairs each mail
- * with its mailboxes, and [datesOf] gives its dates.
+ * The date a conversation names on [today]: that of the newest of its mails that counts and has a
+ * date still coming that no newer one speaks for, since older mail often names what a newer one
+ * changed. [newestFirst] pairs each mail with its mailboxes, [speaksFor] says what a mail speaks
+ * for, and [datesOf] gives its dates. A mail that does not count speaks for nothing.
  */
 fun conversationDate(
     newestFirst: List<Pair<MessageKey, Set<String>>>,
     folders: Map<String, MessageFolder>,
     today: LocalDate,
+    speaksFor: (MessageKey) -> SpokenFor,
     datesOf: (MessageKey) -> List<MailDate>,
-): DatedMail? =
-    newestFirst
-        .asSequence()
-        .filter { (_, mailboxIds) -> countsForDates(mailboxIds, folders) }
-        .firstNotNullOfOrNull { (mail, _) -> datesOf(mail).counting(today)?.let { DatedMail(mail, it) } }
+): DatedMail? {
+    var spoken = SpokenFor()
+    for ((mail, mailboxIds) in newestFirst) {
+        if (!countsForDates(mailboxIds, folders)) continue
+        val date = datesOf(mail).filterNot(spoken::covers).counting(today)
+        if (date != null) return DatedMail(mail, date)
+        spoken += speaksFor(mail)
+    }
+    return null
+}
 
 /** Which kind counts first on one day at one time. */
 private val KIND_ORDER = listOf(DateKind.Due, DateKind.TrialEnd, DateKind.Renewal, DateKind.Event)
