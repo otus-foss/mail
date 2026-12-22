@@ -2,7 +2,7 @@ package com.otusfoss.mail.core.dates.domain
 
 /**
  * Whether what stands from [from] until [until] may stand between a phrase and its date: a colon, a
- * dash, an opening bracket, an amount of money, and up to three small words. A date of [kind] takes
+ * dash, an opening bracket, an amount of money, a time, and up to three small words. A date of [kind] takes
  * no word that turns it into an end date, such as "bis" before a renewal.
  */
 internal fun DateLine.leadsTo(
@@ -11,7 +11,7 @@ internal fun DateLine.leadsTo(
     kind: DateKind,
 ): Boolean {
     if (until < from || until - from > LONGEST_GAP) return false
-    val rest = MONEY.replace(folded.substring(from, until), " ")
+    val rest = TIME.replace(MONEY.replace(folded.substring(from, until), " "), " ")
     val words = GAP_WORD.findAll(rest).map { it.value }.toList()
     val allowed = if (kind == DateKind.Renewal) SMALL_WORDS - UNTIL_WORDS else SMALL_WORDS
     return words.size <= MOST_WORDS &&
@@ -26,7 +26,12 @@ private const val MARKS = " :-('"
 private const val SIGN = """(?:chf|sfr\.?|fr\.|eur|usd|gbp|€|\$|£)"""
 private const val SIGN_AFTER = """(?:chf|eur|usd|gbp|€|\$|£|euros?|franken|francs?|pounds?|dollars?)"""
 private const val NUMBER = """\d[\d'., ]{0,14}(?:[.,]-)?"""
-private val MONEY = Regex("""$SIGN ?$NUMBER|$NUMBER ?$SIGN_AFTER(?![\p{L}])""")
+
+/** An amount, also with the word before it: "renews for $99.00 on". */
+private val MONEY = Regex("""(?:(?<![\p{L}])(?:for|fur|um|pour) )?(?:$SIGN ?$NUMBER|$NUMBER ?$SIGN_AFTER(?![\p{L}]))""")
+
+/** "due by 11:59 PM on", "reply by 5pm on". */
+private val TIME = Regex("""(?<!\d)\d{1,2}(?:(?:[:.h]\d\d)? ?(?:am|pm|a\.m\.|p\.m\.|uhr|h)(?![\p{L}])|[:h]\d\d)""")
 private val GAP_WORD = Regex("""\p{L}+'?""")
 
 private val SMALL_WORDS =

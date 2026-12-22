@@ -9,7 +9,8 @@ internal fun DateLine.allows(
     sentence: String,
     context: SourceContext,
 ): Boolean {
-    if (OFFER.containsMatchIn(sentence) || !meets(cue, date, sentence, context)) return false
+    val offers = OFFER.containsMatchIn(sentence.replace(HANDING_IN, " "))
+    if (offers || !meets(cue, date, sentence, context)) return false
     return when (cue.kind) {
         DateKind.Due -> stillDue(cue, sentence)
         DateKind.Renewal -> context.renews && !negated(cue)
@@ -99,6 +100,9 @@ private val VISIT =
             listOf("check-?up", "flight", "trip", "stay", "interview", "viewing", "inspection", "class", "course") +
             listOf("lesson"),
     )
+
+/** "remise" is a discount, but not here. */
+private const val HANDING_IN = "date limite de remise"
 
 private val OFFER =
     Regex(

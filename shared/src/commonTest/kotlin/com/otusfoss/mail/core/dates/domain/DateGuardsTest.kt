@@ -24,8 +24,8 @@ class DateGuardsTest {
     fun paid() =
         check(
             DateCase("has been paid", "Your invoice has been paid. $BILL"),
-            DateCase("paid in full", "Paid in full. $BILL"),
-            DateCase("received", "We have received your payment. $BILL"),
+            DateCase("paid in full", BILL, subject = "Paid in full"),
+            DateCase("received", BILL, subject = "We have received your payment"),
             DateCase("a receipt", BILL, subject = "Your receipt"),
             DateCase("Zahlungsbestätigung", "Zahlbar bis 29.01.", subject = "Zahlungsbestätigung"),
             DateCase("if you already paid", "If your payment has been received, ignore this. $BILL", DUE),

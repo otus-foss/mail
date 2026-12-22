@@ -27,6 +27,10 @@ private val AFTER =
             listOf("$PROVA (?:termina|terminerà|scade|scadrà|finisce)"),
     )
 
+/** "Your free trial of Boardly Pro ends on", with a product's name between. */
+private val TRIAL_OF = overlappingWords(listOf("$TRIAL of"))
+private val ENDS_ON = overlappingWords(listOf("ends on", "will end on", "expires on"))
+
 /** "endet deine kostenlose Testphase". */
 private val GERMAN_ENDS = overlappingWords(listOf("endet"))
 private val GERMAN_TRIAL = overlappingWords(listOf("\\p{L}{0,12}$TEST"))
@@ -34,7 +38,9 @@ private val OTHER_END = Regex("""[,;]""")
 
 /** The phrases on this line that the end of a trial may follow. */
 internal fun DateLine.trialCues(): List<Cue> =
-    cues(DateKind.TrialEnd, ENDS) + cues(DateKind.TrialEnd, RUNS_OUT, follows = OUT)
+    cues(DateKind.TrialEnd, ENDS) +
+        cues(DateKind.TrialEnd, RUNS_OUT, follows = OUT) +
+        spanCues(DateKind.TrialEnd, TRIAL_OF, ENDS_ON, MOST_BETWEEN, OTHER_END)
 
 /** The phrases on this line that the end of a trial may stand before. */
 internal fun DateLine.trialAfterCues(): List<Cue> =

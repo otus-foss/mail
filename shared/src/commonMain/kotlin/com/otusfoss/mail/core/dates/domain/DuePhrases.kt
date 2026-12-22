@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.text.wholeWords
 private val DUE =
     overlappingWords(
         listOf("due", "due on", "due by", "due date", "is due", "payment due", "amount due", "balance due") +
+            listOf("due on or before") +
             listOf("payable by", "payable on", "pay by", "pay before", "to be paid by", "must be paid by") +
             listOf("deadline", "submission deadline", "respond by", "reply by", "rsvp by", "submit by") +
             listOf("return by", "register by") +
@@ -18,12 +19,12 @@ private val DUE =
             listOf("à régler au plus tard le", "à régler jusqu'au", "payable avant le", "payable jusqu'au") +
             listOf("payable au plus tard le", "exigible le", "date limite") +
             listOf("date limite de paiement", "date limite de réponse", "date limite d'inscription") +
-            listOf("délai de paiement") +
+            listOf("délai de paiement", "date limite de remise") +
             listOf("da pagare entro", "pagabile entro", "pagare entro", "pagamento entro", "termine di pagamento") +
             listOf("termine ultimo"),
     )
 
-/** "fällig" alone needs its colon. */
+/** "fällig" alone needs a colon, or its date right after it. */
 private val WITH_COLON = overlappingWords(listOf("fällig"))
 private val LABELS = overlappingWords(listOf("échéance"))
 
@@ -62,7 +63,7 @@ internal fun DateLine.dueCues(): List<Cue> =
         .filterNot { folded.substring(it).endsWith("due") && DUE_TO.matchesAt(folded, it.last + 1) }
         .filterNot { folded.substring(it) in ANSWERS && isSendersOwn(folded, it.first) }
         .map { Cue(DateKind.Due, it, amount = AMOUNT.matches(folded.substring(it))) } +
-        places(WITH_COLON).filter(::hasColonAfter).map { Cue(DateKind.Due, it) } +
+        places(WITH_COLON).filter { hasColonAfter(it) || isRightBeforeADate(it) }.map { Cue(DateKind.Due, it) } +
         places(LABELS).filter(::isLabel).map { Cue(DateKind.Due, it, Need.Bill) } +
         cues(DateKind.Due, ENDS, Need.Bill) +
         cues(DateKind.Due, PROMISES, Need.Ask) +
@@ -73,6 +74,8 @@ internal fun DateLine.dueCues(): List<Cue> =
 
 /** The phrases on this line that a due date may stand before. */
 internal fun DateLine.dueAfterCues(): List<Cue> = cues(DateKind.Due, AFTER)
+
+private fun DateLine.isRightBeforeADate(range: IntRange): Boolean = dates.any { it.range.first == range.last + 2 }
 
 private fun DateLine.meansTwo(range: IntRange): Boolean =
     folded.substring(range) == "due" && ITALIAN_TWO.containsMatchIn(wordBefore(range))

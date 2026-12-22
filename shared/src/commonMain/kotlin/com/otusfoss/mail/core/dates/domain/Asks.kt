@@ -57,12 +57,12 @@ private val PAYING_VERB =
             listOf("inviare"),
     )
 
-/** German parts a verb around its date: "geben Sie es bis 29.01. ab". */
+/** German parts a verb around its date: "geben Sie es bis 29.01. ab", within one sentence. */
 private val SPLIT_VERB =
     Regex(
-        """(?<![\p{L}])(?:(?:geben|gib|gebt)(?![\p{L}])[^.!?]{0,120} ab|""" +
-            """(?:reichen|reiche|reicht)(?![\p{L}])[^.!?]{0,120} ein|""" +
-            """(?:senden|sende|schicken|schicke|schickt)(?![\p{L}])[^.!?]{0,120} zuruck)(?![\p{L}])""",
+        """(?<![\p{L}])(?:(?:geben|gib|gebt)(?![\p{L}])[^!?]{0,120} ab|""" +
+            """(?:reichen|reiche|reicht)(?![\p{L}])[^!?]{0,120} ein|""" +
+            """(?:senden|sende|schicken|schicke|schickt)(?![\p{L}])[^!?]{0,120} zuruck)(?![\p{L}])""",
     )
 
 private val ASKING =
@@ -87,8 +87,12 @@ private val PAYABLE =
 /** Beside a word about money these ask for it: "Ihre Zahlung muss bis spätestens eingehen". */
 private val ARRIVES = wholeWords(listOf("eingehen", "eintreffen", "erfolgen", "reach us", "received by us"))
 
+/** "Merci de nous renvoyer" is no "nous" that acts: there it is whom to send to. */
 private val SENDER =
-    Regex("""(?<![\p{L}])(?:(?:we|we'll|wir|nous|noi|our team|unser team)(?: [\p{L}']{1,12}){0,2}|will) $""")
+    Regex(
+        """(?<![\p{L}])(?:(?:we|we'll|wir|(?<!de |me |merci |vouloir |pour )nous|noi|our team|unser team)""" +
+            """(?: [\p{L}']{1,12}){0,2}|will) $""",
+    )
 
 private val MAY =
     Regex(

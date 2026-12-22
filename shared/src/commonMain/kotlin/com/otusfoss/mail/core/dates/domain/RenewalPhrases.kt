@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.text.wholeWords
 private val RENEWS =
     overlappingWords(
         listOf("renews", "will renew", "will automatically renew", "renewal date", "next renewal") +
+            listOf("will be renewed", "will be automatically renewed", "will automatically be renewed") +
             listOf("next billing date", "next payment", "next payment date", "next charge", "will be charged") +
             listOf("will be billed") +
             listOf("erneuert sich am", "verlängerungsdatum", "nächste verlängerung", "nächste abbuchung") +
