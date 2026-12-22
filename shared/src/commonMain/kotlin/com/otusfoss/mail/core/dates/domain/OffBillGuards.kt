@@ -38,7 +38,10 @@ internal fun isAboutThisBill(
 }
 
 /** The numbers that [text], folded, gives its bills. */
-internal fun billNumbers(text: String): Set<String> = BILL_NUMBER.findAll(text).map { it.groupValues[1] }.toSet()
+internal fun billNumbers(text: String): Set<String> = billNumbersIn(text).toSet()
+
+/** Each place where [text], folded, numbers a bill. */
+internal fun billNumbersIn(text: String): List<String> = BILL_NUMBER.findAll(text).map { it.groupValues[1] }.toList()
 
 private val REPLACED =
     wholeWords(

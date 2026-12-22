@@ -123,6 +123,7 @@ private val PENDING =
                 ) +
                 listOf("you (?:looked|were looking) at", "you (?:recently )?viewed (?:this|these)") +
                 listOf("to secure (?:your|the|this) (?:room|place|spot|booking|table|seat|stay|dates)") +
+                listOf("(?:invites?|inviting) you to pre-?book") +
                 listOf("um (?:ihr|dein|das) (?:zimmer|platz|buchung|tisch) zu sichern") +
                 listOf("pour garantir votre (?:chambre|place|réservation|table)") +
                 listOf("per garantire (?:la |il )?(?:tua |sua |tuo |suo )?(?:camera|prenotazione|posto|tavolo)") +

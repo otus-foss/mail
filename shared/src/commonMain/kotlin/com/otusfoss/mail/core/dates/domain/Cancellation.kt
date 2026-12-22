@@ -34,7 +34,9 @@ private fun cancellations(
     sentences: List<Said>,
 ): List<Cancellation> {
     val said =
-        sentences.filter { saysCalledOff(it.words) && namesWhatIsBooked(it.words) } +
+        sentences.filter {
+            saysCalledOff(it.words) && (namesWhatIsBooked(it.words) || saysItsStateIsOff(it.words))
+        } +
             datedSentences(title).filter { saysInASubject(it.words) }
     return said
         .filter { cancels(it.words) }
@@ -108,7 +110,8 @@ private fun saysNothingOff(
     texts: List<String>,
 ): Boolean = !mayCallOff(title) && texts.none { mayCallOff(it.folded()) }
 
-private fun cancels(sentence: String): Boolean = CANCEL.containsMatchIn(sentence) || saysDoesNotHappen(sentence)
+private fun cancels(sentence: String): Boolean =
+    CANCEL.containsMatchIn(sentence) || IS_OFF.containsMatchIn(sentence) || saysDoesNotHappen(sentence)
 
 internal fun keepsAPart(sentence: String): Boolean = cancels(sentence) && PART.containsMatchIn(sentence)
 

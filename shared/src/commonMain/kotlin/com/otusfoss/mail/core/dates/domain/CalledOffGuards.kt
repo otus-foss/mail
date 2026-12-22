@@ -66,7 +66,8 @@ private val STEMS =
         ) +
         listOf("empfangen", "behandeln", "bedienen", "recevoir", "ricever", "visitar") +
         listOf("another", "new ", "nuova", "autre", "nouvelle", "anderen", "neuen", "salta", "someone else") +
-        listOf("there ", "there's", "kein", "pas de", "non c", "operat", "diary", "calendar", "status")
+        listOf("there ", "there's", "kein", "pas de", "non c", "operat", "diary", "calendar", "status") +
+        listOf("statut", "stato", " off")
 
 /** The dot in "27. Januar" ends no sentence. */
 private const val UNTIL_REFUSED = """(?:[^.!?]|(?<=\d)\.){0,60}?"""
@@ -109,7 +110,14 @@ private const val DONE = "(?:cancell?ed|moved|rescheduled|postponed|called off)"
 private const val OUT_OF_THE_DIARY =
     """(?:(?:it|this|your \p{L}{1,20}) )?(?:out of|from) (?:the|our) (?:diary|calendar|schedule)"""
 
-private const val CALLED_STATE = "(?:cancell?ed|annulée?|storniert|annulliert|annullat[oa]|cancellat[oa])"
+/** "Status: Cancelled", "Statut de la réservation : annulée". */
+private const val CALLED_STATE =
+    """(?<![\p{L}] )(?:(?:booking|reservation|appointment|flight) )?(?:status|statut|stato)""" +
+        """(?: de (?:la|votre) réservation| della prenotazione)? ?: ?""" +
+        """(?:cancell?ed|annulée?|storniert|annulliert|annullat[oa]|cancellat[oa])"""
+
+/** "We have cancelled the late fee for your appointment" leaves the appointment. */
+private const val NO_FEE = """(?! (?:[\p{L}-]{1,20} ){0,2}(?:fees?|charges?|penalty|surcharge)(?![\p{L}]))"""
 
 private val CALLED_OFF =
     Regex(
@@ -117,10 +125,10 @@ private val CALLED_OFF =
             listOf("(?:was|were|is|are|got)(?: \\p{L}{1,14})? $DONE") +
                 listOf("(?:has|have)(?: \\p{L}{1,14})? been $DONE") +
                 listOf("(?:had|have) to (?:cancel|move|reschedule|postpone)", "müssen(?: wir)? leider absagen") +
-                listOf("we(?: have|'ve)? (?:cancell?ed|moved|rescheduled|postponed) your") +
-                listOf("we(?: have|'ve)? cancell?ed (?:the|this)") +
+                listOf("we(?: have|'ve)? (?:cancell?ed|moved|rescheduled|postponed) your$NO_FEE") +
+                listOf("we(?: have|'ve)? cancell?ed (?:the|this)$NO_FEE") +
                 listOf("(?:have|has|'ve|been|was) (?:now )?(?:taken|removed) $OUT_OF_THE_DIARY") +
-                listOf("(?:booking |reservation |appointment |flight )?status ?: ?$CALLED_STATE") +
+                listOf(CALLED_STATE) +
                 listOf(
                     "unable to honou?r (?:this|your|the)",
                     "(?:given|gave) (?:your|the) (?:slot|place) to someone else",
@@ -135,6 +143,10 @@ private val CALLED_OFF =
                 ) +
                 listOf("nous devons (?:convenir d'|trouver |fixer )(?:une )?(?:autre|nouvelle) date") +
                 listOf("dobbiamo (?:fissare|trovare|concordare) (?:un'altra|una nuova) data") +
+                listOf("nous devons(?: $WORD)? annuler (?:votre|ton|ta|tes|vos)") +
+                listOf(
+                    "dobbiamo(?: $WORD)? (?:annullare|disdire|cancellare) (?:il|la|le|i) (?:tu|su|vostr)[oaei]{1,2}",
+                ) +
                 listOf("received your cancellation", "ihre absage erhalten", "bien reçu votre annulation") +
                 listOf("ricevuto la tua disdetta", "ricevuto la sua disdetta") +
                 listOf("a(?: $WORD)? été(?: $WORD)? (?:annulée?|reportée?|déplacée?|supprimée?)") +
@@ -153,14 +165,14 @@ private val NOT_HAPPENING =
     Regex(
         """(?<![\p{L}])(?:""" +
             """(?:can ?not|can't|can no longer|could not|couldn't|will not|won't|will no longer|is not|isn't|""" +
-            """are not|aren't)(?: now| be)? (?:go(?:ing)? ahead|take place|taking place)|""" +
+            """are not|aren't)(?: now| be| \p{L}{1,12}ly)? (?:go(?:ing)? ahead|take place|taking place)|""" +
             """(?:flight|flug|train|coach|ferry|service|vol|volo)(?: $TOKEN){0,6}? """ +
             """(?:will not|won't|is not|isn't)(?: be)? (?:operat(?:e|ing)|running)|""" +
             """(?:kann|konnen|koennen|wird|werden)(?: $TOKEN){0,6}? nicht(?: mehr)? stattfinden|""" +
             """(?:findet|finden)(?: $TOKEN){0,6}? nicht(?: mehr)? statt|""" +
             """(?:fae?llt|fallen)(?: $TOKEN){0,4}? aus|""" +
             """ne (?:pourra|pourront|peut|peuvent) (?:pas|plus) avoir lieu|""" +
-            """n'au(?:ra|ront|rait) (?:pas|plus) lieu|""" +
+            """n'au(?:ra|ront|rait)(?: \p{L}{1,14}ment)? (?:pas|plus) lieu|""" +
             """non (?:potra(?:nno)? (?:avere|aver) (?:piu )?luogo|avra(?:nno)? (?:piu )?luogo|""" +
             """si terra(?:nno)?)|e saltat[oa])(?![\p{L}])""",
     )
@@ -173,7 +185,46 @@ private val YOU_CANCELLED =
         ).pattern + """|(?<![\p{L}])(?:du hast|sie haben)(?![\p{L}])$DROPPED""",
     )
 
-private val NEEDS_A_BOOKING by lazy { listOf(UNCONFIRMED, YOU_CANCELLED) }
+private val NEEDS_A_BOOKING by lazy { listOf(UNCONFIRMED, YOU_CANCELLED, IS_OFF, WE_CANCELLED) }
+
+/** "Friday's session is off": the visit opens the sentence and nothing follows. A reminder can be off too. */
+internal val IS_OFF =
+    Regex(
+        """^(?:[\p{L}'-]{1,20} ){0,2}(?:class|lesson|session|course|show|concert|performance|screening|tour|""" +
+            """match|training|rehearsal|event|dinner|appointment) (?:is|are)(?: now)? off[.!]?$""",
+    )
+
+private const val DONE_DE = "(?:abgesagt|storniert|annulliert|gestrichen|verschoben)"
+
+/** The booked thing itself as the object, since a fee or a rule can be cancelled too. */
+private val WE_CANCELLED =
+    Regex(
+        wholeWords(
+            listOf(
+                "(?:wir haben|ich habe) (?:den|die|das|ihre[nm]?|deine[nm]?)(?: $WORD)? " +
+                    "\\p{L}{0,20}(?:termin|buchung|reservierung|reservation|kurs|bestellung)(?: $WORD){0,3}? $DONE_DE",
+            ) +
+                listOf(
+                    "(?:nous avons|j'ai)(?: $WORD)? (?:annulée?|reportée?|déplacée?) (?:votre|la|le|cette|ce|ton|ta) " +
+                        "(?:$WORD )?(?:réservation|rendez-vous|séance|cours|commande|visite)",
+                ) +
+                listOf(
+                    "(?:abbiamo|ho)(?: $WORD)? (?:annullato|disdetto|rinviato|spostato|cancellato) (?:la |il |lo )" +
+                        "(?:(?:tu|su|vostr)[oa] )?(?:prenotazione|appuntamento|corso|lezione|visita|spettacolo|ordine)",
+                ) +
+                listOf(
+                    "(?:we (?:hereby )?confirm|wir bestätigen(?: ihnen| dir)?|nous (?:vous )?confirmons|" +
+                        "(?:(?:vi|le|ti) )?confermiamo) (?:(?:the|your|die|la) |l')?" +
+                        "(?:cancellation|annullierung|stornierung|absage|annulation|annullamento|cancellazione|" +
+                        "disdetta)(?! (?:policy|terms|fee))",
+                ),
+        ).pattern,
+    )
+
+/** A line that states that the booking the mail is about is cancelled, without naming it. */
+internal fun saysItsStateIsOff(sentence: String): Boolean = STATE_LINE.matches(sentence)
+
+private val STATE_LINE = Regex(wholeWords(listOf(CALLED_STATE)).pattern + """[.!]?""")
 
 /** "Your appointment has not been moved" says that everything stays. */
 internal val DENIED =

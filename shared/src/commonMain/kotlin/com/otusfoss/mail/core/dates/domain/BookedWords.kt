@@ -15,7 +15,7 @@ internal val WHOLE_BOOKING =
 internal val ONE_BOOKED =
     Regex(
         """(?<![\p{L}])(?:flight|train|bus|ferry|crossing|ticket|concert|show|event|performance|screening|table|""" +
-            """stay|room|rental|ride|appointment|class|course|lesson|session|""" +
+            """stay|room|rental|ride|appointment|visit|visite|visita|class|course|lesson|session|""" +
             """(?:ruck|hin|anschluss)?(?:flug|zug|fahrt)|tisch|aufenthalt|miet(?:wagen|auto)|""" +
             """\p{L}{0,20}(?:konzert|veranstaltung|vorstellung|zimmer|termin|ticket|kurs)|vol|billet|spectacle|""" +
             """sejour|chambre|trajet|traversee|rendez-vous|cours|seance|volo|treno|biglietto|concerto|""" +

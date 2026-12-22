@@ -64,7 +64,11 @@ private fun visitsOff(
     val booked = all.any { namesAVisit(it.words) }
     // "Subscription cancelled" heads news of a plan, which is no visit.
     val cancelledAbove = heading.filter { saysInASubject(it.words) && (booked || !endsAPlan) }
-    val said = all.filter { saysCalledOff(asDone(it.words)) && namesAVisit(asDone(it.words)) } + cancelledAbove
+    val said =
+        all.filter {
+            val words = asDone(it.words)
+            saysCalledOff(words) && (namesAVisit(words) || (booked && saysItsStateIsOff(words)))
+        } + cancelledAbove
     val taken = said.map { it.takenDays(arrived) }
     val days = taken.flatMap { it.days }.distinct()
     return when {
@@ -131,10 +135,12 @@ private fun takesBackABill(
 /** Whether a plan or a trial is over. A changed plan goes on. */
 private fun endsAPlan(sentences: List<String>): Boolean =
     sentences.none { CHANGED.containsMatchIn(it) && !it.isSupposed() } &&
-        sentences.any {
-            (A_PLAN.containsMatchIn(it) && (saysEnded(it) || saysPlanEnds(it))) ||
-                it.statesAny(HAS_ENDED)
-        }
+        (
+            endsByItsState(sentences) ||
+                sentences.any {
+                    (A_PLAN.containsMatchIn(it) && (saysEnded(it) || saysPlanEnds(it))) || it.statesAny(HAS_ENDED)
+                }
+        )
 
 /** The words between a day and a new one or the one it was said on, at the end of what leads to it. */
 private val NEW_DAY =
@@ -168,7 +174,7 @@ internal val ASKS_TO_PAY =
             listOf("bitte bezahlen", "fällig", "à payer", "à régler", "échéance", "da pagare", "scadenza"),
     )
 
-private val A_PLAN =
+internal val A_PLAN =
     Regex(
         """plan|subscri|membership|trial|renew|abo(?![uvlr])|mitglied|testphase|testzeit|vertrag|kundig|kuendig|""" +
             """verlanger|resili|renouvel|essai|abbona|prova|disdett|rinnov""",

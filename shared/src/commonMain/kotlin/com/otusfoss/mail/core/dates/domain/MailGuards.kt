@@ -19,7 +19,9 @@ internal fun ruledOut(
     val body = Money(lines.dropLastWhile { it.folded in title })
     return buildSet {
         if (saysPaid(title, body, dueAhead) || saysBillOff(title, body, lines)) add(DateKind.Due)
-        if (sentences.any(::saysEnded)) addAll(listOf(DateKind.Renewal, DateKind.TrialEnd))
+        if (sentences.any(::saysEnded) || endsByItsState(sentences)) {
+            addAll(listOf(DateKind.Renewal, DateKind.TrialEnd))
+        }
         if (sentences.any(::saysPlanEnds)) add(DateKind.Renewal)
         if (fromList || saysNotBooked(title, lines)) add(DateKind.Event)
         if (fromList && !LIST_TOPIC.containsMatchIn(title)) addAll(DateKind.entries)
@@ -34,6 +36,16 @@ internal fun saysEnded(sentence: String): Boolean =
     (!SWITCHED.containsMatchIn(sentence) && sentence.statesAny(ENDED)) ||
         OFF_LABEL.containsMatchIn(sentence) ||
         (TURNED_OFF_STEMS.any { it in sentence } && sentence.statesAny(TURNED_OFF))
+
+/** "Status: Cancelled" alone names nothing, so the mail has to speak of a plan. */
+internal fun endsByItsState(sentences: List<String>): Boolean =
+    sentences.any(PLAN_STATE::matches) && sentences.any(A_PLAN::containsMatchIn)
+
+private val PLAN_STATE =
+    Regex(
+        """(?:status|statut|stato) ?: ?(?:cancell?ed|expired|ended|inactive|gekundigt|beendet|abgelaufen|""" +
+            """resiliee?|expiree?|disdett[oa]|scadut[oa])[.!]?""",
+    )
 
 /** Whether the mail calls a visit off, which a sentence that gives it a new day outweighs. */
 internal fun saysOff(
@@ -146,8 +158,7 @@ private val TURNED_OFF =
             listOf("(?:auto[- ]?renew(?:al)?|automatic renewal) (?:is|has been)(?: now)? disabled") +
             listOf("wir haben (?:deine|ihre) kündigung (?:erhalten|bestätigt)") +
             listOf("(?:deine|ihre) kündigung ist(?: bei uns)? eingegangen") +
-            listOf("(?:du hast|sie haben) (?:dein|ihr)e[mn]?$NAME $GERMAN_PLAN$NAME gekündigt") +
-            listOf("(?:du hast|sie haben) (?:dein|ihr) $GERMAN_PLAN$NAME gekündigt") +
+            listOf("(?:du hast|sie haben) (?:dein|ihr)(?:e[mn]?)?$NAME $GERMAN_PLAN$NAME gekündigt") +
             listOf("(?:hai|ha|avete) (?:disdetto|annullato|cancellato) (?:il )?(?:tuo|suo|vostro)$NAME abbonamento") +
             listOf("automatische verlängerung(?: ist| wurde)?(?: nun)? (?:ausgeschaltet|deaktiviert|aus)") +
             listOf("(?:vous avez|tu as) résilié", "(?:vous avez|tu as) désactivé le renouvellement") +

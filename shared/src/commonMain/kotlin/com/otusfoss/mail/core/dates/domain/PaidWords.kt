@@ -59,6 +59,7 @@ internal val THIS_BILL_PAID =
             listOf("(?:this|your) (?:invoice|bill) (?:has(?: now)? been|is|was) \\p{L}{1,12} paid") +
             listOf("(?:this|your) (?:invoice|bill) (?:has(?: now)? been|is|was)(?: \\p{L}{1,12})? settled") +
             listOf("invoice paid(?! on| after| late| by| within)") +
+            listOf("you(?:'re| are) all (?:settled|paid up)(?: up)? (?:for|on) (?:this|your) (?:bill|invoice)") +
             listOf(
                 "nothing (?:for you )?to pay(?!(?: [^ .]{1,12}){0,2} (?:until|before|yet|now|today))" +
                     "(?!(?: [^ .]{1,12}){0,3}? \\d)",
@@ -68,7 +69,9 @@ internal val THIS_BILL_PAID =
             listOf("(?:cette|votre) facture (?:a(?: bien)? été|est)(?: \\p{L}{1,12})? $PAID_FR") +
             listOf("facture (?:payée|acquittée|soldée)", "fattura (?:pagata|saldata)") +
             listOf("betrag dankend erhalten", "la (?:bolletta|fattura) è(?: stata)? (?:già )?(?:pagata|saldata)") +
-            listOf("(?:questa|la tua|la sua|la vostra) fattura (?:è(?: stata)? )?(?:già )?(?:pagata|saldata)"),
+            listOf(
+                "(?:questa|la tua|la sua|la vostra) fattura (?:(?:è(?: stata)?|risulta) )?(?:già )?(?:pagata|saldata)",
+            ),
     )
 
 private const val PAYMENT_WORD = """(?:payment|zahlung|zahlungsstatus|paiement|pagamento)"""
@@ -77,7 +80,7 @@ private const val DONE_STATE =
     """(?:paid|completed|complete|successful|processed|confirmed|received|bezahlt|erfolgt|abgeschlossen|""" +
         """erfolgreich|effectue|accepte|regle|paye|completato|effettuato|pagato)"""
 
-/** A label for a state with such a value, a line that says nothing but "paid", or no payment wanted. */
+/** A label for a state with such a value, or a line that says nothing but "paid". */
 internal val STATE_OF_PAYMENT =
     Regex(
         """(?<![\p{L}])(?:status|stato|statut|zahlungsstatus)(?: (?:del |du )?(?:payment|pagamento|paiement))?""" +
@@ -85,12 +88,44 @@ internal val STATE_OF_PAYMENT =
             """|^(?:$PAYMENT_WORD(?: status)?|statut du paiement|stato del pagamento) ?: ?$DONE_STATE(?![\p{L}])""" +
             """|^(?:paid|bezahlt|payee?|pagat[oa])(?: in full)?[.!]?$""" +
             """|^(?:paid|bezahlt|payee?|reglee?|pagat[oa]) (?:with|by|via|using|mit|per|par|con|tramite) """ +
-            """(?![^.]{0,60}\d[./-]\d)""" +
-            """|(?<![\p{L}])(?:no (?:further )?payment (?:is )?(?:needed|required|necessary|due)""" +
+            """(?![^.]{0,60}\d[./-]\d)""",
+    )
+
+/** That nothing has to be paid. The "no" is the news itself, so no negation is looked for. */
+internal val NO_PAYMENT =
+    Regex(
+        """(?<![\p{L}])(?:no (?:further )?payment (?:is )?(?:needed|required|necessary|due)""" +
             """|keine (?:weitere )?zahlung (?:ist )?(?:erforderlich|notig|noetig|notwendig)""" +
             """|aucun paiement(?: n'est)? (?:requis|necessaire)""" +
             """|nessun pagamento (?:e )?(?:richiesto|necessario|dovuto))(?![\p{L}])(?!(?: [^ .]{1,12}){0,2} """ +
             """(?:until|before|yet|bis|avant|fino))""",
+    )
+
+/**
+ * A sum that did move. Only forms of the past count: "is taken from your account each month" says how
+ * a bill is paid, not that it was.
+ */
+internal val PAYMENT_MADE =
+    Regex(
+        """(?<![\p{L}])(?:went through|has gone through|""" +
+            """(?:was|has been|have been)(?: \p{L}{1,12})? """ +
+            """(?:processed|successful|completed|received|accepted|taken|debited|charged)|""" +
+            """we(?: have|'ve)? (?:took|taken|charged|debited|received|collected)|""" +
+            """(?:wurde|wurden|haben wir|wir haben)(?![\p{L}])[^!?]{0,60}?(?<![\p{L}])""" +
+            """(?:belastet|abgebucht|eingezogen|erhalten)|""" +
+            """a(?: bien)? ete(?: \p{L}{1,14})? (?:effectue|prelevee?|debitee?|recue?|accepte)|""" +
+            """nous avons(?: bien)? (?:preleve|debite|recu)|""" +
+            """e andato a buon fine|e stat[oa](?: \p{L}{1,12})? (?:addebitat|effettuat|ricevut|prelevat)[oa]|""" +
+            """abbiamo(?: \p{L}{1,12})? (?:addebitato|ricevuto|prelevato)""" +
+            """)(?![\p{L}])""",
+    )
+
+/** Money for something else, or money that went back: the same sum pays no bill then. */
+internal val OTHER_OR_BACK =
+    wholeWords(
+        listOf("other", "another", "refund\\p{L}{0,3}", "returned", "deposit", "andere[mnrs]?", "zurück\\p{L}{0,12}") +
+            listOf("\\p{L}{0,6}erstattet", "anzahlung", "autre", "ancienne?", "rembours\\p{L}{0,3}", "acompte") +
+            listOf("altr[oa]", "rimbors\\p{L}{0,4}", "acconto"),
     )
 
 /** A payment that names this very bill. */
@@ -107,7 +142,8 @@ internal val THIS_PAYMENT_ARRIVED =
     wholeWords(
         listOf("received (?:your |the )?payment(?: of [^ ]{1,14})? for (?:this |your |the )?(?:invoice|bill)") +
             listOf(
-                "zahlung (?:für|zur|zu) (?:die |der |ihre )?rechnung(?: [^ ]{1,20})? (?:ist )?(?:erhalten|eingegangen)",
+                "zahlung (?:für|zur|zu) (?:die |der |ihre )?rechnung(?: [^ ]{1,20})? (?:ist )?" +
+                    "(?:bei uns )?(?:erhalten|eingegangen)",
             ) +
             listOf("reçu votre paiement (?:pour|de) (?:la |votre )?facture") +
             listOf("ricevuto il (?:tuo |suo )?pagamento (?:della|per la) fattura") +
@@ -135,9 +171,15 @@ internal val DONE_PAYMENT =
             """(?:charged|debited|taken) (?:$SUM )?(?:to|from|on) your (?:[^ ]{1,14} )?""" +
             """(?:card|account|visa|mastercard|paypal)|""" +
             """(?:card|account) (?:has been|was) (?:charged|debited)|""" +
+            """you(?: have|'ve)? paid $SUM|""" +
+            """(?:confirm|acknowledge) receipt of your payment|""" +
+            """(?:rechnungs)?betrag (?:ist|wurde) (?:bei uns )?(?:eingegangen|verbucht)|""" +
+            """(?:votre|ton) (?:paiement|reglement)(?: \p{L}{1,14}){0,3}? enregistre|""" +
+            """abbiamo registrato il (?:tuo |suo )?pagamento|""" +
             """we(?: have|'ve)? (?:charged|debited) (?:$SUM|your)|""" +
             """(?:wurde|wurden|haben wir)(?: [^ .]{1,20}){0,5}? (?:belastet|abgebucht|eingezogen)|""" +
-            """zahlung(?: [^ .]{1,20}){0,3}? (?:erfolgreich|durchgefuhrt|verarbeitet|abgeschlossen|erfolgt)|""" +
+            """zahlung(?: [^ .]{1,20}){0,3}? """ +
+            """(?:erfolgreich|durchgefuhrt|verarbeitet|abgeschlossen|erfolgt|verbucht)|""" +
             """paiement(?: [^ .]{1,20}){0,3}? (?:accepte|effectue|traite|reussi|valide)|""" +
             """(?:a ete|est) debitee?|""" +
             """pagamento(?: [^ .]{1,20}){0,3}? (?:andato a buon fine|riuscito|effettuato|completato|elaborato)|""" +

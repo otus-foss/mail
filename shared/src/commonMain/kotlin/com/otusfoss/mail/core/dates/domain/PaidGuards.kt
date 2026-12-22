@@ -36,6 +36,7 @@ private fun saysThisIsPaid(
     return saysThisBillInTheBody(words) ||
         saysABillWasPaid(words, title, body) ||
         saysItsPaymentArrived(words, body) ||
+        saysItsSumWasPaid(sentence, body) ||
         (!body.owedAfter(sentence.end) && saysItsStateIsPaid(words))
 }
 
@@ -45,18 +46,36 @@ private fun saysThisBillInTheBody(sentence: String): Boolean =
 private fun saysThisBillInTheSubject(title: String): Boolean = title.isNotEmpty() && saysThisBillInTheBody(title)
 
 /**
- * "Invoice INV-0042 was paid", which may also be told of another bill: an earlier one, or one with
- * another number. Beside money that is asked for, the subject has to name the same number.
+ * "Invoice INV-0042 was paid" or "we received your payment for invoice INV-0042", which may also be
+ * told of another bill: an earlier one, or one with another number. Beside money that is asked for,
+ * the number has to be this mail's: in its subject, or a second time on the page.
  */
 private fun saysABillWasPaid(
     sentence: String,
     title: String,
     body: Money,
-): Boolean =
-    says(sentence, A_BILL_PAID) &&
+): Boolean {
+    val told =
+        says(sentence, A_BILL_PAID) ||
+            (!body.leavesARest && !namesAnotherTime(sentence) && says(sentence, THIS_PAYMENT_ARRIVED))
+    return told &&
         !namesAnEarlierBill(sentence) &&
         isAboutThisBill(sentence, body.page) &&
-        (!body.asksForMoney || billNumbers(sentence).any { it in billNumbers(title) })
+        (!body.asksForMoney || billNumbers(sentence).any { it in billNumbers(title) || body.numbersTwice(it) })
+}
+
+/** "Your payment of £84.17 went through", under a bill for £84.17. */
+private fun saysItsSumWasPaid(
+    sentence: Placed,
+    body: Money,
+): Boolean =
+    !body.asksToPay &&
+        !body.leavesARest &&
+        !body.owedAfter(sentence.end) &&
+        body.namesTheSumOwed(sentence) &&
+        !namesAnotherTime(sentence.words) &&
+        !OTHER_OR_BACK.containsMatchIn(sentence.words) &&
+        says(sentence.words, PAYMENT_MADE)
 
 /** "Your payment for this bill", with no other time and nothing left open. */
 private fun saysItsPaymentArrived(
@@ -66,7 +85,7 @@ private fun saysItsPaymentArrived(
 
 /** A line that states this mail's payment: "PAID", "Payment status: Completed", "no payment needed". */
 private fun saysItsStateIsPaid(sentence: String): Boolean =
-    says(sentence, STATE_OF_PAYMENT) && !EARLIER_BILL.containsMatchIn(sentence)
+    (says(sentence, STATE_OF_PAYMENT) || sentence.statesAny(NO_PAYMENT)) && !EARLIER_BILL.containsMatchIn(sentence)
 
 /** News of some payment: this one, an amount, a sum taken from a card, or "paid in full". */
 private fun saysItArrived(
@@ -75,7 +94,9 @@ private fun saysItArrived(
 ): Boolean {
     val thisTime =
         sequenceOf(THIS_PAYMENT_ARRIVED, AMOUNT_ARRIVED, DONE_PAYMENT)
-            .any { says(sentence, it) } && !namesAnotherTime(sentence)
+            .any { says(sentence, it) } &&
+            !namesAnotherTime(sentence) &&
+            !OTHER_OR_BACK.containsMatchIn(sentence)
     return thisTime ||
         (says(sentence, PAID_IN_FULL) && !namesAnEarlierBill(sentence)) ||
         (!dueAhead && says(sentence, PAID_WORDS))
@@ -91,7 +112,18 @@ private val BILL_STEMS =
     listOf("pay", "paid", "paie", "paga", "zahl", "regl", "receipt", "quittung", "dankend", "balance", "due") +
         listOf("betrag", "saldo", "saldat", "solde", "beglich", "settle", "acquitt", "cancel", "void") +
         listOf("withdrawn", "storn", "aufgehoben", "annul", "credit", "gutschrift", "avoir", "money") +
-        listOf("charge", "debit", "belast", "abgebucht", "eingezogen", "addebit", "buon fine")
+        listOf(
+            "charge",
+            "debit",
+            "belast",
+            "abgebucht",
+            "eingezogen",
+            "addebit",
+            "buon fine",
+            "took",
+            "taken",
+            "prelev",
+        )
 
 /**
  * "Invoice 5512 - PAID", "Payment received". A subject that reminds, wants something or says what

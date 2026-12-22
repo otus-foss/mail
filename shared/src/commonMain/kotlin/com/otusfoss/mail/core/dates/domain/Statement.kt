@@ -183,7 +183,9 @@ private val EVERY_ONE =
             listOf("every", "each", "jede[rsmn]?", "toute?s?(?: les| la| le)?", "tous les", "chaque", "ogni") +
                 listOf("qualsiasi"),
         ).pattern +
-            """|(?<![\p{L}])(?:any(?! of (?:your|our)| (?:more|longer))|all(?!'| (?:of )?(?:your|our))|""" +
+            // "You are all settled" is every part of the reader's, not everyone's.
+            """|(?<![\p{L}])(?:any(?! of (?:your|our)| (?:more|longer))|""" +
+            """all(?!'| (?:of )?(?:your|our)| (?:settled|paid|sorted|done|set)(?![\p{L}]))|""" +
             """alle(?! \d| ore| ihre| deine))(?![\p{L}])""",
     )
 
@@ -222,7 +224,7 @@ private val VERB_FIRST =
         """^(?:(?:has|have|had|was|were|is|are|did|does|do|can|could|will|would|should|may) """ +
             """(?:you|your|the|this|that|it|we|my|our|there|invoice|bill|payment)|""" +
             """(?:wurde|wurden|ist|sind|hat|haben|hast|war|waren|wird|werden|kann|konnen|konnte) """ +
-            """(?:die|der|das|ihre?[mnrs]?|deine?[mnrs]?|unsere?|sie|du|er|es|diese[rs]?|eine?|""" +
+            """(?:die|der|das|ihre?[mnrs]?|deine?[mnrs]?|unsere?|wir|sie|du|er|es|diese[rs]?|eine?|""" +
             """\p{L}{0,20}rechnung))(?![\p{L}])""",
     )
 

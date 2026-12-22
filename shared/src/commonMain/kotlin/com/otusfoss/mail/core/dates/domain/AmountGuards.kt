@@ -44,6 +44,16 @@ internal class Money(
     val leavesARest: Boolean =
         REST_OPEN.containsMatchIn(page) || STILL_OPEN.findAll(page).any(::isAboveZero)
 
+    /** Whether [sentence] names an amount that is asked for above it, so it can be that very sum. */
+    fun namesTheSumOwed(sentence: Placed): Boolean {
+        val above = sentence.end - sentence.words.length
+        val owed = figures.filter { it.aboveZero && it.place < above }.map { cents(it.found.groupValues.last()) }
+        return SUM_NAMED.findAll(sentence.words).any { cents(it.value) in owed }
+    }
+
+    /** Whether the mail calls a bill [number] more often than the one time a sentence does. */
+    fun numbersTwice(number: String): Boolean = billNumbersIn(page).count { it == number } > 1
+
     /** Whether an amount is owed after [place], so that what stands there is about an earlier bill. */
     fun owedAfter(place: Int): Boolean = figures.any { it.aboveZero && it.place > place }
 
@@ -145,6 +155,8 @@ private const val REACH_BACK = 24
 private const val AMOUNT =
     """(?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?\d[\d.,']{0,14}+|""" +
         """\d[\d.,']{0,14}?(?:[.,]\d{2}(?![\d.,])| ?(?:[$€£]|chf|eur|usd|gbp)))"""
+
+private val SUM_NAMED = Regex(AMOUNT)
 
 private const val BEFORE_AMOUNT = """[ \n]?:?[ \n]?($AMOUNT)"""
 
