@@ -266,8 +266,9 @@ message read, so an alert with a code has no Mark read button. Like the buttons,
 unlock on a lock screen, and alerts that hide their message have none. A
 [reminder's](reminders.md#notifications) alert offers a code the same way, from the subject and the
 preview; the user's own draft gives none. Both are built with `readForAlert`, which first cuts the
-sender, the subject and the preview to 1,000 characters each, and the addresses to the last 500, so
-a hostile mail neither holds alerts up nor outgrows what Android carries between processes.
+sender, the subject and the preview to 1,000 characters each, so a hostile mail does not hold alerts
+up. The addresses stay whole until the alert is posted, so previews chosen per address and the phone
+rules read every one of them.
 
 The alert of a code that says how long it works goes when the code ends, also when it hides its
 message. `toNewMail` reads the lifetime from the preview. When the preview has none,
@@ -346,8 +347,9 @@ the summary, that none ends while Find dates is off, that a late end leaves a re
 a clear waits while alerts post, and that an ended alert is handled off the main thread. `AlertCodeLifetimesTest` checks where the
 end comes from, and that a refused or slow text request still posts the alert. `ReminderAlertsTest`
 and `ReminderCodeAlertsTest` check how the code of returned mail ends, `AlertTextTest` that long
-text is cut, and `AlertThreadTest` and `AlertOpenActivityTest` that posting and clearing leave the
-caller's thread.
+text is cut, `AlertRecipientsTest` that an address named before 500 others still hides its alert,
+and `AlertThreadTest` and `AlertOpenActivityTest` that posting and clearing leave the caller's
+thread.
 `EmailShortcutsTest` checks the `Email/set` patches against a mock server, an account
 without an Archive, Trash, or Spam folder, and a removed login. `MessageListingTest` checks finding
 the row of a message inside a conversation. `AlertRemovalTest` checks that removing an account

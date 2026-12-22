@@ -53,18 +53,4 @@ class AlertTextTest {
         assertEquals(listOf(1_000, 1_000, 999), listOf(alert.sender, alert.subject, alert.preview).map { it.length })
         assertEquals("482913", alert.code)
     }
-
-    @Test
-    fun aMailToThousandsCarriesItsLastAddressesWhichNameTheUser() {
-        val crowd = List(10_000) { "person$it@example.org" }
-        val tooLong = "a".repeat(300) + "@example.org"
-        val arrived = Instant.parse("2026-10-14T08:00:00Z")
-        val sent =
-            NewMail("ada", "m1", "Grace", "Hi", "Hi", arrived, recipients = crowd + tooLong + "ada@example.org")
-
-        val carried = sent.readForAlert(fromList = false, findDates = true, arrived).recipients
-
-        assertEquals(500, carried.size)
-        assertEquals(listOf("person9999@example.org", "ada@example.org"), carried.takeLast(2))
-    }
 }

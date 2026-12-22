@@ -106,10 +106,10 @@ internal fun EmailObject.findCode(texts: List<String>): SignInCode? =
 
 /**
  * This alert as it is first built. A sender's words are cut to what an alert can use, before
- * anything reads or marks them, so none of that takes long or outgrows what Android carries between
- * processes. Then comes the code those words give, none in the user's own draft, and while
- * [findDates] the end of that code, counted from when the mail [arrived]; [recorded] is the lifetime
- * the mail's saved record names.
+ * anything reads or marks them, so none of that takes long. The addresses stay whole, since which
+ * of them the user hides decides what the alert may show. Then comes the code those words give,
+ * none in the user's own draft, and while [findDates] the end of that code, counted from when the
+ * mail [arrived]; [recorded] is the lifetime the mail's saved record names.
  */
 internal fun NewMail.readForAlert(
     fromList: Boolean,
@@ -118,13 +118,7 @@ internal fun NewMail.readForAlert(
     recorded: Duration? = null,
 ): NewMail {
     val alert =
-        copy(
-            sender = sender.cutForAlert(),
-            subject = subject.cutForAlert(),
-            preview = preview.cutForAlert(),
-            // The delivered addresses name the user and stand last, so the cut keeps them.
-            recipients = recipients.filter { it.length <= MAX_ADDRESS_LENGTH }.takeLast(MAX_RECIPIENTS),
-        )
+        copy(sender = sender.cutForAlert(), subject = subject.cutForAlert(), preview = preview.cutForAlert())
     val found = if (draft) null else findSignInCode(CodeMail(alert.subject, listOf(alert.preview), fromList))
     val end = found?.takeIf { findDates }?.let { codeEndOf(arrived, it) { recorded } }
     return alert.copy(code = found?.value, codeExpiresAt = end?.expiresAt)
@@ -147,12 +141,6 @@ private fun String.cutForAlert(): String = cutTo(MAX_ALERT_TEXT)
 
 /** Far more than a notification shows. */
 private const val MAX_ALERT_TEXT = 1_000
-
-/** The longest address mail can be delivered to (RFC 5321, section 4.5.3.1.3). */
-private const val MAX_ADDRESS_LENGTH = 254
-
-/** Every button of an alert carries these addresses, so a mail to thousands would stop the alert. */
-private const val MAX_RECIPIENTS = 500
 
 /**
  * The alert for this email, its text cleaned as the inbox cleans it, so a sender cannot fake another.
