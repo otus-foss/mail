@@ -8,20 +8,31 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import com.otusfoss.mail.app.MailServices
+import com.otusfoss.mail.core.messages.presentation.MailClock
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The Remind me sheet while it is open: what it offers follows the mail's date. */
+/** The Remind me sheet while it is open: what it offers follows the mail's date and the clock. */
 @RunWith(RobolectricTestRunner::class)
 class OpenRemindSheetTest {
+    private val zone = TimeZone.currentSystemDefault()
+
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
-    private val app = DateRemindApp(compose)
+
+    /** A Monday at noon, later than the device's own clock, so a reminder set now waits. */
+    private var time = LocalDateTime(2031, 3, 10, 12, 0)
+    private val clock = MailClock({ time.toInstant(zone) }, { zone })
+    private val app = DateRemindApp(compose, clock)
     private val mail = MessageKey("ada", "m1")
 
     @Test
@@ -57,6 +68,44 @@ class OpenRemindSheetTest {
         compose.waitForNoNode(hasText(DAY_BEFORE))
         val after = top("Tomorrow morning")
         assertTrue("$before, then $between, then $after", after < between && between < before)
+    }
+
+    @Test
+    fun aTimeThatPassesLeavesTheSheetAndTheNextDaysComes() {
+        openTheSheet()
+        compose.onNode(hasText("This evening") and hasText("Today, 18:00")).assertExists()
+
+        tick(LocalDateTime(2031, 3, 10, 17, 0))
+        compose.waitForNoNode(hasText("This evening"))
+
+        tick(LocalDateTime(2031, 3, 11, 0, 0))
+        compose.waitForNode(hasText("This evening"))
+        compose.onNode(hasText("Tomorrow morning") and hasText("Wed, 8:00")).assertExists()
+        compose.onNodeWithText(DAY_BEFORE).assertExists()
+
+        tick(LocalDateTime(2031, 3, 14, 8, 0))
+        compose.waitForNoNode(hasText(DAY_BEFORE))
+    }
+
+    @Test
+    fun thePickerStartsAtTheTimeItIsNow() {
+        openTheSheet()
+
+        tick(LocalDateTime(2031, 3, 10, 13, 0))
+        compose.onNodeWithText("Pick date and time").performClick()
+        compose.onNode(hasText("Go") and hasClickAction()).performClick()
+        compose.onNodeWithText("Set reminder").performClick()
+
+        compose.waitFor { app.reminders.read().size == 1 }
+        assertEquals(app.millis(LocalDateTime(2031, 3, 10, 13, 5)), app.waitingFor())
+    }
+
+    private fun tick(to: LocalDateTime) {
+        compose.runOnIdle {
+            time = to
+            clock.read()
+        }
+        compose.waitForIdle()
     }
 
     private fun openTheSheet(): MailServices {

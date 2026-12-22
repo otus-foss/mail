@@ -10,6 +10,8 @@ device shows the mail as always.
   swipes, and the selection bar can offer it. No default bar holds it. It opens a sheet with the
   ready-made times of [Send later](compose.md#schedule-send), or a date and time within a year.
   When the mail already waits, its time is checked and **Remove reminder** takes the reminder back.
+  An open sheet follows the clock: a time that passes leaves it, the times of the next day come,
+  and the first time the picker offers moves on.
 - A mail with a due date, renewal, or trial's end also has **Remind me** on its
   [strip](dates.md#the-strip), or **Change** once it waits. All of them act on the same reminder.
 - When the sheet opens for one such mail, **The day before** leads the ready-made times: 8:00 on the

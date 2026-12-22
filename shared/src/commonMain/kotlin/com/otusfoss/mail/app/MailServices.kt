@@ -106,6 +106,8 @@ class MailServices(
     /** Where the dates in mail change: the main thread. */
     internal val main: CoroutineContext = Dispatchers.Main,
     private val domains: PublicSuffixDomainResolver = PublicSuffixDomainResolver(),
+    /** The time the screens read, which moves while Mail is in [visibility]. A test brings its own. */
+    internal val clock: MailClock = MailClock(),
     createClient: () -> JmapClient = { JmapClient() },
 ) : PushServices {
     internal val nightly: NightlyUpdates get() = host.nightly
@@ -120,9 +122,6 @@ class MailServices(
 
     /** Whether Mail is on screen; the platform reports it. */
     val visibility = MailVisibility()
-
-    /** The time the screens read, which moves while Mail is in [visibility]. */
-    internal val clock = MailClock()
 
     internal val serverStates by lazy { ServerStateCheck(connections) }
 

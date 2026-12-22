@@ -9,6 +9,7 @@ import com.otusfoss.core.designsystem.resources.symbol_edit_calendar
 import com.otusfoss.core.designsystem.resources.symbol_notifications_off
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.earliestPick
+import com.otusfoss.mail.core.messages.presentation.components.LocalMailClock
 import com.otusfoss.mail.core.messages.presentation.components.ReadyTime
 import com.otusfoss.mail.core.messages.presentation.components.TimePick
 import com.otusfoss.mail.core.messages.presentation.components.TimeSheet
@@ -19,6 +20,7 @@ import com.otusfoss.mail.core.reminders.presentation.ReminderChoice
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * Picks when a mail or draft comes back: the ready-made times of Send later, or a date and time
@@ -72,8 +74,11 @@ private fun ReadyTime.row(
 internal fun ReminderSheet(choice: ReminderChoice) {
     val request = choice.request ?: return
     val all by choice.all.collectAsState()
+    // The app's clock, so that a time that passes while the sheet is open leaves it.
+    val clock = LocalMailClock.current
+    val now = clock?.now?.toLocalDateTime(clock.deviceZone) ?: remember(request) { choice.nowHere() }
     ReminderSheet(
-        remember(request) { choice.nowHere() },
+        now,
         request.chosen(all?.values.orEmpty()),
         onRemind = { at ->
             choice.close()

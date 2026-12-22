@@ -16,6 +16,7 @@ import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.messages.presentation.MailClock
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.ReminderStore
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
@@ -27,31 +28,27 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
-import kotlinx.datetime.todayIn
 import org.junit.Assert.assertEquals
 import kotlin.time.Clock
 
 /** The whole app over a fake server, as the tests of Remind me on a deadline drive it through [compose]. */
 internal class DateRemindApp(
     private val compose: AndroidComposeTestRule<*, MainActivity>,
+    /** The clock the app follows. */
+    private val clock: MailClock = MailClock(),
 ) {
     val reminders = DeviceStore(InMemoryStringMapStore(), ReminderStore)
     val server = FakeFolderServer()
 
     /** A day to pay by, five days from now, on the clock the app follows. */
-    val due =
-        MailDate(
-            DateKind.Due,
-            Clock.System.todayIn(TimeZone.currentSystemDefault()).plus(DatePeriod(days = 5)),
-            source = DateSource.Booking,
-        )
+    val due = MailDate(DateKind.Due, clock.today.plus(DatePeriod(days = 5)), source = DateSource.Booking)
 
     /** Starts the app with [due] in the mail [dated], and waits until it is [showing] that text. */
     fun open(
         showing: String = "Welcome",
         dated: String = "m1",
     ): MailServices {
-        val services = server.services(reminders = reminders)
+        val services = server.services(reminders = reminders, clock = clock)
         // A date the user set, which reading the mail's body again leaves alone.
         services.dates.kept.change(MessageKey("ada", dated), due, due)
         compose.show { App(services = services) }
