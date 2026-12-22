@@ -1,19 +1,49 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.wholeWords
+
 /**
  * Whether the mail takes its bill back: a sentence or the subject [title] says it was cancelled or
  * that nothing is to be paid, or the mail is a credit note, by its subject or a heading among its
- * folded [lines].
+ * folded [lines]. A cancelled bill that another one replaces leaves the new one, and a credit on a
+ * bill that still asks for money is a line of it.
  */
 internal fun saysBillOff(
     title: String,
     sentences: List<String>,
     lines: List<String>,
-): Boolean =
-    sentences.any(::takesTheBillBack) ||
-        (BILL_OFF_TITLE.containsMatchIn(title) && !isHypothetical(title)) ||
-        CREDIT_NOTE.containsMatchIn(title) ||
-        lines.any { CREDIT_HEADING.matches(it.trim()) }
+): Boolean {
+    val page = lines.joinToString(" ")
+
+    fun cancelled() =
+        sentences.any { takesTheBillBack(it) && isAboutThisBill(it, page) } ||
+            (BILL_OFF_TITLE.containsMatchIn(title) && !isHypothetical(title) && isAboutThisBill(title, page))
+
+    fun credit() = lines.any { CREDIT_HEADING.matches(it.trim()) } && !statesAnOpenAmount(page)
+
+    return CREDIT_NOTE.containsMatchIn(title) ||
+        (!REPLACED.containsMatchIn(page) && cancelled()) ||
+        credit()
+}
+
+/** Whether what [sentence] says of a bill is said of this one: no other number stands on [page]. */
+internal fun isAboutThisBill(
+    sentence: String,
+    page: String,
+): Boolean {
+    val named = billNumbers(sentence)
+    return named.isEmpty() || billNumbers(page).all { it in named }
+}
+
+/** The numbers that [text], folded, gives its bills. */
+internal fun billNumbers(text: String): Set<String> = BILL_NUMBER.findAll(text).map { it.groupValues[1] }.toSet()
+
+private val REPLACED =
+    wholeWords(
+        listOf("replaces?", "replaced", "replacement", "new invoice", "corrected invoice", "revised invoice") +
+            listOf("ersetzt", "korrigierte", "neue rechnung", "remplace", "remplacée?", "rectificative") +
+            listOf("nouvelle facture", "sostituisce", "sostituit[ao]", "rettificata", "nuova fattura"),
+    )
 
 private fun takesTheBillBack(sentence: String): Boolean =
     speaksOfABill(sentence) &&
@@ -41,7 +71,13 @@ private const val LEAD = 20
 private val CANCELLED_STEMS = listOf("cancel", "void", "withdrawn", "storn", "aufgehoben", "annul")
 private val OWED_STEMS = listOf("need", "zahlt", "a payer", "a regler", "pagat")
 
-private const val BILL = """(?:invoice|bill|\p{L}{0,20}rechnung|facture|fattura|bolletta)"""
+internal const val BILL_NOUN = """(?:invoice|bill|\p{L}{0,20}rechnung|facture|fattura|bolletta)"""
+
+private val BILL_NUMBER =
+    Regex(
+        """(?<![\p{L}])$BILL_NOUN(?: (?:no|nr|n[o°]|number|nummer|numero)\.?)?(?: ?[#:])? ?""" +
+            """([a-z]{0,6}[-/]?\d[\w/-]{0,30})(?![\p{L}\d]|\.\d)""",
+    )
 
 private const val CANCELLED =
     """(?:cancell?ed|voided|void|withdrawn|storniert|aufgehoben|annulee?|annullat[oa]|stornat[oa])"""
@@ -53,13 +89,14 @@ private val BILL_WAS_CANCELLED =
     Regex(
         """(?<![\p{L}])(?:""" +
             // "Invoice INV-0042 has been cancelled", "die Rechnung wurde storniert".
-            """$BILL$NAMED (?:has been|have been|was|is|is now|wurde|ist|a ete|est|e stata|e)""" +
+            """$BILL_NOUN$NAMED (?:has been|have been|was|is|is now|wurde|ist|a ete|est|e stata|e)""" +
             """(?: [^ .,;:!?]{1,14}){0,2}? $CANCELLED|""" +
             // "We've cancelled invoice INV-0042", "has voided your invoice".
             """(?:we(?:'ve| have)?|has|have|nous avons|abbiamo)(?: \p{L}{1,14})? """ +
-            """(?:cancell?ed|voided|withdrawn|annule|annullato|stornato)(?: (?:your|the|this|la|votre))? $BILL|""" +
+            """(?:cancell?ed|voided|withdrawn|annule|annullato|stornato)""" +
+            """(?: (?:your|the|this|la|votre))? $BILL_NOUN|""" +
             // "Wir haben die Rechnung storniert".
-            """(?:haben|hat)(?: [^ .,;:!?]{1,20}){0,4}? $BILL$NAMED (?:storniert|aufgehoben)""" +
+            """(?:haben|hat)(?: [^ .,;:!?]{1,20}){0,4}? $BILL_NOUN$NAMED (?:storniert|aufgehoben)""" +
             """)(?![\p{L}])""",
     )
 
@@ -76,8 +113,8 @@ private val NOTHING_TO_PAY =
 
 private val BILL_OFF_TITLE =
     Regex(
-        """(?<![\p{L}])(?:$BILL$NAMED $CANCELLED|(?:cancell?ed|voided) $BILL|""" +
-            """(?:annulation|annullamento|stornierung) (?:de |di |der |ihrer )?(?:votre |la |l')?$BILL)""" +
+        """(?<![\p{L}])(?:$BILL_NOUN$NAMED $CANCELLED|(?:cancell?ed|voided) $BILL_NOUN|""" +
+            """(?:annulation|annullamento|stornierung) (?:de |di |der |ihrer )?(?:votre |la |l')?$BILL_NOUN)""" +
             """(?![\p{L}])""",
     )
 

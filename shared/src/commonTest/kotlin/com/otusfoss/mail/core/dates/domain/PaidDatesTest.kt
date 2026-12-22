@@ -96,6 +96,34 @@ class PaidDatesTest {
                 DUE,
             ),
         )
+
+    @Test
+    fun aPaidBillIsPaidWhateverDueDateItStillPrints() =
+        check(
+            *listOf(
+                "Invoice INV-0042 was paid on January 10, 2027.",
+                "Paid in full.",
+                "La facture 42 a été réglée.",
+                "Die Rechnung RE-2027-0042 wurde bezahlt.",
+                "La fattura 12 è stata pagata.",
+                "Amount remaining: $0.00",
+                "Restbetrag: 0,00 EUR",
+                "Reste à payer : 0,00 €",
+                "Restano da pagare: 0,00 €",
+                "Offener Betrag: 0,00 CHF",
+            ).map { tuesday(it, "$it\nDue date: January 29, 2027") }.toTypedArray(),
+        )
+
+    @Test
+    fun aZeroOrAPartBesideAnOpenAmountLeavesTheBill() =
+        check(
+            *listOf(
+                "Past due balance: $0.00\nAmount due: $79.99",
+                "Previous balance: $0.00\nPlease pay CHF 80.",
+                "We've received your payment of £20 for your invoice, but £64.17 is still open.",
+                "Invoice 1021 was paid in part. Remaining balance: CHF 40.00",
+            ).map { tuesday(it, "$it\nDue date: January 29, 2027", DUE) }.toTypedArray(),
+        )
 }
 
 private fun paid(

@@ -80,4 +80,11 @@ class OffBillDatesTest {
             "Total: \$48.00\nAmount paid: \$20.00",
             "Total: \$48.00\nAmount paid: \$48.00\nAmount due: \$12.00",
         )
+
+    @Test
+    fun aBillThatReplacesACancelledOneStaysDue() =
+        stands(
+            "We have cancelled invoice INV-0042. This one replaces it.",
+            "Invoice INV-0042 has been cancelled.\nInvoice INV-0043: CHF 80.00",
+        )
 }

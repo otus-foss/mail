@@ -217,4 +217,16 @@ class MailDateReaderTest {
             ).read(dateMail(plain = "Payable by 29 January 2027"))
         assertEquals(listOf("Due 2027-01-29"), found.kinds())
     }
+
+    @Test
+    fun aLabelWithAPastDaySaysTheBillIsPaid() {
+        val real = MailDateReader(zone = { TimeZone.of("Europe/Zurich") })
+        val paid = listOf("Paid on:", "Date paid:", "Bezahlt am:", "Payée le :", "Réglée le :", "Pagata il:")
+        paid.forEach {
+            val body = "Invoice 42\n$it 3 January 2027\nDue date: 29 January 2027"
+            assertEquals(emptyList(), real.read(dateMail(plain = body)).dates, it)
+        }
+        val ahead = "Invoice 42\nPaid on: 3 February 2027\nDue date: 29 January 2027"
+        assertEquals(1, real.read(dateMail(plain = ahead)).dates.size)
+    }
 }

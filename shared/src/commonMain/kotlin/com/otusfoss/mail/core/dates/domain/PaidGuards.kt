@@ -15,15 +15,49 @@ internal fun saysPaid(
     dueAhead: Boolean,
 ): Boolean {
     val open = lazy { statesAnOpenAmount(page) }
-
     val spoken = sentences.filter(::speaksOfABill)
 
-    fun arrived() = spoken.any { says(it, THIS_PAYMENT_ARRIVED) && !namesAnotherTime(it) }
+    fun settled() =
+        saysItArrived(spoken, page) || paidItsTotal(page) || owesNothing(page) || spoken.any(::saysPaidInFull)
 
     return subjectSaysPaid(title, open, dueAhead) ||
         spoken.any { says(it, THIS_BILL_PAID) || (!dueAhead && says(it, PAID_WORDS)) } ||
-        ((arrived() || paidItsTotal(page)) && !open.value)
+        spoken.any { saysABillWasPaid(it, title, page, open) } ||
+        (!open.value && !leavesARest(page) && settled())
 }
+
+/** This payment, or the amount the mail speaks of, is said to have arrived. */
+private fun saysItArrived(
+    spoken: List<String>,
+    page: String,
+): Boolean =
+    spoken.any { says(it, THIS_PAYMENT_ARRIVED) && !namesAnotherTime(it) } ||
+        spoken.any { saysTheAmountArrived(it, page) }
+
+/**
+ * "Invoice INV-0042 was paid", which may also be told of another bill: an earlier one, one with
+ * another number, or one beside an amount that is still open.
+ */
+private fun saysABillWasPaid(
+    sentence: String,
+    title: String,
+    page: String,
+    open: Lazy<Boolean>,
+): Boolean =
+    says(sentence, A_BILL_PAID) &&
+        !sentence.endsWith('?') &&
+        !namesAnEarlierBill(sentence) &&
+        isAboutThisBill(sentence, page) &&
+        (!open.value || billNumbers(sentence).any { it in billNumbers(title) })
+
+/** "We've received your payment of £49", with no request for money beside it. */
+private fun saysTheAmountArrived(
+    sentence: String,
+    page: String,
+): Boolean = says(sentence, AMOUNT_ARRIVED) && !namesAnotherTime(sentence) && !ASKS_FOR_MONEY.containsMatchIn(page)
+
+private fun saysPaidInFull(sentence: String): Boolean =
+    says(sentence, PAID_IN_FULL) && !namesAnEarlierBill(sentence) && !A_PART.containsMatchIn(sentence)
 
 /**
  * Whether [text], folded, holds a part of any word that pays or takes back a bill, which most
@@ -64,7 +98,7 @@ private fun says(
 ): Boolean =
     !isHypothetical(sentence) &&
         paid.findAll(sentence).any { found ->
-            !NEGATION.containsMatchIn(sentence.substring(maxOf(0, found.range.first - REACH), found.range.first))
+            !NEGATION.containsMatchIn(sentence.substring(maxOf(0, found.range.first - REACH), found.range.last + 1))
         }
 
 /** "Last month", "on 28 December", "your January payment": not the payment this bill asks for. */
@@ -97,15 +131,77 @@ private val THANKS_FOR_PAYMENT =
             """grazie per (?:il )?(?:tuo |suo )?pagamento)(?![\p{L}])""",
     )
 
-private val EARLIER =
+private val BEFORE_THIS =
+    listOf("last", "previous", "earlier", "letzte[mnrs]?", "vorige[mnrs]?", "vorherige[mnrs]?", "dernier") +
+        listOf("dernière", "précédente?", "ultim[oa]", "scors[oa]", "precedente")
+
+private val MONTHS =
+    listOf("january", "february", "march", "april", "june", "july", "august", "september", "october", "november") +
+        listOf("december", "januar", "februar", "märz", "mai", "juni", "juli", "oktober", "dezember", "janvier") +
+        listOf("février", "mars", "avril", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre") +
+        listOf("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre") +
+        listOf("ottobre", "dicembre")
+
+private val EARLIER = wholeWords(BEFORE_THIS + MONTHS)
+
+private fun namesAnEarlierBill(sentence: String): Boolean =
+    EARLIER_BILL.containsMatchIn(sentence) || MONTHS_BILL.containsMatchIn(sentence)
+
+private val EARLIER_BILL = wholeWords(BEFORE_THIS)
+
+/** "Your December invoice", "die Rechnung vom Dezember": another bill than this one. */
+private val MONTHS_BILL =
+    wholeWords(MONTHS).pattern.let { month ->
+        Regex("""$month $BILL_NOUN|$BILL_NOUN (?:for|of|from|vom|fur|de|d'|di|del mese di) ?$month""")
+    }
+
+/** A number or a name between a bill and what happened to it: "INV-0042", "n. 42", "2027-0042". */
+private const val A_NAME = """(?: [^ ,;:!?]{1,24}){0,3}?"""
+
+/** Words for a payment of this bill, whoever says it: the bill, the reader or the sender. */
+private val A_BILL_PAID =
+    Regex(
+        """(?<![\p{L}])(?:""" +
+            """$BILL_NOUN$A_NAME (?:has(?: already| now)? been|have been|was|is now)""" +
+            """(?: \p{L}{1,12})? (?:paid|settled)|""" +
+            """$BILL_NOUN$A_NAME (?:wurde|ist)(?: [^ ,;:!?]{1,20}){0,3}? (?:bezahlt|beglichen)|""" +
+            """$BILL_NOUN$A_NAME (?:a(?: bien)? ete|est(?: bien)?)""" +
+            """(?: \p{L}{1,14})? (?:payee|reglee|acquittee|soldee)|""" +
+            """$BILL_NOUN$A_NAME (?:e(?: stata)?|e gia stata|risulta)(?: \p{L}{1,12})? (?:pagata|saldata)|""" +
+            """(?:money|payment) for (?:your |the |this )?$BILL_NOUN$A_NAME""" +
+            """ (?:has )?(?:arrived|(?:been|was) received)|""" +
+            """you(?: have|'ve)? (?:paid|settled) (?:your |the |this |our )?$BILL_NOUN|""" +
+            """(?:sie haben|du hast) (?:die|ihre|unsere|deine) $BILL_NOUN$A_NAME (?:bezahlt|beglichen)|""" +
+            """(?:vous avez|tu as) (?:regle|paye) (?:la|votre|ta|notre) facture|""" +
+            """(?:hai|ha|avete) (?:pagato|saldato) (?:la |la tua |la sua )?(?:fattura|bolletta)""" +
+            """)(?![\p{L}])""",
+    )
+
+private val AMOUNT_ARRIVED =
+    Regex(
+        """(?<![\p{L}])(?:received your payment of|ihre zahlung (?:von|uber)|""" +
+            """recu votre (?:paiement|reglement) de|ricevuto il (?:tuo |suo )?pagamento di)""" +
+            """ (?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?)?\d""",
+    )
+
+private val ASKS_FOR_MONEY =
     wholeWords(
-        listOf("last", "previous", "earlier", "letzte[mnrs]?", "vorige[mnrs]?", "dernier", "dernière") +
-            listOf("précédente?", "ultim[oa]", "scors[oa]", "precedente", "january", "february", "march", "april") +
-            listOf("june", "july", "august", "september", "october", "november", "december", "januar", "februar") +
-            listOf("märz", "mai", "juni", "juli", "oktober", "dezember", "janvier", "février", "mars", "avril") +
-            listOf("juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre", "gennaio") +
-            listOf("febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre") +
-            listOf("dicembre"),
+        listOf("please pay", "pay by", "pay before", "bitte (?:zahlen|bezahlen|überweisen|begleichen)") +
+            listOf("(?:überweisen|zahlen|begleichen) sie", "veuillez (?:régler|payer)", "merci de (?:régler|payer)") +
+            listOf("la preghiamo", "si prega", "pagare entro"),
+    )
+
+/** Not "to be paid in full", which asks for the money. */
+private val PAID_IN_FULL =
+    Regex(
+        """(?<![\p{L}])(?<!be )(?<!etre )(?<!essere )(?<!until )(?:paid in full|vollstandig bezahlt|""" +
+            """vollumfanglich beglichen|(?:payee|reglee) en totalite|integralement (?:payee|reglee)|""" +
+            """(?:interamente|completamente) (?:pagata|saldata))(?! by| bis| werden| sein| avant| entro)(?![\p{L}])""",
+    )
+
+private val A_PART =
+    wholeWords(
+        listOf("deposit", "instal?lment", "anzahlung", "rate", "teilbetrag", "acompte", "acconto", "caparra"),
     )
 
 private val PAID_ALONE =
@@ -115,7 +211,7 @@ private val PAID_ALONE =
 private val RECEIPT =
     Regex(
         """(?<![\p{L}])(?<!checkout )(?:receipt|payment confirmation|zahlungsbestatigung|quittung|""" +
-            """confirmation de paiement|recu de (?:paiement|reglement)|conferma di pagamento|""" +
+            """confirmation de paiement|recu de (?:votre |ton )?(?:paiement|reglement)|conferma di pagamento|""" +
             """ricevuta di pagamento)(?![\p{L}])""",
     )
 
@@ -127,12 +223,6 @@ private val ASKS_STILL =
     )
 
 private const val REACH = 30
-
-/** Zero beside a label for what is owed; a balance brought forward or an opening one says nothing. */
-private const val NOTHING_OWED =
-    """(?<!previous )(?<!opening )(?<![\p{L}])(?:new balance|balance due|balance|amount due|total due|""" +
-        """offener betrag|rechnungsbetrag|zu zahlen|montant a payer|solde|importo da pagare|saldo)""" +
-        """ ?:? ?(?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?)?0(?:[.,]00)?(?![\d.,])"""
 
 private const val PAID_FR = "(?:payée|réglée|acquittée|soldée)"
 
@@ -153,8 +243,7 @@ private val THIS_BILL_PAID =
                 listOf("(?:questa|la tua|la sua|la vostra) fattura (?:è(?: stata)? )?(?:già )?(?:pagata|saldata)"),
         ).pattern +
             """|(?<![\p{L}])(?:status|stato|statut|zahlungsstatus)(?: (?:del |du )?(?:payment|pagamento|paiement))?""" +
-            """ ?:? ?(?:paid|bezahlt|payee?|pagat[oa])(?![\p{L}])""" +
-            "|$NOTHING_OWED",
+            """ ?:? ?(?:paid|bezahlt|payee?|pagat[oa])(?![\p{L}])""",
     )
 
 /** News of a payment for this bill, which an earlier payment can be told in too. */
@@ -181,4 +270,8 @@ private val PAID_WORDS =
     )
 
 private val NEGATION =
-    Regex("""(?<![\p{L}])(?:no|not|kein\p{L}{0,2}|nicht|pas|aucune?|non|nessun[oa]?|never)(?![\p{L}])|n't""")
+    Regex(
+        // "No. 42" and "no 42" are numbers.
+        """(?<![\p{L}])(?:no(?!\.| ?[a-z]{0,3}\d)|not|kein\p{L}{0,2}|nicht|pas|aucune?|non|nessun[oa]?|never)""" +
+            """(?![\p{L}])|n't""",
+    )
