@@ -7,11 +7,11 @@ import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.domain.byMail
-import com.otusfoss.mail.core.messages.domain.lastReceived
 import com.otusfoss.mail.core.messages.domain.threadMailboxes
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
+import com.otusfoss.mail.feature.inbox.domain.upcomingFirst
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -45,9 +45,8 @@ class UpcomingSource(
                 .associateWith { folders(it) }
         val rows =
             found.messages
-                .mapNotNull { row -> row.dateOn(day, counting[row.location.accountId].orEmpty())?.let { it to row } }
-                .sortedWith(SOONEST_FIRST)
-                .map { (date, row) -> row.placedOn(date) }
+                .mapNotNull { row -> row.dateOn(day, counting[row.location.accountId].orEmpty())?.let(row::placedOn) }
+                .upcomingFirst()
                 .filter { query.keeps(it) }
         return found.copy(messages = rows)
     }
@@ -62,8 +61,3 @@ private fun MailMessage.placedOn(date: MailDate): MailMessage {
     val at = date.day.atTime(date.time ?: LocalTime(0, 0))
     return copy(placedBy = RowPlacement(at, upcoming = true, shows = date))
 }
-
-/** By day, on one day a date without a time first, then by time; equal ones as they arrived, newest first. */
-private val SOONEST_FIRST =
-    compareBy<Pair<MailDate, MailMessage>>({ it.first.day }, { it.first.time })
-        .thenByDescending { it.second.lastReceived }
