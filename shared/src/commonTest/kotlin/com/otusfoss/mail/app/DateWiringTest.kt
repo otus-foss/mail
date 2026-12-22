@@ -95,6 +95,21 @@ class DateWiringTest {
         }
 
     @Test
+    fun mailTheServerNoLongerHasTakesItsRecordAndBodyAlong() =
+        runTest {
+            cache.saveBodies(bill)
+            val services = services()
+            services.dates.readMissing()
+
+            services.dates.lists.gone(setOf(invoice))
+            services.dates.readMissing()
+
+            assertEquals(0, services.count())
+            assertEquals(emptyMap(), cache.records())
+            assertEquals(emptyMap(), services.cache.withAccount("ada") { it.read("ada", CacheKind.Body, listOf("m1")) })
+        }
+
+    @Test
     fun aRemovedAccountLeavesNothing() =
         runTest {
             cache.saveBodies(bill)

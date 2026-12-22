@@ -4,6 +4,8 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.core.jmap.login.LoginStoreException
+import com.otusfoss.mail.core.cache.CacheKind
+import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.dates.data.AheadReach
@@ -13,11 +15,17 @@ import com.otusfoss.mail.core.dates.data.MailDateReader
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.dates.presentation.ReadRecords
+import com.otusfoss.mail.core.dates.presentation.add
+import com.otusfoss.mail.core.dates.presentation.events
+import com.otusfoss.mail.core.dates.presentation.prepare
+import com.otusfoss.mail.core.dates.presentation.withEventOn
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.domain.BodyPrefetch
 import com.otusfoss.mail.core.messages.domain.allows
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.feature.inbox.data.ListDates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -25,6 +33,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
@@ -46,6 +55,29 @@ class DateServices internal constructor(
 ) : LoginLifecycle {
     /** The dates in mail, for every screen. */
     val kept = MailDates(stores.dates, ::enabled)
+
+    /** The dates as a list's source reads them. */
+    internal val lists: ListDates =
+        object : ListDates {
+            override fun withEventOn(days: ClosedRange<LocalDate>) = kept.withEventOn(days)
+
+            override fun events(mail: MessageKey) = kept.events(mail)
+
+            override fun speaksFor(mail: MessageKey) = kept.speaksFor(mail)
+
+            override suspend fun load() = this@DateServices.load()
+
+            /** The record and body go too, or the next run would read the mail again. */
+            override suspend fun gone(mails: Set<MessageKey>) {
+                if (mails.isEmpty()) return
+                withContext(main) { kept.drop(mails) }
+                mails.groupBy({ it.loginId }, { it.emailId }).forEach { (loginId, ids) ->
+                    whileAccountStays {
+                        cache.withAccount(loginId) { account -> account.forget(loginId, ids) }
+                    }
+                }
+            }
+        }
 
     private val records =
         DateRecords(cache, MailDateReader(trackForwards = host.trackForwards), sites, { id ->
@@ -154,8 +186,9 @@ class DateServices internal constructor(
     ) {
         if (records.isEmpty()) return
         handedOver = true
-        val read = withContext(Dispatchers.Default) { ReadRecords(loginId, records) }
-        withContext(main) { kept.add(read) }
+        // Grouping thousands of records takes a while, so it happens before the main thread takes them.
+        val addition = withContext(Dispatchers.Default) { kept.prepare(ReadRecords(loginId, records)) }
+        withContext(main) { kept.add(addition) }
     }
 }
 
@@ -177,6 +210,18 @@ private fun MailPlatform.aheadReach(): AheadReach {
         BodyPrefetch.Unmetered.allows(network) -> AheadReach.Everything
         else -> AheadReach.NewMail
     }
+}
+
+private suspend fun MailCache.forget(
+    loginId: String,
+    ids: List<String>,
+) = try {
+    write(loginId) {
+        remove(CacheKind.Dates, ids)
+        remove(CacheKind.Body, ids)
+    }
+} catch (expected: CacheStorageException) {
+    // The next load finds them gone again.
 }
 
 private suspend fun JmapConnections.savedLoginsOrNull(): List<JmapLogin>? =

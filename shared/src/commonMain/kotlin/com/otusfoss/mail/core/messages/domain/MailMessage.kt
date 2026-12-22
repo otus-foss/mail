@@ -71,16 +71,28 @@ internal val MailMessage.lastReceived: ReceivedAt
 
 /**
  * A row's place in a list by the time [at] instead of by when its newest email arrived. An [upcoming]
- * row is listed before all others, the soonest first, as on the Reminders page.
+ * row is listed before all others, the soonest first, as on the Reminders page. A [dated] row is
+ * there for a date its mail names, so it still shows when it arrived.
  */
 data class RowPlacement(
     val at: LocalDateTime,
     val upcoming: Boolean = false,
+    val dated: Boolean = false,
 )
 
-/** The date and time that place the row in a list, which it also shows. */
+/** Whether the row is placed by a date its mail names, on top of the Inbox. */
+internal val MailMessage.isDated: Boolean
+    get() = placedBy?.dated == true
+
+/** Whether every email the list holds of this row is in a folder that stays quiet, such as Sent or Trash. */
+internal val MailMessage.listedQuietly: Boolean
+    get() =
+        conversation?.members?.all { it.mailboxRole?.staysQuiet == true }
+            ?: (location.mailboxRole?.staysQuiet == true)
+
+/** The date and time the row shows, which also place it in a list unless a date its mail names does. */
 internal val MailMessage.listedAt: ReceivedAt
-    get() = placedBy?.at?.toReceivedAt() ?: lastReceived
+    get() = placedBy?.takeUnless { it.dated }?.at?.toReceivedAt() ?: lastReceived
 
 /**
  * A folder shown on a message's row. [color] is the saved folder color's name, null while it has

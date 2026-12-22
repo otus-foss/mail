@@ -52,7 +52,8 @@ call.
 
 `MailDates` in `core/dates/presentation` is what screens read (`services.dates.kept`). It answers
 with every date of a mail, past ones too. It changes on the main thread. What was read is made ready
-for it off that thread; grouping the records into dates runs on it.
+and grouped into dates off that thread (`prepare`), which then only takes the result. A change the
+user made meanwhile groups it again.
 
 ### A later mail about the same booking
 
@@ -75,8 +76,10 @@ off in words, stays for five years and 90 days after it arrived, which is as far
 taken. Mails about one booking
 count against each other: if the mail that moved a booking went first, the old day would show again.
 A decision goes 90 days after the last day it named, and not while the device still has a record of
-its mail: a newer finder can read a later day in it, which must not undo a removal. Removing an account drops its records and
-decisions, on the main thread, where decisions are written.
+its mail: a newer finder can read a later day in it, which must not undo a removal. Removing an
+account drops its records and decisions, on the main thread, where decisions are written. So does a
+mail that a list finds the server no longer has (`DateServices.gone`), with its cached body, so it
+is not read again.
 
 ### The switch and a new finder
 
@@ -215,6 +218,9 @@ quoted date cannot reorder what the app shows around it.
 `counting` takes the first date of a mail that is not over, today included, by the day the mail
 prints. On one day, a date without a time comes first, then the earlier time, then a due date, a
 trial's end, a renewal, and an event.
+
+An event today or tomorrow also puts its conversation [on top of the
+Inbox](inbox.md#tickets-on-top).
 
 A mail counts while it is in a mailbox other than Trash, Spam, Sent, Drafts, and Scheduled, the
 same roles that raise no alert. A mail that is also in Spam counts as spam.

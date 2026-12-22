@@ -19,18 +19,22 @@ import com.otusfoss.mail.feature.inbox.presentation.OpenRequest
 
 /**
  * The open message, the selected rows, and the row gestures that change them; [selectAll] selects
- * the rows given. [moveChoice] is the Move to sheet a row's Move swipe opens, and [dateChoice] the
- * sheet of a row's date pill.
+ * the rows given. [sheets] are what a row opens over the list.
  */
 internal class InboxRows(
     val opened: MailMessage?,
     val selected: List<MailMessage>,
     val gestures: RowGestures,
-    val moveChoice: MoveChoice,
-    val dateChoice: DateChoice,
+    val sheets: RowSheets,
     val clearSelection: () -> Unit,
     val selectAll: (List<MailMessage>) -> Unit,
     val close: () -> Unit,
+)
+
+/** The sheets a row opens over the list: Move to for its swipe, and the date sheet for its pill. */
+internal class RowSheets(
+    val move: MoveChoice,
+    val date: DateChoice,
 )
 
 /**
@@ -86,8 +90,7 @@ internal fun rememberInboxRows(
         messages.openedRow(openedIds),
         selected,
         gestures,
-        moveChoice,
-        dateChoice,
+        RowSheets(moveChoice, dateChoice),
         clearSelection,
         selectAll = { rows -> selectedIds = rows.map { it.sourceRowIds } },
     ) { openedIds = emptyList() }

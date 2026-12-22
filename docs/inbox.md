@@ -250,13 +250,38 @@ the selection. With nothing selected, the list shows its own bar with **New mail
 **Filters**, and **Mark all read**. See [action bar](action-bar.md) for the actions, settings, and
 storage.
 
+## Tickets on top
+
+A conversation whose [date](dates.md) is an event today or tomorrow, by the day the mail prints,
+stands first in the Inbox, from every folder that counts, read or unread. Several come soonest
+first: by day, then a date without a time, then by time. Two of one minute stand as they arrived.
+The other rows follow. A conversation shows once, and its row shows when it arrived. Deadlines do
+not come up. With categories on, the row is on Primary and on its own pill, and each pill's unread
+count includes it.
+
+Only the Inbox page's own list does this. A search, a folder pill, and a filter show their mail
+as it arrived, and so do folder pages. `DatedMailSource` in `feature/inbox/data` adds the rows:
+it reads the loaded ones' dates and fetches the rest with `MailSource.rowsOf`, from the device
+first. A mail the server no longer has loses its date record. A row on top for its date says
+nothing about how far the list has loaded.
+
+The place is decided when the list loads, so a row does not move at midnight; the next load moves
+it. A date the user changes or removes, and the **Find dates in mail** switch, load the list again
+at once. A list's first rows wait for the dates saved on the device (`DateServices.load`), so
+pills and tickets are there from the start. The first rows' bodies download ahead, so a ticket on
+top opens offline.
+
+A ticket that waits for a [reminder](reminders.md) stays hidden until then, also on its own day.
+Once it came back it stands in the ticket's place and says "Reminder" until opened.
+
 ## Message rows
 
 Each row is Core's `CompactContentRow`. The first line is the subject, bold while unread, with when the
 message arrived: the time today, "Yesterday", the weekday within the last week, and the saved date
 format before that (`receivedLabel`). The second line is the sender's name, or the address when
 the message has none. Mail that a [reminder](reminders.md) brought back shows and sorts by the time it
-came back, and its second line starts with "Reminder" until it is opened.
+came back, and its second line starts with "Reminder" until it is opened. A
+[ticket on top of the Inbox](#tickets-on-top) keeps the time it arrived.
 
 The second line can end in one pill, in this order: a [one-time code](codes.md) that is still
 offered, else a [parcel](tracking.md), else a [date the mail names](dates.md). A code or a parcel

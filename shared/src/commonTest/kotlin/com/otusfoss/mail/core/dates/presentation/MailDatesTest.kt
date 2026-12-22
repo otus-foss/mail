@@ -65,7 +65,7 @@ class MailDatesTest {
 
         assertEquals(setOf(ticket), read.empty)
         assertEquals(setOf(code), read.found.keys)
-        dates.add(read)
+        dates.add(dates.prepare(read))
         assertEquals(emptyList(), days())
         assertEquals(listOf(13), days(code))
     }

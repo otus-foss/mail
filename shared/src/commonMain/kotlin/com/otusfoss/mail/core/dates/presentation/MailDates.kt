@@ -1,6 +1,5 @@
 package com.otusfoss.mail.core.dates.presentation
 
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -8,7 +7,6 @@ import com.otusfoss.mail.core.dates.domain.DateDecision
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.SpokenFor
-import com.otusfoss.mail.core.dates.domain.datesThatCount
 import com.otusfoss.mail.core.dates.domain.soonestFirst
 import com.otusfoss.mail.core.dates.domain.spokenFor
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
@@ -25,41 +23,49 @@ class MailDates(
     private val store: DeviceStore<MessageKey, DateDecision>? = null,
     private val enabled: () -> Boolean = { true },
 ) {
-    private var records by mutableStateOf(emptyMap<MessageKey, DateRecord>())
-    private var decisions by mutableStateOf(store?.read().orEmpty())
-    private val counted by derivedStateOf { datesThatCount(records, decisions) }
+    /** Everything held. Outside this class only [add] sets it, to a grouping made ahead. */
+    internal var shown by mutableStateOf(GroupedDates(emptyMap(), store?.read().orEmpty()))
 
     /** How often each login was forgotten, so an undo from before a removal does nothing. */
     private val removals = mutableMapOf<String, Int>()
 
+    /** The dates of every mail; none while the switch is off. */
+    internal val counted: Map<MessageKey, List<MailDate>> get() = if (enabled()) shown.counted else emptyMap()
+
     /** Every date of [mail], past ones too; none while the switch is off. */
-    operator fun get(mail: MessageKey): List<MailDate> = if (enabled()) counted[mail].orEmpty() else emptyList()
+    operator fun get(mail: MessageKey): List<MailDate> = counted[mail].orEmpty()
+
+    /** What the user made of each mail's dates, which changes with their choices only. */
+    val decisions: Map<MessageKey, DateDecision> get() = shown.decisions
 
     /** What [mail] speaks for among its conversation's older mail; nothing while the switch is off. */
     fun speaksFor(mail: MessageKey): SpokenFor {
         if (!enabled()) return SpokenFor()
         // Removing leaves no date, so the kinds the user took off are those the mail was found with.
-        val removed = records[mail]?.found?.dates.takeIf { decisions[mail]?.dates?.isEmpty() == true }
+        val removed =
+            shown.records[mail]
+                ?.found
+                ?.dates
+                .takeIf { decisions[mail]?.dates?.isEmpty() == true }
         return spokenFor(
             dates = counted[mail].orEmpty(),
             removed = removed.orEmpty().map { it.kind }.toSet(),
-            withdrawals = records[mail]?.found?.withdrawals.orEmpty(),
+            withdrawals =
+                shown.records[mail]
+                    ?.found
+                    ?.withdrawals
+                    .orEmpty(),
         )
     }
 
     /** How long the one-time code in [mail] works; null when the mail does not say or the switch is off. */
-    fun codeLifetime(mail: MessageKey): Duration? = if (enabled()) records[mail]?.found?.codeLifetime else null
+    fun codeLifetime(mail: MessageKey): Duration? = if (enabled()) shown.records[mail]?.found?.codeLifetime else null
 
     /** Takes in what the finder read, by email id. A mail read again replaces what it had. */
     fun add(
         loginId: String,
         records: Map<String, DateRecord>,
-    ) = add(ReadRecords(loginId, records))
-
-    /** As the other [add], for records a caller made ready off the main thread. */
-    internal fun add(read: ReadRecords) {
-        records = records - read.empty + read.found
-    }
+    ) = add(prepare(ReadRecords(loginId, records)))
 
     /**
      * Puts [to] in the place of [from], and keeps this mail's dates as they are from then on. When the
@@ -92,15 +98,20 @@ class MailDates(
     /** Drops what it holds of a removed account. */
     fun forget(loginId: String) {
         removals[loginId] = (removals[loginId] ?: 0) + 1
-        records = records.filterKeys { it.loginId != loginId }
-        val saved = current
-        val kept = saved.filterKeys { it.loginId != loginId }
-        if (kept.size < saved.size) store?.write(kept)
-        decisions = kept
+        drop((shown.records.keys + current.keys).filter { it.loginId == loginId }.toSet())
     }
 
     /** The logins anything is here of, so that forgetting one of them has something to drop. */
-    internal val logins: Set<String> get() = (records.keys + decisions.keys).map { it.loginId }.toSet()
+    internal val logins: Set<String> get() = (shown.records.keys + shown.decisions.keys).map { it.loginId }.toSet()
+
+    /** Drops what it holds of [mails], such as mail the server no longer has. */
+    fun drop(mails: Set<MessageKey>) {
+        val saved = current
+        if (mails.none { it in saved || it in shown.records }) return
+        val kept = saved - mails
+        if (kept.size < saved.size) store?.write(kept)
+        shown = GroupedDates(shown.records - mails, kept)
+    }
 
     /**
      * Decides that [mail] has what [change] makes of its dates, unless it never had one. The
@@ -112,15 +123,20 @@ class MailDates(
         change: (List<MailDate>) -> List<MailDate>,
     ) {
         val before = current[mail]
-        val shown = before?.dates ?: counted[mail].orEmpty()
-        val dates = change(shown)
-        val named = shown + dates + records[mail]?.found?.dates.orEmpty()
+        val had = before?.dates ?: counted[mail].orEmpty()
+        val dates = change(had)
+        val named =
+            had + dates +
+                shown.records[mail]
+                    ?.found
+                    ?.dates
+                    .orEmpty()
         val until = (named.map { it.day } + listOfNotNull(before?.until)).maxOrNull() ?: return
         write(mail, before?.copy(dates = dates, until = until) ?: DateDecision(dates, until))
     }
 
     /** The store's current content, which may no longer hold what was read before. */
-    private val current: Map<MessageKey, DateDecision> get() = store?.read() ?: decisions
+    private val current: Map<MessageKey, DateDecision> get() = store?.read() ?: shown.decisions
 
     /** Keeps [decision] for [mail], or none once it says nothing. */
     private fun write(
@@ -130,7 +146,7 @@ class MailDates(
         val saved = current
         val next = if (decision.isEmpty) saved - mail else saved + (mail to decision)
         store?.write(next)
-        decisions = next
+        shown = GroupedDates(shown.records, next)
     }
 }
 

@@ -58,7 +58,9 @@ or the notification opens it in Write.
   `DeviceDrafts`, Write, and the sender tell the reminders each new id.
 
 Two `MailSource` decorators in `feature/inbox/data` change the lists. `RemindedMailSource` hides and
-places mail in the Inbox's own list only, and `RemindersSource` is the Reminders page. Both read
+places mail in the Inbox's own list only, and `RemindersSource` is the Reminders page.
+`RemindedMailSource` works on the rows of `DatedMailSource`, which puts
+[tickets on top](inbox.md#tickets-on-top), so a waiting ticket is hidden too. Both read
 single rows with `MailSource.rowsOf`, from the device's cache first and then from the server, and
 place them with `MailMessage.placedBy`, which `searchMessages` sorts by. The Reminders page brings
 each login's mail up to date for them. The Inbox's own load has just done that, so there only mail

@@ -87,7 +87,8 @@ internal fun MailSource.watched(foreground: Foreground): MailSource {
         override suspend fun rowsOf(
             mails: Set<MessageKey>,
             cached: Boolean,
-        ): InboxSnapshot = foreground.during { source.rowsOf(mails, cached) }
+            listed: Boolean,
+        ): InboxSnapshot = foreground.during { source.rowsOf(mails, cached, listed) }
 
         override suspend fun count(
             scope: MailScope,

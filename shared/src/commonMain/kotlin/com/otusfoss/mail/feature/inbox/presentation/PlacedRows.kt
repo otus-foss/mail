@@ -20,7 +20,7 @@ internal fun MailMessage.dateLabel(
     today: LocalDate,
 ): String =
     placedBy
-        ?.takeIf { it.upcoming }
+        ?.takeIf { it.upcoming && !it.dated }
         ?.let { dates.presetTimeLabel(it.at, today.atTime(0, 0)) }
         ?: dates.listDateLabel(listedAt, today, layout)
 

@@ -10,7 +10,6 @@ import com.otusfoss.mail.core.messages.domain.QuickFacet
 import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.domain.TypeFacet
-import com.otusfoss.mail.core.messages.domain.listedAt
 
 data class InboxSearch(
     val query: String = "",
@@ -48,13 +47,8 @@ fun searchMessages(
             .trim()
             .split(Regex("\\s+"))
             .filter(String::isNotEmpty)
-    val newestFirst = compareByDescending<MailMessage> { it.listedAt }
-    val (upcoming, listed) =
-        messages
-            .filter { message -> message.isMatch(search, filters, terms) }
-            .partition { it.placedBy?.upcoming == true }
-    return upcoming.sortedBy { it.placedBy?.at } +
-        listed.sortedWith(if (filters.sort == FilterSort.NewestFirst) newestFirst else newestFirst.reversed())
+    val order = if (filters.sort == FilterSort.NewestFirst) newestFirst else newestFirst.reversed()
+    return messages.filter { message -> message.isMatch(search, filters, terms) }.upcomingFirst(order)
 }
 
 private fun MailMessage.isMatch(

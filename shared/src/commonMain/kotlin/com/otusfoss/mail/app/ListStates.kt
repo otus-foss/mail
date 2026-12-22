@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.mailbox.folderTree
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.domain.MailboxScope
+import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.accountId
 import com.otusfoss.mail.core.messages.domain.prefetch
 import com.otusfoss.mail.core.messages.presentation.MailEdits
@@ -15,6 +16,7 @@ import com.otusfoss.mail.core.messages.presentation.MessageMarking
 import com.otusfoss.mail.core.messages.presentation.MessageMoves
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.mayMark
+import com.otusfoss.mail.feature.inbox.data.DatedMailSource
 import com.otusfoss.mail.feature.inbox.data.RemindedMailSource
 import com.otusfoss.mail.feature.inbox.data.RemindersSource
 import com.otusfoss.mail.feature.inbox.data.remindersScope
@@ -54,12 +56,16 @@ internal class ListStates(
     private val pageFeeds = mutableSetOf<InboxFeedState>()
 
     /** What the list pages load, the Reminders page among them. */
-    private val pageMail = RemindersSource(services.mail, services.reminders.kept)
+    private val pageMail = RemindersSource(dated(ownScope = { null }), services.reminders.kept)
 
     val reminders = ReminderStates(services, edits, dates) { behavior.behavior.list.inbox }
 
     val feed =
-        feedIn(inboxScope, scope, RemindedMailSource(services.mail, services.reminders.kept) { inboxScope })
+        feedIn(
+            inboxScope,
+            scope,
+            RemindedMailSource(dated { inboxScope }, services.reminders.kept) { inboxScope },
+        )
 
     init {
         scope.launch { prefetch(feed) }
@@ -72,7 +78,27 @@ internal class ListStates(
                     pageFeeds.filter { it.defaultScope == remindersScope }.forEach(::reread)
                 }
         }
+        scope.launch {
+            // A date the user changes or removes moves its row at once. Midnight does not.
+            snapshotFlow { services.dates.kept.decisions to behavior.behavior.read.findDates }
+                .drop(1)
+                .collect { reread(feed) }
+        }
     }
+
+    /** The app's mail with the dates loaded first, and the tickets on top of [ownScope]'s own list. */
+    private fun dated(ownScope: () -> MailScope?): MailSource =
+        DatedMailSource(
+            services.mail,
+            services.dates.lists,
+            folders = { loginId ->
+                services.mailboxes.cached(loginId).associate {
+                    it.id to MessageFolder(it.id, listOf(it.mailboxName), it.role)
+                }
+            },
+            today = { services.clock.today },
+            ownScope,
+        )
 
     val pageFilters = PageFilters()
 
@@ -124,7 +150,7 @@ internal class ListStates(
             }
     }
 
-    /** Loads [feed] again after a reminder changed which mail it holds, the device's copy first. */
+    /** Loads [feed] again after a reminder or a date changed which mail it holds, the device's copy first. */
     private fun reread(feed: InboxFeedState) = feed.refresh(cachedFirst = true, keepReport = true, recentStale = true)
 
     private fun opened(

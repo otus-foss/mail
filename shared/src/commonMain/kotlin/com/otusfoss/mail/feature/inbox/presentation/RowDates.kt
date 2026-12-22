@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.byMail
+import com.otusfoss.mail.core.messages.domain.listedQuietly
 import com.otusfoss.mail.core.messages.domain.threadMailboxes
 import kotlinx.datetime.LocalDate
 
@@ -34,9 +35,3 @@ data class RowDates(
         return conversationDate(newestFirst, own, today, kept::speaksFor) { kept[it] }
     }
 }
-
-/** Whether every email the list holds of this row is in a folder that stays quiet. */
-private val MailMessage.listedQuietly: Boolean
-    get() =
-        conversation?.members?.all { it.mailboxRole?.staysQuiet == true }
-            ?: (location.mailboxRole?.staysQuiet == true)

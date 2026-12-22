@@ -108,8 +108,8 @@ internal class JmapMailRows(
 /**
  * [login]'s rows of the emails [ids] as the cache holds them, mapped like list rows. Each shows from
  * the inbox when it is there, else from the Archive, else from another of its [mailboxes] outside
- * Trash and Spam, with Sent, Drafts, and Scheduled last; one in none of them gives no row. The [waiting] drafts, which the server does not
- * have yet, show from Drafts.
+ * Trash and Spam, with Sent, Drafts, and Scheduled last; one in none of them gives no row. The
+ * [waiting] drafts, which the server does not have yet, show from Drafts.
  */
 internal suspend fun MailCache.rowsOf(
     login: JmapLogin,
@@ -119,7 +119,7 @@ internal suspend fun MailCache.rowsOf(
     waiting: List<WaitingDraft>,
 ): List<MailMessage> {
     val held = heldMail(login.id, ids.filterNot(::isDeviceDraftId).toSet())
-    val counted = mailboxes.filterNot { it.inBin(mailboxes) }.sortedBy { it.rank }
+    val counted = mailboxes.filterNot { it.inBin(mailboxes) }.sortedWith(SHOWN_FROM_FIRST)
     val bins = mailboxes.filter { it.isBin }.map { it.id }.toSet()
     val sent = mailboxes.filter { it.role == MailboxRole.Sent }.map { it.id }.toSet()
     val listIn = { mailbox: MailFolder ->
@@ -148,13 +148,12 @@ internal suspend fun MailCache.rowsOf(
 }
 
 /** A folder that stays quiet, such as Sent, comes last, so that mail also filed elsewhere shows from there. */
-private val MailFolder.rank: Int
-    get() =
-        when (role) {
-            MailboxRole.Inbox -> 0
-            MailboxRole.Archive -> 1
-            else -> if (role?.staysQuiet == true) 3 else 2
-        }
+private val SHOWN_FROM_FIRST =
+    compareBy<MailFolder>(
+        { it.role != MailboxRole.Inbox },
+        { it.role != MailboxRole.Archive },
+        { it.role?.staysQuiet == true },
+    )
 
 /** The row this draft shows in [list], the Drafts folder. */
 internal fun WaitingDraft.row(list: ListedMailbox): ListedRow? =

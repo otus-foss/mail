@@ -1,0 +1,84 @@
+package com.otusfoss.mail.app
+
+import androidx.compose.runtime.snapshots.Snapshot
+import com.otusfoss.core.jmap.JmapClient
+import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.dates.data.testSuffixes
+import com.otusfoss.mail.core.dates.domain.DateKind
+import com.otusfoss.mail.core.dates.domain.DateRecord
+import com.otusfoss.mail.core.dates.domain.DateSource
+import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.record
+import com.otusfoss.mail.core.messages.domain.MailScopeChoice
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.adaLogins
+import com.otusfoss.mail.testing.emailAt
+import com.otusfoss.mail.testing.stalwartLike
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
+
+/** The Inbox as the app wires it, with a ticket for today in an older mail that was filed away. */
+class DatedListWiringTest {
+    private val server =
+        FakeMailServer(FOLDERS, listOf(emailAt("m1", 9), emailAt("old", 1, "r")).joinToString())
+
+    private val behavior = MailBehaviorState()
+
+    private fun services() =
+        MailServices(
+            adaLogins(),
+            stores = MailDeviceStores(cache = InMemoryMailCache()),
+            host = MailPlatform(readBehavior = { behavior.behavior.read }),
+            // A JVM test has no main thread.
+            main = Dispatchers.Unconfined,
+            domains = testSuffixes(),
+            createClient = { JmapClient(stalwartLike(api = server::answer)) },
+        )
+
+    private fun MailServices.ticketToday(): Pair<String, DateRecord> =
+        "old" to record(0, MailDate(DateKind.Event, clock.today, source = DateSource.Booking))
+
+    /** Waits for [state], passing on the state writes that no screen is there to apply. */
+    private suspend fun await(state: () -> Boolean) =
+        withContext(Dispatchers.Default) {
+            withTimeout(10.seconds) {
+                while (!state()) {
+                    Snapshot.sendApplyNotifications()
+                    delay(10)
+                }
+            }
+        }
+
+    @Test
+    fun aDateTheUserRemovesAndTheSwitchMoveItsRowAtOnce() =
+        runTest {
+            val services = services()
+            services.dates.kept.add("ada", mapOf(services.ticketToday()))
+            val states =
+                MailStates(services, backgroundScope, behavior, { MailScopeChoice.All }, {}) { error("no dates") }
+            val feed = states.list.feed
+            val ids = { feed.messages.map { it.emailId } }
+
+            feed.refresh()
+            await { ids() == listOf("old", "m1") }
+
+            val undo = services.dates.kept.remove(MessageKey("ada", "old"))
+            await { ids() == listOf("m1") }
+            undo()
+            await { ids() == listOf("old", "m1") }
+
+            behavior.update { it.copy(read = it.read.copy(findDates = false)) }
+            await { ids() == listOf("m1") }
+        }
+
+    private companion object {
+        const val FOLDERS = """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "r", "name": "Receipts"}"""
+    }
+}
