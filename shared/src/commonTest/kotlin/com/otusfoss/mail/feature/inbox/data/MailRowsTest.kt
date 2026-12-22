@@ -104,6 +104,19 @@ class MailRowsTest {
             assertEquals(setOf(ADA_LOGIN.id, "work"), found.messages.map { it.location.accountId }.toSet())
         }
 
+    @Test
+    fun anAccountThatCannotBeReachedLeavesTheOthersTheirRows() =
+        runTest {
+            val work = JmapLogin("work", ADA_LOGIN.sessionUrl, ADA_LOGIN.username, "Work")
+            val logins = adaLogins().apply { save(work, "no longer the password") }
+            val both = server.source(logins, InMemoryMailCache())
+
+            val found = both.rowsOf(mails("m1") + mails("m1", login = "work"), cached = false)
+
+            assertEquals(listOf(ADA_LOGIN.id), found.messages.map { it.location.accountId })
+            assertEquals(emptySet(), found.gone, "Nothing is known about mail of an account that did not answer")
+        }
+
     private companion object {
         const val FOLDERS =
             """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "r", "name": "Receipts"},

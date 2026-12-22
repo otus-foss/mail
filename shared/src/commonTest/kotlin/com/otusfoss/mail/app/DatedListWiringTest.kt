@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.record
+import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
@@ -17,11 +18,14 @@ import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.emailAt
 import com.otusfoss.mail.testing.stalwartLike
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 
 /** The Inbox as the app wires it, with a ticket for today in an older mail that was filed away. */
@@ -75,6 +79,30 @@ class DatedListWiringTest {
             await { ids() == listOf("old", "m1") }
 
             behavior.update { it.copy(read = it.read.copy(findDates = false)) }
+            await { ids() == listOf("m1") }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aListShownMomentsAgoDoesNotComeBackWithARemovedTicket() =
+        runTest {
+            val services = services()
+            services.dates.kept.add("ada", mapOf(services.ticketToday()))
+            val states =
+                MailStates(services, backgroundScope, behavior, { MailScopeChoice.All }, {}) { error("no dates") }
+            val feed = states.list.feed
+            val ids = { feed.messages.map { it.emailId } }
+            feed.refresh()
+            await { ids() == listOf("old", "m1") }
+            feed.show(MailScope.Folder("ada", "r"))
+            await { ids() == listOf("old") && !feed.loading }
+
+            services.dates.kept.remove(MessageKey("ada", "old"))
+            Snapshot.sendApplyNotifications()
+            runCurrent()
+            feed.show(null)
+
+            assertEquals(emptyList(), ids(), "The list as it was is not shown again")
             await { ids() == listOf("m1") }
         }
 
