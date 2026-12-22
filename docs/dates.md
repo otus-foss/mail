@@ -223,6 +223,12 @@ and no reservation of the mail says more, the words give the event instead.
 one, or one whose event is cancelled or postponed, gives no date and is listed in `calledOff`, with
 the day it was for. Any other status, such as pending, gives nothing.
 
+**Cancelled in words.** A booking the data does not call off is off all the same when the subject,
+or a sentence about it, says it was cancelled (cancelled, abgesagt, storniert, annulé, annullato,
+disdetto). Then it gives no date and is listed in `calledOff`. These silence nothing: a moved or
+rebooked trip, whose data holds the new time; a house rule, such as "free cancellation until …"; one
+passenger, seat, ticket or leg of several; and "your flight was cancelled" when the mail books two.
+
 **Time.** A time with an offset such as `+01:00`, or with none, is the clock as the item writes
 it. Many shops write a local time and mark it as UTC, so for `Z` and a zero offset the mail's text
 decides. The instant then has two readings: the clock as written, and the clock on this device.

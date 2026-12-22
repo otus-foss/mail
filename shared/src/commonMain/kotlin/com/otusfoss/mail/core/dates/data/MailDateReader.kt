@@ -43,7 +43,8 @@ class MailDateReader(
         // Reading a forward at all means forwards count, so what it quotes is what it is read for.
         val body = email.writtenBody(forwarding = email.subject.orEmpty().startsAsForward)
         val subject = email.subject.orEmpty()
-        val booked = attempt { body.markup?.let { bookingDates(schemaItems(it), body.texts, arrived, zone) } }
+        val booked =
+            attempt { body.markup?.let { bookingDates(schemaItems(it), body.texts, arrived, zone, subject) } }
         // The invite card and a reservation, also a cancelled or pending one, speak better than a phrase does.
         val eventsSpokenFor = email.hasInvite || booked?.reserved == true
         val found = booked?.found ?: FoundDates()
