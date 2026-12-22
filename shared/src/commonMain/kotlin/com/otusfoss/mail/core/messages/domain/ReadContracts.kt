@@ -1,6 +1,8 @@
 package com.otusfoss.mail.core.messages.domain
 
+import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.mailbox.countingRole
 
 /** A file attached to a message, as the Read view lists it. [size] is in bytes. */
 data class MailAttachment(
@@ -32,7 +34,8 @@ data class Unsubscribe(
 /**
  * A mailbox a message can be in, as the Read view names it: [path] runs from the top folder to this
  * one. [role] is null for the user's own folders. [color] is the saved folder color's name.
- * [readLater] marks the Read later folder, which the bookmark shows instead.
+ * [readLater] marks the Read later folder, which the bookmark shows instead. [countsAs] is the role
+ * that decides whether the mail's dates count, which a folder below Trash or Spam takes from it.
  */
 data class MessageFolder(
     val id: String,
@@ -40,10 +43,17 @@ data class MessageFolder(
     val role: MailboxRole? = null,
     val color: String? = null,
     val readLater: Boolean = false,
+    val countsAs: MailboxRole? = role,
 ) {
     val name: String get() = path.last()
     val system: Boolean get() = role != null
 }
+
+/** These folders by id, each under its own name alone, for judging mail by where it is. */
+fun List<MailFolder>.messageFoldersById(): Map<String, MessageFolder> =
+    associate {
+        it.id to MessageFolder(it.id, listOf(it.mailboxName), it.role, countsAs = it.countingRole(this))
+    }
 
 /** When remote images in a message load. See Settings › Privacy & security. */
 enum class RemoteImages { Always, Known, Never }

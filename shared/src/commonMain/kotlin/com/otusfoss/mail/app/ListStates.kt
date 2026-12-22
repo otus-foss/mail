@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.domain.MailboxScope
 import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.accountId
+import com.otusfoss.mail.core.messages.domain.messageFoldersById
 import com.otusfoss.mail.core.messages.domain.prefetch
 import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MessageActions
@@ -224,9 +225,7 @@ internal class ListStates(
 
 /** [loginId]'s folders by id, as the device kept them. */
 private suspend fun MailServices.messageFolders(loginId: String): Map<String, MessageFolder> =
-    mailboxes.cached(loginId).associate {
-        it.id to MessageFolder(it.id, listOf(it.mailboxName), it.role)
-    }
+    mailboxes.cached(loginId).messageFoldersById()
 
 /**
  * Runs [reload] once the dates found in mail have held still for [FOUND_QUIET], so that reading

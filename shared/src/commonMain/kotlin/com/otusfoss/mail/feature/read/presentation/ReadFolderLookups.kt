@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.read.presentation
 
 import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.MailFolder
+import com.otusfoss.mail.core.mailbox.countingRole
 import com.otusfoss.mail.core.mailbox.folderTree
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
@@ -47,5 +48,6 @@ internal fun MailScope.cameFrom(
 /** The account's folders in tree order, each with its full path and saved color. */
 internal fun AccountFolders.messageFolders(colorOf: (MailFolder) -> String?): List<MessageFolder> =
     folderTree().map { node ->
-        MessageFolder(node.folder.id, node.path, node.folder.role, colorOf(node.folder), node.readLater)
+        val counts = node.folder.countingRole(folders)
+        MessageFolder(node.folder.id, node.path, node.folder.role, colorOf(node.folder), node.readLater, counts)
     }

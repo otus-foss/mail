@@ -27,6 +27,7 @@ import com.otusfoss.mail.core.messages.data.verifiedDomain
 import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.isForward
+import com.otusfoss.mail.core.messages.domain.messageFoldersById
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Instant
@@ -77,7 +78,7 @@ internal suspend fun MailAccount.envelopes(
 ): Map<String, Envelope> {
     val get = GetMethod(EmailType, id, JmapIds.Of(ids), AHEAD_PROPERTIES, SIZE_ARGUMENTS)
     val placed = mailboxes.sendPlaced(this, get)
-    val folders = placed.folders.associate { it.id to MessageFolder(it.id, listOf(it.name), it.role) }
+    val folders = placed.folders.messageFoldersById()
     return placed.emails.associate { it.id to Envelope(it.received, rules.mayHoldDates(it, placed, folders)) }
 }
 

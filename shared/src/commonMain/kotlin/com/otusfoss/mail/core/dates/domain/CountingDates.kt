@@ -1,7 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MessageFolder
-import com.otusfoss.mail.core.messages.domain.inJunk
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -17,12 +17,16 @@ fun List<MailDate>.counting(today: LocalDate): MailDate? = filter { it.day >= to
 
 /**
  * Whether the dates of a mail in [mailboxIds] count: one of its mailboxes is in [folders] and does not
- * stay quiet. Mail that is also in Spam counts as spam, as it does for parcels.
+ * stay quiet. Mail that is also in Spam counts as spam, as it does for parcels. A folder below Trash
+ * or Spam counts as that.
  */
 fun countsForDates(
     mailboxIds: Set<String>,
     folders: Map<String, MessageFolder>,
-): Boolean = !inJunk(mailboxIds, folders) && mailboxIds.mapNotNull(folders::get).any { it.role?.staysQuiet != true }
+): Boolean {
+    val roles = mailboxIds.mapNotNull(folders::get).map { it.countsAs }
+    return MailboxRole.Junk !in roles && roles.any { it?.staysQuiet != true }
+}
 
 /**
  * The date a conversation names on [today]: that of the newest of its mails that counts and has a
