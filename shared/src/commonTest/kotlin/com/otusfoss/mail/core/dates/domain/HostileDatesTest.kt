@@ -110,6 +110,26 @@ class HostileDatesTest {
     }
 
     @Test
+    fun oneLongLineForEachAllowedForm() {
+        val phrases =
+            listOf("we confirm your ", "your appointment with Dr ", "at the for 4 29.01.2027 your booking ") +
+                listOf("sie haben am 29.01.2027 einen ", "on 29.01.2027 you have an appointment ", "dear sam, ") +
+                listOf("please pay by ", "wir bitten, bis ", "you must by ", "payment is required by ") +
+                listOf(", pay by ", "invoice must be paid by ", "muss bis bezahlt ", "deadline ", "return by ") +
+                listOf("scadenza ", "amount due: 0 ", "zahlung erhalten ", "vacancy cv ", "appointment 29.01.2027 ") +
+                listOf("next payment ", "plan will be charged ", "(10:20 uhr) ", "29.01.2027.Due date (utc) ")
+        readsSoon(*phrases.map { repeated(it, length = ONE_LINE) }.toTypedArray())
+    }
+
+    @Test
+    fun manyRowsOfATable() =
+        readsSoon(
+            "Date 29.01.2027\nTime 10:20\n".repeat(2_000),
+            "1 Mar 2 Mar Grocer £12.00\n".repeat(40),
+            "Total bitte überweisen Sie den Betrag bis zum\n29.01.2027 84.60\n".repeat(1_000),
+        )
+
+    @Test
     fun oneLongLineForEachLifetimeRule() {
         val phrases =
             listOf("valid for 1 hour and ", "1 minute 1 hour ", "within not new 5 minutes ", "enter the code within ") +

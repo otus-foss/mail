@@ -31,7 +31,8 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
     val heading = dateLines(subject)
     // Bodies come first, so a date is quoted from a body when one states it.
     val sources = mail.texts.partsRead().map(::dateLines) + listOf(heading)
-    val title = heading.joinToString(" ") { it.folded }
+    // Phrase after phrase is checked against the subject, so only its start counts.
+    val title = heading.joinToString(" ") { it.folded }.take(MAX_TITLE)
     val mentions =
         sources.flatMap { lines ->
             val renews = SUBSCRIPTION.containsMatchIn(title) || lines.any { SUBSCRIPTION.containsMatchIn(it.folded) }
@@ -49,5 +50,6 @@ private fun List<String>.partsRead(): List<String> {
     return take(MAX_TEXTS).map { text -> text.partRead(left).also { left -= it.length } }
 }
 
+private const val MAX_TITLE = 500
 private const val MAX_TEXTS = 8
 private const val MAX_BODIES = 128_000
