@@ -139,8 +139,9 @@ private fun rememberQuickView(
         states.folders.all.accounts
             .inScope(states.mailScope)
     val pinned =
-        remember(folders, behavior.list.inbox, behavior.sidebar.layout, page) {
-            sidebarMailboxes(folders, behavior.list.inbox, behavior.sidebar.layout).filterNot { it.pin == page.pin }
+        remember(folders, behavior.list.inbox, behavior.sidebar.layout, behavior.read.findDates, page) {
+            sidebarMailboxes(folders, behavior.list.inbox, behavior.sidebar.layout, behavior.read.findDates)
+                .filterNot { it.pin == page.pin }
         }
     return QuickViewContext(
         behavior.list.quickView,

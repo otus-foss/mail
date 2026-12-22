@@ -92,8 +92,9 @@ is not read again.
 ### The switch and a new finder
 
 **Find dates in mail** in Settings › Mail behavior turns this off. Nothing is then read or saved,
-and no screen gets a date. What was kept stays, and turning it on shows it again and reads what is
-missing. Reading ahead goes on from the place kept in the cache.
+no screen gets a date, and [Upcoming](#the-upcoming-page) leaves the sidebar. What was kept stays,
+and turning it on shows it again and reads what is missing. Reading ahead goes on from the place
+kept in the cache.
 
 A newer finder version reads again the bodies still on the device. A record whose body was already
 trimmed keeps what the older finder found. Mail that was read ahead has no body on the device, so a

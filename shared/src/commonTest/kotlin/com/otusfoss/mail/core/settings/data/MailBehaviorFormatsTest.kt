@@ -256,7 +256,7 @@ class MailBehaviorFormatsTest {
                         "sections=folders,mailboxes",
                         "hidden=folders",
                         "pinned=inbox,role:junk,folder:clients/acme",
-                        "offered=contacts,inbox,role:scheduled,reminders",
+                        "offered=contacts,inbox,role:scheduled,reminders,upcoming",
                         "sizes=wide:role:junk",
                         "mailboxes=rows",
                         "counts=total",

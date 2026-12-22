@@ -96,13 +96,12 @@ data class ListBase(
 
         /** Upcoming, whose mail is in any folder, in the order of its dates. Its search looks through the page. */
         fun upcoming(pills: List<InboxPill>): ListBase =
-            folder(UPCOMING_TITLE, pills, ListKind.Upcoming).copy(
+            folder(checkNotNull(SidebarPin.Upcoming.title), pills, ListKind.Upcoming).copy(
                 emptyTitle = "Nothing coming up",
                 emptyHint = "Dates from your mail will appear here.",
                 emptyIcon = Res.drawable.symbol_event,
             )
 
-        private const val UPCOMING_TITLE = "Upcoming"
         private const val SEARCH_MAIL = "Search mail"
     }
 }

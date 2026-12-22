@@ -38,20 +38,22 @@ internal fun sidebarMailboxes(
     accounts: List<AccountFolders>,
     inbox: InboxContents = InboxContents(),
     layout: SidebarLayout = SidebarLayout(),
+    findDates: Boolean = true,
 ): List<SidebarMailbox> {
-    val pinnable = pinnableMailboxes(accounts, inbox).associateBy { it.pin }
+    val pinnable = pinnableMailboxes(accounts, inbox, findDates).associateBy { it.pin }
     return layout.pinned.mapNotNull { pin -> pinnable[pin]?.copy(size = layout.sizeOf(pin)) }
 }
 
 /**
  * Every mailbox the accounts can pin, in the order Settings offers them: the Inbox, counting the
  * folders [inbox] lists, Read later while it is on, Conversations once an account has a Sent
- * folder, Reminders, Contacts, each system folder some account has, Scheduled even before one has it, then the user's
- * folders, parents before their nested ones.
+ * folder, Reminders, Contacts, each system folder some account has, Scheduled even before one has it,
+ * Upcoming while [findDates] is on, then the user's folders, parents before their nested ones.
  */
 internal fun pinnableMailboxes(
     accounts: List<AccountFolders>,
     inbox: InboxContents = InboxContents(),
+    findDates: Boolean = true,
 ): List<SidebarMailbox> =
     buildList {
         val inboxFolders =
@@ -72,6 +74,7 @@ internal fun pinnableMailboxes(
         MailboxRole.combined
             .filter { it in combined || it == MailboxRole.Scheduled }
             .forEach { role -> add(pinned(SidebarPin.Role(role), combined[role].orEmpty())) }
+        if (findDates) add(pinned(SidebarPin.Upcoming, emptyList()))
         sharedFolders(accounts).flatMap { it.flatten() }.forEach { folder ->
             add(
                 SidebarMailbox(

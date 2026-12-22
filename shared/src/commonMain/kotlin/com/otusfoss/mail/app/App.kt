@@ -64,7 +64,7 @@ fun App(
     val dateFormatter = rememberDateFormatter(settings.dateFormat)
     val currentDates = rememberUpdatedState(dateFormatter)
     // The start page is read once per launch; changing it in settings applies at the next launch.
-    val start = remember(behaviorState) { behaviorState.behavior.sidebar.startPage }
+    val start = remember(behaviorState) { behaviorState.behavior.startChoice }
     var page by rememberSaveable(stateSaver = MailPageSaver) { mutableStateOf(launchPage(start)) }
     val sidebar = rememberSidebarState()
     val scope = rememberCoroutineScope()

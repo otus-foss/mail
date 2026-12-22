@@ -33,10 +33,20 @@ internal class FakeFolderMail(
     ): JsonObject? =
         when (method) {
             "Email/query" -> query(arguments)
+
             "Email/get" -> emails(arguments)
+
             "Thread/get" -> listResult("t", arguments.ids().orEmpty().mapNotNull(::thread))
+
             "Email/changes", "Thread/changes", "Email/queryChanges" -> null
+
             "Email/set" -> setEmails(arguments)
+
+            // A sent message's delivery status; this server never submitted any.
+            "EmailSubmission/query" -> buildJsonObject { put("ids", emptyList<String>().toJsonArray()) }
+
+            "EmailSubmission/get" -> listResult("s", emptyList())
+
             else -> error("Unexpected call: $method")
         }
 

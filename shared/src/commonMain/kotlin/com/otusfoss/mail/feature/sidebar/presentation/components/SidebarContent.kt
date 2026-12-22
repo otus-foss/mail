@@ -16,6 +16,7 @@ internal class SidebarContent(
     val folders: List<AccountFolders>,
     val layout: SidebarLayout,
     val inbox: InboxContents,
+    val findDates: Boolean,
     val header: ScopeHeader,
     val counter: SidebarCounter,
     val colorOf: (SharedFolder) -> String?,

@@ -38,6 +38,7 @@ internal fun AppSidebar(
                 .inScope(scope),
             layout,
             states.behavior.behavior.list.inbox,
+            states.behavior.behavior.read.findDates,
             scopeHeader(scope, states.accountAddresses()),
             SidebarCounter(scope.accountId, layout.counts),
             states.folders.colors::groupColorOf,

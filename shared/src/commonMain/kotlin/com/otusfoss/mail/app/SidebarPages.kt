@@ -1,11 +1,10 @@
 package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
-import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.MailFolder
-import com.otusfoss.mail.core.mailbox.SharedFolder
 import com.otusfoss.mail.core.mailbox.presentation.READ_LATER_TITLE
 import com.otusfoss.mail.core.mailbox.sharedFolder
 import com.otusfoss.mail.core.mailbox.sharedFolders
@@ -26,9 +25,8 @@ internal fun SidebarSettingsPage(
     navigation: MailNavigation,
     onBack: () -> Unit,
 ) {
-    val accounts = states.folders.all.accounts
     // Not remembered: folder colors change apart from the accounts.
-    val options = sidebarPinOptions(accounts, states.folders.colors::groupColorOf)
+    val options = states.sidebarPinOptions()
     if (page == MailPage.PinnedSettings) {
         PinnedSettingsScreen(states.behavior, options, onBack)
     } else {
@@ -41,12 +39,9 @@ internal fun SidebarSettingsPage(
     }
 }
 
-/** Every mailbox the sidebar can show, as Settings lists it; [colorOf] names a folder's icon color. */
-internal fun sidebarPinOptions(
-    accounts: List<AccountFolders>,
-    colorOf: (SharedFolder) -> String?,
-): List<SidebarPinOption> =
-    pinnableMailboxes(accounts).map { mailbox ->
+/** Every mailbox the sidebar can show, as Settings lists it, each folder under its own icon color. */
+internal fun MailStates.sidebarPinOptions(): List<SidebarPinOption> =
+    pinnableMailboxes(folders.all.accounts, findDates = behavior.behavior.read.findDates).map { mailbox ->
         val folder = mailbox.shared
         SidebarPinOption(
             mailbox.pin,
@@ -54,7 +49,7 @@ internal fun sidebarPinOptions(
             mailbox.icon,
             group = if (folder == null) "Mailboxes" else "Folders",
             path = folder?.path ?: listOf(mailbox.title),
-            tint = folder?.let { FolderColor.named(colorOf(it)).tint },
+            tint = folder?.let { FolderColor.named(folders.colors.groupColorOf(it)).tint },
         )
     }
 
@@ -95,6 +90,8 @@ internal fun UpcomingPage(
     states: MailStates,
     navigation: MailNavigation,
 ) {
+    val finds = states.behavior.behavior.read.findDates
+    LaunchedEffect(finds) { if (!finds) navigation.go(MailPage.Inbox) }
     FeedPage(
         MailPage.Upcoming,
         MailScope.Upcoming,
