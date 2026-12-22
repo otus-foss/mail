@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.mail.core.calendars.domain.CalendarChoice
+import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
 import com.otusfoss.mail.feature.read.domain.InviteFile
@@ -14,31 +15,47 @@ import com.otusfoss.mail.feature.read.domain.Invites
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** The invites of an open conversation's pages, by message id, once found. */
+/**
+ * The invites of an open conversation's pages, by message id, once found. [stored] hears of each
+ * one that was put in a calendar or taken out.
+ */
 @Stable
 internal class InviteCards(
     private val invites: Invites?,
     private val effects: ReadEffects,
+    private val stored: (MailMessage, Boolean) -> Unit = { _, _ -> },
 ) {
     private val cards = mutableStateMapOf<String, InviteCardState>()
 
     /** The messages whose invite file gave no invite, so far. */
     private val without = mutableStateMapOf<String, Unit>()
 
+    /** How many changes of the date sheet each card has seen. */
+    private val looked = mutableMapOf<String, Int>()
+
     fun of(messageId: String): InviteCardState? = cards[messageId]
 
     /** Whether the invite file of [messageId] is still to be looked at. */
     fun awaits(messageId: String): Boolean = invites != null && messageId !in cards && messageId !in without
 
-    /** Looks for the invite in [source] once; it stays while the view is open. */
-    suspend fun load(source: InviteFile) {
-        if (invites == null || source.message.id in cards) return
+    /**
+     * Looks for the invite in [source] once; it stays while the view is open. It looks again after
+     * the date sheet changed the calendar, which [changes] counts.
+     */
+    suspend fun load(
+        source: InviteFile,
+        changes: Int = 0,
+    ) {
+        val id = source.message.id
+        val card = cards[id]
+        if (invites == null || (card != null && (looked[id] ?: 0) == changes)) return
         val found = invites.find(source)
-        if (found == null) {
-            without[source.message.id] = Unit
-        } else {
-            cards[source.message.id] = InviteCardState(source, found, invites, effects)
+        when {
+            found == null -> without[id] = Unit
+            card == null -> cards[id] = InviteCardState(source, found, invites, effects, stored)
+            else -> card.refresh(found)
         }
+        looked[id] = changes
     }
 }
 
@@ -53,6 +70,7 @@ internal class InviteCardState(
     found: Invite,
     private val invites: Invites,
     private val effects: ReadEffects,
+    private val stored: (MailMessage, Boolean) -> Unit,
 ) {
     var invite by mutableStateOf(found)
         private set
@@ -67,6 +85,13 @@ internal class InviteCardState(
     private var saved = found
     private var newest = 0
     private val saving = Mutex()
+
+    /** Takes what the server holds now, unless a change of this card is still on its way. */
+    fun refresh(found: Invite) {
+        if (saving.isLocked) return
+        saved = found
+        invite = found
+    }
 
     fun answer(answer: InviteAnswer) {
         if (answer == invite.answer) return
@@ -115,6 +140,7 @@ internal class InviteCardState(
                 if (turn != newest) return@withLock
                 if (save()) {
                     saved = shown
+                    stored(source.message, shown.stored)
                 } else if (turn == newest) {
                     invite = saved
                     onFailed()

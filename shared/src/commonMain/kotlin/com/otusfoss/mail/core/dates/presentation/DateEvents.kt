@@ -43,6 +43,9 @@ class DateEvents(
     private val turns = mutableMapOf<DateKey, Int>()
     private val changing = Mutex()
 
+    /** The changes the calendar took, by mail, which an invite card follows. */
+    val changes = EventChanges()
+
     /** Whether [dated] is in the calendar, as far as this device knows. */
     fun isSaved(dated: DatedMail): Boolean = pending[dated.key()] ?: (dates.event(dated.mail, dated.date) != null)
 
@@ -80,7 +83,10 @@ class DateEvents(
         val record = dates.eventRecorder(dated.mail)
         put(dated, saved = true, toasts, "Couldn't add it. Try again.") { calendar, date ->
             val uid = calendar.save(date, entry)
-            if (uid != null) record(dated.date, uid)
+            if (uid != null) {
+                record(dated.date, uid)
+                changes.count(dated.mail)
+            }
             uid != null
         }
     }
@@ -93,7 +99,10 @@ class DateEvents(
         val record = dates.eventRecorder(dated.mail)
         put(dated, saved = false, toasts, "Couldn't remove it. Try again.") { calendar, date ->
             val removed = calendar.remove(date)
-            if (removed) record(dated.date, null)
+            if (removed) {
+                record(dated.date, null)
+                changes.count(dated.mail)
+            }
             removed
         }
     }
@@ -118,7 +127,9 @@ class DateEvents(
                 val saved = dates.event(moved.mail, to) ?: return@withLock
                 // A later change of the date makes this one moot.
                 if (to !in dates[moved.mail]) return@withLock
-                when (calendar.move(dates.calendarDate(moved), from = saved.date)) {
+                val outcome = calendar.move(dates.calendarDate(moved), from = saved.date)
+                if (outcome == EventMove.Moved) changes.count(moved.mail)
+                when (outcome) {
                     EventMove.Moved -> record(to, saved.uid)
                     EventMove.Gone -> record(to, null)
                     EventMove.Left -> Unit
@@ -132,6 +143,7 @@ class DateEvents(
     fun forget(loginId: String) {
         lookups.forget(loginId)
         pending.keys.filter { it.mail.loginId == loginId }.forEach { pending.remove(it) }
+        changes.forget(loginId)
     }
 
     private fun put(

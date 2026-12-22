@@ -4,6 +4,7 @@ import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.EventMove
 import com.otusfoss.mail.core.dates.domain.leg
 import com.otusfoss.mail.core.dates.domain.movedTo
+import com.otusfoss.mail.core.dates.domain.record
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
@@ -22,6 +23,40 @@ class DateEventsTest {
 
     /** The ticket's date as the date sheet changes it to [day] of March. */
     private fun on(day: Int) = leg(12).movedTo(LocalDate(2027, 3, day), leg(12).time)
+
+    @Test
+    fun whatTheInviteCardSavesOrRemovesIsKnownWithoutALookup() =
+        runTest {
+            val events = scene.events(this)
+            val filed = leg(12).copy(uid = "t-1")
+            scene.dates.add("ada", mapOf("ticket" to record(1, filed)))
+            val dated = DatedMail(scene.mail, filed)
+
+            scene.dates.cardStored(scene.mail, stored = true)
+            assertEquals("t-1", scene.dates.event(scene.mail, filed)?.uid)
+            assertTrue(events.isSaved(dated))
+
+            scene.dates.cardStored(scene.mail, stored = false)
+            assertFalse(events.isSaved(dated))
+        }
+
+    @Test
+    fun aChangeThatTheCalendarTookCountsForTheMailsCard() =
+        runTest {
+            val events = scene.events(this)
+            scene.calendar.works = false
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            runCurrent()
+            assertEquals(0, events.changes[scene.mail])
+
+            scene.calendar.works = true
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            runCurrent()
+            events.remove(scene.ticket, scene.toasts)
+            runCurrent()
+
+            assertEquals(2, events.changes[scene.mail])
+        }
 
     @Test
     fun aSaveShowsAtOnceAndIsKeptOnceTheServerHasIt() =

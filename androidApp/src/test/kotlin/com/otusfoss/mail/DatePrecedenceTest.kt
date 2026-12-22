@@ -2,6 +2,7 @@ package com.otusfoss.mail
 
 import android.webkit.WebView
 import androidx.compose.material.ProvideTextStyle
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.otusfoss.core.designsystem.theme.OtusTheme
@@ -12,6 +13,10 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.tracking.domain.previewShipment
+import com.otusfoss.mail.feature.read.domain.Invite
+import com.otusfoss.mail.feature.read.domain.InviteAnswer
+import com.otusfoss.mail.feature.read.domain.InviteFile
+import com.otusfoss.mail.feature.read.domain.Invites
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -85,6 +90,19 @@ class DatePrecedenceTest {
         assertNoDateStrip()
     }
 
+    @Test
+    fun aDateOfTheMailsCalendarFileHasNoStripAlsoWhileItsCardIsNotThere() {
+        val mail = InviteFixtures.mail
+        val read = InviteFixtures.read(NoInvite, CoroutineScope(Dispatchers.Main))
+        val filed = DateScene.concert.copy(booking = "ics:t-1", uid = "t-1")
+        compose.showDated(mail, read.withDates(mailDates(mail.emailId to filed)))
+
+        shows("print?")
+        compose.waitForIdle()
+
+        compose.onAllNodes(hasText("Fri 12 Mar", substring = true)).assertCountEquals(0)
+    }
+
     /**
      * An HTML page lays out again for every new room under it, so a date that is read after the page
      * showed loads it once more, not once per frame of the strip's way in.
@@ -114,6 +132,24 @@ class DatePrecedenceTest {
     private fun settle() {
         repeat(FRAMES) { compose.mainClock.advanceTimeByFrame() }
         compose.waitForIdle()
+    }
+
+    /** A server out of reach: the mail's file gives no card. */
+    private object NoInvite : Invites {
+        override suspend fun find(source: InviteFile): Invite? = null
+
+        override suspend fun save(
+            source: InviteFile,
+            calendarId: String,
+            answer: InviteAnswer?,
+        ) = false
+
+        override suspend fun move(
+            source: InviteFile,
+            calendarId: String,
+        ) = false
+
+        override suspend fun remove(source: InviteFile) = false
     }
 
     private companion object {

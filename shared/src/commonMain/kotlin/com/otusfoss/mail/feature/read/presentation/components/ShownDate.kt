@@ -11,8 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.conversationDate
+import com.otusfoss.mail.core.dates.domain.isFromFileAlone
 import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.messages.domain.byMail
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import kotlinx.datetime.LocalDate
 
@@ -37,7 +39,9 @@ internal fun ReadState.countingDate(
 /**
  * The date strip as it comes and goes; none while another strip has [taken] its place. That starts
  * a new transition, so turning to such a page and back swaps the strips at once. While another strip
- * is [awaited], a date that is not on screen yet waits, so that it does not show for a moment.
+ * is [awaited], a date that is not on screen yet waits, so that it does not show for a moment. A date
+ * that only the calendar file of the mail on screen, [page], gave has no strip, also while its
+ * invite card is not there.
  */
 @Composable
 internal fun dateTransition(
@@ -46,10 +50,12 @@ internal fun dateTransition(
     dates: MailDates,
     taken: Boolean,
     awaited: Boolean,
+    page: MessageKey,
 ): Transition<ShownDate?> {
     var showing by remember { mutableStateOf(false) }
     return key(taken) {
-        val dated = if (taken || (awaited && !showing)) null else state.countingDate(source, dates)
+        val counted = if (taken || (awaited && !showing)) null else state.countingDate(source, dates)
+        val dated = counted?.takeUnless { it.mail == page && it.date.isFromFileAlone }
         SideEffect { showing = dated != null }
         updateTransition(dated?.let { ShownDate(it, source.today) }, "date strip")
     }

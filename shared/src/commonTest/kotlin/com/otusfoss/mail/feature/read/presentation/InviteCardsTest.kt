@@ -103,6 +103,45 @@ class InviteCardsTest {
         }
 
     @Test
+    fun theCardLooksAgainOnlyAfterTheDateSheetChangedTheCalendar() =
+        runTest {
+            val invites = SlowInvites(invite)
+            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, NewsletterSteps())
+            val cards = InviteCards(invites, effects)
+            cards.load(source)
+            cards.load(source)
+            assertEquals(1, invites.finds)
+
+            invites.found = invite.copy(stored = true)
+            cards.load(source, changes = 1)
+
+            assertEquals(2, invites.finds)
+            assertEquals(true, cards.of("m1")?.invite?.stored)
+        }
+
+    @Test
+    fun theCardTellsWhatItPutInTheCalendar() =
+        runTest {
+            val invites = SlowInvites(invite)
+            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, NewsletterSteps())
+            val told = mutableListOf<Boolean>()
+            val cards = InviteCards(invites, effects) { _, stored -> told += stored }
+            cards.load(source)
+            val card = checkNotNull(cards.of("m1"))
+
+            card.add()
+            runCurrent()
+            invites.settle(saved = true)
+            runCurrent()
+            card.remove()
+            runCurrent()
+            invites.settle(saved = false)
+            runCurrent()
+
+            assertEquals(listOf(true), told)
+        }
+
+    @Test
     fun datesNameBothDaysOnlyWhenThereAreTwo() {
         val dates = InviteDates(DateFormatter(DateFormatPreference.DayMonthYearDots), LocalDate(2026, 10, 12))
         val nextNight = LocalDateTime(2026, 10, 15, 1, 0)
@@ -124,9 +163,11 @@ class InviteCardsTest {
 
 /** Finds [invite], and saves each change once [settle] says how it went. */
 private class SlowInvites(
-    private val invite: Invite,
+    invite: Invite,
 ) : Invites {
     val sent = mutableListOf<String>()
+    var found = invite
+    var finds = 0
     private var outcome = CompletableDeferred<Boolean>()
 
     fun settle(saved: Boolean) {
@@ -135,7 +176,7 @@ private class SlowInvites(
         current.complete(saved)
     }
 
-    override suspend fun find(source: InviteFile) = invite
+    override suspend fun find(source: InviteFile) = found.also { finds++ }
 
     override suspend fun save(
         source: InviteFile,

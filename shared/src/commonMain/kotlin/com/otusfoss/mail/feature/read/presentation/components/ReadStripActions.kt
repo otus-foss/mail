@@ -8,6 +8,7 @@ import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentActi
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.people.elements.decodeImage
+import com.otusfoss.mail.core.dates.presentation.cardStored
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailingList
@@ -84,7 +85,10 @@ internal class ReadStripActions(
                 .let { if (it.metered || it.dataSaver) METERED_THUMBNAIL_MAX_BYTES else THUMBNAIL_MAX_BYTES }
 
     /** The pages' calendar invitations, once found. */
-    internal val invites = InviteCards(read.services.invites, read.effects)
+    internal val invites =
+        InviteCards(read.services.invites, read.effects) { message, stored ->
+            read.services.dates.cardStored(message.key, stored)
+        }
 
     /** The dates in mail. */
     val dates get() = read.services.dates

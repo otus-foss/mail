@@ -23,6 +23,18 @@ fun MailDates.eventRecorder(mail: MessageKey): (date: MailDate, uid: String?) ->
     return { date, uid -> if (removals[mail.loginId] == removal) recordEvent(mail, date, uid) }
 }
 
+/**
+ * Records that the invite card of [mail] put its file's event in the calendar, or took it out, so
+ * that the mail's date from that file says so without asking the server.
+ */
+fun MailDates.cardStored(
+    mail: MessageKey,
+    stored: Boolean,
+) {
+    val record = eventRecorder(mail)
+    get(mail).filter { it.uid != null }.forEach { record(it, it.uid.takeIf { stored }) }
+}
+
 /** [dated] as the calendar is asked about it. */
 internal fun MailDates.calendarDate(dated: DatedMail): CalendarDate {
     val record = shown.records[dated.mail]
