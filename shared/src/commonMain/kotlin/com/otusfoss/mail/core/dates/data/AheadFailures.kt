@@ -28,12 +28,25 @@ internal class AheadFailures(
         served.clear()
     }
 
-    /** Those of [ids] this pass may still ask for, as [Doubts.requests] orders them. */
+    /**
+     * Those of [ids] this pass may still ask envelopes for, as [Doubts.requests] orders them. Once
+     * the server gave a body, those in doubt are asked together again.
+     */
     fun requests(
         loginId: String,
         ids: List<String>,
         size: Int,
-    ): List<List<String>> = doubts.requests(loginId, ids.filterNot { MessageKey(loginId, it) in skipped }, size)
+    ): List<List<String>> {
+        val open = ids.filterNot { MessageKey(loginId, it) in skipped }
+        return doubts.requests(loginId, open, size, together = loginId in served)
+    }
+
+    /** [ids] in requests for their bodies, where a mail in doubt is always on its own. */
+    fun bodyRequests(
+        loginId: String,
+        ids: List<String>,
+        size: Int,
+    ): List<List<String>> = doubts.requests(loginId, ids, size)
 
     fun rank(
         loginId: String,
@@ -47,13 +60,13 @@ internal class AheadFailures(
         request: suspend () -> T,
     ): T = doubts.timing(loginId, ids, request)
 
-    /** [ask] about [ids] as [Doubts.noting] does. */
+    /** [ask] about [ids] as [Doubts.noting] does, with no [probe] once the server gave a body. */
     suspend fun <T> asking(
         loginId: String,
         ids: Collection<String>,
         probe: suspend () -> Unit,
         ask: suspend () -> T,
-    ): T = doubts.noting(loginId, ids, probe, ask)
+    ): T = doubts.noting(loginId, ids, { if (loginId !in served) probe() }, ask)
 
     /**
      * The server gave [loginId] a body, so what failed earlier in this pass was those mails' fault.

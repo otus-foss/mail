@@ -102,7 +102,9 @@ internal class AheadReader(
                 worthABody(login, mail, place, unknown.take(mail.session.getBatch))
             }
         return wanted != null &&
-            wanted.chunked(BODY_BATCH).all { mayRead(turn.older) && read(mail, place, it, turn.older) }
+            failures
+                .bodyRequests(login.id, wanted, BODY_BATCH)
+                .all { mayRead(turn.older) && read(mail, place, it, turn.older) }
     }
 
     /**

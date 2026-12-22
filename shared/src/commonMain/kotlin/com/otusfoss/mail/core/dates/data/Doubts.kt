@@ -27,14 +27,18 @@ internal class Doubts(
         id: String,
     ): Int = turns.rank(MessageKey(loginId, id))
 
-    /** [ids] in requests of at most [size], those in doubt last and each on its own. */
+    /**
+     * [ids] in requests of at most [size], those in doubt last. Each of those is on its own, unless
+     * the server is known to be well and they can be asked [together].
+     */
     fun requests(
         loginId: String,
         ids: List<String>,
         size: Int,
+        together: Boolean = false,
     ): List<List<String>> {
         val (doubted, others) = ids.partition { rank(loginId, it) > 0 }
-        return others.chunked(size) + doubted.sortedBy { rank(loginId, it) }.map(::listOf)
+        return others.chunked(size) + doubted.sortedBy { rank(loginId, it) }.chunked(if (together) size else 1)
     }
 
     /**

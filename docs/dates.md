@@ -161,6 +161,9 @@ every third pass from its start, however slow the other servers are.
   before the server gave a body in that pass, is asked for after the others from then on, and on its
   own. A request that reads nothing before then also ends that login's turn. So such a mail holds up
   no other. This lasts until the app restarts.
+- **After an outage.** Before a mail in doubt is asked for, a small request checks that the server
+  answers. Once a pass got a body, it stops checking and asks the envelopes of mails in doubt
+  together again, so reading what an outage left costs about one request for each mail in doubt.
 - **Calendar files.** A pass reads them too, for the mails it reads: a mail left out above gets its
   file's date once it is opened or listed. Each request of five bodies that hold files costs one
   more request.
