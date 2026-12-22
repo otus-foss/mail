@@ -92,7 +92,9 @@ private fun CalendarEvent.date(
 }
 
 /** The names a file's UTC time goes by. */
-internal val UTC_ZONES = setOf("Etc/UTC", "UTC", "Etc/GMT", "GMT", "Etc/Zulu", "Zulu", "Z")
+internal val UTC_ZONES =
+    listOf("UTC", "UCT", "Universal", "Zulu", "GMT", "GMT0", "GMT+0", "GMT-0", "Greenwich")
+        .flatMapTo(mutableSetOf("Z")) { listOf(it, "Etc/$it") }
 
 /** The longest uid taken, which calendar programs stay far below. */
 private const val MAX_UID = 1_000

@@ -127,7 +127,8 @@ class FileDatesTest {
     private fun inUtc(
         utc: String,
         zone: String,
-    ) = read(fileEvent(start = utc, zone = "Etc/UTC"), here = TimeZone.of(zone))
+        name: String = "Etc/UTC",
+    ) = read(fileEvent(start = utc, zone = name), here = TimeZone.of(zone))
         .dates
         .single()
         .let { Triple(it.day.toString(), it.time.toString(), it.offset.toString()) }
@@ -137,6 +138,17 @@ class FileDatesTest {
         assertEquals(Triple("2027-03-12", "20:00", "+01:00"), inUtc("2027-03-12T19:00:00", "Europe/Zurich"))
         assertEquals(Triple("2027-03-13", "00:30", "+01:00"), inUtc("2027-03-12T23:30:00", "Europe/Zurich"))
         assertEquals(Triple("2027-03-11", "19:30", "-05:00"), inUtc("2027-03-12T00:30:00", "America/New_York"))
+    }
+
+    @Test
+    fun everyNameOfUtcMeansUtc() {
+        listOf("UTC", "Z", "Etc/UCT", "Universal", "Etc/Greenwich", "GMT0", "Etc/GMT+0", "Zulu").forEach { name ->
+            assertEquals(
+                Triple("2027-03-13", "00:30", "+01:00"),
+                inUtc("2027-03-12T23:30:00", "Europe/Zurich", name),
+                name,
+            )
+        }
     }
 
     @Test
