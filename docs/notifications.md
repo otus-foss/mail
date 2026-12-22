@@ -109,8 +109,8 @@ posts an alert again because its message changed, such as one marked unread agai
 | Mail comes on screen | `Email/get` of every alerted message (`clearHandled`) | One per account with alerts |
 | Mail on screen finds a change, every 30 seconds | Same | One per account with alerts |
 
-With no alert showing, none of these ask anything. The states of the background check stay as they
-are when Mail comes on screen, so the next check still reads the same changes.
+With no alert showing, none of these makes an extra request. Coming on screen leaves the background
+check's saved states alone, so the next check still reads the same changes.
 
 A change made in Mail that waits for the server, such as one made offline, keeps the alert until the
 server has it, and a change the server refuses keeps it. The alert's own buttons differ: they remove
