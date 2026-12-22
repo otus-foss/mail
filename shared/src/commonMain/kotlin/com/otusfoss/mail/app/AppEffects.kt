@@ -6,9 +6,11 @@ import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.feature.notifications.data.clearChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 import kotlin.time.Duration.Companion.seconds
 
 /** Everything the app loads and follows while it runs, for the page [current] shows, which [show] changes. */
@@ -108,6 +110,14 @@ private fun ServerChangeEffects(
             }
         }
     }
+}
+
+/** Ends the alerts of mail whose read or move the server just took, without asking it again. */
+internal suspend fun MailServices.endAlerts(
+    loginId: String,
+    patches: Map<String, JsonObject>,
+) {
+    host.alerts?.clearChanged(loginId, patches, mailboxes)
 }
 
 /** Clears the alerts of mail read, moved, or deleted since they were posted, where alerts show. */
