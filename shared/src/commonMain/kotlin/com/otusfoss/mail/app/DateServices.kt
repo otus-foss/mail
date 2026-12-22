@@ -60,6 +60,9 @@ class DateServices internal constructor(
     /** The dates in mail, for every screen. */
     val kept = MailDates(stores.dates, ::enabled)
 
+    /** What the user waits for now, which reading ahead stays out of the way of. */
+    internal val foreground = Foreground()
+
     /** The dates as a list's source reads them. */
     internal val lists: ListDates =
         object : ListDates {
@@ -86,7 +89,8 @@ class DateServices internal constructor(
         }
 
     /** Which of them are in the calendar, for every screen. */
-    val events = DateEvents(kept, JmapDateCalendar(connections), CoroutineScope(SupervisorJob() + main))
+    val events =
+        DateEvents(kept, JmapDateCalendar(connections).watched(foreground), CoroutineScope(SupervisorJob() + main))
 
     private val records =
         DateRecords(cache, MailDateReader(trackForwards = host.trackForwards), sites, { id ->
@@ -94,8 +98,6 @@ class DateServices internal constructor(
         })
     private val loading = Mutex()
 
-    /** What the user waits for now, which reading ahead stays out of the way of. */
-    internal val foreground = Foreground()
     internal val ahead =
         DatesAhead(
             connections,
