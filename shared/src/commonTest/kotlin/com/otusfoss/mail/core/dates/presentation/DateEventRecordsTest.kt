@@ -28,7 +28,7 @@ class DateEventRecordsTest {
     private fun save(
         day: Int,
         uid: String? = "u$day",
-    ) = dates.eventRecorder(mail).invoke(leg(day), uid)
+    ) = dates.eventRecorder(mail).invoke(leg(day), uid, null)
 
     private fun uid(day: Int) = dates.event(mail, leg(day))?.uid
 
@@ -131,7 +131,7 @@ class DateEventRecordsTest {
         val record = dates.eventRecorder(mail)
 
         dates.forget("ada")
-        record(leg(12), "u12")
+        record(leg(12), "u12", null)
 
         assertEquals(emptyMap(), store.read())
     }

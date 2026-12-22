@@ -1,7 +1,9 @@
 package com.otusfoss.mail.core.dates.presentation
 
+import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.EventMove
+import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.leg
 import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.dates.domain.record
@@ -10,6 +12,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -155,6 +158,34 @@ class DateEventsTest {
 
             assertEquals(listOf(12, 12), scene.calendar.movedFrom.map { it.day.day })
             assertTrue(events.isSaved(DatedMail(scene.mail, scene.dates[scene.mail].single())))
+        }
+
+    @Test
+    fun anEventsZoneIsKeptWithItAndNamedWhenItsDateMoves() =
+        runTest {
+            val events = scene.events(this)
+            val span = DateSpan.Timed(LocalDateTime(2027, 3, 12, 20, 0), TimeZone.of("Europe/Zurich"), 60)
+            events.save(scene.ticket, scene.entry.copy(span = span), scene.toasts)
+            runCurrent()
+
+            events.change(scene.ticket, on(14), scene.toasts)
+            runCurrent()
+
+            assertEquals(listOf<String?>("Europe/Zurich"), scene.calendar.movedZones)
+        }
+
+    @Test
+    fun theZoneOfAnEventSavedElsewhereIsKeptFromTheLookup() =
+        runTest {
+            val events = scene.events(this)
+            scene.calendar.answer = FakeDateCalendar.found(EventState.AtDate, "Europe/Zurich")
+            val view = scene.open(this, events)
+
+            events.change(scene.ticket, on(14), scene.toasts)
+            runCurrent()
+
+            assertEquals(listOf<String?>("Europe/Zurich"), scene.calendar.movedZones)
+            view.cancel()
         }
 
     @Test

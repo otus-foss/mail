@@ -13,6 +13,8 @@ data class CalendarDate(
     val uid: String? = null,
     /** Whether the mail holds another date of the same booking, as for a trip there and back. */
     val sharesBooking: Boolean = false,
+    /** The time zone of the event this device saved, which the date's own times are of. */
+    val zone: String? = null,
 )
 
 /** What goes into the calendar: what the user saw, in the calendar they chose. */
@@ -35,13 +37,15 @@ sealed interface DateLookup {
 
     /**
      * Events can be saved into one of [calendars], and into [chosen] when the user picks none: the
-     * one the event is in, else the default. [uid] names the date's event, which is [event] now.
+     * one the event is in, else the default. [uid] names the date's event, which is [event] now,
+     * in [zone] when it has a time there.
      */
     data class Writable(
         val calendars: List<CalendarChoice>,
         val chosen: CalendarChoice,
         val uid: String,
         val event: EventState,
+        val zone: String? = null,
     ) : DateLookup
 }
 

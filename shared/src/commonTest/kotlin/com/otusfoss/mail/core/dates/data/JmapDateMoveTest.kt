@@ -21,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 private val ZURICH = TimeZone.of("Europe/Zurich")
+private val NEW_YORK = TimeZone.of("America/New_York")
 private val MAIL = MessageKey(ADA_LOGIN.id, "m1")
 
 /** A concert that a booking gives with Zurich's winter offset. */
@@ -44,11 +45,13 @@ class JmapDateMoveTest {
 
     private fun entry(of: MailDate) = CalendarEntry("Nachtfalter, live", of.span(ZURICH), "work")
 
-    private fun FakeCalendarServer.start() =
+    private fun FakeCalendarServer.text(name: String) =
         events
             .single()
-            .getValue("start")
+            .getValue(name)
             .jsonPrimitive.content
+
+    private fun FakeCalendarServer.start() = text("start")
 
     @Test
     fun aDayPastTheClockChangeKeepsTheHourOnTheServer() =
@@ -60,5 +63,46 @@ class JmapDateMoveTest {
             assertEquals(EventMove.Moved, calendar(server).move(date(april), from = MARCH))
 
             assertEquals("2027-04-02T20:00:00", server.start())
+        }
+
+    @Test
+    fun anEventSavedAtHomeMovesWithItsDateAfterTravelling() =
+        runTest {
+            val server = FakeCalendarServer()
+            val local = MARCH.copy(offset = null)
+            calendar(server).save(date(local), entry(local))
+            val later = local.movedTo(local.day, LocalTime(21, 0), NEW_YORK)
+
+            val moved = calendar(server, NEW_YORK).move(date(later).copy(zone = ZURICH.id), from = local)
+
+            assertEquals(EventMove.Moved, moved)
+            assertEquals("2027-03-12T21:00:00", server.start())
+            assertEquals(ZURICH.id, server.text("timeZone"))
+        }
+
+    @Test
+    fun anEventMovedByHandStaysWhereItIsAfterTravelling() =
+        runTest {
+            val server = FakeCalendarServer()
+            val local = MARCH.copy(offset = null)
+            calendar(server).save(date(local), entry(local.copy(time = LocalTime(18, 0))))
+            val later = local.movedTo(local.day, LocalTime(21, 0), NEW_YORK)
+
+            val moved = calendar(server, NEW_YORK).move(date(later).copy(zone = ZURICH.id), from = local)
+
+            assertEquals(EventMove.Left, moved)
+            assertEquals("2027-03-12T18:00:00", server.start())
+        }
+
+    @Test
+    fun aRecordFromBeforeZonesWereKeptIsReadOnThisDevicesClock() =
+        runTest {
+            val server = FakeCalendarServer()
+            val local = MARCH.copy(offset = null)
+            calendar(server).save(date(local), entry(local))
+            val later = local.movedTo(local.day, LocalTime(21, 0), ZURICH)
+
+            assertEquals(EventMove.Moved, calendar(server).move(date(later), from = local))
+            assertEquals("2027-03-12T21:00:00", server.start())
         }
 }

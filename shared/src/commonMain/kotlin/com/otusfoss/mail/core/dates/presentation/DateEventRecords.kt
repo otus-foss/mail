@@ -15,12 +15,15 @@ fun MailDates.event(
 ): SavedDate? = decisions[mail]?.events?.firstOrNull { it.date.isSameDateAs(date) }
 
 /**
- * What records that the calendar holds a date of [mail] as the event of a uid, or with no uid that
- * it holds none. It does nothing once the login was forgotten, however late it is called.
+ * What records that the calendar holds a date of [mail] as the event of a uid in a time zone, or
+ * with no uid that it holds none. It does nothing once the login was forgotten, however late it is
+ * called.
  */
-fun MailDates.eventRecorder(mail: MessageKey): (date: MailDate, uid: String?) -> Unit {
+fun MailDates.eventRecorder(mail: MessageKey): (date: MailDate, uid: String?, zone: String?) -> Unit {
     val removal = removals[mail.loginId]
-    return { date, uid -> if (removals[mail.loginId] == removal) recordEvent(mail, date, uid) }
+    return { date, uid, zone ->
+        if (removals[mail.loginId] == removal) recordEvent(mail, date, uid?.let { SavedDate(it, date, zone) })
+    }
 }
 
 /**
@@ -32,18 +35,21 @@ fun MailDates.cardStored(
     stored: Boolean,
 ) {
     val record = eventRecorder(mail)
-    get(mail).filter { it.uid != null }.forEach { record(it, it.uid.takeIf { stored }) }
+    // The time zone is the file's own, which the next lookup of the event supplies.
+    get(mail).filter { it.uid != null }.forEach { record(it, it.uid.takeIf { stored }, null) }
 }
 
 /** [dated] as the calendar is asked about it. */
 internal fun MailDates.calendarDate(dated: DatedMail): CalendarDate {
     val sender = shown.records[dated.mail]?.sender
+    val saved = event(dated.mail, dated.date)
     return CalendarDate(
         dated.mail,
         dated.date,
         sender,
-        uid = event(dated.mail, dated.date)?.uid,
+        uid = saved?.uid,
         sharesBooking = sharesBooking(dated.mail.loginId, sender, dated.date.booking),
+        zone = saved?.zone,
     )
 }
 
@@ -66,12 +72,12 @@ private fun MailDates.sharesBooking(
 private fun MailDates.recordEvent(
     mail: MessageKey,
     date: MailDate,
-    uid: String?,
+    entry: SavedDate?,
 ) {
     val before = current[mail]
     val saved = before?.events.orEmpty()
     val others = saved.filterNot { it.date.isSameDateAs(date) }
-    val events = if (uid == null) others else others + SavedDate(uid, date)
+    val events = others + listOfNotNull(entry)
     if (events == saved) return
     val until = lastDay(mail, listOf(date)) ?: return
     write(mail, before?.copy(events = events, until = until) ?: DateDecision(null, until, events = events))

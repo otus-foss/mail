@@ -26,6 +26,7 @@ import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.span
 import com.otusfoss.mail.core.mail.MailAccount
+import kotlinx.datetime.IllegalTimeZoneException
 import kotlinx.datetime.TimeZone
 
 /** The events of mail dates, in the calendars of the mail account's login over JMAP Calendars. */
@@ -42,7 +43,8 @@ class JmapDateCalendar(
             val chosen =
                 writable.firstOrNull { it.id in holding } ?: writable.preferred() ?: return DateLookup.ReadOnly
             val choices = writable.map { it.asChoice() }
-            DateLookup.Writable(choices, chosen.asChoice(), found.uid, found.event.stateAt(date.date))
+            val state = found.event.stateAt(date)
+            DateLookup.Writable(choices, chosen.asChoice(), found.uid, state, found.event?.timeZone)
         }
 
     override suspend fun save(
@@ -62,11 +64,11 @@ class JmapDateCalendar(
         change(date, otherwise = EventMove.Failed) { found ->
             val event = found.event
             val stored = event?.id ?: return@change EventMove.Gone
-            val here = zone()
-            val target = date.date.span(here)
+            val own = zoneOf(date)
+            val target = date.date.span(own)
             when {
                 event.startsAs(target) -> EventMove.Moved
-                !event.startsAs(from.span(here)) -> EventMove.Left
+                !event.startsAs(from.span(own)) -> EventMove.Left
                 accepts(moving(id, stored, target)) -> EventMove.Moved
                 else -> EventMove.Failed
             }
@@ -99,16 +101,19 @@ class JmapDateCalendar(
                 calendars = call(GetMethod(CalendarType, id))
                 events = events(id, anyOf(known.map { JmapFilter.Condition(uidIs(it)) }))
             }
-        val event = date.eventIn(response[events].list, uids, date.date.span(zone()))
+        val event = date.eventIn(response[events].list, uids, date.date.span(zoneOf(date)))
         return Found(event?.uid ?: date.uid ?: date.newUid(id), response[calendars].list, event)
     }
 
-    private fun CalendarEvent?.stateAt(date: MailDate): EventState =
+    private fun CalendarEvent?.stateAt(date: CalendarDate): EventState =
         when {
             this == null -> EventState.Missing
-            startsAs(date.span(zone())) -> EventState.AtDate
+            startsAs(date.date.span(zoneOf(date))) -> EventState.AtDate
             else -> EventState.Elsewhere
         }
+
+    /** The zone [date]'s times are of: its saved event's, else this device's. */
+    private fun zoneOf(date: CalendarDate): TimeZone = date.zone?.let(::zoneOrNull) ?: zone()
 
     private class Found(
         val uid: String,
@@ -116,5 +121,12 @@ class JmapDateCalendar(
         val event: CalendarEvent?,
     )
 }
+
+private fun zoneOrNull(id: String): TimeZone? =
+    try {
+        TimeZone.of(id)
+    } catch (expected: IllegalTimeZoneException) {
+        null
+    }
 
 private suspend fun MailAccount.accepts(change: SetMethod): Boolean = connection.call(change).firstError == null

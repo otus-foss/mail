@@ -24,6 +24,9 @@ internal class FakeDateCalendar : DateCalendar {
     /** The date each move went from. */
     val movedFrom = mutableListOf<MailDate>()
 
+    /** The zone each move named as its event's. */
+    val movedZones = mutableListOf<String?>()
+
     override suspend fun find(date: CalendarDate): DateLookup = ask("find") { answer }
 
     override suspend fun save(
@@ -37,6 +40,7 @@ internal class FakeDateCalendar : DateCalendar {
     ): EventMove =
         ask("move") {
             movedFrom += from
+            movedZones += date.zone
             moves
         }
 
@@ -55,9 +59,12 @@ internal class FakeDateCalendar : DateCalendar {
         const val UID = "uid"
 
         /** Calendars that can be written to, with the date's event as [event]. */
-        fun found(event: EventState): DateLookup {
+        fun found(
+            event: EventState,
+            zone: String? = null,
+        ): DateLookup {
             val home = CalendarChoice("home", "Home", color = null)
-            return DateLookup.Writable(listOf(home), home, UID, event)
+            return DateLookup.Writable(listOf(home), home, UID, event, zone)
         }
     }
 }

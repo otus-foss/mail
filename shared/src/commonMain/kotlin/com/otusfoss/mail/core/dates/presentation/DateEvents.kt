@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.dates.domain.CalendarDate
 import com.otusfoss.mail.core.dates.domain.CalendarEntry
 import com.otusfoss.mail.core.dates.domain.DateCalendar
 import com.otusfoss.mail.core.dates.domain.DateLookup
+import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.EventMove
 import com.otusfoss.mail.core.dates.domain.EventState
@@ -84,7 +85,7 @@ class DateEvents(
         put(dated, saved = true, toasts, "Couldn't add it. Try again.") { calendar, date ->
             val uid = calendar.save(date, entry)
             if (uid != null) {
-                record(dated.date, uid)
+                record(dated.date, uid, (entry.span as? DateSpan.Timed)?.zone?.id)
                 changes.count(dated.mail)
             }
             uid != null
@@ -100,7 +101,7 @@ class DateEvents(
         put(dated, saved = false, toasts, "Couldn't remove it. Try again.") { calendar, date ->
             val removed = calendar.remove(date)
             if (removed) {
-                record(dated.date, null)
+                record(dated.date, null, null)
                 changes.count(dated.mail)
             }
             removed
@@ -130,8 +131,8 @@ class DateEvents(
                 val outcome = calendar.move(dates.calendarDate(moved), from = saved.date)
                 if (outcome == EventMove.Moved) changes.count(moved.mail)
                 when (outcome) {
-                    EventMove.Moved -> record(to, saved.uid)
-                    EventMove.Gone -> record(to, null)
+                    EventMove.Moved -> record(to, saved.uid, saved.zone)
+                    EventMove.Gone -> record(to, null, null)
                     EventMove.Left -> Unit
                     EventMove.Failed -> toasts.show(ToastMessage("Couldn't move it. Try again."))
                 }
@@ -183,8 +184,8 @@ class DateEvents(
         // answered from before it.
         if (answer is DateLookup.Writable && !underWay && turns[key] == turn) {
             when (answer.event) {
-                EventState.AtDate -> record(dated.date, answer.uid)
-                EventState.Missing -> record(dated.date, null)
+                EventState.AtDate -> record(dated.date, answer.uid, answer.zone)
+                EventState.Missing -> record(dated.date, null, null)
                 EventState.Elsewhere -> Unit
             }
         }

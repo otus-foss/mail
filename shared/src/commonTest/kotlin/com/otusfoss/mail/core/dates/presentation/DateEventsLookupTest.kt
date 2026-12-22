@@ -22,7 +22,7 @@ class DateEventsLookupTest {
     fun theRecordSpeaksWhileTheLookupRunsAndWhenItFails() =
         runTest {
             val events = scene.events(this)
-            scene.dates.eventRecorder(scene.mail).invoke(leg(12), "kept")
+            scene.dates.eventRecorder(scene.mail).invoke(leg(12), "kept", null)
             scene.calendar.answer = DateLookup.Unreachable
             scene.calendar.held = CompletableDeferred()
             val view = scene.open(this, events)
@@ -159,7 +159,7 @@ class DateEventsLookupTest {
     fun aLookupBegunDuringARemovalDoesNotBringTheEventBack() =
         runTest {
             val events = scene.events(this)
-            scene.dates.eventRecorder(scene.mail).invoke(leg(12), "kept")
+            scene.dates.eventRecorder(scene.mail).invoke(leg(12), "kept", null)
             val (removal, find) = CompletableDeferred<Unit>() to CompletableDeferred<Unit>()
             scene.calendar.held = removal
             events.remove(scene.ticket, scene.toasts)

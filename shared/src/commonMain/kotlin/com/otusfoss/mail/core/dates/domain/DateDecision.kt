@@ -29,11 +29,16 @@ data class DateDecision(
     val isEmpty: Boolean get() = dates == null && putAway == null && events.isEmpty()
 }
 
-/** The event [uid] that holds a mail's [date], which is as it was when the two last agreed. */
+/**
+ * The event [uid] that holds a mail's [date], which is as it was when the two last agreed. [zone]
+ * is the event's time zone, which a time without an offset is of, also on a device that has since
+ * left it.
+ */
 @Serializable
 data class SavedDate(
     val uid: String,
     val date: MailDate,
+    val zone: String? = null,
 )
 
 /** Each mail's [DateDecision], written at once, since a lost correction brings a wrong date back. */

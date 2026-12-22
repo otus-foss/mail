@@ -461,6 +461,8 @@ first.
 - **What the device knows.** A date is looked up when a strip or a sheet shows it. An event that starts where the date
   does marks it saved, also one saved on another device, and a missing event unmarks it. An event
   someone moved elsewhere changes nothing.
+- **Travelling.** The device keeps the event's time zone with it (`SavedDate.zone`). A time without
+  an offset stays that zone's, so **Change date** after a trip still finds and moves the event.
 - **Quick taps.** A change shows at once and is sent behind it, one at a time, and only the newest
   of several is sent (`DateEvents`). A refused one goes back, with "Couldn't add it. Try again." or
   "Couldn't remove it. Try again."
