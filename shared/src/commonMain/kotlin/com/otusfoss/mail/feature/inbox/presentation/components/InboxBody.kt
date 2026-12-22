@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,7 +27,6 @@ import com.otusfoss.core.designsystem.shared.rows.components.dragToSelect
 import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
 import com.otusfoss.core.designsystem.shared.rows.components.rowSelection
 import com.otusfoss.core.designsystem.shared.swipe.components.SwipeActions
-import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.InboxTokens
@@ -93,40 +91,18 @@ private fun ConversationList(
         state = listState,
         contentPadding =
             PaddingValues(
-                top = InboxTokens.pageInset + frame.topInset,
+                // The item above the rows takes one gap even when it shows nothing.
+                top = InboxTokens.pageInset + frame.topInset - EntryTokens.gap,
                 bottom = InboxTokens.pageInset + frame.bottomInset,
             ),
         verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
     ) {
-        listNotices(status, frame)
+        item(key = ABOVE_ROWS_KEY) { AboveRows(status.notice, frame.nudge) }
         itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
             val model = rows[message.id] ?: return@itemsIndexed
             ConversationItem(message, model, ids, index, gestures, selectionSwipe)
         }
         if (status.loadingMore) loadingMoreFooter()
-    }
-}
-
-private fun LazyListScope.listNotices(
-    status: InboxStatus,
-    frame: ListFrame,
-) {
-    val notice = status.notice
-    if (notice != null) {
-        item(key = NOTICE_KEY) {
-            Text(
-                notice,
-                Modifier.padding(horizontal = InboxTokens.pageInset + InboxTokens.rowPadding),
-                color = OtusColors.text2,
-                fontSize = InboxTokens.metadataSize,
-            )
-        }
-    }
-    val nudge = frame.nudge
-    if (nudge != null) {
-        item(key = NUDGE_KEY) {
-            ListNudgeCard(nudge, Modifier.animateItem(motionTween(), motionTween(), motionTween()))
-        }
     }
 }
 
@@ -185,8 +161,7 @@ private fun LazyItemScope.ConversationItem(
     }
 }
 
-private const val NUDGE_KEY = "folder-color-nudge"
-private const val NOTICE_KEY = "load-notice"
+private const val ABOVE_ROWS_KEY = "above-rows"
 private const val LOADING_MORE_KEY = "loading-more"
 
 @Composable

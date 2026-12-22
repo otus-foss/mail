@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.otusfoss.core.dateformat.DateFormatter
@@ -47,7 +46,6 @@ internal fun InboxResults(
     // Under a search surface the inbox stays as it was; the search's own list starts with its results.
     val listState = if (state.resultsShown) searchScroll else inboxScroll
     TopForNewResults(listState, listOf(state.search, state.folderPill, filters, state.resultsShown))
-    StayAtTop(listState, results.firstOrNull()?.id)
     LoadMoreNearEnd(listState, status.hasMore && !status.loading && !status.loadingMore, frame.onLoadMore)
     val collapse = rememberPanelCollapse(listState)
     SideEffect { frame.collapse.source = collapse }
@@ -80,24 +78,4 @@ private fun TopForNewResults(
             .drop(1)
             .collect { currentList.scrollToItem(0) }
     }
-}
-
-/**
- * Shows mail that arrives above the first row when the list was at the top. A lazy list keeps the
- * row in view in place, which would leave the new mail above the screen.
- */
-@Composable
-private fun StayAtTop(
-    listState: LazyListState,
-    firstId: String?,
-) {
-    // Read while composing the new first row, before the list measures it and moves down; reading
-    // without observation keeps scrolling from recomposing this.
-    val wasAtTop =
-        remember(firstId) {
-            Snapshot.withoutReadObservation {
-                listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
-            }
-        }
-    LaunchedEffect(firstId) { if (wasAtTop) listState.scrollToItem(0) }
 }
