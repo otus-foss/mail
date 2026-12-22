@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.inbox.data
 
+import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.ReadStatus
@@ -53,6 +54,22 @@ class RemindedMailSourceTest {
             assertEquals(listOf("m2", "m1"), source.messages(MailScope.Folder(ADA_LOGIN.id, "a"), MailQuery()).ids())
             val unread = MailQuery(InboxFilters(status = ReadStatus.Unread))
             assertEquals(listOf("m2", "m1"), source.messages(MailScope.Inbox, unread).ids())
+        }
+
+    @Test
+    fun aReminderCountsForItsOwnAccountOnly() =
+        runTest {
+            val work = JmapLogin("work", ADA_LOGIN.sessionUrl, ADA_LOGIN.username, "Work")
+            val both = server.source(adaLogins(work), InMemoryMailCache(), limit)
+            val inbox = RemindedMailSource(both, reminders, zone = { TimeZone.UTC }) { MailScope.Inbox }
+            reminders.set(waiting("m2"))
+
+            val rows = inbox.messages(MailScope.Inbox, MailQuery()).messages
+            assertEquals(listOf("work"), rows.filter { it.emailId == "m2" }.map { it.location.accountId })
+            assertEquals(setOf(ADA_LOGIN.id, "work"), rows.map { it.location.accountId }.toSet())
+
+            val page = RemindersSource(both, reminders) { TimeZone.UTC }.messages(remindersScope, MailQuery())
+            assertEquals(listOf(ADA_LOGIN.id), page.messages.map { it.location.accountId })
         }
 
     @Test
