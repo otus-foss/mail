@@ -14,9 +14,8 @@ import com.otusfoss.core.designsystem.resources.symbol_inbox
 import com.otusfoss.core.designsystem.resources.symbol_reply
 import com.otusfoss.core.designsystem.shared.rows.components.EntrySize
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
-import com.otusfoss.mail.core.codes.domain.CodeMail
 import com.otusfoss.mail.core.codes.domain.SignInCode
-import com.otusfoss.mail.core.codes.domain.findSignInCode
+import com.otusfoss.mail.core.codes.domain.previewCode
 import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.FolderKind
@@ -52,9 +51,6 @@ data class RowLook(
     val inboxShipments: Map<String, Shipment?> = emptyMap(),
     val codeEnds: CodeEnds = CodeEnds(),
 ) {
-    internal fun previewCode(message: MailMessage) =
-        findSignInCode(CodeMail(message.subject, listOf(message.preview.ifBlank { message.body })))
-
     internal fun previewShipment(
         message: MailMessage,
         code: SignInCode?,
@@ -163,7 +159,7 @@ private fun MailMessage.rowModel(
             description = description(shownSubject, count, people, date, rowMarks, shownFolders, receivedOn),
             stateLabel = if (attributes.unread) "Unread" else "Read",
         )
-    val code = look.previewCode(this)
+    val code = previewCode()
     val shipment = look.previewShipment(this, code)
     return ConversationRowModel(
         text,

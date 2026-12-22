@@ -12,8 +12,6 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.tracking.domain.previewShipment
-import com.otusfoss.mail.feature.read.presentation.ReadContext
-import com.otusfoss.mail.feature.read.presentation.ReadServices
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -75,27 +73,7 @@ class DatePrecedenceTest {
     fun anInviteTakesTheDatesPlace() {
         val mail = InviteFixtures.mail
         val read = InviteFixtures.read(FakeInvites(InviteFixtures.invite), CoroutineScope(Dispatchers.Main))
-        val services = read.services
-        val context =
-            ReadContext(
-                read.loads,
-                read.folders,
-                read.privacy,
-                ReadServices(
-                    services.newsletters,
-                    services.headers,
-                    services.edits,
-                    services.person,
-                    services.files,
-                    services.categories,
-                    services.sender,
-                    invites = services.invites,
-                    dates = mailDates(mail.emailId to DateScene.due),
-                ),
-                read.effects,
-                read.display,
-                read.replies,
-            )
+        val context = read.withDates(mailDates(mail.emailId to DateScene.due))
         compose.show {
             OtusTheme {
                 ProvideTextStyle(panelTextStyle()) {

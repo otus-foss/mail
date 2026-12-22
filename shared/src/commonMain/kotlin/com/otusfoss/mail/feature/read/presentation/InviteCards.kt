@@ -22,12 +22,23 @@ internal class InviteCards(
 ) {
     private val cards = mutableStateMapOf<String, InviteCardState>()
 
+    /** The messages whose invite file gave no invite, so far. */
+    private val without = mutableStateMapOf<String, Unit>()
+
     fun of(messageId: String): InviteCardState? = cards[messageId]
+
+    /** Whether the invite file of [messageId] is still to be looked at. */
+    fun awaits(messageId: String): Boolean = invites != null && messageId !in cards && messageId !in without
 
     /** Looks for the invite in [source] once; it stays while the view is open. */
     suspend fun load(source: InviteFile) {
         if (invites == null || source.message.id in cards) return
-        invites.find(source)?.let { cards[source.message.id] = InviteCardState(source, it, invites, effects) }
+        val found = invites.find(source)
+        if (found == null) {
+            without[source.message.id] = Unit
+        } else {
+            cards[source.message.id] = InviteCardState(source, found, invites, effects)
+        }
     }
 }
 

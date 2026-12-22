@@ -57,7 +57,14 @@ internal fun ReadBottomStack(
     val junk = page.location.mailboxRole == MailboxRole.Junk || inJunk(page.location.mailboxIds, source.folders)
     val shipment = (reported?.values?.firstNotNullOfOrNull { it } ?: content?.shipment)?.takeUnless { junk }
     val invite = pageInvite(page, if (junk) emptyList() else content?.attachments.orEmpty(), actions)
-    val date = dateTransition(state, source, actions.dates, taken = code != null || shipment != null || invite != null)
+    val date =
+        dateTransition(
+            state,
+            source,
+            actions.dates,
+            taken = code != null || shipment != null || invite != null,
+            awaited = state.awaitsStrip(page, source.row, junk, actions.invites),
+        )
     ReadStripStack(date, page.id, onFoldedHeight, modifier) {
         DeliveryStrip(page, source, actions)
         val updates = reported?.let { state.shipmentUpdates(it, current, source.today, onTurn) }.orEmpty()

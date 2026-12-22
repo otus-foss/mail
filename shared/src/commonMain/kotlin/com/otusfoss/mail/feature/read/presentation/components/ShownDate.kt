@@ -3,7 +3,12 @@ package com.otusfoss.mail.feature.read.presentation.components
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.conversationDate
 import com.otusfoss.mail.core.dates.presentation.MailDates
@@ -32,7 +37,8 @@ internal fun ReadState.countingDate(
 
 /**
  * The date strip as it comes and goes; none while another strip has [taken] its place. That starts
- * a new transition, so turning to such a page and back swaps the strips at once.
+ * a new transition, so turning to such a page and back swaps the strips at once. While another strip
+ * is [awaited], a date that is not on screen yet waits, so that it does not show for a moment.
  */
 @Composable
 internal fun dateTransition(
@@ -40,8 +46,12 @@ internal fun dateTransition(
     source: ReadStripSource,
     dates: MailDates,
     taken: Boolean,
-): Transition<ShownDate?> =
-    key(taken) {
-        val dated = if (taken) null else state.countingDate(source, dates)
+    awaited: Boolean,
+): Transition<ShownDate?> {
+    var showing by remember { mutableStateOf(false) }
+    return key(taken) {
+        val dated = if (taken || (awaited && !showing)) null else state.countingDate(source, dates)
+        SideEffect { showing = dated != null }
         updateTransition(dated?.let { ShownDate(it, source.today) }, "date strip")
     }
+}

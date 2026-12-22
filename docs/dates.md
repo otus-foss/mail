@@ -258,7 +258,9 @@ and the year shows when it is not this year. The second line counts the days: "T
 or "In 5 days". Both follow the clock, so the strip counts down at midnight and leaves once the day
 is over.
 
-A one-time code, a parcel, or an invite takes the strip's place on its page. In a conversation the
+A one-time code, a parcel, or an invite takes the strip's place on its page. While the list's row
+tells of one, or the invite's file is still being read, a date that is not on screen waits, so that
+it does not show for a moment. In a conversation the
 strip sits above the thread strip. For a single mail it replaces the newsletter and "Also in"
 strips. A date that is read after the body shows fades in as its room opens. The page under the
 strips gets the new room once, at the end, since an HTML page lays out again for each new room.

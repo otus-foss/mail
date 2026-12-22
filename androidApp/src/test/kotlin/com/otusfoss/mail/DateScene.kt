@@ -45,6 +45,7 @@ import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
 import com.otusfoss.mail.feature.read.presentation.ReadServices
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -141,6 +142,7 @@ internal fun dateContext(
     today: () -> LocalDate = { DateScene.today },
     zen: () -> Boolean = { false },
     toasts: ToastState = ToastState(),
+    loads: ((MailMessage) -> Flow<MessageContent>)? = null,
     content: (MailMessage) -> MessageContent = ReadViewFixtures::content,
 ): ReadContext =
     ReadViewFixtures.read(
@@ -148,7 +150,7 @@ internal fun dateContext(
         own = OwnAddresses(mapOf("acc" to listOf(ReadViewFixtures.alex.address))),
         toasts = toasts,
     ) {
-        loadContent = { flowOf(content(it)) }
+        loadContent = loads ?: { flowOf(content(it)) }
         services =
             ReadServices(
                 services.newsletters,
@@ -162,6 +164,28 @@ internal fun dateContext(
             )
         display = ReadDisplay(display.showQuotes, zen, display.setZen, today)
     }
+
+/** This Read view with [dates] behind it too, keeping the services it has. */
+internal fun ReadContext.withDates(dates: MailDates): ReadContext =
+    ReadContext(
+        loads,
+        folders,
+        privacy,
+        ReadServices(
+            services.newsletters,
+            services.headers,
+            services.edits,
+            services.person,
+            services.files,
+            services.categories,
+            services.sender,
+            invites = services.invites,
+            dates = dates,
+        ),
+        effects,
+        display,
+        replies,
+    )
 
 /**
  * [message]'s Read view in [palette], with dates written day first and the app's toasts above its
