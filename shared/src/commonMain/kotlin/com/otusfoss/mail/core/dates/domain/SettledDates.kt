@@ -15,7 +15,7 @@ internal fun settledDates(
     lines: List<DateLine>,
     context: SourceContext,
 ): List<Mention> {
-    val beside = lines.flatMap { line -> line.timedDays(context) }
+    val beside = lines.indices.flatMap { lines.timedDays(it, context) }
     val timed = beside.ifEmpty { lines.daysAtTheNamedTime(context) }
     val oneDay =
         timed
@@ -125,8 +125,8 @@ private val OFFERED =
 /** Subjects that confirm something else than a visit. */
 private val OTHER_MAIL =
     Regex(
-        """(?<![\p{L}])(?:order|payment|invoice|delivery|parcel|shipment|bestellung|zahlung|lieferung|""" +
-            """\p{L}{0,16}rechnung|commande|paiement|facture|livraison|ordine|pagamento|consegna|fattura|""" +
+        """(?<![\p{L}])(?:payment|invoice|delivery|parcel|shipment|zahlung|lieferung|""" +
+            """\p{L}{0,16}rechnung|paiement|facture|livraison|pagamento|consegna|fattura|""" +
             """password|passwort|account|konto|compte|sign-?in|log-?in|support|transcript|chat|survey|feedback)""",
     )
 

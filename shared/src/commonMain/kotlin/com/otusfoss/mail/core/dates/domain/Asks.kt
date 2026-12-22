@@ -31,7 +31,8 @@ internal fun asks(
 /** Whether "can" or its kin governs the phrase at [range] and grants, unless its sentence asks with it. */
 internal fun DateLine.isGranted(range: IntRange): Boolean {
     val around = sentence(range)
-    return isMayGoverning(range) && !isQuestion(folded.substring(around), range.first - around.first)
+    val said = folded.substring(around)
+    return isMayGoverning(range) && !POLITELY_IF.containsMatchIn(said) && !isQuestion(said, range.first - around.first)
 }
 
 /**

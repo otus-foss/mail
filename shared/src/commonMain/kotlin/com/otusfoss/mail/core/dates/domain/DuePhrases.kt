@@ -44,7 +44,7 @@ private val DUE =
             listOf("délai de paiement", "date limite de remise") +
             listOf("da pagare entro", "pagabile entro", "pagamento entro", "termine di pagamento") +
             listOf("termine ultimo", "last day to pay", "action required by", "réponse souhaitée avant le") +
-            listOf("rückgabe bis", "rückgabedatum") +
+            listOf("rückgabe bis", "rückgabedatum", "leihfrist am", "leihfrist bis") +
             PAIRS,
     )
 

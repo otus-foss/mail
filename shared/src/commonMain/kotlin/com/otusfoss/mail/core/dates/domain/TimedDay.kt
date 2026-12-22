@@ -30,13 +30,28 @@ internal class TimedDay(
     }
 }
 
-/** The dates of this line that a time stands beside. */
-internal fun DateLine.timedDays(context: SourceContext): List<TimedDay> =
-    dates.mapNotNull { date ->
-        val days = daysAhead(date, context)
-        val time = days.takeIf { it.isNotEmpty() }?.let { timeBeside(date, sentence(date.range)) }
-        time?.let { TimedDay(this, date, it, days) }
+/** The dates of the line at [index] that a time stands beside, or alone on the line below. */
+internal fun List<DateLine>.timedDays(
+    index: Int,
+    context: SourceContext,
+): List<TimedDay> {
+    val line = get(index)
+    val below = getOrNull(index + 1)?.onlyTime()
+    return line.dates.mapNotNull { date ->
+        val days = line.daysAhead(date, context)
+        val time =
+            days
+                .takeIf { it.isNotEmpty() }
+                ?.let { line.timeBeside(date, line.sentence(date.range)) ?: below?.let { atDate(date, it) } }
+        time?.let { TimedDay(line, date, it, days) }
     }
+}
+
+/** A line that is only a time or a range of them: "11:00 - 11:45" below its date. */
+private fun DateLine.onlyTime(): VisitTime? {
+    val time = timeAfter(-1)?.takeIf { dates.isEmpty() && text.firstOrNull()?.isDigit() == true }
+    return time?.takeIf { folded.substring(it.end).all { char -> char in " .!)|" } }?.let { VisitTime(it, 0) }
+}
 
 /**
  * "Datum: 20.03.2027" with "Beginn: 20:00 Uhr" below it: the mail's only day still ahead, at the one
@@ -72,7 +87,8 @@ private fun DateLine.namedStart(): VisitTime? {
 }
 
 /** "Abfahrt: 07.00 Uhr, Parkplatz Mehrzweckhalle": a place may follow, with no other number. */
-private val AFTER_A_START = Regex("""[ .!)|]*(?:, [^\d]{0,60})?""")
+private val AFTER_A_START =
+    Regex("""[ .!)|]*(?:, [^\d]{0,60})?(?:,? ?\(?(?:einlass|turoffnung|doors|portes|apertura)[^,;]{0,30})?""")
 
 private val START_LABEL =
     Regex(

@@ -191,9 +191,17 @@ private val PREPOSITIONS =
         "zwischen",
         "entre",
         "tra",
+        "around",
+        "gegen",
+        "vers",
+        "verso",
     )
 private val LEAD =
-    Regex("""[ ,(|·•-]{0,4}(?:(?:um|at|a|alle|ore|h|from|von|de|dalle|ab|between|zwischen|entre|tra|fra|le) ){0,3}""")
+    Regex(
+        """[ ,(|·•-]{0,4}""" +
+            """(?:(?:um|at|a|alle|ore|h|from|von|de|dalle|ab|between|zwischen|entre|tra|fra|le|""" +
+            """around|gegen|vers|verso) ){0,3}""",
+    )
 private val RANGE = Regex(""" ?(?:-|(?:bis|to|alle|a|until)(?![\p{L}])) ?""")
 
 /** After "between" and its kin, "and" joins the two ends of a range. */

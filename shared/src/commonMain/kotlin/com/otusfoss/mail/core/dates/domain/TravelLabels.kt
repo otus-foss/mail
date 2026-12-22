@@ -105,10 +105,13 @@ internal fun speaksOfParcels(
     ticketed: Boolean = false,
 ): Boolean = PARCELS.containsMatchIn(words) || (!ticketed && ORDERS.containsMatchIn(words))
 
+/** A parcel's delivery, and not the handing in that "Consegna elaborati entro" asks of the reader. */
+internal const val CONSEGNA = "consegna(?!(?: (?!prevista|stimata|garantita)\\p{L}{1,14})? entro)"
+
 private val PARCELS =
     wholeWords(
         listOf("parcel", "package", "delivery", "shipment", "paket", "lieferung", "sendung", "livraison", "colis") +
-            listOf("consegna", "pacco", "spedizione"),
+            listOf(CONSEGNA, "pacco", "spedizione"),
     )
 internal val ORDERS = wholeWords(listOf("order", "bestellung", "commande", "ordine"))
 

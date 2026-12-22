@@ -87,6 +87,8 @@ internal val REQUESTS =
                 "i would ask you to",
                 "je vous demanderais de",
                 "nous vous remercions de",
+                "resta(?:no)? da (?:pagare|versare|saldare)",
+                "il (?:vous|te) reste à",
             ) +
             listOf(
                 "(?:conferma|dim|fam|manda|invia|scrivi)(?:mi|ci)",
