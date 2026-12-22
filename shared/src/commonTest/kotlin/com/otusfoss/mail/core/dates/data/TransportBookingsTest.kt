@@ -34,6 +34,25 @@ class TransportBookingsTest {
     }
 
     @Test
+    fun eachEntryOfReservationForIsAReservationOfItsOwn() {
+        fun flight(
+            number: String,
+            day: String,
+        ) = """{"@type":"Flight","flightNumber":"$number","departureTime":"${day}T09:00"}"""
+        val both = "${flight("EA318", "2027-03-12")},${flight("EA319", "2027-03-19")}"
+        val json = """{"@type":"FlightReservation","reservationNumber":"XK7Q2P","reservationFor":[$both]}"""
+        assertEquals(
+            listOf("2027-03-12", "2027-03-19"),
+            bookings(jsonLdMail(json)).dates.map { it.day.toString() },
+        )
+        val cancelled = json.replace(""""reservationFor"""", """"reservationStatus":"Cancelled","reservationFor"""")
+        assertEquals(2, bookings(jsonLdMail(cancelled)).calledOff.size)
+        val many = (1..80).joinToString { flight("EA$it", "2027-03-12").replace("09:00", "09:${10 + it % 50}") }
+        val capped = json.replace(both, many)
+        assertEquals(50, bookings(jsonLdMail(capped)).dates.size)
+    }
+
+    @Test
     fun twoPassengersOnOneFlightMakeOneDate() {
         fun passenger(name: String) =
             """

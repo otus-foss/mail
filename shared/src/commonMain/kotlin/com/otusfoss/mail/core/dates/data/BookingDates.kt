@@ -5,9 +5,7 @@ import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
-import com.otusfoss.mail.core.messages.data.hasType
 import com.otusfoss.mail.core.messages.data.text
-import com.otusfoss.mail.core.messages.data.values
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -62,46 +60,6 @@ internal fun bookingDates(
 
 /** By day, then time, a day without a time first. */
 internal val SOONEST_FIRST: Comparator<MailDate> = compareBy<MailDate> { it.day }.thenBy { it.time }
-
-private class Reservation(
-    val item: JsonObject,
-    val type: ReservationType,
-    val number: String?,
-    val status: BookingStatus,
-)
-
-/** This reservation, or those inside a package, which share its number and status unless they say more. */
-private fun JsonObject.reservations(
-    inherited: BookingStatus = BookingStatus.Counts,
-    packageNumber: String? = null,
-): Sequence<Reservation> {
-    val number = reservationNumber() ?: packageNumber
-    val status = maxOf(inherited, reservationStatus())
-    if (!hasType("ReservationPackage")) return listOfNotNull(reservation(status, number)).asSequence()
-    return this["subReservation"]
-        .values()
-        .asSequence()
-        .filterIsInstance<JsonObject>()
-        .flatMap { it.reservations(status, number) }
-}
-
-/** This item as one reservation of a kind that counts, called off too when its event is. */
-private fun JsonObject.reservation(
-    status: BookingStatus,
-    number: String?,
-): Reservation? {
-    val type = reservationType(this) ?: return null
-    val event = child("reservationFor")?.eventStatus() ?: BookingStatus.Counts
-    return Reservation(this, type, number, maxOf(status, event))
-}
-
-private fun JsonObject.reservationNumber(): String? =
-    one("reservationNumber")
-        .text()
-        ?.filterNot { it.isWhitespace() }
-        ?.uppercase()
-        ?.take(NUMBER_LIMIT)
-        ?.ifEmpty { null }
 
 private fun Reservation.date(clock: BookingClock): MailDate? {
     val booked = item.booked(type)
