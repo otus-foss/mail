@@ -21,7 +21,8 @@ condition). RFC 8621 lets a server ignore that condition, and Stalwart does, fin
 then reads every mail in the same range and picks out the newsletters on the device.
 
 The result is kept in the [mail cache](storage.md), so the page shows it at once and offline, and
-adds the newsletter mail synced since. Opening the page or pulling it down reads the server again.
+adds the newsletter mail synced since. Opening the page or pulling it down reads the server again. New
+rows show at once when the list is at its top.
 
 Limits, per account:
 

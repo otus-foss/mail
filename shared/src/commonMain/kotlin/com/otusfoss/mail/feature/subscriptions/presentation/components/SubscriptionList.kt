@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -16,6 +17,7 @@ import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
+import com.otusfoss.mail.core.messages.presentation.components.StayAtTop
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.core.messages.presentation.listDateLabel
@@ -46,12 +48,15 @@ internal fun SubscriptionList(
     actions: SubscriptionRowActions,
     modifier: Modifier = Modifier,
 ) {
+    val listState = rememberLazyListState()
+    StayAtTop(listState, subscriptions.firstOrNull()?.listKey)
     LazyColumn(
         modifier,
+        listState,
         contentPadding = PaddingValues(vertical = PageTokens.contentInset),
         verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
     ) {
-        itemsIndexed(subscriptions, key = { _, row -> "${row.key.accountId}/${row.key.newsletter}" }) { index, row ->
+        itemsIndexed(subscriptions, key = { _, row -> row.listKey }) { index, row ->
             SubscriptionRow(
                 row,
                 state,
@@ -88,6 +93,9 @@ private fun SubscriptionRow(
         neighbors = neighbors,
     )
 }
+
+private val Subscription.listKey: String
+    get() = "${key.accountId}/${key.newsletter}"
 
 private fun Subscription.status(left: LeftNewsletters): SubscriptionStatus =
     when {

@@ -2,12 +2,15 @@ package com.otusfoss.mail
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.Density
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
@@ -112,6 +115,20 @@ class SubscriptionsScreenshotTest {
         compose.screenshot("subscriptions/sender_mail")
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForNode(hasText("Unsubscribe") and hasClickAction())
+    }
+
+    @Test
+    fun aPullAtTheTopShowsTheNewestRows() {
+        fun newsletters(
+            name: String,
+            month: Int,
+        ) = (1..14).map { FakeNewsletter("$name$it", "$name $it", "$name$it@example.org", "2026-$month-${29 - it}") }
+        server.newsletters.mail = newsletters("Earlier", month = 10)
+        open(waitFor = "Earlier 1")
+        server.newsletters.mail = newsletters("Newer", month = 11) + server.newsletters.mail
+        compose.onNodeWithText("Earlier 1").performTouchInput { swipeDown(startY = centerY, endY = centerY + 900f) }
+        compose.waitForText("Newer 1")
+        compose.onNodeWithText("Newer 1").assertIsDisplayed()
     }
 
     private fun themed(
