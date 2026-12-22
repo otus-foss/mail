@@ -61,23 +61,16 @@ fun ConversationRow(
     val codeAction =
         model.code?.let { code ->
             val offered = model.codeEnds.offers(message, code)
+            val copy = {
+                copyCode(code)
+                copied = true
+                onCodeCopied()
+            }
+            // "Copied" stays for its moment, also when the code ends meanwhile.
             when {
-                // "Copied" stays for its moment, also when the code ends meanwhile.
-                copied -> {
-                    UiAction(COPIED, Res.drawable.symbol_check) {}
-                }
-
-                offered -> {
-                    UiAction(code.shown, Res.drawable.symbol_content_copy) {
-                        copyCode(code)
-                        copied = true
-                        onCodeCopied()
-                    }
-                }
-
-                else -> {
-                    null
-                }
+                copied -> UiAction(COPIED, Res.drawable.symbol_check) {}
+                offered -> UiAction(code.shown, Res.drawable.symbol_content_copy, onClick = copy)
+                else -> null
             }
         }
     // A code or a parcel takes the place of the row's marks.

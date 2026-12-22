@@ -151,13 +151,8 @@ class MailNotifications(
         buttons: Buttons,
         codeLeft: Duration?,
     ) = when (shown) {
-        NotificationPreviews.Hidden -> {
-            context.newMail(mail).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-        }
-
-        NotificationPreviews.Device -> {
-            context.detailedMessage(mail, buttons, codeEnded = codeLeft?.isPositive() == false)
-        }
+        NotificationPreviews.Hidden -> context.newMail(mail).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        NotificationPreviews.Device -> context.detailedMessage(mail, buttons, codeLeft)
     }.setContentIntent(context.openMessage(mail.loginId, mail.emailId))
         .setWhen(mail.receivedAt.toEpochMilliseconds())
         .setShowWhen(true)
@@ -212,7 +207,7 @@ private val NewMail.channel: String
 private fun Context.detailedMessage(
     mail: NewMail,
     buttons: Buttons,
-    codeEnded: Boolean,
+    codeLeft: Duration?,
 ): NotificationCompat.Builder {
     val subject = withCodeLeftToRight(mail.subject(this), mail.code)
     return mailAlert(mail)
@@ -225,7 +220,7 @@ private fun Context.detailedMessage(
         ).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setPublicVersion(newMail(mail).build())
         // Only an alert that shows the message offers to change it; the locked version has no buttons.
-        .addButtons(this, mail, buttons.chosen.takeUnless { mail.draft }.orEmpty(), codeEnded)
+        .addButtons(this, mail, buttons.chosen.takeUnless { mail.draft }.orEmpty(), codeLeft?.isPositive() == false)
 }
 
 /** "New mail" alone: a hidden alert, and what a locked device shows when it hides details. */
