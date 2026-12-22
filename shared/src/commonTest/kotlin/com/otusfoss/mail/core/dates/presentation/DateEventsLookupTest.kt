@@ -133,4 +133,47 @@ class DateEventsLookupTest {
             assertTrue(events.isSaved(scene.ticket))
             view.cancel()
         }
+
+    @Test
+    fun aLookupBegunDuringASaveDoesNotUndoIt() =
+        runTest {
+            val events = scene.events(this)
+            val (save, find) = CompletableDeferred<Unit>() to CompletableDeferred<Unit>()
+            scene.calendar.held = save
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            runCurrent()
+            // Answered from before the event was there, after the save returned.
+            scene.calendar.held = find
+            val view = scene.open(this, events)
+            save.complete(Unit)
+            runCurrent()
+
+            find.complete(Unit)
+            runCurrent()
+
+            assertTrue(events.isSaved(scene.ticket))
+            view.cancel()
+        }
+
+    @Test
+    fun aLookupBegunDuringARemovalDoesNotBringTheEventBack() =
+        runTest {
+            val events = scene.events(this)
+            scene.dates.eventRecorder(scene.mail).invoke(leg(12), "kept")
+            val (removal, find) = CompletableDeferred<Unit>() to CompletableDeferred<Unit>()
+            scene.calendar.held = removal
+            events.remove(scene.ticket, scene.toasts)
+            runCurrent()
+            scene.calendar.answer = FakeDateCalendar.found(EventState.AtDate)
+            scene.calendar.held = find
+            val view = scene.open(this, events)
+            removal.complete(Unit)
+            runCurrent()
+
+            find.complete(Unit)
+            runCurrent()
+
+            assertFalse(events.isSaved(scene.ticket))
+            view.cancel()
+        }
 }

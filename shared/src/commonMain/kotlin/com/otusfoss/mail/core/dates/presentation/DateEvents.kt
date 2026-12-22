@@ -176,10 +176,12 @@ class DateEvents(
     ): DateLookup {
         val key = dated.key()
         val turn = turns[key]
+        val underWay = key in pending
         val record = dates.eventRecorder(dated.mail)
         val answer = calendar.find(dates.calendarDate(dated))
-        // A change made meanwhile knows better than what was found before it.
-        if (answer is DateLookup.Writable && turns[key] == turn) {
+        // A change under way as this began, or made meanwhile, knows better: the server may have
+        // answered from before it.
+        if (answer is DateLookup.Writable && !underWay && turns[key] == turn) {
             when (answer.event) {
                 EventState.AtDate -> record(dated.date, answer.uid)
                 EventState.Missing -> record(dated.date, null)
