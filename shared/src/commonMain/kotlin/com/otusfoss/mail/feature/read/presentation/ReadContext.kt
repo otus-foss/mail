@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.categories.domain.CategoryPlacement
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.categories.domain.MailCategory
 import com.otusfoss.mail.core.codes.presentation.CodeEnds
+import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.files.SavedFiles
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -127,8 +128,8 @@ class ReadFiles(
  * [person], what tapping a person or the menu's contact entries open, and the Inbox's
  * [categories]; each is null where none is wired, and without [person] the pills stay plain.
  * [files] handles attachments and printing, [sender] acts on the message's sender, and
- * [deliveries] says which recipients a sent mail did not reach, and [invites] reads and answers
- * the calendar invitations that mail brings.
+ * [deliveries] says which recipients a sent mail did not reach, [invites] reads and answers
+ * the calendar invitations that mail brings, and [dates] holds the dates the mail names.
  */
 class ReadServices(
     val newsletters: Newsletters?,
@@ -140,6 +141,7 @@ class ReadServices(
     val sender: ReadSender,
     val deliveries: Deliveries? = null,
     val invites: Invites? = null,
+    val dates: MailDates = MailDates(),
 )
 
 /**

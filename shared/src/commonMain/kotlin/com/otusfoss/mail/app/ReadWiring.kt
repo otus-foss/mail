@@ -111,6 +111,7 @@ internal class ReadWiring(
                     ),
                     services.deliveries,
                     services.invites,
+                    services.dates.kept,
                 ),
             effects = effects,
             display =
