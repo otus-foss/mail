@@ -96,8 +96,8 @@ class ReadState(
     /**
      * Takes the conversation's pages, with the [edits] their load may have missed; a failed or
      * empty load keeps the ones shown. [complete] is false for pages the device may lack some of.
-     * Returns the index of the page that was on screen before the
-     * screen was recreated, if it is still there.
+     * Returns the index of the page that was on screen before the screen was recreated, if it is
+     * still there.
      */
     fun showPages(
         found: List<MailMessage>?,
