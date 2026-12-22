@@ -42,6 +42,26 @@ class MailDateReaderTest {
     private fun FoundDates.kinds() = dates.map { "${it.kind} ${it.day}" }
 
     @Test
+    fun noDirectionMarkReachesAQuote() {
+        val reader = MailDateReader(zone = { TimeZone.of("Europe/Zurich") })
+        val marked = "Zahlbar \u202Ebis \u200F29. Januar \u20662027"
+        val clean = DateSource.Words("Zahlbar bis 29. Januar 2027", 12, 27)
+        val mails =
+            listOf(dateMail(plain = marked), dateMail(html = "<p>$marked</p>"), dateMail("Guten Tag", subject = marked))
+
+        mails.forEach {
+            assertEquals(
+                clean,
+                reader
+                    .read(it)
+                    .dates
+                    .single()
+                    .source,
+            )
+        }
+    }
+
+    @Test
     fun aMailWithBothPartsGivesBothAsText() {
         reader().read(dateMail(plain = "Due on 29.01.2027", html = "<p>Due on <b>29.01.2027</b></p>"))
         assertEquals(listOf("Due on 29.01.2027", "Due on 29.01.2027"), seenTexts)

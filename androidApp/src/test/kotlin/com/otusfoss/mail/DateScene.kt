@@ -1,0 +1,197 @@
+package com.otusfoss.mail
+
+import androidx.compose.material.ProvideTextStyle
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.unit.Density
+import com.otusfoss.core.dateformat.DateFormatPreference
+import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.core.designsystem.theme.OtusTheme
+import com.otusfoss.core.designsystem.theme.colors.OtusPalette
+import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
+import com.otusfoss.mail.core.dates.domain.DateKind
+import com.otusfoss.mail.core.dates.domain.DateRecord
+import com.otusfoss.mail.core.dates.domain.DateSource
+import com.otusfoss.mail.core.dates.domain.FoundDates
+import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.MailDateStore
+import com.otusfoss.mail.core.dates.presentation.MailDates
+import com.otusfoss.mail.core.messages.domain.MailConversation
+import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.MessageContent
+import com.otusfoss.mail.core.messages.domain.OwnAddresses
+import com.otusfoss.mail.core.messages.domain.ReceivedAt
+import com.otusfoss.mail.core.messages.domain.ThreadEmail
+import com.otusfoss.mail.core.messages.domain.ThreadMember
+import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.feature.read.presentation.ReadContext
+import com.otusfoss.mail.feature.read.presentation.ReadDisplay
+import com.otusfoss.mail.feature.read.presentation.ReadServices
+import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+
+/** Made-up mail that names dates, as Alex reads it on Sunday, 24 January 2027. */
+internal object DateScene {
+    val today = LocalDate(2027, 1, 24)
+    val friday = LocalDate(2027, 1, 29)
+
+    private val water = MailSender("Wasserwerk Birkental", "rechnung@wasserwerk.example.ch")
+    private val hall = MailSender("Halle Zwölf", "tickets@halle.example.ch")
+    private val joiner = MailSender("Schreinerei Holm", "jana@holm.example.ch")
+
+    val bill = mail("bill", water, "Rechnung für Januar", "2027-01-23", BILL)
+    val ticket = mail("ticket", hall, "Dein Ticket: Nachtfalter, live", "2027-01-23", TICKET)
+
+    /** A conversation about one invoice, newest first: the newest mail moves what the oldest asked. */
+    private val replies =
+        listOf(
+            mail("extended", joiner, REPLY, "2027-01-23", EXTENDED),
+            mail("asked", ReadViewFixtures.alex, REPLY, "2027-01-22", ASKED),
+            mail("invoiced", joiner, "Rechnung 1042", "2027-01-10", INVOICED),
+        )
+
+    val thread = replies
+
+    /** The conversation's row, which knows its emails before their pages load. */
+    val threadRow =
+        replies.first().copy(
+            conversation =
+                MailConversation(
+                    "t1",
+                    replies.size,
+                    ThreadEmail(joiner, emptyList(), replies.first().received),
+                    replies.map { it.sender },
+                    answered = true,
+                    members = replies.map { ThreadMember(it.emailId, setOf("in"), "in") },
+                ),
+        )
+
+    val due = due(friday, "Zahlbar bis 29. Januar 2027")
+    val extended = due(LocalDate(2027, 2, 12), "zahlbar bis 12. Februar 2027")
+    val concert =
+        MailDate(DateKind.Event, LocalDate(2027, 3, 12), LocalTime(20, 0), source = DateSource.Booking)
+
+    /** A day to pay by, quoted as [words], whose last three words are the date. */
+    fun due(
+        day: LocalDate,
+        words: String,
+    ): MailDate {
+        val start = words.lowercase().indexOf("bis ") + "bis ".length
+        return MailDate(DateKind.Due, day, source = DateSource.Words(words, start, words.length))
+    }
+
+    private fun mail(
+        id: String,
+        from: MailSender,
+        subject: String,
+        day: String,
+        body: String,
+    ): MailMessage =
+        ReadViewFixtures.invoice.copy(
+            id = id,
+            emailId = id,
+            sender = from,
+            subject = subject,
+            preview = body.lineSequence().first(),
+            body = body,
+            received = ReceivedAt(day, "09:14"),
+            location = ReadViewFixtures.invoice.location.copy(mailboxIds = setOf("in")),
+        )
+}
+
+/** Dates as the finder keeps them, holding [found] by email id. */
+internal fun mailDates(
+    vararg found: Pair<String, MailDate>,
+    enabled: () -> Boolean = { true },
+): MailDates {
+    val dates = MailDates(DeviceStore(InMemoryStringMapStore(), MailDateStore), enabled)
+    found.forEach { (emailId, date) -> dates.keep(emailId, date) }
+    return dates
+}
+
+/** Keeps [found] as all the dates of the mail [emailId]. */
+internal fun MailDates.keep(
+    emailId: String,
+    vararg found: MailDate,
+) = add("acc", mapOf(emailId to DateRecord(DATE_FINDER_VERSION, 0, found = FoundDates(found.toList()))))
+
+/** This Read view with [dates] behind it, on the day [today] answers. */
+internal fun dateContext(
+    pages: List<MailMessage>,
+    dates: MailDates,
+    today: () -> LocalDate = { DateScene.today },
+    zen: () -> Boolean = { false },
+    toasts: ToastState = ToastState(),
+    content: (MailMessage) -> MessageContent = ReadViewFixtures::content,
+): ReadContext =
+    ReadViewFixtures.read(
+        pages,
+        own = OwnAddresses(mapOf("acc" to listOf(ReadViewFixtures.alex.address))),
+        toasts = toasts,
+    ) {
+        loadContent = { flowOf(content(it)) }
+        services =
+            ReadServices(
+                services.newsletters,
+                services.headers,
+                services.edits,
+                services.person,
+                services.files,
+                services.categories,
+                services.sender,
+                dates = dates,
+            )
+        display = ReadDisplay(display.showQuotes, zen, display.setZen, today)
+    }
+
+/** [message]'s Read view in [palette], with dates written day first. */
+@Composable
+internal fun DatedScreen(
+    message: MailMessage,
+    context: ReadContext,
+    palette: OtusPalette = OtusPalette.Otus,
+) {
+    OtusTheme(palette) {
+        CompositionLocalProvider(LocalDateFormatter provides DateFormatter(DateFormatPreference.DayMonthYearDots)) {
+            ProvideTextStyle(panelTextStyle()) {
+                MessageScreen(message, ReadViewFixtures.actions(), null, context, setOf("in"), onClose = {})
+            }
+        }
+    }
+}
+
+/** Shows [DatedScreen] below a status bar, with text at [fontScale] of its size. */
+internal fun AndroidComposeTestRule<*, MainActivity>.showDated(
+    message: MailMessage,
+    context: ReadContext,
+    palette: OtusPalette = OtusPalette.Otus,
+    fontScale: Float = 1f,
+) {
+    show {
+        val density = Density(LocalDensity.current.density, fontScale)
+        CompositionLocalProvider(LocalDensity provides density) { DatedScreen(message, context, palette) }
+    }
+    withStatusBar()
+}
+
+private const val REPLY = "Re: Rechnung 1042"
+private const val BILL =
+    "Guten Tag\n\nIm Anhang finden Sie Ihre Rechnung für Januar.\n\nBetrag: CHF 84.60\n" +
+        "Zahlbar bis 29. Januar 2027\n\nFreundliche Grüsse\nWasserwerk Birkental"
+private const val TICKET =
+    "Hallo Alex\n\nDanke für deine Bestellung. Hier ist dein Ticket:\n\nNachtfalter, live\n" +
+        "Freitag, 12. März 2027, 20:00 Uhr\nHalle Zwölf, Birkental\n\nZeig am Eingang einfach den Code im Anhang."
+private const val EXTENDED =
+    "Hallo Alex\n\nKein Problem, wir geben dir gern zwei Wochen mehr. Die Rechnung ist neu zahlbar bis " +
+        "12. Februar 2027.\n\nLiebe Grüsse\nJana Holm"
+private const val ASKED = "Hallo Jana\n\nKann ich die Rechnung etwas später zahlen?\n\nGruss\nAlex"
+private const val INVOICED = "Hallo Alex\n\nIm Anhang die Rechnung 1042, zahlbar bis 29. Januar 2027.\n\nJana"

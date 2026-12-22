@@ -194,6 +194,10 @@ internal fun ReadSheets(
         ReadSheet.Category -> {
             read.services.categories?.let { CategorySheet(row, it, dismiss) }
         }
+
+        is ReadSheet.Date -> {
+            ReadDateSheet(sheet.dated, read.services.dates, read.display.today(), dismiss)
+        }
     }
 }
 

@@ -82,7 +82,7 @@ private fun DatedStrips(
     date: Transition<ShownDate?>,
 ) {
     val conversation = state.messageCount(source.row) > 1
-    ReadDateSlot(date) {
+    ReadDateSlot(date, onOpen = { state.sheet = ReadSheet.Date(it) }) {
         if (!conversation) ContextStrip(state, state.pages[current], source, content, actions, slide)
     }
     if (conversation) ConversationStrip(state, current, source, slide)

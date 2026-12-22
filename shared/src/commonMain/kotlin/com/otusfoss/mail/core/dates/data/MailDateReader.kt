@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.dates.domain.soonestFirst
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.hasInvite
 import com.otusfoss.mail.core.messages.data.schemaItems
+import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.isForward
 import com.otusfoss.mail.core.messages.domain.startsAsForward
 import kotlinx.datetime.TimeZone
@@ -42,8 +43,9 @@ class MailDateReader(
         // The invite card and a reservation, also a cancelled or pending one, speak better than a phrase does.
         val eventsSpokenFor = email.hasInvite || booked?.reserved == true
         val found = booked?.found ?: FoundDates()
+        // The subject is quoted to the user like the body, so no direction mark may stay to reorder it.
         val phrased =
-            written(DateMail(email.subject.orEmpty(), body.texts, arrived, email.fromList))
+            written(DateMail(email.subject.orEmpty().displayLine(), body.texts, arrived, email.fromList))
                 .filter { !eventsSpokenFor || it.kind != DateKind.Event }
         val code = findSignInCode(CodeMail(email.subject.orEmpty(), body.texts, email.fromList))
         return found.copy(

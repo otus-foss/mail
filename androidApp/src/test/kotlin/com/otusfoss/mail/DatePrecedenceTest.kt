@@ -1,0 +1,145 @@
+package com.otusfoss.mail
+
+import android.webkit.WebView
+import androidx.compose.material.ProvideTextStyle
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import com.otusfoss.core.designsystem.theme.OtusTheme
+import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
+import com.otusfoss.mail.core.codes.domain.SignInCode
+import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.MessageContent
+import com.otusfoss.mail.core.messages.domain.MessageHtml
+import com.otusfoss.mail.core.tracking.domain.previewShipment
+import com.otusfoss.mail.feature.read.presentation.ReadContext
+import com.otusfoss.mail.feature.read.presentation.ReadServices
+import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** What shows instead of the date strip, and what a date that comes late costs the page under it. */
+@RunWith(RobolectricTestRunner::class)
+@Config(shadows = [CountingWebView::class])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class DatePrecedenceTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val bill = DateScene.bill
+
+    private fun shows(text: String) = compose.waitForNode(hasText(text, substring = true))
+
+    private fun assertNoDateStrip() {
+        compose.waitForIdle()
+        compose.onAllNodes(hasText("Due Fri", substring = true)).fetchSemanticsNodes().let { assertEquals(0, it.size) }
+    }
+
+    @Test
+    fun aOneTimeCodeTakesTheDatesPlace() {
+        val context =
+            dateContext(listOf(bill), mailDates("bill" to DateScene.due)) {
+                MessageContent(it.body, truncated = false, html = null, signInCode = SignInCode("123456"))
+            }
+        compose.showDated(bill, context)
+        shows("123 456")
+        assertNoDateStrip()
+    }
+
+    @Test
+    fun aParcelTakesTheDatesPlace() {
+        // Only a carrier the app knows gives a parcel strip, so this one borrows the parcel tests' mail.
+        val parcel =
+            bill.copy(
+                sender = MailSender("Die Schweizerische Post", "pakete@post.ch", brandDomain = "post.ch"),
+                subject = "Ihr Paket ist in Zustellung",
+                preview = "Sendungsnummer: 99.35.123456.12345678. Ihre Post",
+                location = ReadViewFixtures.digest.location,
+            )
+        val context =
+            dateContext(listOf(parcel), mailDates("bill" to DateScene.due)) {
+                MessageContent(it.body, truncated = false, html = null, shipment = it.previewShipment())
+            }
+        compose.showDated(parcel, context)
+        shows("993512345612345678")
+        assertNoDateStrip()
+    }
+
+    @Test
+    fun anInviteTakesTheDatesPlace() {
+        val mail = InviteFixtures.mail
+        val read = InviteFixtures.read(FakeInvites(InviteFixtures.invite), CoroutineScope(Dispatchers.Main))
+        val services = read.services
+        val context =
+            ReadContext(
+                read.loads,
+                read.folders,
+                read.privacy,
+                ReadServices(
+                    services.newsletters,
+                    services.headers,
+                    services.edits,
+                    services.person,
+                    services.files,
+                    services.categories,
+                    services.sender,
+                    invites = services.invites,
+                    dates = mailDates(mail.emailId to DateScene.due),
+                ),
+                read.effects,
+                read.display,
+                read.replies,
+            )
+        compose.show {
+            OtusTheme {
+                ProvideTextStyle(panelTextStyle()) {
+                    MessageScreen(mail, ReadViewFixtures.actions(), null, context, setOf("in"), onClose = {})
+                }
+            }
+        }
+        shows("Accept")
+        assertNoDateStrip()
+    }
+
+    /**
+     * An HTML page lays out again for every new room under it, so a date that is read after the page
+     * showed loads it once more, not once per frame of the strip's way in.
+     */
+    @Test
+    fun aDateReadLaterLoadsAnHtmlPageOnceMore() {
+        val dates = mailDates()
+        val context =
+            dateContext(listOf(bill), dates) {
+                MessageContent(it.body, truncated = false, html = MessageHtml(PAGE, remoteContent = false))
+            }
+        CountingWebView.loads.clear()
+        compose.showDated(bill, context)
+        compose.waitFor { pageLoads() > 0 }
+        settle()
+        val before = pageLoads()
+
+        compose.runOnUiThread { dates.keep("bill", DateScene.due) }
+        shows("Due Fri 29 Jan")
+        settle()
+
+        assertEquals(before + 1, pageLoads())
+    }
+
+    private fun pageLoads() = CountingWebView.loads.count { "Rechnung" in it }
+
+    private fun settle() {
+        repeat(FRAMES) { compose.mainClock.advanceTimeByFrame() }
+        compose.waitForIdle()
+    }
+
+    private companion object {
+        const val PAGE = "<p>Guten Tag</p><p>Ihre Rechnung.</p>"
+        const val FRAMES = 60
+    }
+}

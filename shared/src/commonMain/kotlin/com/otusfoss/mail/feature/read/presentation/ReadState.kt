@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.memberMailboxes
@@ -39,6 +40,11 @@ sealed interface ReadSheet {
 
     /** Why the Inbox shows the conversation where it does, and where its sender's mail goes. */
     data object Category : ReadSheet
+
+    /** Where the date on the strip came from, and what can be done with it. */
+    data class Date(
+        val dated: DatedMail,
+    ) : ReadSheet
 }
 
 /**
