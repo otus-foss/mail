@@ -8,14 +8,19 @@ import kotlinx.serialization.Serializable
 /**
  * A date that a mail's words take back from the older mail of its conversation: a visit that is off, a
  * bill that is paid, or a plan that ended. [day] is the one they name, null when they name none.
+ * [moved] says that the visit goes ahead at another time, which the mail has.
  */
 @Serializable
 data class Withdrawal(
     val kind: DateKind,
     val day: LocalDate? = null,
+    val moved: Boolean = false,
 ) {
     /** A date the user moved is still the one its mail stated. */
     fun covers(date: MailDate): Boolean = date.kind == kind && (day == null || day == date.namedDay)
+
+    /** As [covers], for what the mail's own calendar file gives: after a move that is the new time. */
+    fun takesFromFile(date: MailDate): Boolean = covers(date) && (day != null || !moved)
 }
 
 /**
@@ -71,9 +76,10 @@ private fun visitsOff(
         } + cancelledAbove
     val taken = said.map { it.takenDays(arrived) }
     val days = taken.flatMap { it.days }.distinct()
+    val moved = movesIt(said, all)
     return when {
-        days.isNotEmpty() -> days.map { Withdrawal(DateKind.Event, it) }
-        taken.any { it.all } || asksForAnotherDay(all, body) -> listOf(Withdrawal(DateKind.Event))
+        days.isNotEmpty() -> days.map { Withdrawal(DateKind.Event, it, moved) }
+        taken.any { it.all } || asksForAnotherDay(all, body) -> listOf(Withdrawal(DateKind.Event, moved = moved))
         else -> emptyList()
     }
 }
@@ -143,7 +149,7 @@ private fun endsAPlan(sentences: List<String>): Boolean =
         )
 
 /** The words between a day and a new one or the one it was said on, at the end of what leads to it. */
-private val NEW_DAY =
+internal val NEW_DAY =
     Regex(
         """(?<![\p{L}])(?:to|auf|au|al|all'|instead|stattdessen|new date|new time|neuer termin|neu|""" +
             """nouvelle date|nuova data)(?: the| den| dem| le| il)?(?: [\p{L}]{1,10},)? ?:? ?$""",

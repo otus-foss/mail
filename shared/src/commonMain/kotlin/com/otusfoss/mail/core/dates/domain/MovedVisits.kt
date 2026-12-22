@@ -1,0 +1,67 @@
+package com.otusfoss.mail.core.dates.domain
+
+/*
+ * Whether a mail that takes a visit back moves it or cancels it, in the four languages. A moved visit
+ * keeps the date that the mail's own calendar file gives.
+ */
+
+/**
+ * Whether [said], which calls a visit off, moves it to a time that the mail has. "Moved" says so by
+ * itself. "Postponed" leaves the day open unless the mail says where the new one is. A cancellation
+ * moves nothing, except where what is attached replaces the booking.
+ */
+internal fun movesIt(
+    said: List<Said>,
+    all: List<Said>,
+): Boolean {
+    val mail = all.map { it.words }
+    val calling = said.map { it.words }
+    return when {
+        mail.any { REPLACED.containsMatchIn(it) && ATTACHED.containsMatchIn(it) } -> true
+        calling.any(::cancelsIt) || leavesTheDayOpen(mail) -> false
+        calling.any(MOVED::containsMatchIn) -> true
+        else -> calling.any(POSTPONED::containsMatchIn) && saysWhereTheNewTimeIs(said, mail)
+    }
+}
+
+/** "Your previous appointment has been cancelled" beside a move is about the old time. */
+private fun cancelsIt(sentence: String): Boolean =
+    CANCELLED.containsMatchIn(sentence) && !THE_OLD_ONE.containsMatchIn(sentence)
+
+private fun leavesTheDayOpen(mail: List<String>): Boolean =
+    saysNeedsNewDay(mail) ||
+        mail.any { NEW_ONE.containsMatchIn(it) && STILL_TO_COME.containsMatchIn(it) && !it.isSupposed() }
+
+private fun saysWhereTheNewTimeIs(
+    said: List<Said>,
+    mail: List<String>,
+): Boolean =
+    mail.any(ATTACHED::containsMatchIn) ||
+        said.any { sentence -> sentence.days.any { NEW_DAY.containsMatchIn(it.lead) } }
+
+private val MOVED =
+    Regex("""(?<![\p{L}])mov(?:ed?|ing)(?![\p{L}])|reschedul|verschieb|verschob|verlegt|deplace|spostat""")
+private val POSTPONED = Regex("""postpon|reporte|rinviat""")
+private val CANCELLED = Regex("""$CALLED|called off""")
+private val THE_OLD_ONE =
+    Regex(
+        """(?<![\p{L}])(?:previous|old|original|earlier|bisherige[rnms]?|alte[rnms]?|ursprungliche[rnms]?|""" +
+            """ancien(?:ne)?|precedente?|initiale?|vecchi[oa]|originari[oa])(?![\p{L}])""",
+    )
+private val REPLACED = Regex("""replaced|ersetzt|remplace|sostituit""")
+private val ATTACHED =
+    Regex("""attach|enclos|anhang|angehangt|anbei|beigefugt|beiliegend|ci-joint|piece jointe|en annexe|allegat""")
+private val NEW_ONE =
+    Regex(
+        """(?<![\p{L}])(?:new|another|neue[rnms]?|ersatz(?:termin|datum)|nouveau|nouvel(?:le)?|autre|""" +
+            """nuov[oa]|un'altra)(?![\p{L}])""",
+    )
+private val STILL_TO_COME =
+    Regex(
+        """(?<![\p{L}])(?:will (?:be )?(?:announced?|confirm(?:ed)?|communicated|shared|follow)|""" +
+            """to (?:be (?:announced|confirmed)|follow)|tb[acd]|(?:will|'ll) (?:be in touch|contact you|""" +
+            """let you know|get back)|melden uns|folgt|(?:wird|werden)(?: \p{L}{1,10}){0,2} """ +
+            """(?:bekannt|mitgeteilt)|teilen wir|sera communiquee?|reviendrons vers|recontacterons|""" +
+            """comunicheremo|sara comunicat[oa]|faremo sapere|contatteremo|da definire|da destinarsi)""" +
+            """(?![\p{L}])""",
+    )

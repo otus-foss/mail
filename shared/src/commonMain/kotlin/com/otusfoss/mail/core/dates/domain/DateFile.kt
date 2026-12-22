@@ -30,7 +30,7 @@ internal val MailDate.isFromFileAlone: Boolean
  * This with what the mail's calendar [file] gives. An event that the booking data names too stays
  * one date, as the data reads it, which takes the file's uid. A file that calls that event off
  * contradicts the data, so the mail gives nothing for it. The file adds no date that the mail's own
- * words take back, and none where the data only calls a booking off.
+ * words cancel or leave open, and none where the data only calls a booking off.
  */
 internal fun FoundDates.with(file: FoundDates): FoundDates {
     // A date of a booking the file calls off is there to find it in the booking data, not to be shown.
@@ -38,7 +38,7 @@ internal fun FoundDates.with(file: FoundDates): FoundDates {
     val contradicted = off.filter { event -> dates.any { it.isBookingOf(event) } }
     val onlyCalledOff = calledOff.isNotEmpty() && dates.none { it.source == DateSource.Booking }
     val added =
-        standing.filterNot { date -> onlyCalledOff || withdrawals.any { it.covers(date) } }
+        standing.filterNot { date -> onlyCalledOff || withdrawals.any { it.takesFromFile(date) } }
     val named = dates.filterNot { date -> contradicted.any { date.isBookingOf(it) } }
     return copy(
         dates = added.fold(named) { all, date -> all.naming(date) }.soonestFirst(),

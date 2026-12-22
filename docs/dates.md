@@ -489,10 +489,11 @@ for nothing. Within one mail nothing changes: its soonest date ahead counts.
 **A visit called off in words** (`withdrawals`, kept in `FoundDates.withdrawals`). "Ihr Termin
 wurde abgesagt" names no day, but the mail it answers still shows one. A cancellation and a move
 both count, in the subject or in a sentence about a visit or a booking, whatever booking data the
-mail holds. A rule for every visit, a condition, one seat, ticket or passenger of several, and a
-denial ("has not been moved") do not, by the check of
-[when a sentence hides a date](#when-a-sentence-hides-a-date). It takes the sender's word only when the server verified
-them, and it counts within its conversation only. A mail that names a visit's new day gives that day
+mail holds. A withdrawal notes a move to a time that the mail has (`moved`), which matters for the
+mail's own [calendar file](#calendar-files). A rule for every visit, a condition, one seat, ticket
+or passenger of several, and a denial ("has not been moved") do not, by the check of
+[when a sentence hides a date](#when-a-sentence-hides-a-date). It takes the sender's word only when
+the server verified them, and it counts within its conversation only. A mail that names a visit's new day gives that day
 from its words (see [Dates in the words](#dates-in-the-words)). A line such as "Status:
 Cancelled" takes the visit back when the mail names one.
 
@@ -778,7 +779,15 @@ repeating event.
 its uid, with `ics:` and the uid as its booking. A named time zone keeps that place's clock. A time
 in UTC names no place, so it is read on the device's clock, as on the card. A start before the mail
 arrived or more than five years after it gives nothing, as do an unknown time zone and a uid over
-1,000 characters. A date that the mail's own words take back is left out.
+1,000 characters.
+
+**A file beside words that take a visit back.** A day the words name is left out of the file too.
+Without a named day, a cancelled visit loses the file's date, and a moved one keeps it, since the
+file has the new time. "Moved" and "rescheduled" say so by themselves. "Postponed" needs the mail to
+say where the new time is: something attached, or a new day. A mail that says the new date is still
+to come, or asks the reader to arrange another day, loses the file's date. A booking that what is
+attached replaces keeps it. The older mail of the conversation loses its day either way (see
+[Which date shows](#which-date-shows)).
 
 **Booking data and file.** When booking data names the same event, one date stays, as the data reads
 it, with the file's uid. The two are the same event when they start at the same time, or up to 15

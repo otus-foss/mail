@@ -134,7 +134,9 @@ private val CANCEL =
         """cancel|called off|abgesagt|absage|storn(?:ier|obestatigung)|annul|disdett|gestrichen|supprim|soppress|""" +
             """diary|calendar""",
     )
-private const val CALLED =
+
+/** The thing done, as a past participle, in the four languages. */
+internal const val CALLED =
     """(?:cancell?ed|abgesagt|storniert|gestrichen|annulliert|annulee?|supprimee?|annullat[oa]|cancellat[oa]|""" +
         """soppress[oa]|disdett[oa])"""
 
