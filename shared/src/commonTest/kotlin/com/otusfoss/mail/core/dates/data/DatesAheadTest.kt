@@ -59,6 +59,7 @@ class DatesAheadTest {
                 unverified.copy(authenticationResults = listOf("mx.example.org; dmarc=fail")),
                 aheadMail("news", subject = "Weekly picks").copy(listId = "news.example.org"),
                 aheadMail("listed", subject = "Your invoice for December").copy(listId = "news.example.org"),
+                aheadMail("ticket", subject = "Ihre Konzerttickets").copy(listId = "news.example.org"),
                 aheadMail("forward", subject = "Fwd: Your invoice"),
                 aheadMail("huge", size = 256_001),
                 aheadMail("empty", size = 0),
@@ -68,8 +69,8 @@ class DatesAheadTest {
 
             ahead.pass()
 
-            assertEquals(listOf("bill", "listed"), server.bodyAsks().sorted())
-            assertEquals(setOf("bill", "listed"), harness.read())
+            assertEquals(listOf("bill", "listed", "ticket"), server.bodyAsks().sorted())
+            assertEquals(setOf("bill", "listed", "ticket"), harness.read())
         }
 
     @Test

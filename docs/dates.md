@@ -83,8 +83,8 @@ and no screen gets a date. What was kept stays, and turning it on shows it again
 missing. Reading ahead starts again from where it stopped.
 
 A newer finder version reads again the bodies still on the device. A record whose body was already
-trimmed keeps what the older finder found. So does the record of a mail read ahead, whose body was
-never kept.
+trimmed keeps what the older finder found. Mail that was read ahead has no body on the device, so a
+newer finder starts the [first pass](#reading-ahead) again.
 
 ## Reading ahead
 
@@ -97,11 +97,11 @@ rule files into a folder, or a ticket that came while the phone was off, would n
   first, and only mail that passes has its body read. A body already on the device is read from
   there.
 - **Lists and forwards.** A forward is left out unless forwards count. A mail with list headers is
-  read only when its subject passes the finder's test for list mail: it speaks of a bill, a
-  payment, a subscription, or a trial. So booking data in list mail under another subject is not
-  read ahead. Listing or opening that mail still finds it.
-- **The first pass.** Once per account, it reads the newest 500 mails of the last 180 days, only on
-  an unmetered network, whatever the setting.
+  read only when its subject speaks of a bill, a payment, a subscription, or a trial, as the finder
+  asks of list mail, or of something booked, since ticket shops send booking data with list
+  headers. Any other list mail gets its dates once it is listed or opened.
+- **The first pass.** Once per account and finder version, it reads the newest 500 mails of the last
+  180 days, only on an unmetered network, whatever the setting. Mail this finder has read is skipped.
 - **After that.** It reads what `Email/changes` names as created. A login more than 500 mails
   behind, or whose server forgot the state, is asked with `Email/query` for what arrived since the
   newest mail seen, again at most 500, newest first, of the last 180 days. Older ones beyond that

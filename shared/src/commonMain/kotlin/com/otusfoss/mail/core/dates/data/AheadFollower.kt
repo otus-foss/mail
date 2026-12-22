@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.dates.data
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
 import com.otusfoss.mail.core.dates.domain.ReadAhead
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
@@ -35,8 +36,14 @@ internal class AheadFollower(
             begin(login)
         } else {
             if (account.value(login.id, EMAIL_STATE) != saved.state) queueNew(login, saved)
+            if (saved.finder != DATE_FINDER_VERSION) lookBackAgain(login.id)
             states.of(login.id)?.takeIf { it.older == null }?.let { listOlder(login, it) }
         }
+    }
+
+    /** A new finder may find more in the mail of the first pass, whose bodies were never kept. */
+    private suspend fun lookBackAgain(loginId: String) {
+        states.of(loginId)?.let { states.save(loginId, it.copy(finder = DATE_FINDER_VERSION, older = null)) }
     }
 
     /** A login read for the first time is followed from now, and its older mail listed once that is free. */
@@ -46,7 +53,7 @@ internal class AheadFollower(
         val state = older?.state ?: mail.connection.call(emailStateNow(mail.id)).state
         // A day of margin, since the device's clock may not agree with the server's.
         val newest = (clock.now() - 1.days).toEpochMilliseconds()
-        states.save(login.id, ReadAhead(state, newest, older = older?.ids))
+        states.save(login.id, ReadAhead(state, newest, DATE_FINDER_VERSION, older = older?.ids))
     }
 
     /**

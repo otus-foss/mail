@@ -39,10 +39,11 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
 }
 
 /**
- * Whether a mailing list's mail with [subject] can give a date in its words at all: only under a
- * subject that speaks of a bill, a payment, a subscription, or a trial.
+ * Whether a mailing list's mail with [subject] is worth reading: its words count only under a subject
+ * that speaks of a bill or a plan, and a ticket shop's booking data comes under one about a booking.
  */
-fun listSubjectMayGiveDates(subject: String): Boolean = LIST_TOPIC.containsMatchIn(headingLines(subject).title)
+fun listSubjectMayGiveDates(subject: String): Boolean =
+    headingLines(subject).title.let { LIST_TOPIC.containsMatchIn(it) || BOOKED_TOPIC.containsMatchIn(it) }
 
 /** The subject as the finder reads it; that of a reply or a forward reads as empty. */
 private fun headingLines(subject: String): List<DateLine> =

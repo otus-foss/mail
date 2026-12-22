@@ -1,5 +1,9 @@
 package com.otusfoss.mail.core.dates.data
 
+import com.otusfoss.mail.core.cache.CacheKind
+import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
+import com.otusfoss.mail.core.dates.domain.DateRecord
+import com.otusfoss.mail.core.mail.putObject
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,6 +61,34 @@ class DatesAheadResumeTest {
 
             assertEquals(3, harness.read().size)
             assertEquals(3, server.bodyAsks().size)
+        }
+
+    @Test
+    fun aNewFinderReadsTheFirstPassesMailAgain() =
+        runTest {
+            addOld(2)
+            harness.ahead().pass()
+            val older = DATE_FINDER_VERSION - 1
+            harness.states.update { all -> all.mapValues { it.value.copy(finder = older) } }
+            harness.stored.write("ada") {
+                putObject(CacheKind.Dates, "m1", DateRecord.serializer(), DateRecord(older, 0))
+            }
+            harness.reach = AheadReach.NewMail
+            harness.ahead().pass()
+            assertEquals(2, server.bodyAsks().size)
+
+            harness.reach = AheadReach.Everything
+            harness.ahead().pass()
+            harness.ahead().pass()
+
+            assertEquals(listOf("m1", "m1", "m2"), server.bodyAsks().sorted())
+            assertEquals(
+                DATE_FINDER_VERSION,
+                harness.stored
+                    .records("ada")
+                    .getValue("m1")
+                    .version,
+            )
         }
 
     @Test
