@@ -24,8 +24,9 @@ private fun dayFirst(
     val month = MONTH_NUMBERS[name] ?: return null
     val goesOn = name.length <= SHORT_NAME && continues(line, match.range.last)
     val end = if (year.isEmpty() && dot.isNotEmpty() && !goesOn) match.range.last - 1 else match.range.last
+    val open = year.isEmpty() && (SHORT_YEAR.matchesAt(folded, end + 1) || NO_YEAR.matchesAt(folded, end + 1))
     return writtenDate(match.range.first..end, listOf(Reading(year.toIntOrNull(), month, day.toInt())))
-        ?.takeUnless { year.isEmpty() && SHORT_YEAR.matchesAt(folded, end + 1) }
+        ?.takeUnless { open }
 }
 
 /** Whether the dot at [dot] only shortens a month's name, "29. Jan. um 14 Uhr", and ends no sentence. */
@@ -41,7 +42,8 @@ private fun monthFirst(
     val (name, day, year) = match.destructured
     val month = MONTH_NUMBERS[name] ?: return null
     val after = match.range.last + 1
-    val open = year.isEmpty() && (SHORT_YEAR.matchesAt(folded, after) || TIME_UNIT.matchesAt(folded, after))
+    val unread = listOf(SHORT_YEAR, TIME_UNIT, NO_YEAR)
+    val open = year.isEmpty() && unread.any { it.matchesAt(folded, after) }
     // "mar 29 gennaio" is a Tuesday before a date, not a day in March.
     val beforeMonth = NEXT_WORD.matchAt(folded, after)?.let { isMonth(it.groupValues[1]) } == true
     // "29 January 27" is a day in 2027 at most, never 27 January.
@@ -61,13 +63,20 @@ private const val DAY_BEFORE_WIDTH = 8
 private val DAY_MONTH =
     Regex(
         """(?<![\p{L}\p{N}])(\d{1,2})(?:st|nd|rd|th|er|°|º|\.)?[ -]?(?:of |de |d')?(\p{L}{3,12})(?![\p{L}])""" +
-            """(\.?)(?:,?[ -]?(?:de )?((?:19|20)\d\d))?""",
+            """(\.?)(?:,?[ -]?(?:de )?((?:19|20)\d\d)(?!\d))?""",
     )
 private val MONTH_DAY =
-    Regex("""(?<![\p{L}\p{N}])(\p{L}{3,12})\.? (\d{1,2})(?:st|nd|rd|th)?(?![\d\p{L}:])(?:,? ?((?:19|20)\d\d))?""")
+    Regex("""(?<![\p{L}\p{N}])(\p{L}{3,12})\.? (\d{1,2})(?:st|nd|rd|th)?(?![\d\p{L}:])(?:,? ?((?:19|20)\d\d)(?!\d))?""")
 
 /** A two-digit number that could be the year, "29 Jan 27", rather than a time, "29 Jan 14:00". */
 private val SHORT_YEAR = Regex(""",?[ -]'?\d\d(?![\d:h]|\.\d| ?(?:uhr|h\b|am\b|pm\b))""")
+
+/** A long number where the year stands that is none, "3 March 9999", and no time such as "1400 hrs". */
+private val NO_YEAR =
+    Regex(
+        """,?[ -]?(?:de )?(?!(?:19|20)\d\d(?!\d))\d{4,}""" +
+            """(?![\d:]| ?(?:h\b|hrs|hours|uhr)| ?(?:-|to) ?\d{4})""",
+    )
 
 /** What makes the number after a month an hour, not a day: "May 2 pm". */
 private val TIME_UNIT = Regex("""\.\d| ?(?:uhr|pm)(?![\p{L}])""")

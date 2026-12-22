@@ -100,3 +100,19 @@ class WrittenDatesTest {
             Written("an amount before the sign", "12.05. EUR"),
         )
 }
+
+/** A long number that stands where the year does, and is none, leaves no day to trust. */
+class UnreadableYearDatesTest {
+    @Test
+    fun aDateBeforeAYearThatIsNoneIsNotRead() =
+        check(
+            DateCase("English", "Please pay this invoice by 3 March 9999."),
+            DateCase("month first", "Please pay this invoice by March 3, 9999."),
+            DateCase("German", "Rechnung: zahlbar bis 3. März 9999."),
+            DateCase("French", "Facture à régler avant le 3 mars 9999."),
+            DateCase("Italian", "Fattura da pagare entro il 3 marzo 9999."),
+            DateCase("five digits", "Please pay this invoice by 3 March 20270."),
+            DateCase("a year", "Please pay this invoice by 3 March 2027.", "Due 2027-03-03"),
+            DateCase("an hour of the day", "Please pay this invoice by 3 March 1400 hrs.", "Due 2027-03-03"),
+        )
+}
