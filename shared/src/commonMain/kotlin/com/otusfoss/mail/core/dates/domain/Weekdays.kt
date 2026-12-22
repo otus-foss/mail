@@ -4,13 +4,15 @@ import kotlinx.datetime.DayOfWeek
 
 /**
  * [date] with the weekday written right before it, whose days narrow what the date can mean. A
- * short form that two languages use for different days, such as "Di", allows both.
+ * short form that two languages use for different days, such as "Di", allows both. Nothing before
+ * [notBefore] is its weekday.
  */
 internal fun withWeekday(
     folded: String,
     date: WrittenDate,
+    notBefore: Int,
 ): WrittenDate {
-    val from = maxOf(0, date.range.first - WINDOW)
+    val from = maxOf(notBefore, date.range.first - WINDOW)
     val match = WEEKDAY_BEFORE.find(folded.substring(from, date.range.first))
     val days = match?.let { WEEKDAYS[it.groupValues[1]] }
     return if (days == null) date else date.copy(range = from + match.range.first..date.range.last, weekdays = days)

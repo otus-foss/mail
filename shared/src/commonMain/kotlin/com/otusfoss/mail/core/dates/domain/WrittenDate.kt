@@ -47,7 +47,24 @@ internal fun writtenDates(
         .filter { standsAlone(folded, it.range) }
         .sortedBy { it.range.first }
         .let(::apart)
-        .map { withWeekday(folded, it) }
+        .let { withWeekdays(folded, it) }
+
+/** Each of the [dates] with its weekday, which none takes from inside the date before it. */
+private fun withWeekdays(
+    folded: String,
+    dates: List<WrittenDate>,
+): List<WrittenDate> =
+    dates.mapIndexed { index, date ->
+        withWeekday(
+            folded,
+            date,
+            dates
+                .getOrNull(index - 1)
+                ?.range
+                ?.last
+                ?.plus(1) ?: 0,
+        )
+    }
 
 /** The sorted [dates] without those that overlap an earlier one. */
 private fun apart(dates: List<WrittenDate>): List<WrittenDate> =

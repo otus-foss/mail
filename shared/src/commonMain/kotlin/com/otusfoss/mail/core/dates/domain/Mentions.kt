@@ -66,7 +66,7 @@ internal fun DateLine.crowded(index: Int): Boolean =
                 ?.last
                 ?.plus(1) ?: return@any false
         val until = dates.getOrNull(first + 1)?.range?.first ?: return@any false
-        until - from <= LONGEST_LINK && BETWEEN_DATES.matches(folded.substring(from, until))
+        until - from in 0..LONGEST_LINK && BETWEEN_DATES.matches(folded.substring(from, until))
     }
 
 /** One mention for each kind the phrases beside the date at [index] give it. */
