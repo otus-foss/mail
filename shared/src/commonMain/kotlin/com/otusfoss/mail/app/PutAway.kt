@@ -46,14 +46,9 @@ internal class PutAway(
         return { end(message.takeIf { ticket }, returned) }
     }
 
-    /** [change], which also puts a ticket away when it files the mail but keeps it where it is. */
-    fun readLater(
-        message: MailMessage,
-        change: ReadLaterChange,
-    ): ReadLaterChange {
-        if (!message.isDated || !change.saves || change.leaves) return change
-        return ReadLaterChange(saves = true, leaves = false) { tickets.filing(message, change.apply) }
-    }
+    /** [change], which also puts a ticket away as it saves the mail, and brings it back as it takes it out. */
+    fun readLater(change: ReadLaterChange) =
+        ReadLaterChange(change.saves, change.leaves) { tickets.readLater(change.saves, change.apply) }
 
     private fun end(
         ticket: MailMessage?,

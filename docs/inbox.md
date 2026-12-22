@@ -299,8 +299,9 @@ back, by its Undo or when the server refuses it, so an Undo of a later move leav
 Today's and tomorrow's days are put away together, so one Archive always takes the row down.
 Filing the mail from its folder's page, from Upcoming, or from an alert does not put it away, and
 an alert's Archive still lets the date come up on its day. `DateEdits` follows the edits, and
-`PutAway` ends a ticket and a reminder that came back with one Archive. Read later gives no toast,
-so no Undo brings a ticket back after it.
+`PutAway` ends a ticket and a reminder that came back with one Archive. Read later gives no toast
+and so no Undo; taking the mail out of Read later again brings back the ticket that saving it put
+away.
 
 ## Message rows
 

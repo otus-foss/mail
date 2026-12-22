@@ -203,7 +203,7 @@ internal class ListStates(
                 folders.filing
                     .readLater(feed, message)
                     ?.takeIf { behavior.behavior.readLater }
-                    ?.let { putAway.readLater(message, it) }
+                    ?.let(putAway::readLater)
             },
             saved = { behavior.behavior.actions },
             markReadOnOpen = { behavior.behavior.read.markReadOnOpen },

@@ -5,14 +5,14 @@ import com.otusfoss.mail.core.messages.domain.isDated
 import com.otusfoss.mail.core.messages.domain.threadMails
 import com.otusfoss.mail.core.messages.presentation.EditObserver
 import com.otusfoss.mail.core.messages.presentation.MailEdit
-import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.LocalDate
 
 /**
  * Puts a ticket away once the user files its row from the top of the Inbox. Delete and Spam take
  * the row's mail, so they put away the tickets of the mail that stays in its conversation; what
  * they took needs no decision. A ticket comes back when the server refuses that very change or its
- * Undo takes it back, until the mail is filed again.
+ * Undo takes it back, until the mail is filed again. One that Read later put away also comes back
+ * as the mail is taken out of Read later.
  */
 internal class DateEdits(
     private val dates: MailDates,
@@ -20,34 +20,47 @@ internal class DateEdits(
 ) : EditObserver {
     /** What edits put away and can still bring back. */
     private var filed = emptyList<Filed>()
-    private var keeping: MessageKey? = null
+
+    /** What a removal from Read later brings back once the server keeps it. */
+    private val returning = mutableMapOf<MailEdit, List<Filed>>()
+
+    /** Whether the Read later change that is running saves or takes out; null outside one. */
+    private var saving: Boolean? = null
 
     /** Puts the tickets of [message] away now; calling the result takes that back. */
     fun putAway(message: MailMessage): () -> Unit = dates.putAwayTickets(message, today())
 
-    /** Runs [save], which files [message] but keeps it where it is, and puts its tickets away too. */
-    fun filing(
-        message: MailMessage,
-        save: () -> Unit,
+    /** Runs [apply], which [saves] a message to Read later or takes it out. */
+    fun readLater(
+        saves: Boolean,
+        apply: () -> Unit,
     ) {
-        keeping = message.key
-        save()
-        keeping = null
+        saving = saves
+        apply()
+        saving = null
     }
 
     override fun shown(edit: MailEdit) {
-        val keeps = edit.message.key == keeping
         // A mark or a label files nothing.
-        if (edit.leaves == null && !keeps) return
-        filed = filed.filterNot { it.edit.sharesMail(edit) }
-        if (edit.message.isDated) filed += Filed(edit, putAway(edit))
+        if (edit.leaves == null && saving == null) return
+        val earlier = filed.filter { it.edit.sharesMail(edit) }
+        filed -= earlier.toSet()
+        when {
+            saving == false -> returning[edit] = earlier.filter { it.readLater }
+            edit.message.isDated -> filed += Filed(edit, readLater = saving == true, putAway(edit))
+        }
     }
 
     override fun settled(
         edit: MailEdit,
         kept: Boolean,
     ) {
-        if (!kept) bringBack(filed.find { it.edit === edit })
+        val back = returning.remove(edit)
+        when {
+            back == null -> if (!kept) bringBack(filed.find { it.edit === edit })
+            kept -> back.forEach { it.restore() }
+            else -> filed += back
+        }
     }
 
     override fun reverted(edit: MailEdit) {
@@ -70,10 +83,9 @@ internal class DateEdits(
     private fun MailEdit.sharesMail(other: MailEdit): Boolean =
         message.location.accountId == other.message.location.accountId && emailIds.any(other.emailIds::contains)
 
-    private val MailMessage.key: MessageKey get() = MessageKey(location.accountId, id)
-
     private class Filed(
         val edit: MailEdit,
+        val readLater: Boolean,
         val restore: () -> Unit,
     )
 }

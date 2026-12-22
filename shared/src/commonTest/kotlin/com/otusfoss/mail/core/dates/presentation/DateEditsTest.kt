@@ -75,7 +75,7 @@ class DateEditsTest {
     @Test
     fun aSaveThatFilesTheMailWhereItIsCountsToo() {
         val saved = save()
-        edits.filing(top) { edits.shown(saved) }
+        edits.readLater(saves = true) { edits.shown(saved) }
         assertEquals(day, away())
 
         edits.settled(saved, kept = false)

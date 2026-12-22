@@ -2,6 +2,7 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.settings.domain.MailBehavior
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -94,5 +95,51 @@ class TicketLeavingTest {
 
             scene.await { scene.mailboxes("m1") == """{"z":true}""" && "m1" in scene.ids(archive) }
             assertNotNull(scene.putAway("m1"), "Undo took back the move to Work only")
+        }
+
+    @Test
+    fun takingAMailOutOfReadLaterBringsItsTicketBack() =
+        runTest {
+            val scene = TicketScene(backgroundScope, behavior = MailBehavior().withReadLater(true))
+            scene.open("old", "m1", "paid", "m2")
+            val actions = scene.states.list.messageActions(scene.feed)
+
+            assertNotNull(actions.readLater(scene.row("m1"))).apply()
+            scene.shows("old", "paid", "m1", "m2")
+            scene.await { scene.mailboxes("m1") == """{"a":true,"l":true}""" }
+
+            assertNotNull(actions.readLater(scene.row("m1"))).apply()
+
+            scene.shows("old", "m1", "paid", "m2")
+            assertNull(scene.putAway("m1"))
+            assertEquals(emptyList(), scene.toasts(), "No toast for either")
+        }
+
+    @Test
+    fun theReadLaterPageBringsTheTicketBackTooAndOnlyOnceTheServerKeepsIt() =
+        runTest {
+            val scene = TicketScene(backgroundScope, behavior = MailBehavior().withReadLater(true))
+            scene.open("old", "m1", "paid", "m2")
+            assertNotNull(
+                scene.states.list
+                    .messageActions(scene.feed)
+                    .readLater(scene.row("m1")),
+            ).apply()
+            scene.await { scene.mailboxes("m1") == """{"a":true,"l":true}""" }
+            val later = scene.search(MailScope.Folder("ada", "l"))
+            later.refresh()
+            scene.await { "m1" in scene.ids(later) }
+            val actions = scene.states.list.messageActions(later)
+
+            scene.server.refusedUpdates = setOf("m1")
+            assertNotNull(actions.readLater(scene.row("m1", later))).apply()
+            scene.await { later.notice != null && "m1" in scene.ids(later) }
+            assertNotNull(scene.putAway("m1"), "A refused removal changes nothing")
+
+            scene.server.refusedUpdates = emptySet()
+            assertNotNull(actions.readLater(scene.row("m1", later))).apply()
+
+            scene.shows("old", "m1", "paid", "m2")
+            assertNull(scene.putAway("m1"))
         }
 }
