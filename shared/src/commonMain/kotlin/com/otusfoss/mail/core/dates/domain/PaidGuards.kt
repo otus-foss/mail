@@ -4,46 +4,106 @@ import com.otusfoss.mail.core.text.wholeWords
 
 /**
  * Whether the mail says its bill is paid. Reminders and stock sentences speak of payments too, so in
- * a body only a sentence about this bill counts while a due date lies [dueAhead]. The folded subject
- * [title] counts with any word for paid, and with a payment that someone got.
+ * a body only a sentence about this bill counts while a due date lies [dueAhead]. News of a payment
+ * that names another time, or stands in a mail whose [page] still states an open amount, is about
+ * an earlier one. The folded subject [title] counts when it says that a payment arrived.
  */
 internal fun saysPaid(
     title: String,
     sentences: List<String>,
+    page: String,
+    dueAhead: Boolean,
+): Boolean {
+    val open = lazy { statesAnOpenAmount(page) }
+
+    fun arrived() = sentences.any { says(it, THIS_PAYMENT_ARRIVED) && !namesAnotherTime(it) }
+
+    return subjectSaysPaid(title, open, dueAhead) ||
+        sentences.any { says(it, THIS_BILL_PAID) || (!dueAhead && says(it, PAID_WORDS)) } ||
+        ((arrived() || paidItsTotal(page)) && !open.value)
+}
+
+/**
+ * "Invoice 5512 - PAID", "Payment received", and no reminder that thanks in advance. A subject that
+ * only thanks gives way to a bill the mail still states as open.
+ */
+private fun subjectSaysPaid(
+    title: String,
+    open: Lazy<Boolean>,
     dueAhead: Boolean,
 ): Boolean =
-    RECEIPT.containsMatchIn(title) ||
-        confirmsPayment(title) ||
-        says(title, PAID_WORDS) ||
-        says(title, THIS_BILL_PAID) ||
-        sentences.any { says(it, THIS_BILL_PAID) || (!dueAhead && says(it, PAID_WORDS)) }
+    says(title, THIS_BILL_PAID) ||
+        (
+            !ASKS_STILL.containsMatchIn(title) &&
+                !NEGATION.containsMatchIn(title) &&
+                (
+                    PAID_ALONE.containsMatchIn(title) ||
+                        RECEIPT.containsMatchIn(title) ||
+                        (PAYMENT_ARRIVED.containsMatchIn(title) && !(namesAnotherTime(title) && open.value)) ||
+                        (THANKS_FOR_PAYMENT.containsMatchIn(title) && !(dueAhead && open.value))
+                )
+        )
 
 /** A reminder's "if you have already paid" says nothing, and neither does "has not been paid". */
 private fun says(
     sentence: String,
     paid: Regex,
 ): Boolean =
-    !IN_CASE.containsMatchIn(sentence) &&
+    !isHypothetical(sentence) &&
         paid.findAll(sentence).any { found ->
             !NEGATION.containsMatchIn(sentence.substring(maxOf(0, found.range.first - REACH), found.range.first))
         }
 
-/** "Thanks for your payment", "Invoice 5512 - PAID", and no reminder that thanks in advance. */
-private fun confirmsPayment(title: String): Boolean =
-    !ASKS_STILL.containsMatchIn(title) &&
-        !NEGATION.containsMatchIn(title) &&
-        (PAID_ALONE.containsMatchIn(title) || (PAYMENT.containsMatchIn(title) && GOT.containsMatchIn(title)))
+/** "Last month", "on 28 December", "your January payment": not the payment this bill asks for. */
+private fun namesAnotherTime(sentence: String): Boolean =
+    EARLIER.containsMatchIn(sentence) || writtenDates(sentence, sentence).isNotEmpty()
 
-private val PAYMENT = wholeWords(listOf("\\p{L}{0,12}zahlung", "payment", "paiement", "règlement", "pagamento"))
+private const val PAYMENT = """(?:\p{L}{0,12}zahlung|payment|paiement|reglement|pagamento)"""
 
-private val GOT =
+/** The words that may stand between a payment and the word for its arrival. */
+private const val SINCE =
+    """(?:(?:of|to|for|von) [^ ]{1,20} )?""" +
+        """(?:(?:has|have|was|is|been|now|successfully|wurde|ist|a|bien|ete|est|e|stato) ){0,3}"""
+
+/** A word for a payment as its own noun beside the word for received. */
+private val PAYMENT_ARRIVED =
+    Regex(
+        """(?<![\p{L}-])(?:$PAYMENT $SINCE(?:received|successful|confirmed|completed|went through|eingegangen|""" +
+            """erhalten|erfolgreich|abgeschlossen|bestatigt|recu|effectue|confirme|accepte|reussi|ricevuto|""" +
+            """effettuato|confermato|riuscito)|""" +
+            """(?:received|got) your (?:[^ ]{1,20} )?payment|successful payment|zahlungseingang|""" +
+            """dankend erhalten|abbiamo ricevuto il (?:tuo |suo )?pagamento|""" +
+            """nous avons (?:bien )?recu votre (?:paiement|reglement))(?![\p{L}])""",
+    )
+
+private val THANKS_FOR_PAYMENT =
+    Regex(
+        """(?<![\p{L}])(?:(?:thanks|thank you) for (?:your |the )?(?:[^ ]{1,20} )?payment|""" +
+            """(?:danke|vielen dank) fur (?:ihre |deine |die )?\p{L}{0,12}zahlung|""" +
+            """merci pour (?:votre |ton )(?:paiement|reglement)|""" +
+            """grazie per (?:il )?(?:tuo |suo )?pagamento)(?![\p{L}])""",
+    )
+
+private val EARLIER =
     wholeWords(
-        listOf("received", "successful", "confirmed", "completed?", "thanks", "thank you", "danke", "vielen dank") +
-            listOf("eingegangen", "erhalten", "reçu", "merci", "ricevuto", "grazie"),
+        listOf("last", "previous", "earlier", "letzte[mnrs]?", "vorige[mnrs]?", "dernier", "dernière") +
+            listOf("précédente?", "ultim[oa]", "scors[oa]", "precedente", "january", "february", "march", "april") +
+            listOf("june", "july", "august", "september", "october", "november", "december", "januar", "februar") +
+            listOf("märz", "mai", "juni", "juli", "oktober", "dezember", "janvier", "février", "mars", "avril") +
+            listOf("juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre", "gennaio") +
+            listOf("febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre") +
+            listOf("dicembre"),
     )
 
 private val PAID_ALONE =
     Regex("""(?<!to be )(?<!to get )(?<![\p{L}])(?:paid|bezahlt|payee?|pagat[ao])(?![\p{L}])""")
+
+/** A library's "checkout receipt" lists what was borrowed, and nothing was paid. */
+private val RECEIPT =
+    Regex(
+        """(?<![\p{L}])(?<!checkout )(?:receipt|payment confirmation|zahlungsbestatigung|quittung|""" +
+            """confirmation de paiement|conferma di pagamento|ricevuta di pagamento)(?![\p{L}])""",
+    )
 
 /** A subject with one of these still wants something. */
 private val ASKS_STILL =
@@ -65,17 +125,26 @@ private val THIS_BILL_PAID =
         wholeWords(
             listOf("(?:this|your) (?:invoice|bill)(?: of [^ ]{1,12})? (?:has(?: already| now)? been|is|was) paid") +
                 listOf("(?:this|your) (?:invoice|bill) (?:has(?: now)? been|is|was) \\p{L}{1,12} paid") +
+                listOf("(?:this|your) (?:invoice|bill) (?:has(?: now)? been|is|was)(?: \\p{L}{1,12})? settled") +
                 listOf("invoice paid(?! on| after| late| by| within)", "nothing (?:for you )?to pay") +
                 listOf("(?:haben sie|sie haben) bereits(?: (?:per|mit) \\p{L}{1,12})? bezahlt") +
-                listOf("ihre zahlung ist bei uns eingegangen", "abbiamo ricevuto il (?:tuo |suo )?pagamento") +
-                listOf("(?:ihre|diese) rechnung (?:wurde|ist)(?: \\p{L}{1,12}){0,2} bezahlt") +
-                listOf("(?:cette|votre) facture (?:a été|est)(?: \\p{L}{1,12})? (?:payée|réglée|acquittée)") +
-                listOf("facture (?:payée|acquittée)", "fattura pagata", "betrag dankend erhalten") +
-                listOf("la (?:bolletta|fattura) è(?: stata)? (?:già )?pagata") +
-                listOf("(?:questa|la tua|la sua|la vostra) fattura (?:è(?: stata)? )?(?:già )?pagata"),
+                listOf("(?:ihre|diese) rechnung (?:wurde|ist)(?: \\p{L}{1,12}){0,2} (?:bezahlt|beglichen)") +
+                listOf("(?:cette|votre) facture (?:a été|est)(?: \\p{L}{1,12})? (?:payée|réglée|acquittée|soldée)") +
+                listOf("facture (?:payée|acquittée|soldée)", "fattura (?:pagata|saldata)") +
+                listOf("betrag dankend erhalten", "la (?:bolletta|fattura) è(?: stata)? (?:già )?(?:pagata|saldata)") +
+                listOf("(?:questa|la tua|la sua|la vostra) fattura (?:è(?: stata)? )?(?:già )?(?:pagata|saldata)"),
         ).pattern +
-            """|(?<![\p{L}])(?:status|stato|statut) ?:? ?(?:paid|bezahlt|payee?|pagat[oa])(?![\p{L}])""" +
+            """|(?<![\p{L}])(?:status|stato|statut|zahlungsstatus)(?: (?:del |du )?(?:payment|pagamento|paiement))?""" +
+            """ ?:? ?(?:paid|bezahlt|payee?|pagat[oa])(?![\p{L}])""" +
             "|$NOTHING_OWED",
+    )
+
+/** News of a payment for this bill, which an earlier payment can be told in too. */
+private val THIS_PAYMENT_ARRIVED =
+    wholeWords(
+        listOf("received your payment(?: of [^ ]{1,14})? for (?:this|your) (?:invoice|bill)") +
+            listOf("ihre zahlung ist (?:bei uns )?eingegangen", "abbiamo ricevuto il (?:tuo |suo )?pagamento") +
+            listOf("votre paiement a (?:bien )?été reçu"),
     )
 
 private val PAID_WORDS =
@@ -86,12 +155,6 @@ private val PAID_WORDS =
             listOf("zahlungsbestätigung", "vielen dank für ihre zahlung", "quittung", "dankend erhalten") +
             listOf("a été payée?", "paiement reçu", "confirmation de paiement", "merci pour votre paiement") +
             listOf("è stat[ao] pagat[ao]", "pagamento ricevuto", "conferma di pagamento", "ricevuta di pagamento"),
-    )
-
-private val RECEIPT =
-    wholeWords(
-        listOf("receipt", "payment confirmation", "zahlungsbestätigung", "quittung", "confirmation de paiement") +
-            listOf("conferma di pagamento", "ricevuta di pagamento"),
     )
 
 private val NEGATION =

@@ -33,6 +33,26 @@ class PaidDatesTest {
         )
 
     @Test
+    fun aSubjectAboutPaymentIsNoPayment() =
+        check(
+            paid("Your payment plan is confirmed", DUE),
+            paid("Payment details confirmed", DUE),
+            paid("Your payment method was confirmed", DUE),
+            paid("Thanks for choosing paper-free payment", DUE),
+            paid("Payment confirmation needed", DUE),
+            paid("Checkout receipt from Exampleton Library", DUE),
+        )
+
+    @Test
+    fun thanksGiveWayToAnOpenBill() {
+        val bill = "Amount due: £84.17\nDue date: 29 January 2027"
+        check(
+            DateCase("only thanks", bill, DUE, "Thanks for your payment"),
+            DateCase("received", bill, "", "Payment received"),
+        )
+    }
+
+    @Test
     fun tableCells() =
         check(
             DateCase("Status", "Status PAID\n$PLEASE"),

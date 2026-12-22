@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.dates.domain.DateMail
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.findWrittenDates
+import com.otusfoss.mail.core.dates.domain.saysMinutes
 import com.otusfoss.mail.core.dates.domain.soonestFirst
 import com.otusfoss.mail.core.dates.domain.withdrawals
 import com.otusfoss.mail.core.mail.EmailObject
@@ -54,9 +55,11 @@ class MailDateReader(
             attempt { written(DateMail(subject.displayLine(), body.texts, arrived, email.fromList)) }
                 .orEmpty()
                 .filter { !eventsSpokenFor || it.kind != DateKind.Event }
+        // Asked here, where the subject of a reply still has its words.
+        val minutes = attempt { saysMinutes(subject, body.texts) } == true
         val code = attempt { findSignInCode(CodeMail(subject, body.texts, email.fromList)) }
         return found.copy(
-            dates = (found.dates + phrased).soonestFirst(),
+            dates = (found.dates + phrased.filterNot { minutes && it.kind == DateKind.Due }).soonestFirst(),
             codeLifetime = code?.lifetime,
             withdrawals = attempt { withdrawals(subject, body.texts) }.orEmpty(),
         )

@@ -214,10 +214,16 @@ whether the sender can be trusted.
     - an offer in the date's sentence, also something the reader would get for paying early;
     - a due date beside money that comes in or is taken without the reader, a moved deadline, or
       turned round ("nothing is due");
+    - a due date on a bill that was cancelled or voided, needs no payment, or is taken back by a
+      credit note named in the subject or a heading;
     - a due date on a paid bill. A subject that says a payment arrived counts, and so does a status
-      or a balance of zero. In a body only a sentence about this bill counts while a due date is
-      still ahead, so thanks for an earlier payment hide nothing;
-    - a renewal or trial that was cancelled or will not renew;
+      or a balance of zero, or an amount paid that equals the total. In a body only a sentence
+      about this bill counts while a due date is still ahead. News of a payment that names another
+      time ("last month", a day, a month), or stands in a mail that still states an open amount, is
+      about an earlier one. A subject that only thanks gives way to an open bill;
+    - a due date in the minutes of a meeting, as the subject or a heading names them;
+    - a renewal or trial that was cancelled or will not renew, whoever ended it. "You can turn off
+      auto-renew" ends nothing;
     - an event that was cancelled, moved, not confirmed, or said not to take place ("findet nicht
       statt", "won't go ahead"). A delay leaves the day. A rule is not news: a condition, "when",
       "where", "any", "every" and their kin, "a booking is cancelled", and a cancellation policy in
