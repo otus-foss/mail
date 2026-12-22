@@ -64,7 +64,7 @@ internal class ListStates(
         UpcomingSource(
             RemindersSource(dated(ownScope = { null }), services.reminders.kept),
             services.dates.lists,
-            ::messageFolders,
+            services::messageFolders,
             today = { services.clock.today },
         )
 
@@ -106,16 +106,10 @@ internal class ListStates(
         DatedMailSource(
             services.mail,
             services.dates.lists,
-            ::messageFolders,
+            services::messageFolders,
             today = { services.clock.today },
             ownScope,
         )
-
-    /** [loginId]'s folders by id, as the device kept them. */
-    private suspend fun messageFolders(loginId: String): Map<String, MessageFolder> =
-        services.mailboxes.cached(loginId).associate {
-            it.id to MessageFolder(it.id, listOf(it.mailboxName), it.role)
-        }
 
     val pageFilters = PageFilters()
 
@@ -181,22 +175,7 @@ internal class ListStates(
         pageFeeds += feed
         pageScope.coroutineContext.job.invokeOnCompletion { pageFeeds -= feed }
         pageScope.launch { prefetch(feed) }
-        if (feed.defaultScope == MailScope.Upcoming) pageScope.launch { followFoundDates(feed) }
-    }
-
-    /**
-     * Loads [feed], an Upcoming page, again once the dates found in mail have held still for
-     * [FOUND_QUIET], so that reading mail ahead does not load the page for every mail.
-     */
-    private suspend fun followFoundDates(feed: InboxFeedState) {
-        // Read once: midnight loads nothing.
-        val day = services.clock.today
-        snapshotFlow { services.dates.kept.datesFrom(day) }
-            .drop(1)
-            .collectLatest {
-                delay(FOUND_QUIET)
-                reread(feed)
-            }
+        if (feed.defaultScope == MailScope.Upcoming) pageScope.launch { services.followFoundDates { reread(feed) } }
     }
 
     /** Loads the open list pages again, apart from the Inbox; [keepReport] keeps a failed action's notice. */
@@ -241,6 +220,27 @@ internal class ListStates(
             reminders = reminders.actions,
             putAway = { putAway.archive(feed, it) },
         )
+}
+
+/** [loginId]'s folders by id, as the device kept them. */
+private suspend fun MailServices.messageFolders(loginId: String): Map<String, MessageFolder> =
+    mailboxes.cached(loginId).associate {
+        it.id to MessageFolder(it.id, listOf(it.mailboxName), it.role)
+    }
+
+/**
+ * Runs [reload] once the dates found in mail have held still for [FOUND_QUIET], so that reading
+ * mail ahead does not load the Upcoming page for every mail.
+ */
+private suspend fun MailServices.followFoundDates(reload: () -> Unit) {
+    // Read once: midnight loads nothing.
+    val day = clock.today
+    snapshotFlow { dates.kept.datesFrom(day) }
+        .drop(1)
+        .collectLatest {
+            delay(FOUND_QUIET)
+            reload()
+        }
 }
 
 /** How many of the Inbox's first rows have their bodies fetched ahead; the bodies' own limit is the same. */

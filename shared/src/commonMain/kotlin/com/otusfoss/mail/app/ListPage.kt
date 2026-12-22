@@ -46,11 +46,7 @@ internal fun ListPage(
         LocalDateFormatter.current,
         navigation.openSidebar,
         feed.status(connected = states.accounts.accounts.isNotEmpty()),
-        onRefresh = {
-            states.compose.fileScheduled()
-            feed.refresh()
-            states.folders.all.refresh()
-        },
+        onRefresh = { states.pulled(feed) },
         context =
             InboxContext(
                 defaultSearch = base.defaultSearch,
@@ -93,6 +89,13 @@ internal fun ListPage(
             ),
         messageActions = messageActions,
     )
+}
+
+/** What pulling the list of [feed] loads again, after filing the scheduled mail that is due. */
+private fun MailStates.pulled(feed: InboxFeedState) {
+    compose.fileScheduled()
+    feed.refresh()
+    folders.all.refresh()
 }
 
 /** The page's own mailbox search, or one that loads a folder page's search into its [feed]. */

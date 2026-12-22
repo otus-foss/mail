@@ -41,20 +41,49 @@ private fun PageContent(
 ) {
     val back = { navigation.back(page) }
     when (page) {
-        MailPage.Inbox -> InboxPage(states, navigation)
-        is MailPage.Compose -> ComposePage(page, states, back)
-        MailPage.Signatures -> SignaturesPage(states, navigation, back)
-        is MailPage.SignatureEditor -> SignatureEditorPage(page, states, back)
-        is MailPage.SettingsPage -> SettingsPageContent(page, states, settings, navigation, back)
-        MailPage.Privacy, MailPage.AllowedSenders -> PrivacyPage(page, states, navigation, back)
-        is MailPage.Folder -> FolderPage(page, states, navigation)
-        is MailPage.Combined -> CombinedPage(page, states, navigation)
-        MailPage.ReadLater -> ReadLaterPage(states, navigation)
-        MailPage.Conversations -> ConversationsPage(states, navigation)
-        MailPage.Reminders -> RemindersPage(states, navigation)
-        MailPage.Upcoming -> UpcomingPage(states, navigation)
-        is MailPage.Shared -> SharedFolderPage(page, states, navigation)
-        MailPage.Contacts, is MailPage.Contact, is MailPage.ContactEditor -> ContactsPages(page, states, navigation)
+        MailPage.Inbox -> {
+            InboxPage(states, navigation)
+        }
+
+        is MailPage.Compose -> {
+            ComposePage(page, states, back)
+        }
+
+        MailPage.Signatures -> {
+            SignaturesPage(states, navigation, back)
+        }
+
+        is MailPage.SignatureEditor -> {
+            SignatureEditorPage(page, states, back)
+        }
+
+        is MailPage.SettingsPage -> {
+            SettingsPageContent(page, states, settings, navigation, back)
+        }
+
+        MailPage.Privacy, MailPage.AllowedSenders -> {
+            PrivacyPage(page, states, navigation, back)
+        }
+
+        is MailPage.Folder -> {
+            FolderPage(page, states, navigation)
+        }
+
+        is MailPage.Combined -> {
+            CombinedPage(page, states, navigation)
+        }
+
+        MailPage.ReadLater, MailPage.Conversations, MailPage.Reminders, MailPage.Upcoming -> {
+            PinnedListPage(page, states, navigation)
+        }
+
+        is MailPage.Shared -> {
+            SharedFolderPage(page, states, navigation)
+        }
+
+        MailPage.Contacts, is MailPage.Contact, is MailPage.ContactEditor -> {
+            ContactsPages(page, states, navigation)
+        }
     }
 }
 
