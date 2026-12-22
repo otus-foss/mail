@@ -353,10 +353,14 @@ whether the sender can be trusted.
     more headings counts only for a trip. Of the bills or renewals in several rows, the earliest
     day that is not past counts, and rows of different kinds give nothing.
 
-    A block of labels and values gives a visit, a trip or a show (`BlockDates.kt`): "Date" with a
-    time within six lines, in any order, one per line, side by side, or as headings over rows.
-    "Start", "Beginn", "Début" and "Inizio" beat "Time", and both beat "Doors" or "Einlass". Rows
-    of times under an outbound trip's day give the first. The subject, the first lines or the rows
+    A block of labels and values gives a visit, a trip or a show (`BlockDates.kt`, its words in
+    `BlockWords.kt`): "Date" with a time within six lines, in any order, one per line, side by side,
+    or as headings over rows. "Start", "Beginn", "Début", "Inizio" and "Departure" beat "Time", and
+    both beat "Doors" or "Einlass". A time beside the day or alone under it counts too, under a
+    start's label or in a mail about a ticket or a journey, where it stands after the arrival day.
+    A "Departure" time also goes with the one day a mail names. After a time's label "16.34" is a
+    time, and a station may stand between. Of the days a trip leaves on, and of rows of times
+    under an outbound trip's day, the first is the one. The subject, the first lines or the rows
     must name a visit, a trip or a show, and speak of no goods, payment, sign-in, survey,
     maintenance or numbered support ticket. An order or a total counts against it unless a ticket,
     a seat, a venue or the like stands there too.

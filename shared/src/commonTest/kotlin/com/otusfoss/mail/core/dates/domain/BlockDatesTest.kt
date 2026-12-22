@@ -59,6 +59,44 @@ class BlockDatesTest {
         )
 
     @Test
+    fun aDepartureNeedsNoWordOfTimeAndMayNameItsStation() =
+        check(
+            mail("Your e-ticket", "Date of travel: 2 February 2027\nDepart: Wenlow 07.52", "Event 2027-02-02 07:52"),
+            mail("Ihr Billett", "Reisedatum: 26.02.2027\nAbfahrt: 16.34 Aadorf, Gleis 3", "Event 2027-02-26 16:34"),
+            mail("Votre billet", "Date : 19 février 2027\nDépart : 17h46, Aubry", "Event 2027-02-19 17:46"),
+            mail("Il tuo biglietto", "Partenza\n30 luglio 2027\nOra\n22:00", "Event 2027-07-30 22:00"),
+            mail(
+                "Your tickets",
+                "Departs  Sat 13 Feb 2027  06:55\nDeparts  Sat 20 Feb 2027  18:30",
+                "Event 2027-02-13 06:55",
+            ),
+        )
+
+    @Test
+    fun aTimeMayStandBesideTheDayOrAloneUnderIt() =
+        check(
+            mail(
+                "Your booking",
+                "First session: Tuesday 7 September 2027, 6.30 - 8.30pm\nClass of ten",
+                "Event 2027-09-07 18:30 120m",
+            ),
+            mail("Your tickets", "When: Saturday 27 March 2027,\n7.45pm\nSeats: C14", "Event 2027-03-27 19:45"),
+            mail(
+                "Carfahrt",
+                "Wir fahren am 4. Dezember 2027 an den Markt.\nAbfahrt: 07.00 Uhr",
+                "Event 2027-12-04 07:00",
+            ),
+        )
+
+    @Test
+    fun aNoticeWithATimeBesideItsDayIsNoVisit() =
+        check(
+            mail("Warehouse sale", "Date: Saturday 23 January 2027, 9:00\nNo appointment needed!"),
+            mail("Power cut", "Date: Saturday 23 January 2027, 09:00\nDuring this visit we replace a cable."),
+            mail("Blood drive", "Date: Saturday 23 January 2027, 10:00\nBook your appointment online."),
+        )
+
+    @Test
     fun otherMattersPrintTheSameRows() =
         check(
             mail("Your receipt", "Date: 29 January 2027\nTime: 14:03\nTable service\nTotal: £18.20"),

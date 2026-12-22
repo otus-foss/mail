@@ -9,8 +9,14 @@ internal data class EventTime(
     val end: Int,
 )
 
-/** The time right after the date that ends at [last] of this line, or null when it names none. */
-internal fun DateLine.timeAfter(last: Int): EventTime? {
+/**
+ * The time right after the date that ends at [last] of this line, or null when it names none. After
+ * a [labelled] place, such as "Departure:", "16.34" is a time with no word of time before it.
+ */
+internal fun DateLine.timeAfter(
+    last: Int,
+    labelled: Boolean = false,
+): EventTime? {
     val lead = LEAD.textAt(folded, last + 1)
     val first = clockAt(last + 1 + lead.length) ?: return null
     val from = last + 1 + lead.length
@@ -19,7 +25,7 @@ internal fun DateLine.timeAfter(last: Int): EventTime? {
     val link = joined.ifEmpty { RANGE.textAt(folded, first.end) }
     val second = if (link.isEmpty()) null else clockAt(first.end + link.length)
     val words = lead.split(' ', ',', '-', '(', '|')
-    val worded = words.any { it in PREPOSITIONS }
+    val worded = labelled || words.any { it in PREPOSITIONS }
     // "ore 9" and "h 9" name an hour, as "9 Uhr" does.
     val hour = if (words.any { it in HOUR_LEADS }) first.saidAsHour() else first
     val time = if (second == null) hour.alone(worded) else range(hour, second, worded)
