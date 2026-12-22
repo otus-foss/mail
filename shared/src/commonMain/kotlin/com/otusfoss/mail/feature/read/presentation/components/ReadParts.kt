@@ -7,6 +7,7 @@ import androidx.compose.runtime.produceState
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentKind
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.mail.core.codes.presentation.CodeEnds
+import com.otusfoss.mail.core.dates.presentation.components.MailDateSheet
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.FolderChange
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -196,7 +197,7 @@ internal fun ReadSheets(
         }
 
         is ReadSheet.Date -> {
-            ReadDateSheet(sheet.dated, read, dismiss)
+            MailDateSheet(sheet.dated, read.services.dates, read.display.today(), read.effects.toasts, dismiss)
         }
     }
 }

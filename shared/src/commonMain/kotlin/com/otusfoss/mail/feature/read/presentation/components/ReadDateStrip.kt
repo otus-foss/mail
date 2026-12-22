@@ -10,7 +10,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
@@ -23,13 +22,8 @@ import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.MailDate
-import com.otusfoss.mail.core.dates.presentation.MailDates
-import com.otusfoss.mail.core.dates.presentation.components.DateSheet
 import com.otusfoss.mail.core.dates.presentation.dateTitle
 import com.otusfoss.mail.core.dates.presentation.daysAway
-import com.otusfoss.mail.core.dates.presentation.removeWithUndo
-import com.otusfoss.mail.core.dates.presentation.stillHas
-import com.otusfoss.mail.feature.read.presentation.ReadContext
 import kotlinx.datetime.LocalDate
 
 /**
@@ -81,29 +75,4 @@ internal fun ReadDateStrip(
         modifier = modifier,
         open = UiAction("Show the date", onClick = onOpen),
     )
-}
-
-/**
- * The sheet of the date it was opened for. Once that day is over, or the mail has that date no more,
- * it closes and changes nothing.
- */
-@Composable
-internal fun ReadDateSheet(
-    dated: DatedMail,
-    read: ReadContext,
-    onDismiss: () -> Unit,
-) {
-    val dates = read.services.dates
-    val today = read.display.today()
-    if (dates.stillHas(dated, today)) {
-        DateSheet(
-            dated.date,
-            today,
-            onChange = { dates.change(dated.mail, dated.date, it) },
-            onRemove = { dates.removeWithUndo(dated.mail, read.effects.toasts) },
-            onDismiss = onDismiss,
-        )
-    } else {
-        LaunchedEffect(dated) { onDismiss() }
-    }
 }

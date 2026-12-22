@@ -32,6 +32,7 @@ import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.YEARS_AHEAD
 import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.dates.presentation.dateTitle
 import com.otusfoss.mail.core.messages.presentation.components.DayThenTimePicker
@@ -139,7 +140,6 @@ private fun quoted(
     }
 }
 
-private const val YEARS_AHEAD = 5
 private const val LAST_HOUR = 23
 private const val LAST_MINUTE = 59
 private val WHOLE_DAY = LocalTime(0, 0)..LocalTime(LAST_HOUR, LAST_MINUTE)
