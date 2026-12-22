@@ -39,7 +39,7 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
     return agreed(standing, mail.arrived)
 }
 
-/** What the phrases of each source say, and the date of a show when none of them names a visit's. */
+/** What the phrases of each source say, and what the mail says as a whole when they name no visit. */
 private fun stated(
     sources: List<List<DateLine>>,
     context: SourceContext,
@@ -52,14 +52,7 @@ private fun stated(
             mentions(lines, context.renewing(renews))
         }
     if (said.any { it.kind == DateKind.Event }) return said
-    val ahead =
-        sources
-            .flatten()
-            .flatMap { it.dates }
-            .flatMap { possibleDays(it, context.arrived, DateKind.Event).orEmpty() }
-            .filter { it > context.arrived }
-            .toSet()
-    return said + sources.flatMap { shownDates(it, context, ahead) }
+    return said + wholeMailDates(sources, context)
 }
 
 /** The subject as the finder reads it; that of a reply or a forward reads as empty. */

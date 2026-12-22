@@ -3,12 +3,27 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
 
+/** The dates a mail gives as a whole, for when no phrase in it names a visit's. */
+internal fun wholeMailDates(
+    sources: List<List<DateLine>>,
+    context: SourceContext,
+): List<Mention> {
+    val lines = sources.flatten()
+    val ahead =
+        lines
+            .flatMap { it.dates }
+            .flatMap { possibleDays(it, context.arrived, DateKind.Event).orEmpty() }
+            .filter { it > context.arrived }
+            .toSet()
+    return sources.flatMap { shownDates(it, context, ahead) } + settledDates(lines, context)
+}
+
 /**
  * The show of a ticket or a registration: a date alone on its line, with a weekday or a time, under a
  * line that names something. Only when the subject speaks of a booking and the mail names no other
  * day [ahead], since a date on its own says nothing else.
  */
-internal fun shownDates(
+private fun shownDates(
     lines: List<DateLine>,
     context: SourceContext,
     ahead: Set<LocalDate>,

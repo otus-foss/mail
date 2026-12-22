@@ -24,7 +24,7 @@ class GermanCheckMailsTest {
                 Herzlich
                 Ruedi
                 """.trimIndent(),
-                "Due 2027-01-31",
+                "Due 2027-01-31, Event 2027-02-27 18:00",
                 subject = "Einladung zum 60. Geburtstag",
             ),
             tuesday(
@@ -114,7 +114,7 @@ class GermanCheckMailsTest {
                 Freundliche Grüsse
                 Bergnetz Installationsservice
                 """.trimIndent(),
-                "Event 2027-01-26",
+                "Event 2027-01-26 08:00 240m",
                 subject = "Ihr Techniker kommt",
             ),
             tuesday(
