@@ -13,6 +13,7 @@ internal fun RulesReplaceDialog(rules: FolderRulesState) {
         "These rules were changed in another app. Saving replaces those changes.",
         confirmLabel = "Replace",
         onConfirm = request.replace,
-        onDismiss = rules::dismissReplace,
+        onDismiss = {},
+        onCancel = rules::dismissReplace,
     )
 }

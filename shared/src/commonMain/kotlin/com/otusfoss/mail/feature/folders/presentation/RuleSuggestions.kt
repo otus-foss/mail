@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.folders.presentation
 
 import com.otusfoss.mail.core.mail.EmailAddressKey
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.feature.folders.domain.AddressField
 import com.otusfoss.mail.feature.folders.domain.AddressMatch
 import com.otusfoss.mail.feature.folders.domain.RuleCondition
@@ -93,11 +94,33 @@ private class Counted(
     val order: Int,
 )
 
+/**
+ * The domain a rule for [query] could cover whole: the one most of the [people] found for it are
+ * at, or the typed one when nobody is. Null while there is neither.
+ */
+internal fun suggestedDomain(
+    query: String,
+    people: List<MailSender>,
+): String? {
+    val typed = query.substringAfter('@', "").lowercase()
+    return people
+        .map { it.address.substringAfterLast('@', "").lowercase() }
+        .filter { it.isNotEmpty() && it.startsWith(typed) }
+        .groupingBy { it }
+        .eachCount()
+        .maxByOrNull { it.value }
+        ?.key
+        ?: typed.takeIf { '.' in it.trim('.') }
+}
+
+/** What a rule for a whole domain is offered as. */
+internal fun anyoneAt(domain: String): String = "Anyone at @$domain"
+
 private fun domainSuggestion(
     field: AddressField,
     domain: String,
     subtitle: String?,
-) = RuleSuggestion("Anyone at @$domain", subtitle, RuleCondition.Address(field, AddressMatch.Domain(domain)))
+) = RuleSuggestion(anyoneAt(domain), subtitle, RuleCondition.Address(field, AddressMatch.Domain(domain)))
 
 /** What the user typed as an address rule: "@domain", "name@" for any domain, or one address. */
 private fun typedAddress(

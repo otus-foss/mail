@@ -65,6 +65,7 @@ import com.otusfoss.mail.feature.folders.domain.FolderRuleRepository
 import com.otusfoss.mail.feature.folders.domain.ReadLaterFolders
 import com.otusfoss.mail.feature.folders.domain.RuleSenderBlocks
 import com.otusfoss.mail.feature.folders.domain.SenderHistory
+import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.inbox.data.CategorizedMailSource
 import com.otusfoss.mail.feature.inbox.data.CategoryRecords
 import com.otusfoss.mail.feature.inbox.data.JmapAddressBook
@@ -257,6 +258,7 @@ class MailServices(
     internal val rules: FolderRuleRepository by lazy {
         JmapFolderRuleRepository(connections, mailboxes, changes, cache)
     }
+    internal val folderRules by lazy { FolderRulesState(rules, work) }
 
     /** Finds mail that arrived since the last check, for notifications, on a platform that keeps their state. */
     fun newMail(): NewMailChecker =
