@@ -301,7 +301,8 @@ or when the server refuses it, so an Undo of a later move leaves it put away.
 - **Delete and Spam** work as everywhere. In a conversation they also put away the tickets of the
   mail that stays where it is, such as an archived one, so the row does not come straight back. What
   went to Trash or Spam needs no decision and keeps its date; moved out by hand, it shows it again,
-  though the conversation stays off the top. Undo or a refusal brings everything back.
+  though the conversation stays off the top. Undo or a refusal brings everything back. On Upcoming
+  they take the dates themselves off; see [the Upcoming page](dates.md#the-upcoming-page).
 - Marking read, flagging, and answering leave the row where it is.
 
 Today's and tomorrow's days are put away together, so one Archive always takes the row down.

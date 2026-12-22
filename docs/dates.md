@@ -677,9 +677,17 @@ headings and no count, and the date sheet opens from the open mail.
 Upcoming is not a folder, so filing leaves a row where it is. Archive, Move, and Read later do their
 work, and the row shows its new folder at once, so Archive is not offered again. Once the server has
 saved the change the page loads again, and the row shows from wherever the mail now is. A refused
-change puts the row back as it was, and so does Undo. A swipe settles back. Trash, Spam, and
-deleting take the row off, and Undo brings it back. Mail opened from the page closes when it is
-filed, as from any list. Lists say whether they keep filed mail with `MailScope.keepsFiled`.
+change puts the row back as it was, and so does Undo. A swipe settles back. Mail opened from the
+page closes when it is filed, as from any list. Lists say whether they keep filed mail with
+`MailScope.keepsFiled`.
+
+Trash, Spam, and deleting take the row off for good. The mail of its conversation that stays where
+it is, such as a booking behind the reply that was deleted, loses its coming dates as with [**Remove
+date**](#changing-and-removing), so the next load does not bring the row back. Undo gives the row
+and the dates back, and so does a refusal by the server. It takes one toast, the move's own. This is
+for the whole row, from a swipe, the menu, a selection, or the open mail's bar. **Delete this
+message** takes one mail and leaves the conversation and its dates. In every other list Delete and
+Spam keep the dates and put the tickets of the mail that stays away from the top of the Inbox.
 
 `ListBase.upcoming` names the page: "Upcoming", with "Search Upcoming". Of the user's filter pills
 it shows Unread and Attachments. The filter panel has no sort, since the order is that of the dates
