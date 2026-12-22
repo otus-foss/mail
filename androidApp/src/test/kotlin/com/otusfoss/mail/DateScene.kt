@@ -10,7 +10,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.core.dateformat.DateFormatPreference
@@ -44,6 +47,7 @@ import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
+import com.otusfoss.mail.feature.read.presentation.ReadFiles
 import com.otusfoss.mail.feature.read.presentation.ReadServices
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.flow.Flow
@@ -145,12 +149,15 @@ internal fun dateContext(
     toasts: ToastState = ToastState(),
     loads: ((MailMessage) -> Flow<MessageContent>)? = null,
     events: DateEvents = DateEvents(dates),
+    files: ReadFiles? = null,
+    launch: (suspend () -> Unit) -> Unit = {},
     content: (MailMessage) -> MessageContent = ReadViewFixtures::content,
 ): ReadContext =
     ReadViewFixtures.read(
         pages,
         own = OwnAddresses(mapOf("acc" to listOf(ReadViewFixtures.alex.address))),
         toasts = toasts,
+        launch = launch,
     ) {
         loadContent = loads ?: { flowOf(content(it)) }
         services =
@@ -159,7 +166,7 @@ internal fun dateContext(
                 services.headers,
                 services.edits,
                 services.person,
-                services.files,
+                files ?: services.files,
                 services.categories,
                 services.sender,
                 events = events,
@@ -232,6 +239,22 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showDated(
         }
     }
     withStatusBar()
+}
+
+/** Taps [text] and waits for the toast [says], with the clock held so that its time does not run out. */
+internal fun AndroidComposeTestRule<*, MainActivity>.tapExpectingToast(
+    text: String,
+    says: String,
+    toasts: ToastState,
+) {
+    waitForNode(hasText(text))
+    mainClock.autoAdvance = false
+    onNodeWithText(text).performClick()
+    waitFor {
+        mainClock.advanceTimeByFrame()
+        toasts.messages.any { it.text == says }
+    }
+    mainClock.autoAdvance = true
 }
 
 private const val REPLY = "Re: Rechnung 1042"

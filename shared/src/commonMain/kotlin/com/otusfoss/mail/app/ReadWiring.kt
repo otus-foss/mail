@@ -63,7 +63,12 @@ internal class ReadWiring(
             relay = relay,
         )
     private val files =
-        ReadFiles(services.attachments, services.pickers.savedFiles, services.pickers.printer, services.network)
+        ReadFiles(
+            services.attachments.watched(services.dates.foreground),
+            services.pickers.savedFiles,
+            services.pickers.printer,
+            services.network,
+        )
 
     private val categories =
         ReadCategories({ behavior.behavior.list.categories }) { address, category ->

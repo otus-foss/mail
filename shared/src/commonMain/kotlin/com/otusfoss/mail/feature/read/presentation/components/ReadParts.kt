@@ -203,15 +203,15 @@ internal fun ReadSheets(
         }
 
         is ReadSheet.Date -> {
-            val events = read.services.events
+            val today = read.display.today()
             MailDateSheet(
                 sheet.dated,
                 parts.subjectOf(sheet.dated),
-                events,
-                read.display.today(),
+                read.services.events,
+                today,
                 read.effects.toasts,
                 dismiss,
-                addsInStrip = events.addsFromStrip(sheet.dated),
+                addsInStrip = state.addsFromStrip(read.services, sheet.dated, today),
             )
         }
 

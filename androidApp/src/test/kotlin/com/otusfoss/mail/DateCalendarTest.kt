@@ -46,21 +46,6 @@ class DateCalendarTest {
 
     private fun absent(text: String) = compose.waitForNoNode(hasText(text))
 
-    /** Taps [text] and waits for the toast [says], with the clock held so that its time does not run out. */
-    private fun tapExpectingToast(
-        text: String,
-        says: String,
-    ) {
-        shows(text)
-        compose.mainClock.autoAdvance = false
-        compose.onNodeWithText(text).performClick()
-        compose.waitFor {
-            compose.mainClock.advanceTimeByFrame()
-            toasts.messages.any { it.text == says }
-        }
-        compose.mainClock.autoAdvance = true
-    }
-
     private fun tap(text: String) {
         shows(text)
         compose.onNodeWithText(text).performClick()
@@ -159,7 +144,7 @@ class DateCalendarTest {
         open()
 
         tap(ADD)
-        tapExpectingToast("Save", ADD_FAILED)
+        compose.tapExpectingToast("Save", ADD_FAILED, toasts)
 
         shows(ADD)
         shows("In 47 days")
@@ -184,7 +169,7 @@ class DateCalendarTest {
         calendar.failure = DateLookup.Unreachable
         open()
 
-        tapExpectingToast(ADD, ADD_FAILED)
+        compose.tapExpectingToast(ADD, ADD_FAILED, toasts)
 
         absent("Save")
     }
