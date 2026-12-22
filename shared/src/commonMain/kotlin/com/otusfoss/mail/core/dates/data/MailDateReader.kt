@@ -1,13 +1,14 @@
 package com.otusfoss.mail.core.dates.data
 
 import com.otusfoss.mail.core.dates.domain.DateKind
+import com.otusfoss.mail.core.dates.domain.DateMail
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.findWrittenDates
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.hasInvite
 import com.otusfoss.mail.core.messages.data.schemaItems
 import com.otusfoss.mail.core.messages.domain.isForward
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -20,12 +21,7 @@ import kotlin.time.Instant
 class MailDateReader(
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val trackForwards: Boolean = false,
-    private val written: (
-        subject: String,
-        texts: List<String>,
-        arrived: LocalDate,
-        fromList: Boolean,
-    ) -> List<MailDate>,
+    private val written: (DateMail) -> List<MailDate> = ::findWrittenDates,
 ) {
     /** The dates in [email], soonest first. It never throws: a body that cannot be read gives none. */
     fun read(email: EmailObject): FoundDates {
@@ -44,7 +40,7 @@ class MailDateReader(
         // The invite card and the booking data speak for an event better than a phrase does.
         val eventsSpokenFor = email.hasInvite || booked.dates.isNotEmpty() || booked.calledOff.isNotEmpty()
         val phrased =
-            written(email.subject.orEmpty(), body.texts, arrived, email.fromList)
+            written(DateMail(email.subject.orEmpty(), body.texts, arrived, email.fromList))
                 .filter { !eventsSpokenFor || it.kind != DateKind.Event }
         return booked.copy(dates = (booked.dates + phrased).sortedWith(SOONEST_FIRST))
     }

@@ -11,7 +11,7 @@ import kotlin.time.measureTimedValue
 
 /** Each mail here is read in one pass: reading it again from every tag or line would take minutes. */
 class HostileMailDateTest {
-    private val reader = MailDateReader(zone = { TimeZone.of("Europe/Zurich") }) { _, _, _, _ -> emptyList() }
+    private val reader = MailDateReader(zone = { TimeZone.of("Europe/Zurich") }) { emptyList() }
     private val item = """<div itemscope itemtype="https://schema.org/EventReservation">"""
     private val script = """<script type="application/ld+json">"""
 

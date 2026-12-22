@@ -62,9 +62,19 @@ sealed interface DateSource {
     data object Booking : DateSource
 }
 
-/** What the finder read in one mail: its [dates], soonest first, and each [MailDate.booking] it [calledOff]. */
+/** What the finder read in one mail: its [dates], soonest first, and the bookings it [calledOff]. */
 @Serializable
 data class FoundDates(
     val dates: List<MailDate> = emptyList(),
-    val calledOff: Set<String> = emptySet(),
+    val calledOff: List<CalledOff> = emptyList(),
+)
+
+/**
+ * A [MailDate.booking] that a mail calls off, and the [day] it was for when the mail says so, since two
+ * parts of one trip can share a booking.
+ */
+@Serializable
+data class CalledOff(
+    val booking: String,
+    val day: LocalDate? = null,
 )

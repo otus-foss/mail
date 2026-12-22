@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.data
 
+import com.otusfoss.mail.core.dates.domain.CalledOff
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.FoundDates
@@ -44,9 +45,10 @@ internal fun bookingDates(
     val calledOff =
         reservations
             .filter { it.status == BookingStatus.CalledOff }
-            .mapNotNull { it.key(it.item.booked(it.type)) }
-            .toSet()
-    return FoundDates(dates, calledOff - dates.mapNotNull { it.booking }.toSet())
+            .mapNotNull { it.calledOff() }
+            .distinct()
+            .filterNot { off -> dates.any { it.booking == off.booking && (off.day == null || it.day == off.day) } }
+    return FoundDates(dates, calledOff)
 }
 
 /** By day, then time, a day without a time first. */
@@ -107,6 +109,11 @@ private fun Reservation.date(clock: BookingClock): MailDate? {
             source = DateSource.Booking,
         )
     }
+}
+
+private fun Reservation.calledOff(): CalledOff? {
+    val booked = item.booked(type)
+    return key(booked)?.let { CalledOff(it, booked.start?.day) }
 }
 
 /** The reservation number with the leg of the trip, or with the title when the leg has no number. */

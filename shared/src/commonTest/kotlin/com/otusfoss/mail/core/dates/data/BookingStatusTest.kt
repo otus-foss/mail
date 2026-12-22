@@ -1,11 +1,14 @@
 package com.otusfoss.mail.core.dates.data
 
+import com.otusfoss.mail.core.dates.domain.CalledOff
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class BookingStatusTest {
     private val start = "2027-03-12T20:00:00+01:00"
     private val key = "TK99|the paper lanterns"
+    private val calledOff = CalledOff(key, LocalDate(2027, 3, 12))
 
     private fun status(value: String) = concert(start, ""","reservationNumber":"TK99","reservationStatus":$value""")
 
@@ -31,7 +34,7 @@ class BookingStatusTest {
         listOf("ReservationCancelled", "ReservationCanceled", "Cancelled").forEach {
             val cancelled = bookings(status(""""http://schema.org/$it""""))
             assertEquals(emptyList(), cancelled.dates, it)
-            assertEquals(setOf(key), cancelled.calledOff, it)
+            assertEquals(listOf(calledOff), cancelled.calledOff, it)
         }
     }
 
@@ -48,7 +51,7 @@ class BookingStatusTest {
         listOf(microdataMail(pending), status(""""ReservationHold""""), status("\"\"")).forEach {
             val found = bookings(it)
             assertEquals(emptyList(), found.dates, it)
-            assertEquals(emptySet(), found.calledOff, it)
+            assertEquals(emptyList(), found.calledOff, it)
         }
     }
 
@@ -57,7 +60,7 @@ class BookingStatusTest {
         listOf("http://schema.org/EventCancelled", "EventPostponed").forEach {
             val found = bookings(event(it))
             assertEquals(emptyList(), found.dates, it)
-            assertEquals(setOf(key), found.calledOff, it)
+            assertEquals(listOf(calledOff), found.calledOff, it)
         }
         listOf("EventRescheduled", "EventMovedOnline", "https://schema.org/EventScheduled").forEach {
             assertEquals(1, bookings(event(it)).dates.size, it)
@@ -73,7 +76,7 @@ class BookingStatusTest {
               "reservationFor":{"name":"Hotel Exemple"},"checkinDate":"2027-09-03"}}"""
         val found = bookings(jsonLdMail(json))
         assertEquals(emptyList(), found.dates)
-        assertEquals(setOf("PKG1|hotel exemple"), found.calledOff)
+        assertEquals(listOf(CalledOff("PKG1|hotel exemple", LocalDate(2027, 9, 3))), found.calledOff)
     }
 
     @Test
@@ -83,6 +86,18 @@ class BookingStatusTest {
             "reservationFor":{"name":"The Paper Lanterns","startDate":"$start"}}"""
         val found = bookings(jsonLdMail("[${seat("Cancelled")},${seat("Confirmed")}]"))
         assertEquals(listOf(key), found.dates.map { it.booking })
-        assertEquals(emptySet(), found.calledOff)
+        assertEquals(emptyList(), found.calledOff)
+    }
+
+    @Test
+    fun oneOfTwoTrainsUnderOneNumberIsCalledOffByItsDay() {
+        fun train(
+            day: String,
+            status: String,
+        ) = """{"@type":"TrainReservation","reservationNumber":"TK99","reservationStatus":"$status","reservationFor":
+            {"departureStation":{"name":"Bern"},"arrivalStation":{"name":"Basel"},"departureTime":"${day}T08:04"}}"""
+        val found = bookings(jsonLdMail("[${train("2027-03-12", "Cancelled")},${train("2027-03-19", "Confirmed")}]"))
+        assertEquals(listOf(LocalDate(2027, 3, 19)), found.dates.map { it.day })
+        assertEquals(listOf(CalledOff("TK99|bern to basel", LocalDate(2027, 3, 12))), found.calledOff)
     }
 }

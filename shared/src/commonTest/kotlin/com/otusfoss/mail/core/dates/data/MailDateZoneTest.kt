@@ -15,8 +15,8 @@ class MailDateZoneTest {
         receivedAt: String = "2027-01-04T12:00:00Z",
     ): List<String> {
         val reader =
-            MailDateReader(zone = { TimeZone.of(zone) }) { _, _, arrived, _ ->
-                arrival = arrived
+            MailDateReader(zone = { TimeZone.of(zone) }) { mail ->
+                arrival = mail.arrived
                 emptyList()
             }
         val html = concert(start).replace("Thank you for your booking.", text)

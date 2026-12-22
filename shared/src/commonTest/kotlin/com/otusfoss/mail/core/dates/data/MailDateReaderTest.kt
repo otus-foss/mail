@@ -23,10 +23,10 @@ class MailDateReaderTest {
     ) = MailDateReader(
         zone = { TimeZone.of("Europe/Zurich") },
         trackForwards = trackForwards,
-    ) { _, texts, arrived, list ->
-        seenTexts = texts
-        seenArrival = arrived
-        seenFromList = list
+    ) { mail ->
+        seenTexts = mail.texts
+        seenArrival = mail.arrived
+        seenFromList = mail.fromList
         phrased.toList()
     }
 
@@ -114,7 +114,7 @@ class MailDateReaderTest {
         val cancelled = concert("2027-03-12", ""","reservationNumber":"A1","reservationStatus":"Cancelled"""")
         val found = reader(*phrased).read(dateMail(html = cancelled))
         assertEquals(listOf("Renewal 2027-04-01"), found.kinds())
-        assertEquals(setOf("A1|the paper lanterns"), found.calledOff)
+        assertEquals(listOf("A1|the paper lanterns"), found.calledOff.map { it.booking })
         // A booking that gives nothing leaves the mail's words to speak.
         assertEquals(
             listOf("Event 2027-02-01", "Renewal 2027-04-01"),
@@ -149,5 +149,14 @@ class MailDateReaderTest {
         val due = words(DateKind.Due, "2027-01-29")
         assertEquals(FoundDates(), reader(due).read(dateMail(plain = "Hi", receivedAt = "yesterday")))
         assertEquals(FoundDates(), MailDateReader { _, _, _, _ -> error("broken") }.read(dateMail(plain = "Hi")))
+    }
+
+    @Test
+    fun theWordsOfAMailAreReadWithoutAnyWiring() {
+        val found =
+            MailDateReader(
+                zone = { TimeZone.of("Europe/Zurich") },
+            ).read(dateMail(plain = "Payable by 29 January 2027"))
+        assertEquals(listOf("Due 2027-01-29"), found.kinds())
     }
 }
