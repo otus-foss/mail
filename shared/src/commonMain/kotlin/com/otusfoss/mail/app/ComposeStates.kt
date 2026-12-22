@@ -53,7 +53,6 @@ internal class ComposeStates(
                 services.threads,
                 services.uploads,
                 services.pickers.attachmentFiles,
-                remindsReplies = services.replyReminders != null,
                 services.reminders.kept,
             ),
             // The process's scope, so saves and a discarded copy's deletion outlive a recreated activity.

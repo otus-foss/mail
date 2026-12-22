@@ -6,7 +6,6 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -51,12 +50,10 @@ class RemindIfNoReplyScreenTest {
         replyWait: ReplyWait? = null,
         sendAt: LocalDateTime? = null,
         theme: ThemeBase = ThemeBase.Otus,
-        remindsReplies: Boolean = true,
     ) {
         val request = ComposeRequest.Resume(draft, ComposeRequest.New(), sendAt = sendAt, replyWait = replyWait)
         val scheduling = NoScheduling(maxDelaySeconds = 30L * 24 * 60 * 60)
-        val services =
-            ComposeServices(TwoAccountDrafts(), { _, _ -> emptyList() }, scheduling, remindsReplies = remindsReplies)
+        val services = ComposeServices(TwoAccountDrafts(), { _, _ -> emptyList() }, scheduling)
         val origin =
             ComposeOrigin("a1", listOf(ComposeAccount("a1", "Company A")), listOf("this@companya.example")) { FRIDAY }
         compose.show {
@@ -120,13 +117,6 @@ class RemindIfNoReplyScreenTest {
         assertEquals(ReplyWait.Until(LocalDateTime(2026, 10, 30, 14, 35)), state.reopening().replyWait)
         row("Change").performClick()
         row("Pick date and time").assertIsSelected()
-    }
-
-    @Test
-    fun theMenuLeavesTheRowOutWhereMailSetsNoReminders() {
-        open(remindsReplies = false)
-        openMenu()
-        assertEquals(0, compose.onAllNodesWithText("Remind if no reply").fetchSemanticsNodes().size)
     }
 
     @Test

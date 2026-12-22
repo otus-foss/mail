@@ -24,8 +24,8 @@ data class ComposeAccount(
 /**
  * Where a draft saves and finds people to suggest; [scheduled] where sending later works,
  * [threads] for the earlier messages of a reply's thread, and [files] where the user can pick
- * files to attach, which [uploads] sends to the server. [remindsReplies] where Mail can bring a
- * mail back that nobody replied to. [follower] hears when a draft moves to another account.
+ * files to attach, which [uploads] sends to the server. [follower] hears when a draft moves to another
+ * account.
  */
 class ComposeServices(
     val drafts: DraftRepository,
@@ -34,7 +34,6 @@ class ComposeServices(
     val threads: ThreadHistory? = null,
     val uploads: AttachmentUploads? = null,
     val files: AttachmentFiles? = null,
-    val remindsReplies: Boolean = false,
     val follower: DraftFollower = DraftFollower { _, _ -> },
 )
 

@@ -230,11 +230,10 @@ private fun options(
         OptionsItem
             .Action(UiAction(MailAction.RemindMe.label, MailAction.RemindMe.symbol, onClick = onRemind), opens = true)
             .takeIf { state.canRemind },
-        OptionsItem
-            .Action(
-                UiAction("Remind if no reply", MailAction.RemindMe.symbol, onClick = onRemindUnanswered),
-                opens = true,
-            ).takeIf { state.reminder.offered },
+        OptionsItem.Action(
+            UiAction("Remind if no reply", MailAction.RemindMe.symbol, onClick = onRemindUnanswered),
+            opens = true,
+        ),
         OptionsItem.Action(
             UiAction(if (bcc) "Remove Bcc" else "Add Bcc", Res.drawable.symbol_visibility_off, onClick = onToggleBcc),
         ),

@@ -109,7 +109,7 @@ class ComposeState(
 
     /** Whether and when the mail comes back without a reply, as chosen in Remind if no reply. */
     val reminder =
-        DraftReminder(services.remindsReplies, (request as? ComposeRequest.Resume)?.replyWait, { sendAt }, origin.now)
+        DraftReminder((request as? ComposeRequest.Resume)?.replyWait, { sendAt }, origin.now)
 
     /** How far ahead the draft's account may schedule it, in seconds; 0 hides Schedule send. */
     val maxDelaySeconds: Long get() = delayLimits[draft.accountId] ?: 0L

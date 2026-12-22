@@ -9,13 +9,13 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * What sends mail after Write closed, through [compose]: the [outbox] and the [scheduled] sends.
- * [reminders] keep when a sent mail comes back without a reply; without them, none does.
+ * [reminders] keep when a sent mail comes back without a reply.
  */
 internal class OutgoingServices(
     compose: JmapComposeMail,
     stores: MailDeviceStores,
     host: MailPlatform,
-    reminders: Reminders?,
+    reminders: Reminders,
     io: CoroutineContext,
 ) {
     /** Messages handed over for sending, kept until the server has them; see docs/compose.md. */

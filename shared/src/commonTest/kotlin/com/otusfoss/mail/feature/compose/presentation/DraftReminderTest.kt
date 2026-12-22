@@ -13,7 +13,7 @@ import kotlin.test.assertNull
 class DraftReminderTest {
     private var scheduledFor: LocalDateTime? = null
     private val now = LocalDateTime(2026, 10, 30, 14, 30)
-    private val reminder = DraftReminder(offered = true, chosen = null, { scheduledFor }, { now })
+    private val reminder = DraftReminder(chosen = null, { scheduledFor }, { now })
 
     @Test
     fun aReadyMadeWaitFollowsTheSchedule() {

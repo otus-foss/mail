@@ -44,7 +44,6 @@ import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.core.reminders.data.JmapRemindedMails
 import com.otusfoss.mail.core.reminders.data.JmapReplyLookup
-import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.feature.compose.data.JmapAttachmentUploads
 import com.otusfoss.mail.feature.compose.data.JmapComposeMail
 import com.otusfoss.mail.feature.compose.data.JmapIdentities
@@ -192,12 +191,9 @@ class MailServices(
     internal val drafts: DraftRepository get() = compose.drafts
     internal val sender: DraftSender get() = compose.sender
     internal val scheduled: ScheduledSends get() = outgoing.scheduled
-
-    /** Where Write sets reminders for mail nobody replied to; without it, Write does not offer them. */
-    internal val replyReminders: Reminders? = null
     internal val savedDrafts: SavedDrafts get() = compose.saved
 
-    private val outgoing by lazy { OutgoingServices(compose, stores, host, replyReminders, io) }
+    private val outgoing by lazy { OutgoingServices(compose, stores, host, reminders.kept, io) }
     internal val outbox: MailOutbox get() = outgoing.outbox
     internal val identities: JmapIdentities by lazy { JmapIdentities(connections) }
     internal val threads: ThreadHistory by lazy { JmapThreadHistory(connections) }

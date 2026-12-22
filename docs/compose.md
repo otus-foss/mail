@@ -397,9 +397,6 @@ server that cannot search headers leaves the answer to the thread.
 Once the mail came back, its page in the Read view shows "No reply yet" and how long ago it went out
 above the bar. The strip stays after the mail was opened and folds away when somebody replies.
 
-`MailServices.replyReminders` is still null, so Write leaves the menu row out until the lists show the
-mail that came back.
-
 ### Scheduled folder
 
 Mail finds the Scheduled folder by the `scheduled` role only (IANA IMAP Mailbox Name Attributes).

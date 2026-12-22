@@ -10,11 +10,9 @@ import kotlinx.datetime.LocalDateTime
 
 /**
  * Whether a draft comes back when nobody replies, and when. It waits from the time the mail goes
- * out, [scheduledFor] or else now, so another schedule moves the reminder too. Write offers it only
- * where Mail can set reminders, when it is [offered].
+ * out, [scheduledFor] or else now, so another schedule moves the reminder too.
  */
 class DraftReminder(
-    val offered: Boolean,
     chosen: ReplyWait?,
     private val scheduledFor: () -> LocalDateTime?,
     private val clock: () -> LocalDateTime,
