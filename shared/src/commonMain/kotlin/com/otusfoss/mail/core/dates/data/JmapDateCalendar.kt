@@ -6,6 +6,7 @@ import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapFilter
 import com.otusfoss.core.jmap.SetMethod
+import com.otusfoss.core.jmap.anyOf
 import com.otusfoss.core.jmap.calendars.Calendar
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.CalendarType
@@ -89,16 +90,17 @@ class JmapDateCalendar(
         }
 
     private suspend fun MailAccount.lookUp(date: CalendarDate): Found {
-        val uid = date.uid ?: date.eventUid(id)
+        val uids = date.uids(id)
+        val known = listOfNotNull(date.uid, uids.ofDay, uids.ofBooking).distinct()
         lateinit var calendars: JmapCall<GetResult<Calendar>>
         lateinit var events: JmapCall<GetResult<CalendarEvent>>
         val response =
             connection.send {
                 calendars = call(GetMethod(CalendarType, id))
-                events = events(id, JmapFilter.Condition(uidIs(uid)))
+                events = events(id, anyOf(known.map { JmapFilter.Condition(uidIs(it)) }))
             }
-        val event = response[events].list.firstOrNull { it.recurrenceId == null }
-        return Found(uid, response[calendars].list, event)
+        val event = date.eventIn(response[events].list, uids, date.date.span(zone()))
+        return Found(event?.uid ?: date.uid ?: date.newUid(id), response[calendars].list, event)
     }
 
     private fun CalendarEvent?.stateAt(date: MailDate): EventState =

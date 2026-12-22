@@ -453,7 +453,11 @@ first.
   (`MailDate.span`).
 - **One event.** The event's uid is a hash, the same on every device, so saving twice writes one
   event. A booking is one event whichever of its sender's mails names it; any other date belongs to
-  its mail. A date from a calendar file takes the file's uid. No server is asked to write to anybody.
+  its mail. A date from a calendar file takes the file's uid. A booking with two dates gets one uid
+  per day, else one uid for its number alone, and both are looked up, so a confirmation and a
+  reminder find each other's event (`DateUids`). Two mails that each give one of the two dates read
+  as one date that moved, until a mail that names both was read. No server is asked to write to
+  anybody.
 - **What the device knows.** A date is looked up when a strip or a sheet shows it. An event that starts where the date
   does marks it saved, also one saved on another device, and a missing event unmarks it. An event
   someone moved elsewhere changes nothing.

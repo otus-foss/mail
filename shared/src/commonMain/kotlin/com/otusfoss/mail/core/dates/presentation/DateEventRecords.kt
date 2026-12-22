@@ -37,22 +37,31 @@ fun MailDates.cardStored(
 
 /** [dated] as the calendar is asked about it. */
 internal fun MailDates.calendarDate(dated: DatedMail): CalendarDate {
-    val record = shown.records[dated.mail]
-    val booking = dated.date.booking
-    val sameBooking =
-        record
-            ?.found
-            ?.dates
-            .orEmpty()
-            .count { it.booking == booking }
+    val sender = shown.records[dated.mail]?.sender
     return CalendarDate(
         dated.mail,
         dated.date,
-        record?.sender,
+        sender,
         uid = event(dated.mail, dated.date)?.uid,
-        sharesBooking = booking != null && sameBooking > 1,
+        sharesBooking = sharesBooking(dated.mail.loginId, sender, dated.date.booking),
     )
 }
+
+/**
+ * Whether a mail of this login and [sender] gives [booking] two dates, as a confirmation of a trip
+ * there and back does. A reminder of one of them then shares it too.
+ */
+private fun MailDates.sharesBooking(
+    loginId: String,
+    sender: String?,
+    booking: String?,
+): Boolean =
+    booking != null &&
+        shown.records.any { (mail, record) ->
+            mail.loginId == loginId &&
+                record.sender == sender &&
+                record.found.dates.count { it.booking == booking } > 1
+        }
 
 private fun MailDates.recordEvent(
     mail: MessageKey,

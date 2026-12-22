@@ -4,41 +4,17 @@ import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.CalendarEventType
 import com.otusfoss.core.jmap.calendars.period
-import com.otusfoss.mail.core.dates.domain.CalendarDate
 import com.otusfoss.mail.core.dates.domain.CalendarEntry
 import com.otusfoss.mail.core.dates.domain.DateSpan
-import com.otusfoss.mail.core.relay.data.crypto.sha256
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.format.char
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration.Companion.minutes
-
-/**
- * The uid of a date's event, the same on every device and at every try, so saving twice makes one
- * event. A date of a calendar file takes the file's, which the invite card saves under. A booking
- * is one event whichever of its sender's mails names it; any other date belongs to its mail. A
- * booking number that one mail gives two dates does not tell them apart, so their days do.
- * Everyone the calendar is shared with can read a uid, so it is a hash.
- */
-internal fun CalendarDate.eventUid(accountId: String): String {
-    date.uid?.let { return it }
-    val booking = date.booking
-    val day = (date.found ?: date.day).toString()
-    val names =
-        if (booking != null && sender != null) {
-            listOfNotNull("booking", accountId, sender, booking, day.takeIf { sharesBooking })
-        } else {
-            listOf("mail", accountId, mail.emailId, date.kind.name, date.title.orEmpty(), day)
-        }
-    // As JSON, so that no two lists of names read the same.
-    return sha256(JsonArray(names.map(::JsonPrimitive)).toString().encodeToByteArray()).toHexString()
-}
 
 /**
  * The `CalendarEvent/set` that writes [entry]: a new event of [uid], or the new title, time, and

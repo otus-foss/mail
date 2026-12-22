@@ -20,7 +20,7 @@ class DateEventUidTest {
     private val ticket = MailDate(DateKind.Event, day, time, title = "Nachtfalter, live", source = DateSource.Booking)
     private val date = CalendarDate(MessageKey("login", "m1"), ticket, sender = "example.org")
 
-    private fun CalendarDate.uid(account: String = "a1") = eventUid(account)
+    private fun CalendarDate.uid(account: String = "a1") = newUid(account)
 
     @Test
     fun aUidIsAHashThatSaysNothingAboutTheMail() {

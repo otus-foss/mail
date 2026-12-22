@@ -1,6 +1,7 @@
 package com.otusfoss.mail.testing
 
 import com.otusfoss.core.jmap.JmapConnections
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -15,13 +16,14 @@ import kotlinx.serialization.json.jsonPrimitive
  * Ada's account with calendars, for a mail whose file [file] parses to the events in it. It knows
  * the calendars `home`, `work`, the default, and `team`, which she may only read, unless
  * [calendars] names others. It holds the [stored] events and whatever a `/set` makes of them. A
- * query filters by `uid` alone, so a test stores only the events of the day it looks at. Every
- * call is recorded in [calls].
+ * query filters by `uid` alone, so a test stores only the events of the day it looks at. The
+ * first event it creates gets the id `new`, the next `new2`. Every call is recorded in [calls].
  */
 internal class FakeCalendarServer(
     private val file: String = "",
     vararg stored: String,
     private val calendars: String = CALENDARS,
+    dispatcher: CoroutineDispatcher? = null,
 ) {
     val calls = mutableListOf<Pair<String, JsonObject>>()
 
@@ -36,7 +38,7 @@ internal class FakeCalendarServer(
         private set
 
     val connections: JmapConnections =
-        adaConnections(CALENDAR_SESSION) { body ->
+        adaConnections(CALENDAR_SESSION, dispatcher = dispatcher) { body ->
             if (down) throw IOException("The network is down")
             answerEach(body) { method, arguments, _ ->
                 calls += method to arguments
@@ -68,8 +70,11 @@ internal class FakeCalendarServer(
     private var found = emptyList<JsonObject>()
 
     private fun query(arguments: JsonObject): String {
-        val uid = arguments.getValue("filter").jsonObject["uid"]
-        found = events.filter { uid == null || it["uid"] == uid }
+        val filter = arguments.getValue("filter").jsonObject
+        // One uid, or an OR of them.
+        val conditions = filter["conditions"]?.jsonArray?.map { it.jsonObject } ?: listOf(filter)
+        val uids = conditions.mapNotNull { it["uid"] }
+        found = events.filter { uids.isEmpty() || it["uid"] in uids }
         return """{"queryState": "q", "ids": ${JsonArray(found.map { it.getValue("id") })}, "position": 0}"""
     }
 
@@ -87,7 +92,8 @@ internal class FakeCalendarServer(
             return """"${if (refusal) "not$name" else done}": {$entries}"""
         }
         if (!refusal) apply(arguments)
-        val created = outcome("created", "Created", keys(arguments, "create"), """{"id": "new"}""")
+        val id = if (refusal) "new" else lastId
+        val created = outcome("created", "Created", keys(arguments, "create"), """{"id": "$id"}""")
         val updated = outcome("updated", "Updated", keys(arguments, "update"), "null")
         val destroyed = arguments["destroy"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
         val gone =
@@ -99,13 +105,17 @@ internal class FakeCalendarServer(
         return """{"newState": "n", $created, $updated, $gone}"""
     }
 
-    /** Keeps what a `/set` did, so that a later query finds it. A new event gets the id `new`. */
+    private var made = 0
+    private val lastId: String get() = if (made > 1) "new$made" else "new"
+
+    /** Keeps what a `/set` did, so that a later query finds it. */
     private fun apply(arguments: JsonObject) {
         val destroyed = arguments["destroy"]?.jsonArray.orEmpty()
         val updates = arguments["update"]?.jsonObject.orEmpty()
         val created =
             arguments["create"]?.jsonObject?.values.orEmpty().map {
-                JsonObject(it.jsonObject + ("id" to JsonPrimitive("new")))
+                made++
+                JsonObject(it.jsonObject + ("id" to JsonPrimitive(lastId)))
             }
         events =
             events
