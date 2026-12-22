@@ -88,8 +88,8 @@ Features:
 - `contacts`, `notifications` (alert data, push status, Apple push), and `updates`.
 
 Features never import each other. When two features need something, it moves to `core`; when a
-feature shows another's screen, as the inbox shows the Read view, it takes a slot that `app`
-fills. The checker applies the layer rules inside a core slice too.
+feature shows another's screen, as the inbox shows the Read view and its preview of a mail, it
+takes a slot that `app` fills. The checker applies the layer rules inside a core slice too.
 
 Dependency direction: app wiring may assemble every layer; presentation depends on domain; data
 implements domain contracts. Domain depends only on portable contracts and libraries. Core and

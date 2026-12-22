@@ -14,6 +14,7 @@ import com.otusfoss.mail.feature.folders.presentation.account
 import com.otusfoss.mail.feature.folders.presentation.components.FolderActions
 import com.otusfoss.mail.feature.folders.presentation.components.FolderDialogs
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
+import com.otusfoss.mail.feature.inbox.presentation.components.PreviewBody
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 import com.otusfoss.mail.feature.read.presentation.ReadCategories
 import com.otusfoss.mail.feature.read.presentation.ReadContext
@@ -28,6 +29,7 @@ import com.otusfoss.mail.feature.read.presentation.ReadReplies
 import com.otusfoss.mail.feature.read.presentation.ReadSender
 import com.otusfoss.mail.feature.read.presentation.ReadSenderMail
 import com.otusfoss.mail.feature.read.presentation.ReadServices
+import com.otusfoss.mail.feature.read.presentation.components.MessagePreviewBody
 import com.otusfoss.mail.feature.read.presentation.components.NewFolderSheet
 import com.otusfoss.mail.feature.read.presentation.components.PersonSheet
 import com.otusfoss.mail.feature.read.presentation.readFolders
@@ -122,28 +124,34 @@ internal class ReadWiring(
 }
 
 /**
- * The Read view of [feed]'s rows on [page], whose drafts close back to that page, again when the
- * feed changes. On a [sorted] page its ⋯ menu offers the categories.
+ * What the Read view and the previews of [feed]'s rows on [page] work with, whose drafts close
+ * back to that page, again when the feed changes. On a [sorted] page the ⋯ menu offers the
+ * categories.
  */
 @Composable
-internal fun rememberReadView(
+internal fun rememberReadContext(
     states: MailStates,
     feed: InboxFeedState,
     navigation: MailNavigation,
     page: MailPage,
-    actions: MessageActions,
     own: OwnAddresses,
     sorted: Boolean,
-): ReadView {
+): ReadContext {
     val scheduled = rememberScheduledActions(states, navigation, page)
-    val read =
-        remember(states, feed, own, sorted) {
-            states.reading.context(feed, contactSheet(states.contacts.cards, navigation), own, sorted, scheduled) {
-                navigation.go(MailPage.Compose(it, parent = page))
-            }
+    return remember(states, feed, own, sorted) {
+        states.reading.context(feed, contactSheet(states.contacts.cards, navigation), own, sorted, scheduled) {
+            navigation.go(MailPage.Compose(it, parent = page))
         }
-    return ReadView { opened ->
-        val cameFrom = if (opened.mixed) emptySet() else read.folders.cameFrom(opened.message)
-        MessageScreen(opened.message, actions, opened.notice, read, cameFrom, opened.close)
     }
 }
+
+/** The Read view a list's rows open in. */
+internal fun ReadContext.view(actions: MessageActions): ReadView =
+    ReadView { opened ->
+        val cameFrom = if (opened.mixed) emptySet() else folders.cameFrom(opened.message)
+        MessageScreen(opened.message, actions, opened.notice, this, cameFrom, opened.close)
+    }
+
+/** The body in the preview of a list's held row. */
+internal fun ReadContext.previewBody(): PreviewBody =
+    PreviewBody { message, onLoaded -> MessagePreviewBody(message, this, onLoaded) }

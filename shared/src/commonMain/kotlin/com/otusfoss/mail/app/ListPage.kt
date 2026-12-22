@@ -41,6 +41,7 @@ internal fun ListPage(
     val messageActions = rememberMessageActions(states, feed, navigation)
     val mailboxSearch = mailboxSearch(states, base, feed)
     val searchFolders = rememberSearchFolders(base, feed, states)
+    val read = rememberReadContext(states, feed, navigation, page, rowLook.own, base.categories != null)
     InboxScreen(
         labeled,
         LocalDateFormatter.current,
@@ -63,16 +64,8 @@ internal fun ListPage(
                 filters = filters,
                 filterOptions = rememberFilterOptions(states, base, filters.applied),
                 rowLook = rowLook,
-                readView =
-                    rememberReadView(
-                        states,
-                        feed,
-                        navigation,
-                        page,
-                        messageActions,
-                        rowLook.own,
-                        base.categories != null,
-                    ),
+                readView = read.view(messageActions),
+                previewBody = read.previewBody(),
                 nudge =
                     rememberFolderNudge(
                         states.folders.nudge,

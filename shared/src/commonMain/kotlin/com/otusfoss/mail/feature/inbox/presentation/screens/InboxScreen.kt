@@ -122,7 +122,7 @@ fun InboxScreen(
         ) {
             page.readView.Show(OpenedMessage(it, status.notice, state.mixesFolders(filters, page), rows.close))
         }
-        InboxLayers(page, panelHeight, headerActions.overlays, rows.moveChoice, messageActions)
+        InboxLayers(page, panelHeight, headerActions.overlays, rows, messageActions, dateFormatter)
     }
 }
 

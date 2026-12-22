@@ -20,6 +20,7 @@ import com.otusfoss.mail.feature.inbox.presentation.MailboxSearch
 import com.otusfoss.mail.feature.inbox.presentation.OpenRequest
 import com.otusfoss.mail.feature.inbox.presentation.QuickViewContext
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
+import com.otusfoss.mail.feature.inbox.presentation.components.PreviewBody
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
@@ -70,6 +71,7 @@ internal class InboxContextBuilder {
     var nudge: ListNudge? = null
     var onLoadMore: () -> Unit = {}
     var readView = ReadView {}
+    var previewBody = PreviewBody { _, _ -> }
     var scope: MailScopeSwitch? = null
     var quick = QuickViewContext(QuickViewModule.Defaults, targets = emptyList())
     var opening: OpenRequest? = null
@@ -92,6 +94,7 @@ internal class InboxContextBuilder {
             nudge = nudge,
             onLoadMore = onLoadMore,
             readView = readView,
+            previewBody = previewBody,
             scope = scope,
             quick = quick,
             opening = opening,

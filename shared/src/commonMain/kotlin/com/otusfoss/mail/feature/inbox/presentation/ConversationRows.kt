@@ -130,7 +130,6 @@ private fun MailMessage.rowModel(
 ): ConversationRowModel {
     val layout = look.layout
     val people = senderLine(look.own)
-    val shownSubject = threadSubject(subject).ifBlank { NO_SUBJECT }
     val count = conversation?.messageCount?.takeIf { it >= 2 }
     val shownFolders = if (layout.folderIcons) labels.filterNot { it.readLater } else emptyList()
     val subjectLine = RowLine(listOf(RowTextPart(shownSubject)))
@@ -270,6 +269,9 @@ private val RowSize.entrySize: EntrySize
 
 private const val MAX_FOLDERS = 2
 private const val NO_SUBJECT = "(No subject)"
+
+/** The subject without the prefixes of replies and forwards, as a row and its preview show it. */
+internal val MailMessage.shownSubject: String get() = threadSubject(subject).ifBlank { NO_SUBJECT }
 
 /** Whether the row steps back as read mail does; drafts and mail in Drafts, Scheduled, and Sent never do. */
 private val MailMessage.looksRead: Boolean

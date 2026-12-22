@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.settings.presentation.FolderPillOption
 import com.otusfoss.mail.core.settings.presentation.InboxPills
 import com.otusfoss.mail.core.settings.presentation.title
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
+import com.otusfoss.mail.feature.inbox.presentation.components.PreviewBody
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 
 /**
@@ -38,6 +39,8 @@ data class InboxContext(
     val onLoadMore: () -> Unit,
     /** The Read view of an opened row, over the list. */
     val readView: ReadView,
+    /** The body in the preview a held row opens over the list. */
+    val previewBody: PreviewBody,
     /** Whose mail the page shows, which the account stack opens; null shows no stack. */
     val scope: MailScopeSwitch?,
     /** What pulling the control panel down shows. */

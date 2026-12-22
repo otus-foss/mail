@@ -241,12 +241,33 @@ Tapping a row opens the message as a page over the list, with a back chevron, th
 the bottom shows the user's chosen actions, and **More actions** lists the rest. An action that
 takes the message out of the list closes the page first; marks keep it open.
 
-Long-pressing a row selects it, and dragging up or down before lifting selects every row passed.
-While rows are selected, a tap toggles a row instead of opening it, selected rows show a check in place of the avatar, and system Back clears the selection. The
+Holding a row opens its [preview](#preview), whose **Select** selects the row. While rows are
+selected, holding a row toggles it, and dragging up or down before lifting does so for every row
+passed. A tap toggles a row instead of opening it, selected rows show a check in place of the avatar, and system Back clears the selection. The
 selection bar shows the number of selected messages beside its main button, and each action ends
 the selection. With nothing selected, the list shows its own bar with **New mail**, **Search**,
 **Filters**, and **Mark all read**. See [action bar](action-bar.md) for the actions, settings, and
 storage.
+
+### Preview
+
+Holding a row in a list, or a hit in the search room, opens a look at the mail over the dimmed
+list: the sender, subject, and date, then the body, in Core's `PreviewOverlay`. It never marks the
+mail read. The card is as tall as its content up to a limit, then the body scrolls. A tap on the
+card opens the mail as a tap on its row does. A tap outside, Back, or a drag down closes it. A mail
+that leaves the list takes its preview along, and the preview survives a recreated screen.
+
+The body is the Read view's own, `MessagePreviewBody`, which `app` passes in as
+`InboxContext.previewBody`. It uses the body on the device when there is one, blocks remote images by
+the same rule, and shows the row's text until the page has drawn. Links and image placeholders in
+it take no taps. When the body cannot load, the row's text stays with the note the Read view shows.
+
+The menu under the card offers **Reply**, **Mark read** or **Mark unread**, **Archive**, **Delete**,
+and **Move**, as far as the mail can take them, and **Select** last. In the search room Select is
+left out, since the list it would select in is covered. A draft has no preview, because a tap opens
+it in Write, and holding it selects it. Holding a row in Scheduled does nothing.
+
+Screen readers call the hold "Preview" and offer "Select" as an action of the row.
 
 ## Message rows
 
