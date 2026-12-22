@@ -58,7 +58,8 @@ internal class AheadFollower(
     }
 
     /**
-     * Queues the mail created since [saved]. When the server forgot that state, or more arrived than
+     * Queues the mail created since [saved], ahead of what waits; past [MAX_QUEUED_MAILS] the ones
+     * waiting longest are dropped. When the server forgot that state, or more arrived than
      * one look back reads, it asks for what arrived since the newest mail seen instead.
      */
     private suspend fun queueNew(
@@ -70,12 +71,16 @@ internal class AheadFollower(
             mail.createdSince(saved.state, ::endWhenOff)?.takeIf { it.ids.size <= MAX_AHEAD_MAILS }
                 ?: mail.lookBack(maxOf(Instant.fromEpochMilliseconds(saved.newest), clock.lookBackStart()))
         val queued = news.ids.toSet()
-        val arrived = (news.ids + saved.arrived).distinct().take(MAX_AHEAD_MAILS)
+        val arrived = (news.ids + saved.arrived).distinct().take(MAX_QUEUED_MAILS)
         val older = saved.older?.filterNot { it in queued }
         states.save(login.id, saved.copy(state = news.state, arrived = arrived, older = older))
     }
 
-    /** Lists the first pass's mail, which was put off while the network was not free. */
+    /**
+     * Lists the first pass's mail, which was put off while the network was not free. It can hold
+     * mail judged as new mail meanwhile: what has a record is skipped, but one judged not worth
+     * reading has its envelope asked for once more.
+     */
     private suspend fun listOlder(
         login: JmapLogin,
         saved: ReadAhead,
@@ -92,3 +97,6 @@ internal class AheadFollower(
         if (reach() == AheadReach.Nothing) throw CancellationException("Reading ahead is off")
     }
 }
+
+/** How many new mails wait to be read at most, over all the looks back that found them. */
+internal const val MAX_QUEUED_MAILS = 2_000

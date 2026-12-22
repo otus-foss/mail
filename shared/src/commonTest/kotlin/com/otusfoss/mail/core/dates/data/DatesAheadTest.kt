@@ -74,7 +74,7 @@ class DatesAheadTest {
         }
 
     @Test
-    fun aMailIsNeverAskedForTwice() =
+    fun onAFreeNetworkAMailIsNeverAskedForTwice() =
         runTest {
             (1..60).forEach { server.add(aheadMail("m$it", ago = it.days)) }
             server.add(aheadMail("news", subject = "Weekly picks").copy(listId = "news.example.org"))
