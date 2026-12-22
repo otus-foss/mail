@@ -18,6 +18,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.shared.controls.components.SegmentedToggle
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
+import com.otusfoss.core.designsystem.shared.controls.elements.fadeEdges
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
@@ -47,6 +48,7 @@ internal fun ImportSettingsSheet(state: SettingsFileState) {
         snapshotFlow { state.draft }.collect { saved = it }
     }
     val step = state.step ?: return
+    var assigning by rememberSaveable { mutableStateOf<String?>(null) }
     SheetFrame(
         IMPORT_SETTINGS_TITLE,
         state::dismiss,
@@ -55,9 +57,15 @@ internal fun ImportSettingsSheet(state: SettingsFileState) {
     ) {
         when (step) {
             is SettingsImport.Refused -> RefusedBody(step.problem)
-            is SettingsImport.Preview -> PreviewBody(state, step)
+            is SettingsImport.Preview -> PreviewBody(state, step) { assigning = it.id }
         }
     }
+    // Beside the sheet, not in it: a page of the sheet would share its scrim, which drops the import.
+    (step as? SettingsImport.Preview)
+        ?.file
+        ?.accounts
+        ?.firstOrNull { it.id == assigning }
+        ?.let { AccountSheet(state, it) { assigning = null } }
 }
 
 @Composable
@@ -69,16 +77,21 @@ private fun RefusedBody(problem: SettingsFileProblem) {
 private fun ColumnScope.PreviewBody(
     state: SettingsFileState,
     preview: SettingsImport.Preview,
+    onAssign: (FileAccount) -> Unit,
 ) {
-    var assigning by rememberSaveable { mutableStateOf<String?>(null) }
     val mode = preview.choices.mode
+    val scroll = rememberScrollState()
     Column(
-        Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
+        Modifier
+            .fillMaxWidth()
+            .weight(1f, fill = false)
+            .fadeEdges(scroll)
+            .verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
     ) {
         Text(preview.choices.name, Modifier.sheetInset(), color = OtusColors.text2)
         Text(preview.contents.sentence(), Modifier.sheetInset())
-        AccountRows(state, preview.file.accounts) { assigning = it.id }
+        AccountRows(state, preview.file.accounts, onAssign)
         SegmentedToggle(
             SettingsImportMode.entries.map { it.name },
             mode.ordinal,
@@ -87,9 +100,6 @@ private fun ColumnScope.PreviewBody(
         )
         Text(mode.note, Modifier.sheetInset(), color = OtusColors.text2)
     }
-    preview.file.accounts
-        .firstOrNull { it.id == assigning }
-        ?.let { AccountSheet(state, it) { assigning = null } }
 }
 
 /** The accounts of the file, each with the account here that its settings go to. */
