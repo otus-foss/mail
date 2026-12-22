@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.first
  */
 internal class MailStates(
     private val services: MailServices,
+    settings: SharedSettings,
     scope: CoroutineScope,
     val behavior: MailBehaviorState,
     private val chosenScope: () -> MailScopeChoice,
@@ -102,6 +103,12 @@ internal class MailStates(
     val notifications =
         services.instantPush?.let {
             NotificationSettingsState(it, scope, services.stores.alerts.previews) { accounts.accounts }
+        }
+
+    /** Null where the platform cannot open or save files, which hides both of its rows. */
+    val settingsFile =
+        services.settingsFileState(settingsParts(settings, behavior, folders, addressPins, notifications), folders) {
+            accounts.accounts
         }
 
     val compose =

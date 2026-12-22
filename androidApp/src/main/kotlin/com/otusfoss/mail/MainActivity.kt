@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
         val app = application as OtusMailApplication
         app.photoPicker.attach(this)
         app.attachmentFiles.attach(this)
+        app.fileExport.attach(this)
         app.printer.attach(this)
         val services = app.services
         if (savedInstanceState == null) {

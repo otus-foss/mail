@@ -88,7 +88,15 @@ internal fun mailSettingsIndex(
         ) {
             keywords("Security")
             val allowed = open(MailPage.AllowedSenders)
-            sections(privacySettings(states.behavior, states.devicePrivacy, states.imageRoute, openAllowed = allowed))
+            sections(
+                privacySettings(
+                    states.behavior,
+                    states.devicePrivacy,
+                    states.imageRoute,
+                    files = states.settingsFile,
+                    openAllowed = allowed,
+                ),
+            )
         }
         page(
             FOLDERS_TITLE,

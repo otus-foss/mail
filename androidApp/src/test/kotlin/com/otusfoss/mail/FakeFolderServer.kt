@@ -5,6 +5,7 @@ import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.app.FolderStores
 import com.otusfoss.mail.app.MailDeviceStores
+import com.otusfoss.mail.app.MailPickers
 import com.otusfoss.mail.app.MailPlatform
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.core.mailbox.FolderKey
@@ -89,6 +90,7 @@ class FakeFolderServer {
         folderColorStore: DeviceStore<FolderKey, String>? = null,
         withBob: Boolean = false,
         host: MailPlatform = MailPlatform(instantPush = instantPush),
+        pickers: MailPickers = MailPickers(),
     ): MailServices {
         val store = InMemoryLoginStore()
         store.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
@@ -98,6 +100,7 @@ class FakeFolderServer {
         return MailServices(
             store,
             stores = MailDeviceStores(FolderStores(colors = folderColorStore)),
+            pickers = pickers,
             host = host,
         ) {
             JmapClient(engine)

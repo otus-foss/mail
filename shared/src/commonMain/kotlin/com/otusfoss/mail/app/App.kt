@@ -65,7 +65,7 @@ fun App(
     var page by rememberSaveable(stateSaver = MailPageSaver) { mutableStateOf(launchPage(start)) }
     val sidebar = rememberSidebarState()
     val scope = rememberCoroutineScope()
-    val states = rememberMailStates(services, behaviorState, scope) { currentDates.value }
+    val states = rememberMailStates(services, settings, behaviorState, scope) { currentDates.value }
     val nightly = rememberNightlyUpdate(services, build)
     var updateOpen by rememberSaveable { mutableStateOf(false) }
     // Each page keeps its own saved state, such as an inbox search, while another page is shown.
@@ -123,6 +123,7 @@ fun App(
 @Composable
 private fun rememberMailStates(
     services: MailServices,
+    settings: SharedSettings,
     behaviorState: MailBehaviorState,
     scope: CoroutineScope,
     dates: () -> DateFormatter,
@@ -131,7 +132,7 @@ private fun rememberMailStates(
         mutableStateOf<MailScopeChoice>(MailScopeChoice.All)
     }
     return remember(services, behaviorState) {
-        MailStates(services, scope, behaviorState, { chosenScope }, { chosenScope = it }, dates)
+        MailStates(services, settings, scope, behaviorState, { chosenScope }, { chosenScope = it }, dates)
     }
 }
 
