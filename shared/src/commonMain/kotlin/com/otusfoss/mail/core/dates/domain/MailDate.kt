@@ -45,6 +45,14 @@ data class MailDate(
     val source: DateSource,
 )
 
+/** By day, then time, a day without a time first. */
+internal fun List<MailDate>.soonestFirst(): List<MailDate> =
+    sortedWith(
+        compareBy<MailDate> {
+            it.day
+        }.thenBy { it.time },
+    )
+
 /** Where a date was read, which the date sheet tells the user. */
 @Serializable
 sealed interface DateSource {

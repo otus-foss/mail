@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.dates.domain.DateMail
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.findWrittenDates
+import com.otusfoss.mail.core.dates.domain.soonestFirst
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.hasInvite
 import com.otusfoss.mail.core.messages.data.schemaItems
@@ -46,7 +47,7 @@ class MailDateReader(
                 .filter { !eventsSpokenFor || it.kind != DateKind.Event }
         val code = findSignInCode(CodeMail(email.subject.orEmpty(), body.texts, email.fromList))
         return found.copy(
-            dates = (found.dates + phrased).sortedWith(SOONEST_FIRST),
+            dates = (found.dates + phrased).soonestFirst(),
             codeLifetime = code?.lifetime,
         )
     }

@@ -1,6 +1,8 @@
 package com.otusfoss.mail.app
 
 import com.otusfoss.mail.core.cache.CacheKind
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -18,7 +20,20 @@ suspend fun MailServices.trimCache(now: Instant = Clock.System.now()) {
     cache.trim(CacheKind.Category, oldMail)
     cache.trim(CacheKind.Dates, oldMail)
     retention.trim((now - ATTACHMENT_RETENTION).toEpochMilliseconds())
+    trimDateDecisions(now)
     forgetRemovedImages()
+}
+
+/**
+ * Drops what the user made of mails whose last date is more than [DECISION_RETENTION] past [now],
+ * and writes only when some went.
+ */
+private fun MailServices.trimDateDecisions(now: Instant) {
+    val store = stores.dates ?: return
+    val oldest = (now - DECISION_RETENTION).toLocalDateTime(TimeZone.currentSystemDefault()).date
+    val saved = store.read()
+    val kept = saved.filterValues { it.until >= oldest }
+    if (kept.size < saved.size) store.write(kept)
 }
 
 /**
@@ -30,6 +45,9 @@ private suspend fun MailServices.forgetRemovedImages() {
     val images = stores.images.cache ?: return
     images.forgetAllBut { logins().map { it.id }.ifEmpty { null } }
 }
+
+/** How long what the user made of a mail's dates stays after the last day they named. */
+private val DECISION_RETENTION = 90.days
 
 /** How long a cached body stays after its mail arrived. Opening older mail fetches it again. */
 private val BODY_RETENTION = 90.days

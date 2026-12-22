@@ -1,0 +1,98 @@
+package com.otusfoss.mail.app
+
+import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.core.storage.StringMapStore
+import com.otusfoss.mail.core.dates.domain.DateDecision
+import com.otusfoss.mail.core.dates.domain.DateKind
+import com.otusfoss.mail.core.dates.domain.DateSource
+import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.MailDateStore
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.core.storage.DeviceStore
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.UtcOffset
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
+
+class DateDecisionStoreTest {
+    private var writes = 0
+    private val memory = InMemoryStringMapStore()
+    private val counted =
+        object : StringMapStore by memory {
+            override fun write(values: Map<String, String>) {
+                writes++
+                memory.write(values)
+            }
+        }
+    private val store = DeviceStore(counted, MailDateStore)
+
+    private val concert =
+        MailDate(
+            DateKind.Event,
+            LocalDate(2027, 3, 12),
+            LocalTime(20, 0),
+            UtcOffset(hours = 1),
+            minutes = 180,
+            title = "The Paper Lanterns",
+            booking = "X1|hall",
+            source = DateSource.Booking,
+        )
+    private val bill =
+        MailDate(DateKind.Due, LocalDate(2027, 1, 29), source = DateSource.Words("due 29.01.2027", 4, 14))
+
+    private fun decision(until: String) = DateDecision(listOf(bill), LocalDate.parse(until))
+
+    @Test
+    fun aDecisionReadsBackAsItWasWritten() {
+        val decisions =
+            mapOf(
+                MessageKey("ada", "e1") to DateDecision(listOf(concert, bill), LocalDate(2027, 3, 12)),
+                MessageKey("ada", "removed") to DateDecision(emptyList(), LocalDate(2027, 3, 12)),
+            )
+
+        store.write(decisions)
+
+        assertEquals(decisions, DeviceStore(memory, MailDateStore).read())
+    }
+
+    @Test
+    fun aDecisionALaterReleaseAddedFieldsToStillReads() {
+        memory.write(mapOf("ada\ne1" to """{"dates":[],"until":"2027-03-12","putAway":"2027-03-11"}"""))
+
+        assertEquals(DateDecision(emptyList(), LocalDate(2027, 3, 12)), store.read().values.single())
+    }
+
+    @Test
+    fun aRemovedAccountLeavesNoDecision() {
+        store.write(
+            mapOf(MessageKey("ada", "e1") to decision("2027-01-29"), MessageKey("bob", "e1") to decision("2027-01-29")),
+        )
+
+        MailDeviceStores(dates = store).forgetAccount("ada")
+
+        assertEquals(setOf(MessageKey("bob", "e1")), store.read().keys)
+    }
+
+    @Test
+    fun theStartUpTrimDropsDecisionsNinetyDaysAfterTheirLastDay() =
+        runTest {
+            val now = Instant.parse("2027-06-01T12:00:00Z")
+            store.write(
+                mapOf(
+                    MessageKey("ada", "old") to decision("2027-03-01"),
+                    MessageKey("ada", "kept") to decision("2027-03-05"),
+                ),
+            )
+            writes = 0
+            val services = MailServices(stores = MailDeviceStores(dates = store))
+
+            services.trimCache(now)
+            services.trimCache(now)
+
+            assertEquals(setOf(MessageKey("ada", "kept")), store.read().keys)
+            assertEquals(1, writes, "A trim with nothing to drop writes nothing")
+        }
+}

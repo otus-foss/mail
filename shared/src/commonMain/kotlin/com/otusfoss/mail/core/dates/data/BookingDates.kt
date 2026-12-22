@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.soonestFirst
 import com.otusfoss.mail.core.messages.data.text
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -51,7 +52,7 @@ internal fun bookingDates(
             .map { (_, date) -> date }
             // Passengers on one flight, or seats for one event, come as several reservations.
             .distinctBy { listOf(it.day, it.time, it.offset, it.title) }
-            .sortedWith(SOONEST_FIRST)
+            .soonestFirst()
     val calledOff =
         reservations
             .filter { it.status == BookingStatus.CalledOff }
@@ -66,9 +67,6 @@ internal fun bookingDates(
             }
     return BookingDates(FoundDates(dates, calledOff), reserved = reservations.isNotEmpty())
 }
-
-/** By day, then time, a day without a time first. */
-internal val SOONEST_FIRST: Comparator<MailDate> = compareBy<MailDate> { it.day }.thenBy { it.time }
 
 private fun Reservation.date(clock: BookingClock): MailDate? {
     val start = booked.start ?: return null

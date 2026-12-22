@@ -4,6 +4,8 @@ import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.dates.domain.DateDecision
+import com.otusfoss.mail.core.dates.domain.MailDateStore
 import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.mailbox.FolderKey
@@ -40,7 +42,7 @@ import kotlinx.serialization.json.JsonObject
  * [cache], the [downloads] folder of attachments, and the relay route's [images] stay in memory
  * where a platform has no database, folder, or stores. [relayTokens] holds each image relay's
  * unspent Privacy Pass tokens, which no account owns. [reminders] bring mail back at a time; see
- * docs/reminders.md.
+ * docs/reminders.md. [dates] holds what the user made of a mail's dates; see docs/dates.md.
  */
 class MailDeviceStores(
     val folders: FolderStores = FolderStores(),
@@ -53,6 +55,7 @@ class MailDeviceStores(
     val images: ImageStores = ImageStores(),
     val relayTokens: DeviceStore<String, RelayTokenRecord>? = null,
     val reminders: DeviceStore<MessageKey, Reminder>? = null,
+    val dates: DeviceStore<MessageKey, DateDecision>? = null,
 ) {
     /**
      * What each store keeps of one login, dropped when its account is removed. Every store that
@@ -70,6 +73,7 @@ class MailDeviceStores(
             alerts.previews?.let { store -> store::forgetAccount },
             contacts?.let { store -> { loginId: String -> store.update { ContactStore.forget(it, loginId) } } },
             alerts.mailStates?.forgetting { it },
+            dates?.forgetting(MessageKey::loginId),
         )
 
     /** Drops everything these stores keep for [loginId], when its account is removed. */
@@ -109,6 +113,7 @@ class MailDeviceStores(
                 ),
                 opened(RelayTokenStore),
                 opened(ReminderStore),
+                opened(MailDateStore),
             )
         }
     }
