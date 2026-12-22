@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.overlappingWords
 import com.otusfoss.mail.core.text.wholeWords
 
@@ -55,10 +56,10 @@ private val HEADINGS =
 
 /** "Dein Termin ist gebucht:" heads the date under it. */
 private val BOOKED_FOR =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:appointment|booking|reservation|termin|buchung|reservierung|reservation|rendez-vous|""" +
             """appuntamento|prenotazione)(?![\p{L}])[^.!?:]{0,40}(?<![\p{L}])(?:confirmed|booked|gebucht|""" +
-            """bestatigt|reserviert|confirmee?|reservee?|confermat[oa]|prenotat[oa]) ?: ?$""",
+            """bestätigt|reserviert|confirmee?|reservee?|confermat[oa]|prenotat[oa]) ?: ?$""",
     )
 
 private val SAYS_NEW = wholeWords(listOf("new", "neue[rsn]?", "nouveau", "nouvelle", "nuov[oa]"))

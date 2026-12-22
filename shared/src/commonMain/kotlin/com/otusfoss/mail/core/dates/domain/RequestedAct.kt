@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /*
@@ -40,13 +41,13 @@ private fun asksFor(
 
 /** German puts "Sie" behind the verb and French ends it in "ez"; "können Sie" grants. */
 private val COMMANDS =
-    Regex(
+    foldedRegex(
         """(?:^|[;:!?,.] )[-*•|>· ]{0,4}((?!$GRANTING)(?:\p{L}{3,20}(?:en|ern|eln) sie|""" +
             """(?!chez|assez|nez|rez)\p{L}{3,20}ez)(?![\p{L}]))""",
     )
 
 private const val GRANTING =
-    "(?:konnen|konnten|durfen|durften|wollen|mochten|haben|hatten|werden|wurden|sollten|brauchen|sind|waren) "
+    "(?:können|könnten|dürfen|dürften|wollen|möchten|haben|hätten|werden|würden|sollten|brauchen|sind|waren) "
 
 private val CLAUSE_STOP = Regex("""[;!?]|, |\. (?!\d)| (?:and|und|et) """)
 

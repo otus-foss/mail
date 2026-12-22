@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
 
 /** A date with a phrase beside it: the [days] it can mean, an event's [time], and the [words] around it. */
@@ -139,14 +140,14 @@ internal fun DateLine.mention(
     val days = possible?.takeIf { allows(cue, date, sentenceText(around), context) } ?: return null
     val time = if (cue.kind == DateKind.Event) timeOf(date, cue) else null
     val words = quote(cue.range, date.range, maxOf(time?.end ?: 0, date.range.last + 1), follows)
-    val oneOfALoan = cue.kind == DateKind.Due && context.words.lends && folded.substring(cue.range) in EACH_BOOK
+    val oneOfALoan = cue.kind == DateKind.Due && context.words.lends && EACH_BOOK.matches(folded.substring(cue.range))
     return Mention(cue.kind, days, time, words, cue.stay || oneOfALoan, cue.leaves, cue.anew)
 }
 
 private const val LONGEST_LINK = 10
 
 /** The labels a library prints beside each book. */
-private val EACH_BOOK = setOf("due", "due date", "ruckgabe bis", "ruckgabedatum")
+private val EACH_BOOK = wholeWords(listOf("due", "due date", "rückgabe bis", "rückgabedatum"))
 
 private val NOT_AT_A_START = setOf(DateKind.Renewal, DateKind.TrialEnd)
 private val BETWEEN_DATES = Regex("""(?:[ ,/&+|-]|(?:and|or|to|bis|und|oder|au|a|e|o|al) )*""")

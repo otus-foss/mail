@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.folded
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /**
@@ -42,8 +43,8 @@ internal fun endsByItsState(sentences: List<String>): Boolean =
     sentences.any(PLAN_STATE::matches) && sentences.any(A_PLAN::containsMatchIn)
 
 private val PLAN_STATE =
-    Regex(
-        """(?:status|statut|stato) ?: ?(?:cancell?ed|expired|ended|inactive|gekundigt|beendet|abgelaufen|""" +
+    foldedRegex(
+        """(?:status|statut|stato) ?: ?(?:cancell?ed|expired|ended|inactive|gekündigt|beendet|abgelaufen|""" +
             """resiliee?|expiree?|disdett[oa]|scadut[oa])[.!]?""",
     )
 

@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
+
 /*
  * Whether a mail that takes a visit back moves it or cancels it, in the four languages. A moved visit
  * keeps the date that the mail's own calendar file gives.
@@ -55,13 +57,13 @@ private val CANCELLED_AND_MOVED =
             """non|si) )[^ ]{1,12} ){0,5}(?:$MOVE_WORDS)""",
     )
 private val THE_OLD_ONE =
-    Regex(
-        """(?<![\p{L}])(?:previous|old|original|earlier|bisherige[rnms]?|alte[rnms]?|ursprungliche[rnms]?|""" +
+    foldedRegex(
+        """(?<![\p{L}])(?:previous|old|original|earlier|bisherige[rnms]?|alte[rnms]?|ursprüngliche[rnms]?|""" +
             """ancien(?:ne)?|precedente?|initiale?|vecchi[oa]|originari[oa])(?![\p{L}])""",
     )
 private val REPLACED = Regex("""replaced|ersetzt|remplace|sostituit""")
 private val ATTACHED =
-    Regex("""attach|enclos|anhang|angehangt|anbei|beigefugt|beiliegend|ci-joint|piece jointe|en annexe|allegat""")
+    foldedRegex("""attach|enclos|anhang|angehängt|anbei|beigefügt|beiliegend|ci-joint|piece jointe|en annexe|allegat""")
 private val NEW_ONE =
     Regex(
         """(?<![\p{L}])(?:new|another|neue[rnms]?|ersatz(?:termin|datum)|nouveau|nouvel(?:le)?|autre|""" +

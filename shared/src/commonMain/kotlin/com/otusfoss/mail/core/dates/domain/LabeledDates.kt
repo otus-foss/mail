@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
+
 /** A date on the next line belongs to a label only when nothing else could claim it. */
 internal fun labeled(
     lines: List<DateLine>,
@@ -67,8 +69,8 @@ private const val AROUND_A_DATE = " .,;|*-()"
 private const val LINES_DOWN = 8
 private const val LONGEST_LABEL = 30
 private val DATE_LABEL =
-    Regex(
+    foldedRegex(
         """(?:date|datum|data|rechnungsdatum|ausstellungsdatum|issued|issue date|invoice date|bill date|""" +
             """statement date|due date|renewal date|date de facture|date d'echeance|data fattura|""" +
-            """data di scadenza|fallig am|zahlbar bis|emise le|emessa il) ?:?""",
+            """data di scadenza|fällig am|zahlbar bis|emise le|emessa il) ?:?""",
     )

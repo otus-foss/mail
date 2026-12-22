@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /** "The trade pact auto-renews" is nobody's subscription. */
@@ -32,4 +33,4 @@ internal fun DateLine.isAnswered(
 }
 
 private val ANSWER =
-    Regex("""^["' ]*(?:yes|ja|oui|si|no|nein|non|you can|absolutely|of course|naturlich|certo)(?![\p{L}])""")
+    foldedRegex("""^["' ]*(?:yes|ja|oui|si|no|nein|non|you can|absolutely|of course|natürlich|certo)(?![\p{L}])""")

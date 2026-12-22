@@ -21,6 +21,12 @@ internal fun wholeWords(phrases: List<String>): Regex = Regex("""$WORD_START(?:$
 internal fun overlappingWords(phrases: List<String>): Regex =
     Regex("""$WORD_START(?=((?:${alternatives(phrases)})$WORD_END))""")
 
+/**
+ * A pattern over [folded] text, written with umlauts where German has them. Each also matches its
+ * two-letter spelling: "müssen" finds "müssen" and "muessen".
+ */
+internal fun foldedRegex(pattern: String): Regex = Regex(foldedPattern(pattern))
+
 private fun alternatives(phrases: List<String>): String =
     phrases.sortedByDescending { it.length }.joinToString("|", transform = ::foldedPattern)
 

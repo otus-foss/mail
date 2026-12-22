@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
+
 /**
  * What stands before a visit's date, all folded but the [middle], which is only in lowercase: the
  * [opening] of the sentence without a greeting, the [booked] words, the middle up to the date and
@@ -41,13 +43,13 @@ internal class BookingLead(
 }
 
 private val SETTLED =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:scheduled|booked|confirmed|reserved|gebucht|geplant|reserviert|confirmee?|prevue?|""" +
-            """fixee?|reservee?|confermat[oa]|fissat[oa]|prenotat[oa])(?![\p{L}])|bestatig""",
+            """fixee?|reservee?|confermat[oa]|fissat[oa]|prenotat[oa])(?![\p{L}])|bestätig""",
     )
 private val CONFIRMS =
-    Regex(
-        """(?<![\p{L}])(?:confirm|remind|forward|thank|good news|booked|bestatig|erinner|freuen|dank|hinweis|""" +
+    foldedRegex(
+        """(?<![\p{L}])(?:confirm|remind|forward|thank|good news|booked|bestätig|erinner|freuen|dank|hinweis|""" +
             """laden|invit|rappel|conferm|ricord|promemoria)""",
     )
 private val YOURS =

@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /**
@@ -39,8 +40,8 @@ private val FORMAL = Regex("""(?<![\p{L}])(?:Sie|Ihr|Ihre[mnrs]?|Ihnen|Lei|La (?
 
 /** Openings that confirm, remind or invite, and words that say the booking is settled. */
 private val CONFIRMING =
-    Regex(
-        """(?<![\p{L}])(?:confirm|reminder|remind|reserved|booked|scheduled|invit|bestatig|erinner|gebucht|""" +
+    foldedRegex(
+        """(?<![\p{L}])(?:confirm|reminder|remind|reserved|booked|scheduled|invit|bestätig|erinner|gebucht|""" +
             """reserviert|vereinbart|eingeladen|einladung|rappel|convoc|confirmee?|reservee?|conferm|""" +
             """confermat|ricord|promemoria|prenotat|fissat|wir sehen uns)""",
     )

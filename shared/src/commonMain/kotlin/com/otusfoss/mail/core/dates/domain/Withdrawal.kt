@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.folded
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
@@ -188,9 +189,9 @@ internal val ASKS_TO_PAY =
     )
 
 internal val A_PLAN =
-    Regex(
-        """plan|subscri|membership|trial|renew|abo(?![uvlr])|mitglied|testphase|testzeit|vertrag|kundig|kuendig|""" +
-            """verlanger|resili|renouvel|essai|abbona|prova|disdett|rinnov""",
+    foldedRegex(
+        """plan|subscri|membership|trial|renew|abo(?![uvlr])|mitglied|testphase|testzeit|vertrag|kündig|""" +
+            """verlänger|resili|renouvel|essai|abbona|prova|disdett|rinnov""",
     )
 
 private val HAS_ENDED =

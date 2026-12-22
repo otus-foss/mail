@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /*
@@ -53,8 +54,8 @@ private fun DateLine.homeMention(
 internal fun isSettledVisit(sentence: String): Boolean = nothingIsOff(sentence) && !PROPOSED.containsMatchIn(sentence)
 
 private val PROPOSED =
-    Regex(
-        """\?|(?<![\p{L}])(?:can|could|may|might|would you like|kann|konnen|konnte|konnten|peut|pouvons|""" +
+    foldedRegex(
+        """\?|(?<![\p{L}])(?:can|could|may|might|would you like|kann|können|könnte|könnten|peut|pouvons|""" +
             """pouvez|puo|possiamo|potremmo|potete)(?![\p{L}])""",
     )
 

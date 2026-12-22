@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /**
@@ -55,7 +56,9 @@ private val SOMEBODY_ELSES =
     )
 
 /** A day that "falls due", which money lent to a bank does too. */
-private fun String.isAMaturity(): Boolean = startsWith("fallig") || startsWith("scadenza") || endsWith("echeance")
+private fun String.isAMaturity(): Boolean = MATURITY.containsMatchIn(this)
+
+private val MATURITY = foldedRegex("^fällig|^scadenza|echeance$")
 
 private const val LOOK = 200
 private const val LEAD = 10
@@ -67,16 +70,16 @@ private val HANDED_IN =
 
 /** A tax return is no parcel. */
 private val SENT_BACK =
-    Regex(
-        """(?<![\p{L}])(?<!tax )(?:return|send (?:it |them )?back|zurucksend\p{L}{0,3}|zuruckschick\p{L}{0,3}|""" +
+    foldedRegex(
+        """(?<![\p{L}])(?<!tax )(?:return|send (?:it |them )?back|zurücksend\p{L}{0,3}|zurückschick\p{L}{0,3}|""" +
             """retourner|renvoyer|restituire|rendere)(?![\p{L}])""",
     )
 
 /** "Our accountant is on it." */
 private val SEEN_TO =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:(?:our|unsere?|notre|il nostro|la nostra) \p{L}{2,20} (?:is on it|is handling|""" +
-            """will take care|takes care|will handle|handles|kummert sich|ubernimmt|s'en occupe|se ne occupa))""" +
+            """will take care|takes care|will handle|handles|kümmert sich|übernimmt|s'en occupe|se ne occupa))""" +
             """(?![\p{L}])""",
     )
 

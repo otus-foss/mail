@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /**
@@ -28,9 +29,9 @@ private fun isOnlyPossible(sentence: AroundDate): Boolean {
 
 /** "We would like to confirm", "if you like": polite words that say nothing about the visit. */
 private val POLITE =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:(?:would|should) (?:like|love) to (?:confirm|remind|invite|welcome|see)|""" +
-            """(?:as|wie) (?:you )?(?:requested|gewunscht|vereinbart|besprochen|convenu|concordato|richiesto)|""" +
+            """(?:as|wie) (?:you )?(?:requested|gewünscht|vereinbart|besprochen|convenu|concordato|richiesto)|""" +
             """s'il (?:vous|te) plait|se gentilmente)(?![\p{L}])""",
     )
 
@@ -38,7 +39,7 @@ private val CONDITION_OR_MAY =
     Regex(
         wholeWords(
             listOf("if", "unless", "whether", "in case", "can", "could", "might", "shall", "should", "would") +
-                listOf("falls", "wenn", "sofern", "sollten?", "ob", "kann", "konnen", "konnte", "konnten") +
+                listOf("falls", "wenn", "sofern", "sollten?", "ob", "kann", "können", "könnte", "könnten") +
                 listOf("peut", "pouvons", "pouvez", "pourrait", "pourriez", "pourrions", "qualora") +
                 listOf("puo", "puoi", "possiamo", "potete", "potrebbe", "potremmo"),
         ).pattern +
@@ -72,9 +73,9 @@ private val INVITES_ANYONE =
             ) +
             listOf("walk-?in", "every", "each", "weekly", "monthly", "discover", "enjoy", "win", "come (?:and|along)") +
             listOf("(?:come|visit) (?:us|in)", "our (?:new|next open)") +
-            listOf("buchen sie", "jetzt", "melden sie sich", "melde dich", "reservieren sie", "verfugbar") +
-            listOf("freie (?:termine|platze)", "noch (?:platze|termine)", "tag der offenen tur", "jede[nrs]?") +
-            listOf("wochentlich", "kommen sie vorbei", "reservez", "inscrivez", "disponibles?", "places restantes") +
+            listOf("buchen sie", "jetzt", "melden sie sich", "melde dich", "reservieren sie", "verfügbar") +
+            listOf("freie (?:termine|plätze)", "noch (?:plätze|termine)", "tag der offenen tür", "jede[nrs]?") +
+            listOf("wöchentlich", "kommen sie vorbei", "reservez", "inscrivez", "disponibles?", "places restantes") +
             listOf("portes ouvertes", "venez", "chaque", "tous les", "prenota (?:ora|subito|il|la|un)", "iscriviti") +
             listOf("disponibil[ei]", "posti (?:liberi|limitati)", "porte aperte", "vieni", "ogni"),
     )
@@ -106,8 +107,8 @@ private val ADVERT_WORDS =
     )
 
 private val TAKEN =
-    Regex(
-        """(?<![\p{L}])(?:confirm|booked|scheduled|reserved|gebucht|bestatig|reserviert|reservee?|prenotat|conferm)""",
+    foldedRegex(
+        """(?<![\p{L}])(?:confirm|booked|scheduled|reserved|gebucht|bestätig|reserviert|reservee?|prenotat|conferm)""",
     )
 
 private fun isAdvertised(all: String): Boolean =
@@ -117,7 +118,7 @@ private fun isAdvertised(all: String): Boolean =
 private fun isALimit(lead: String): Boolean = LIMIT.containsMatchIn(lead)
 
 private val LIMIT =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:by|before|until|till|since|from|after|as of|starting|bis(?: zum| spatestens)?|""" +
             """vor(?: dem)?|seit(?: dem)?|ab(?: dem)?|nach dem|spatestens(?: am)?|avant(?: le)?|""" +
             """jusqu'(?:au|a)|depuis(?: le)?|des le|a partir du|apres(?: le)?|entro(?: il)?|prima d[\p{L}']{0,5}|""" +
@@ -128,9 +129,9 @@ private val LIMIT =
 private fun isPast(all: String): Boolean = PAST.containsMatchIn(all)
 
 private val PAST =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:(?:was|were|war|waren|etait|etaient|avait|era|erano|aveva|hatte|hatten)(?![\p{L}])""" +
-            """(?! (?:\p{L}{1,14} )?(?:booked|confirmed|scheduled|arranged|reserved|made|gebucht|bestatigt|""" +
+            """(?! (?:\p{L}{1,14} )?(?:booked|confirmed|scheduled|arranged|reserved|made|gebucht|bestätigt|""" +
             """reserviert|vereinbart|confirmee?|reservee?|fixee?|prenotat|confermat|fissat))|""" +
             """(?:took place|fand statt|a eu lieu|si e tenut[oa]|attending|attended|missed|verpasst|""" +
             """manquee?|for (?:coming|your visit)|last (?:visit|appointment))(?![\p{L}]))""",

@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.folded
+import com.otusfoss.mail.core.text.foldedRegex
 
 /**
  * Whether what stands between a booking and its date is only small words, names after a preposition,
@@ -56,7 +57,7 @@ private fun isWhen(word: String): Boolean = isWeekday(word) || CLOCK_WORD.matche
 private const val MOST_WORDS = 10
 
 /** "La prenotazione è confermata: sabato" gives the day after its colon. */
-private val SETTLED_BEFORE_COLON = Regex("""(?:confirmed|booked|gebucht|bestatigt|confirmee?|confermat[oa]):""")
+private val SETTLED_BEFORE_COLON = foldedRegex("""(?:confirmed|booked|gebucht|bestätigt|confirmee?|confermat[oa]):""")
 
 private val CLOCK_WORD =
     Regex("""\d{1,2}(?:[:.h]\d\d)?(?:am|pm|uhr|h)?|-|–|uhr|am|pm|h|a\.m|p\.m|o'clock|ore""")

@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
+
 /**
  * Whether what stands from [from] until [until] may stand between a phrase and its date: a colon, a
  * dash, an opening bracket, an amount of money, a time, and up to three small words. A date of [kind] takes
@@ -38,7 +40,7 @@ private const val NUMBER = """\d[\d'., ]{0,14}(?:[.,]-)?"""
 
 /** An amount, also with the word before it: "renews for $99.00 on". */
 internal val MONEY =
-    Regex("""(?:(?<![\p{L}])(?:for|fur|um|pour) )?(?:$SIGN ?$NUMBER|$NUMBER ?$SIGN_AFTER(?![\p{L}]))""")
+    foldedRegex("""(?:(?<![\p{L}])(?:for|für|um|pour) )?(?:$SIGN ?$NUMBER|$NUMBER ?$SIGN_AFTER(?![\p{L}]))""")
 
 /** "due by 11:59 PM on", "reply by 5pm on". */
 private val TIME =

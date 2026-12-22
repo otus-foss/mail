@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.overlappingWords
 import com.otusfoss.mail.core.text.wholeWords
 
@@ -51,7 +52,7 @@ private const val MOST_CHARGED = 8
 
 /** "steht am 20.02. zur Verlängerung an". */
 private val STANDS = overlappingWords(listOf("steht am"))
-private val FOR_RENEWAL = Regex(""" zur (?:verlangerung|erneuerung) an(?![\p{L}])""")
+private val FOR_RENEWAL = foldedRegex(""" zur (?:verlängerung|erneuerung) an(?![\p{L}])""")
 
 /** German puts words between: "verlängert sich automatisch um ein weiteres Jahr am". */
 private val EXTENDS = overlappingWords(listOf("verlängert sich"))

@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import kotlinx.datetime.LocalDate
 
 /*
@@ -57,17 +58,17 @@ private fun statesItIsSettled(line: DateLine): Boolean =
     }
 
 private val SETTLED_SUBJECT =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:booking|booked|reservation|reserved|registration|registered|confirmed|confirmation|""" +
-            """invitation|invited|your (?:e-?)?(?:tickets|seats|place|table)|\p{L}{0,16}bestatig|bestatigt|""" +
+            """invitation|invited|your (?:e-?)?(?:tickets|seats|place|table)|\p{L}{0,16}bestätig|bestätigt|""" +
             """\p{L}{0,12}anmeldung|angemeldet|\p{L}{0,12}buchung|gebucht|\p{L}{0,8}reservierung|einladung|""" +
-            """(?:deine|ihre|eure) (?:tickets|platze|karten)|inscription|inscrite?|confirmee?|""" +
+            """(?:deine|ihre|eure) (?:tickets|plätze|karten)|inscription|inscrite?|confirmee?|""" +
             """(?:vos|votre) (?:e-)?(?:billets?|places?)|""" +
             """prenotazione|iscrizione|confermat[oa]|conferma|invito|i (?:tuoi|suoi) (?:biglietti|posti))""",
     )
 
 private val SETTLED_FOR_READER =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:""" +
             // English
             """your (?:\p{L}{1,14} )?(?:booking|reservation|place|seats?|table|tickets|appointment|""" +
@@ -82,7 +83,7 @@ private val SETTLED_FOR_READER =
             """cela) (?:avec (?:toi|vous))?|festeggiare con (?:voi|te)|""" +
             // German
             """(?:ihre?|deine?|eure?) (?:\p{L}{0,12}buchung|\p{L}{0,12}reservierung|\p{L}{0,12}anmeldung|""" +
-            """platze?|tickets|karten|\p{L}{0,16}termin)|(?:sie sind|du bist|ihr seid) (?:\p{L}{1,12} )?""" +
+            """plätze?|tickets|karten|\p{L}{0,16}termin)|(?:sie sind|du bist|ihr seid) (?:\p{L}{1,12} )?""" +
             """(?:angemeldet|eingeladen|dabei|eingetragen|vorgemerkt|gebucht|eingeplant)|""" +
             """wir (?:haben|freuen uns)[^.!?]{0,60}?(?:eingetragen|vorgemerkt|reserviert|angemeldet|gebucht|""" +
             """eingeplant|auf (?:sie|dich|euch|ihren|deinen|euren|ihr kommen|dein kommen))|""" +
@@ -104,8 +105,8 @@ private val SUPPOSED =
 
 /** "Please note that …" and "also" turn to something beside what the mail is about. */
 internal val ASIDE =
-    Regex(
-        """(?<![\p{L}])(?:please note|also|next door|bitte beachten|ausserdem|ubrigens|veuillez noter|""" +
+    foldedRegex(
+        """(?<![\p{L}])(?:please note|also|next door|bitte beachten|ausserdem|übrigens|veuillez noter|""" +
             """en outre|par ailleurs|inoltre|si prega di notare)(?![\p{L}])""",
     )
 

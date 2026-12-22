@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
 
@@ -156,7 +157,7 @@ private val CLOSING =
 
 private val CONFIRMED_ON =
     Regex("""(?<![\p{L}])(?:was|been|ete|stat[ao]) (?:confirmed|confirmee?|confermat[oa]) (?:on|le|il) $""")
-private val CONFIRMED_AFTER = Regex(""" (?:um [\d:. ]{1,8}(?:uhr )?)?bestatigt""")
+private val CONFIRMED_AFTER = foldedRegex(""" (?:um [\d:. ]{1,8}(?:uhr )?)?bestätigt""")
 
 /** "remise" is a discount, but not here. */
 private const val HANDING_IN = "date limite de remise"

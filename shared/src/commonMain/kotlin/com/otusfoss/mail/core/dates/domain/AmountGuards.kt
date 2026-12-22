@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
 
@@ -207,7 +208,7 @@ private const val OWED_LABELS =
     """amount due|balance due|total due|amount to pay|amount outstanding|outstanding balance|amount owing|""" +
         """amount remaining|remaining balance|remaining|left to pay|minimum payment due|new balance|total to pay|""" +
         """please pay|you owe|offener betrag|offener saldo|restbetrag|noch offen|zahlbetrag|noch zu zahlen|""" +
-        """zu zahlen(?:der betrag)?|bitte (?:zahlen|uberweisen) sie|montant (?:a payer|du)|solde (?:a payer|du)|""" +
+        """zu zahlen(?:der betrag)?|bitte (?:zahlen|überweisen) sie|montant (?:a payer|du)|solde (?:a payer|du)|""" +
         """solde restant du|solde restant|restant du|reste a payer|restano da pagare|resta da pagare(?: il saldo)?|""" +
         """importo (?:residuo|da pagare|dovuto)|saldo residuo|saldo da pagare|da pagare"""
 
@@ -222,13 +223,13 @@ private const val CHARGE_LABELS =
 private const val BARE_LABELS = """balance|solde|saldo"""
 
 private val FIGURE =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:$OWED_LABELS|$CHARGE_LABELS|$BARE_LABELS)""" +
             """(?: (?:\([^)\n]{0,20}\)|by [^:\n]{1,20}(?=:)|is|of))?""" +
             """[ \n]?:?[ \n]?($AMOUNT|0(?:[.,](?:00|-))?(?![\d.,]))""",
     )
 
-private val DUE_LABEL = Regex(OWED_LABELS)
+private val DUE_LABEL = foldedRegex(OWED_LABELS)
 
 private val NOT_THIS_MONEY =
     Regex(
@@ -255,7 +256,7 @@ private val REQUEST =
                 listOf("$BILL_NOUN(?: [^ .\\n]{1,20}){0,2} (?:is|ist|est|è) (?:now )?(?:due|overdue|fällig)"),
         ).pattern +
             """|$AMOUNT(?<![.,]) (?:(?:is|are|ist|sind) )?(?:now )?""" +
-            """(?:due|payable|fallig|zahlbar)(?![\p{L}])(?! date)""",
+            """(?:due|payable|fällig|zahlbar)(?![\p{L}])(?! date)""",
     )
 
 /** "£64.17 is still open": the amount comes first. */

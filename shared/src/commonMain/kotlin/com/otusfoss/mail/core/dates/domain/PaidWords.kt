@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /*
@@ -26,8 +27,8 @@ internal val EARLIER_BILL = wholeWords(BEFORE_THIS)
 internal val MONTHS_BILL =
     wholeWords(MONTHS).pattern.let { month ->
         val receipt = """(?:receipt|quittung|recu|ricevuta)"""
-        val from = """(?:for|of|from|vom|fur|de|d'|di|del mese di) ?"""
-        Regex("""$month (?:$BILL_NOUN|$receipt)|$BILL_NOUN $from$month|$receipt (?:$from)?$month""")
+        val from = """(?:for|of|from|vom|für|de|d'|di|del mese di) ?"""
+        foldedRegex("""$month (?:$BILL_NOUN|$receipt)|$BILL_NOUN $from$month|$receipt (?:$from)?$month""")
     }
 
 /** A number or a name between a bill and what happened to it: "INV-0042", "n. 42", "2027-0042". */
@@ -95,9 +96,9 @@ internal val STATE_OF_PAYMENT =
 
 /** That nothing has to be paid. The "no" is the news itself, so no negation is looked for. */
 internal val NO_PAYMENT =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:no (?:further )?payment (?:is )?(?:needed|required|necessary|due)""" +
-            """|keine (?:weitere )?zahlung (?:ist )?(?:erforderlich|notig|noetig|notwendig)""" +
+            """|keine (?:weitere )?zahlung (?:ist )?(?:erforderlich|nötig|notwendig)""" +
             """|aucun paiement(?: n'est)? (?:requis|necessaire)""" +
             """|nessun pagamento (?:e )?(?:richiesto|necessario|dovuto))(?![\p{L}])(?!(?: [^ .]{1,12}){0,2} """ +
             """(?:until|before|yet|bis|avant|fino))""",
@@ -132,10 +133,10 @@ internal val OTHER_OR_BACK =
 
 /** The reader's payment, set up to go out: "your payment is scheduled". */
 internal val PAYMENT_SCHEDULED =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:your (?:bank )?(?:payment|transfer)(?: of [^ ]{1,14})? (?:is|has been)(?: now)? """ +
             """(?:scheduled|set up)(?! to be)|""" +
-            """(?:deine|ihre) (?:zahlung|uberweisung)(?: \p{L}{1,12})? (?:ist|wurde)(?: \p{L}{1,12})? """ +
+            """(?:deine|ihre) (?:zahlung|überweisung)(?: \p{L}{1,12})? (?:ist|wurde)(?: \p{L}{1,12})? """ +
             """(?:vorgemerkt|eingeplant|terminiert)|""" +
             """votre (?:paiement|virement) (?:est|a ete) programme|""" +
             """(?:il )?(?:tuo|suo) (?:pagamento|bonifico) (?:e|e stato) programmato)(?![\p{L}])""",
@@ -165,8 +166,8 @@ internal val THIS_PAYMENT_ARRIVED =
     )
 
 internal val AMOUNT_ARRIVED =
-    Regex(
-        """(?<![\p{L}])(?:received your payment of|ihre zahlung (?:von|uber)|""" +
+    foldedRegex(
+        """(?<![\p{L}])(?:received your payment of|ihre zahlung (?:von|über)|""" +
             """recu votre (?:paiement|reglement) de|ricevuto il (?:tuo |suo )?pagamento di)""" +
             """ (?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?)?\d""",
     )
@@ -175,7 +176,7 @@ private const val SUM = """(?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?\d[\d.,']{0,14}
 
 /** A payment or a sum of money with a verb for done. */
 internal val DONE_PAYMENT =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:""" +
             """(?:payment|direct debit)(?: of $SUM)?(?: (?:to|for) [^ ]{1,20}){0,2}""" +
             """(?: has| have)?(?: been| was| is)?""" +
@@ -192,7 +193,7 @@ internal val DONE_PAYMENT =
             """we(?: have|'ve)? (?:charged|debited) (?:$SUM|your)|""" +
             """(?:wurde|wurden|haben wir)(?: [^ .]{1,20}){0,5}? (?:belastet|abgebucht|eingezogen)|""" +
             """zahlung(?: [^ .]{1,20}){0,3}? """ +
-            """(?:erfolgreich|durchgefuhrt|verarbeitet|abgeschlossen|erfolgt|verbucht)|""" +
+            """(?:erfolgreich|durchgeführt|verarbeitet|abgeschlossen|erfolgt|verbucht)|""" +
             """paiement(?: [^ .]{1,20}){0,3}? (?:accepte|effectue|traite|reussi|valide)|""" +
             """(?:a ete|est) debitee?|""" +
             """pagamento(?: [^ .]{1,20}){0,3}? (?:andato a buon fine|riuscito|effettuato|completato|elaborato)|""" +
@@ -209,9 +210,9 @@ private const val SINCE =
 
 /** A word for a payment as its own noun beside the word for received. */
 internal val PAYMENT_ARRIVED =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}-])(?:$PAYMENT $SINCE(?:received|successful|confirmed|completed|went through|eingegangen|""" +
-            """erhalten|erfolgreich|abgeschlossen|bestatigt|recu|effectue|confirme|accepte|reussi|ricevuto|""" +
+            """erhalten|erfolgreich|abgeschlossen|bestätigt|recu|effectue|confirme|accepte|reussi|ricevuto|""" +
             """effettuato|confermato|riuscito)|""" +
             """(?:received|got) your (?:[^ ]{1,20} )?payment|successful payment|zahlungseingang|""" +
             """dankend erhalten|abbiamo ricevuto il (?:tuo |suo )?pagamento|""" +
@@ -219,17 +220,17 @@ internal val PAYMENT_ARRIVED =
     )
 
 internal val THANKS_FOR_PAYMENT =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:(?:thanks|thank you) for (?:your |the )?(?:[^ ]{1,20} )?payment|""" +
-            """(?:danke|vielen dank) fur (?:ihre |deine |die )?\p{L}{0,12}zahlung|""" +
+            """(?:danke|vielen dank) für (?:ihre |deine |die )?\p{L}{0,12}zahlung|""" +
             """merci pour (?:votre |ton )(?:paiement|reglement)|""" +
             """grazie per (?:il )?(?:tuo |suo )?pagamento)(?![\p{L}])""",
     )
 
 /** Not "to be paid in full", which asks for the money. */
 internal val PAID_IN_FULL =
-    Regex(
-        """(?<![\p{L}])(?:paid in full|vollstandig bezahlt|vollumfanglich beglichen|""" +
+    foldedRegex(
+        """(?<![\p{L}])(?:paid in full|vollständig bezahlt|vollumfänglich beglichen|""" +
             """(?:payee|reglee) en totalite|integralement (?:payee|reglee)|""" +
             """(?:interamente|completamente) (?:pagata|saldata))(?! by| bis| werden| sein| avant| entro)(?![\p{L}])""",
     )
@@ -239,8 +240,8 @@ internal val PAID_ALONE =
 
 /** A library's "checkout receipt" lists what was borrowed, and nothing was paid. */
 internal val RECEIPT =
-    Regex(
-        """(?<![\p{L}])(?<!checkout )(?:receipt|payment confirmation|zahlungsbestatigung|quittung|""" +
+    foldedRegex(
+        """(?<![\p{L}])(?<!checkout )(?:receipt|payment confirmation|zahlungsbestätigung|quittung|""" +
             """confirmation de paiement|recu de (?:votre |ton )?(?:paiement|reglement)|conferma di pagamento|""" +
             """ricevuta di pagamento)(?![\p{L}])""",
     )
@@ -272,7 +273,7 @@ private val BILL_STEMS =
     listOf("pay", "paid", "paie", "paga", "zahl", "regl", "receipt", "quittung", "dankend", "balance", "due") +
         listOf("betrag", "saldo", "saldat", "solde", "beglich", "settle", "acquitt", "cancel", "void") +
         listOf("withdrawn", "storn", "aufgehoben", "annul", "credit", "gutschrift", "avoir", "money") +
-        listOf("virement", "bonifico", "transfer", "uberweis") +
+        listOf("virement", "bonifico", "transfer", "uberweis", "ueberweis") +
         listOf(
             "charge",
             "debit",

@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.folded
+import com.otusfoss.mail.core.text.foldedRegex
 
 /**
  * Whether nothing in [words], folded, takes back or holds up a visit. What stands under a condition,
@@ -59,7 +60,7 @@ private val NEXT_CLAUSE = Regex(""",| [-–|] | (?:and|und|et|ed|e) (?!\d)""")
 
 /** Read in the text as written, where "è" is not "e" and "a été" keeps its accents. */
 internal val VERB =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:is|are|was|were|has|have|been|will|ist|sind|war|wurde|wird|findet|est|sera|è|sarà|""" +
             """booked|scheduled|confirmed|set|reserved|bestätigt|gebucht|geplant|reserviert|confirmée?|prévue?|""" +
             """fixée?|réservée?|confermat[oa]|fissat[oa]|prenotat[oa]|aura lieu)(?![\p{L}])""",
@@ -73,15 +74,15 @@ private val FREE_TO_CANCEL = Regex("""(?:free|kostenlose) (?:cancellation|storni
 
 /** What a reader is asked not to do, and words of money or size that say nothing of the visit. */
 private val HARMLESS =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:(?:do not|don't|should not|must not|please not) (?:eat|drink|arrive|come|park|smoke|""" +
             """wear|bring|shave|apply|drive|forget)[^.!?,;]*|""" +
             """(?:kommen|essen|trinken|parken|rauchen|erscheinen|vergessen) sie[^.!?,;]{0,30} nicht[^.!?,;]*|""" +
-            """(?:essen|trinken) sie[^.!?,;]{0,30} nichts|bitte nicht (?:fruher|essen|trinken|rauchen)[^.!?,;]*|""" +
+            """(?:essen|trinken) sie[^.!?,;]{0,30} nichts|bitte nicht (?:früher|essen|trinken|rauchen)[^.!?,;]*|""" +
             """ne (?:venez|mangez|buvez|fumez|vous presentez|vous garez|pas (?:manger|boire|venir))""" +
             """(?: pas)?[^.!?,;]*|non (?:mangiare|bere|mangi|beva|arrivare|arrivate|presentarti|presentarsi)""" +
-            """[^.!?,;]*|non[- ](?:refundable|remboursable|rimborsabile)|nicht (?:erstattungsfahig|erstattbar)|""" +
-            """full (?:service|check|health|body|day|set|clean)|voll (?:ausgestattet|moblierte?|klimatisiert)|""" +
+            """[^.!?,;]*|non[- ](?:refundable|remboursable|rimborsabile)|nicht (?:erstattungsfähig|erstattbar)|""" +
+            """full (?:service|check|health|body|day|set|clean)|voll (?:ausgestattet|möblierte?|klimatisiert)|""" +
             """(?:service|tagliando) complet[o]?)(?![\p{L}])""",
     )
 
@@ -96,12 +97,12 @@ private val STILL_ON =
 
 /** A negation, or a word for cancelled, moved, delayed, not yet certain, full or cheaper. */
 private val OFF =
-    Regex(
+    foldedRegex(
         """n't|(?<![\p{L}])(?:not|no(?![.]| ?\d)|never|nicht|nichts|kein\p{L}{0,2}|pas|aucune?|non|cannot|""" +
             """cancell?ed|cancelling|cancellation|called off|moved|rescheduled|postponed|delayed|delay|pending|""" +
             """waiting ?list|wait ?list(?:ed)?|declined|provisional(?:ly)?|tentative|full|reduced|unavailable|""" +
-            """storniert|abgesagt|gestrichen|entfallt|fallt|verschoben|verlegt|verspat\p{L}{0,5}|ausstehend|""" +
-            """warteliste|abgelehnt|vorlaufig|ausgebucht|voll|ermassigt|reduziert|annulee?s?|supprimee?|""" +
+            """storniert|abgesagt|gestrichen|entfällt|fällt|verschoben|verlegt|verspät\p{L}{0,5}|ausstehend|""" +
+            """warteliste|abgelehnt|vorläufig|ausgebucht|voll|ermässigt|reduziert|annulee?s?|supprimee?|""" +
             """reportee?|deplacee?|retard\p{L}{0,2}|en attente|liste d'attente|refusee?|provisoire|complete?t|""" +
             """reduite?|annullat\p{L}|cancellat\p{L}|soppress\p{L}|rinviat\p{L}|spostat\p{L}|ritardo|""" +
             """in attesa|lista d'attesa|rifiutat\p{L}|provvisori\p{L}|al completo|ridott\p{L}|""" +

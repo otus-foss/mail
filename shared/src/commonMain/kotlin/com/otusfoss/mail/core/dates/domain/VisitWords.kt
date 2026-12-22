@@ -142,7 +142,7 @@ internal val TITLES =
     setOf("dr", "drs", "prof", "med", "mr", "mrs", "ms", "herr", "herrn", "frau", "mme", "docteur") +
         setOf("dott", "dott.ssa", "dr.ssa", "sig", "sig.ra")
 internal val PEOPLE_WORDS =
-    setOf("people", "persons", "guests", "personen", "gaste", "personnes", "couverts", "persone")
+    setOf("people", "persons", "guests", "personen", "gaste", "gaeste", "personnes", "couverts", "persone")
 
 internal val BOOKING_NOUNS = LANGUAGES.flatMap { it.nouns }
 

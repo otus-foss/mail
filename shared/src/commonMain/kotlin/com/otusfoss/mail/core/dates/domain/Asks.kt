@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /**
@@ -127,8 +128,8 @@ private val OTHER_CLAUSE =
     Regex("[,;:]|" + wholeWords(listOf("that", "whether", "when", "dass", "ob", "wann", "que", "quand", "che")).pattern)
 
 private val MAY =
-    Regex(
-        """(?<![\p{L}])(?<!\d )(?:can|may(?! ?\d)|could|kann|kannst|konnen|konnt|pouvez|peux|peut|pourrez|""" +
+    foldedRegex(
+        """(?<![\p{L}])(?<!\d )(?:can|may(?! ?\d)|could|kann|kannst|können|könnt|pouvez|peux|peut|pourrez|""" +
             """puoi|puo|potete|potrai)(?![\p{L}])""",
     )
 

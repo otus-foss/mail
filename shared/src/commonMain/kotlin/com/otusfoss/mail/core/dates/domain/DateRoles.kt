@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
+
 /** Whether [date] is a document's own, such as an invoice's, which is never what a mail is about. */
 internal fun DateLine.isDocumentDate(date: WrittenDate): Boolean = DOCUMENT.containsMatchIn(headOf(date))
 
@@ -39,9 +41,9 @@ private val DOCUMENT =
 private val DATED_FROM = Regex("""(?<![\p{L}])(?:vom|von|of|from|du|del|dal|seit|since) $""")
 
 private val START_OR_LIMIT =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:until|by|before|from|starting|since|as of|started|starts|begins|beginning|signed up|""" +
-            """ab|bis|spatestens|spaetestens|seit|beginnt|begonnen|avant|a partir du|a compter du|depuis|""" +
+            """ab|bis|spätestens|seit|beginnt|begonnen|avant|a partir du|a compter du|depuis|""" +
             """jusqu'au|commence|entro|dal|a partire dal|fino al|inizia|iniziato)""" +
             """(?: (?:on|am|dem|den|zum|le|il|the|der|giorno))? ?:? ?$""",
     )

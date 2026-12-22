@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /**
@@ -64,12 +65,12 @@ private val MOVED_AFTER = Regex("""(?: um [\d:. ]{1,8}(?:uhr)?)? (?:verschoben|v
 
 /** A change that may happen, or did not, or is only offered. */
 private val UNSETTLED =
-    Regex(
-        """[?]|n't|(?<![\p{L}])(?:can|could|may|might|if|not|cannot|falls|wenn|kann|konnen|nicht|si|se|pas|non|""" +
+    foldedRegex(
+        """[?]|n't|(?<![\p{L}])(?:can|could|may|might|if|not|cannot|falls|wenn|kann|können|nicht|si|se|pas|non|""" +
             """puo|peut|pouvez)(?![\p{L}])""",
     )
 private val VISIT =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:appointment|booking|reservation|visit|consultation|interview|lesson|class|session|""" +
             """table|flight|$TERMIN|besuch|kurs|rendez-vous|seance|cours|vol|appuntamento|prenotazione|""" +
             """visita|lezione|volo)(?![\p{L}])""",

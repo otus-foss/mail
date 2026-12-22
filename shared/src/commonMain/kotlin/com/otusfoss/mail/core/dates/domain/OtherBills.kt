@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
+
 /*
  * What a bill says beside itself: the last bill in a block of its own, and a word to those who have
  * paid already. Neither says anything about the bill the mail is for.
@@ -52,10 +54,10 @@ private val OF_A_PAYMENT =
             """payee?|reglee?|montant|paiement|statut|pagat[oa]|importo|pagamento|stato|totale)(?![\p{L}])""",
     )
 
-private val STILL_OWED = Regex("""due|payable|outstanding|zahlbar|fallig|offen|a payer|echeance|scad|da pagare""")
+private val STILL_OWED = foldedRegex("""due|payable|outstanding|zahlbar|fällig|offen|a payer|echeance|scad|da pagare""")
 
 private val PAID_ASKED =
-    Regex(
-        """(?<![\p{L}])(?:paid|settled|bezahlt|beglichen|uberwiesen|paye|regle|acquitte|pagato|saldato|versato)""" +
+    foldedRegex(
+        """(?<![\p{L}])(?:paid|settled|bezahlt|beglichen|überwiesen|paye|regle|acquitte|pagato|saldato|versato)""" +
             """(?![\p{L}])""",
     )

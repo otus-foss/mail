@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /**
@@ -145,7 +146,7 @@ private val CALLED_OFF =
                 listOf("(?:wir|ich) (?:sie|dich|euch)$UNTIL_REFUSED nicht (?:empfangen|behandeln|bedienen)") +
                 listOf("we(?:'ll| will)? (?:need|have) to (?:find|arrange|agree) (?:a new|another) (?:date|day|time)") +
                 listOf(
-                    "mussen(?: wir)?(?: leider)? einen (?:neuen|anderen) (?:termin|tag) (?:finden|vereinbaren|suchen)",
+                    "müssen(?: wir)?(?: leider)? einen (?:neuen|anderen) (?:termin|tag) (?:finden|vereinbaren|suchen)",
                 ) +
                 listOf("nous devons (?:convenir d'|trouver |fixer )(?:une )?(?:autre|nouvelle) date") +
                 listOf("dobbiamo (?:fissare|trovare|concordare) (?:un'altra|una nuova) data") +
@@ -168,15 +169,15 @@ private const val TOKEN = """(?:\d{1,2}\.|[^ .!?]{1,20})"""
 
 /** What does not take place, in the four languages. A delay is none of these: the day stands. */
 private val NOT_HAPPENING =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:""" +
             """(?:can ?not|can't|can no longer|could not|couldn't|will not|won't|will no longer|is not|isn't|""" +
             """are not|aren't)(?: now| be| \p{L}{1,12}ly)? (?:go(?:ing)? ahead|take place|taking place)|""" +
             """(?:flight|flug|train|coach|ferry|service|vol|volo)(?: $TOKEN){0,6}? """ +
             """(?:will not|won't|is not|isn't)(?: be)? (?:operat(?:e|ing)|running)|""" +
-            """(?:kann|konnen|koennen|wird|werden)(?: $TOKEN){0,6}? nicht(?: mehr)? stattfinden|""" +
+            """(?:kann|können|wird|werden)(?: $TOKEN){0,6}? nicht(?: mehr)? stattfinden|""" +
             """(?:findet|finden)(?: $TOKEN){0,6}? nicht(?: mehr)? statt|""" +
-            """(?:fae?llt|fallen)(?: $TOKEN){0,4}? aus|""" +
+            """(?:fällt|fallen)(?: $TOKEN){0,4}? aus|""" +
             """ne (?:pourra|pourront|peut|peuvent) (?:pas|plus) avoir lieu|""" +
             """n'au(?:ra|ront|rait)(?: \p{L}{1,14}ment)? (?:pas|plus) lieu|""" +
             """non (?:potra(?:nno)? (?:avere|aver) (?:piu )?luogo|avra(?:nno)? (?:piu )?luogo|""" +
@@ -241,10 +242,10 @@ internal val DENIED =
     )
 
 /** "entfällt" also speaks of a fee, so it counts only beside a word for the visit. */
-private val DROPS_OUT = Regex("""(?<![\p{L}])(?:entfae?llt|entfallen)(?![\p{L}])""")
+private val DROPS_OUT = foldedRegex("""(?<![\p{L}])(?:entfällt|entfallen)(?![\p{L}])""")
 
 /** "muss abgesagt werden" is a rule of the house; with "leider" it is about this visit. */
-private val MUST = Regex("""(?<![\p{L}])(?:muss|musste|mussen|mussten)(?![\p{L}])$DROPPED""")
+private val MUST = foldedRegex("""(?<![\p{L}])(?:muss|musste|müssen|mussten)(?![\p{L}])$DROPPED""")
 
 private val SORRY = wholeWords(listOf("leider", "unfortunately", "sorry", "malheureusement", "purtroppo"))
 
@@ -264,8 +265,8 @@ private val PLACE_MOVED =
     )
 
 private val UNCONFIRMED =
-    Regex(
+    foldedRegex(
         """(?:(?<![\p{L}])(?:not|cannot|nicht|pas|non)|n't)""" +
             """(?: (?:yet|be|been|pu|etre|ete|encore|e|ancora|stat[oa])){0,3}""" +
-            """ (?:confirmed|bestatigt|confirmee?|confermat[oa])(?![\p{L}])""",
+            """ (?:confirmed|bestätigt|confirmee?|confermat[oa])(?![\p{L}])""",
     )

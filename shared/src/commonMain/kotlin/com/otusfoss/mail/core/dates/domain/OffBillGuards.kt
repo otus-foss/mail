@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /**
@@ -106,7 +107,7 @@ private val BILL_WAS_CANCELLED =
             """)(?![\p{L}])""",
     )
 
-private val FOR_THE = Regex("""(?<![\p{L}])(?:for|of|on|against|fur|zu|zur|pour|per|sur)(?: \p{L}{1,8})? $""")
+private val FOR_THE = foldedRegex("""(?<![\p{L}])(?:for|of|on|against|für|zu|zur|pour|per|sur)(?: \p{L}{1,8})? $""")
 
 private val NOTHING_TO_PAY =
     Regex(

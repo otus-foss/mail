@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.folded
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /** One place where a mail says that something it books was cancelled. */
@@ -127,8 +128,8 @@ internal fun namesWhatIsBooked(sentence: String): Boolean =
     WHOLE_BOOKING.containsMatchIn(sentence) || ONE_BOOKED.containsMatchIn(sentence) || ALONE.matches(sentence)
 
 private val CANCEL =
-    Regex(
-        """cancel|called off|abgesagt|absage|storn(?:ier|obestatigung)|annul|disdett|gestrichen|supprim|soppress|""" +
+    foldedRegex(
+        """cancel|called off|abgesagt|absage|storn(?:ier|obestätigung)|annul|disdett|gestrichen|supprim|soppress|""" +
             """diary|calendar""",
     )
 
@@ -139,9 +140,9 @@ internal const val CALLED =
 
 /** How a subject says so: "Your booking is cancelled", "Stornierungsbestätigung". */
 private val TITLE =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:$CALLED|cancellation confirm(?:ed|ation)|confirmation of cancellation|""" +
-            """storn(?:ierungs|o)bestatigung|bestatigung (?:der|ihrer|deiner) stornierung|""" +
+            """storn(?:ierungs|o)bestätigung|bestätigung (?:der|ihrer|deiner) stornierung|""" +
             """confirmation (?:d'|de (?:l'|votre |ton ))annulation|""" +
             """conferma (?:di |dell'|della )?(?:annullamento|cancellazione|disdetta))(?![\p{L}])""",
     )
@@ -149,8 +150,8 @@ private val ALONE = Regex("""[^\p{L}]*$CALLED[^\p{L}]*""")
 
 /** A leg of a trip that has two. */
 internal val ONE_WAY =
-    Regex(
-        """(?<![\p{L}])(?:return|outbound|inbound|connecting|(?:ruck|hin)(?:flug|fahrt|reise)|retour|aller|""" +
+    foldedRegex(
+        """(?<![\p{L}])(?:return|outbound|inbound|connecting|(?:rück|hin)(?:flug|fahrt|reise)|retour|aller|""" +
             """ritorno|andata)(?![\p{L}])""",
     )
 
@@ -169,4 +170,4 @@ private val BOOKED_ANEW =
             """reprotege|riprotett[oa])(?![\p{L}])""",
     )
 private val OFFER =
-    Regex("""(?<![\p{L}])(?:can|may|if|konnen|kannst|falls|wenn|pouvez|peux|puoi|puo|potete|se)(?![\p{L}])""")
+    foldedRegex("""(?<![\p{L}])(?:can|may|if|können|kannst|falls|wenn|pouvez|peux|puoi|puo|potete|se)(?![\p{L}])""")

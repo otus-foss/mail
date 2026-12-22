@@ -1,22 +1,23 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /** Words for all a mail books, in one or in the plural. */
 internal val WHOLE_BOOKING =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:booking|reservation|trip|journey|itinerary|order|flights|trains|tickets|""" +
             """bookings|reservations|appointments|shows|events|termine|appuntamenti|prenotazioni|""" +
-            """\p{L}{0,20}(?:buchung|reservierung|reise|fluge|zuge|bestellung)|voyage|commande|vols|billets|""" +
+            """\p{L}{0,20}(?:buchung|reservierung|reise|flüge|züge|bestellung)|voyage|commande|vols|billets|""" +
             """prenotazione|viaggio|ordine|voli|biglietti)(?![\p{L}])""",
     )
 
 /** Words for one thing of what a mail may book. */
 internal val ONE_BOOKED =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:flight|train|bus|ferry|crossing|ticket|concert|show|event|performance|screening|table|""" +
             """stay|room|rental|ride|appointment|visit|visite|visita|class|course|lesson|session|""" +
-            """(?:ruck|hin|anschluss)?(?:flug|zug|fahrt)|tisch|aufenthalt|miet(?:wagen|auto)|""" +
+            """(?:rück|hin|anschluss)?(?:flug|zug|fahrt)|tisch|aufenthalt|miet(?:wagen|auto)|""" +
             """\p{L}{0,20}(?:konzert|veranstaltung|vorstellung|zimmer|termin|ticket|kurs)|vol|billet|spectacle|""" +
             """sejour|chambre|trajet|traversee|rendez-vous|cours|seance|volo|treno|biglietto|concerto|""" +
             """spettacolo|soggiorno|camera|tavolo|appuntamento|corso|lezione)(?![\p{L}])""",

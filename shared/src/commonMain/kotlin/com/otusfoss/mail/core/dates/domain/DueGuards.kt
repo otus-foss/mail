@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /**
@@ -39,7 +40,7 @@ private fun DateLine.namesSomethingDue(
             BORROWED.containsMatchIn("${context.subject} $sentence")
         }
 
-        folded.substring(cue.range).startsWith("ruckgabe") -> {
+        LENT_BACK.matchesAt(folded, cue.range.first) -> {
             context.words.lends
         }
 
@@ -50,7 +51,7 @@ private fun DateLine.namesSomethingDue(
         }
 
         else -> {
-            (folded.substring(cue.range).let { it !in BARE_DUE && !BARE_PAIRS.matches(it) }) ||
+            (folded.substring(cue.range).let { !BARE_DUE.matches(it) && !BARE_PAIRS.matches(it) }) ||
                 labels(cue) ||
                 OWED.containsMatchIn(sentence) ||
                 followsAnAmount(cue) ||
@@ -122,8 +123,8 @@ internal fun isJobAdvert(
             .count() == 2
 
 private val TO_THE_READER =
-    Regex(
-        """(?<![\p{L}])(?:sie erhalten|du erhaltst|wir uberweisen (?:ihnen|dir)|you(?: will|'ll) (?:receive|get)|""" +
+    foldedRegex(
+        """(?<![\p{L}])(?:sie erhalten|du erhältst|wir überweisen (?:ihnen|dir)|you(?: will|'ll) (?:receive|get)|""" +
             """vous recevrez|tu recevras|riceverai|ricevera|riceverete)(?: \p{L}{1,12}){0,2} """ +
             """(?:zahlung|auszahlung|betrag|payment|payout|money|refund|paiement|versement|remboursement|""" +
             """pagamento|accredito|rimborso)(?![\p{L}])""",
@@ -133,11 +134,14 @@ private const val REACH = 30
 
 /** These say nothing of what is due, so their sentence has to. */
 private val BARE_DUE =
-    setOf("due", "due on", "due by", "is due", "due on or before", "payable by", "payable on", "zahlbar am") +
-        setOf("fallig", "fallig am", "fallig bis", "fallig per", "fallig zum", "exigible le", "pagabile entro") +
-        setOf("payable avant le", "payable jusqu'au", "payable au plus tard le") +
-        setOf("est du le", "est due le", "sera du le", "sont dus le")
+    wholeWords(
+        listOf("due", "due on", "due by", "is due", "due on or before", "payable by", "payable on", "zahlbar am") +
+            listOf("fällig", "fällig am", "fällig bis", "fällig per", "fällig zum", "exigible le", "pagabile entro") +
+            listOf("payable avant le", "payable jusqu'au", "payable au plus tard le") +
+            listOf("est du le", "est due le", "sera du le", "sont dus le"),
+    )
 
+private val LENT_BACK = foldedRegex("rückgabe")
 private val BORROWED_BY = wholeWords(listOf("return by", "register by", "sign ?up", "signup"))
 private val PETITION = wholeWords(listOf("petition", "pétition", "petizione"))
 private val BORROWED =

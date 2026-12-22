@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /** What a request or an obligation asks for: paying or handing in, as a verb or a noun. */
@@ -98,10 +99,10 @@ internal val REQUESTS =
 
 /** Asks when its sentence ends in a question mark, and grants otherwise: "Puoi pagare entro il". */
 internal val COULD_YOU =
-    Regex(
-        """(?<![\p{L}])(?:(?:can|could|would) you|(?:kannst|konntest) du|(?:konnen|konnten) sie|""" +
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:can|could|would) you|(?:kannst|könntest) du|(?:können|könnten) sie|""" +
             """(?:pouvez|pourriez)[- ]vous|(?:peux|pourrais)[- ]tu|""" +
-            """konnt ihr|puoi|puo|potete|potresti|potrebbe|potreste)(?![\p{L}])""",
+            """könnt ihr|puoi|puo|potete|potresti|potrebbe|potreste)(?![\p{L}])""",
     )
 
 /** A request put as a question in the present: "Me li mandi entro …?", "Schickst du mir … bis …?" */
@@ -116,14 +117,14 @@ private const val NOT_THE_SENDER = """(?! (?:ich|wir|io|noi|nous)(?![\p{L}]))"""
 
 /** German puts the reader after the verb, wherever it stands: "den Betrag begleichen Sie bitte". */
 internal val VERB_THEN_READER =
-    Regex(
-        """(?<![\p{L}])(?:zahlen|bezahlen|uberweisen|begleichen|reichen|senden|schicken|geben|retournieren)""" +
+    foldedRegex(
+        """(?<![\p{L}])(?:zahlen|bezahlen|überweisen|begleichen|reichen|senden|schicken|geben|retournieren)""" +
             """ sie (?:bitte|uns)(?![\p{L}])|(?<![\p{L}])(?:tragt|tragen) (?:sich|euch) bitte(?![\p{L}])""",
     )
 
 /** A verb that opens a clause asks the reader: "Pay by", "Zahlen Sie", "Réglez", "Paga entro". */
 internal val IMPERATIVE =
-    Regex(
+    foldedRegex(
         """[-*•|>· ]{0,4}(?:(?:then|also|and|und|dann|puis|poi) )?(?:""" +
             """pay|settle|transfer|submit|return|send|reply|respond|register|rsvp|confirm|complete|sign|upload|""" +
             """hand in|(?:make|arrange)(?: your| a)? payment|payable|zahlbar|pagabile|""" +
@@ -131,7 +132,7 @@ internal val IMPERATIVE =
             """tell (?:me|us)|drop (?:me|us) a line|let (?:me|us) know|""" +
             """dites-(?:moi|nous)|dis-(?:moi|nous)|(?:faites|fais)[- ](?:moi|nous) savoir|""" +
             """fatemi sapere|fateci sapere|fammi sapere|""" +
-            """zahle|bezahle|uberweise|begleiche|""" +
+            """zahle|bezahle|überweise|begleiche|""" +
             """paga|pagate|versa|versate|salda|saldate|invia|inviate|restituisci|restituite|rispondi|conferma|""" +
             """iscriviti|effettua|effettuate|pagare|versare|saldare|payer|regler|a payer|a regler|""" +
             """(?:lei |tu )?dev[ei])(?![\p{L}'])$NOT_THE_SENDER""",
@@ -139,23 +140,23 @@ internal val IMPERATIVE =
 
 /** A sender that waits for a filled-in paper asks for it. */
 internal val NEEDED =
-    Regex(
-        """(?<![\p{L}])(?:(?:we (?:still )?(?:need|require)|wir benotigen(?: noch)?|""" +
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:we (?:still )?(?:need|require)|wir benötigen(?: noch)?|""" +
             """il nous faut|nous avons besoin d[eu]|ci serve|ci occorre)""" +
             """ (?:the|your|das|die|ihr[e]?|le|votre|il|la)? ?""" +
-            """(?:completed|signed|filled|ausgefullte?[ns]?|unterschriebene?[ns]?|""" +
+            """(?:completed|signed|filled|ausgefüllte?[ns]?|unterschriebene?[ns]?|""" +
             """(?=[^.!?]{0,30}(?:rempli|signe|compilat|firmat))))(?![\p{L}])""",
     )
 
 /** What a bill itself must have done to it, which asks its reader all the same. */
 internal val BILL_MUST =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:(?:must|has to|needs to|should|is to) be (?:paid|settled|made|received)|""" +
             """(?:must|has to|should|needs to) reach us|""" +
-            """(?:muss|mussen)(?![\p{L}])[^!?]{0,80}""" +
-            """(?:bezahlt|uberwiesen|beglichen|eingegangen|gutgeschrieben) (?:werden|sein)|""" +
-            """(?:muss|mussen)(?![\p{L}])[^!?]{0,80}(?:eingehen|eintreffen|erfolgen)|""" +
-            """(?:ist|sind)(?![\p{L}])[^!?]{0,80}zu (?:bezahlen|zahlen|begleichen|uberweisen)|""" +
+            """(?:muss|müssen)(?![\p{L}])[^!?]{0,80}""" +
+            """(?:bezahlt|überwiesen|beglichen|eingegangen|gutgeschrieben) (?:werden|sein)|""" +
+            """(?:muss|müssen)(?![\p{L}])[^!?]{0,80}(?:eingehen|eintreffen|erfolgen)|""" +
+            """(?:ist|sind)(?![\p{L}])[^!?]{0,80}zu (?:bezahlen|zahlen|begleichen|überweisen)|""" +
             """doit (?:etre (?:reglee?|payee?|versee?|effectuee?)|nous parvenir)|""" +
             """(?:va|deve essere) (?:pagat|effettuat|saldat|""" +
             """versat|restituit|consegnat|rispedit|compilat)[oa])(?![\p{L}])""",
@@ -163,9 +164,9 @@ internal val BILL_MUST =
 
 /** Paying as a noun that opens its clause: "Payment is required by", "Zahlung bis". */
 internal val PAYING_NOUN =
-    Regex(
+    foldedRegex(
         """[-*•|>· ]{0,4}(?:(?:your|full|final|the|ihre|die|votre|le|il|la) )?""" +
-            """(?:payment|zahlung|uberweisung|paiement|reglement|pagamento|versement)(?: in full)?""" +
+            """(?:payment|zahlung|überweisung|paiement|reglement|pagamento|versement)(?: in full)?""" +
             """(?: (?:is required|is requested|is expected|must be made|must reach us))?(?: no later than)? ?""",
     )
 

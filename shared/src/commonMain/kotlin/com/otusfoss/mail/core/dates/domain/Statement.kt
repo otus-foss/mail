@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /*
@@ -138,7 +139,7 @@ private val WISHED =
 
 /** Before a negation these say that something is not possible: "we cannot see you". */
 private val CAN =
-    Regex("""(?:can|could|kann|konnen|konnte\p{L}?|peux|peut|pouvons|pourrons|posso|possiamo|potremo)""")
+    foldedRegex("""(?:can|could|kann|können|könnte\p{L}?|peux|peut|pouvons|pourrons|posso|possiamo|potremo)""")
 
 /** "Until it is paid", "bis die Rechnung bezahlt ist": the fact is not there yet. */
 private val NOT_YET_THERE =
@@ -220,10 +221,10 @@ private val PART =
 
 /** "Has invoice 88213 been paid", "Ist Ihr Flug annulliert": the verb opens the question. */
 private val VERB_FIRST =
-    Regex(
+    foldedRegex(
         """^(?:(?:has|have|had|was|were|is|are|did|does|do|can|could|will|would|should|may) """ +
             """(?:you|your|the|this|that|it|we|my|our|there|invoice|bill|payment)|""" +
-            """(?:wurde|wurden|ist|sind|hat|haben|hast|war|waren|wird|werden|kann|konnen|konnte) """ +
+            """(?:wurde|wurden|ist|sind|hat|haben|hast|war|waren|wird|werden|kann|können|könnte) """ +
             """(?:die|der|das|ihre?[mnrs]?|deine?[mnrs]?|unsere?|wir|sie|du|er|es|diese[rs]?|eine?|""" +
             """\p{L}{0,20}rechnung))(?![\p{L}])""",
     )
