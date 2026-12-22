@@ -19,7 +19,7 @@ class TableCellDatesTest {
         check(
             DateCase(
                 "English",
-                table("Customer|Contract signed|Due date", "Example Ltd|1 February 2027|29 January 2027"),
+                table("Invoice|Contract signed|Due date", "88213|1 February 2027|29 January 2027"),
                 "Due 2027-01-29",
             ),
             DateCase("German", table("Rechnung|Fällig am|Betrag", "88213|29.01.2027|84,60"), "Due 2027-01-29"),
@@ -70,6 +70,31 @@ class TableCellDatesTest {
                 table("Date|Départ|Arrivée|Vol", "samedi 27 février 2027|11:25 Genève|12:50 Porto|NV 220") +
                     "\nL'enregistrement ouvre avant le départ.",
                 "Event 2027-02-27 11:25",
+            ),
+        )
+
+    @Test
+    fun aDueColumnOfAPlanIsNobodysDeadline() =
+        check(
+            DateCase("English", table("Milestone|Due|Owner", "Content freeze|2 April 2027|Mei")),
+            DateCase("German", table("Meilenstein|Frist|Wer", "Inhaltsstopp|02.04.2027|Mei")),
+            DateCase("French", table("Étape|Échéance|Qui", "Gel du contenu|2 avril 2027|Mei")),
+            DateCase("Italian", table("Fase|Scadenza|Chi", "Blocco contenuti|2 aprile 2027|Mei")),
+        )
+
+    @Test
+    fun aFeeOrARequestMakesTheColumnTheReaders() =
+        check(
+            DateCase("a fee", table("Course|Fee|Due date", "Pottery|£80|2 April 2027"), "Due 2027-04-02"),
+            DateCase(
+                "a request",
+                "Please upload these.\n" + table("Document|Due date", "Proof|2 April 2027"),
+                "Due 2027-04-02",
+            ),
+            DateCase(
+                "German",
+                "Bitte reichen Sie das ein.\n" + table("Unterlage|Frist", "Nachweis|02.04.2027"),
+                "Due 2027-04-02",
             ),
         )
 }

@@ -348,13 +348,16 @@ whether the sender can be trusted.
     cells are known). The finder's reading of the
     HTML marks where each cell ends, empty ones and each column of a `colspan` included, and in
     plain text a tab or two spaces end one. The text the rules see is the same as without the marks,
-    and no text the app shows has them. Where the headings have cells, the value under a heading is
+    and no text the app shows has them. A cell that runs over more lines than one keeps them to
+    itself: the next cell starts its own line. Where the headings have cells, the value under a heading is
     the one in its column: an empty cell or one without a date gives nothing, and a row with more or
     fewer cells ends the table. A trip's row may name its day under "Date" and only a time under
     "Departure". Beside "Current due date", "New due date" counts. Where the headings have no cells,
     the dates of a row go to the headings of dates in their order, and a row with one date under
     more headings counts only for a trip. Of the bills or renewals in several rows, the earliest
-    day that is not past counts, and rows of different kinds give nothing.
+    day that is not past counts, and rows of different kinds give nothing. A due date from a table
+    needs a bill, a fee, money, a loan or a request to the reader somewhere in the mail, so the
+    "Due" column of a project plan says nothing.
 
     A block of labels and values gives a visit, a trip or a show (`BlockDates.kt`, its words in
     `BlockWords.kt`): "Date" with a time within six lines, in any order, one per line, side by side,
@@ -363,7 +366,8 @@ whether the sender can be trusted.
     start's label or in a mail about a ticket or a journey, where it stands after the arrival day.
     A "Departure" time also goes with the one day a mail names. After a time's label "16.34" is a
     time, and a station may stand between. Of the days a trip leaves on, and of rows of times
-    under an outbound trip's day, the first is the one. The subject, the first lines or the rows
+    under an outbound trip's day, the first is the one. Two ends of a trip or a hire side by side,
+    as "Pick-up" and "Drop-off", over cells that each set a day above its time, give the first. The subject, the first lines or the rows
     must name a visit, a trip or a show, and speak of no goods, payment, sign-in, survey,
     maintenance or numbered support ticket. An order or a total counts against it unless a ticket,
     a seat, a venue or the like stands there too.

@@ -4,7 +4,7 @@ import com.otusfoss.mail.core.text.wholeWords
 
 /** What a whole mail speaks of, which decides what its labels and verbs can mean. Each is read once. */
 internal class MailWords(
-    lines: List<DateLine> = emptyList(),
+    private val lines: List<DateLine> = emptyList(),
 ) {
     private val whole by lazy { lines.joinToString(" ") { it.folded } }
 
@@ -35,6 +35,13 @@ internal class MailWords(
 
     /** Whether the mail asks anyone to sign up, and does not say that the reader has. */
     val advert by lazy { SIGN_UP.containsMatchIn(whole) && !SIGNED_UP.containsMatchIn(whole) }
+
+    /** A bill, a fee or a request to the reader. Without one a "Due" column is somebody's plan. */
+    val asksSomething by lazy {
+        lends || OWED_OR_ASKED.containsMatchIn(whole) || MONEY.containsMatchIn(whole) ||
+            REQUESTS.containsMatchIn(whole) ||
+            lines.any { it.dates.isEmpty() && IMPERATIVE.matchesAt(it.folded, 0) }
+    }
 
     /** A library prints "Due date:" once for each book. */
     val lends by lazy { LENDS.containsMatchIn(whole) }
@@ -81,6 +88,19 @@ private val SIGNED_UP =
         ) +
             listOf("sie sind angemeldet", "ihre (?:anmeldung|buchung)", "votre (?:inscription|réservation)") +
             listOf("la (?:tua|sua) (?:iscrizione|prenotazione)"),
+    )
+
+private val OWED_OR_ASKED =
+    wholeWords(
+        listOf("invoices?", "bills?", "\\p{L}{0,20}rechnung\\p{L}{0,16}", "factures?", "fattur[ae]", "bollett[ae]") +
+            listOf("fees?", "\\p{L}{0,16}gebühr(?:en)?", "frais", "tass[ae]", "tax(?:es)?", "\\p{L}{0,12}steuern?") +
+            listOf("rent", "\\p{L}{0,8}miete", "loyer", "affitto", "premiums?", "\\p{L}{0,12}prämie") +
+            listOf("cotisations?", "\\p{L}{0,16}beitr(?:ag|äge)", "contribut[oi]", "instal?ments?", "rata", "loans?") +
+            listOf("amounts?", "\\p{L}{0,12}betrag", "montant", "import[oi]", "balance", "solde", "saldo") +
+            listOf("pay", "payments?", "payable", "payer", "paiements?", "pagare", "pagamento") +
+            listOf("\\p{L}{0,16}zahlung\\p{L}{0,8}", "zahlbar", "mahnung") +
+            listOf("reply", "respond", "rsvp", "return by", "submission", "registration", "inscription") +
+            listOf("anmeldeschluss", "einsendeschluss", "abgabe\\p{L}{0,8}"),
     )
 
 private val ALERTS =

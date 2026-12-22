@@ -21,6 +21,7 @@ internal fun headedRows(
     return values
         .toList()
         .flatMap { (column, value) -> value.read(column, context.under(headings)) }
+        .filter { it.kind != DateKind.Due || context.words.asksSomething }
         .ofOneKind(context.arrived)
 }
 
