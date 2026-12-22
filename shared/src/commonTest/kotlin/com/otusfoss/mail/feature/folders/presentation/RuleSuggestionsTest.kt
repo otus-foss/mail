@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.folders.presentation
 
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.feature.folders.domain.AddressField
 import com.otusfoss.mail.feature.folders.domain.AddressMatch
 import com.otusfoss.mail.feature.folders.domain.FolderRule
@@ -77,5 +78,17 @@ class RuleSuggestionsTest {
         assertNull(FolderRule(domain.copy(negated = true)).sheetDraft(0))
         assertNull(FolderRule(listOf(domain, startsWith)).sheetDraft(0))
         assertNull(FolderRule(domain.copy(field = AddressField.Cc)).sheetDraft(0))
+    }
+
+    @Test
+    fun aRuleCanCoverTheDomainMostFoundPeopleAreAt() {
+        val people =
+            listOf("jana@agency.example", "ada@example.org", "Billing@Agency.example").map { MailSender("", it) }
+        assertEquals("agency.example", suggestedDomain("a", people))
+        assertEquals("example.org", suggestedDomain("ada@ex", people), "The typed part of the domain counts")
+        assertEquals("new.example", suggestedDomain("ada@New.example", people), "Nobody is at it yet")
+        assertNull(suggestedDomain("ada@new", people))
+        assertNull(suggestedDomain("ada@new.", people))
+        assertNull(suggestedDomain("ada", emptyList()))
     }
 }
