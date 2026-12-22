@@ -11,36 +11,32 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.yearMonth
 
-/** The time step of a [DayThenTimePicker]: it starts on [initial] and offers the [allowed] times. */
-internal class TimeStep(
-    val initial: LocalTime,
-    val allowed: ClosedRange<LocalTime>,
-)
-
 /**
  * The date picker over [days], on [initialDay], then the time picker with a [confirmLabel] button,
- * for a day that [time] answers a step for. Choosing calls [onClose] and then [onPick], with no time
- * where there was no step. Closing either picker only calls [onClose].
+ * for a day that has [times]. It starts on [initialTime], or the nearest of them. Choosing calls
+ * [onClose] and then [onPick], with no time for a day without times. Closing either picker only
+ * calls [onClose].
  */
 @Composable
 internal fun DayThenTimePicker(
     days: ClosedRange<LocalDate>,
     initialDay: LocalDate,
     confirmLabel: String,
-    time: (LocalDate) -> TimeStep?,
+    initialTime: LocalTime,
+    times: (LocalDate) -> ClosedRange<LocalTime>?,
     onClose: () -> Unit,
     onPick: (LocalDate, LocalTime?) -> Unit,
 ) {
     var pickedDay by remember { mutableStateOf<LocalDate?>(null) }
     val day = pickedDay
-    val step = day?.let(time)
-    if (step == null) {
+    val allowed = day?.let(times)
+    if (allowed == null) {
         SpecificDatePicker(
             initialDay.yearMonth,
             days,
             onDismiss = onClose,
             onConfirm = {
-                if (time(it) == null) {
+                if (times(it) == null) {
                     onClose()
                     onPick(it, null)
                 } else {
@@ -50,7 +46,7 @@ internal fun DayThenTimePicker(
             initialDay = initialDay.day,
         )
     } else {
-        TimeWheelPicker("Choose time", step.initial, step.allowed, confirmLabel, onClose) {
+        TimeWheelPicker("Choose time", initialTime.coerceIn(allowed), allowed, confirmLabel, onClose) {
             onClose()
             onPick(day, it)
         }

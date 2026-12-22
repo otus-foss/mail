@@ -114,7 +114,8 @@ private fun DateAndTimePicker(
         days = earliest.date..latest.date,
         initialDay = earliest.date,
         confirmLabel = pick.confirmLabel,
-        time = { day -> pickableTimes(day, earliest, latest).let { TimeStep(MORNING.coerceIn(it), it) } },
+        initialTime = MORNING,
+        times = { day -> pickableTimes(day, earliest, latest) },
         onClose = onClose,
     ) { day, time -> time?.let { onPick(day.atTime(it)) } }
 }

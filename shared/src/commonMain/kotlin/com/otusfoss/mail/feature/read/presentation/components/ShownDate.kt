@@ -1,0 +1,47 @@
+package com.otusfoss.mail.feature.read.presentation.components
+
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import com.otusfoss.mail.core.dates.domain.DatedMail
+import com.otusfoss.mail.core.dates.domain.conversationDate
+import com.otusfoss.mail.core.dates.presentation.MailDates
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.feature.read.presentation.ReadState
+import kotlinx.datetime.LocalDate
+
+/** A conversation's date as its strip shows it on [today]; a strip on its way out keeps the day it showed. */
+internal data class ShownDate(
+    val dated: DatedMail,
+    val today: LocalDate,
+)
+
+/**
+ * The date the conversation's strip names on [source]'s day. Until the pages load, the row knows its
+ * emails and their mailboxes, so the strip does not appear late.
+ */
+internal fun ReadState.countingDate(
+    source: ReadStripSource,
+    dates: MailDates,
+): DatedMail? {
+    val loginId = source.row.location.accountId
+    val newestFirst = mailboxes(source.row).map { (emailId, boxes) -> MessageKey(loginId, emailId) to boxes }
+    return conversationDate(newestFirst, source.folders, source.today) { dates[it] }
+}
+
+/**
+ * The date strip as it comes and goes; none while another strip has [taken] its place. That starts
+ * a new transition, so turning to such a page and back swaps the strips at once.
+ */
+@Composable
+internal fun dateTransition(
+    state: ReadState,
+    source: ReadStripSource,
+    dates: MailDates,
+    taken: Boolean,
+): Transition<ShownDate?> =
+    key(taken) {
+        val dated = if (taken) null else state.countingDate(source, dates)
+        updateTransition(dated?.let { ShownDate(it, source.today) }, "date strip")
+    }

@@ -35,7 +35,6 @@ import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.dates.presentation.dateTitle
 import com.otusfoss.mail.core.messages.presentation.components.DayThenTimePicker
-import com.otusfoss.mail.core.messages.presentation.components.TimeStep
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -96,7 +95,8 @@ private fun ChangeDatePicker(
         days = today..latest,
         initialDay = date.day,
         confirmLabel = "Go",
-        time = { date.time?.let { TimeStep(it, WHOLE_DAY) } },
+        initialTime = date.time ?: WHOLE_DAY.start,
+        times = { date.time?.let { WHOLE_DAY } },
         onClose = onClose,
     ) { day, time -> onPick(date.movedTo(day, time)) }
 }
@@ -140,4 +140,6 @@ private fun quoted(
 }
 
 private const val YEARS_AHEAD = 5
-private val WHOLE_DAY = LocalTime(0, 0)..LocalTime(23, 59)
+private const val LAST_HOUR = 23
+private const val LAST_MINUTE = 59
+private val WHOLE_DAY = LocalTime(0, 0)..LocalTime(LAST_HOUR, LAST_MINUTE)

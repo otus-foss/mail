@@ -5,12 +5,6 @@ import com.otusfoss.mail.core.messages.domain.inJunk
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.LocalDate
 
-/** A date that counts, and the mail it is in, which every action on the date works on. */
-data class DatedMail(
-    val mail: MessageKey,
-    val date: MailDate,
-)
-
 /**
  * The date that counts among these on [today]: the first that is not over, today included, by the day
  * the mail prints. On one day a date without a time comes first, then the times in order, and a
@@ -43,13 +37,7 @@ fun conversationDate(
         .filter { (_, mailboxIds) -> countsForDates(mailboxIds, folders) }
         .firstNotNullOfOrNull { (mail, _) -> datesOf(mail).counting(today)?.let { DatedMail(mail, it) } }
 
-private val COUNTING_ORDER = compareBy<MailDate>({ it.day }, { it.time }, { it.kind.sameDayRank })
+/** Which kind counts first on one day at one time. */
+private val KIND_ORDER = listOf(DateKind.Due, DateKind.TrialEnd, DateKind.Renewal, DateKind.Event)
 
-private val DateKind.sameDayRank: Int
-    get() =
-        when (this) {
-            DateKind.Due -> 0
-            DateKind.TrialEnd -> 1
-            DateKind.Renewal -> 2
-            DateKind.Event -> 3
-        }
+private val COUNTING_ORDER = compareBy<MailDate>({ it.day }, { it.time }, { KIND_ORDER.indexOf(it.kind) })
