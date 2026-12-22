@@ -86,6 +86,9 @@ internal class ReadStripActions(
     /** The pages' calendar invitations, once found. */
     internal val invites = InviteCards(read.services.invites, read.effects)
 
+    /** The dates in mail. */
+    val dates get() = read.services.dates
+
     /** Which recipients a sent mail did not reach; null when the server cannot say. */
     val deliveries get() = read.services.deliveries
 

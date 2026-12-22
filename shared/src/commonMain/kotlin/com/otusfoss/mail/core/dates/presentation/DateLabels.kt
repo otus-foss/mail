@@ -1,0 +1,40 @@
+package com.otusfoss.mail.core.dates.presentation
+
+import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.dateformat.clockTime
+import com.otusfoss.mail.core.dates.domain.DateKind
+import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.messages.presentation.weekdayLabel
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
+
+/**
+ * What a date is and when, as its strip and its sheet title it: "Due Fri 29 Jan", or for an event
+ * "Fri 12 Mar, 20:00", at the time the mail prints. The year shows when it is not that of [today].
+ */
+fun DateFormatter.dateTitle(
+    date: MailDate,
+    today: LocalDate,
+): String =
+    listOfNotNull(date.kind.word, weekdayLabel(date.day, today)).joinToString(" ") +
+        date.time?.let { ", ${clockTime(it)}" }.orEmpty()
+
+/** How far [day] is from [today], always in days: "Today", "Tomorrow", or "In 5 days". */
+fun daysAway(
+    day: LocalDate,
+    today: LocalDate,
+): String =
+    when (val days = today.daysUntil(day)) {
+        0 -> "Today"
+        1 -> "Tomorrow"
+        else -> "In $days days"
+    }
+
+private val DateKind.word: String?
+    get() =
+        when (this) {
+            DateKind.Due -> "Due"
+            DateKind.Renewal -> "Renews"
+            DateKind.TrialEnd -> "Trial ends"
+            DateKind.Event -> null
+        }

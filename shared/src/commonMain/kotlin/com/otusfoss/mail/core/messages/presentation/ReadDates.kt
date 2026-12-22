@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.messages.presentation
 
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.dateformat.formatNamedDay
+import com.otusfoss.core.dateformat.shortWeekday
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import kotlinx.datetime.LocalDate
 
@@ -16,6 +17,12 @@ fun DateFormatter.shortLabel(
     val date = LocalDate.parse(received.date)
     return recentDayLabel(date, received.time, today) ?: formatNamedDay(date, withYear = date.year != today.year)
 }
+
+/** A day with its weekday, such as "Fri 29 Jan", with the year when it is not that of [today]. */
+fun DateFormatter.weekdayLabel(
+    date: LocalDate,
+    today: LocalDate,
+): String = "${shortWeekday(date.dayOfWeek)} ${formatNamedDay(date, withYear = date.year != today.year)}"
 
 /** The full timestamp the date pill opens, such as "Oct 12, 2026, 09:14". */
 fun DateFormatter.fullLabel(received: ReceivedAt): String =
