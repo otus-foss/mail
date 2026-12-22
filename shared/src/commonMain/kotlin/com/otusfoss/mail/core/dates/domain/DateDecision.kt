@@ -14,9 +14,10 @@ import kotlinx.serialization.Serializable
  * [until] is the last day any of them named, those the user replaced too, so the decision outlasts
  * what the finder read. [putAway] is the day up to which filing the mail put its tickets away, so
  * that none until then holds its conversation on top of the Inbox. [savedForLater] is that day for
- * a save to Read later, kept apart, since taking the mail out again ends only that one. [events] are the dates whose event
- * this device saved or found in the calendar. [removed] are the kinds of the dates the user took
- * off, which go on speaking for older mail after a later finder no longer reads them here.
+ * a save to Read later, kept apart, since taking the mail out again ends only that one. [events] are
+ * the dates whose event this device saved or found in the calendar. [removed] are the kinds of the
+ * dates the user took off, which go on speaking for older mail after a later finder no longer reads
+ * them here.
  */
 @Serializable
 data class DateDecision(
@@ -32,6 +33,20 @@ data class DateDecision(
 
     /** Whether it says nothing, so that there is nothing to keep. */
     val isEmpty: Boolean get() = dates == null && awayUntil == null && events.isEmpty()
+}
+
+/** What put a ticket away, each with a day of its own, so that taking one back leaves the other. */
+internal enum class AwayBy {
+    Filing,
+    ReadLater,
+    ;
+
+    fun day(decision: DateDecision): LocalDate? = if (this == Filing) decision.putAway else decision.savedForLater
+
+    fun set(
+        decision: DateDecision,
+        day: LocalDate?,
+    ): DateDecision = if (this == Filing) decision.copy(putAway = day) else decision.copy(savedForLater = day)
 }
 
 /**

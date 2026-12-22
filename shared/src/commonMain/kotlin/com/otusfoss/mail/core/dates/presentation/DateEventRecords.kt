@@ -82,5 +82,6 @@ private fun MailDates.recordEvent(
     val events = others.take(at) + listOfNotNull(entry) + others.drop(at)
     if (events == saved) return
     val until = lastDay(mail, listOf(date)) ?: return
-    write(mail, before?.copy(events = events, until = until) ?: DateDecision(null, until, events = events))
+    val next = before?.copy(events = events, until = until) ?: DateDecision(null, until, events = events)
+    write(mapOf(mail to next))
 }

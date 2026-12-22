@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.presentation
 
+import com.otusfoss.mail.core.dates.domain.AwayBy
 import com.otusfoss.mail.core.dates.domain.DateDecision
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.threadMails
@@ -7,20 +8,6 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
-
-/** What put a ticket away, each with a day of its own, so that taking one back leaves the other. */
-internal enum class AwayBy {
-    Filing,
-    ReadLater,
-    ;
-
-    fun day(decision: DateDecision): LocalDate? = if (this == Filing) decision.putAway else decision.savedForLater
-
-    fun set(
-        decision: DateDecision,
-        day: LocalDate?,
-    ): DateDecision = if (this == Filing) decision.copy(putAway = day) else decision.copy(savedForLater = day)
-}
 
 /**
  * Puts the tickets of [mails], by default every mail of [message]'s conversation, away: those of

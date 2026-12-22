@@ -88,14 +88,13 @@ class MailDates(
         return {
             val decision = current[mail]
             if (decision != null && removals[mail.loginId] == removal) {
-                write(
-                    mail,
+                val back =
                     decision.copy(
                         dates = before?.dates,
                         until = before?.until ?: decision.until,
                         removed = before?.removed.orEmpty(),
-                    ),
-                )
+                    )
+                write(mapOf(mail to back))
             }
         }
     }
@@ -150,21 +149,16 @@ class MailDates(
                 ?: DateDecision(dates, until, removed = removed)
         // A date the user changed comes up again. With none left there is nothing to come up, and what
         // put the mail away stays, so that its Undo still finds it.
-        write(mail, if (dates.isEmpty()) decided else decided.copy(putAway = null, savedForLater = null))
+        val next = if (dates.isEmpty()) decided else decided.copy(putAway = null, savedForLater = null)
+        write(mapOf(mail to next))
     }
 
     /** The store's current content, which may no longer hold what was read before. */
     internal val current: Map<MessageKey, DateDecision> get() = store?.read() ?: shown.decisions
 
-    /** Keeps [decision] for [mail], or none once it says nothing. */
-    internal fun write(
-        mail: MessageKey,
-        decision: DateDecision,
-    ) = write(mapOf(mail to decision))
-
     /**
-     * Keeps each of [changes] like [write], all at once, so that the dates of thousands of records
-     * are grouped once, not once per mail.
+     * Keeps each mail's decision in [changes], or none once it says nothing. All go in at once, so
+     * that the dates of thousands of records are grouped once, not once per mail.
      */
     internal fun write(changes: Map<MessageKey, DateDecision>) {
         if (changes.isEmpty()) return

@@ -114,7 +114,7 @@ internal class TicketScene(
 
     fun putAway(id: String) =
         services.dates.kept.decisions[MessageKey("ada", id)]
-            ?.putAway
+            ?.awayUntil
 
     /** Loads the folders, then the Inbox, until it shows [top] first. */
     suspend fun open(vararg top: String) {
