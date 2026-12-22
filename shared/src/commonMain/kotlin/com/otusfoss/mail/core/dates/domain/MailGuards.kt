@@ -93,7 +93,8 @@ private val OFF_WORDS =
     wholeWords(
         listOf("cancell?ed", "cancellation", "moved", "rescheduled", "postponed", "abgesagt", "absage") +
             listOf("storniert", "stornierung", "verschoben", "annulée?", "annulation", "reportée?") +
-            listOf("annullat[oa]", "annullamento", "rinviat[oa]", "spostat[oa]"),
+            listOf("annullat[oa]", "annullamento", "rinviat[oa]", "spostat[oa]") +
+            listOf("\\p{L}{0,12}verschiebung", "\\p{L}{0,12}absage", "\\p{L}{0,12}stornierung"),
     )
 private val OFF_ALONE =
     Regex("""(?:cancell?ed|rescheduled|postponed|abgesagt|storniert|verschoben|annulee?|annullat[oa])[.!]?""")
@@ -104,7 +105,7 @@ private val CALLED_OFF =
                 listOf("(?:had|have) to (?:cancel|move|reschedule|postpone)", "müssen(?: wir)? leider absagen") +
                 listOf("a été (?:annulée?|reportée?|déplacée?)", "est (?:annulée?|reportée?)") +
                 listOf("(?:è|è stat[oa]) (?:annullat[oa]|rinviat[oa]|spostat[oa])"),
-        ).pattern + """|(?<![\p{L}])(?:wurde|ist|wird|mussen|mussten)(?![\p{L}])[^.!?]{0,60}?""" +
+        ).pattern + """|(?<![\p{L}])(?:wurde|ist|wird|muss|musste|mussen|mussten)(?![\p{L}])[^.!?]{0,60}?""" +
             """(?<![\p{L}])(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben)(?![\p{L}])""",
     )
 

@@ -8,38 +8,46 @@ internal fun namedDates(
     line: String,
     folded: String,
 ): List<WrittenDate> =
-    DAY_MONTH.findAll(folded).mapNotNull { dayFirst(folded, it) }.toList() +
-        MONTH_DAY.findAll(folded).mapNotNull { monthFirst(line, folded, it) }
+    DAY_MONTH.findAll(folded).mapNotNull { dayFirst(line, folded, it) }.toList() +
+        MONTH_DAY.findAll(folded).mapNotNull { monthFirst(folded, it) }
 
 /** Whether [word] of folded text names a month. */
 internal fun isMonth(word: String): Boolean = word in MONTH_NUMBERS
 
 private fun dayFirst(
+    line: String,
     folded: String,
     match: MatchResult,
 ): WrittenDate? {
     val (day, name, dot) = match.destructured
     val year = match.groupValues.last()
     val month = MONTH_NUMBERS[name] ?: return null
-    // A short name keeps its dot, "29. Jan.", while a long one's dot ends the sentence.
-    val end = if (year.isEmpty() && name.length > SHORT_NAME) match.range.last - dot.length else match.range.last
+    val goesOn = name.length <= SHORT_NAME && continues(line, match.range.last)
+    val end = if (year.isEmpty() && dot.isNotEmpty() && !goesOn) match.range.last - 1 else match.range.last
     return writtenDate(match.range.first..end, listOf(Reading(year.toIntOrNull(), month, day.toInt())))
         ?.takeUnless { year.isEmpty() && SHORT_YEAR.matchesAt(folded, end + 1) }
 }
 
-private fun monthFirst(
+/** Whether the dot at [dot] only shortens a month's name, "29. Jan. um 14 Uhr", and ends no sentence. */
+private fun continues(
     line: String,
+    dot: Int,
+): Boolean = line.getOrNull(dot + 2)?.let { !it.isUpperCase() } == true
+
+private fun monthFirst(
     folded: String,
     match: MatchResult,
 ): WrittenDate? {
     val (name, day, year) = match.destructured
     val month = MONTH_NUMBERS[name] ?: return null
     val after = match.range.last + 1
-    val open = year.isEmpty() && (SHORT_YEAR.matchesAt(folded, after) || TIME_UNIT.matchesAt(line.folded(), after))
+    val open = year.isEmpty() && (SHORT_YEAR.matchesAt(folded, after) || TIME_UNIT.matchesAt(folded, after))
     // "mar 29 gennaio" is a Tuesday before a date, not a day in March.
     val beforeMonth = NEXT_WORD.matchAt(folded, after)?.let { isMonth(it.groupValues[1]) } == true
+    // "29 January 27" is a day in 2027 at most, never 27 January.
+    val head = folded.substring(maxOf(0, match.range.first - DAY_BEFORE_WIDTH), match.range.first)
     return writtenDate(match.range, listOf(Reading(year.toIntOrNull(), month, day.toInt())))
-        ?.takeUnless { open || beforeMonth }
+        ?.takeUnless { open || beforeMonth || DAY_BEFORE.containsMatchIn(head) }
 }
 
 private val MONTH_NUMBERS: Map<String, Int> =
@@ -48,6 +56,7 @@ private val MONTH_NUMBERS: Map<String, Int> =
         .toMap()
 
 private const val SHORT_NAME = 4
+private const val DAY_BEFORE_WIDTH = 8
 
 private val DAY_MONTH =
     Regex(
@@ -62,4 +71,5 @@ private val SHORT_YEAR = Regex(""",?[ -]'?\d\d(?![\d:h]|\.\d| ?(?:uhr|h\b|am\b|p
 
 /** What makes the number after a month an hour, not a day: "May 2 pm". */
 private val TIME_UNIT = Regex("""\.\d| ?(?:uhr|pm)(?![\p{L}])""")
+private val DAY_BEFORE = Regex("""(?<![\p{L}\p{N}.:])\d{1,2}(?:st|nd|rd|th|er|°|º|\.)?[ -]?(?:of |de )?$""")
 private val NEXT_WORD = Regex(""" (\p{L}{3,12})""")
