@@ -58,7 +58,7 @@ internal fun ReadBottomStack(
     val shipment = (reported?.values?.firstNotNullOfOrNull { it } ?: content?.shipment)?.takeUnless { junk }
     val invite = pageInvite(page, if (junk) emptyList() else content?.attachments.orEmpty(), actions)
     val date = dateTransition(state, source, actions.dates, taken = code != null || shipment != null || invite != null)
-    ReadStripStack(date, onFoldedHeight, modifier) {
+    ReadStripStack(date, page.id, onFoldedHeight, modifier) {
         DeliveryStrip(page, source, actions)
         val updates = reported?.let { state.shipmentUpdates(it, current, source.today, onTurn) }.orEmpty()
         when {
