@@ -16,8 +16,7 @@ class DatesAheadFailureTest {
 
     private fun addEight() = ids.forEachIndexed { index, id -> server.add(aheadMail(id, ago = (index + 1).days)) }
 
-    private suspend fun queued(): List<String> =
-        harness.states.read()["ada"].let { it?.arrived.orEmpty() + it?.older.orEmpty() }
+    private suspend fun queued(): List<String> = harness.place().let { it?.arrived.orEmpty() + it?.older.orEmpty() }
 
     @Test
     fun aMailTheServerAnswersWith500ForIsPassedOverAfterThreePasses() =

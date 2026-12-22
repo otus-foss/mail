@@ -4,11 +4,9 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
-import com.otusfoss.mail.core.dates.domain.ReadAhead
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.ServerSites
-import com.otusfoss.mail.core.storage.DeviceStore
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -30,9 +28,9 @@ enum class AheadReach {
 /**
  * Reads new mail for its dates before any list shows it, one record per mail as for a saved body,
  * without keeping the body. [keep] reads the bodies it is given and keeps their records beside
- * [cache]; [store] says where each login stands, so a pass cut short goes on from there. [reach]
- * is asked again before each login, each page of a listing and each batch. A login whose server,
- * store, or cache fails is left for the next pass, which takes it after the others. See
+ * [cache], which also says where each login stands, so a pass cut short goes on from there.
+ * [reach] is asked again before each login, each page of a listing and each batch. A login whose
+ * server or cache fails is left for the next pass, which takes it after the others. See
  * docs/dates.md.
  */
 class DatesAhead(
@@ -40,16 +38,14 @@ class DatesAhead(
     private val cache: MailCache,
     mailboxes: Mailboxes,
     sites: ServerSites,
-    store: DeviceStore<String, ReadAhead>,
     private val reach: () -> AheadReach,
     keep: suspend (account: MailCache, loginId: String, emails: List<EmailObject>) -> Unit,
     trackForwards: Boolean = false,
-    clock: Clock = Clock.System,
+    private val clock: Clock = Clock.System,
 ) {
-    private val states = AheadStates(store, reach, clock)
-    private val follower = AheadFollower(connections, mailboxes, states, reach, clock)
+    private val follower = AheadFollower(connections, mailboxes, reach, clock)
     private val reader =
-        AheadReader(connections, mailboxes, states, reach, keep) { login ->
+        AheadReader(connections, mailboxes, reach, keep) { login ->
             sites.listed(login)?.let { AheadRules(it, clock.lookBackStart(), trackForwards) }
         }
     private val passing = Mutex()
@@ -72,9 +68,6 @@ class DatesAhead(
             }
         }
 
-    /** Drops where a removed account stood. */
-    suspend fun forget(loginId: String) = states.forget(loginId)
-
     private suspend fun savedLogins(): List<JmapLogin> =
         orLater(emptyList()) { if (reach() == AheadReach.Nothing) emptyList() else connections.savedLogins() }
 
@@ -82,18 +75,19 @@ class DatesAhead(
     private suspend fun turn(login: JmapLogin): Boolean =
         orLater(false) {
             cache.withAccount(login.id) { account ->
-                follower.follow(login, account)
+                val place = AheadPlace(account, login.id, reach, clock)
+                follower.follow(login, place)
                 do {
-                    val more = reader.step(login, account)
+                    val more = reader.step(login, place)
                 } while (more)
                 true
             }
         }
 
     /**
-     * [work], or [otherwise] when it cannot be done now, whatever failed: the server, the cache, a
-     * device store on a full disk, or the account, which was removed meanwhile. A later pass tries
-     * again, so only the caller's own cancellation gets out.
+     * [work], or [otherwise] when it cannot be done now, whatever failed: the server, the cache,
+     * or the account, which was removed meanwhile. A later pass tries again, so only the caller's
+     * own cancellation gets out.
      */
     private suspend fun <T> orLater(
         otherwise: T,

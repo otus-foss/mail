@@ -18,8 +18,9 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   behavior › **Download mail ahead** limits that to networks that are not metered or turns it off,
   and Android's Data Saver stops it whatever the setting.
 - Address books and contact cards of every account the login reaches, by account and id.
-- Sync values per login, such as the `Email` and `Thread` states and the loaded listings, and
-  each contacts account's name, sharing, and `AddressBook` and `ContactCard` states.
+- Sync values per login, such as the `Email` and `Thread` states and the loaded listings, where
+  [reading ahead](dates.md#reading-ahead) stands, and each contacts account's name, sharing, and
+  `AddressBook` and `ContactCard` states.
 - The Inbox category of each listed email, with its reasons and the classifier's version; see
   [categories](categories.md).
 - What the device found in each saved body, and in each mail it

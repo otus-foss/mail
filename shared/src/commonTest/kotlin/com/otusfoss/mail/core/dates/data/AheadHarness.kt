@@ -2,22 +2,18 @@ package com.otusfoss.mail.core.dates.data
 
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
+import com.otusfoss.core.jmap.JmapJson
 import com.otusfoss.core.jmap.login.JmapLogin
-import com.otusfoss.core.storage.InMemoryStringMapStore
-import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.mail.core.cache.AccountMailCache
-import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.dates.domain.ReadAhead
-import com.otusfoss.mail.core.dates.domain.ReadAheadStore
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.remoteimages.data.TestClock
-import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.core.storage.decodedOrNull
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.adaLogins
-import kotlinx.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -47,32 +43,20 @@ internal fun aheadMail(
     )
 }
 
-/** A device store that fails each write while [full], as a full disk does. */
-internal class FullableStore(
-    private val map: StringMapStore = InMemoryStringMapStore(),
-) : StringMapStore by map {
-    var full = false
-
-    override fun write(values: Map<String, String>) {
-        if (full) throw IOException("No space left on device")
-        map.write(values)
-    }
-}
-
 /**
- * Reading ahead against [server] for Ada and [others]. The device's cache and where each login
- * stands live here, so another [ahead] is the app started again.
+ * Reading ahead against [server] for Ada and [others]. The device's cache lives here, so another
+ * [ahead] is the app started again.
  */
 internal class AheadHarness(
     vararg others: JmapLogin,
 ) {
     val server = AheadServer()
     val logins = adaLogins(*others)
-    val stored = InMemoryMailCache()
-    val cache = AccountMailCache(stored)
+    var stored = BrokenCache()
+        private set
+    var cache = AccountMailCache(stored)
+        private set
     val clock = TestClock(NOW)
-    val disk = FullableStore()
-    val states: DeviceStore<String, ReadAhead> = DeviceStore(disk, ReadAheadStore)
     val connections = JmapConnections(JmapClient(server.engine), logins)
     var reach = AheadReach.Everything
 
@@ -84,12 +68,27 @@ internal class AheadHarness(
             cache,
             Mailboxes(cache),
             sites,
-            states,
             { reach },
             { account, loginId, emails -> records.read(account, loginId, emails) },
             clock = clock,
         )
     }
+
+    /** Loses the cache's database while everything else the device keeps stays. */
+    fun loseCache() {
+        stored = BrokenCache()
+        cache = AccountMailCache(stored)
+    }
+
+    /** Where [loginId] stands in reading ahead; null before its first pass and once lost. */
+    suspend fun place(loginId: String = "ada"): ReadAhead? =
+        stored.value(loginId, READ_AHEAD_PLACE)?.decodedOrNull(ReadAhead.serializer())
+
+    /** Writes [state] as where Ada stands, or with null loses her place alone. */
+    suspend fun stand(state: ReadAhead?) =
+        stored.write("ada") {
+            putValue(READ_AHEAD_PLACE, state?.let { JmapJson.encodeToString(ReadAhead.serializer(), it) })
+        }
 
     /** The ids of the mails of [loginId] with a date record. */
     suspend fun read(loginId: String = "ada"): Set<String> = stored.records(loginId).keys

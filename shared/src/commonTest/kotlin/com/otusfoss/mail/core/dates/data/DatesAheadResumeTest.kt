@@ -43,10 +43,7 @@ class DatesAheadResumeTest {
             assertEquals(server.bodyAsks().distinct(), server.bodyAsks())
             assertEquals(
                 emptyList(),
-                harness.states
-                    .read()
-                    .getValue("ada")
-                    .older,
+                harness.place()?.older,
             )
         }
 
@@ -55,7 +52,7 @@ class DatesAheadResumeTest {
         runTest {
             addOld(3)
             harness.ahead().pass()
-            harness.states.write(emptyMap())
+            harness.stand(null)
 
             harness.ahead().pass()
 
@@ -64,12 +61,24 @@ class DatesAheadResumeTest {
         }
 
     @Test
+    fun aLostCacheIsReadAgainByAFirstPass() =
+        runTest {
+            addOld(3)
+            harness.ahead().pass()
+            harness.loseCache()
+
+            harness.ahead().pass()
+
+            assertEquals(setOf("m1", "m2", "m3"), harness.read())
+        }
+
+    @Test
     fun aNewFinderReadsTheFirstPassesMailAgain() =
         runTest {
             addOld(2)
             harness.ahead().pass()
             val older = DATE_FINDER_VERSION - 1
-            harness.states.update { all -> all.mapValues { it.value.copy(finder = older) } }
+            harness.stand(harness.place()?.copy(finder = older))
             harness.stored.write("ada") {
                 putObject(CacheKind.Dates, "m1", DateRecord.serializer(), DateRecord(older, 0))
             }
@@ -123,7 +132,7 @@ class DatesAheadResumeTest {
         runTest {
             val ahead = harness.ahead()
             ahead.pass()
-            val stood = harness.states.read()
+            val stood = harness.place()
             server.add(aheadMail("new", ago = 0.minutes))
             harness.reach = AheadReach.Nothing
             val before = server.requests.size
@@ -131,7 +140,7 @@ class DatesAheadResumeTest {
             ahead.pass()
 
             assertEquals(before, server.requests.size)
-            assertEquals(stood, harness.states.read())
+            assertEquals(stood, harness.place())
             harness.reach = AheadReach.Everything
             ahead.pass()
             assertEquals(setOf("new"), harness.read())
@@ -153,10 +162,7 @@ class DatesAheadResumeTest {
             assertEquals(5, server.bodyAsks().size)
             assertEquals(
                 20,
-                harness.states
-                    .read()
-                    .getValue("ada")
-                    .arrived.size,
+                harness.place()?.arrived?.size,
             )
         }
 
@@ -171,10 +177,7 @@ class DatesAheadResumeTest {
             ahead.pass()
             assertEquals(setOf("new"), harness.read())
             assertNull(
-                harness.states
-                    .read()
-                    .getValue("ada")
-                    .older,
+                harness.place()?.older,
             )
 
             harness.reach = AheadReach.Everything
@@ -216,10 +219,7 @@ class DatesAheadResumeTest {
             assertEquals(setOf("m1", "m3"), harness.read())
             assertEquals(
                 emptyList(),
-                harness.states
-                    .read()
-                    .getValue("ada")
-                    .older,
+                harness.place()?.older,
             )
         }
 }

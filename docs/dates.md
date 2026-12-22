@@ -93,7 +93,7 @@ is not read again.
 
 **Find dates in mail** in Settings › Mail behavior turns this off. Nothing is then read or saved,
 and no screen gets a date. What was kept stays, and turning it on shows it again and reads what is
-missing. Reading ahead starts again from where it stopped.
+missing. Reading ahead goes on from the place kept in the cache.
 
 A newer finder version reads again the bodies still on the device. A record whose body was already
 trimmed keeps what the older finder found. Mail that was read ahead has no body on the device, so a
@@ -138,8 +138,9 @@ whose last turn failed or was cut short goes after the others.
   is asked about before each login, each page of a listing, and each batch. While **Find dates in
   mail** is off, nothing is read and no login moves on.
 - **What is kept.** The date record, not the body, so reading ahead does not fill the cache. Each
-  login's place is in the `mail_read_ahead` store and moves after each batch, so a restart goes on
-  from there. A lost place starts a first pass again, which skips mail that has a record of the current finder.
+  login's place is a value in the cache beside its records, and moves after each batch, so a
+  restart goes on from there. A cache that is lost takes both with it, and a first pass starts
+  again. That pass skips mail that has a record of the current finder.
 - **A mail that fails.** When a request's answer is too large, does not read, never comes, or is
   `serverFail` or an HTTP 5xx, its mails are asked one by one. One that still fails stays in the
   queue while the others are read, and is passed over after it failed in three passes. A failure
@@ -149,7 +150,8 @@ whose last turn failed or was cut short goes after the others.
   file's date once it is opened or listed. Each request of five bodies that hold files costs one
   more request.
 - **A login that fails.** A login that cannot be reached, or whose cache or place cannot be written,
-  is left for a later pass, while the others go on. Removing an account drops its place.
+  is left for a later pass, while the others go on. Removing an account drops its cache, and so its
+  place.
 
 What a pass costs is in [network destinations](network.md#reading-mail-ahead-for-its-dates).
 

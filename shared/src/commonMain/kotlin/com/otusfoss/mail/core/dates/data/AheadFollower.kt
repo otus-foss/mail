@@ -2,7 +2,6 @@ package com.otusfoss.mail.core.dates.data
 
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.JmapLogin
-import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
 import com.otusfoss.mail.core.dates.domain.ReadAhead
 import com.otusfoss.mail.core.mail.MailAccount
@@ -20,7 +19,6 @@ import kotlin.time.Instant
 internal class AheadFollower(
     private val connections: JmapConnections,
     private val mailboxes: Mailboxes,
-    private val states: AheadStates,
     private val reach: () -> AheadReach,
     private val clock: Clock,
 ) {
@@ -30,31 +28,34 @@ internal class AheadFollower(
      */
     suspend fun follow(
         login: JmapLogin,
-        account: MailCache,
+        place: AheadPlace,
     ) {
-        val saved = states.of(login.id)
+        val saved = place.saved()
         if (saved == null) {
-            begin(login)
+            begin(login, place)
         } else {
-            if (account.value(login.id, EMAIL_STATE) != saved.state) queueNew(login, saved)
-            if (saved.finder != DATE_FINDER_VERSION) lookBackAgain(login.id)
-            states.of(login.id)?.takeIf { it.older == null }?.let { listOlder(login, it) }
+            if (place.account.value(login.id, EMAIL_STATE) != saved.state) queueNew(login, place, saved)
+            if (saved.finder != DATE_FINDER_VERSION) lookBackAgain(place)
+            place.saved()?.takeIf { it.older == null }?.let { listOlder(login, place, it) }
         }
     }
 
     /** A new finder may find more in the mail of the first pass, whose bodies were never kept. */
-    private suspend fun lookBackAgain(loginId: String) {
-        states.of(loginId)?.let { states.save(loginId, it.copy(finder = DATE_FINDER_VERSION, older = null)) }
+    private suspend fun lookBackAgain(place: AheadPlace) {
+        place.saved()?.let { place.save(it.copy(finder = DATE_FINDER_VERSION, older = null)) }
     }
 
     /** A login read for the first time is followed from now, and its older mail listed once that is free. */
-    private suspend fun begin(login: JmapLogin) {
+    private suspend fun begin(
+        login: JmapLogin,
+        place: AheadPlace,
+    ) {
         val mail = connections.mailAccount(login)
         val older = if (reach() == AheadReach.Everything) mail.lookBack(clock.lookBackStart()) else null
         val state = older?.state ?: mail.connection.call(emailStateNow(mail.id)).state
         // A day of margin, since the device's clock may not agree with the server's.
         val newest = (clock.now() - 1.days).toEpochMilliseconds()
-        states.save(login.id, ReadAhead(state, newest, DATE_FINDER_VERSION, older = older?.ids))
+        place.save(ReadAhead(state, newest, DATE_FINDER_VERSION, older = older?.ids))
     }
 
     /**
@@ -64,6 +65,7 @@ internal class AheadFollower(
      */
     private suspend fun queueNew(
         login: JmapLogin,
+        place: AheadPlace,
         saved: ReadAhead,
     ) {
         val mail = connections.mailAccount(login)
@@ -73,7 +75,7 @@ internal class AheadFollower(
         val queued = news.ids.toSet()
         val arrived = (news.ids + saved.arrived).distinct().take(MAX_QUEUED_MAILS)
         val older = saved.older?.filterNot { it in queued }
-        states.save(login.id, saved.copy(state = news.state, arrived = arrived, older = older))
+        place.save(saved.copy(state = news.state, arrived = arrived, older = older))
     }
 
     /**
@@ -83,11 +85,12 @@ internal class AheadFollower(
      */
     private suspend fun listOlder(
         login: JmapLogin,
+        place: AheadPlace,
         saved: ReadAhead,
     ) {
         if (reach() != AheadReach.Everything) return
         val found = connections.mailAccount(login).lookBack(clock.lookBackStart())
-        states.save(login.id, saved.copy(older = found.ids - saved.arrived.toSet()))
+        place.save(saved.copy(older = found.ids - saved.arrived.toSet()))
     }
 
     private suspend fun MailAccount.lookBack(after: Instant) = receivedSince(after, mailboxes.of(this), ::endWhenOff)

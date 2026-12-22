@@ -15,11 +15,7 @@ class DatesAheadHostileTest {
 
     private val rest = (1..8).filter { it != 3 }.map { "m$it" }.toSet()
 
-    private suspend fun older() =
-        harness.states
-            .read()
-            .getValue("ada")
-            .older
+    private suspend fun older() = harness.place()?.older
 
     /** Runs the passes a mail is given before it is passed over, checking that the others are read at once. */
     private suspend fun passedOverAfterThreePasses() {
@@ -62,19 +58,13 @@ class DatesAheadHostileTest {
             ahead.pass()
             assertEquals(
                 listOf("poison"),
-                harness.states
-                    .read()
-                    .getValue("ada")
-                    .arrived,
+                harness.place()?.arrived,
             )
             ahead.pass()
 
             assertEquals(
                 emptyList(),
-                harness.states
-                    .read()
-                    .getValue("ada")
-                    .arrived,
+                harness.place()?.arrived,
             )
             server.add(aheadMail("after", ago = 0.minutes))
             ahead.pass()
@@ -96,10 +86,7 @@ class DatesAheadHostileTest {
             assertEquals(setOf("direct"), harness.read())
             assertEquals(
                 emptyList(),
-                harness.states
-                    .read()
-                    .getValue("ada")
-                    .older,
+                harness.place()?.older,
             )
         }
 }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** One login's trouble leaves the others their turn. */
 class DatesAheadTurnsTest {
@@ -98,20 +99,20 @@ class DatesAheadTurnsTest {
             harness.ahead().pass()
 
             assertEquals(1, server.requests.flatten().count { it.name == "Email/query" })
-            assertEquals(emptyMap(), harness.states.read())
+            assertNull(harness.place())
         }
 
     @Test
-    fun aStoreThatCannotBeWrittenLeavesEveryLoginForTheNextPass() =
+    fun aCacheThatCannotBeWrittenLeavesEveryLoginForTheNextPass() =
         runTest {
             server.add(aheadMail("m1"))
-            harness.disk.full = true
+            harness.stored.writesFail = true
             val ahead = harness.ahead()
 
             ahead.pass()
             assertEquals(emptySet(), harness.read())
 
-            harness.disk.full = false
+            harness.stored.writesFail = false
             ahead.pass()
             assertEquals(setOf("m1"), harness.read())
             assertEquals(setOf("m1"), harness.read("bob"))

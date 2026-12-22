@@ -21,7 +21,6 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 internal class AheadReader(
     private val connections: JmapConnections,
     private val mailboxes: Mailboxes,
-    private val states: AheadStates,
     private val reach: () -> AheadReach,
     private val keep: suspend (account: MailCache, loginId: String, emails: List<EmailObject>) -> Unit,
     /** What is worth reading of a login's mail; null while its server's domain is unknown. */
@@ -44,16 +43,16 @@ internal class AheadReader(
     /** Reads the next few mails of [login]'s queues; false once there is nothing more to do now. */
     suspend fun step(
         login: JmapLogin,
-        account: MailCache,
+        place: AheadPlace,
     ): Boolean {
-        val turn = next(login.id) ?: return false
-        val missing = readFromDevice(login.id, account, turn)
-        return missing != null && (missing.isEmpty() || fetch(login, account, turn.copy(ids = missing)))
+        val turn = next(place) ?: return false
+        val missing = readFromDevice(place, turn)
+        return missing != null && (missing.isEmpty() || fetch(login, place, turn.copy(ids = missing)))
     }
 
-    private fun next(loginId: String): Turn? =
-        states.of(loginId)?.let { saved ->
-            fun List<String>.waiting() = filterNot { MessageKey(loginId, it) in skipped }
+    private suspend fun next(place: AheadPlace): Turn? =
+        place.saved()?.let { saved ->
+            fun List<String>.waiting() = filterNot { MessageKey(place.loginId, it) in skipped }
             val arrived = saved.arrived.waiting()
             val older = arrived.isEmpty()
             val ids = (if (older) saved.older.orEmpty().waiting() else arrived).take(CHUNK)
@@ -68,29 +67,30 @@ internal class AheadReader(
      * nothing may be read any more.
      */
     private suspend fun readFromDevice(
-        loginId: String,
-        account: MailCache,
+        place: AheadPlace,
         turn: Turn,
     ): List<String>? {
+        val account = place.account
+        val loginId = place.loginId
         val unread = turn.ids - account.readIds(loginId, turn.ids)
         val onDevice = account.objects(loginId, CacheKind.Body, EmailObject.serializer(), unread)
         if (onDevice.isNotEmpty()) keep(account, loginId, onDevice.values.toList())
         if (!mayRead(turn.older)) return null
         val missing = unread.filterNot { it in onDevice }
-        states.finish(loginId, turn.ids - missing.toSet())
+        place.finish(turn.ids - missing.toSet())
         return missing
     }
 
     /** Reads mails from the server, of which the device has neither a record nor a body. */
     private suspend fun fetch(
         login: JmapLogin,
-        account: MailCache,
+        place: AheadPlace,
         turn: Turn,
     ): Boolean {
         val mail = connections.mailAccount(login)
-        val wanted = worthABody(login, mail, turn.ids.take(mail.session.getBatch))
+        val wanted = worthABody(login, mail, place, turn.ids.take(mail.session.getBatch))
         return wanted != null &&
-            wanted.chunked(BODY_BATCH).all { mayRead(turn.older) && read(mail, login.id, account, it, turn.older) }
+            wanted.chunked(BODY_BATCH).all { mayRead(turn.older) && read(mail, place, it, turn.older) }
     }
 
     /**
@@ -100,13 +100,14 @@ internal class AheadReader(
     private suspend fun worthABody(
         login: JmapLogin,
         mail: MailAccount,
+        place: AheadPlace,
         ids: List<String>,
     ): Set<String>? {
         val rules = rulesFor(login) ?: return null
         val envelopes = mail.envelopes(mailboxes, ids, rules)
         val later = stillQueued(login.id, envelopes.unreadable)
         val wanted = envelopes.found.filterValues { it.wanted }.keys
-        states.finish(login.id, ids - wanted - later, envelopes.found.values.mapNotNull { it.received })
+        place.finish(ids - wanted - later, envelopes.found.values.mapNotNull { it.received })
         // Several that all failed point at the server rather than at one mail.
         return wanted.takeUnless { envelopes.found.isEmpty() && later.size > 1 }
     }
@@ -114,11 +115,12 @@ internal class AheadReader(
     /** Reads the bodies of [ids] and keeps their records; false when the login's turn ends here. */
     private suspend fun read(
         mail: MailAccount,
-        loginId: String,
-        account: MailCache,
+        place: AheadPlace,
         ids: List<String>,
         older: Boolean,
     ): Boolean {
+        val account = place.account
+        val loginId = place.loginId
         val bodies = mail.bodies(ids)
         if (!mayRead(older)) return false
         keep(account, loginId, bodies.found.values.toList())
@@ -126,7 +128,7 @@ internal class AheadReader(
         // None of those that came could be kept, which points at the server or the device.
         val unkept = if (kept.isEmpty()) bodies.found.keys else emptySet()
         val later = stillQueued(loginId, bodies.unreadable + unkept)
-        states.finish(loginId, ids - later)
+        place.finish(ids - later)
         return kept.isNotEmpty() || (bodies.found.isEmpty() && later.size <= 1)
     }
 

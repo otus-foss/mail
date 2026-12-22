@@ -115,7 +115,6 @@ class DateServices internal constructor(
             cache,
             mailboxes,
             sites,
-            stores.readAhead,
             host::aheadReach,
             ::bodiesSaved,
             host.trackForwards,
@@ -174,7 +173,6 @@ class DateServices internal constructor(
 
     /** Forgets on [main], where the user's corrections are written, so that none made meanwhile is lost. */
     override suspend fun removing(loginId: String) {
-        ahead.forget(loginId)
         files.forget(loginId)
         if (!handedOver && loginId !in kept.logins) return
         withContext(main) {

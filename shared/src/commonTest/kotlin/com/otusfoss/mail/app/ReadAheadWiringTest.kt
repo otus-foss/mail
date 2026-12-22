@@ -3,6 +3,7 @@ package com.otusfoss.mail.app
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.dates.data.AheadServer
+import com.otusfoss.mail.core.dates.data.READ_AHEAD_PLACE
 import com.otusfoss.mail.core.dates.data.aheadMail
 import com.otusfoss.mail.core.dates.data.records
 import com.otusfoss.mail.core.dates.data.testSuffixes
@@ -16,6 +17,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
@@ -136,6 +138,6 @@ class ReadAheadWiringTest {
             pass.await()
 
             assertEquals(emptyMap(), cache.records())
-            assertEquals(emptyMap(), devices.readAhead.read())
+            assertNull(cache.value("ada", READ_AHEAD_PLACE))
         }
 }

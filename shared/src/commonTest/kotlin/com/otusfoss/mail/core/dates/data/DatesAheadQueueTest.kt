@@ -25,11 +25,7 @@ class DatesAheadQueueTest {
         ahead.pass()
     }
 
-    private suspend fun queued() =
-        harness.states
-            .read()
-            .getValue("ada")
-            .arrived
+    private suspend fun queued() = harness.place()?.arrived.orEmpty()
 
     @Test
     fun newMailPushesNoWaitingOneOut() =
