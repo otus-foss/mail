@@ -91,7 +91,7 @@ internal class MailStates(
         }
 
     val accounts: AccountsState =
-        AccountsState(services.accounts, scope) {
+        AccountsState(services.accounts, scope, services.signIns) {
             list.refreshAll()
             contacts.reload()
             folders.reload()

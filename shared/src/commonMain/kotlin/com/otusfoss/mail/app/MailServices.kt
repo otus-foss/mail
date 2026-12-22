@@ -1,7 +1,7 @@
 package com.otusfoss.mail.app
 
-import com.otusfoss.core.accounts.data.JmapAccountRepository
 import com.otusfoss.core.accounts.domain.AccountRepository
+import com.otusfoss.core.accounts.domain.ProviderSignIns
 import com.otusfoss.core.avatar.AvatarCacheConfig
 import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.core.avatar.AvatarService
@@ -151,16 +151,13 @@ class MailServices(
     internal fun ownAvatars(options: () -> AvatarOptions): JmapOwnAvatars =
         JmapOwnAvatars(connections, avatars, options)
 
-    internal val accounts: AccountRepository by lazy {
+    private val accountServices by lazy {
         val device = DeviceAccountData(stores, outbox, instantPush, host.alerts) { remoteImages.forget(it) }
-        JmapAccountRepository(
-            client,
-            connections,
-            logins,
-            MailAccountService,
-            listOf(device, changes, compose.drafts, folderChanges, accountCache, retention, avatars),
-        )
+        val followers = listOf(device, changes, compose.drafts, folderChanges, accountCache, retention, avatars)
+        AccountServices(client, connections, logins, followers, host.signIn)
     }
+    internal val accounts: AccountRepository get() = accountServices.repository
+    internal val signIns: ProviderSignIns? get() = accountServices.signIns
 
     /** Marks and moves that wait for the server; see docs/storage.md. */
     private val changes by lazy {
