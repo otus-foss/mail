@@ -196,7 +196,8 @@ private val EVERY_ONE =
 private val HAPPENED =
     wholeWords(
         listOf("was", "were", "has", "have", "had", "got", "wurde", "wurden", "hat", "haben") +
-            listOf("(?:a|ont)(?: \\p{L}{1,20})? été", "avons", "abbiamo", "stat[oaie]"),
+            listOf("(?:a|ont)(?: \\p{L}{1,20})? été", "avons", "abbiamo", "stat[oaie]") +
+            listOf("wir müssen", "müssen wir", "nous devons", "dobbiamo", "$NAMED_DAY(?:'s)?"),
     )
 
 private val ONE_OF_ANY =

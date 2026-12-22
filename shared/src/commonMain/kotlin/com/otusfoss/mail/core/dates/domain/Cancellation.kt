@@ -65,6 +65,7 @@ internal val NO_CLASS =
     wholeWords(
         listOf("there (?:is|will be) no (?:class|lesson|course|session|training)(?! fee| charge)") +
             listOf("there's no (?:class|lesson|course|session|training)(?! fee| charge)") +
+            listOf("no (?:class|classes|lesson|lessons|session|training) (?:on )?$NAMED_DAY") +
             listOf("(?:es gibt|findet) (?:[^ .]{1,20} ){0,2}kein(?:en)? (?:kurs|training|unterricht)") +
             listOf("il n'y (?:a|aura) pas de cours", "non (?:c'è|ci sarà) (?:lezione|corso)"),
     )
@@ -125,15 +126,19 @@ private fun keepsSomething(sentence: String): Boolean =
 internal fun namesABooking(sentence: String): Boolean =
     ONE_BOOKED.containsMatchIn(sentence) ||
         WHOLE_BOOKING.containsMatchIn(sentence) ||
-        VISIT_WORDS.containsMatchIn(sentence)
+        VISIT_WORDS.containsMatchIn(sentence) ||
+        VISIT_NOUN.containsMatchIn(sentence)
 
 internal fun namesWhatIsBooked(sentence: String): Boolean =
-    WHOLE_BOOKING.containsMatchIn(sentence) || ONE_BOOKED.containsMatchIn(sentence) || ALONE.matches(sentence)
+    WHOLE_BOOKING.containsMatchIn(sentence) ||
+        ONE_BOOKED.containsMatchIn(sentence) ||
+        VISIT_NOUN.containsMatchIn(sentence) ||
+        ALONE.matches(sentence)
 
 private val CANCEL =
     foldedRegex(
         """cancel|called off|abgesagt|absage|storn(?:ier|obestätigung)|annul|disdett|gestrichen|supprim|soppress|""" +
-            """abzusag|ausfallen|gelöscht|disdir|diary|calendar""",
+            """abzusag|ausfallen|entfallen|gelöscht|disdir|diary|calendar""",
     )
 
 /** The thing done, as a past participle, in the four languages. */

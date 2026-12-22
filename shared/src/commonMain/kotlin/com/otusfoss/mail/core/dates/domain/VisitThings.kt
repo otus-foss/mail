@@ -100,5 +100,8 @@ internal val VISIT_THING = wholeWords(ENGLISH_THINGS + GERMAN_THINGS + FRENCH_TH
 
 internal val SOMEBODY_DOWN = wholeWords(DOWN_FOR)
 
-/** The words of [VISIT_THING] as a pattern, for a rule that asks what stands before one. */
-internal val THING_PATTERN: String = wholeWords(ENGLISH_THINGS + GERMAN_THINGS + FRENCH_THINGS + ITALIAN_THINGS).pattern
+/** The nouns of [VISIT_THING] alone. */
+internal val VISIT_NOUN = wholeWords(ENGLISH_THINGS + GERMAN_THINGS + FRENCH_THINGS + ITALIAN_THINGS)
+
+/** [VISIT_NOUN] as a pattern, for a rule that asks what stands before one. */
+internal val THING_PATTERN: String = VISIT_NOUN.pattern

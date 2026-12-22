@@ -16,11 +16,14 @@ internal val WHOLE_BOOKING =
 internal val ONE_BOOKED =
     foldedRegex(
         """(?<![\p{L}])(?:flight|train|bus|ferry|crossing|ticket|concert|show|event|performance|screening|table|""" +
+            """dinner|lunch|""" +
             """stay|room|rental|ride|appointment|visit|visite|visita|class|course|lesson|session|""" +
-            """(?:rück|hin|anschluss)?(?:flug|zug|fahrt)|tisch|aufenthalt|miet(?:wagen|auto)|""" +
+            """(?:rück|hin|anschluss|probe|stadtrund)?(?:flug|zug|fahrt)|tisch|aufenthalt|miet(?:wagen|auto)|""" +
             """\p{L}{0,20}(?:konzert|veranstaltung|vorstellung|zimmer|termins?|ticket|kurs)|vol|billet|spectacle|""" +
+            """représentation|""" +
             """sejour|chambre|trajet|traversee|rendez-vous|cours|seance|volo|treno|biglietto|concerto|""" +
-            """spettacolo|soggiorno|camera|tavolo|appuntamento|corso|lezione)(?![\p{L}])""",
+            """spettacolo|evento|événement|soggiorno|camera|tavolo|appuntamento|corso|lezione|""" +
+            """rappresentazione)(?![\p{L}])""",
     )
 
 /** Words that make a moved office or a fee that "entfällt" about a visit after all. */

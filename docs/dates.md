@@ -424,15 +424,19 @@ A visit is also called off without a sentence that says "is cancelled" (`SenderC
 - the sender **must** call it off: we, I, "wir", "ich", "nous", "je" or an Italian verb form, a
   word for must, need to, forced to or regret to, then a word for cancelling or moving. The words
   between do not matter;
-- the sender **cannot** keep it: cannot, unable to, "nicht wahrnehmen können", then seeing,
-  keeping or holding the visit or the reader;
+- the sender, or somebody the sender sends, **cannot** keep it (`CannotKeep.kt`): cannot, unable to,
+  "nicht wahrnehmen können", then seeing, keeping or holding the visit or the reader, or coming on
+  a named day. A question that follows ("could we do Friday?") leaves the news as it is;
 - the **visit had to go**: "has had to be cancelled", "muss ausfallen", "a dû être annulé", "deve
   essere annullato".
 
 A reader who must or may cancel is none of these. Neither is a possibility ("we may have to"), a
-rule with its notice ("24 hours", "vorher", "without a deposit"), a denial, somebody else's visit
-("den Termin von Herrn Meier"), an older one ("your last appointment"), or a sentence that says
+rule with its notice ("24 hours", "vorher", "without a deposit"), a denial, or a sentence that says
 the reader's visit is not affected.
+
+What a sentence calls off can also be something else (`AnotherVisit.kt`): an older visit ("your last
+appointment"), somebody else's ("den Termin von Herrn Meier"), the sender's train, or only the
+room, which leaves the day.
 
 ### Paid
 

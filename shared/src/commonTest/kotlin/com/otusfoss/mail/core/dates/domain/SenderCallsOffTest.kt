@@ -1,22 +1,12 @@
 package com.otusfoss.mail.core.dates.domain
 
-import kotlinx.datetime.LocalDate
 import kotlin.test.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /** A later mail takes the visit back when the sender must call it off, cannot keep it, or says it had to go. */
 class SenderCallsOffTest {
-    private fun off(text: String) =
-        withdrawals("Hello", listOf(text), LocalDate(2027, 1, 12)).any { it.kind == DateKind.Event }
-
-    private fun takes(vararg texts: String) = texts.forEach { assertTrue(off(it), it) }
-
-    private fun leaves(vararg texts: String) = texts.forEach { assertFalse(off(it), it) }
-
     @Test
     fun theSenderMustCallItOff() =
-        takes(
+        visitTakenBack(
             "We're sorry, but we need to cancel your appointment tomorrow.",
             "We are having to cancel your appointment because Dr Hill is ill.",
             "I'm afraid I must cancel our meeting tomorrow.",
@@ -26,11 +16,13 @@ class SenderCallsOffTest {
             "Je dois annuler notre rendez-vous de demain, je suis malade.",
             "Nous sommes contraints d'annuler votre rendez-vous.",
             "Siamo costretti a disdire l'appuntamento.",
+            "We've had to postpone Thursday's workshop.",
+            "I'm really sorry but something's come up and I have to cancel. Speak soon.",
         )
 
     @Test
     fun theSenderCannotKeepIt() =
-        takes(
+        visitTakenBack(
             "We're unable to see you on 14 January after all.",
             "Sadly we cannot keep your appointment on 14 January.",
             "Leider können wir Ihren Termin am 14. Januar nicht wahrnehmen.",
@@ -40,18 +32,21 @@ class SenderCallsOffTest {
 
     @Test
     fun theVisitHadToGo() =
-        takes(
+        visitTakenBack(
             "Your appointment has had to be cancelled.",
             "Die Sitzung musste abgesagt werden.",
             "Leider muss das Konzert ausfallen.",
             "Votre rendez-vous a dû être annulé.",
             "La visita deve essere annullata.",
             "Il concerto non potrà svolgersi.",
+            "Hi all, no class tomorrow, I've lost my voice!",
+            "Domani la lezione è sospesa, l'insegnante è ammalata.",
+            "Wir haben die Probefahrt am Donnerstag gestrichen, das Fahrzeug ist bereits verkauft.",
         )
 
     @Test
     fun theCancellationIsDone() =
-        takes(
+        visitTakenBack(
             "Your cancellation is confirmed. We hope to see you another time.",
             "Hiermit bestätigen wir die Absage Ihres Termins.",
             "Wir haben Ihren Termin wie gewünscht gelöscht.",
@@ -60,7 +55,7 @@ class SenderCallsOffTest {
 
     @Test
     fun theReaderMayOrMustCancel() =
-        leaves(
+        visitStays(
             "Si nous devons annuler votre rendez-vous, nous vous appellerons.",
             "Se non possiamo riceverla, la contatteremo.",
             "Should we have to cancel your flight, you are entitled to a refund.",
@@ -73,7 +68,7 @@ class SenderCallsOffTest {
 
     @Test
     fun somethingElseIsMeantOrTheVisitStays() =
-        leaves(
+        visitStays(
             "We had to cancel the 9am class, but your appointment is not affected.",
             "Wir müssen den Termin von Herrn Meier absagen.",
             "We are sorry that your last appointment had to be cancelled.",

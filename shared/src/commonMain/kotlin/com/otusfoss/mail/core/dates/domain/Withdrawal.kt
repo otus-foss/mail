@@ -106,7 +106,7 @@ private fun namesAVisit(sentence: String): Boolean =
     namesWhatIsBooked(ORDER_WORDS.replace(sentence, " ")) ||
         MEANS_A_VISIT.containsMatchIn(sentence) ||
         VISIT_WORDS.containsMatchIn(sentence) ||
-        OUR_MEETING.containsMatchIn(sentence)
+        namesOurs(sentence)
 
 /** What one sentence takes: the [days] it names, or [all] when it names none it could mean. */
 private class Taken(
@@ -213,8 +213,7 @@ private val CHANGED =
 private val ORDER_WORDS = Regex("""(?<![\p{L}])(?:order|\p{L}{0,20}bestellung|commande|ordine)(?![\p{L}])""")
 private val MEANS_A_VISIT =
     Regex(
-        """(?<![\p{L}])(?:(?:host|seat|accommodate|see) you(?! go)(?![\p{L}])|(?:have|had) to cancel[.!]?$|""" +
-            """vous recevoir|riceverla|riceverti|""" +
+        """(?<![\p{L}])(?:(?:host|seat|accommodate) you(?![\p{L}])|(?:have|had) to cancel[.!]?$|""" +
             """absagen[.!]?$|(?:out of|from) (?:the|our) diary(?![\p{L}]))""",
     )
 private val WE_MUST_CANCEL = Regex("""(?<![\p{L}])we (?:have|had) to cancel your(?![\p{L}])""")
