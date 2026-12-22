@@ -81,6 +81,26 @@ class DateLabelsTest {
     }
 
     @Test
+    fun aComingDayInAnotherYearNamesItFromSixMonthsAheadOn() {
+        val december = LocalDate(2026, 12, 22)
+        val words = { day: LocalDate -> dayFirst.pillWords(date(DateKind.Due, day), december) }
+
+        assertEquals("Due 29 Jan", words(LocalDate(2027, 1, 29)))
+        assertEquals("Due 21 Jun", words(LocalDate(2027, 6, 21)))
+        assertEquals("Due 22 Jun 2027", words(LocalDate(2027, 6, 22)))
+        assertEquals("Due 20 Dec 2027", words(LocalDate(2027, 12, 20)))
+        assertEquals("Due Fri 29 Jan", dayFirst.dateTitle(date(DateKind.Due, LocalDate(2027, 1, 29)), december))
+    }
+
+    @Test
+    fun aComingDayThisYearNeverNamesIt() =
+        assertEquals("31 Dec", dayFirst.pillWords(date(DateKind.Event, LocalDate(2027, 12, 31)), today))
+
+    @Test
+    fun aDayGoneByNamesAnotherYear() =
+        assertEquals("Thu 31 Dec 2026", dayFirst.dayLabel(LocalDate(2026, 12, 31), null, today))
+
+    @Test
     fun theDistanceIsAlwaysCountedInDays() {
         assertEquals("Today", daysAway(today, today))
         assertEquals("Tomorrow", daysAway(LocalDate(2027, 1, 25), today))

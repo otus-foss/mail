@@ -333,12 +333,12 @@ takes the place of the row's marks. A date keeps them, and takes only the place 
 | Trial end | Trial ends today | Trial ends tomorrow | Trial ends 1 Feb |
 | Event | Today | Tomorrow | 12 Mar |
 
-An event's pill starts with a calendar symbol. The year shows when it is not this year. The pill
-names the date the open mail's strip names (`conversationDate`), and goes once its day is over.
-Every list shows it except Drafts, Scheduled, Sent, Trash, and Spam. A tap opens the date sheet
-over the list, without opening the mail or marking it read. While rows are selected, a tap on a
-date pill selects the row. TalkBack reads the pill's words with the row, and its action is "Show
-the date".
+An event's pill starts with a calendar symbol. The year shows when the day is in another year and
+six months or more ahead. The pill names the date the open mail's strip names (`conversationDate`),
+and goes once its day is over. Every list shows it except Drafts, Scheduled, Sent, Trash, and Spam.
+A tap opens the date sheet over the list, without opening the mail or marking it read. While rows
+are selected, a tap on a date pill selects the row. TalkBack reads the pill's words with the row,
+and its action is "Show the date".
 
 The pill is worked out while the row draws (`RowDates`), so a new date, a correction, and midnight
 redraw only the rows they change.

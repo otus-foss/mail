@@ -432,17 +432,17 @@ A newer mail also takes back:
 
 ## The strip
 
-The Read view shows the date on a strip: "Due Fri 29 Jan", "Renews Wed 3 Feb",
-"Trial ends Mon 1 Feb", or for an event "Fri 12 Mar, 20:00". The time is the one the mail prints,
-and the year shows when it is not this year. The second line counts the days: "Today", "Tomorrow",
-or "In 5 days". For a date in the calendar it says "In your calendar" instead. Both follow the
-clock, so the strip counts down at midnight and leaves once the day is over. While the conversation
-of a deadline waits for a [reminder](reminders.md), the line names it in place of either: "Reminds
-you Thu 28 Jan, 8:00". A reminder's day names its year only from a year ahead, so next month's needs
-none in December.
+The Read view shows the date on a strip: "Due Fri 29 Jan", "Renews Wed 3 Feb", "Trial ends Mon 1
+Feb", or for an event "Fri 12 Mar, 20:00". The time is the one the mail prints, and the year shows
+when the day is in another year and six months or more ahead, so a day in January needs none in
+December. The pill, Upcoming, both sheets, and reminders follow the same rule. The second line
+counts the days: "Today", "Tomorrow", or "In 5 days". For a date in the calendar it says "In your
+calendar" instead. Both follow the clock, so the strip counts down at midnight and leaves once the
+day is over. While the conversation of a deadline waits for a [reminder](reminders.md), the line
+names it in place of either: "Reminds you Thu 28 Jan, 8:00".
 
 The strip keeps its height as the second line changes on a screen 360 dp wide or more. On a 320 dp
-screen a longer line, such as "Reminds you Wed 19 Jan, 23:55", puts the button on a line of its own,
+screen a longer line, such as "Reminds you Wed 29 Sep, 23:55", puts the button on a line of its own,
 and with large text the line can take a second one. The strip then grows on the layout-change motion.
 Nothing is cut.
 

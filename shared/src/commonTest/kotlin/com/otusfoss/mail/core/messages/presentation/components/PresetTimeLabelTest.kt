@@ -12,14 +12,14 @@ class PresetTimeLabelTest {
     private val dates = DateFormatter(DateFormatPreference.DayMonthYearDots)
 
     @Test
-    fun aDayWithinAYearHasNoYearEvenInAnotherOne() {
+    fun aDayWithinSixMonthsHasNoYearEvenInAnotherOne() {
         assertEquals("Thu 28 Jan, 8:00", dates.presetTimeLabel(LocalDateTime(2027, 1, 28, 8, 0), now))
-        assertEquals("Thu 30 Dec, 8:00", dates.presetTimeLabel(LocalDateTime(2027, 12, 30, 8, 0), now))
+        assertEquals("Tue 29 Jun, 8:00", dates.presetTimeLabel(LocalDateTime(2027, 6, 29, 8, 0), now))
     }
 
     @Test
-    fun aDayFromAYearAheadOnNamesItsYear() {
-        assertEquals("Fri 31 Dec 2027, 8:00", dates.presetTimeLabel(LocalDateTime(2027, 12, 31, 8, 0), now))
+    fun aDayInAnotherYearFromSixMonthsAheadOnNamesIt() {
+        assertEquals("Wed 30 Jun 2027, 8:00", dates.presetTimeLabel(LocalDateTime(2027, 6, 30, 8, 0), now))
         assertEquals("Tue 26 Dec 2028, 8:00", dates.presetTimeLabel(LocalDateTime(2028, 12, 26, 8, 0), now))
     }
 }

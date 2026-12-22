@@ -80,14 +80,14 @@ class DayBeforeSheetTest {
     }
 
     @Test
-    fun aDayBeforeInTheNewYearNeedsNoYearWithinAYear() {
-        show(sunday, LocalDateTime(2028, 1, 23, 8, 0))
+    fun aDayBeforeInTheNewYearNeedsNoYearWhenItIsNear() {
+        show(LocalDateTime(2027, 12, 27, 10, 0), LocalDateTime(2028, 1, 3, 8, 0))
 
-        shows("Sun 23 Jan, 8:00")
+        shows("Mon 3 Jan, 8:00")
     }
 
     @Test
-    fun aDayBeforeAYearOrMoreAwaySaysItsYear() {
+    fun aDayBeforeInAnotherYearFarAheadSaysItsYear() {
         show(sunday, LocalDateTime(2028, 1, 27, 8, 0))
 
         shows("Thu 27 Jan 2028, 8:00")

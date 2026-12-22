@@ -24,7 +24,8 @@ device shows the mail as always.
 - Once the reminder is saved, a toast says when the mail comes back, such as "Reminds you today,
   18:00". Undo takes the reminder back, or brings back the one it replaced.
 - A reminder's day reads the same in the toast, the sheet, the strip, and the Reminders page:
-  weekday, day, and month, as in "Thu 28 Jan". It names the year only from a year ahead.
+  weekday, day, and month, as in "Thu 28 Jan". It names the year only when the day is in another
+  year and six months or more ahead.
 - While a mail waits, the Inbox list leaves its conversation out. Its folder's page, filters, and
   search still show it, and unread counts still count it. A new reply in the conversation shows it
   again at once, and the reminder stays.

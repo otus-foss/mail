@@ -37,6 +37,20 @@ class UpcomingScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "w320dp-h892dp-xxhdpi", fontScale = 2f)
+    fun largeTypeNarrow() {
+        compose.showUpcoming(UpcomingScene.longWithParcel, actions = null)
+        compose.screenshot("upcoming/large_type_narrow")
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    fun theNewYearNamesItsYearOnlyFarAhead() {
+        compose.showUpcoming(UpcomingScene.turnOfYear)
+        compose.screenshot("upcoming/turn_of_year")
+    }
+
+    @Test
     @Config(qualifiers = "w320dp-h640dp-xxhdpi")
     fun narrowScreen() {
         compose.showUpcoming()

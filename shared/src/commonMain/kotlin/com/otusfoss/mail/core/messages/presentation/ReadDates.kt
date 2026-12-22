@@ -33,14 +33,20 @@ fun DateFormatter.weekdayLabel(
 ): String = weekdayLabel(date, withYear = date.year != today.year)
 
 /**
- * The day of a time that is still coming, such as a reminder's, as "Thu 28 Jan". Within a year the
- * weekday says which day it is, so the line stays short in December; from a year after [today] on,
- * the year shows.
+ * Whether a coming day, such as a bill's, names its year as of [today]: only in another year and
+ * six months or more ahead. Nearer than that, day and month say which day is meant, so a row stays
+ * short in December. A day gone by names any year but this one.
  */
+fun namesYear(
+    date: LocalDate,
+    today: LocalDate,
+): Boolean = date.year != today.year && (date < today || date >= today.plus(DatePeriod(months = 6)))
+
+/** A coming day with its weekday, such as "Thu 28 Jan", and its year as [namesYear] says. */
 fun DateFormatter.comingDayLabel(
     date: LocalDate,
     today: LocalDate,
-): String = weekdayLabel(date, withYear = date >= today.plus(DatePeriod(years = 1)))
+): String = weekdayLabel(date, withYear = namesYear(date, today))
 
 /** The full timestamp the date pill opens, such as "Oct 12, 2026, 09:14". */
 fun DateFormatter.fullLabel(received: ReceivedAt): String =

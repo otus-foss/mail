@@ -56,6 +56,24 @@ internal object UpcomingScene {
             row("Halle Zwölf", "Dein Ticket: Nachtfalter, live", DateKind.Event, LocalDate(2027, 1, 25)),
         )
 
+    /** Read on 22 December: only a day in the new year six months or more ahead names its year. */
+    val turnOfYear =
+        page(
+            row("Wasserwerk Birkental", "Rechnung für Januar", DateKind.Due, LocalDate(2027, 1, 29)),
+            row("Skizze", "Your trial ends soon", DateKind.TrialEnd, LocalDate(2027, 2, 1)),
+            row("Pension Seeblick", "Ihre Buchung", DateKind.Event, LocalDate(2027, 6, 21)),
+            row("Lumen Music", "Your plan renews soon", DateKind.Renewal, LocalDate(2027, 12, 20)),
+        ).copy(now = LocalDateTime(2026, 12, 22, 10, 0))
+
+    /** [long] with a parcel to track on the row that names a year. */
+    val longWithParcel =
+        long.copy(
+            rows =
+                long.rows.map { row ->
+                    if (row.placedBy?.at?.year == 2028) row.asParcel() else row
+                },
+        )
+
     val empty = DateList(now, rows = emptyList(), dates = emptyMap())
 
     private fun page(vararg rows: MailMessage) = DateList(now, rows.toList(), dates = emptyMap())
@@ -82,6 +100,12 @@ internal object UpcomingScene {
     }
 
     private fun MailMessage.unread() = copy(attributes = attributes.copy(unread = true))
+
+    private fun MailMessage.asParcel() =
+        copy(
+            sender = MailSender("Die Schweizerische Post", "pakete@post.ch", brandDomain = "post.ch"),
+            preview = "Sendungsnummer: 99.35.123456.12345678. Ihre Post",
+        )
 
     private fun MailMessage.withFile() = copy(attributes = attributes.copy(hasAttachment = true))
 }

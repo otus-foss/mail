@@ -33,15 +33,15 @@ class DateRemindTest {
     private val dates = mailDates("bill" to DateScene.due)
     private val dayBefore = LocalDateTime(2027, 1, 28, 8, 0)
 
-    /** A time this year and one in the next, which names no year within a year. */
+    /** A time in a few days and one late in the year. */
     private val lines =
         listOf(
             dayBefore to REMINDS,
-            LocalDateTime(2028, 1, 1, 8, 0) to "Reminds you Sat 1 Jan, 8:00",
+            LocalDateTime(2027, 12, 1, 8, 0) to "Reminds you Wed 1 Dec, 8:00",
         )
 
-    /** About the longest second line there is for a time within a year. */
-    private val longest = LocalDateTime(2028, 1, 19, 23, 55) to "Reminds you Wed 19 Jan, 23:55"
+    /** About the longest second line there is without a year. */
+    private val longest = LocalDateTime(2027, 9, 29, 23, 55) to "Reminds you Wed 29 Sep, 23:55"
 
     /** About the longest there is at all: a time over a year away names its year. */
     private val withYear = LocalDateTime(2028, 1, 26, 23, 55) to "Reminds you Wed 26 Jan 2028, 23:55"
@@ -96,12 +96,12 @@ class DateRemindTest {
     }
 
     @Test
-    fun aReminderShowsTheYearOnlyFromAYearAheadOn() {
+    fun aReminderNamesAnotherYearSixMonthsAhead() {
         show()
-        compose.runOnUiThread { reminding.waits = LocalDateTime(2028, 1, 23, 8, 0) }
-        shows("Reminds you Sun 23 Jan, 8:00")
-        compose.runOnUiThread { reminding.waits = LocalDateTime(2028, 1, 27, 8, 0) }
-        shows("Reminds you Thu 27 Jan 2028, 8:00")
+        compose.runOnUiThread { reminding.waits = LocalDateTime(2027, 12, 31, 8, 0) }
+        shows("Reminds you Fri 31 Dec, 8:00")
+        compose.runOnUiThread { reminding.waits = LocalDateTime(2028, 1, 1, 8, 0) }
+        shows("Reminds you Sat 1 Jan 2028, 8:00")
     }
 
     @Test
