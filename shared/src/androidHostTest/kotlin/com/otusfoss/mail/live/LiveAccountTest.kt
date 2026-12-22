@@ -34,16 +34,17 @@ class LiveAccountTest {
             val subject = unique("Across accounts")
             mail.send(mail.draft(server.address(server.other), subject))
             OtherClient(server, server.other).arrival(subject)
+            if (session.accountFor(JmapCapability.CONTACTS) != null) {
+                val contacts = mail.services.contacts.load()
+                assertTrue(contacts.hasContacts && contacts.books.isNotEmpty(), "Contacts did not load")
+            }
+            assertEquals(emptyList(), split.wrong)
             if (session.accountFor(JmapCapability.SIEVE) != null) {
                 val rules =
                     mail.services.rules
                         .accounts()
                         .single { it.accountId == mail.loginId }
                 assertTrue(rules.availability is RuleAvailability.Available, "Rules: ${rules.availability}")
-            }
-            if (session.accountFor(JmapCapability.CONTACTS) != null) {
-                val contacts = mail.services.contacts.load()
-                assertTrue(contacts.hasContacts && contacts.books.isNotEmpty(), "Contacts did not load")
             }
             assertEquals(emptyList(), split.wrong)
         }
@@ -102,14 +103,14 @@ class LiveAccountTest {
                         .single { it.accountId == mail.loginId }
                 assertEquals(RuleAvailability.RulesUnavailable, rules.availability)
             }
-            if (JmapCapability.CONTACTS in lacking) {
-                val contacts = mail.services.contacts.load()
-                assertEquals(false to emptyList<String>(), contacts.hasContacts to contacts.failedLogins)
-            }
             if (JmapCapability.SUBMISSION in lacking) {
                 assertEquals(emptyList(), mail.services.drafts.identities(mail.loginId))
                 val outcome = mail.services.drafts.save(mail.draft(server.address(server.other), "Kept"))
                 assertTrue(outcome.isSuccess, "A draft could not be saved: ${outcome.exceptionOrNull()}")
+            }
+            if (JmapCapability.CONTACTS in lacking) {
+                val contacts = mail.services.contacts.load()
+                assertEquals(false to emptyList<String>(), contacts.hasContacts to contacts.failedLogins)
             }
         }
 

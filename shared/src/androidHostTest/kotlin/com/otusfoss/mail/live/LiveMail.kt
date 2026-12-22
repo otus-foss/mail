@@ -66,10 +66,12 @@ internal class LiveMail private constructor(
         time: SendTime = SendTime.Now,
     ): SentMessage = services.sender.send(draft, answered = null, time).getOrThrow()
 
+    /** The keywords of [emailId], without the attachment ones Stalwart adds on its own. */
     suspend fun keywords(
         other: OtherClient,
         emailId: String,
-    ): Set<String> = requireNotNull(other.email(emailId)) { "No email $emailId" }.names("keywords")
+    ): Set<String> =
+        requireNotNull(other.email(emailId)) { "No email $emailId" }.names("keywords") - ATTACHMENT_KEYWORDS
 
     companion object {
         suspend fun signedIn(
@@ -92,6 +94,8 @@ private fun InboxSnapshot.orFail(): InboxSnapshot {
 }
 
 internal val Set<String>.seen: Boolean get() = Keywords.SEEN in this
+
+private val ATTACHMENT_KEYWORDS = setOf("\$hasattachment", "\$hasnoattachment")
 
 /** Runs [test] against the named server, in real time. */
 internal fun live(

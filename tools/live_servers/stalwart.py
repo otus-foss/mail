@@ -37,11 +37,13 @@ WITHHELD = [
     "jmapSieveScriptValidate",
 ]
 # The limits of the second run, low enough that ordinary mail crosses each of them. Mail reads every
-# mailbox in one call, so maxGetResults stays above the folders the tests make.
+# mailbox in one call, so maxGetResults stays above the folders the tests make. Its refresh sends
+# seven calls in one request whatever the server allows, so a lower maxMethodCalls would stop every
+# test at the second load.
 LOW_LIMITS = {
     "maxGetResults": 40,
     "maxSetObjects": 4,
-    "maxMethodCalls": 4,
+    "maxMethodCalls": 8,
     "maxUploadSize": 100_000,
 }
 

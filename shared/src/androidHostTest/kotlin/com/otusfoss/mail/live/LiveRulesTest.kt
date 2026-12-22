@@ -48,6 +48,12 @@ class LiveRulesTest {
             own.create(own.mailbox("inbox"), SeedMail("Old $marker"))
             val rule = FolderRule(RuleCondition.Text(TextField.Subject, TextOperator.Contains, marker))
             withRules(mail) {
+                // Stalwart indexes subjects a moment after a mail arrives.
+                eventually {
+                    mail.services.rules
+                        .existingCount(mail.loginId, folder, rule)
+                        .takeIf { it == 1 }
+                }
                 assertEquals(1, mail.services.rules.existingCount(mail.loginId, folder, rule))
                 assertEquals(1, mail.services.rules.moveExisting(mail.loginId, folder, rule))
                 assertEquals(listOf("Old $marker"), own.emailsIn(folder).map { it.text("subject") })

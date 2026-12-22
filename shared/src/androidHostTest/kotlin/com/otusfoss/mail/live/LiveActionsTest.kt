@@ -102,11 +102,13 @@ class LiveActionsTest {
                 writer.setMailboxes(
                     mail.loginId,
                     ids.associateWith { setOf(from) },
-                    ids.associateWith { setOf(to) },
+                    ids.associateWith { setOf(trash) },
                 )
             assertEquals(ids.toSet(), moved)
-            assertEquals(10, writer.delete(mail.list(to).messages).size)
-            assertEquals(emptyList(), other.emailsIn(to))
+            // Other tests use Trash too, so delete only the ten made here.
+            val own = mail.list(trash).messages.filter { it.subject.startsWith("Many") }
+            assertEquals(10, writer.delete(own).size)
+            assertEquals(emptyList(), other.emails(ids))
         }
 
     @Test

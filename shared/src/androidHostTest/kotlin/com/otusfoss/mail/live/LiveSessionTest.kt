@@ -46,7 +46,7 @@ class LiveSessionTest {
             println("limits ${session.capabilityObjects[JmapCapability.CORE]}")
             assertNotNull(session.maxObjectsInGet)
             assertNotNull(session.maxSizeUpload)
-            if (server.limits) assertEquals(3L, session.maxObjectsInGet)
+            if (server.limits) assertEquals(40L, session.maxObjectsInGet)
         }
 
     @Test

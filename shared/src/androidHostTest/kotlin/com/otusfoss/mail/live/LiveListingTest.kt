@@ -88,6 +88,8 @@ class LiveListingTest {
                     .map { it.subject }
                     .sorted()
 
+            // Stalwart indexes addresses a moment after a mail arrives, the last one seeded last.
+            eventually { kept(InboxFilters(to = setOf("joan@example.org"))).takeIf { it.isNotEmpty() } }
             assertEquals(listOf("unread from alan"), kept(InboxFilters(status = ReadStatus.Unread)))
             assertEquals(4, kept(InboxFilters(status = ReadStatus.Read)).size)
             assertEquals(listOf("flagged"), kept(InboxFilters(quick = setOf(QuickFacet.Flagged))))
@@ -131,7 +133,7 @@ class LiveListingTest {
             val mail = LiveMail.signedIn(server)
 
             val newsletters = InboxFilters(types = setOf(TypeFacet.Newsletters))
-            val found = mail.list(folder, MailQuery(newsletters)).messages
-            assertEquals(listOf("Weekly news"), found.map { it.subject })
+            val found = eventually { mail.list(folder, MailQuery(newsletters)).messages.takeIf { it.isNotEmpty() } }
+            assertEquals(listOf("Weekly news"), found.orEmpty().map { it.subject })
         }
 }
