@@ -25,18 +25,6 @@ internal val ACTS =
             listOf("fare pervenire", "reach us", "reaches us"),
     )
 
-/** German parts a verb around its date: "geben Sie es bis 29.01. ab", within one sentence. */
-internal val SPLIT_VERB =
-    Regex(
-        """(?<![\p{L}])(?:(?:geben|gib|gebt)(?![\p{L}])[^!?]{0,120} (?:ab|mit)|""" +
-            """(?:gib|gebt|geben sie) (?:mir|uns)(?![\p{L}])[^!?]{0,120} bescheid|""" +
-            """(?:reichen|reiche|reicht)(?![\p{L}])[^!?]{0,120} ein|""" +
-            """(?:senden|sende|schicken|schicke|schickt)(?![\p{L}])[^!?]{0,120} zuruck|""" +
-            """(?:fullen|fulle|fullt|fuellen)(?![\p{L}])[^!?]{0,120} aus|""" +
-            """(?:teilen|teile|teilt)(?![\p{L}])[^!?]{0,120} mit|""" +
-            """(?:tragen|trag|tragt)(?![\p{L}])[^!?]{0,120} ein)(?![\p{L}])""",
-    )
-
 /** "Please note that" tells the reader something and asks for nothing. */
 internal val NOTE =
     wholeWords(
@@ -139,13 +127,11 @@ internal val IMPERATIVE =
         """[-*•|>· ]{0,4}(?:(?:then|also|and|und|dann|puis|poi) )?(?:""" +
             """pay|settle|transfer|submit|return|send|reply|respond|register|rsvp|confirm|complete|sign|upload|""" +
             """hand in|(?:make|arrange)(?: your| a)? payment|payable|zahlbar|pagabile|""" +
-            """(?:zahlen|bezahlen|uberweisen|begleichen|reichen|senden|schicken|geben|melden) sie|""" +
             """(?:gib|gebt|geben sie) (?:mir|uns)|sagt? (?:mir|uns)|""" +
             """tell (?:me|us)|drop (?:me|us) a line|let (?:me|us) know|""" +
             """dites-(?:moi|nous)|dis-(?:moi|nous)|(?:faites|fais)[- ](?:moi|nous) savoir|""" +
             """fatemi sapere|fateci sapere|fammi sapere|""" +
-            """zahle|bezahle|uberweise|begleiche|payez|reglez|versez|virez|renvoyez|retournez|repondez|""" +
-            """inscrivez|envoyez|transmettez|confirmez|procedez|effectuez|""" +
+            """zahle|bezahle|uberweise|begleiche|""" +
             """paga|pagate|versa|versate|salda|saldate|invia|inviate|restituisci|restituite|rispondi|conferma|""" +
             """iscriviti|effettua|effettuate|pagare|versare|saldare|payer|regler|a payer|a regler|""" +
             """(?:lei |tu )?dev[ei])(?![\p{L}'])$NOT_THE_SENDER""",
