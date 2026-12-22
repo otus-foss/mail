@@ -38,7 +38,8 @@ private val SMALL_WORDS =
     setOf("on", "by", "the", "is", "are", "at", "of", "an", "or", "be") +
         setOf("am", "den", "dem", "der", "das", "die", "zum", "zur", "bis", "spatestens", "spaetestens", "ist") +
         setOf("per", "auf", "le", "la", "les", "l'", "il", "du", "de", "des", "au", "a", "est") +
-        setOf("di", "del", "della", "al", "entro", "giorno", "e")
+        setOf("di", "del", "della", "al", "entro", "giorno", "e") +
+        setOf("automatically", "automatisch", "automatiquement", "automaticamente")
 
 /** After a renewal phrase these give the day it runs to, not the day it renews. */
 private val UNTIL_WORDS = setOf("bis", "zum", "au", "al", "a")

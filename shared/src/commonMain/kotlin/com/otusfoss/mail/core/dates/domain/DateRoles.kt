@@ -28,7 +28,8 @@ private const val HEAD = 40
 /** The last one is a bracket behind a document's number: "Invoice #1021 (January 20, 2027)". */
 private val DOCUMENT =
     Regex(
-        """(?:(?<![\p{L}])(?:rechnungsdatum|ausstellungsdatum|belegdatum|invoice date|bill date|statement date|""" +
+        """(?:(?<![\p{L}])(?:rechnungsdatum|ausstellungsdatum|belegdatum|invoice date|statement date|""" +
+            """(?<!next )bill date|""" +
             """date of issue|issue date|issued(?: on)?|dated|date de (?:la )?facture|date d'emission|emise? le|""" +
             """data (?:della )?fattura|data di emissione|emess[ao] il)""" +
             """|^(?:datum|date|data)(?= ?:? ?$)""" +

@@ -12,6 +12,9 @@ internal enum class Need {
 
     /** A word about a bill on the line or in the subject, since "scadenza" also means expiry. */
     Bill,
+
+    /** A word only a subscription has anywhere in the mail, or "plan" or its kin close by. */
+    Subscription,
 }
 
 /**

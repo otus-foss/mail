@@ -42,9 +42,14 @@ class FrenchDatesTest {
     fun renewalsTrialsAndEvents() =
         check(
             DateCase("se renouvelle le", "Votre abonnement se renouvelle le 3 février.", RENEWAL),
-            DateCase("automatiquement", "Votre forfait se renouvellera automatiquement le 3 février.", ""),
+            DateCase("automatiquement", "Votre forfait se renouvellera automatiquement le 3 février.", RENEWAL),
             DateCase("sera renouvelé", "Votre contrat sera automatiquement renouvelé le 03.02.2027.", RENEWAL),
-            DateCase("prochain prélèvement", "Formule Plus\nProchain prélèvement : 03.02.2027", RENEWAL),
+            DateCase(
+                "prochain prélèvement",
+                "Formule Plus\nProchain prélèvement : 03.02.2027",
+                RENEWAL,
+                "Votre formule",
+            ),
             DateCase("date de renouvellement", "Adhésion\nDate de renouvellement: 3 février 2027", RENEWAL),
             DateCase("date first", "Le 3 février, votre abonnement sera renouvelé.", RENEWAL),
             DateCase("essai gratuit", "Votre essai gratuit se termine le 1er février.", TRIAL),

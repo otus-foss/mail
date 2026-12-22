@@ -2,10 +2,10 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.overlappingWords
 
-private const val TRIAL = "(?:free )?trial(?: period)?"
-private const val TEST = "(?:testphase|testzeitraum|testabo|probeabo|probezeitraum|probemonat)"
-private const val ESSAI = "(?:essai gratuit|période d'essai)"
-private const val PROVA = "(?:prova gratuita|periodo di prova)"
+private const val TRIAL = "(?:\\d{1,3}[ -]day )?(?:free )?trial(?: period)?"
+private const val TEST = "(?:testphase|testzeitraum|testabo|probeabo|probezeitraum|probemonat)(?: von \\d{1,3} tagen)?"
+private const val ESSAI = "(?:essai gratuit|période d'essai)(?: de \\d{1,3} jours)?"
+private const val PROVA = "(?:prova gratuita|periodo di prova)(?: di \\d{1,3} giorni)?"
 
 private val ENDS =
     overlappingWords(
@@ -29,7 +29,7 @@ private val AFTER =
 
 /** "Your free trial of Boardly Pro ends on", with a product's name between. */
 private val TRIAL_OF = overlappingWords(listOf("$TRIAL of"))
-private val ENDS_ON = overlappingWords(listOf("ends on", "will end on", "expires on"))
+private val ENDS_ON = overlappingWords(listOf("ends on", "will end on", "expires on", "will expire on"))
 
 /** "endet deine kostenlose Testphase". */
 private val GERMAN_ENDS = overlappingWords(listOf("endet"))

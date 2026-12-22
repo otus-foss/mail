@@ -43,7 +43,7 @@ class GermanDatesTest {
                 "Der Vertrag verlängert sich automatisch um ein weiteres Jahr am 03.02.2027.",
                 RENEWAL,
             ),
-            DateCase("nächste Abbuchung", "Dein Tarif\nNächste Abbuchung: 03.02.2027", RENEWAL),
+            DateCase("nächste Abbuchung", "Dein Tarif\nNächste Abbuchung: 03.02.2027", RENEWAL, "Dein Tarif"),
             DateCase("date first", "Am 3. Februar verlängert sich Ihre Mitgliedschaft.", RENEWAL),
             DateCase("Testphase endet", "Deine Testphase endet am 01.02.2027.", TRIAL),
             DateCase("Probeabo läuft bis", "Ihr Probeabo läuft bis 1. Februar.", TRIAL),

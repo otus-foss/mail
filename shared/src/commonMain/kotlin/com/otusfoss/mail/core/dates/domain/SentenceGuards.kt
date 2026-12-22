@@ -18,7 +18,7 @@ internal fun DateLine.allows(
         }
 
         DateKind.Renewal -> {
-            context.renews && !negated(cue)
+            !negated(cue)
         }
 
         DateKind.TrialEnd -> {
@@ -85,6 +85,10 @@ private fun DateLine.meets(
 
         Need.Ask -> {
             isValueLabel(cue.range, date) || isAsked(cue)
+        }
+
+        Need.Subscription -> {
+            context.renews || speaksOfAPlan("${context.subject} ${sentenceText(cue.range)}")
         }
 
         Need.Bill -> {

@@ -3,22 +3,29 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.text.overlappingWords
 import com.otusfoss.mail.core.text.wholeWords
 
+/** A phrase that says "renew" itself needs no other word in the mail. */
 private val RENEWS =
     overlappingWords(
-        listOf("renews", "will renew", "will automatically renew", "renewal date", "next renewal") +
+        listOf("renews", "will renew", "will automatically renew", "is set to renew", "renewal date", "next renewal") +
             listOf("will be renewed", "will be automatically renewed", "will automatically be renewed") +
-            listOf("next billing date", "next payment", "next payment date", "next charge", "will be charged") +
-            listOf("will be billed", "renews automatically", "will renew automatically") +
-            listOf("erneuert sich am", "verlängerungsdatum", "nächste verlängerung", "nächste abbuchung") +
-            listOf("nächste zahlung", "nächste abrechnung", "nächster abrechnungstermin") +
+            listOf("erneuert sich am", "verlängerungsdatum", "nächste verlängerung") +
             listOf("se renouvelle(?: automatiquement)? le", "se renouvellera(?: automatiquement)? le") +
             listOf("sera(?: automatiquement)? renouvelée?(?: automatiquement)? le") +
-            listOf("date de renouvellement", "prochain renouvellement", "prochain prélèvement") +
-            listOf("prochain paiement", "prochaine facturation") +
+            listOf("date de renouvellement", "prochain renouvellement") +
             listOf("si rinnova(?: automaticamente)? il", "si rinnoverà(?: automaticamente)? il") +
             listOf("sarà(?: automaticamente)? rinnovat[oa](?: automaticamente)? il") +
             listOf("verrà(?: automaticamente)? rinnovat[oa](?: automaticamente)? il") +
-            listOf("data di rinnovo", "prossimo rinnovo", "prossimo addebito", "prossimo pagamento"),
+            listOf("data di rinnovo", "prossimo rinnovo"),
+    )
+
+/** A phrase about a charge: many things are charged, so the mail has to speak of a subscription. */
+private val CHARGES =
+    overlappingWords(
+        listOf("next billing date", "next bill date", "next payment", "next payment date", "next charge") +
+            listOf("will be charged", "will be billed", "nächste abbuchung", "nächste zahlung") +
+            listOf("nächste abrechnung", "nächster abrechnungstermin", "nächstes abrechnungsdatum") +
+            listOf("prochain prélèvement", "prochain paiement", "prochaine facturation") +
+            listOf("prossimo addebito", "prossimo pagamento"),
     )
 
 /** German puts words between: "verlängert sich automatisch um ein weiteres Jahr am". */
@@ -32,37 +39,44 @@ private val CONDITION =
             "|$TERM_PATTERN",
     )
 
-private val AFTER =
+private val RENEWS_AFTER =
     overlappingWords(
-        listOf("will renew", "will automatically renew", "renews", "we will charge", "you will be charged") +
-            listOf("verlängert", "erneuert", "sera renouvelée?", "se renouvellera", "se renouvelle") +
+        listOf("will renew", "will automatically renew", "is set to renew", "renews") +
+            listOf("sera renouvelée?", "se renouvellera", "se renouvelle") +
             listOf("si rinnova", "si rinnoverà", "verrà rinnovat[oa]"),
     )
 
-/** Mail has to speak of something that renews for a renewal date to count. */
+/** A bare "verlängert" also means "extended", so it needs what a charge needs. */
+private val CHARGES_AFTER =
+    overlappingWords(listOf("we will charge", "you will be charged", "verlängert", "erneuert"))
+
+/** Words that only a subscription has. */
 internal val SUBSCRIPTION =
     wholeWords(
-        listOf(
-            "subscriptions?",
-            "subscrib(?:ed|ing)",
-            "plans?",
-            "memberships?",
-            "licences?",
-            "licenses?",
-            "contracts?",
-            "renewals?",
-        ) +
-            listOf("\\p{L}{0,20}abos?", "\\p{L}{0,20}abonnements?", "\\p{L}{0,20}mitgliedschaft") +
-            listOf("\\p{L}{0,20}tarif", "\\p{L}{0,20}vertrag(?:es|s)?", "\\p{L}{0,20}lizenz") +
-            listOf("\\p{L}{0,20}verlängerung", "formule", "adhésion", "contrat") +
-            listOf("abbonamento", "piano", "iscrizione", "contratto", "rinnovo"),
+        listOf("subscriptions?", "subscrib(?:ed|ing)", "memberships?", "renewals?", "\\p{L}{0,20}abos?") +
+            listOf("\\p{L}{0,20}abonnements?", "\\p{L}{0,20}mitgliedschaft", "\\p{L}{0,20}verlängerung") +
+            listOf("adhésion", "abbonamento", "iscrizione", "rinnovo"),
     )
+
+/** Words a subscription shares with other things, which count only close by. */
+private val LOOSE =
+    wholeWords(
+        listOf("plans?", "licences?", "licenses?", "contracts?", "\\p{L}{0,20}tarif", "\\p{L}{0,20}lizenz") +
+            listOf("\\p{L}{0,20}vertrag(?:es|s)?", "formule", "contrat", "contratto", "piano"),
+    )
+private val NO_PLAN = wholeWords(listOf("rate plan", "any plans?"))
+
+/** Whether a plan or a contract is spoken of in [words]; a rate plan and any plans are neither. */
+internal fun speaksOfAPlan(words: String): Boolean = LOOSE.containsMatchIn(NO_PLAN.replace(words, " "))
 
 /** The phrases on this line that a renewal date may follow. */
 internal fun DateLine.renewalCues(): List<Cue> =
-    cues(DateKind.Renewal, RENEWS) + spanCues(DateKind.Renewal, EXTENDS, ON, MOST_BETWEEN, CONDITION)
+    cues(DateKind.Renewal, RENEWS) +
+        cues(DateKind.Renewal, CHARGES, Need.Subscription) +
+        spanCues(DateKind.Renewal, EXTENDS, ON, MOST_BETWEEN, CONDITION)
 
 /** The phrases on this line that a renewal date may stand before. */
-internal fun DateLine.renewalAfterCues(): List<Cue> = cues(DateKind.Renewal, AFTER)
+internal fun DateLine.renewalAfterCues(): List<Cue> =
+    cues(DateKind.Renewal, RENEWS_AFTER) + cues(DateKind.Renewal, CHARGES_AFTER, Need.Subscription)
 
 private const val MOST_BETWEEN = 8
