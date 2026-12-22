@@ -1,5 +1,8 @@
 package com.otusfoss.mail
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -52,8 +55,9 @@ class DateChangeTest {
     private fun open(
         dates: MailDates,
         message: MailMessage,
+        today: () -> LocalDate = { DateScene.today },
     ) {
-        compose.showDated(message, dateContext(listOf(message), dates))
+        compose.showDated(message, dateContext(listOf(message), dates, today))
         compose.waitForNode(tap)
         compose.onNode(tap).performClick()
         compose.waitForNode(sheet)
@@ -113,6 +117,23 @@ class DateChangeTest {
 
         compose.onNode(tap).performClick()
         shows("“Zahlbar bis 29. Januar 2027”")
+    }
+
+    @Test
+    fun midnightUnderTheDayPickerKeepsTheChosenDay() {
+        val dates = mailDates("bill" to DateScene.due)
+        var today by mutableStateOf(DateScene.today)
+        open(dates, bill) { today }
+
+        click(sheet)
+        // The 30th, seven entries down while the wheel starts on the 24th.
+        turnDayTo(7)
+        // The 24th leaves the wheel, so every day moves up by one.
+        compose.runOnUiThread { today = LocalDate(2027, 1, 25) }
+        compose.waitForIdle()
+        click(go)
+
+        assertEquals(listOf(LocalDate(2027, 1, 30)), kept(dates, "bill").orEmpty().map { it.day })
     }
 
     @Test
