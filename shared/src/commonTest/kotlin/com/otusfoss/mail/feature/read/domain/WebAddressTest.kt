@@ -62,5 +62,7 @@ class WebAddressTest {
         assertEquals("companya.example", host("https://\uFF43ompan\u00ADya\uFF0Eexample/"))
         assertNull(host("https://evil%2Fcompanya.example/"))
         assertNull(host("https://%FF.example/"))
+        assertNull(host("https://b\uD83Dcher.example/"))
+        assertNull(host("https://${"\u00FC".repeat(100_000)}.example/"))
     }
 }

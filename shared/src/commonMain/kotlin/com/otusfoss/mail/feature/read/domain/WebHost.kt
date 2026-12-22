@@ -1,5 +1,7 @@
 package com.otusfoss.mail.feature.read.domain
 
+import com.otusfoss.mail.core.text.punycodeLabel
+
 /**
  * [written], the host part of a web address, as a browser reads it by the WHATWG URL rules:
  * percent-decoded, in lower case, with its international labels in Punycode, and an IPv4 address in
@@ -13,19 +15,23 @@ internal fun browserHost(written: String): String? =
     }
 
 private fun namedHost(name: String): String? {
-    val host =
+    val labels =
         name
             .mapNotNull(::hostChar)
             .joinToString("")
             .lowercase()
             .split('.')
-            .joinToString(".", transform = ::asciiLabel)
+    val host = labels.map { asciiLabel(it) ?: return null }.joinToString(".")
     return when {
         host.isEmpty() || host.any(::isForbidden) -> null
         endsInNumber(host) -> ipv4(host)
         else -> host
     }
 }
+
+/** [label], one part of a host name, as a browser sends it; null when no host name has room for it. */
+private fun asciiLabel(label: String): String? =
+    if (label.all { it.code < FIRST_NON_ASCII }) label else punycodeLabel(label)
 
 private fun isInIpv6(char: Char): Boolean = char in "[]:." || char in '0'..'9' || char in 'a'..'f'
 
@@ -65,3 +71,4 @@ private const val FULL_WIDTH_SHIFT = 0xFEE0
 private const val DOTS = "\u3002\uFF0E\uFF61"
 
 private const val HEX = 16
+private const val FIRST_NON_ASCII = 0x80
