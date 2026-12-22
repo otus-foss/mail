@@ -129,6 +129,29 @@ class MailDatesTest {
     }
 
     @Test
+    fun undoAfterASecondChangeOfTheSameMailPutsBackWhatWasThereBeforeTheRemoval() {
+        addTicket()
+        val undo = dates.remove(ticket)
+
+        dates.change(ticket, leg(12), leg(25))
+        undo()
+
+        assertEquals(listOf(12), days())
+        assertEquals(emptyMap(), store.read())
+    }
+
+    @Test
+    fun changingBackShowsTheOldDateAndIsStillTheUsersDecision() {
+        addTicket()
+
+        dates.change(ticket, leg(12), leg(25))
+        dates.change(ticket, leg(25), leg(12))
+        dates.add("ada", mapOf("cancelled" to record(2, calls = listOf(off()))))
+
+        assertEquals(listOf(12), days())
+    }
+
+    @Test
     fun undoLeavesWhatWasDecidedForAnotherMailAfterIt() {
         addTicket()
         dates.add("ada", mapOf("other" to record(1, leg(14, booking = "K2"))))

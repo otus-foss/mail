@@ -21,6 +21,15 @@ class DatesThatCountTest {
     }
 
     @Test
+    fun aCallNamingTheDayNextToTheRealOneStillCallsTheBookingOff() {
+        // An item that writes a UTC time can name the day before or after the printed one.
+        listOf(11, 13).forEach { day ->
+            assertEquals(emptyMap(), daysThatCount(ticket, "cancelled" to record(2, calls = listOf(off(day)))))
+        }
+        assertEquals(emptyMap(), daysThatCount(trip, "cancelled" to record(2, calls = listOf(off(11), off(18)))))
+    }
+
+    @Test
     fun aMovedBookingGivesOnlyItsNewDate() {
         assertEquals(mapOf("moved" to listOf(14)), daysThatCount(ticket, "moved" to record(2, leg(14))))
         assertEquals(mapOf("later" to listOf(12)), daysThatCount(ticket, "later" to record(2, leg(12, hour = 9))))
