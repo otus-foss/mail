@@ -533,7 +533,7 @@ identity of another account from the dropdown, adds Bcc and discards from the â‹
 a forward's quote. `ReplyThreadScreenTest` covers the thread rows, the folded thread, the folded
 To line, and the quote choice in the sheet; `JmapThreadHistoryTest` the thread request and
 `ReplyQuoteTest` the quote modes. `SignatureTest`, `SignaturesStateTest`, and `SignatureScreensTest` cover the
-signature HTML and images, copying and failed saves, `SendLaterTest` the Send later times,
+signature HTML and images, copying and failed saves, `PresetTimeTest` the Send later times,
 `ReplyWaitTest` and `DraftReminderTest` when a mail without a reply comes back, `OutboxRemindersTest`
 setting and dropping its reminder on each way a send can end, `ReminderToastsTest` the toasts,
 `JmapReplyLookupTest` finding a reply, `RemindIfNoReplyScreenTest` the menu row, sheet, and notice,

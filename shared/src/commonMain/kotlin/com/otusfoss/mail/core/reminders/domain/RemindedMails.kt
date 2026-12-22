@@ -1,0 +1,31 @@
+package com.otusfoss.mail.core.reminders.domain
+
+import com.otusfoss.mail.core.messages.domain.MailSender
+
+/** What a reminder's notification and row need to know of its mail when the time comes. */
+data class RemindedMail(
+    /** Who sent it; null for a draft without a sender. */
+    val sender: MailSender?,
+    val subject: String,
+    val preview: String,
+    /** The To and Cc addresses, for previews chosen per address. */
+    val recipients: List<String>,
+    val inInbox: Boolean,
+)
+
+sealed interface MailLookup {
+    data class Found(
+        val mail: RemindedMail,
+    ) : MailLookup
+
+    /** Deleted, in Trash or Spam only, or for a draft, sent or discarded. */
+    data object Gone : MailLookup
+
+    /** The server did not answer and the device does not hold the mail. */
+    data object Unknown : MailLookup
+}
+
+/** Finds the mail a reminder is about, on the server or else on the device. */
+fun interface RemindedMails {
+    suspend fun find(reminder: Reminder): MailLookup
+}

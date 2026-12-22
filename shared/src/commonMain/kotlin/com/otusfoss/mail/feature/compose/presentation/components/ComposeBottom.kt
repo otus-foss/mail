@@ -31,6 +31,7 @@ import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.MailActionBar
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import com.otusfoss.mail.core.messages.presentation.components.groupContext
+import com.otusfoss.mail.core.messages.presentation.components.presetTimeLabel
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
 import com.otusfoss.mail.feature.compose.presentation.recipients
@@ -59,7 +60,7 @@ internal fun ComposeBottom(
 ) {
     var linking by remember { mutableStateOf(false) }
     val now = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
-    val at = state.sendAt?.let { LocalDateFormatter.current.sendLaterLabel(it, now) }
+    val at = state.sendAt?.let { LocalDateFormatter.current.presetTimeLabel(it, now) }
     var showingThread by remember { mutableStateOf(false) }
     val thread = state.thread
     val subject =

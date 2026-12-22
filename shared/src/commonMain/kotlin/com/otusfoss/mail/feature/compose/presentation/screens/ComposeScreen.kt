@@ -73,11 +73,7 @@ fun ComposeScreen(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
         onBackCompleted = onClose,
     )
-    LaunchedEffect(state) { state.loadIdentities() }
-    LaunchedEffect(state) { state.followBody() }
-    LaunchedEffect(state) { state.attachments.follow() }
-    // Leaving the page by any route, Back or another page, saves what is new.
-    DisposableEffect(state) { onDispose { state.close() } }
+    ComposeEffects(state)
     val draft = state.draft
     var shown by remember { mutableStateOf(draft.copyLines()) }
     var asking by remember { mutableStateOf(emptyList<SendQuestion>()) }
@@ -129,6 +125,16 @@ fun ComposeScreen(
         SendLaterPrompt(state.maxDelaySeconds, state.sendAt, { state.sendAt = it }) { schedulingAt = false }
     }
     if (settingReminder) ReplyWaitSheet(state.reminder) { settingReminder = false }
+}
+
+/** Loads what the page needs and follows its edits while it shows. */
+@Composable
+private fun ComposeEffects(state: ComposeState) {
+    LaunchedEffect(state) { state.loadIdentities() }
+    LaunchedEffect(state) { state.followBody() }
+    LaunchedEffect(state) { state.attachments.follow() }
+    // Leaving the page by any route, Back or another page, saves what is new.
+    DisposableEffect(state) { onDispose { state.close() } }
 }
 
 /** The panel, any notice, and the page's lines and body; [shown] says which copy lines show. */
