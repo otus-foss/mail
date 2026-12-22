@@ -51,7 +51,8 @@ class ShownDateTest {
                     TimeZone.UTC,
                 )
         val dates = MailDates().apply { add("ada", mapOf("ticket" to record(1, leg(12)))) }
-        val source = ReadStripSource(row, folders, emptySet(), LocalDate(2027, 3, 5), null, CodeEnds())
+        val today = LocalDate(2027, 3, 5)
+        val source = ReadStripSource(row, folders, emptySet(), today, null, CodeEnds(), DateReminder(null, null))
 
         val shown = ReadState(row).countingDate(source, dates)
 

@@ -1,5 +1,7 @@
 package com.otusfoss.mail.app
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -40,6 +42,10 @@ internal class ReminderStates(
             can = ::canRemind,
             choose = { messages, onChosen -> choice.choose(messages.flatMap { it.shownEmails }, onChosen) },
             opened = ::opened,
+            waiting = { message ->
+                val all by choice.all.collectAsState()
+                choice.chosen(message.shownEmails, all?.values.orEmpty())
+            },
         )
 
     /** Mail nobody can come back to has no reminder: supplied, scheduled, or discarded messages. */

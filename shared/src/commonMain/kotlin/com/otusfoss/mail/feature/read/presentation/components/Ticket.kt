@@ -2,10 +2,6 @@ package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_attach_file
-import com.otusfoss.core.designsystem.resources.symbol_calendar_add_on
-import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -13,7 +9,6 @@ import com.otusfoss.mail.core.messages.presentation.AttachmentKindName
 import com.otusfoss.mail.core.messages.presentation.kind
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadServices
-import com.otusfoss.mail.feature.read.presentation.ReadSheet
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -76,43 +71,6 @@ internal fun LoadTicketMail(
     val message = state.mailOf(dated).takeIf { mayHaveTicket(actions.services, dated, today) }
     LaunchedEffect(message?.id) { message?.let { state.bodies.load(it, actions.loadContent) } }
 }
-
-/**
- * The one button of the strip of [dated]: Open ticket once there is one, which opens its file as a
- * tap in the files panel does, else Add to calendar for an event that can still be added.
- */
-internal fun ReadState.dateStep(
-    actions: ReadStripActions,
-    dated: DatedMail,
-    today: LocalDate,
-): UiAction? =
-    when (val ticket = ticket(actions.services, dated, today)) {
-        is Ticket.Found -> {
-            UiAction("Open ticket", Res.drawable.symbol_attach_file) {
-                actions.files(ticket.message, listOf(ticket.file)).onOpen(0)
-            }
-        }
-
-        Ticket.Awaited -> {
-            null
-        }
-
-        null -> {
-            UiAction("Add to calendar", Res.drawable.symbol_calendar_add_on) { sheet = ReadSheet.AddDate(dated) }
-                .takeIf { addsFromStrip(actions.services, dated, today) }
-        }
-    }
-
-/** Whether the strip of [dated] has the Add to calendar button, so that its sheet needs no row for it. */
-internal fun ReadState.addsFromStrip(
-    services: ReadServices,
-    dated: DatedMail,
-    today: LocalDate,
-): Boolean =
-    ticket(services, dated, today) == null &&
-        !dated.date.kind.isDeadline &&
-        !services.events.isSaved(dated) &&
-        services.events.canAdd(dated)
 
 private fun mayHaveTicket(
     services: ReadServices,

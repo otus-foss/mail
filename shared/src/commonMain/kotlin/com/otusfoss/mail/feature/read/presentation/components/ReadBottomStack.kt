@@ -90,7 +90,7 @@ private fun DatedStrips(
     date: Transition<ShownDate?>,
 ) {
     val conversation = state.messageCount(source.row) > 1
-    ReadDateSlot(date, state, actions) {
+    ReadDateSlot(date, state, actions, source.reminder) {
         if (!conversation) ContextStrip(state, state.pages[current], source, content, actions, slide)
     }
     if (conversation) ConversationStrip(state, current, source, slide)

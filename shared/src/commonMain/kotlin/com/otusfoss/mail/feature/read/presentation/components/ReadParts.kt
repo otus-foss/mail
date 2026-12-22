@@ -249,7 +249,8 @@ internal class ReadHeaderActions(
  * Where the Read view's strips come from: the [row] the list shows, every folder of its account by
  * id, the folders the list the user [cameFrom] shows it from, [today], which each page's short
  * date is shown against, how a code strip's Delete deletes the conversation ([onDelete]),
- * null where it cannot, and when one-time codes end ([codeEnds]).
+ * null where it cannot, when one-time codes end ([codeEnds]), and the conversation's [reminder], which
+ * a deadline's strip shows and changes.
  */
 internal class ReadStripSource(
     val row: MailMessage,
@@ -258,6 +259,7 @@ internal class ReadStripSource(
     val today: LocalDate,
     val onDelete: (() -> Unit)?,
     val codeEnds: CodeEnds,
+    val reminder: DateReminder,
 )
 
 /** Where the thread strip stands: [page], at [current] of [count] messages, received on [date]. */

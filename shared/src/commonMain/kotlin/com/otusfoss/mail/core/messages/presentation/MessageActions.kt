@@ -4,6 +4,7 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.pathText
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
+import com.otusfoss.mail.core.messages.presentation.components.ReminderTime
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.core.settings.presentation.icon
 import com.otusfoss.mail.core.settings.presentation.label
@@ -21,11 +22,13 @@ class ReadLaterChange(
 /**
  * Reminders for the messages of a list. [choose] opens the times for messages that [can] have one
  * and runs its callback once the user picked. [opened] hears that the user opened one.
+ * [waiting] says when a conversation comes back.
  */
 class MessageReminders(
     val can: (MailMessage) -> Boolean,
     val choose: (List<MailMessage>, onChosen: () -> Unit) -> Unit,
     val opened: (MailMessage) -> Unit,
+    val waiting: ReminderTime = ReminderTime { null },
 )
 
 /**

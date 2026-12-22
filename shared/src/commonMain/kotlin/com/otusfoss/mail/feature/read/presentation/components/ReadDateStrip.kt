@@ -23,24 +23,26 @@ import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.presentation.dateTitle
-import com.otusfoss.mail.core.dates.presentation.daysAway
 import com.otusfoss.mail.core.dates.presentation.key
 import com.otusfoss.mail.feature.read.presentation.ReadSheet
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import kotlinx.datetime.LocalDate
 
 /**
- * The date's place: its strip, or [otherwise] while there is none. A strip says whether its date is
- * in the calendar, which it looks up while it shows, and has the one button [state] and [actions]
- * offer for it. As a date comes or goes, the two cross-fade while the room opens or closes.
+ * The date's place: its strip, or [otherwise] while there is none. A strip looks up whether its date
+ * is in the calendar while it shows, and says what [dateFace] decides from [state], [actions], and
+ * the conversation's [reminder]. As a date comes or goes, the two cross-fade while the room opens or
+ * closes.
  */
 @Composable
 internal fun ReadDateSlot(
     date: Transition<ShownDate?>,
     state: ReadState,
     actions: ReadStripActions,
+    reminder: DateReminder,
     otherwise: @Composable () -> Unit,
 ) {
+    val format = LocalDateFormatter.current
     val appear = fadeIn(motionTween(curve = MotionCurve.Enter))
     val leave = fadeOut(motionTween(curve = MotionCurve.Exit))
     val resize = motionTween<IntSize>()
@@ -65,8 +67,7 @@ internal fun ReadDateSlot(
                 ReadDateStrip(
                     dated.date,
                     shown.today,
-                    saved = events.isSaved(dated),
-                    step = state.dateStep(actions, dated, shown.today),
+                    state.dateFace(actions, dated, shown.today, reminder, format),
                     onOpen = { state.sheet = ReadSheet.Date(dated) },
                 )
             }
@@ -74,24 +75,20 @@ internal fun ReadDateSlot(
     }
 }
 
-/**
- * A [date]'s strip: what it is, and how far away it is from [today] or that it is [saved] in the
- * calendar, with the one [step] it offers. A tap calls [onOpen].
- */
+/** A [date]'s strip as of [today], with the second line and button of its [face]. A tap calls [onOpen]. */
 @Composable
 internal fun ReadDateStrip(
     date: MailDate,
     today: LocalDate,
-    saved: Boolean,
-    step: UiAction?,
+    face: DateFace,
     modifier: Modifier = Modifier,
     onOpen: () -> Unit,
 ) {
     InfoStrip(
         Res.drawable.symbol_event,
         LocalDateFormatter.current.dateTitle(date, today),
-        if (saved) "In your calendar" else daysAway(date.day, today),
-        action = step,
+        face.detail,
+        action = face.step,
         modifier = modifier,
         open = UiAction("Show the date", onClick = onOpen),
     )

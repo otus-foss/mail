@@ -68,6 +68,7 @@ import com.otusfoss.mail.feature.read.presentation.components.ReadTopText
 import com.otusfoss.mail.feature.read.presentation.components.StripFolds
 import com.otusfoss.mail.feature.read.presentation.components.StripGestures
 import com.otusfoss.mail.feature.read.presentation.components.UnsubscribeWebPrompt
+import com.otusfoss.mail.feature.read.presentation.components.dateReminder
 import com.otusfoss.mail.feature.read.presentation.components.pageExtras
 import com.otusfoss.mail.feature.read.presentation.components.readDetailsHeight
 import com.otusfoss.mail.feature.read.presentation.components.rememberFoldSwipe
@@ -130,7 +131,8 @@ fun MessageScreen(
         readActions.subject.offer(MailAction.Trash)?.let { action ->
             { confirmation.run(action.confirm) { parts.perform(action) } }
         }
-    val source = ReadStripSource(parts.row, look.folders, cameFrom, today, delete, read.display.codeEnds)
+    val reminder = parts.dateReminder(readActions.subject)
+    val source = ReadStripSource(parts.row, look.folders, cameFrom, today, delete, read.display.codeEnds, reminder)
     PageSurface {
         ActionBarHost(
             bar = readActions.bar?.let { bar -> { ReadActionBar(bar, page, read.replies.own, parts::perform) } },

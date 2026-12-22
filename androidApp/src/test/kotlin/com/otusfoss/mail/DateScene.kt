@@ -44,6 +44,7 @@ import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
+import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.ConversationPages
@@ -204,8 +205,8 @@ internal fun ReadContext.withDates(dates: MailDates): ReadContext =
     )
 
 /**
- * [message]'s Read view in [palette], with dates written day first and the app's toasts above its
- * action bar. The toasts stay once the view is no longer [open].
+ * [message]'s Read view in [palette], with its [actions], dates written day first, and the app's toasts
+ * above its action bar. The toasts stay once the view is no longer [open].
  */
 @Composable
 internal fun DatedScreen(
@@ -213,6 +214,7 @@ internal fun DatedScreen(
     context: ReadContext,
     palette: OtusPalette = OtusPalette.Otus,
     open: Boolean = true,
+    actions: MessageActions = ReadViewFixtures.actions(),
 ) {
     OtusTheme(palette) {
         CompositionLocalProvider(
@@ -222,7 +224,7 @@ internal fun DatedScreen(
             ProvideTextStyle(panelTextStyle()) {
                 Box(Modifier.fillMaxSize()) {
                     if (open) {
-                        MessageScreen(message, ReadViewFixtures.actions(), null, context, setOf("in"), onClose = {})
+                        MessageScreen(message, actions, null, context, setOf("in"), onClose = {})
                     }
                     ToastHost(context.effects.toasts, Modifier.align(Alignment.BottomCenter))
                 }
@@ -238,11 +240,12 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showDated(
     palette: OtusPalette = OtusPalette.Otus,
     fontScale: Float = 1f,
     direction: LayoutDirection = LayoutDirection.Ltr,
+    actions: MessageActions = ReadViewFixtures.actions(),
 ) {
     show {
         val density = Density(LocalDensity.current.density, fontScale)
         CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides direction) {
-            DatedScreen(message, context, palette)
+            DatedScreen(message, context, palette, actions = actions)
         }
     }
     withStatusBar()

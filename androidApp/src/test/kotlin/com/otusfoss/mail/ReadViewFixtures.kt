@@ -25,6 +25,7 @@ import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarks
 import com.otusfoss.mail.core.messages.presentation.MessageMoves
+import com.otusfoss.mail.core.messages.presentation.MessageReminders
 import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
@@ -226,6 +227,7 @@ internal object ReadViewFixtures {
 
     fun actions(
         targets: List<MoveTarget> = emptyList(),
+        reminders: MessageReminders? = null,
         onMove: (MailMessage, MoveTarget) -> Unit = { _, _ -> },
     ) = MessageActions(
         moves =
@@ -236,6 +238,7 @@ internal object ReadViewFixtures {
         saved = { ActionBehavior() },
         markReadOnOpen = { true },
         cleanup = null,
+        reminders = reminders,
     )
 
     private class FakeNewsletters(
