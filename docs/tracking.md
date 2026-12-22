@@ -57,6 +57,8 @@ sender as spam apply to the current email. Mute is available for server conversa
   and Order data in JSON-LD and microdata. Mail reads the carrier, tracking number, tracking link,
   delivery event and expected arrival. It can also read the status of an associated order in
   [Gmail's parcel format](https://developers.google.com/workspace/gmail/markup/reference/parcel-delivery).
+  `schemaItems` in `core/messages/data` reads the markup, as it does for
+  [booking data](dates.md#booking-data). Two different numbers in one item give no parcel.
 - Some shops put the number only in a **Track** button. Mail checks the visible button text
   and requires a link that exactly matches one of its own tracking addresses. This also
   requires a known sender. Mail skips shortened links, marketing redirects and hidden buttons.
