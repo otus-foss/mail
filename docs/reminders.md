@@ -56,8 +56,8 @@ the top of the Inbox, and tapping the row or the notification opens it in Write.
 
 Two `MailSource` decorators in `feature/inbox/data` change the lists. `RemindedMailSource` hides and
 places mail in the Inbox's own list only, and `RemindersSource` is the Reminders page. Both read
-single rows with `MailSource.rowsOf`, from the device's cache first and from the server for what it
-lacks, and place them with `MailMessage.placedBy`, which `searchMessages` sorts by.
+single rows with `MailSource.rowsOf`, from the device's cache first and then brought up to date by the
+server, and place them with `MailMessage.placedBy`, which `searchMessages` sorts by.
 
 ## Notifications
 

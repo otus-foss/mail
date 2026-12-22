@@ -59,9 +59,12 @@ internal class MailAccountLists(
         store(listings, added.toSet(), changes = null)
     }
 
-    /** Brings the emails [ids], which the cache lacks, with their threads, and gives those the server does not have. */
+    /**
+     * Brings the login's cached mail up to date, as [refresh] does, and the emails [ids] with their
+     * threads. Gives those of [ids] the server does not have.
+     */
     suspend fun bring(ids: Set<String>): Set<String> {
-        store(emptyMap(), ids, changes = null)
+        store(emptyMap(), ids, account.mailChanges(mailboxes, cache))
         return ids - held(CacheKind.Email, ids)
     }
 
