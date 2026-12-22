@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
+import kotlin.time.TimeSource
 
 /** How much may be read ahead now. */
 enum class AheadReach {
@@ -41,10 +42,11 @@ class DatesAhead(
     keep: suspend (account: MailCache, loginId: String, emails: List<EmailObject>) -> Unit,
     trackForwards: Boolean = false,
     private val clock: Clock = Clock.System,
+    time: TimeSource = TimeSource.Monotonic,
 ) {
     private val follower = AheadFollower(connections, mailboxes, reach, clock)
     private val reader =
-        AheadReader(connections, mailboxes, reach, keep) { login ->
+        AheadReader(connections, mailboxes, reach, keep, time) { login ->
             sites.listed(login)?.let { AheadRules(it, clock.lookBackStart(), trackForwards) }
         }
     private val passing = Mutex()

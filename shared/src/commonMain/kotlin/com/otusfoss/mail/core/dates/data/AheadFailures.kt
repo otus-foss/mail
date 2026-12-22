@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.dates.data
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.mail.core.messages.data.UnreadRuns
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import kotlin.time.TimeSource
 
 /**
  * What reading ahead could not read, which decides what it asks for next and what counts against a
@@ -10,9 +11,11 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageKey
  * none of several mails read, until its server gives a body again. The server rather than one mail
  * is at fault until then, so no failure counts, and each mail that fails is in doubt. See [Doubts].
  */
-internal class AheadFailures {
+internal class AheadFailures(
+    time: TimeSource,
+) {
     private val counts = UnreadRuns()
-    private val doubts = Doubts()
+    private val doubts = Doubts(time)
     private val troubled = mutableSetOf<String>()
 
     /** The mails that failed in this pass, which it does not ask for again. */
@@ -32,6 +35,13 @@ internal class AheadFailures {
         loginId: String,
         id: String,
     ): Int = doubts.rank(loginId, id)
+
+    /** One [request] about [ids], as [Doubts.timing] watches it. */
+    suspend fun <T> timing(
+        loginId: String,
+        ids: Collection<String>,
+        request: suspend () -> T,
+    ): T = doubts.timing(loginId, ids, request)
 
     /** [ask] about [ids] as [Doubts.noting] does; a failed request puts the login in trouble. */
     suspend fun <T> asking(

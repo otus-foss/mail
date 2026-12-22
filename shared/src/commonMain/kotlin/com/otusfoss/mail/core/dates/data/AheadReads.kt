@@ -74,22 +74,19 @@ internal suspend fun MailAccount.envelopes(
     mailboxes: Mailboxes,
     ids: List<String>,
     rules: AheadRules,
-): MailRead<Envelope> =
-    readWhileAnswering(ids) { asked ->
-        val get = GetMethod(EmailType, id, JmapIds.Of(asked), AHEAD_PROPERTIES, SIZE_ARGUMENTS)
-        val placed = mailboxes.sendPlaced(this, get)
-        val folders = placed.folders.associate { it.id to MessageFolder(it.id, listOf(it.name), it.role) }
-        placed.emails.associate { it.id to Envelope(it.received, rules.mayHoldDates(it, placed, folders)) }
-    }
+): Map<String, Envelope> {
+    val get = GetMethod(EmailType, id, JmapIds.Of(ids), AHEAD_PROPERTIES, SIZE_ARGUMENTS)
+    val placed = mailboxes.sendPlaced(this, get)
+    val folders = placed.folders.associate { it.id to MessageFolder(it.id, listOf(it.name), it.role) }
+    return placed.emails.associate { it.id to Envelope(it.received, rules.mayHoldDates(it, placed, folders)) }
+}
 
 /** The bodies of [ids] as the device keeps one, in one request; nothing is saved. */
-internal suspend fun MailAccount.bodies(ids: List<String>): MailRead<EmailObject> =
-    readWhileAnswering(ids) { asked ->
-        connection
-            .call(GetMethod(EmailType, id, JmapIds.Of(asked), BODY_PROPERTIES, BODY_ARGUMENTS))
-            .list
-            .associateBy { it.id }
-    }
+internal suspend fun MailAccount.bodies(ids: List<String>): Map<String, EmailObject> =
+    connection
+        .call(GetMethod(EmailType, id, JmapIds.Of(ids), BODY_PROPERTIES, BODY_ARGUMENTS))
+        .list
+        .associateBy { it.id }
 
 /** Asks the server for something small, which throws when it answers nothing now. */
 internal suspend fun MailAccount.answering() {
@@ -101,7 +98,7 @@ internal suspend fun MailAccount.answering() {
  * 5xx, or an answer that never comes. A server that is down fails the same way, so such a failure
  * counts against a mail only while the server still answers something else. Otherwise this throws.
  */
-private suspend fun <T> MailAccount.readWhileAnswering(
+internal suspend fun <T> MailAccount.readWhileAnswering(
     ids: List<String>,
     read: suspend (List<String>) -> Map<String, T>,
 ): MailRead<T> {

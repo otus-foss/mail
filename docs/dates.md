@@ -136,7 +136,8 @@ every third pass from its start, however slow the other servers are.
   runs. The user waits for a list and more of it, an opened mail, a filter's count and people
   search, a notification's Reply, and an attachment download. Any of these, or leaving the screen,
   cancels a pass at once (`Foreground` in `app`), and it goes on at the next quiet moment. A request
-  cut off this way is sent again. An envelope that was answered is not asked for a second time, so
+  cut off this way is sent again, and one that had waited ten seconds or more puts its mails in
+  doubt, as below, so a mail the server never answers does not stay first. An envelope that was answered is not asked for a second time, so
   passes too short for an envelope and a body still get on. A network that turns free after a pass ended starts nothing by
   itself; the next list load does.
 - **Settings.** **Download mail ahead** decides as it does for bodies: **Always**, only on
@@ -145,7 +146,8 @@ every third pass from its start, however slow the other servers are.
   mail** is off, nothing is read and no login moves on.
 - **What is kept.** The date record, not the body, so reading ahead does not fill the cache. Each
   login's place is a value in the cache beside its records, and moves after each batch, so a
-  restart goes on from there. A cache that is lost takes both with it, and a first pass starts
+  restart goes on from there. Each body's record is kept as soon as its request is answered, also
+  when it was asked alone, so a pass that is cut keeps it. A cache that is lost takes both with it, and a first pass starts
   again. That pass skips mail that has a record of the current finder.
 - **A mail that fails.** When a request's answer is too large, does not read, never comes, or is
   `serverFail` or an HTTP 5xx, its mails are asked one by one. One that still fails stays in the

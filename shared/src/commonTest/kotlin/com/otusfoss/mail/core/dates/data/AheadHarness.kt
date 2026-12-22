@@ -81,7 +81,7 @@ internal class AheadHarness(
         val records = dateRecords(cache, sites)
         val files = DateFiles(records, JmapCalendarFiles(connections), found = { _, _ -> }) { TimeZone.UTC }
         val ahead =
-            DatesAhead(connections, cache, Mailboxes(cache), sites, { reach }, ::keep, clock = clock)
+            DatesAhead(connections, cache, Mailboxes(cache), sites, { reach }, ::keep, clock = clock, time = time)
 
         /** As `DateServices.bodiesSaved` keeps what was read. */
         private suspend fun keep(

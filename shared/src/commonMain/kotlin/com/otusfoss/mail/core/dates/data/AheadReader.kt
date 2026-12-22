@@ -11,7 +11,9 @@ import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mailbox.Mailboxes
+import com.otusfoss.mail.core.messages.data.MailRead
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import kotlin.time.TimeSource
 
 /**
  * Reads the queued mails a few at a time: from the device where it has them, else from the server.
@@ -22,10 +24,11 @@ internal class AheadReader(
     private val mailboxes: Mailboxes,
     private val reach: () -> AheadReach,
     private val keep: suspend (account: MailCache, loginId: String, emails: List<EmailObject>) -> Unit,
+    time: TimeSource,
     /** What is worth reading of a login's mail; null while its server's domain is unknown. */
     private val rulesFor: suspend (JmapLogin) -> AheadRules?,
 ) {
-    private val failures = AheadFailures()
+    private val failures = AheadFailures(time)
 
     /**
      * The queued mails whose envelope asked for their body. It is not asked again when a pass is
@@ -112,7 +115,7 @@ internal class AheadReader(
         ids: List<String>,
     ): List<String>? {
         val rules = rulesFor(login) ?: return null
-        val envelopes = failures.asking(login.id, ids, mail::answering) { mail.envelopes(mailboxes, ids, rules) }
+        val envelopes = mail.reading(login.id, ids, { mail.envelopes(mailboxes, it, rules) })
         val worked = envelopes.found.isNotEmpty()
         val later = failures.stillQueued(login.id, envelopes.unreadable, worked)
         val wanted =
@@ -134,9 +137,11 @@ internal class AheadReader(
     ): Boolean {
         val account = place.account
         val loginId = place.loginId
-        val bodies = failures.asking(loginId, ids, mail::answering) { mail.bodies(ids) }
+        val bodies =
+            mail.reading(loginId, ids, mail::bodies) { found ->
+                if (mayRead(older)) keep(account, loginId, found.values.toList())
+            }
         if (!mayRead(older)) return false
-        keep(account, loginId, bodies.found.values.toList())
         val kept = account.readIds(loginId, ids)
         // None of those that came could be kept, which points at the server or the device.
         val unkept = if (kept.isEmpty()) bodies.found.keys else emptySet()
@@ -146,6 +151,24 @@ internal class AheadReader(
         // Bodies that came and could not be kept end the turn too.
         return kept.isNotEmpty() || (unkept.isEmpty() && failures.mayGoOn(loginId, later))
     }
+
+    /**
+     * [request] about [ids], split as [readWhileAnswering] does. What a request answers goes to
+     * [arrived] at once, so a pass that is cut keeps what it paid for.
+     */
+    private suspend fun <T> MailAccount.reading(
+        loginId: String,
+        ids: List<String>,
+        request: suspend (List<String>) -> Map<String, T>,
+        arrived: suspend (Map<String, T>) -> Unit = {},
+    ): MailRead<T> =
+        failures.asking(loginId, ids, ::answering) {
+            readWhileAnswering(ids) { asked ->
+                val found = failures.timing(loginId, asked) { request(asked) }
+                arrived(found)
+                found
+            }
+        }
 
     /** Which of [ids] this finder has read already. */
     private suspend fun MailCache.readIds(
