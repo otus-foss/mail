@@ -32,7 +32,14 @@ private const val GUESTS =
 private const val SERIES = """"recurrenceRule": {"@type": "RecurrenceRule", "frequency": "weekly"}"""
 private const val SERIES_OF_OLD = """"recurrenceRules": [{"@type": "RecurrenceRule", "frequency": "weekly"}]"""
 
-/** An event the user made a meeting or a series is theirs: the app neither moves, removes, nor rewrites it. */
+/** A date that only the mail's calendar file gave. */
+private val FILED = CONCERT.copy(booking = "ics:t-1", uid = "t-1")
+private val FILED_DATE = DATE.copy(date = FILED)
+
+/**
+ * An event that is the user's own is neither moved, removed, nor rewritten: one they made a meeting
+ * or a series, and one under a file's uid that this device did not add.
+ */
 class JmapOwnEventsTest {
     @Test
     fun aMeetingStaysAsItIs() = leftAlone(GUESTS)
@@ -53,6 +60,33 @@ class JmapOwnEventsTest {
 
             assertTrue(assertIs<DateLookup.Writable>(calendar(server).find(DATE)).ours)
             assertEquals(EventRemoval.Removed, calendar(server).remove(DATE))
+        }
+
+    @Test
+    fun anEntryUnderAFilesUidThatThisDeviceDidNotAddStaysAsItIs() =
+        runTest {
+            val server = FakeCalendarServer()
+            val edited = FILED.copy(time = LocalTime(18, 0))
+            calendar(server).save(FILED_DATE, CalendarEntry("Imported", edited.span(ZURICH), "work"))
+            val changed = edited.movedTo(LocalDate(2027, 3, 19), edited.time, ZURICH)
+            val entry = CalendarEntry("Another title", FILED.span(ZURICH), "home")
+
+            assertFalse(assertIs<DateLookup.Writable>(calendar(server).find(FILED_DATE)).ours)
+            assertEquals(EventSave("t-1", written = false), calendar(server).save(FILED_DATE, entry))
+            assertEquals(EventMove.Left, calendar(server).move(DATE.copy(date = changed), from = edited))
+            assertEquals(EventRemoval.Kept, calendar(server).remove(FILED_DATE))
+            assertEquals(1, server.sets().size)
+        }
+
+    @Test
+    fun anEventThisDeviceAddedUnderAFilesUidIsItsToChange() =
+        runTest {
+            val server = FakeCalendarServer()
+            calendar(server).save(FILED_DATE, CalendarEntry("Nachtfalter", FILED.span(ZURICH), "work"))
+            val added = FILED_DATE.copy(written = true)
+
+            assertTrue(assertIs<DateLookup.Writable>(calendar(server).find(added)).ours)
+            assertEquals(EventRemoval.Removed, calendar(server).remove(added))
         }
 
     private fun leftAlone(more: String) =

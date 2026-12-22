@@ -40,9 +40,6 @@ private val CONCERT = MailDate(DateKind.Event, FRIDAY, LocalTime(20, 0), source 
 private val DEADLINE = MailDate(DateKind.Due, FRIDAY, source = DateSource.Booking)
 private val MAIL = MessageKey(ADA_LOGIN.id, "m1")
 
-/** A date that only the mail's calendar file gave. */
-private val FILED = CONCERT.copy(booking = "ics:t-1", uid = "t-1")
-
 class JmapDateCalendarTest {
     private fun calendar(server: FakeCalendarServer) = JmapDateCalendar(server.connections) { ZURICH }
 
@@ -249,32 +246,6 @@ class JmapDateCalendarTest {
             assertEquals(DateLookup.NoCalendars, calendar.find(date()))
             assertNull(calendar.save(date(), entry()))
             assertEquals(EventRemoval.Failed, calendar.remove(date()))
-        }
-
-    @Test
-    fun anEntryUnderAFilesUidThatThisDeviceDidNotAddStaysAsItIs() =
-        runTest {
-            val server = FakeCalendarServer()
-            val edited = FILED.copy(time = LocalTime(18, 0))
-            calendar(server).save(date(FILED), entry(edited))
-
-            assertEquals(false, writable(server, date(FILED)).ours)
-            assertEquals(EventSave("t-1", written = false), calendar(server).save(date(FILED), entry(FILED)))
-            val changed = edited.movedTo(LocalDate(2027, 3, 19), edited.time, ZURICH)
-            assertEquals(EventMove.Left, calendar(server).move(date(changed), from = edited))
-            assertEquals(EventRemoval.Kept, calendar(server).remove(date(FILED)))
-            assertEquals(1, server.sets().size)
-        }
-
-    @Test
-    fun anEventThisDeviceAddedUnderAFilesUidIsItsToChange() =
-        runTest {
-            val server = FakeCalendarServer()
-            calendar(server).save(date(FILED), entry(FILED))
-            val added = date(FILED).copy(written = true)
-
-            assertEquals(true, writable(server, added).ours)
-            assertEquals(EventRemoval.Removed, calendar(server).remove(added))
         }
 
     @Test

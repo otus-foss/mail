@@ -26,8 +26,8 @@ import kotlinx.datetime.toLocalDateTime
 /**
  * What the [events] the server read in a mail's calendar file give: the date of an event to keep,
  * from the day the mail [arrived] on, or the booking they call off, with its event beside it as far
- * as that reads. A time the file gives in UTC is read on the clock [here]. The sender wrote the file, so what cannot be read or is out of bounds
- * gives nothing, and this never throws.
+ * as that reads. A time the file gives in UTC is read on the clock [here]. The sender wrote the
+ * file, so what cannot be read or is out of bounds gives nothing, and this never throws.
  */
 internal fun fileDates(
     events: List<CalendarEvent>,
@@ -43,7 +43,7 @@ private fun CalendarEvent.found(
     val window = arrived..arrived.plus(YEARS_AHEAD, DateTimeUnit.YEAR)
     // One occurrence called off says nothing of the others.
     return if (recurrenceId == null && (isCancelled || isCancellation)) {
-        // The event tells which of the mail's booking data it calls off; one that does not read still calls off.
+        // The event tells which booking data is called off. One that does not read still calls off.
         val event = runCatching { date(id, here) }.getOrNull()
         FoundDates(listOfNotNull(event), calledOff = listOf(CalledOff(fileBooking(id))))
     } else {

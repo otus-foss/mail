@@ -66,20 +66,25 @@ private fun List<MailDate>.naming(file: MailDate): List<MailDate> {
  */
 private fun MailDate.isBookingOf(file: MailDate): Boolean {
     if (kind != DateKind.Event || source != DateSource.Booking || uid != null) return false
-    if (time == null || file.time == null) return day == file.day && (time == file.time || isTitledAs(file))
-    val apart = minutesTo(file) ?: return false
-    return apart == 0L || (day == file.day && apart <= NEAR_MINUTES && (title == null || isTitledAs(file)))
+    val apart = minutesTo(file)
+    return when {
+        time == null || file.time == null -> day == file.day && (time == file.time || isTitledAs(file))
+        apart == null -> false
+        else -> apart == 0L || (day == file.day && apart <= NEAR_MINUTES && (title == null || isTitledAs(file)))
+    }
 }
 
 /** The minutes between two starts: their moments where both say their clock, else the clocks on one day. */
 private fun MailDate.minutesTo(file: MailDate): Long? {
     val own = moment
     val other = file.moment
-    if (own != null && other != null) return (other - own).absoluteValue.inWholeMinutes
     val clock = time
     val filed = file.time
-    if (clock == null || filed == null || day != file.day) return null
-    return abs(filed.toSecondOfDay() - clock.toSecondOfDay()) / SECONDS_PER_MINUTE
+    return when {
+        own != null && other != null -> (other - own).absoluteValue.inWholeMinutes
+        clock == null || filed == null || day != file.day -> null
+        else -> abs(filed.toSecondOfDay() - clock.toSecondOfDay()) / SECONDS_PER_MINUTE
+    }
 }
 
 private fun MailDate.isTitledAs(other: MailDate): Boolean = title != null && title.folded() == other.title?.folded()
