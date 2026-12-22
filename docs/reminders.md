@@ -16,10 +16,11 @@ device shows the mail as always.
   [strip](dates.md#the-strip), or **Change** once it waits. All of them act on the same reminder.
 - When the sheet opens for one such mail, **The day before** leads the ready-made times: 8:00 on the
   day before the date the strip names, or from a list the date the row names, while that is still
-  ahead. An open mail whose strip has no date gets none. Another ready-made time at the same
-  moment is left out. Several mails, a ticket, a draft, and Send later get none. Changing the date
-  moves this offer and leaves a reminder already set as it is, also while the sheet is open. A date
-  that goes takes the row with it, and the rows under it slide up.
+  ahead. A code, parcel, or invite strip in the date strip's place keeps the offer, since the date
+  still counts and the row names its day. A mail with no deadline that counts gets none. Another
+  ready-made time at the same moment is left out. Several mails, a ticket, a draft, and Send later
+  get none. Changing the date moves this offer and leaves a reminder already set as it is, also
+  while the sheet is open. A date that goes takes the row with it, and the rows under it slide up.
 - Once the reminder is saved, a toast says when the mail comes back, such as "Reminds you today,
   18:00". Undo takes the reminder back, or brings back the one it replaced.
 - A reminder's day reads the same in the toast, the sheet, the strip, and the Reminders page:
@@ -72,8 +73,8 @@ or the notification opens it in Write.
   ready-made ones, which is how the day before gets there while the sheet knows nothing of dates.
   The sheet asks for it while it composes, so the row follows what it is worked out from.
   For a list, `MailDates.dayBefore` reads it off the row. The open mail passes the day before the
-  date its strip counts, which includes mail that came after the list loaded. Its strip reads its
-  conversation's time through `ReminderTime`.
+  date that counts for its conversation, which includes mail that came after the list loaded. Its
+  strip reads its conversation's time through `ReminderTime`.
 - `ReminderEdits` observes the user's changes to mail and drops or restores reminders with them.
 - `DraftFollower` keeps a reminder on its draft. Every save stores a draft as a new Email, so
   `DeviceDrafts`, Write, and the sender tell the reminders each new id.

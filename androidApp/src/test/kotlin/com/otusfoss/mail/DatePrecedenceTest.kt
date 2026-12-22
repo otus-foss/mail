@@ -3,11 +3,18 @@ package com.otusfoss.mail
 import android.webkit.WebView
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.core.codes.domain.SignInCode
+import com.otusfoss.mail.core.messages.domain.MORNING
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageContent
@@ -21,6 +28,8 @@ import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.atTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +62,28 @@ class DatePrecedenceTest {
         compose.showDated(bill, context)
         shows("123 456")
         assertNoDateStrip()
+    }
+
+    @Test
+    fun aDateUnderAnotherStripStillBringsTheDayBefore() {
+        val reminding = ScreenReminders()
+        val context =
+            dateContext(listOf(bill), mailDates("bill" to DateScene.due)) {
+                MessageContent(it.body, truncated = false, html = null, signInCode = SignInCode("123456"))
+            }
+        compose.showDated(bill, context, actions = reminding.actions)
+        shows("123 456")
+        assertNoDateStrip()
+
+        compose.onNode(hasContentDescription("More actions") and hasClickAction()).performClick()
+        compose
+            .onAllNodesWithText("Remind me")
+            .onLast()
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+
+        assertEquals(LocalDate(2027, 1, 28).atTime(MORNING), reminding.lead?.at)
     }
 
     @Test
