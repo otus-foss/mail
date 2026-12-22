@@ -127,6 +127,30 @@ class HostileMailDateTest {
         quick("subject", plain = "Hi", subject = "Re: ".repeat(MEGABYTE / 4))
         quick("spaces", plain = "Hi", subject = "Re" + " ".repeat(MEGABYTE))
     }
+
+    @Test
+    fun wordsForClocksCancellingAndLifetimesAreReadOnce() {
+        val zulu = concert("2027-03-12T20:00:00Z")
+        listOf(
+            "12.03.2027 doors 19:00 ",
+            "gate 1:00 - ",
+            "Doors\n19:00\n",
+            "your booking was cancelled ",
+            "one of your flights ",
+            "wurde nicht storniert\n",
+            "Le 1 ",
+            "Il 1 ",
+            "a a a <a@b> ",
+            "-----Message\n",
+        ).forEach { quick(it, zulu, it.repeat(MEGABYTE / it.length)) }
+        val code = "Your code is 482913.\n"
+        listOf("it is valid for 1 minute ", "you have 1 minute to enter it ", "Gültigkeit: 1 Minute\n").forEach {
+            quick(it, plain = code + it.repeat(MEGABYTE / it.length), subject = "Sign in")
+        }
+        listOf("<p style=\"font-size:0\">x</p>", "<p style=\"font-size:0\">", "font:    ").forEach {
+            quick(it, it.repeat(MEGABYTE / it.length) + zulu)
+        }
+    }
 }
 
 private val QUOTE_LINES =

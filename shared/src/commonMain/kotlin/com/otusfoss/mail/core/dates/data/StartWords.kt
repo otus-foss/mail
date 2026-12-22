@@ -82,13 +82,15 @@ private const val LABEL = 30
 private const val CHECK_IN = """check[ -]?in|enregistrement|accettazione"""
 private const val ARRIVAL = """arriv|ankunft"""
 private const val SIDE =
-    """gate|boarding|embarquement|imbarco|doors?|einlass|turoffnung|saaloffnung|portes?(?![\p{L}])|""" +
-        """desk|schalter|guichet|sportello|""" +
+    """gates?(?![\p{L}])|boarding|embarquement|imbarco|doors?(?![\p{L}])|einlass|turoffnung|saaloffnung|""" +
+        """portes?(?![\p{L}])|desk(?![\p{L}])|schalter|guichet|sportello|""" +
         """order(?: placed| received| date| time| made| on| at)(?![\p{L}])|ordered|bestellt|bestellzeit|""" +
         """bestellung (?:vom|eingegangen|aufgegeben)|commande (?:passee|du|le)|ordine (?:effettuato|del|ricevuto)|""" +
         """cancel|stornier|storno|annul|disdett|disdir|""" +
-        """open(?:s|ing)?(?![\p{L}])|geoffnet|offnet|offnungszeit|ouvert|apert|orari|""" +
-        """clos|schliess|\p{L}{0,20}schluss|ferm|chiud|chiusur"""
+        // "Open Air" is a festival, so "open" counts only where a time follows it.
+        """opens(?![\p{L}])|opening|open(?= ?(?:until|from|till|daily|:)| ?$)|geoffnet|offnet|offnungszeit|""" +
+        """ouvert|apert|closes|closing|closed|schliess|\p{L}{0,20}schluss|ferm(?:e|es|eture)(?![\p{L}])|""" +
+        """chiud|chiusur"""
 private const val START =
     """depart|dep(?![\p{L}])|leaves|start|begin|show(?![\p{L}])|abfahrt|abflug|ab(?![\p{L}])|debut|""" +
         """partenza|inizio|pick[ -]?up|abholung|table(?![\p{L}])|tisch"""

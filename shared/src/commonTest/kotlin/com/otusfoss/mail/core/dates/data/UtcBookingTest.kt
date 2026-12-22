@@ -76,6 +76,7 @@ class UtcBookingTest {
             "20:00\nKüchenschluss 22:00",
             "20:00\nEmbarquement 19:30",
             "Online check-in 09:00\n20:00",
+            "Gate 4, departure 20:00",
         ).forEach { assertEquals(listOf("2027-03-12 | 20:00"), read(start, "12 March 2027\n$it"), it) }
         // With no other clock left the time is not known, and none of these is taken for it.
         listOf(
@@ -89,6 +90,14 @@ class UtcBookingTest {
         }
         val gate = "9 July 2027\nGate closes 19:00\nZRH - VIE\n\n20:00 - 22:00"
         assertEquals(false, read("2027-07-09T18:00:00Z", gate).any { "19:00" in it })
+    }
+
+    @Test
+    fun aWordThatOnlyLooksLikeOneOfThoseKeepsItsClock() {
+        listOf("Summer Open Air, 20:00", "Fermata Centrale 20:00", "Gateway Hall 20:00").forEach {
+            val text = "12 March 2027\n$it"
+            assertEquals(listOf("2027-03-12 | 20:00"), read("2027-03-12T20:00:00Z", text), it)
+        }
     }
 
     @Test
