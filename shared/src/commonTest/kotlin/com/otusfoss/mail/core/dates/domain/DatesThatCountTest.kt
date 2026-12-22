@@ -127,6 +127,17 @@ class DatesThatCountTest {
     }
 
     @Test
+    fun aDecisionThatLeavesTheDatesAsFoundLeavesWhatALaterMailTakesBack() {
+        val records = mapOf(mailOf("e1") to record(1, leg(12)), mailOf("e2") to record(2, leg(14)))
+        val asFound = DateDecision(dates = null, LocalDate(2027, 3, 14))
+
+        assertEquals(
+            datesThatCount(records, emptyMap()),
+            datesThatCount(records, mapOf(mailOf("e1") to asFound, mailOf("e2") to asFound)),
+        )
+    }
+
+    @Test
     fun aDecisionOnTheLaterMailDoesNotChangeWhatItTakesBack() {
         val records = mapOf(mailOf("e1") to record(1, leg(12)), mailOf("e2") to record(2, leg(14)))
         val removed = DateDecision(emptyList(), LocalDate(2027, 3, 14))

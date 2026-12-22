@@ -10,14 +10,18 @@ import kotlinx.serialization.Serializable
 
 /**
  * What the user made of one mail's dates, on this device. [dates] are all its dates as the user left
- * them, none once removed, so a later finder changes nothing here. [until] is the last day any of
- * them named, those the user replaced too, so the decision outlasts what the finder read.
+ * them, none once removed, so a later finder changes nothing here; null leaves them as found.
+ * [until] is the last day any of them named, those the user replaced too, so the decision outlasts
+ * what the finder read.
  */
 @Serializable
 data class DateDecision(
-    val dates: List<MailDate>,
+    val dates: List<MailDate>?,
     val until: LocalDate,
-)
+) {
+    /** Whether it says nothing, so that there is nothing to keep. */
+    val isEmpty: Boolean get() = dates == null
+}
 
 /** Each mail's [DateDecision], written at once, since a lost correction brings a wrong date back. */
 object MailDateStore : StoreSpec<MessageKey, DateDecision>(

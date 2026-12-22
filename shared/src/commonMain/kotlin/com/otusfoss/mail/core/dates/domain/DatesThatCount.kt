@@ -22,7 +22,8 @@ fun datesThatCount(
         records.mapValues { (mail, record) ->
             record.found.dates.filterNot { TakenBack(mail, it.booking, it.slot) in takenBack }
         }
-    return (found + decisions.mapValues { it.value.dates }).filterValues { it.isNotEmpty() }
+    val decided = decisions.mapNotNull { (mail, decision) -> decision.dates?.let { mail to it } }
+    return (found + decided).filterValues { it.isNotEmpty() }
 }
 
 /** A booking as one sender names it to one login. */

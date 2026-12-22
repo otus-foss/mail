@@ -60,12 +60,15 @@ class MailDates(
         decide(mail) { dates -> (dates.without(from) + to).distinct().soonestFirst() }
     }
 
-    /** Takes every date off [mail]. Calling the result puts them back as they were. */
+    /** Takes every date off [mail]. Calling the result puts them back as they were, and nothing else. */
     fun remove(mail: MessageKey): () -> Unit {
-        val before = current[mail]
+        val before = current[mail]?.dates
         val removal = removals[mail.loginId]
         if (!decide(mail) { emptyList() }) return {}
-        return { if (removals[mail.loginId] == removal) write(mail, before) }
+        return {
+            val decision = current[mail]
+            if (decision != null && removals[mail.loginId] == removal) write(mail, decision.copy(dates = before))
+        }
     }
 
     /** Drops what it holds of a removed account. */
@@ -96,19 +99,20 @@ class MailDates(
         val dates = change(shown)
         val named = shown + dates + records[mail]?.found?.dates.orEmpty()
         val until = (named.map { it.day } + listOfNotNull(before?.until)).maxOrNull() ?: return false
-        write(mail, DateDecision(dates, until))
+        write(mail, before?.copy(dates = dates, until = until) ?: DateDecision(dates, until))
         return true
     }
 
     /** The store's current content, which may no longer hold what was read before. */
     private val current: Map<MessageKey, DateDecision> get() = store?.read() ?: decisions
 
+    /** Keeps [decision] for [mail], or none once it says nothing. */
     private fun write(
         mail: MessageKey,
-        decision: DateDecision?,
+        decision: DateDecision,
     ) {
         val saved = current
-        val next = if (decision == null) saved - mail else saved + (mail to decision)
+        val next = if (decision.isEmpty) saved - mail else saved + (mail to decision)
         store?.write(next)
         decisions = next
     }
