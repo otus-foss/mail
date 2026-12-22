@@ -6,9 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import com.otusfoss.core.designsystem.mail.compose.components.AddressInput
-import com.otusfoss.core.designsystem.mail.compose.components.RecipientLine
-import com.otusfoss.core.designsystem.mail.compose.elements.ComposeField
+import com.otusfoss.core.designsystem.shared.forms.components.AddressInput
+import com.otusfoss.core.designsystem.shared.forms.components.RecipientLine
+import com.otusfoss.core.designsystem.shared.forms.elements.FormField
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
 import com.otusfoss.core.designsystem.shared.people.components.Recipient
 import com.otusfoss.core.designsystem.shared.selection.components.Dropdown
@@ -41,7 +41,7 @@ internal fun ComposeFields(
             .forEach { field ->
                 RecipientRow(state, field, if (field == RecipientField.To) Modifier.focusRequester(focus) else Modifier)
             }
-        ComposeField(
+        FormField(
             "Subject",
             state.draft.subject,
             { subject -> state.edit { it.copy(subject = subject) } },

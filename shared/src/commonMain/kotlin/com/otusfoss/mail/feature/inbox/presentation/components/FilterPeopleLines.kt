@@ -6,13 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
-import com.otusfoss.core.designsystem.mail.compose.components.AddressInput
-import com.otusfoss.core.designsystem.mail.compose.components.RecipientLine
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.ChipLook
 import com.otusfoss.core.designsystem.shared.controls.elements.ChipStyle
 import com.otusfoss.core.designsystem.shared.filters.components.FilterRowCard
 import com.otusfoss.core.designsystem.shared.filters.components.FilterSection
+import com.otusfoss.core.designsystem.shared.forms.components.AddressInput
+import com.otusfoss.core.designsystem.shared.forms.components.RecipientLine
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
 import com.otusfoss.core.designsystem.shared.selection.components.Dropdown
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
