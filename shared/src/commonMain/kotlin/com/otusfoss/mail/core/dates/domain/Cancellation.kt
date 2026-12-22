@@ -43,43 +43,12 @@ private fun cancellations(
         }
 }
 
-/** A sentence and the days written in it, read as the finder reads them. */
-internal class Said(
-    val words: String,
-    val days: List<NamedDay>,
-)
-
-/** A day in a sentence, with the words that [lead] to it and the [clause] between commas around it. */
-internal class NamedDay(
-    val date: WrittenDate,
-    val lead: String,
-    val clause: String,
-)
-
-internal fun datedSentences(text: String): List<Said> =
-    dateLines(text).flatMap { line ->
-        val days = line.dates.groupBy { line.sentenceText(it.range).trim() }
-        line.sentences().map { sentence -> Said(sentence, days[sentence].orEmpty().map(line::named)) }
-    }
-
-private fun DateLine.named(date: WrittenDate): NamedDay {
-    val around = sentence(date.range)
-    val before = folded.substring(around.first, date.range.first)
-    val after = folded.substring(date.range.last + 1, maxOf(date.range.last + 1, around.last + 1))
-    val opening = before.split(CLAUSE_END).last()
-    val clause = opening + folded.substring(date.range) + after.split(CLAUSE_END).first()
-    return NamedDay(date, before.takeLast(LEAD), clause)
-}
-
-private const val LEAD = 30
-private val CLAUSE_END = Regex("""[,;] | (?:but|aber|mais|ma) """)
-
 /** How a subject says that something is cancelled, and is no rule about cancelling. */
 internal fun saysInASubject(title: String): Boolean =
     TITLE.containsMatchIn(title) && !isHouseRule(title) && !DENIED.containsMatchIn(title)
 
 /** Whether no word about calling off stands anywhere, which spares reading sentence by sentence. */
-internal fun saysNothingOff(
+private fun saysNothingOff(
     title: String,
     texts: List<String>,
 ): Boolean = !mayCallOff(title) && texts.none { mayCallOff(it.folded()) }

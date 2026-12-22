@@ -28,11 +28,17 @@ internal fun withdrawals(
     arrived: LocalDate,
 ): List<Withdrawal> {
     val title = subject.partRead().folded()
-    val lines = (texts + subject).map(::dateLines)
-    val sentences = lines.flatten().flatMap { it.sentences() }
+    val words = texts.map { it.partRead().folded() } + title
+    val callsOff = words.any(::mayCallOff)
+    // Reading lines costs as much as finding their dates, so a mail without a word for any of this is not read.
+    if (!callsOff && words.none { speaksOfABill(it) || A_PLAN.containsMatchIn(it) }) return emptyList()
+    val body = texts.flatMap(::dateLines)
+    val lines = body + dateLines(subject)
+    val sentences = lines.flatMap { it.sentences() }
+    val visits = if (callsOff) visitsOff(title, body.said(), arrived) else emptyList()
     val plans = listOf(DateKind.Renewal, DateKind.TrialEnd).takeIf { endsAPlan(sentences) }.orEmpty()
-    return visitsOff(title, texts, arrived) +
-        listOfNotNull(Withdrawal(DateKind.Due).takeIf { takesBackABill(title, lines.flatten(), sentences) }) +
+    return visits +
+        listOfNotNull(Withdrawal(DateKind.Due).takeIf { takesBackABill(title, lines, sentences) }) +
         plans.map { Withdrawal(it) }
 }
 
@@ -43,11 +49,9 @@ internal fun withdrawals(
  */
 private fun visitsOff(
     title: String,
-    texts: List<String>,
+    body: List<Said>,
     arrived: LocalDate,
 ): List<Withdrawal> {
-    if (saysNothingOff(title, texts)) return emptyList()
-    val body = texts.flatMap(::datedSentences)
     val heading = datedSentences(title)
     // One part of several leaves the others standing.
     val partOnly = (body + heading).any { keepsAPart(it.words) }
@@ -144,7 +148,7 @@ private val ASKS_TO_PAY =
 
 private val A_PLAN =
     Regex(
-        """plan|subscri|membership|trial|renew|abo|mitglied|testphase|testzeit|vertrag|kundig|kuendig|""" +
+        """plan|subscri|membership|trial|renew|abo(?![uvlr])|mitglied|testphase|testzeit|vertrag|kundig|kuendig|""" +
             """verlanger|resili|renouvel|essai|abbona|prova|disdett|rinnov""",
     )
 

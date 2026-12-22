@@ -16,12 +16,25 @@ internal fun saysPaid(
 ): Boolean {
     val open = lazy { statesAnOpenAmount(page) }
 
-    fun arrived() = sentences.any { says(it, THIS_PAYMENT_ARRIVED) && !namesAnotherTime(it) }
+    val spoken = sentences.filter(::speaksOfABill)
+
+    fun arrived() = spoken.any { says(it, THIS_PAYMENT_ARRIVED) && !namesAnotherTime(it) }
 
     return subjectSaysPaid(title, open, dueAhead) ||
-        sentences.any { says(it, THIS_BILL_PAID) || (!dueAhead && says(it, PAID_WORDS)) } ||
+        spoken.any { says(it, THIS_BILL_PAID) || (!dueAhead && says(it, PAID_WORDS)) } ||
         ((arrived() || paidItsTotal(page)) && !open.value)
 }
+
+/**
+ * Whether [text], folded, holds a part of any word that pays or takes back a bill, which most
+ * sentences do not, so the longer patterns are left alone.
+ */
+internal fun speaksOfABill(text: String): Boolean = BILL_STEMS.any { it in text }
+
+private val BILL_STEMS =
+    listOf("pay", "paid", "paie", "paga", "zahl", "regl", "receipt", "quittung", "dankend", "balance", "due") +
+        listOf("betrag", "saldo", "saldat", "solde", "beglich", "settle", "acquitt", "cancel", "void") +
+        listOf("withdrawn", "storn", "aufgehoben", "annul", "credit", "gutschrift", "avoir")
 
 /**
  * "Invoice 5512 - PAID", "Payment received", and no reminder that thanks in advance. A subject that

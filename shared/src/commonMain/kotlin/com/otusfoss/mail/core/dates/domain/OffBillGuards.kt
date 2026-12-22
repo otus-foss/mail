@@ -16,7 +16,8 @@ internal fun saysBillOff(
         lines.any { CREDIT_HEADING.matches(it.trim()) }
 
 private fun takesTheBillBack(sentence: String): Boolean =
-    !isHypothetical(sentence) &&
+    speaksOfABill(sentence) &&
+        !isHypothetical(sentence) &&
         (
             (OWED_STEMS.any { it in sentence } && NOTHING_TO_PAY.containsMatchIn(sentence)) ||
                 (
