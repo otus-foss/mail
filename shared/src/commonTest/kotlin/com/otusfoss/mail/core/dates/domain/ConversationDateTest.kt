@@ -27,6 +27,7 @@ class ConversationDateTest {
         val dates: List<MailDate>,
         val box: String = "inbox",
         val removed: Set<DateKind> = emptySet(),
+        val named: List<MailDate> = dates,
     )
 
     private fun mail(vararg dates: MailDate) = Mail(dates.toList())
@@ -42,7 +43,7 @@ class ConversationDateTest {
                 byKey.map { it.key to setOf(it.value.box) },
                 folders,
                 LocalDate(2027, 1, today),
-                speaksFor = { spokenFor(byKey.getValue(it).dates, byKey.getValue(it).removed) },
+                speaksFor = { byKey.getValue(it).run { MailStatement(named, removed) } },
             ) { byKey.getValue(it).dates }
         return found?.let { it.mail.emailId.toInt() to it.date.day.day }
     }
@@ -125,6 +126,14 @@ class ConversationDateTest {
 
         assertEquals(0 to 30, named(newDay, mail(words(28)), invoice))
         assertNull(named(newDay, mail(words(28)), invoice, today = 31))
+    }
+
+    @Test
+    fun aDateThatMayNotShowStillCountsAsNamed() {
+        val reminder = Mail(emptyList(), named = listOf(words(25, DateKind.Event)))
+        val confirmation = Mail(listOf(booked(30, "AB12|2")), named = listOf(booked(25), booked(30, "AB12|2")))
+
+        assertEquals(1 to 30, named(reminder, confirmation, today = 26))
     }
 
     @Test

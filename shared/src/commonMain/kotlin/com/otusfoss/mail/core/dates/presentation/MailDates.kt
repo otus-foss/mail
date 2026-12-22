@@ -6,9 +6,8 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.dates.domain.DateDecision
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.MailDate
-import com.otusfoss.mail.core.dates.domain.SpokenFor
+import com.otusfoss.mail.core.dates.domain.MailStatement
 import com.otusfoss.mail.core.dates.domain.soonestFirst
-import com.otusfoss.mail.core.dates.domain.spokenFor
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
 import kotlin.time.Duration
@@ -38,17 +37,17 @@ class MailDates(
     /** What the user made of each mail's dates, which changes with their choices only. */
     val decisions: Map<MessageKey, DateDecision> get() = shown.decisions
 
-    /** What [mail] speaks for among its conversation's older mail; nothing while the switch is off. */
-    fun speaksFor(mail: MessageKey): SpokenFor {
-        if (!enabled()) return SpokenFor()
+    /** What [mail] says to its conversation; nothing while the switch is off. */
+    fun speaksFor(mail: MessageKey): MailStatement {
+        if (!enabled()) return MailStatement()
         // Removing leaves no date, so the kinds the user took off are those the mail was found with.
         val removed =
             shown.records[mail]
                 ?.found
                 ?.dates
                 .takeIf { decisions[mail]?.dates?.isEmpty() == true }
-        return spokenFor(
-            dates = counted[mail].orEmpty(),
+        return MailStatement(
+            named = counted[mail].orEmpty(),
             removed = removed.orEmpty().map { it.kind }.toSet(),
             withdrawals =
                 shown.records[mail]

@@ -1,7 +1,7 @@
 package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.mail.core.dates.domain.MailDate
-import com.otusfoss.mail.core.dates.domain.SpokenFor
+import com.otusfoss.mail.core.dates.domain.MailStatement
 import com.otusfoss.mail.core.dates.domain.conversationDate
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
@@ -32,8 +32,8 @@ interface ListDates {
     /** The tickets, bookings, and appointments among the dates of [mail]. */
     fun events(mail: MessageKey): List<MailDate>
 
-    /** What [mail] speaks for among its conversation's older mail. */
-    fun speaksFor(mail: MessageKey): SpokenFor
+    /** What [mail] says to its conversation. */
+    fun speaksFor(mail: MessageKey): MailStatement
 
     /** The day up to which the user put the tickets of [mail] away, if ever. */
     fun putAway(mail: MessageKey): LocalDate?

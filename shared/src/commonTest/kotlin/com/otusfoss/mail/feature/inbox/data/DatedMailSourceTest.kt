@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.Withdrawal
+import com.otusfoss.mail.core.dates.domain.leg
 import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.dates.presentation.putAwayTickets
@@ -26,6 +27,7 @@ import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.emailAt
 import com.otusfoss.mail.testing.source
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -93,6 +95,30 @@ class DatedMailSourceTest {
                     .messages
                     .first()
                     .placedBy,
+            )
+        }
+
+    @Test
+    fun theReturnLegComesUpAfterTheTicketAndItsReminderWerePutAway() =
+        runTest {
+            server.add(emailAt("again", 10).replace("t-again", "t-bill"))
+            val trip = record(0, leg(10, booking = null), leg(15, booking = null))
+            val reminder = record(0, MailDate(DateKind.Event, TICKET_DAY, source = DateSource.Words("10 March", 0, 8)))
+            var today = TICKET_DAY
+            val dates = FakeListDates { add(ADA_LOGIN.id, mapOf("bill" to trip, "again" to reminder)) }
+            val source = ticketsOnTop(plain, dates) { today }
+            val top = source.messages(MailScope.Inbox, MailQuery()).messages.first()
+
+            dates.kept.putAwayTickets(top, TICKET_DAY)
+            today = LocalDate(2027, 3, 14)
+
+            val row = source.messages(MailScope.Inbox, MailQuery()).messages.first()
+            assertEquals("again", row.emailId)
+            assertEquals(
+                LocalDate(2027, 3, 15),
+                row.placedBy
+                    ?.at
+                    ?.date,
             )
         }
 

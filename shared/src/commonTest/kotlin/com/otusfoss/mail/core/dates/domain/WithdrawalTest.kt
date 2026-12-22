@@ -12,7 +12,7 @@ class WithdrawalTest {
     private fun takesBack(
         withdrawal: Withdrawal,
         date: MailDate,
-    ) = spokenFor(emptyList(), withdrawals = listOf(withdrawal)).covers(date)
+    ) = NewerMails().apply { add(MailStatement(withdrawals = listOf(withdrawal))) }.covers(date) { emptySet() }
 
     @Test
     fun withoutADayItTakesBackEveryDateOfItsKind() {

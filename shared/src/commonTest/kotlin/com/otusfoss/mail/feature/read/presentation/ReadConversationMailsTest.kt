@@ -3,7 +3,7 @@ package com.otusfoss.mail.feature.read.presentation
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.MailDate
-import com.otusfoss.mail.core.dates.domain.SpokenFor
+import com.otusfoss.mail.core.dates.domain.MailStatement
 import com.otusfoss.mail.core.dates.domain.conversationDate
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.FiledEmail
@@ -74,7 +74,7 @@ class ReadConversationMailsTest {
             state.mailboxes(row).map { (id, boxes) -> MessageKey("ada", id) to boxes },
             folders,
             LocalDate(2027, 1, 4),
-            speaksFor = { SpokenFor() },
+            speaksFor = { MailStatement() },
         ) { mail -> listOfNotNull(due.takeIf { mail.emailId != "e2" }) }?.mail?.emailId
     }
 
