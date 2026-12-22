@@ -408,6 +408,11 @@ of a deadline waits for a [reminder](reminders.md), the line names it in place o
 you Thu 28 Jan, 8:00". A reminder's day names its year only from a year ahead, so next month's needs
 none in December.
 
+The strip keeps its height as the second line changes on a screen 360 dp wide or more. On a 320 dp
+screen a longer line, such as "Reminds you Wed 19 Jan, 23:55", puts the button on a line of its own,
+and with large text the line can take a second one. The strip then grows on the layout-change motion.
+Nothing is cut.
+
 The strip has at most one button. An event that can still be added has **Add to calendar**. From
 the day before an event it can have [**Open ticket**](#the-ticket) instead. A deadline has
 **Remind me**, or **Change** while a reminder waits, wherever the message menu offers Remind me.

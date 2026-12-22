@@ -1,10 +1,13 @@
 package com.otusfoss.mail
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.EventState
@@ -15,10 +18,12 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** A deadline's strip with Remind me, and what it says once a time waits, frames 4, 6, and 10 of the designs. */
 @RunWith(RobolectricTestRunner::class)
@@ -27,6 +32,16 @@ class DateRemindTest {
     private val reminding = ScreenReminders()
     private val dates = mailDates("bill" to DateScene.due)
     private val dayBefore = LocalDateTime(2027, 1, 28, 8, 0)
+
+    /** A time this year and one in the next, which names no year within a year. */
+    private val lines =
+        listOf(
+            dayBefore to REMINDS,
+            LocalDateTime(2028, 1, 1, 8, 0) to "Reminds you Sat 1 Jan, 8:00",
+        )
+
+    /** About the longest second line there is for a time within a year. */
+    private val longest = LocalDateTime(2028, 1, 19, 23, 55) to "Reminds you Wed 19 Jan, 23:55"
 
     private val renewal = date(DateKind.Renewal, LocalDate(2027, 2, 3))
     private val trial = date(DateKind.TrialEnd, LocalDate(2027, 2, 1))
@@ -135,17 +150,68 @@ class DateRemindTest {
     }
 
     @Test
-    fun theStripKeepsItsSizeAsItsSecondLineAndButtonChange() {
+    fun theStripKeepsItsSizeAsItsSecondLineAndButtonChange() = keepsItsSize(lines + longest, sameButtonWidth = true)
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    fun theStripKeepsItsSizeOn360dp() = keepsItsSize(lines + longest)
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun theStripKeepsItsSizeOn320dp() {
+        keepsItsSize(lines)
+        // Longer than the room beside the button, which takes a line of its own.
+        compose.runOnUiThread { reminding.waits = longest.first }
+        listOf("Due Fri 29 Jan", longest.second).forEach(::whole)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun nothingOfTheStripIsCutInLargeTextOn320dp() {
+        show(fontScale = 2f)
+        whole("In 5 days")
+        (lines + longest).forEach { (at, line) ->
+            compose.runOnUiThread { reminding.waits = at }
+            listOf("Due Fri 29 Jan", line).forEach(::whole)
+        }
+    }
+
+    /**
+     * From "In 5 days" to each of the [seconds] lines, the strip stays where and as large as it
+     * was, with nothing cut. Its button stays at its end; on a narrow screen it gets narrower for a
+     * longer line, so its width is only checked with [sameButtonWidth].
+     */
+    private fun keepsItsSize(
+        seconds: List<Pair<LocalDateTime, String>>,
+        sameButtonWidth: Boolean = false,
+    ) {
         show()
         shows("In 5 days")
         val strip = bounds("Due Fri 29 Jan")
         val button = bounds(REMIND)
+        listOf("Due Fri 29 Jan", "In 5 days").forEach(::whole)
 
-        compose.runOnUiThread { reminding.waits = dayBefore }
-        shows(REMINDS)
+        seconds.forEach { (at, line) ->
+            compose.runOnUiThread { reminding.waits = at }
+            listOf("Due Fri 29 Jan", line).forEach(::whole)
 
-        assertEquals(strip, bounds("Due Fri 29 Jan"))
-        assertEquals(button, bounds(CHANGE))
+            assertEquals(line, strip, bounds("Due Fri 29 Jan"))
+            val change = bounds(CHANGE)
+            val end = listOf(button.top, button.right, button.bottom)
+            assertEquals(line, end, listOf(change.top, change.right, change.bottom))
+            if (sameButtonWidth) assertEquals(line, button.left, change.left)
+        }
+    }
+
+    /** Waits for [text] and checks that none of it is cut off. */
+    private fun whole(text: String) {
+        shows(text)
+        compose.waitForIdle()
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithText(text, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertFalse(text, layouts.single().hasVisualOverflow)
     }
 
     private fun show(
@@ -154,7 +220,13 @@ class DateRemindTest {
         events: DateEvents = DateEvents(dates),
         reminders: ScreenReminders = reminding,
         pages: List<MailMessage> = listOf(message),
-    ) = compose.showDated(message, dateContext(pages, dates, events = events), actions = reminders.actions)
+        fontScale: Float = 1f,
+    ) = compose.showDated(
+        message,
+        dateContext(pages, dates, events = events),
+        fontScale = fontScale,
+        actions = reminders.actions,
+    )
 
     private fun keep(date: MailDate) = compose.runOnUiThread { dates.keep("bill", date) }
 
