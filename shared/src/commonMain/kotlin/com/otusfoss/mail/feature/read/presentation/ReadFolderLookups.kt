@@ -45,7 +45,7 @@ internal fun MailScope.cameFrom(
 }
 
 /** The account's folders in tree order, each with its full path and saved color. */
-private fun AccountFolders.messageFolders(colorOf: (MailFolder) -> String?): List<MessageFolder> =
+internal fun AccountFolders.messageFolders(colorOf: (MailFolder) -> String?): List<MessageFolder> =
     folderTree().map { node ->
         MessageFolder(node.folder.id, node.path, node.folder.role, colorOf(node.folder), node.readLater)
     }

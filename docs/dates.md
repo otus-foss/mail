@@ -276,8 +276,8 @@ date it quotes the mail's words with the date marked, or says "From the booking 
 The sheet belongs to the date it was opened for. It closes and changes nothing once that day is
 over or the mail no longer has that date. It does not come back when the screen is recreated.
 
-`DateSheet` takes the date and callbacks and knows neither the Read view nor the list, so the list
-can open it too.
+`DateSheet` takes the date and callbacks and knows neither the Read view nor the list. A list
+row's [date pill](inbox.md#message-rows) opens the same sheet over the list.
 
 ## Changing and removing
 

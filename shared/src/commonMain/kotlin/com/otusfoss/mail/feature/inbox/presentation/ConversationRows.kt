@@ -50,6 +50,8 @@ data class RowLook(
     val cachedShipment: ShipmentLookup? = null,
     val inboxShipments: Map<String, Shipment?> = emptyMap(),
     val codeEnds: CodeEnds = CodeEnds(),
+    /** The date pills of the rows; null where rows show none, as in a preview. */
+    val dates: RowDates? = null,
 ) {
     internal fun previewShipment(
         message: MailMessage,
@@ -76,6 +78,7 @@ data class RowLook(
  * back unless they are selected. [size] is how tall the row is. [badge] is the address the
  * conversation came to, shown only when the list mixes addresses. [code] is the one-time code its
  * subject and preview give, and [codeEnds] says while drawing whether the row still offers it.
+ * [dates] give the row's date pill while drawing, since they change on their own.
  */
 data class ConversationRowModel(
     val text: CompactRowText,
@@ -86,6 +89,7 @@ data class ConversationRowModel(
     val codeEnds: CodeEnds = CodeEnds(),
     val shipment: Shipment? = null,
     val cachedShipment: ShipmentLookup? = null,
+    val dates: RowDates? = null,
 )
 
 /**
@@ -174,6 +178,7 @@ private fun MailMessage.rowModel(
         codeEnds = look.codeEnds,
         shipment = shipment,
         cachedShipment = look.bodyLookup(this, code),
+        dates = look.dates,
     )
 }
 

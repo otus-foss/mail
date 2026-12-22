@@ -23,6 +23,7 @@ import com.otusfoss.core.designsystem.shared.rows.components.RowSelection
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.codes.presentation.components.offers
 import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
+import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.components.SenderAvatar
 import com.otusfoss.mail.core.text.presentation.openLink
@@ -38,7 +39,8 @@ import kotlin.time.Duration.Companion.seconds
  * [neighbors] rounds the card less where other rows touch it. A row with a one-time code ends its
  * second line with the code as a quick use; a tap copies it, says "Copied" for a moment, and runs
  * [onCodeCopied]. Once the code has ended the row shows what it shows for other mail. A shipping
- * notice can use the same spot to open tracking.
+ * notice can use the same spot to open tracking. Else a date the mail names takes it, and a tap
+ * runs [onDate]; while the list is selecting it selects, as the rest of the row does.
  */
 @Composable
 fun ConversationRow(
@@ -49,6 +51,7 @@ fun ConversationRow(
     neighbors: EntryNeighbors = EntryNeighbors(),
     onLongClick: (() -> Unit)? = null,
     onCodeCopied: () -> Unit = {},
+    onDate: (DatedMail) -> Unit = {},
     onClick: () -> Unit,
 ) {
     val copyCode = rememberCodeCopy()
@@ -73,12 +76,14 @@ fun ConversationRow(
                 else -> null
             }
         }
-    // A code or a parcel takes the place of the row's marks.
+    // A code or a parcel takes the place of the row's marks. A date keeps them.
     val unmarked = model.text.copy(marks = emptyList())
+    val pill = rememberRowDatePill(message, model.dates)
     val text =
         when {
             codeAction != null -> unmarked.copy(quickUse = codeAction)
             shipment != null -> unmarked.withTracking(shipment)
+            pill != null -> model.text.withDate(pill) { if (selection == null) onDate(pill.dated) else onClick() }
             else -> model.text
         }
     CompactContentRow(

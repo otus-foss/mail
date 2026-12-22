@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.shared.filters.components.FilterShowBar
+import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -130,12 +131,13 @@ internal fun rowGestures(
     chooseFolder: ChooseFolder,
     onToggle: (MailMessage) -> Unit,
     onSelect: (Set<String>) -> Unit,
+    onDate: (DatedMail) -> Unit,
     onOpen: (MailMessage) -> Unit,
 ): RowGestures =
-    RowGestures(actions, selected, chooseFolder, onToggle, onSelect) { message ->
+    RowGestures(actions, selected, chooseFolder, onToggle, onSelect, { message ->
         actions?.opened(message)
         onOpen(message)
-    }
+    }, onDate)
 
 /** Without [item] when it is in, else with it added at the end. */
 internal fun <T> List<T>.toggled(item: T): List<T> = if (item in this) this - item else this + item

@@ -164,6 +164,11 @@ private fun SearchMail(
                         it,
                         neighbors = entryNeighbors(index, hits.size),
                         onCodeCopied = { room.gestures.codeCopied(message, it.read) },
+                        onDate = { dated ->
+                            // The sheet opens over the room, without the keyboard.
+                            focus.clearFocus()
+                            room.gestures.onDate(dated)
+                        },
                     ) {
                         // The message opens over the room, without the keyboard.
                         focus.clearFocus()

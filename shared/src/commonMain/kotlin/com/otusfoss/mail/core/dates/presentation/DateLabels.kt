@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.dates.presentation
 
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.dateformat.clockTime
+import com.otusfoss.core.dateformat.formatNamedDay
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.messages.presentation.weekdayLabel
@@ -18,6 +19,24 @@ fun DateFormatter.dateTitle(
 ): String =
     listOfNotNull(date.kind.word, weekdayLabel(date.day, today)).joinToString(" ") +
         date.time?.let { ", ${clockTime(it)}" }.orEmpty()
+
+/**
+ * The words of a list row's pill for [date] as of [today]: "Due today", "Renews tomorrow",
+ * "Trial ends 1 Feb", or for an event "Today" or "12 Mar". The year shows when it is not that of
+ * [today].
+ */
+fun DateFormatter.pillWords(
+    date: MailDate,
+    today: LocalDate,
+): String {
+    val day =
+        when (today.daysUntil(date.day)) {
+            0 -> "today"
+            1 -> "tomorrow"
+            else -> formatNamedDay(date.day, withYear = date.day.year != today.year)
+        }
+    return date.kind.word?.let { "$it $day" } ?: day.replaceFirstChar(Char::uppercaseChar)
+}
 
 /** How far [day] is from [today], always in days: "Today", "Tomorrow", or "In 5 days". */
 fun daysAway(

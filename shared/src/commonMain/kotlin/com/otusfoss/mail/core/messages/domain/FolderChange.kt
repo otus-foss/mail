@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.messages.domain
 
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 
 /**
  * Folders [added] to and [removed] from every email of a conversation, which the list shows as
@@ -46,6 +47,10 @@ val MailMessage.threadMailboxes: Map<String, Set<String>>
             ?.filterKeys { it.isNotEmpty() }
             ?.takeIf { it.isNotEmpty() }
             ?: memberMailboxes
+
+/** [mailboxes], which are by Email id of this row's login, by [MessageKey] and in the same order. */
+fun MailMessage.byMail(mailboxes: Map<String, Set<String>>): List<Pair<MessageKey, Set<String>>> =
+    mailboxes.map { (emailId, boxes) -> MessageKey(location.accountId, emailId) to boxes }
 
 /** This row with each email of [mailboxes], by Email id, in exactly those mailboxes. */
 fun MailMessage.withMailboxes(mailboxes: Map<String, Set<String>>): MailMessage =

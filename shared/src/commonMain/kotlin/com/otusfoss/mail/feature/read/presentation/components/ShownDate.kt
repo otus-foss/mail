@@ -12,7 +12,7 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.conversationDate
 import com.otusfoss.mail.core.dates.presentation.MailDates
-import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.core.messages.domain.byMail
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import kotlinx.datetime.LocalDate
 
@@ -30,8 +30,7 @@ internal fun ReadState.countingDate(
     source: ReadStripSource,
     dates: MailDates,
 ): DatedMail? {
-    val loginId = source.row.location.accountId
-    val newestFirst = threadMailboxes(source.row).map { (emailId, boxes) -> MessageKey(loginId, emailId) to boxes }
+    val newestFirst = source.row.byMail(threadMailboxes(source.row))
     return conversationDate(newestFirst, source.folders, source.today, dates::speaksFor) { dates[it] }
 }
 

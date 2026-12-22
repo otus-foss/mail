@@ -258,6 +258,27 @@ format before that (`receivedLabel`). The second line is the sender's name, or t
 the message has none. Mail that a [reminder](reminders.md) brought back shows and sorts by the time it
 came back, and its second line starts with "Reminder" until it is opened.
 
+The second line can end in one pill, in this order: a [one-time code](codes.md) that is still
+offered, else a [parcel](tracking.md), else a [date the mail names](dates.md). A code or a parcel
+takes the place of the row's marks. A date keeps them, and takes only the place of the folders.
+
+| Date | On the day | The day before | Earlier |
+| --- | --- | --- | --- |
+| Due | Due today | Due tomorrow | Due 29 Jan |
+| Renewal | Renews today | Renews tomorrow | Renews 3 Feb |
+| Trial end | Trial ends today | Trial ends tomorrow | Trial ends 1 Feb |
+| Event | Today | Tomorrow | 12 Mar |
+
+An event's pill starts with a calendar symbol. The year shows when it is not this year. The pill
+names the date the open mail's strip names (`conversationDate`), and goes once its day is over.
+Every list shows it except Drafts, Scheduled, Sent, Trash, and Spam. A tap opens the date sheet
+over the list, without opening the mail or marking it read. While rows are selected, a tap on a
+date pill selects the row. TalkBack reads the pill's words with the row, and its action is "Show
+the date".
+
+The pill is worked out while the row draws (`RowDates`), so a new date, a correction, and midnight
+redraw only the rows they change.
+
 Read rows step back through weight and color, not opacity: regular weight, with the text, icons,
 and count in text3. Rows touching each other in a list form a group, rounding 4 dp where they meet
 and fully at the group's ends. **Size** in Mail list settings picks Comfortable rows, the default,

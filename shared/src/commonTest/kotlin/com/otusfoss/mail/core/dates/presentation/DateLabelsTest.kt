@@ -53,6 +53,34 @@ class DateLabelsTest {
     }
 
     @Test
+    fun aRowsPillSaysTheDistanceThenTheDay() {
+        val words = { kind: DateKind, day: Int -> dayFirst.pillWords(date(kind, LocalDate(2027, 1, day)), today) }
+
+        assertEquals(
+            listOf("Due today", "Due tomorrow", "Due 29 Jan"),
+            listOf(24, 25, 29).map { words(DateKind.Due, it) },
+        )
+        assertEquals(
+            listOf("Renews today", "Renews tomorrow", "Renews 29 Jan"),
+            listOf(24, 25, 29).map { words(DateKind.Renewal, it) },
+        )
+        assertEquals(
+            listOf("Trial ends today", "Trial ends tomorrow", "Trial ends 29 Jan"),
+            listOf(24, 25, 29).map { words(DateKind.TrialEnd, it) },
+        )
+        assertEquals(listOf("Today", "Tomorrow", "29 Jan"), listOf(24, 25, 29).map { words(DateKind.Event, it) })
+    }
+
+    @Test
+    fun aRowsPillWritesTheDayAsTheUserDoesWithAnotherYear() {
+        val later = date(DateKind.Renewal, LocalDate(2028, 1, 3), LocalTime(8, 0))
+
+        assertEquals("Renews 3 Jan 2028", dayFirst.pillWords(later, today))
+        assertEquals("Renews Jan 3, 2028", monthFirst.pillWords(later, today))
+        assertEquals("Jan 29", monthFirst.pillWords(date(DateKind.Event, LocalDate(2027, 1, 29)), today))
+    }
+
+    @Test
     fun theDistanceIsAlwaysCountedInDays() {
         assertEquals("Today", daysAway(today, today))
         assertEquals("Tomorrow", daysAway(LocalDate(2027, 1, 25), today))
