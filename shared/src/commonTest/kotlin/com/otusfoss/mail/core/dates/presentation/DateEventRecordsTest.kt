@@ -15,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 /** What [MailDates] keeps of the events that hold its dates. */
 class DateEventRecordsTest {
@@ -43,6 +44,20 @@ class DateEventRecordsTest {
         assertEquals("u19", uid(19))
         assertNull(uid(12))
         assertEquals("u19", MailDates(store).event(mail, leg(19))?.uid)
+    }
+
+    @Test
+    fun recordingWhatIsKnownAgainChangesNothingAmongSeveralDates() {
+        add(12, 19)
+        save(12)
+        save(19)
+        val before = dates.decisions
+
+        save(12)
+        save(19)
+
+        assertSame(before, dates.decisions)
+        assertEquals(listOf("u12", "u19"), dates.decisions[mail]?.events?.map { it.uid })
     }
 
     @Test

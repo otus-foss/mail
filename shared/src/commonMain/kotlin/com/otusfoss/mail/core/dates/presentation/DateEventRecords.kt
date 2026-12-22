@@ -77,7 +77,9 @@ private fun MailDates.recordEvent(
     val before = current[mail]
     val saved = before?.events.orEmpty()
     val others = saved.filterNot { it.date.isSameDateAs(date) }
-    val events = others + listOfNotNull(entry)
+    // Where it was, so that looking up a mail's dates in turn does not count as a change of them.
+    val at = saved.takeWhile { !it.date.isSameDateAs(date) }.size
+    val events = others.take(at) + listOfNotNull(entry) + others.drop(at)
     if (events == saved) return
     val until = lastDay(mail, listOf(date)) ?: return
     write(mail, before?.copy(events = events, until = until) ?: DateDecision(null, until, events = events))
