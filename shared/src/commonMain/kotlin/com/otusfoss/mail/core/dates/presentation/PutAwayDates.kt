@@ -36,7 +36,7 @@ private fun MailDates.putAway(
     val before = mails.associateWith { current[it] }
     val removed = mails.associateWith { removals[it.loginId] }
     before.forEach { (mail, had) ->
-        write(mail, DateDecision(had?.dates, maxOf(had?.until ?: day, day), day))
+        write(mail, had?.copy(until = maxOf(had.until, day), putAway = day) ?: DateDecision(null, day, day))
     }
     return {
         before.forEach { (mail, had) ->

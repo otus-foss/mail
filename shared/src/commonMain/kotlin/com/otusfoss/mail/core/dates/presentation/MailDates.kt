@@ -26,7 +26,7 @@ class MailDates(
     /** Everything held. Outside this class only [add] sets it, to a grouping made ahead. */
     internal var shown by mutableStateOf(GroupedDates(emptyMap(), store?.read().orEmpty()))
 
-    /** How often each login was forgotten, so an undo from before a removal does nothing. */
+    /** How often each login was forgotten, so a step from before a removal does nothing. */
     internal val removals = mutableMapOf<String, Int>()
 
     /** The dates of every mail; none while the switch is off. */
@@ -127,13 +127,7 @@ class MailDates(
         val before = current[mail]
         val had = before?.dates ?: counted[mail].orEmpty()
         val dates = change(had)
-        val named =
-            had + dates +
-                shown.records[mail]
-                    ?.found
-                    ?.dates
-                    .orEmpty()
-        val until = (named.map { it.day } + listOfNotNull(before?.until)).maxOrNull() ?: return
+        val until = lastDay(mail, had + dates) ?: return
         // A date the user changed comes up again.
         write(mail, before?.copy(dates = dates, until = until, putAway = null) ?: DateDecision(dates, until))
     }

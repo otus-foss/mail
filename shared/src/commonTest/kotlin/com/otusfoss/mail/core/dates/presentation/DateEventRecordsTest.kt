@@ -1,0 +1,124 @@
+package com.otusfoss.mail.core.dates.presentation
+
+import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.mail.core.dates.domain.MailDateStore
+import com.otusfoss.mail.core.dates.domain.leg
+import com.otusfoss.mail.core.dates.domain.movedTo
+import com.otusfoss.mail.core.dates.domain.off
+import com.otusfoss.mail.core.dates.domain.record
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.feature.inbox.presentation.actions.offerMessage
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** What [MailDates] keeps of the events that hold its dates. */
+class DateEventRecordsTest {
+    private val store = DeviceStore(InMemoryStringMapStore(), MailDateStore)
+    private val dates = MailDates(store)
+    private val mail = MessageKey("ada", "ticket")
+
+    private fun add(vararg days: Int) =
+        dates.add("ada", mapOf("ticket" to record(1, *days.map { leg(it) }.toTypedArray())))
+
+    private fun save(
+        day: Int,
+        uid: String? = "u$day",
+    ) = dates.eventRecorder(mail).invoke(leg(day), uid)
+
+    private fun uid(day: Int) = dates.event(mail, leg(day))?.uid
+
+    private fun days() = dates[mail].map { it.day.day }
+
+    @Test
+    fun aSavedEventIsKeptForItsDateAloneAlsoAfterARestart() {
+        add(12, 19)
+
+        save(19)
+
+        assertEquals("u19", uid(19))
+        assertNull(uid(12))
+        assertEquals("u19", MailDates(store).event(mail, leg(19))?.uid)
+    }
+
+    @Test
+    fun aDateTheUserMovedKeepsItsEvent() {
+        add(12)
+        save(12)
+        val moved = leg(12).movedTo(LocalDate(2027, 3, 14), leg(12).time)
+
+        dates.change(mail, leg(12), moved)
+
+        assertEquals("u12", dates.event(mail, moved)?.uid)
+    }
+
+    @Test
+    fun savingAnEventLeavesTheDatesAsFoundSoALaterMailCanStillTakeOneBack() {
+        add(12)
+        save(12)
+
+        dates.add("ada", mapOf("cancelled" to record(2, calls = listOf(off(12)))))
+
+        assertEquals(emptyList(), days())
+    }
+
+    @Test
+    fun anEventThatIsGoneLeavesNothingBehind() {
+        add(12)
+        save(12)
+
+        save(12, uid = null)
+
+        assertNull(uid(12))
+        assertEquals(emptyMap(), store.read())
+    }
+
+    @Test
+    fun aDecisionWithAnEventLastsUntilItsDay() {
+        add(12, 19)
+        save(12)
+
+        assertEquals(19, store.read()[mail]?.until?.day)
+    }
+
+    @Test
+    fun removingADateAndUndoingItKeepTheEvent() {
+        add(12)
+        save(12)
+
+        val undo = dates.remove(mail)
+        assertEquals("u12", uid(12), "Remove date leaves the event alone")
+        undo()
+
+        assertEquals(listOf(12), days())
+        assertEquals("u12", uid(12))
+    }
+
+    @Test
+    fun puttingTheTicketAwayAndUndoingItKeepTheEvent() {
+        add(12)
+        save(12)
+        val row = offerMessage("ticket").copy(loginId = "ada", emailId = "ticket")
+
+        val undo = dates.putAwayTickets(row, today = LocalDate(2027, 3, 12))
+        assertEquals("u12", uid(12))
+        assertEquals(LocalDate(2027, 3, 12), dates.decisions[mail]?.putAway)
+        undo()
+
+        assertEquals("u12", uid(12))
+        assertNull(dates.decisions[mail]?.putAway)
+    }
+
+    @Test
+    fun aSaveThatAnswersAfterTheAccountWasRemovedKeepsNothing() {
+        add(12)
+        val record = dates.eventRecorder(mail)
+
+        dates.forget("ada")
+        record(leg(12), "u12")
+
+        assertEquals(emptyMap(), store.read())
+    }
+}

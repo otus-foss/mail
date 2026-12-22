@@ -13,17 +13,26 @@ import kotlinx.serialization.Serializable
  * them, none once removed, so a later finder changes nothing here; null leaves them as found.
  * [until] is the last day any of them named, those the user replaced too, so the decision outlasts
  * what the finder read. [putAway] is the day up to which the user put the mail's tickets away, so
- * that none until then holds its conversation on top of the Inbox.
+ * that none until then holds its conversation on top of the Inbox. [events] are the dates whose event
+ * this device saved or found in the calendar.
  */
 @Serializable
 data class DateDecision(
     val dates: List<MailDate>?,
     val until: LocalDate,
     val putAway: LocalDate? = null,
+    val events: List<SavedDate> = emptyList(),
 ) {
     /** Whether it says nothing, so that there is nothing to keep. */
-    val isEmpty: Boolean get() = dates == null && putAway == null
+    val isEmpty: Boolean get() = dates == null && putAway == null && events.isEmpty()
 }
+
+/** The event [uid] that holds a mail's [date], which is as it was when the two last agreed. */
+@Serializable
+data class SavedDate(
+    val uid: String,
+    val date: MailDate,
+)
 
 /** Each mail's [DateDecision], written at once, since a lost correction brings a wrong date back. */
 object MailDateStore : StoreSpec<MessageKey, DateDecision>(

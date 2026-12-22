@@ -63,6 +63,13 @@ fun MailDate.movedTo(
         found = (found ?: this.day).takeIf { it != day },
     )
 
+/** Whether [other] is this date of its mail, whatever day and time the user gave one of them. */
+internal fun MailDate.isSameDateAs(other: MailDate): Boolean =
+    kind == other.kind &&
+        booking == other.booking &&
+        title == other.title &&
+        (found ?: day) == (other.found ?: other.day)
+
 /** By day, then time, a day without a time first. */
 internal fun List<MailDate>.soonestFirst(): List<MailDate> =
     sortedWith(

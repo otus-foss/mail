@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.MailDateStore
+import com.otusfoss.mail.core.dates.domain.SavedDate
 import com.otusfoss.mail.core.mail.putObject
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
@@ -76,6 +77,17 @@ class DateDecisionStoreTest {
     @Test
     fun aDecisionALaterReleaseAddedFieldsToStillReads() {
         memory.write(mapOf("ada\ne1" to """{"dates":[],"until":"2027-03-12","snoozed":"2027-03-11"}"""))
+
+        assertEquals(DateDecision(emptyList(), LocalDate(2027, 3, 12)), store.read().values.single())
+    }
+
+    @Test
+    fun aSavedEventReadsBackAndADecisionWrittenBeforeThereWereAnyReadsAsItDid() {
+        val saved = DateDecision(null, LocalDate(2027, 3, 12), events = listOf(SavedDate("abc", concert)))
+        store.write(mapOf(MessageKey("ada", "e1") to saved))
+        assertEquals(saved, DeviceStore(memory, MailDateStore).read().values.single())
+
+        memory.write(mapOf("ada\ne1" to """{"dates":[],"until":"2027-03-12"}"""))
 
         assertEquals(DateDecision(emptyList(), LocalDate(2027, 3, 12)), store.read().values.single())
     }
