@@ -21,6 +21,9 @@ internal class FakeListDates(
 
     override fun speaksFor(mail: MessageKey) = kept.speaksFor(mail)
 
+    override fun changed(mail: MessageKey) =
+        kept.decisions[mail]?.let { it.dates != null && it.putAway == null } == true
+
     override fun putAway(mail: MessageKey) = kept.decisions[mail]?.putAway
 
     override suspend fun load() {

@@ -1,7 +1,9 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.settings.domain.InboxContents
 import com.otusfoss.mail.core.settings.domain.ListBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehavior
@@ -10,6 +12,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalTime
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -173,5 +176,27 @@ class TicketLeavingTest {
             scene.open("old", "m1", "paid")
 
             assertEquals(listOf("old", "m1", "paid", "m2"), scene.ids(), "The conversation shows once")
+        }
+
+    @Test
+    fun aChangedDateComesUpAgainThoughAnotherMailOfTheConversationNamesItToo() =
+        runTest {
+            val scene = TicketScene(backgroundScope)
+            scene.reply("re", to = "old")
+            val dates = scene.services.dates.kept
+            dates.add("ada", mapOf("re" to scene.event(0, 7)))
+            scene.open("re", "m1", "paid", "m2")
+            assertNotNull(scene.offer(MailAction.Archive, "re")).run()
+            scene.shows("m1", "paid", "m2")
+            scene.await { scene.mailboxes("re") == """{"z":true}""" }
+            // A load that started while the move was being saved still leaves the row out.
+            scene.feed.refresh()
+            scene.await { !scene.feed.loading }
+            val reply = MessageKey("ada", "re")
+            val named = dates[reply].single()
+
+            dates.change(reply, named, named.movedTo(named.day, LocalTime(20, 0)))
+
+            scene.shows("m1", "re", "paid", "m2")
         }
 }

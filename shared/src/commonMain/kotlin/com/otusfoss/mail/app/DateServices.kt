@@ -76,6 +76,9 @@ class DateServices internal constructor(
 
             override fun putAway(mail: MessageKey) = kept.decisions[mail]?.putAway
 
+            override fun changed(mail: MessageKey) =
+                kept.decisions[mail]?.let { it.dates != null && it.putAway == null } == true
+
             override suspend fun load() = this@DateServices.load()
 
             /** The record and body go too, or the next run would read the mail again. */

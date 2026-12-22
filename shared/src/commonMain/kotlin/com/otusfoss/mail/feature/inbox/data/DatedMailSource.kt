@@ -38,6 +38,9 @@ interface ListDates {
     /** The day up to which the user put the tickets of [mail] away, if ever. */
     fun putAway(mail: MessageKey): LocalDate?
 
+    /** Whether the user chose the dates of [mail] and has not put it away since. */
+    fun changed(mail: MessageKey): Boolean
+
     /** Shows the dates saved on the device, once per process; a caller waits until it is done. */
     suspend fun load()
 
@@ -123,7 +126,10 @@ class DatedMailSource(
         days: ClosedRange<LocalDate>,
     ): MailMessage? {
         val away = threadMails.mapNotNull(dates::putAway).maxOrNull()
-        val coming = { mail: MessageKey -> dates.events(mail).filter { away == null || it.day > away } }
+        // What was put away counts for the whole conversation, but not against a date changed since.
+        val coming = { mail: MessageKey ->
+            dates.events(mail).filter { away == null || it.day > away || dates.changed(mail) }
+        }
         val event =
             takeUnless { listedQuietly }
                 ?.let { conversationDate(byMail(threadMailboxes), folders, days.start, dates::speaksFor, coming)?.date }
