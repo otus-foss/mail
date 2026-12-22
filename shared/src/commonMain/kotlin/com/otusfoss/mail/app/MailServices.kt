@@ -65,6 +65,7 @@ import com.otusfoss.mail.feature.folders.domain.FolderRuleRepository
 import com.otusfoss.mail.feature.folders.domain.ReadLaterFolders
 import com.otusfoss.mail.feature.folders.domain.RuleSenderBlocks
 import com.otusfoss.mail.feature.folders.domain.SenderHistory
+import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.inbox.data.CategorizedMailSource
 import com.otusfoss.mail.feature.inbox.data.CategoryRecords
 import com.otusfoss.mail.feature.inbox.data.JmapAddressBook
@@ -255,6 +256,7 @@ class MailServices(
     internal val rules: FolderRuleRepository by lazy {
         JmapFolderRuleRepository(connections, mailboxes, changes, cache)
     }
+    internal val folderRules by lazy { FolderRulesState(rules, work) }
 
     /** Each account's automatic reply, which still saves an edit after its page closed. */
     internal val outOfOffice by lazy { outOfOfficeState(connections, mailboxes, work, moveToasts.toasts) }

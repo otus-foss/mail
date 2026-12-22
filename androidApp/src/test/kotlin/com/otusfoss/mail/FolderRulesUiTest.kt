@@ -96,7 +96,7 @@ class FolderRulesUiTest {
         compose.onNode(hasText("Receipts") and isSelectable()).performClick()
         compose.onNodeWithText("Sort into Receipts").assertExists()
         compose.onNode(hasText("grace@example.org") and isSelectable()).assertIsSelected()
-        compose.waitForText("Move the 1 that are already here")
+        compose.waitForText("Move the 1 that is already here")
         compose.onNodeWithContentDescription("Add").performClick()
         waitForSave { "grace@example.org" in it }
         compose.waitForCall(server, "Email/set", "\"mailboxIds/r\":true")

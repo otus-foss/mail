@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
@@ -21,64 +22,50 @@ import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetHeaderAction
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.MailRule
-import com.otusfoss.mail.feature.folders.domain.RuleCheck
+import com.otusfoss.mail.feature.folders.domain.filing
 import com.otusfoss.mail.feature.folders.presentation.ConditionAt
+import com.otusfoss.mail.feature.folders.presentation.ConditionForm
+import com.otusfoss.mail.feature.folders.presentation.OpenRule
 import com.otusfoss.mail.feature.folders.presentation.RuleDraft
 import com.otusfoss.mail.feature.folders.presentation.RuleFolders
+import com.otusfoss.mail.feature.folders.presentation.RulePart
 import com.otusfoss.mail.feature.folders.presentation.chipLine
 import com.otusfoss.mail.feature.folders.presentation.parts
 import com.otusfoss.mail.feature.folders.presentation.removedAt
 import com.otusfoss.mail.feature.folders.presentation.replacedAt
 
-/** Which part of the rule a nested sheet edits: a condition by place, or an action by index, -1 for a new one. */
-private sealed interface RulePart {
-    data class Condition(
-        val at: ConditionAt,
-    ) : RulePart
-
-    data class Action(
-        val index: Int,
-    ) : RulePart
-}
-
-/**
- * The account's other rules, for a new rule's place at the end, how often its server forwards one
- * mail, and how to [check] a rule with the server before it is saved.
- */
-internal data class OtherRules(
-    val rules: List<MailRule>,
-    /** Null when the server sets no limit. */
-    val maxForwards: Int? = null,
-    val check: suspend (MailRule) -> RuleCheck = { RuleCheck.Unchecked },
-)
-
-/** Creates or edits one rule. [onDelete] is null for a new rule. */
+/** Creates or edits the rule in [open]. [onDelete] is null for a new rule. */
 @Composable
 internal fun RuleEditorSheet(
-    start: RuleDraft,
+    open: OpenRule,
     others: OtherRules,
     folders: RuleFolders,
     suggest: PeopleLookup,
-    onSave: (MailRule) -> Unit,
+    onSave: (MailRule, moveExisting: Boolean) -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    var draft by remember { mutableStateOf(start) }
-    var part by remember { mutableStateOf<RulePart?>(null) }
+    val draft = open.draft
     var deleting by remember { mutableStateOf(false) }
     val rule = draft.toRule(others.rules)
     val check = rememberRuleCheck(rule, others.check)
+    val existing = rememberExistingCount(rule?.filing) { (folderId, chip) -> others.existingCount(folderId, chip) }
     SheetFrame(
-        if (start.base == null) "New rule" else "Rule",
+        if (draft.base == null) "New rule" else "Rule",
         onDismiss,
         done =
             UiAction("Save", enabled = rule != null && check.allowsSave) {
-                if (deleting) onDelete?.invoke() else rule?.let(onSave)
+                if (deleting) {
+                    onDelete?.invoke()
+                } else if (rule != null) {
+                    onSave(rule, open.moveExisting && (existing ?: 0) > 0)
+                }
             },
         leadingAction =
             onDelete?.let {
@@ -95,42 +82,45 @@ internal fun RuleEditorSheet(
             Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .sheetBodyInset(),
-            verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
+                .padding(bottom = SheetTokens.inset),
         ) {
-            val note = draft.forwardNote(others.rules, others.maxForwards)
-            EditorBody(draft, folders::name, listOfNotNull(note, check.text()), { draft = it }, { part = it })
+            Column(Modifier.sheetInset(), verticalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
+                open.refusal?.let { Text(it) }
+                val note = draft.forwardNote(others.rules, others.maxForwards)
+                val notes = listOfNotNull(note, check.text())
+                EditorBody(draft, folders::name, notes, { open.draft = it }, { open.part = it })
+            }
+            MoveExistingSwitch(existing, open.moveExisting, Modifier.sheetRowInset()) { open.moveExisting = it }
         }
         // Opened from the editor's content, a part's sheet shows as a page of this one.
-        part?.let { editing ->
-            PartSheet(editing, draft, folders, suggest, onChange = { draft = it }, onClose = { part = null })
-        }
+        open.part?.let { PartSheet(it, open, folders, suggest) }
     }
 }
 
-/** The nested sheet that edits [editing] in [draft], or adds it at index -1. */
+/** The nested sheet that edits [editing] in [open]'s draft, or adds it at index -1. */
 @Composable
 private fun PartSheet(
     editing: RulePart,
-    draft: RuleDraft,
+    open: OpenRule,
     folders: RuleFolders,
     suggest: PeopleLookup,
-    onChange: (RuleDraft) -> Unit,
-    onClose: () -> Unit,
 ) {
+    val draft = open.draft
+    val close = { open.part = null }
     val save = { changed: RuleDraft ->
-        onChange(changed)
-        onClose()
+        open.draft = changed
+        close()
     }
     when (editing) {
         is RulePart.Condition -> {
             val at = editing.at
             ConditionSheet(
-                draft.conditionAt(at),
+                editing.form ?: ConditionForm.of(draft.conditionAt(at)),
+                onForm = { open.part = editing.copy(form = it) },
                 suggest,
                 onSave = { save(draft.with(at, it)) },
                 onDelete = if (at.index >= 0) ({ save(draft.without(at)) }) else null,
-                onDismiss = onClose,
+                onDismiss = close,
             )
         }
 
@@ -146,7 +136,7 @@ private fun PartSheet(
                     } else {
                         null
                     },
-                onDismiss = onClose,
+                onDismiss = close,
             )
         }
     }
