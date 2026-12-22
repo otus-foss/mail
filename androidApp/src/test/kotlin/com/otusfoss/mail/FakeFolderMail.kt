@@ -83,7 +83,8 @@ internal class FakeFolderMail(
         // An open message asks for its HTML body; these messages have none.
         val found = if ("htmlBody" in properties) emptyList() else ids.mapNotNull(::email)
         return buildJsonObject {
-            put("state", "e")
+            // A later check sees that mail arrived once a test adds a reply.
+            put("state", "e${server.replies.size}")
             put("list", JsonArray(found))
             put("notFound", (ids - found.map { it.id }.toSet()).toJsonArray())
         }
