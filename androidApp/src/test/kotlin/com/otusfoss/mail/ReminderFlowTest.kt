@@ -18,9 +18,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** Remind me through the whole app: from the open mail and from Write to the Reminders page. */
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w390dp-h844dp-xxhdpi")
 class ReminderFlowTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val reminders = DeviceStore(InMemoryStringMapStore(), ReminderStore)
@@ -39,6 +41,31 @@ class ReminderFlowTest {
         button("Open navigation").performClick()
         compose.onNodeWithText("Reminders", useUnmergedTree = true).performClick()
         compose.waitForNode(hasText("Welcome"))
+    }
+
+    @Test
+    fun aToastSaysWhenTheMailComesBackAndUndoKeepsItInTheInbox() {
+        open()
+        compose.onNodeWithText("Welcome").performClick()
+        button("More actions").performClick()
+        compose.onNodeWithText("Remind me").performClick()
+        compose.waitForNode(hasText("Tomorrow", substring = true))
+        // Idling would run the toast's countdown to its end.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Tomorrow", substring = true).performClick()
+        compose.waitFor {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onAllNodes(hasText("Undo")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.mainClock.advanceTimeBy(SETTLE_MILLIS)
+        compose.onNodeWithText("Reminds you tomorrow, 8:00").assertExists()
+        compose.onNodeWithText("Your inbox is empty").assertExists()
+        compose.screenshot("reminders/toast")
+
+        compose.onNodeWithText("Undo").performClick()
+        compose.mainClock.autoAdvance = true
+        compose.waitForNode(hasText("Welcome"))
+        assertTrue(reminders.read().isEmpty())
     }
 
     @Test
@@ -75,4 +102,9 @@ class ReminderFlowTest {
             compose.waitForIdle()
             reminders.read().size == 1
         }
+
+    private companion object {
+        /** Long enough for the message to close and the toast to arrive, well inside its countdown. */
+        const val SETTLE_MILLIS = 1_000L
+    }
 }

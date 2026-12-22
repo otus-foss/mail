@@ -10,6 +10,8 @@ device shows the mail as always.
   swipes, and the selection bar can offer it. No default bar holds it. It opens a sheet with the
   ready-made times of [Send later](compose.md#schedule-send), or a date and time within a year.
   When the mail already waits, its time is checked and **Remove reminder** takes the reminder back.
+- Once the reminder is saved, a toast says when the mail comes back, such as "Reminds you today,
+  18:00". Undo takes the reminder back, or brings back the one it replaced.
 - While a mail waits, the Inbox list leaves its conversation out. Its folder's page, filters, and
   search still show it, and unread counts still count it. A new reply in the conversation shows it
   again at once, and the reminder stays.
@@ -23,8 +25,9 @@ device shows the mail as always.
   the one that comes back first on top, with the time it does.
 
 A draft gets its reminder from **Remind me** in Write's ⋯ menu, once something is written. Mail
-saves the draft first and the page stays open. The draft stays in Drafts; at the time it is also at
-the top of the Inbox, and tapping the row or the notification opens it in Write.
+saves the draft first and the page stays open. A draft that cannot be saved gets no reminder and no
+toast. The draft stays in Drafts; at the time it is also at the top of the Inbox, and tapping the row
+or the notification opens it in Write.
 
 ## When a reminder ends
 
