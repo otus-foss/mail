@@ -59,8 +59,11 @@ or the notification opens it in Write.
 
 Two `MailSource` decorators in `feature/inbox/data` change the lists. `RemindedMailSource` hides and
 places mail in the Inbox's own list only, and `RemindersSource` is the Reminders page. Both read
-single rows with `MailSource.rowsOf`, from the device's cache first and then brought up to date by the
-server, and place them with `MailMessage.placedBy`, which `searchMessages` sorts by.
+single rows with `MailSource.rowsOf`, from the device's cache first and then from the server, and
+place them with `MailMessage.placedBy`, which `searchMessages` sorts by. The Reminders page brings
+each login's mail up to date for them. The Inbox's own load has just done that, so there only mail
+the device lacks is asked for. A row shows from the Inbox, else the Archive, else another folder
+outside Trash and Spam, with Sent, Drafts, and Scheduled last.
 
 ## Notifications
 

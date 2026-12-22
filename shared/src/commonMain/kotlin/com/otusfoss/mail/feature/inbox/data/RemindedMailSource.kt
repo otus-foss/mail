@@ -70,7 +70,8 @@ class RemindedMailSource(
         cached: Boolean,
     ): List<MailMessage> {
         if (returned.isEmpty()) return emptyList()
-        val found = source.rowsOf(returned.map { it.mail }.toSet(), cached)
+        // The Inbox's own load has just brought every login's mail up to date.
+        val found = source.rowsOf(returned.map { it.mail }.toSet(), cached, listed = true)
         val filed = returned.filter { found.messages.any(it::hasLeft) }
         if (!cached) (found.gone + filed.map { it.mail }).forEach { reminders.drop(it) }
         return found.messages.filterNot { row -> filed.any { it.isAbout(row) } }

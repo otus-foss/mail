@@ -4,6 +4,7 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.jmapDecoding
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.mail.mailAccount
@@ -47,12 +48,13 @@ internal class JmapMailRows(
         logins: List<JmapLogin>,
         mails: Set<MessageKey>,
         cached: Boolean,
+        listed: Boolean,
     ): InboxSnapshot {
         val ids = mails.groupBy({ it.loginId }, { it.emailId }).mapValues { it.value.toSet() }
         val rows =
             coroutineScope {
                 logins
-                    .mapNotNull { login -> ids[login.id]?.let { async { rowsOf(login, it, cached) } } }
+                    .mapNotNull { login -> ids[login.id]?.let { async { rowsOf(login, it, cached, listed) } } }
                     .awaitAll()
             }
         return InboxSnapshot(rows.flatMap { it.messages.mergedByThread() }, gone = rows.flatMap { it.gone }.toSet())
@@ -62,8 +64,9 @@ internal class JmapMailRows(
         login: JmapLogin,
         ids: Set<String>,
         cached: Boolean,
+        listed: Boolean,
     ): InboxSnapshot {
-        val gone = if (cached) emptySet() else bring(login, ids.filterNot(::isDeviceDraftId).toSet())
+        val gone = if (cached) emptySet() else bring(login, ids.filterNot(::isDeviceDraftId).toSet(), listed)
         val folders = mailboxes.cached(login.id)
         val view = CachedView(Clock.System.now(), zone(), sites.known(login.id))
         val drafts = waiting.draftsOf(login.id)
@@ -71,18 +74,23 @@ internal class JmapMailRows(
         return InboxSnapshot(rows, gone = gone)
     }
 
-    /** Brings the emails [ids] up to date, and gives those the server does not have. */
+    /**
+     * Brings the emails [ids] up to date, and gives those the server does not have. Once the
+     * login's lists are [listed], only those the device lacks are asked for.
+     */
     private suspend fun bring(
         login: JmapLogin,
         ids: Set<String>,
+        listed: Boolean,
     ): Set<MessageKey> =
         try {
             // A row names its folder, which a device that has not loaded this login yet does not know.
             if (mailboxes.cached(login.id).isEmpty()) mailboxes.of(connections.mailAccount(login))
             cache
                 .withAccount(login.id) { kept ->
-                    if (ids.isEmpty()) return@withAccount emptySet()
-                    waiting.changes.syncing(login.id) { lists(login, kept).bring(ids) }
+                    val wanted = if (listed) ids - kept.read(login.id, CacheKind.Email, ids).keys else ids
+                    if (wanted.isEmpty()) return@withAccount emptySet()
+                    waiting.changes.syncing(login.id) { lists(login, kept).bring(wanted, listed) }
                 }.map { MessageKey(login.id, it) }
                 .toSet()
         } catch (expected: JmapException) {
@@ -100,7 +108,7 @@ internal class JmapMailRows(
 /**
  * [login]'s rows of the emails [ids] as the cache holds them, mapped like list rows. Each shows from
  * the inbox when it is there, else from the Archive, else from another of its [mailboxes] outside
- * Trash and Spam; one in none of them gives no row. The [waiting] drafts, which the server does not
+ * Trash and Spam, with Sent, Drafts, and Scheduled last; one in none of them gives no row. The [waiting] drafts, which the server does not
  * have yet, show from Drafts.
  */
 internal suspend fun MailCache.rowsOf(
@@ -139,12 +147,13 @@ internal suspend fun MailCache.rowsOf(
     }
 }
 
+/** A folder that stays quiet, such as Sent, comes last, so that mail also filed elsewhere shows from there. */
 private val MailFolder.rank: Int
     get() =
         when (role) {
             MailboxRole.Inbox -> 0
             MailboxRole.Archive -> 1
-            else -> 2
+            else -> if (role?.staysQuiet == true) 3 else 2
         }
 
 /** The row this draft shows in [list], the Drafts folder. */
