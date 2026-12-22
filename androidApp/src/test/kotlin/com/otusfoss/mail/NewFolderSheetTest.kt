@@ -14,7 +14,6 @@ import androidx.compose.ui.test.performTextInput
 import com.otusfoss.mail.app.App
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,7 +58,7 @@ class NewFolderSheetTest {
 
         compose.onNodeWithContentDescription("Create").performClick()
         compose.waitForCall(server, "SieveScript/set")
-        assertTrue(server.script.orEmpty(), "grace@example.org" in server.script.orEmpty())
+        compose.waitFor { "grace@example.org" in server.script.orEmpty() }
         assertEquals(listOf("Blue"), colors.read().values.toList())
     }
 }
