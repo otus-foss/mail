@@ -5,13 +5,15 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * When and what one reservation says: its start and end as written, its title, and the [leg] of a
- * trip it is, which with the reservation number tells the same booking in a later mail.
+ * trip it is, which with the reservation number tells the same booking in a later mail. It is
+ * [unreadable] when it writes a start that cannot be read.
  */
 internal data class Booked(
     val start: Stamp?,
     val end: Stamp?,
     val title: String?,
     val leg: String?,
+    val unreadable: Boolean = false,
 )
 
 /** The schema.org reservations that count, by the name of their type. */
@@ -54,7 +56,7 @@ private fun JsonObject.span(
     start: String,
     end: String?,
     title: String?,
-) = Booked(stamp(start), end?.let { stamp(it) }, title, leg = null)
+) = Booked(stamp(start), end?.let { stamp(it) }, title, leg = null, unreadable = unreadable(start))
 
 private fun JsonObject.trip(
     place: String,
@@ -66,7 +68,13 @@ private fun JsonObject.trip(
 }
 
 private fun JsonObject.stay(title: String?) =
-    Booked(stamp("checkinTime", "checkinDate"), stamp("checkoutTime", "checkoutDate"), title, leg = null)
+    Booked(
+        stamp("checkinTime", "checkinDate"),
+        stamp("checkoutTime", "checkoutDate"),
+        title,
+        leg = null,
+        unreadable = unreadable("checkinTime", "checkinDate"),
+    )
 
 private fun JsonObject.car(thing: JsonObject) = thing.title("name") ?: thing.child("rentalCompany")?.title("name")
 

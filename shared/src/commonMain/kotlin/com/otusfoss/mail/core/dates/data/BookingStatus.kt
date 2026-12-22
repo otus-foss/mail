@@ -33,6 +33,7 @@ private fun JsonObject.status(
                 .text()
                 .orEmpty()
                 .trim()
+                .trimEnd('/')
                 .substringAfterLast('/')
                 .substringAfterLast(':')
                 .lowercase()

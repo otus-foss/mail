@@ -22,9 +22,12 @@ internal data class Stamp(
     val isDay: Boolean get() = time == null || time == MIDNIGHT
 }
 
-/** [written] as `2027-03-12`, with an optional time and offset; null for anything else. */
+/**
+ * [written] as `2027-03-12` with an optional time and offset, the same without separators before a
+ * `T`, or `12.03.2027 20:00`; null for anything else.
+ */
 internal fun parseStamp(written: String): Stamp? {
-    val (day, time, zone) = STAMP.matchEntire(written.trim())?.destructured ?: return null
+    val (day, time, zone) = STAMP.matchEntire(written.trim().extended())?.destructured ?: return null
     return runCatching {
         Stamp(
             LocalDate.parse(day),
@@ -74,17 +77,33 @@ private fun wholeDays(
     last: LocalDate,
 ): Int? = first.daysUntil(last).takeIf { it in 1..MAX_DAYS }?.let { (it + 1) * MINUTES_A_DAY }
 
+/** The basic form `20270312T2000` and a day first `12.03.2027 20:00` written as `2027-03-12`. */
+private fun String.extended(): String =
+    replace(BASIC, "$1-$2-$3T$4:$5")
+        .replace(DAY_FIRST) { match ->
+            val (day, month, year) = match.destructured
+            "$year-${month.padStart(2, '0')}-${day.padStart(2, '0')}"
+        }
+
 private fun wholeSeconds(written: String): LocalTime =
-    LocalTime.parse(written).let {
+    LocalTime.parse(if (written.indexOf(':') == 1) "0$written" else written).let {
         LocalTime(it.hour, it.minute, it.second)
     }
 
-/** An offset written as `Z`, `+01:00`, or `+0100`. */
-private fun offsetOf(written: String): UtcOffset =
-    UtcOffset.parse(if (written == "Z" || ':' in written) written else "${written.dropLast(2)}:${written.takeLast(2)}")
+/** An offset written as `Z`, `+01:00`, `+0100`, or `+01`. */
+private fun offsetOf(written: String): UtcOffset {
+    if (written == "Z") return UtcOffset.ZERO
+    val digits = written.filterNot { it == ':' }
+    return UtcOffset.parse("${digits.take(HOURS_END)}:${digits.drop(HOURS_END).ifEmpty { "00" }}")
+}
 
 internal val MIDNIGHT = LocalTime(0, 0)
 private val STAMP =
-    Regex("""(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?)(Z|[+-]\d{2}:?\d{2})?)?""")
+    Regex("""(\d{4}-\d{2}-\d{2})(?:[T ](\d{1,2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?)(Z|[+-]\d{2}(?::?\d{2})?)?)?""")
+private val BASIC = Regex("""^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(?:\d{2})?""")
+private val DAY_FIRST = Regex("""^(\d{1,2})\.(\d{1,2})\.(\d{4})(?= \d{1,2}:\d{2})""")
+
+/** The sign and the two digits of the hours. */
+private const val HOURS_END = 3
 private const val MAX_DAYS = 60
 private const val MINUTES_A_DAY = 24 * 60

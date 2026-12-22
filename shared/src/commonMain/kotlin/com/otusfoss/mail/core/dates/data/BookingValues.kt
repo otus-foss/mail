@@ -48,5 +48,9 @@ internal fun JsonObject.child(name: String): JsonObject? = one(name) as? JsonObj
 internal fun JsonObject.stamp(vararg names: String): Stamp? =
     names.firstNotNullOfOrNull { name -> one(name).text()?.let(::parseStamp) }
 
+/** Whether one of [names] writes something where a stamp belongs, and none of them can be read. */
+internal fun JsonObject.unreadable(vararg names: String): Boolean =
+    stamp(*names) == null && names.any { !one(it).text().isNullOrBlank() }
+
 private const val TITLE_LIMIT = 200
 internal const val NUMBER_LIMIT = 100

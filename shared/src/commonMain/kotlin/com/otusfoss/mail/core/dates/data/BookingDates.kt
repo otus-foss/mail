@@ -16,7 +16,8 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * What a mail's booking data gives, and whether it was [reserved]: it holds a reservation of a kind
- * that counts, in whatever state.
+ * that counts, in whatever state. One that would count but writes its start in a way nothing can read
+ * does not, so the mail's words still speak for it.
  */
 internal class BookingDates(
     val found: FoundDates,
@@ -66,7 +67,8 @@ internal fun bookingDates(
                         (off.day == null || off.day == date.day || off.day == reservation.booked.start?.day)
                 }
             }
-    return BookingDates(FoundDates(dates, calledOff), reserved = reservations.isNotEmpty())
+    val reserved = reservations.any { it.status != BookingStatus.Counts || !it.booked.unreadable }
+    return BookingDates(FoundDates(dates, calledOff), reserved)
 }
 
 private fun Reservation.date(clock: BookingClock): MailDate? {
