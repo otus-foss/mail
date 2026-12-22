@@ -68,6 +68,40 @@ class DatesAheadTurnsTest {
         }
 
     @Test
+    fun nothingMoreIsAskedOnceReadingAheadIsOff() =
+        runTest {
+            val ahead = harness.ahead()
+            ahead.pass()
+            // Three pages of changes.
+            (1..250).forEach { server.add(aheadMail("m$it")) }
+            server.reaching = { hosts += it }
+            server.before = { calls ->
+                if (calls.any { it.name == "Email/changes" }) harness.reach = AheadReach.Nothing
+            }
+            server.requests.clear()
+
+            ahead.pass()
+
+            assertEquals(listOf("Email/changes"), server.requests.flatten().map { it.name })
+            assertEquals(listOf(ada), hosts.distinct(), "The next login is not asked")
+        }
+
+    @Test
+    fun aListingOfManyPagesStopsOnceReadingAheadIsOff() =
+        runTest {
+            (1..5).forEach { server.add(aheadMail("m$it")) }
+            server.queryCap = 2
+            server.before = { calls ->
+                if (calls.any { it.name == "Email/query" }) harness.reach = AheadReach.Nothing
+            }
+
+            harness.ahead().pass()
+
+            assertEquals(1, server.requests.flatten().count { it.name == "Email/query" })
+            assertEquals(emptyMap(), harness.states.read())
+        }
+
+    @Test
     fun aStoreThatCannotBeWrittenLeavesEveryLoginForTheNextPass() =
         runTest {
             server.add(aheadMail("m1"))

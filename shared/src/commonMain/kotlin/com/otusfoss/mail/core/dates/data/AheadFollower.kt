@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.EMAIL_STATE
 import com.otusfoss.mail.core.messages.data.createdSince
 import com.otusfoss.mail.core.messages.data.emailStateNow
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -66,7 +67,7 @@ internal class AheadFollower(
     ) {
         val mail = connections.mailAccount(login)
         val news =
-            mail.createdSince(saved.state)?.takeIf { it.ids.size <= MAX_AHEAD_MAILS }
+            mail.createdSince(saved.state, ::endWhenOff)?.takeIf { it.ids.size <= MAX_AHEAD_MAILS }
                 ?: mail.lookBack(maxOf(Instant.fromEpochMilliseconds(saved.newest), clock.lookBackStart()))
         val queued = news.ids.toSet()
         val arrived = (news.ids + saved.arrived).distinct().take(MAX_AHEAD_MAILS)
@@ -84,5 +85,10 @@ internal class AheadFollower(
         states.save(login.id, saved.copy(older = found.ids - saved.arrived.toSet()))
     }
 
-    private suspend fun MailAccount.lookBack(after: Instant) = receivedSince(after, mailboxes.of(this))
+    private suspend fun MailAccount.lookBack(after: Instant) = receivedSince(after, mailboxes.of(this), ::endWhenOff)
+
+    /** A listing of many pages stops once nothing may be read, and the login's turn ends. */
+    private fun endWhenOff() {
+        if (reach() == AheadReach.Nothing) throw CancellationException("Reading ahead is off")
+    }
 }

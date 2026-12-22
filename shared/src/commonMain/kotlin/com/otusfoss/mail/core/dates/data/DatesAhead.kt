@@ -31,7 +31,7 @@ enum class AheadReach {
  * Reads new mail for its dates before any list shows it, one record per mail as for a saved body,
  * without keeping the body. [keep] reads the bodies it is given and keeps their records beside
  * [cache]; [store] says where each login stands, so a pass cut short goes on from there. [reach]
- * is asked again before every request. A login whose server, store, or cache fails is left for the
+ * is asked again before each login, each page of a listing and each batch. A login whose server, store, or cache fails is left for the
  * next pass, which takes it after the others. See docs/dates.md.
  */
 class DatesAhead(

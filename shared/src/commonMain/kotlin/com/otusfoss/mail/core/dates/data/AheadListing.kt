@@ -32,11 +32,13 @@ internal fun Clock.lookBackStart(): Instant = now() - LOOK_BACK
 /**
  * The ids of the newest [MAX_AHEAD_MAILS] mails received since [after] that are in a folder whose
  * dates count, with the `Email` state from before they were listed (RFC 8621, section 4.4), so
- * that mail arriving meanwhile shows as created after it.
+ * that mail arriving meanwhile shows as created after it. [beforePage] runs before each page is
+ * asked for, and can end the listing by throwing.
  */
 internal suspend fun MailAccount.receivedSince(
     after: Instant,
     folders: List<MailFolder>,
+    beforePage: () -> Unit,
 ): CreatedMail {
     val filter = receivedFilter(after, folders.filter { it.role?.staysQuiet == true }.map { it.id })
 
@@ -51,6 +53,7 @@ internal suspend fun MailAccount.receivedSince(
         )
     lateinit var now: JmapCall<GetResult<EmailObject>>
     lateinit var first: JmapCall<QueryResult>
+    beforePage()
     val response =
         connection.send {
             now = call(emailStateNow(id))
@@ -60,6 +63,7 @@ internal suspend fun MailAccount.receivedSince(
     var ids = page.ids
     // A server that caps a page names its limit, and the rest is asked for by position.
     while (page.limit != null && page.ids.isNotEmpty() && ids.size < MAX_AHEAD_MAILS) {
+        beforePage()
         page = connection.call(query(ids.size))
         ids = ids + page.ids
     }

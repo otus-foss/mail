@@ -21,19 +21,27 @@ internal fun emailStateNow(accountId: String) = GetMethod(EmailType, accountId, 
 
 /**
  * The mail created since [since] (RFC 8620, section 5.2), every page of it. Null when the server
- * forgot that state or the account is more than [MAX_PAGES] pages behind.
+ * forgot that state or the account is more than [MAX_PAGES] pages behind. [beforePage] runs before
+ * each page is asked for, and can end the reading by throwing.
  */
-internal suspend fun MailAccount.createdSince(since: String): CreatedMail? =
+internal suspend fun MailAccount.createdSince(
+    since: String,
+    beforePage: () -> Unit = {},
+): CreatedMail? =
     try {
-        createdPages(since)
+        createdPages(since, beforePage)
     } catch (error: JmapException.MethodError) {
         if (error.type != CANNOT_CALCULATE_CHANGES) throw error
         null
     }
 
-private suspend fun MailAccount.createdPages(since: String): CreatedMail? {
+private suspend fun MailAccount.createdPages(
+    since: String,
+    beforePage: () -> Unit,
+): CreatedMail? {
     var created = CreatedMail(since)
     repeat(MAX_PAGES) {
+        beforePage()
         val page = connection.call(ChangesMethod(EmailType, id, created.state, MAX_CHANGES))
         created = CreatedMail(page.newState, created.ids + page.created)
         if (!page.hasMoreChanges) return created
