@@ -78,8 +78,10 @@ class DateRemindTest {
     }
 
     @Test
-    fun aReminderInAnotherYearShowsTheYear() {
+    fun aReminderShowsTheYearOnlyFromAYearAheadOn() {
         show()
+        compose.runOnUiThread { reminding.waits = LocalDateTime(2028, 1, 23, 8, 0) }
+        shows("Reminds you Sun 23 Jan, 8:00")
         compose.runOnUiThread { reminding.waits = LocalDateTime(2028, 1, 27, 8, 0) }
         shows("Reminds you Thu 27 Jan 2028, 8:00")
     }

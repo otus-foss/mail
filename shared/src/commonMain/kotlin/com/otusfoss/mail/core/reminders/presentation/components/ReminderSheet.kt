@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import com.otusfoss.core.dateformat.clockTime
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_edit_calendar
 import com.otusfoss.core.designsystem.resources.symbol_notifications_off
@@ -16,7 +15,6 @@ import com.otusfoss.mail.core.messages.presentation.components.TimeSheet
 import com.otusfoss.mail.core.messages.presentation.components.TimeSheetRow
 import com.otusfoss.mail.core.messages.presentation.components.presetTimeLabel
 import com.otusfoss.mail.core.messages.presentation.components.presetTimeRows
-import com.otusfoss.mail.core.messages.presentation.weekdayLabel
 import com.otusfoss.mail.core.reminders.presentation.ReminderChoice
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDateTime
@@ -65,14 +63,7 @@ private fun ReadyTime.row(
     chosen: LocalDateTime?,
     onChoose: (LocalDateTime) -> Unit,
 ): TimeSheetRow {
-    val dates = LocalDateFormatter.current
-    // Unlike the sheet's own times, this one can be months away, so it says the year when another.
-    val value =
-        if (at.date <= now.date.plus(DatePeriod(days = 1))) {
-            dates.presetTimeLabel(at, now)
-        } else {
-            "${dates.weekdayLabel(at.date, now.date)}, ${clockTime(at.time)}"
-        }
+    val value = LocalDateFormatter.current.presetTimeLabel(at, now)
     return TimeSheetRow(label, icon, value, checked = at == chosen) { onChoose(at) }
 }
 

@@ -12,7 +12,7 @@ import com.otusfoss.core.designsystem.resources.symbol_work
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.PresetTime
 import com.otusfoss.mail.core.messages.domain.presetTimes
-import com.otusfoss.mail.core.messages.presentation.weekdayLabel
+import com.otusfoss.mail.core.messages.presentation.comingDayLabel
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
@@ -51,7 +51,7 @@ internal fun DateFormatter.presetTimeLabel(
         when (at.date) {
             now.date -> formatRelative(at.date, today = now.date)
             now.date.plus(DatePeriod(days = 1)) -> shortWeekday(at.dayOfWeek)
-            else -> weekdayLabel(at.date)
+            else -> comingDayLabel(at.date, now.date)
         }
     return "$day, ${clockTime(at.time)}"
 }

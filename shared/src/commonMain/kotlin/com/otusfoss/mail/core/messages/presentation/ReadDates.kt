@@ -4,7 +4,9 @@ import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.dateformat.formatNamedDay
 import com.otusfoss.core.dateformat.shortWeekday
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 /**
  * When a message arrived, as the Read view's date pill says it: the time today, "Yesterday", the
@@ -29,6 +31,16 @@ fun DateFormatter.weekdayLabel(
     date: LocalDate,
     today: LocalDate,
 ): String = weekdayLabel(date, withYear = date.year != today.year)
+
+/**
+ * The day of a time that is still coming, such as a reminder's, as "Thu 28 Jan". Within a year the
+ * weekday says which day it is, so the line stays short in December; from a year after [today] on,
+ * the year shows.
+ */
+fun DateFormatter.comingDayLabel(
+    date: LocalDate,
+    today: LocalDate,
+): String = weekdayLabel(date, withYear = date >= today.plus(DatePeriod(years = 1)))
 
 /** The full timestamp the date pill opens, such as "Oct 12, 2026, 09:14". */
 fun DateFormatter.fullLabel(received: ReceivedAt): String =

@@ -18,4 +18,15 @@ class ReminderLabelsTest {
         assertEquals("Reminds you on Mon Jan 4, 8:05", monthFirst.remindsLabel(LocalDateTime(2027, 1, 4, 8, 5), now))
         assertEquals("Reminds you on Mon 4 Jan, 8:05", dayFirst.remindsLabel(LocalDateTime(2027, 1, 4, 8, 5), now))
     }
+
+    @Test
+    fun namesTheYearFromAYearAheadOn() {
+        val within = LocalDateTime(2027, 12, 30, 8, 0)
+        val year = LocalDateTime(2027, 12, 31, 8, 0)
+        val far = LocalDateTime(2028, 12, 26, 8, 0)
+
+        assertEquals("Reminds you on Thu Dec 30, 8:00", monthFirst.remindsLabel(within, now))
+        assertEquals("Reminds you on Fri Dec 31, 2027, 8:00", monthFirst.remindsLabel(year, now))
+        assertEquals("Reminds you on Tue Dec 26, 2028, 8:00", monthFirst.remindsLabel(far, now))
+    }
 }

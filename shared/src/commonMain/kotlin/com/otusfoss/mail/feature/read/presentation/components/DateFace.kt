@@ -2,17 +2,18 @@ package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.dateformat.clockTime
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_attach_file
 import com.otusfoss.core.designsystem.resources.symbol_calendar_add_on
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.mail.core.dates.domain.DatedMail
-import com.otusfoss.mail.core.dates.presentation.dayLabel
 import com.otusfoss.mail.core.dates.presentation.daysAway
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
 import com.otusfoss.mail.core.messages.presentation.actions.OfferedAction
 import com.otusfoss.mail.core.messages.presentation.actions.offer
+import com.otusfoss.mail.core.messages.presentation.comingDayLabel
 import com.otusfoss.mail.feature.read.presentation.ReadServices
 import com.otusfoss.mail.feature.read.presentation.ReadSheet
 import com.otusfoss.mail.feature.read.presentation.ReadState
@@ -59,7 +60,7 @@ internal fun ReadState.dateFace(
     val waits = reminder.waits.takeIf { date.kind.isDeadline }
     val detail =
         when {
-            waits != null -> "Reminds you ${format.dayLabel(waits.date, waits.time, today)}"
+            waits != null -> "Reminds you ${format.comingDayLabel(waits.date, today)}, ${clockTime(waits.time)}"
             actions.services.events.isSaved(dated) -> "In your calendar"
             else -> daysAway(date.day, today)
         }

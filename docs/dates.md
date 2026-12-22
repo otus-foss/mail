@@ -405,7 +405,8 @@ and the year shows when it is not this year. The second line counts the days: "T
 or "In 5 days". For a date in the calendar it says "In your calendar" instead. Both follow the
 clock, so the strip counts down at midnight and leaves once the day is over. While the conversation
 of a deadline waits for a [reminder](reminders.md), the line names it in place of either: "Reminds
-you Thu 28 Jan, 8:00", with the year when it is not this year.
+you Thu 28 Jan, 8:00". A reminder's day names its year only from a year ahead, so next month's needs
+none in December.
 
 The strip has at most one button. An event that can still be added has **Add to calendar**. From
 the day before an event it can have [**Open ticket**](#the-ticket) instead. A deadline has
