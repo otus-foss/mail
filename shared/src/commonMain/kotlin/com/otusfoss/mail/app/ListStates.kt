@@ -3,7 +3,7 @@ package com.otusfoss.mail.app
 import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.core.dateformat.DateFormatter
-import com.otusfoss.mail.core.dates.presentation.datesFrom
+import com.otusfoss.mail.core.dates.presentation.foundChangesFrom
 import com.otusfoss.mail.core.dates.presentation.rowChoices
 import com.otusfoss.mail.core.mailbox.folderTree
 import com.otusfoss.mail.core.messages.domain.MailScope
@@ -233,13 +233,10 @@ private suspend fun MailServices.messageFolders(loginId: String): Map<String, Me
  */
 private suspend fun MailServices.followFoundDates(reload: () -> Unit) {
     // Read once: midnight loads nothing.
-    val day = clock.today
-    snapshotFlow { dates.kept.datesFrom(day) }
-        .drop(1)
-        .collectLatest {
-            delay(FOUND_QUIET)
-            reload()
-        }
+    dates.kept.foundChangesFrom(clock.today).collectLatest {
+        delay(FOUND_QUIET)
+        reload()
+    }
 }
 
 /** How many of the Inbox's first rows have their bodies fetched ahead; the bodies' own limit is the same. */
