@@ -167,7 +167,7 @@ private fun SearchMail(
                         onDate = { dated ->
                             // The sheet opens over the room, without the keyboard.
                             focus.clearFocus()
-                            room.gestures.onDate(dated)
+                            room.gestures.onDate(message, dated)
                         },
                     ) {
                         // The message opens over the room, without the keyboard.

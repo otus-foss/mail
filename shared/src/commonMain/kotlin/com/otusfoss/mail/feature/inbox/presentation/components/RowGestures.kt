@@ -21,7 +21,7 @@ internal class RowGestures(
     val onToggle: (MailMessage) -> Unit,
     val onSelect: (Set<String>) -> Unit,
     val onOpen: (MailMessage) -> Unit,
-    val onDate: (DatedMail) -> Unit = {},
+    val onDate: (MailMessage, DatedMail) -> Unit = { _, _ -> },
 ) {
     val selectedIds: Set<String> = selected.map { it.id }.toSet()
 

@@ -131,7 +131,7 @@ internal fun rowGestures(
     chooseFolder: ChooseFolder,
     onToggle: (MailMessage) -> Unit,
     onSelect: (Set<String>) -> Unit,
-    onDate: (DatedMail) -> Unit,
+    onDate: (MailMessage, DatedMail) -> Unit,
     onOpen: (MailMessage) -> Unit,
 ): RowGestures =
     RowGestures(actions, selected, chooseFolder, onToggle, onSelect, { message ->

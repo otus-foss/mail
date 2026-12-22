@@ -46,7 +46,7 @@ internal fun rememberRowLook(states: MailStates): RowLook {
             codeEnds = states.codeEnds,
             dates =
                 RowDates(
-                    states.dates,
+                    states.dateEvents,
                     states.moveToasts.toasts,
                     folders.associate { account ->
                         account.accountId to account.messageFolders { null }.associateBy { it.id }

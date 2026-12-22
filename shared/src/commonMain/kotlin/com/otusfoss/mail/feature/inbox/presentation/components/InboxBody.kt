@@ -180,7 +180,7 @@ private fun LazyItemScope.ConversationItem(
             neighbors = entryNeighbors(index, ids.size),
             onLongClick = { gestures.onToggle(message) },
             onCodeCopied = { gestures.codeCopied(message, model.read) },
-            onDate = gestures.onDate,
+            onDate = { gestures.onDate(message, it) },
         ) { gestures.tap(message) }
     }
 }

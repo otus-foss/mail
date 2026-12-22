@@ -7,7 +7,7 @@ import com.otusfoss.core.avatar.avatarOptions
 import com.otusfoss.core.avatar.ui.presentation.OwnAvatarsState
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.mail.core.codes.presentation.CodeEnds
-import com.otusfoss.mail.core.dates.presentation.MailDates
+import com.otusfoss.mail.core.dates.presentation.DateEvents
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.data.AvatarAddressBook
 import com.otusfoss.mail.core.messages.domain.AddressBook
@@ -83,8 +83,8 @@ internal class MailStates(
     /** When the one-time codes in mail end, for the rows and the Read view. */
     val codeEnds = CodeEnds({ behavior.behavior.read.findDates }) { services.dates.kept.codeLifetime(it.key) }
 
-    /** The dates in mail, for the rows' date pills. */
-    val dates: MailDates get() = services.dates.kept
+    /** The dates in mail and which of them are in the calendar, for the rows' date pills. */
+    val dateEvents: DateEvents get() = services.dates.events
 
     val trackForwards: Boolean get() = services.trackForwards
     val devicePrivacy: DevicePrivacy get() = services.devicePrivacy

@@ -12,6 +12,7 @@ import com.otusfoss.mail.feature.inbox.presentation.actions.offerMessage
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 /** What [MailDates] keeps of the events that hold its dates. */
@@ -109,6 +110,18 @@ class DateEventRecordsTest {
 
         assertEquals("u12", uid(12))
         assertNull(dates.decisions[mail]?.putAway)
+    }
+
+    @Test
+    fun anEventDoesNotLoadTheListAgainAndARemovedDateDoes() {
+        add(12)
+        val before = dates.rowChoices
+
+        save(12)
+        assertEquals(before, dates.rowChoices)
+
+        dates.remove(mail)
+        assertNotEquals(before, dates.rowChoices)
     }
 
     @Test

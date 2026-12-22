@@ -24,6 +24,7 @@ import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.presentation.DateEvents
 import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailAttributes
@@ -77,7 +78,7 @@ class DateRowTest {
         val look =
             RowLook(
                 codeEnds = CodeEnds({ true }) { 10.minutes },
-                dates = RowDates(dates, ToastState(), mapOf("acc" to folders)),
+                dates = RowDates(DateEvents(dates), ToastState(), mapOf("acc" to folders)),
             )
         val formatter = DateFormatter(DateFormatPreference.DayMonthYearDots, "en_US")
         val model = conversationRows(listOf(message), look, formatter, clock.today).getValue(message.id)

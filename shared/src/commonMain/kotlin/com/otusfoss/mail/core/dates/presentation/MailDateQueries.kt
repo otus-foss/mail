@@ -12,6 +12,16 @@ fun MailDates.events(mail: MessageKey): List<MailDate> = get(mail).filter { it.k
 internal fun MailDates.withEventOn(days: ClosedRange<LocalDate>): Set<MessageKey> =
     counted.filterValues { dates -> dates.any { it.kind == DateKind.Event && it.day in days } }.keys
 
+/**
+ * What the user chose about each mail's dates that can move its row. An event found in the calendar
+ * or saved to it is no such choice, so looking one up does not load the list again.
+ */
+internal val MailDates.rowChoices: Map<MessageKey, Pair<List<MailDate>?, LocalDate?>>
+    get() =
+        decisions
+            .filterValues { it.dates != null || it.putAway != null }
+            .mapValues { (_, decision) -> decision.dates to decision.putAway }
+
 /** The last day that [named], the dates of [mail] as found, or an earlier decision know of. */
 internal fun MailDates.lastDay(
     mail: MessageKey,

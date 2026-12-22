@@ -3,6 +3,7 @@ package com.otusfoss.mail.app
 import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.mail.core.dates.presentation.rowChoices
 import com.otusfoss.mail.core.mailbox.folderTree
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
@@ -82,7 +83,7 @@ internal class ListStates(
         }
         scope.launch {
             // A date the user changes or removes moves its row at once. Midnight does not.
-            snapshotFlow { services.dates.kept.decisions to behavior.behavior.read.findDates }
+            snapshotFlow { services.dates.kept.rowChoices to behavior.behavior.read.findDates }
                 .drop(1)
                 .collect { reread(feed) }
         }

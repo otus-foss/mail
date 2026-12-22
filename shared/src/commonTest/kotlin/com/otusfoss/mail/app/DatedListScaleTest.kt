@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.dates.data.testSuffixes
 import com.otusfoss.mail.core.dates.domain.DateRecord
+import com.otusfoss.mail.core.dates.presentation.DateEvents
 import com.otusfoss.mail.core.mail.putObject
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.feature.inbox.data.TICKET_DAY
@@ -79,7 +80,7 @@ class DatedListScaleTest {
             assertEquals(listOf("m1", "old", "m2"), first.messages.take(3).map { it.emailId })
 
             val placing = measureTime { repeat(20) { source.messages(MailScope.Inbox, MailQuery()) } } / 20
-            val rowDates = RowDates(dates.kept, ToastState(), emptyMap())
+            val rowDates = RowDates(DateEvents(dates.kept), ToastState(), emptyMap())
             val drawing = measureTime { repeat(20) { rows.messages.forEach { rowDates.of(it, TICKET_DAY) } } } / 20
 
             assertTrue(placing < 200.milliseconds, "placing took $placing")
