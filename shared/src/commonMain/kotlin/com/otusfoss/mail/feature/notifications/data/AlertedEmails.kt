@@ -6,7 +6,8 @@ import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.mail.core.codes.domain.CodeMail
 import com.otusfoss.mail.core.codes.domain.SignInCode
-import com.otusfoss.mail.core.codes.domain.codeEnd
+import com.otusfoss.mail.core.codes.domain.codeEndOf
+import com.otusfoss.mail.core.codes.domain.codeOfferedUntil
 import com.otusfoss.mail.core.codes.domain.findSignInCode
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
@@ -27,6 +28,7 @@ import com.otusfoss.mail.feature.notifications.domain.AlertRules
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
@@ -98,25 +100,58 @@ internal fun EmailObject.waitsIn(inboxes: Set<String>): Boolean =
         !isDraft
 
 /** The one-time code this email's subject and [texts] give. */
-internal fun EmailObject.findCode(texts: List<String>): SignInCode? = findSignInCode(codeMail(texts))
-
-private fun EmailObject.codeMail(texts: List<String>) = CodeMail(subject.orEmpty(), texts, fromList = listId != null)
-
-/** When [this] code of mail that arrived at [arrived] ends; null when it does not say how long it works. */
-internal fun SignInCode.expiresAt(arrived: Instant): Instant? = lifetime?.let { codeEnd(arrived, it).expiresAt }
+internal fun EmailObject.findCode(texts: List<String>): SignInCode? =
+    findSignInCode(CodeMail(subject.orEmpty().cutForAlert(), texts, fromList = listId != null))
 
 /**
- * This alert with the code that [mail] gives and, while [findDates], the end of that code, counted
- * from when the mail [arrived].
+ * This alert as it is first built. A sender's words are cut to what an alert can use, before
+ * anything reads or marks them, so none of that takes long or outgrows what Android carries between
+ * processes. Then comes the code those words give, none in the user's own draft, and while
+ * [findDates] the end of that code, counted from when the mail [arrived]; [recorded] is the lifetime
+ * the mail's saved record names.
  */
-internal fun NewMail.withCode(
-    mail: CodeMail,
-    arrived: Instant?,
+internal fun NewMail.readForAlert(
+    fromList: Boolean,
     findDates: Boolean,
+    arrived: Instant?,
+    recorded: Duration? = null,
 ): NewMail {
-    val found = findSignInCode(mail)
-    return copy(code = found?.value, codeExpiresAt = arrived?.takeIf { findDates }?.let { found?.expiresAt(it) })
+    val alert =
+        copy(
+            sender = sender.cutForAlert(),
+            subject = subject.cutForAlert(),
+            preview = preview.cutForAlert(),
+            // The delivered addresses name the user and stand last, so the cut keeps them.
+            recipients = recipients.filter { it.length <= MAX_ADDRESS_LENGTH }.takeLast(MAX_RECIPIENTS),
+        )
+    val found = if (draft) null else findSignInCode(CodeMail(alert.subject, listOf(alert.preview), fromList))
+    val end = found?.takeIf { findDates }?.let { codeEndOf(arrived, it) { recorded } }
+    return alert.copy(code = found?.value, codeExpiresAt = end?.expiresAt)
 }
+
+/**
+ * This alert with its code over, when the mail [arrived] so long ago that a list no longer offers a
+ * code whose end nothing names. An end that is named stands. A code still on offer gets no end here,
+ * which would take its alert away.
+ */
+internal fun NewMail.overAfterADay(
+    arrived: Instant?,
+    now: Instant,
+): NewMail {
+    val until = arrived?.takeIf { code != null && codeExpiresAt == null }?.let { codeOfferedUntil(it, end = null) }
+    return if (until != null && until <= now) copy(codeExpiresAt = until) else this
+}
+
+private fun String.cutForAlert(): String = take(MAX_ALERT_TEXT).dropLastWhile { it.isHighSurrogate() }
+
+/** Far more than a notification shows. */
+private const val MAX_ALERT_TEXT = 1_000
+
+/** The longest address mail can be delivered to (RFC 5321, section 4.5.3.1.3). */
+private const val MAX_ADDRESS_LENGTH = 254
+
+/** Every button of an alert carries these addresses, so a mail to thousands would stop the alert. */
+private const val MAX_RECIPIENTS = 500
 
 /**
  * The alert for this email, its text cleaned as the inbox cleans it, so a sender cannot fake another.
@@ -141,5 +176,5 @@ internal fun EmailObject.toNewMail(
         // One malformed date must not stop every later check.
         receivedAt = arrived ?: Clock.System.now(),
         recipients = (to.orEmpty() + cc.orEmpty()).map { it.email } + deliveredAddresses,
-    ).withCode(codeMail(listOf(preview)), arrived, findDates)
+    ).readForAlert(fromList = listId != null, findDates, arrived)
 }

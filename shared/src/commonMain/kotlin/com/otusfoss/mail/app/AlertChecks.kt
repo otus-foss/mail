@@ -17,7 +17,7 @@ fun MailServices.newMail(findDates: () -> Boolean = { false }): NewMailChecker =
             mailboxes,
             checkNotNull(stores.alerts.mailStates),
             phoneAlertRules(rules),
-            findDates,
+            findDates = findDates,
         ),
     )
 

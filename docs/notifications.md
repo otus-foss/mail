@@ -258,13 +258,18 @@ removes the alert and queues Mark read like the Mark read button. Copy code alre
 message read, so an alert with a code has no Mark read button. Like the buttons, Copy code asks to
 unlock on a lock screen, and alerts that hide their message have none. A
 [reminder's](reminders.md#notifications) alert offers a code the same way, from the subject and the
-preview, with its end counted from when the mail arrived; the user's own draft gives none.
+preview; the user's own draft gives none. Both are built with `readForAlert`, which first cuts the
+sender, the subject and the preview to 1,000 characters each, and the addresses to the last 500, so
+a hostile mail neither holds alerts up nor outgrows what Android carries between processes.
 
 The alert of a code that says how long it works goes when the code ends, also when it hides its
 message. `toNewMail` reads the lifetime from the preview. When the preview has none,
 `AlertCodeLifetimes` reads the text of those mails alone, at most 16 KB of a plain part and 64 KB
 of an HTML part, whose styling comes before its words, and waits up to two seconds. After that the
-alert goes without an end. `NewMail.codeExpiresAt` carries the end, and
+alert goes without an end. A code whose end nothing names is offered for a day from the mail's
+arrival, as in a list, and a check that finds such mail later, as after the phone was off, treats
+its code as ended. A reminder's alert takes the lifetime from the preview and else from the mail's
+saved record ([dates](dates.md)). `NewMail.codeExpiresAt` carries the end, and
 `MailNotifications` sets it as the notification's timeout. Android reports a timed-out alert the
 same way as a swiped one, and `AlertActionReceiver` then removes the account's summary if it was
 the last alert, never the mail's own alert, which a reminder may have posted again meanwhile. Up to
@@ -327,7 +332,9 @@ Mark read. `AlertCopyTest` also checks an ended code, a late press, and a code w
 `MailAlertEndTest` checks that a code's alert goes when the code ends, that the last one takes
 the summary, that none ends while Find dates is off, that a late end leaves a reminder's alert, that
 a clear waits while alerts post, and that an ended alert is handled off the main thread. `AlertCodeLifetimesTest` checks where the
-end comes from, and that a refused or slow text request still posts the alert.
+end comes from, and that a refused or slow text request still posts the alert. `ReminderAlertsTest`
+and `ReminderCodeAlertsTest` check how the code of returned mail ends, and `AlertTextTest` that long
+text is cut.
 `EmailShortcutsTest` checks the `Email/set` patches against a mock server, an account
 without an Archive, Trash, or Spam folder, and a removed login. `MessageListingTest` checks finding
 the row of a message inside a conversation. `AlertRemovalTest` checks that removing an account

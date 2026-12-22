@@ -1,6 +1,10 @@
 package com.otusfoss.mail.app
 
-import com.otusfoss.mail.core.codes.domain.CodeMail
+import com.otusfoss.mail.core.cache.CacheKind
+import com.otusfoss.mail.core.cache.CacheStorageException
+import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.dates.domain.DateRecord
+import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.reminders.domain.MailLookup
@@ -9,29 +13,55 @@ import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.ReturnedMail
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
-import com.otusfoss.mail.feature.notifications.data.withCode
+import com.otusfoss.mail.feature.notifications.data.overAfterADay
+import com.otusfoss.mail.feature.notifications.data.readForAlert
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.feature.notifications.domain.NewMailChecker
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /** The mail a reminder is about, as alerts name it. */
 internal val Reminder.alerted: AlertedMail get() = AlertedMail(loginId, emailId)
 
-/** Shows [returned] like new mail. An alert that mail still has makes way, or the new one would stay silent. */
-internal fun MailAlerts.show(returned: ReturnedMail) {
+/**
+ * Shows [returned] like new mail. An alert that mail still has makes way, or the new one would stay
+ * silent. While [findDates], its code ends as in a list: by the lifetime the preview names or else
+ * the mail's saved record, [recorded], and else a day after the mail arrived.
+ */
+internal fun MailAlerts.show(
+    returned: ReturnedMail,
+    findDates: Boolean,
+    recorded: Duration? = null,
+    now: Instant = Clock.System.now(),
+) {
     clear(listOf(returned.reminder.alerted))
-    show(listOf(returned.alert()))
+    show(listOf(returned.alert(findDates, recorded, now)))
 }
+
+/** How long the saved record of [mail] says its code works; null without one, or while the cache is locked. */
+internal suspend fun MailCache.codeLifetime(mail: MessageKey): Duration? =
+    try {
+        objects(mail.loginId, CacheKind.Dates, DateRecord.serializer(), listOf(mail.emailId))
+            .values
+            .firstOrNull()
+            ?.found
+            ?.codeLifetime
+    } catch (expected: CacheStorageException) {
+        null
+    }
 
 /**
  * The alert of mail that came back, at the time it did. Archive is no button for mail outside the
- * inbox. A code it gives is offered as on new mail, but not one in the user's own draft; posting
- * leaves its end out while codes do not end.
+ * inbox. A code it gives is offered as on new mail, but not one in the user's own draft.
  */
-private fun ReturnedMail.alert(): NewMail =
+private fun ReturnedMail.alert(
+    findDates: Boolean,
+    recorded: Duration?,
+    now: Instant,
+): NewMail =
     NewMail(
         reminder.loginId,
         reminder.emailId,
@@ -44,10 +74,8 @@ private fun ReturnedMail.alert(): NewMail =
         canSend = mail.canSend,
         draft = reminder.draft,
         returned = true,
-    ).let { alert ->
-        val code = CodeMail(mail.subject, listOf(mail.preview), mail.fromList)
-        if (reminder.draft) alert else alert.withCode(code, mail.arrived, findDates = true)
-    }
+    ).readForAlert(mail.fromList, findDates, mail.arrived, recorded)
+        .overAfterADay(mail.arrived.takeIf { findDates }, now)
 
 /**
  * The due reminders the user has not opened, by the mail of their alert. One counts before its return

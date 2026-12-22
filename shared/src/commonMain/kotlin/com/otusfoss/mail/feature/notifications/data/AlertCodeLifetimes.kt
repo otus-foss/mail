@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.notifications.data
 import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.jmapCallOr
+import com.otusfoss.mail.core.codes.domain.codeEndOf
 import com.otusfoss.mail.core.codes.domain.codeKey
 import com.otusfoss.mail.core.mail.EmailBodyValue
 import com.otusfoss.mail.core.mail.EmailObject
@@ -22,11 +23,13 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
- * Gives [account]'s alerts the end of a code whose lifetime the preview leaves out but the message's
- * text says.
+ * Gives [account]'s alerts the end of a code whose lifetime the preview leaves out: what the
+ * message's text says, and else, for mail that arrived more than a day before [now], as after the
+ * phone was off, that the code is over.
  */
 internal class AlertCodeLifetimes(
     private val account: MailAccount,
+    private val now: Instant,
 ) {
     /**
      * The alerts of [alerted] mail. The text of the mail with a code and no end is read, once and in
@@ -38,7 +41,8 @@ internal class AlertCodeLifetimes(
         val bodies = if (open.isEmpty()) emptyMap() else bodies(open.map { (email, _) -> email.id })
         return alerted.map { (email, alert) ->
             val end = bodies[email.id]?.let { email.codeEndIn(it, alert.code.orEmpty()) }
-            if (end == null) alert else alert.copy(codeExpiresAt = end)
+            val ended = if (end == null) alert else alert.copy(codeExpiresAt = end)
+            ended.overAfterADay(email.received, now)
         }
     }
 
@@ -72,7 +76,7 @@ internal class AlertCodeLifetimes(
         val text = body.textBodyValues().joinToString("\n") { it.value }.displayText()
         val found = findCode(listOfNotNull(text, body.htmlBeside(body.toMessageHtml())))
         val same = found?.takeIf { codeKey(it.value) == codeKey(value) } ?: return null
-        return received?.let { same.expiresAt(it) }
+        return codeEndOf(received, same)?.expiresAt
     }
 
     private companion object {

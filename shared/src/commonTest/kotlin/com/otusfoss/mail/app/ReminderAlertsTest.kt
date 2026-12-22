@@ -9,7 +9,14 @@ import com.otusfoss.mail.testing.remindedMail
 import com.otusfoss.mail.testing.reminder
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+
+private const val NAMES_NO_TIME = "Your code is 482913."
 
 class ReminderAlertsTest {
     private val noon = Instant.parse("2026-10-19T12:00:00Z")
@@ -19,7 +26,7 @@ class ReminderAlertsTest {
     @Test
     fun mailThatCameBackAlertsAgainWithItsReminderTime() {
         val lunch = remindedMail().copy(mailboxRoles = roles, canSend = true)
-        alerts.show(ReturnedMail(reminder("m1", noon), lunch))
+        show(ReturnedMail(reminder("m1", noon), lunch))
         assertEquals(listOf("clear m1", "show m1"), alerts.calls)
         val shown = alerts.shown.single()
         assertEquals(listOf("Lunch", "Are you free?"), listOf(shown.subject, shown.preview))
@@ -29,13 +36,13 @@ class ReminderAlertsTest {
 
     @Test
     fun filedMailOffersNoArchiveButton() {
-        alerts.show(ReturnedMail(reminder("m1", noon), remindedMail(inInbox = false).copy(mailboxRoles = roles)))
+        show(ReturnedMail(reminder("m1", noon), remindedMail(inInbox = false).copy(mailboxRoles = roles)))
         assertEquals(roles - MailboxRole.Archive, alerts.shown.single().mailboxRoles)
     }
 
     @Test
     fun aCodeThatCameBackIsOfferedWithItsEndFromTheMailsArrival() {
-        alerts.show(ReturnedMail(reminder("m1", noon), codeMail()))
+        show(ReturnedMail(reminder("m1", noon), codeMail()))
 
         val shown = alerts.shown.single()
         assertEquals("482913", shown.code)
@@ -45,18 +52,49 @@ class ReminderAlertsTest {
 
     @Test
     fun aDraftOrAListMailThatCameBackOffersNoCode() {
-        alerts.show(ReturnedMail(reminder("m1", noon).copy(draft = true), codeMail()))
-        alerts.show(ReturnedMail(reminder("m2", noon), codeMail().copy(fromList = true)))
+        show(ReturnedMail(reminder("m1", noon).copy(draft = true), codeMail()))
+        show(ReturnedMail(reminder("m2", noon), codeMail().copy(fromList = true)))
 
         assertEquals(listOf(null, null), alerts.shown.map { it.code })
     }
 
-    private fun codeMail() =
-        remindedMail().copy(
-            subject = "Sign in",
-            preview = "Your code is 482913. It is valid for 10 minutes.",
-            arrived = Instant.parse("2026-10-19T09:00:30Z"),
-        )
+    @Test
+    fun aCodeThatNamesNoEndIsOfferedForADayFromItsArrival() {
+        show(ReturnedMail(reminder("m1", noon), codeMail(NAMES_NO_TIME, noon - 9.days)))
+        show(ReturnedMail(reminder("m2", noon), codeMail(NAMES_NO_TIME, noon - 23.hours)))
+
+        // Both give the code; the first is over, so posting it offers no copy.
+        assertEquals(listOf("482913", "482913"), alerts.shown.map { it.code })
+        assertEquals(listOf(noon - 8.days, null), alerts.shown.map { it.codeExpiresAt })
+    }
+
+    @Test
+    fun theSavedRecordsLifetimeEndsACodeWhosePreviewNamesNone() {
+        show(ReturnedMail(reminder("m1", noon), codeMail(NAMES_NO_TIME, noon - 5.minutes)), recorded = 10.minutes)
+
+        assertEquals(noon + 6.minutes, alerts.shown.single().codeExpiresAt)
+    }
+
+    @Test
+    fun whileFindDatesInMailIsOffACodeHasNoEndHoweverOld() {
+        val old = codeMail(arrived = noon - 9.days)
+
+        show(ReturnedMail(reminder("m1", noon), old), findDates = false, recorded = 10.minutes)
+
+        assertEquals("482913", alerts.shown.single().code)
+        assertNull(alerts.shown.single().codeExpiresAt)
+    }
+
+    private fun show(
+        returned: ReturnedMail,
+        findDates: Boolean = true,
+        recorded: Duration? = null,
+    ) = alerts.show(returned, findDates, recorded, now = noon)
+
+    private fun codeMail(
+        preview: String = "Your code is 482913. It is valid for 10 minutes.",
+        arrived: Instant = Instant.parse("2026-10-19T09:00:30Z"),
+    ) = remindedMail().copy(subject = "Sign in", preview = preview, arrived = arrived)
 
     private class RecordedAlerts : MailAlerts {
         val calls = mutableListOf<String>()

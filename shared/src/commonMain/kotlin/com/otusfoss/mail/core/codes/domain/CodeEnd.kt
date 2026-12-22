@@ -25,6 +25,16 @@ fun codeEnd(
     return CodeEnd(minute + lifetime)
 }
 
+/**
+ * The end of [code] in mail that arrived at [arrived], by the lifetime the text at hand names, else
+ * the one the record of the mail holds ([recorded]); null when there is neither, or no arrival.
+ */
+fun codeEndOf(
+    arrived: Instant?,
+    code: SignInCode,
+    recorded: () -> Duration? = { null },
+): CodeEnd? = (code.lifetime ?: recorded())?.let { lifetime -> arrived?.let { codeEnd(it, lifetime) } }
+
 /** Until when a list offers a code that arrived at [arrived]: to its [end], else for a day. */
 fun codeOfferedUntil(
     arrived: Instant,

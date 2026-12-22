@@ -29,7 +29,7 @@ class DueReminders(
      * Hands each mail that comes back now to [notify], the one due first first, and drops the
      * reminders with nothing left to say. Each comes back once, also when two checks meet.
      */
-    suspend fun check(notify: (ReturnedMail) -> Unit) {
+    suspend fun check(notify: suspend (ReturnedMail) -> Unit) {
         turn.withLock {
             reminders
                 .load()
@@ -43,7 +43,7 @@ class DueReminders(
 
     private suspend fun bringBack(
         reminder: Reminder,
-        notify: (ReturnedMail) -> Unit,
+        notify: suspend (ReturnedMail) -> Unit,
     ) {
         val outcome = rules.atDueTime(reminder)
         // The user may have moved or dropped it while the server was asked.

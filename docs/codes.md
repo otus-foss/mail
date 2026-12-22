@@ -66,7 +66,8 @@ says nothing about the code or names two different lifetimes, also of other thin
 
 `codeEnd` in `core/codes/domain` counts the lifetime from the minute the mail arrived. A code that
 arrived at 14:22 and works for ten minutes is valid until 14:32, and has ended once that minute is
-over, at 14:33. A code whose mail names no time never ends, and a list offers it for a day.
+over, at 14:33. A code whose mail names no time never ends, and a list offers it for a day. An alert
+posted after that day offers no copy either.
 
 Screens take the lifetime from the text at hand. When a list's preview leaves it out, they take it
 from the saved record of the mail ([dates](dates.md)). The arrival is the moment the server received

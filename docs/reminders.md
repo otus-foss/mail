@@ -78,7 +78,9 @@ battery saver Android holds the alarm longer, at worst for hours on a phone that
 then comes back, with its notification, at the next run.
 
 A reminder's notification uses the "New mail" channel, look, preview settings, and buttons. Mail
-outside the inbox offers no Archive button, and a draft no buttons at all. It
+outside the inbox offers no Archive button, and a draft no buttons at all. A
+[one-time code](codes.md) is offered as on new mail and [ends](notifications.md#buttons) as in a
+list, so mail that comes back days later offers no dead code. It
 [stays while the mail is only read](notifications.md#removing-alerts), and goes once the mail is opened
 here, moved out of the inbox, or deleted.
 

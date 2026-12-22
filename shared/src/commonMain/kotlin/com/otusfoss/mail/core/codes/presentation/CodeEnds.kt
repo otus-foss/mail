@@ -2,7 +2,7 @@ package com.otusfoss.mail.core.codes.presentation
 
 import com.otusfoss.mail.core.codes.domain.CodeEnd
 import com.otusfoss.mail.core.codes.domain.SignInCode
-import com.otusfoss.mail.core.codes.domain.codeEnd
+import com.otusfoss.mail.core.codes.domain.codeEndOf
 import com.otusfoss.mail.core.codes.domain.codeOfferedUntil
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import kotlin.time.Duration
@@ -22,10 +22,7 @@ class CodeEnds(
     fun of(
         message: MailMessage,
         code: SignInCode,
-    ): CodeEnd? {
-        val lifetime = if (findDates()) code.lifetime ?: recorded(message) else null
-        return lifetime?.let { length -> message.arrived?.let { codeEnd(it, length) } }
-    }
+    ): CodeEnd? = if (findDates()) codeEndOf(message.arrived, code) { recorded(message) } else null
 
     /** Until when a list offers to copy [code]; null while it always does. */
     fun offeredUntil(

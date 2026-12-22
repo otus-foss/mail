@@ -1,8 +1,8 @@
 package com.otusfoss.mail.core.codes.presentation
 
 import com.otusfoss.mail.core.codes.domain.SignInCode
+import com.otusfoss.mail.core.codes.domain.codeEndOf
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
-import com.otusfoss.mail.feature.notifications.data.expiresAt
 import com.otusfoss.mail.testing.mailMessage
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -77,7 +77,7 @@ class CodeEndsTest {
         val end = ends.of(first, timed)
 
         assertEquals(at("2027-10-31T00:41:00Z"), end?.expiresAt)
-        assertEquals(timed.expiresAt(at("2027-10-31T00:30:00Z")), end?.expiresAt)
+        assertEquals(codeEndOf(at("2027-10-31T00:30:00Z"), timed), end)
     }
 
     private fun mail(

@@ -42,6 +42,7 @@ class AlertCodeLifetimesTest {
     /** The one alert of a check that finds m1, against a server that answers its requests as [answers] does. */
     private suspend fun TestScope.alert(
         findDates: Boolean = true,
+        now: Instant = Instant.parse("2026-10-14T08:01:00Z"),
         answers: suspend (String) -> String = { server.answer(it) },
     ): NewMail {
         val connections =
@@ -50,7 +51,7 @@ class AlertCodeLifetimesTest {
                 if ("Email/changes" in it) NEW_MAIL else answers(it)
             }
         val alerts = Alerts()
-        newMailChecker(connections, States(mapOf("ada" to "e0")), findDates).check(alerts)
+        newMailChecker(connections, States(mapOf("ada" to "e0")), findDates, now).check(alerts)
         return alerts.shown.single()
     }
 
@@ -99,6 +100,27 @@ class AlertCodeLifetimesTest {
 
             assertNull(alert().codeExpiresAt)
             assertEquals(1, textRequests().size)
+        }
+
+    @Test
+    fun aCodeThatNamesNoEndIsOverForMailThatArrivedTwoDaysAgo() =
+        runTest {
+            arrives(text = NAMES_NO_TIME)
+
+            val alert = alert(now = Instant.parse("2026-10-16T09:00:00Z"))
+
+            assertEquals("482913", alert.code)
+            assertEquals(Instant.parse("2026-10-15T08:00:30Z"), alert.codeExpiresAt)
+        }
+
+    @Test
+    fun aLongerLifetimeInTheTextStandsForMailOverADayOld() =
+        runTest {
+            arrives(text = "Your code is 482913. It is valid for 48 hours.")
+
+            val alert = alert(now = Instant.parse("2026-10-15T12:00:00Z"))
+
+            assertEquals(Instant.parse("2026-10-16T08:01:00Z"), alert.codeExpiresAt)
         }
 
     @Test
