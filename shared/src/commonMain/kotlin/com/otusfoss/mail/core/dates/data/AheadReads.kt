@@ -1,0 +1,100 @@
+package com.otusfoss.mail.core.dates.data
+
+import com.otusfoss.core.jmap.GetMethod
+import com.otusfoss.core.jmap.JmapException
+import com.otusfoss.core.jmap.JmapIds
+import com.otusfoss.mail.core.dates.domain.countsForDates
+import com.otusfoss.mail.core.dates.domain.listSubjectMayGiveDates
+import com.otusfoss.mail.core.mail.ENVELOPE_PROPERTIES
+import com.otusfoss.mail.core.mail.EmailObject
+import com.otusfoss.mail.core.mail.EmailType
+import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
+import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_PROPERTY
+import com.otusfoss.mail.core.mail.MailAccount
+import com.otusfoss.mail.core.mail.received
+import com.otusfoss.mail.core.mailbox.Mailboxes
+import com.otusfoss.mail.core.messages.data.BODY_ARGUMENTS
+import com.otusfoss.mail.core.messages.data.BODY_PROPERTIES
+import com.otusfoss.mail.core.messages.data.MailRead
+import com.otusfoss.mail.core.messages.data.PlacedMail
+import com.otusfoss.mail.core.messages.data.boxes
+import com.otusfoss.mail.core.messages.data.isUnreadableAnswer
+import com.otusfoss.mail.core.messages.data.readTogetherOrAlone
+import com.otusfoss.mail.core.messages.data.sendPlaced
+import com.otusfoss.mail.core.messages.data.textFitsAhead
+import com.otusfoss.mail.core.messages.data.verifiedDomain
+import com.otusfoss.mail.core.messages.domain.MessageFolder
+import com.otusfoss.mail.core.messages.domain.displayLine
+import com.otusfoss.mail.core.messages.domain.isForward
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Instant
+
+/** What the envelope of a mail says: when it came, and whether its body is worth reading. */
+internal class Envelope(
+    val received: Instant?,
+    val wanted: Boolean,
+)
+
+/**
+ * Which mail not yet on the device is worth reading for its dates: from a sender that [site], the
+ * user's server, verified, received [after] then, in a folder that counts, with little text.
+ */
+internal class AheadRules(
+    private val site: String,
+    private val after: Instant,
+    private val trackForwards: Boolean,
+) {
+    fun mayHoldDates(
+        email: EmailObject,
+        placed: PlacedMail,
+        folders: Map<String, MessageFolder>,
+    ): Boolean {
+        val received = email.received ?: return false
+        return received >= after &&
+            email.verifiedDomain(site) != null &&
+            placed.knows(email) &&
+            countsForDates(email.boxes, folders) &&
+            subjectAllows(email) &&
+            textFitsAhead(email.textBody.orEmpty(), email.htmlBody.orEmpty())
+    }
+
+    /** A forward gives nothing unless forwards count, and a list's mail only under some subjects. */
+    private fun subjectAllows(email: EmailObject): Boolean {
+        val subject = email.subject.orEmpty()
+        // The finder reads the subject as it is shown.
+        return (trackForwards || !subject.isForward) &&
+            (!email.fromList || listSubjectMayGiveDates(subject.displayLine()))
+    }
+}
+
+/** The envelopes of [ids] under [rules], with the sizes of their text, in one request. */
+internal suspend fun MailAccount.envelopes(
+    mailboxes: Mailboxes,
+    ids: List<String>,
+    rules: AheadRules,
+): MailRead<Envelope> =
+    readTogetherOrAlone(ids, ::isOneMailsFault) { asked ->
+        val get = GetMethod(EmailType, id, JmapIds.Of(asked), AHEAD_PROPERTIES, SIZE_ARGUMENTS)
+        val placed = mailboxes.sendPlaced(this, get)
+        val folders = placed.folders.associate { it.id to MessageFolder(it.id, listOf(it.name), it.role) }
+        placed.emails.associate { it.id to Envelope(it.received, rules.mayHoldDates(it, placed, folders)) }
+    }
+
+/** The bodies of [ids] as the device keeps one, in one request; nothing is saved. */
+internal suspend fun MailAccount.bodies(ids: List<String>): MailRead<EmailObject> =
+    readTogetherOrAlone(ids, ::isOneMailsFault) { asked ->
+        connection
+            .call(GetMethod(EmailType, id, JmapIds.Of(asked), BODY_PROPERTIES, BODY_ARGUMENTS))
+            .list
+            .associateBy { it.id }
+    }
+
+/** Besides an answer that does not read, a server can fail on one broken mail each time it is asked. */
+private fun isOneMailsFault(error: JmapException): Boolean =
+    isUnreadableAnswer(error) || (error is JmapException.MethodError && error.type == "serverFail")
+
+private val AHEAD_PROPERTIES =
+    ENVELOPE_PROPERTIES + listOf("subject", LIST_ID_PROPERTY, LIST_UNSUBSCRIBE_PROPERTY, "textBody", "htmlBody")
+
+private val SIZE_ARGUMENTS = mapOf("bodyProperties" to JsonArray(listOf("partId", "type", "size").map(::JsonPrimitive)))

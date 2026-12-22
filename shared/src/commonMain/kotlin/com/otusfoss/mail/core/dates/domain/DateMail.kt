@@ -23,16 +23,10 @@ const val DATE_FINDER_VERSION = 1
  * a forward is not read. See docs/dates.md.
  */
 fun findWrittenDates(mail: DateMail): List<MailDate> {
-    val subject =
-        mail.subject
-            .partRead()
-            .notificationSubject(allowForwards = false)
-            .orEmpty()
-    val heading = dateLines(subject)
+    val heading = headingLines(mail.subject)
     // Bodies come first, so a date is quoted from a body when one states it.
     val sources = mail.texts.partsRead().map(::dateLines) + listOf(heading)
-    // Phrase after phrase is checked against the subject, so only its start counts.
-    val title = heading.joinToString(" ") { it.folded }.take(MAX_TITLE)
+    val title = heading.title
     val mentions =
         sources.flatMap { lines ->
             val renews = SUBSCRIPTION.containsMatchIn(title) || lines.any { SUBSCRIPTION.containsMatchIn(it.folded) }
@@ -43,6 +37,24 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
     val ruledOut = ruledOut(title, sources.flatten(), mail.fromList, dueAhead) + listOfNotNull(advert)
     return agreed(mentions.filterNot { it.kind in ruledOut }, mail.arrived)
 }
+
+/**
+ * Whether a mailing list's mail with [subject] can give a date in its words at all: only under a
+ * subject that speaks of a bill, a payment, a subscription, or a trial.
+ */
+fun listSubjectMayGiveDates(subject: String): Boolean = LIST_TOPIC.containsMatchIn(headingLines(subject).title)
+
+/** The subject as the finder reads it; that of a reply or a forward reads as empty. */
+private fun headingLines(subject: String): List<DateLine> =
+    dateLines(
+        subject
+            .partRead()
+            .notificationSubject(allowForwards = false)
+            .orEmpty(),
+    )
+
+/** Phrase after phrase is checked against the subject, so only its start counts. */
+private val List<DateLine>.title: String get() = joinToString(" ") { it.folded }.take(MAX_TITLE)
 
 /** Each body as far as the finder reads it, all of them together at most [MAX_BODIES] characters. */
 private fun List<String>.partsRead(): List<String> {

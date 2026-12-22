@@ -50,7 +50,7 @@ private val PLAN_ENDS =
     )
 
 /** What a list's mail must speak of in its subject to give a deadline. */
-private val LIST_TOPIC =
+internal val LIST_TOPIC =
     wholeWords(
         listOf("bills?", "invoices?", "statements?", "payments?", "renewals?", "renews?", "subscriptions?") +
             listOf("memberships?", "trial", "\\p{L}{0,20}rechnung(?:en)?", "\\p{L}{0,20}abrechnung(?:en)?") +
