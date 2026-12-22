@@ -73,7 +73,7 @@ class GermanCorpusTest {
             ),
             bill(
                 "Miete Februar",
-                "Hallo zusammen, die Miete ist bis zum\n1. Februar auf das Konto zu überweisen. Gruss",
+                "Hallo zusammen, kurz zur Erinnerung: die Miete ist bis zum\n1. Februar auf das Konto zu überweisen. Gruss",
                 "Due 2027-02-01",
             ),
             bill(

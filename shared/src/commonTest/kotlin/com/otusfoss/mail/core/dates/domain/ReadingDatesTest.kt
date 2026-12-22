@@ -63,7 +63,7 @@ class ReadingDatesTest {
         check(
             DateCase(
                 "a sentence broken before its date",
-                "Bitte überweisen Sie den Betrag bis zum\n1. Februar 2027 auf unser Konto.",
+                "Bitte überweisen Sie den offenen Betrag von CHF 84 bis zum\n1. Februar 2027 auf unser Konto.",
                 "Due 2027-02-01",
             ),
             DateCase(

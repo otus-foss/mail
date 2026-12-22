@@ -27,3 +27,41 @@ class ColumnDatesTest {
             ),
         )
 }
+
+/** A header row ends in a word such as "bis", which is no sentence that was wrapped. */
+class HeaderRowDatesTest {
+    @Test
+    fun aHeaderRowOverItsValues() {
+        val values = "20.01.2027 77 84.60 19.02.2027"
+        check(
+            DateCase("German", "Rechnungsdatum Kunden-Nr. Rechnungsnummer Betrag Zahlbar bis\n$values"),
+            DateCase("short German", "Datum Betrag Zahlbar bis\n20.01.2027 84.60 19.02.2027"),
+            DateCase("English", "Date Invoice no. Total Due\n20/01/2027 77 84.60 19/02/2027"),
+            DateCase("terms", "Invoice date Terms Amount due Payment due\n20 January 2027 30 84.60 19 February 2027"),
+            DateCase("French", "Date de la facture Numéro de client Montant À régler avant le\n$values"),
+            DateCase("Italian", "Data della fattura Numero cliente Importo Da pagare entro\n$values"),
+            DateCase("renewal", "Date du contrat Numéro d'abonnement Montant Se renouvelle le\n$values"),
+            DateCase(
+                "one date and an amount",
+                "Rechnungsdatum Kunden-Nr. Rechnungsnummer Zahlbar bis\n20.01.2027 84.60",
+            ),
+        )
+    }
+
+    @Test
+    fun aWrappedSentenceStillJoins() =
+        check(
+            DateCase(
+                "wrapped",
+                "Bitte überweisen Sie den offenen Betrag auf unser Konto bis zum\n29. Januar 2027 mit der Referenz.",
+                "Due 2027-01-29",
+            ),
+        )
+
+    @Test
+    fun valuesWithWordsAfterThem() =
+        check(
+            DateCase("or earlier", "Date of supply\nDue date\n25 January 2027\n24 February 2027 or earlier"),
+            DateCase("in brackets", "Kunde seit\nFällig am\n25.01.2027\n24.02.2027 (30 Tage)"),
+        )
+}

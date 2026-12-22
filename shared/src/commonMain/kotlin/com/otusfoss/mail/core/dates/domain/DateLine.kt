@@ -50,14 +50,27 @@ internal fun dateLines(source: String): List<DateLine> {
     return lines.takeIf { found -> found.sumOf { it.dates.size } <= MAX_DATES }.orEmpty()
 }
 
-/** Whether [line] is a sentence broken right before the date that opens [next]: "… bis zum" over "1. Februar". */
+/**
+ * Whether [line] is a sentence broken right before the date that opens [next]: "… bis zum" over
+ * "1. Februar". A short line was not wrapped, and a number after the date makes [next] a table's row.
+ */
 private fun brokenBeforeDate(
     line: String,
     next: String,
 ): Boolean =
-    LEADS_ON.containsMatchIn(line.takeLast(LONGEST_LEAD).folded()) &&
+    line.length >= WRAPPED_WIDTH &&
+        LEADS_ON.containsMatchIn(line.takeLast(LONGEST_LEAD).folded()) &&
         line.count { it == ' ' } >= SENTENCE_SPACES &&
-        writtenDates(next, next.folded()).firstOrNull()?.range?.first == 0
+        endsInWords(next.folded(), writtenDates(next, next.folded()))
+
+/** Whether the one date of [folded] opens it and only words or the sentence's end follow. */
+private fun endsInWords(
+    folded: String,
+    dates: List<WrittenDate>,
+): Boolean {
+    val date = dates.singleOrNull()?.takeIf { it.range.first == 0 } ?: return false
+    return AFTER_A_WRAPPED_DATE.matchesAt(folded, date.range.last + 1)
+}
 
 /** The index of the first of these sorted places at or after [place]. */
 private fun List<Int>.firstFrom(place: Int): Int = binarySearch(place).let { if (it < 0) -it - 1 else it }
@@ -105,10 +118,13 @@ private const val REACH = 400
 private const val LONGEST_ABBREVIATION = 6
 private const val LONGEST_LEAD = 20
 private const val SENTENCE_SPACES = 3
+private const val WRAPPED_WIDTH = 50
 
 /** The words a date follows, at the end of a line. */
 private val LEADS_ON =
     Regex("""(?<![\p{L}])(?:bis|zum|am|by|on|before|until|le|au|il|entro|per|pour|fallig|zahlbar|due)$""")
+
+private val AFTER_A_WRAPPED_DATE = Regex("""$|[.,;!?](?![ ]?\d)| (?![\d€$£]|chf|eur|usd|gbp|fr\.)""")
 
 private val SENTENCE_MARK = Regex("""[.!?](?= )""")
 private val ABBREVIATIONS =

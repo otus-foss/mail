@@ -8,7 +8,7 @@ internal fun labeled(
 ): List<Mention> =
     lines
         .getOrNull(index + 1)
-        ?.takeIf { it.isLoneDate() && lines.getOrNull(index + 2)?.isLoneDate() != true && !inColumns(lines, index) }
+        ?.takeIf { it.isLoneDate() && lines.getOrNull(index + 2)?.startsWithDate() != true && !inColumns(lines, index) }
         ?.let { labelOverDate(lines[index], it, context) }
         .orEmpty()
 
@@ -23,11 +23,15 @@ private fun inColumns(
 ): Boolean =
     lines.getOrNull(index - 1)?.let { above ->
         DATE_LABEL.matches(above.folded) ||
-            (above.couldBeLabel() && lines.standsAlone(index + 2 until index + 2 + LINES_DOWN))
+            (above.couldBeLabel() && lines.hasValue(index + 2 until index + 2 + LINES_DOWN))
     } ?: false
 
-/** Whether a date stands alone on one of the lines at [places]. */
-private fun List<DateLine>.standsAlone(places: IntRange): Boolean = places.any { getOrNull(it)?.isLoneDate() == true }
+/** Whether a date opens one of the lines at [places], as a column's values do. */
+private fun List<DateLine>.hasValue(places: IntRange): Boolean = places.any { getOrNull(it)?.startsWithDate() == true }
+
+/** "24 February 2027 or earlier" is a value too. */
+private fun DateLine.startsWithDate(): Boolean =
+    dates.firstOrNull()?.let { date -> text.substring(0, date.range.first).all { it in AROUND_A_DATE } } == true
 
 private fun DateLine.couldBeLabel(): Boolean =
     text.length <= LONGEST_LABEL && text.none { it.isDigit() } && text.last() !in ".!?"
