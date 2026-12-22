@@ -29,7 +29,7 @@ class DateRecordsTest {
 
             val record = read.getValue("m1")
             assertEquals(DATE_FINDER_VERSION, record.version)
-            assertEquals("tickets.example.ch", record.sender)
+            assertEquals("example.ch", record.sender)
             assertEquals(listOf("Due 2027-01-29"), record.days())
             assertEquals(shopMail().receivedMillis, record.arrived)
             assertEquals(read, records.saved("ada"))
@@ -70,7 +70,7 @@ class DateRecordsTest {
 
             val record = records.read(cache, "ada", listOf(body)).getValue("m1")
 
-            assertEquals("tickets.example.ch", record.sender)
+            assertEquals("example.ch", record.sender)
             assertEquals(listOf("Due 2027-01-29"), record.days())
         }
 

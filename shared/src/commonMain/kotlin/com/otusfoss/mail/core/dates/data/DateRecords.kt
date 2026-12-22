@@ -100,8 +100,10 @@ class DateRecords(
     ): DateRecord? {
         // Null means that it was never read from the server; a server that added none gives an empty list.
         val arrived = email.received?.takeIf { email.from != null && email.authenticationResults != null }
-        val sender = email.verifiedDomain(site)
-        if (arrived == null) return null
+        val verified = email.verifiedDomain(site)
+        // A sender writes from several subdomains, so mails count by the domain it registered.
+        val sender = verified?.let { sites.of(it) }
+        if (arrived == null || (verified != null && sender == null)) return null
         val found = reader.read(email)
         // Anyone can write an unverified address, so such a mail gives no date and takes none back.
         val trusted = if (sender == null) FoundDates(codeLifetime = found.codeLifetime) else found

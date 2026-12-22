@@ -26,19 +26,31 @@ internal fun testSuffixes(): PublicSuffixDomainResolver = PublicSuffixDomainReso
 internal const val BILL = "Payable by 29 January 2027"
 internal const val CODE = "Your sign-in code is 482913. It is valid for 10 minutes."
 
-/** A mail from a ticket shop whose address the server verified, unless [verified] is false. */
+/** A mail from a ticket shop at [domain] whose address the server verified, unless [verified] is false. */
 internal fun shopMail(
     id: String = "m1",
     text: String = BILL,
     verified: Boolean = true,
     subject: String = "Your invoice",
+    domain: String = "tickets.example.ch",
 ): EmailObject =
     dateMail(plain = text, subject = subject).copy(
         id = id,
-        from = listOf(EmailAddress(email = "billing@tickets.example.ch")),
+        from = listOf(EmailAddress(email = "billing@$domain")),
         authenticationResults =
-            listOf("mx.$SITE; dmarc=${if (verified) "pass" else "fail"} header.from=tickets.example.ch"),
+            listOf("mx.$SITE; dmarc=${if (verified) "pass" else "fail"} header.from=$domain"),
     )
+
+/** A [shopMail] whose [html] holds booking data. */
+internal fun bookingMail(
+    id: String,
+    html: String,
+    domain: String = "tickets.example.ch",
+): EmailObject =
+    dateMail(html = html).let { written ->
+        shopMail(id, domain = domain)
+            .copy(textBody = written.textBody, htmlBody = written.htmlBody, bodyValues = written.bodyValues)
+    }
 
 internal fun dateRecords(
     cache: MailCache,

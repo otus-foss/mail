@@ -30,7 +30,7 @@ downloaded ahead. At launch it shows the dates kept before, and three seconds la
 bodies on the device that have no record of the current finder.
 
 - **Records.** `DateRecords` keeps one `DateRecord` per mail in the [cache](storage.md): the finder
-  version, when the mail arrived, the sender's verified domain, and what was found. A mail that
+  version, when the mail arrived, the verified sender's registrable domain, and what was found. A mail that
   gave nothing has a record too, so it is not read again.
 - **Senders.** Only a sender whose domain the user's server verified (DMARC) gives dates or calls
   them off. Any other mail keeps only how long its one-time code works.
@@ -49,9 +49,15 @@ with every date of a mail, past ones too.
 ### A later mail about the same booking
 
 `datesThatCount` takes dates back that a later mail moved or called off. The two mails must be on
-the same login, from the same verified domain, and name the same booking. A date the later mail
+the same login, from the same verified sender, and name the same booking. A date the later mail
 repeats stays, such as the other leg of a round trip. A booking that is confirmed again after it
 was called off shows the new date.
+
+A sender is the domain it registered, by the Public Suffix List, so `info.airline.example` and
+`airline.example` are one. Two shops on a platform whose domain the list names as a public suffix
+stay apart. At a shared mail provider, anyone with an address there who knows a booking number could
+take a date back from that provider's senders. That is accepted: such a sender sends hardly any
+booking data, and the mail itself stays.
 
 ### How long
 

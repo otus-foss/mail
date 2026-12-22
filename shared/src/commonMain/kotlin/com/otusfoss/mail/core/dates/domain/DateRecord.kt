@@ -9,7 +9,7 @@ data class DateRecord(
     val version: Int,
     /** When the mail arrived, in epoch milliseconds. */
     val arrived: Long,
-    /** The domain of a sender the user's server verified; null for any other sender. */
+    /** The registrable domain of a sender the user's server verified; null for any other sender. */
     val sender: String? = null,
     val found: FoundDates = FoundDates(),
 ) {

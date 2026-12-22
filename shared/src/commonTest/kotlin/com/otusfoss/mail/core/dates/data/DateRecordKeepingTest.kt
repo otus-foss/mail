@@ -26,13 +26,6 @@ class DateRecordKeepingTest {
     private fun millisAt(day: String) =
         LocalDate.parse(day).atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
 
-    private fun bookingMail(
-        id: String,
-        html: String,
-    ) = dateMail(html = html).let { written ->
-        shopMail(id).copy(textBody = written.textBody, htmlBody = written.htmlBody, bodyValues = written.bodyValues)
-    }
-
     /** The ids still kept once a trim drops everything older than the start of [day]. */
     private suspend fun keptAfterTrimming(day: String): Set<String> {
         cache.trim(CacheKind.Dates, millisAt(day))
