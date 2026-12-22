@@ -63,7 +63,13 @@ private val INVITES_ANYONE =
             listOf("reserve (?:a|your|now)", "register", "registration (?:is )?(?:now )?open", "sign up", "join") +
             listOf("availab(?:le|ility)", "(?:free|few|last|next|more) (?:slots?|spaces?|places?|appointments?)") +
             listOf("(?:slots?|spaces?|places?) (?:left|open)", "limited", "last chance", "don't miss") +
-            listOf("introducing", "launch(?:es|ing)?", "(?:grand )?opening", "open (?:day|evening|house)") +
+            listOf(
+                "(?:from|ab|des|a partire da) (?:chf|eur|gbp|usd|£|€|\\$) ?\\d{1,6}",
+                "introducing",
+                "launch(?:es|ing)?",
+                "(?:grand )?opening",
+                "open (?:day|evening|house)",
+            ) +
             listOf("walk-?in", "every", "each", "weekly", "monthly", "discover", "enjoy", "win", "come (?:and|along)") +
             listOf("(?:come|visit) (?:us|in)", "our (?:new|next open)") +
             listOf("buchen sie", "jetzt", "melden sie sich", "melde dich", "reservieren sie", "verfugbar") +
@@ -76,7 +82,25 @@ private val INVITES_ANYONE =
 /** Words a booking may stand beside, which only advertise where nothing says it is booked. */
 private val ADVERT_WORDS =
     wholeWords(
-        listOf("free(?! (?:parking|wi-?fi|cancellation))", "gratis", "kostenlos\\p{L}{0,2}", "gratuit\\p{L}{0,2}") +
+        listOf(
+            "free(?! (?:parking|wi-?fi|cancellation))",
+            "sales?",
+            "ventes?",
+            "saldi",
+            "soldes",
+            "sconti",
+            "(?:next )?issue",
+        ) +
+            listOf(
+                "awaits?",
+                "waiting for you",
+                "ausverkauf",
+                "schlussverkauf",
+                "rabatt\\p{L}{0,3}",
+                "gratis",
+                "kostenlos\\p{L}{0,2}",
+                "gratuit\\p{L}{0,2}",
+            ) +
             listOf("open(?:s)?", "closed?", "closes", "geoffnet", "offnet", "geschlossen", "ouvert\\p{L}{0,2}") +
             listOf("apert[oaie]", "chius[oaie]", "new", "neue[rsn]?", "nouveau", "nouvelle", "nuov[oa]"),
     )
@@ -128,6 +152,20 @@ private val OTHER_PURPOSE =
                 "invi(?:o|amo|eremo|ato)",
             ) +
             listOf("publish\\p{L}{0,3}", "release[ds]?", "posted", "charged", "billed", "debited", "taken") +
+            listOf("re-?opens?", "ouvrira\\p{L}{0,2}", "si (?:chiude|apre)", "freigeschaltet", "schliesst", "on sale") +
+            listOf("broadcast", "bids?", "tender", "survey", "umfrage", "sondage", "sondaggio", "renew\\p{L}{0,3}") +
+            listOf("rinnovo", "renouvellement", "verlangert") +
+            listOf(
+                "abgebucht",
+                "betrag",
+                "amount",
+                "montant",
+                "importo",
+                "addebit\\p{L}{0,4}",
+                "call-?back",
+                "ruckruf",
+            ) +
+            listOf("richiamata", "draw", "raffle", "tirage", "ziehung", "verlosung", "estrazione") +
             listOf("abgebucht", "prelevee?", "addebitat[oa]", "invoice", "receipt", "\\p{L}{0,16}rechnung") +
             listOf("facture", "fattura", "payment", "zahlung", "paiement", "pagamento", "reply", "respond", "rsvp") +
             listOf("antwort\\p{L}{0,3}", "repond\\p{L}{0,3}", "rispond\\p{L}{0,4}", "deadline", "due", "expires?") +

@@ -52,10 +52,12 @@ private val SOMEBODY_ELSES_THING =
             """ (?:\p{L}{1,14} ){0,2}(?:${THING_PATTERN})""",
     )
 
-/** "Dad has an appointment", "Anna hat einen Termin". */
+/** "Dad has an appointment", "Anna hat einen Termin", and the sender's own: "I'm booked on". */
 private val SOMEBODY_HAS_IT =
     Regex(
-        """(?<![\p{L}])(?:he|she|mum|mom|dad|er|elle|lui) (?:has|hat|a|ha)(?![\p{L}])""",
+        """(?<![\p{L}])(?:(?:he|she|mum|mom|dad|er|elle|""" +
+            """lui) (?:has|hat|a|ha)|i(?:'m| am) (?:booked|flying)(?! you)|""" +
+            """ich bin (?:gebucht|angemeldet|eingeladen)|je suis (?:inscrit|convoque)\p{L}{0,2})(?![\p{L}])""",
     )
 
 /** "Mr Brown's visit", "Tom's lesson"; not "your dentist's appointment". */
@@ -64,5 +66,7 @@ private val NAMED_POSSESSOR =
         """(?<![Yy]our )(?<![\p{L}])(?!(?:Today|Tomorrow|Here|That|It|Let|What|There)')""" +
             """(?:\p{Lu}\p{L}{1,20}|[Mm]um|[Mm]om|[Dd]ad)'s (?:\p{Ll}{1,14} ){0,2}""" +
             """(?:appointment|visit|lesson|class|booking|interview|table|flight|trip)|""" +
-            """(?<![\p{L}])(?:\p{Lu}\p{L}{1,20} has|\p{Lu}\p{L}{1,20} hat) (?:a|an|einen|ein) """,
+            """(?<![\p{L}])\p{Lu}(?<!\bLei |\bSie |\bVous |\bTu )\p{L}{1,20} (?:has (?:a|""" +
+            """an|his|her)|hat (?:einen|ein|seine\p{L})|""" +
+            """ha (?:il suo|la sua|un)|a (?:son|sa|un|une)) """,
     )

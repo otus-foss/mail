@@ -15,7 +15,8 @@ internal fun settledDates(
     lines: List<DateLine>,
     context: SourceContext,
 ): List<Mention> {
-    val timed = lines.flatMap { line -> line.timedDays(context) }
+    val beside = lines.flatMap { line -> line.timedDays(context) }
+    val timed = beside.ifEmpty { lines.daysAtTheNamedTime(context) }
     val oneDay =
         timed
             .map { it.days }
@@ -24,32 +25,6 @@ internal fun settledDates(
     if (!oneDay || !tellsOfSomethingSettled(lines, context)) return emptyList()
     return timed.mapNotNull { it.mention(context) }
 }
-
-/** A day still to come that a time stands beside, on its line. */
-private class TimedDay(
-    val line: DateLine,
-    val date: WrittenDate,
-    val time: VisitTime,
-    val days: Set<LocalDate>,
-) {
-    fun mention(context: SourceContext): Mention? {
-        val around = line.sentence(date.range)
-        val said = line.folded.substring(around)
-        val standing =
-            !line.isDocumentDate(date) &&
-                !speaksAgainst(line.around(date, time, around)) &&
-                !isSomebodyElses(said, line.text.substring(around))
-        val cue = Cue(DateKind.Event, date.range, time = time.value)
-        return if (standing) line.mention(date, cue, follows = false, context) else null
-    }
-}
-
-private fun DateLine.timedDays(context: SourceContext): List<TimedDay> =
-    dates.mapNotNull { date ->
-        val days = possibleDays(date, context.arrived, DateKind.Event)?.filter { it >= context.arrived }?.toSet()
-        val time = days?.takeIf { it.isNotEmpty() }?.let { timeBeside(date, sentence(date.range)) }
-        time?.let { TimedDay(this, date, it, days) }
-    }
 
 /**
  * Whether the subject or a sentence states that the reader has it or is invited. A newsletter, a
@@ -64,9 +39,11 @@ private fun tellsOfSomethingSettled(
         context.words.advert ||
             OTHER_MAIL.containsMatchIn(context.subject) ||
             folded.any { NEVER_SETTLED.containsMatchIn(it) }
-    val ordered = !context.words.ticketed && speaksOfParcels("${context.subject} ${folded.joinToString(" ")}")
+    val admits = context.words.ticketed || context.words.seated
+    val ordered = !admits && speaksOfParcels("${context.subject} ${folded.joinToString(" ")}")
     if (other || ordered) return false
-    return SETTLED_SUBJECT.containsMatchIn(context.subject) || lines.any(::statesItIsSettled)
+    val subject = SETTLED_SUBJECT.containsMatchIn(context.subject) && !OFFERED.containsMatchIn(context.subject)
+    return (subject || lines.any(::statesItIsSettled)) && lines.none { OFFERED.containsMatchIn(it.folded) }
 }
 
 private fun statesItIsSettled(line: DateLine): Boolean =
@@ -75,6 +52,7 @@ private fun statesItIsSettled(line: DateLine): Boolean =
             !sentence.endsWith('?') &&
             !SUPPOSED.containsMatchIn(sentence) &&
             !OFFERED.containsMatchIn(sentence) &&
+            !ASIDE.containsMatchIn(sentence) &&
             nothingIsOff(sentence)
     }
 
@@ -84,7 +62,7 @@ private val SETTLED_SUBJECT =
             """invitation|invited|your (?:e-?)?(?:tickets|seats|place|table)|\p{L}{0,16}bestatig|bestatigt|""" +
             """\p{L}{0,12}anmeldung|angemeldet|\p{L}{0,12}buchung|gebucht|\p{L}{0,8}reservierung|einladung|""" +
             """(?:deine|ihre|eure) (?:tickets|platze|karten)|inscription|inscrite?|confirmee?|""" +
-            """vos (?:billets|places)|""" +
+            """(?:vos|votre) (?:e-)?(?:billets?|places?)|""" +
             """prenotazione|iscrizione|confermat[oa]|conferma|invito|i (?:tuoi|suoi) (?:biglietti|posti))""",
     )
 
@@ -97,7 +75,11 @@ private val SETTLED_FOR_READER =
             """you(?:'re| are| have been|'ve been) (?:all )?(?:booked|registered|confirmed|signed up|invited|""" +
             """down for|on the (?:list|guest list))|you(?:'ve| have) (?:booked|registered|signed up|got a)|""" +
             """we(?:'ve| have) (?:booked|registered|reserved|entered|put|signed|saved|added) (?:you|your)|""" +
-            """(?:look|looking) forward to (?:seeing|welcoming|having) you|come to (?:our|my) |""" +
+            """(?:look|looking) forward to (?:seeing|welcoming|""" +
+            """having) you|come to (?:our|my) |booked you (?:on|onto|in)|""" +
+            """(?:feiern|celebrate) with (?:you|us)|join us to celebrate|mit (?:euch|dir|ihnen) (?:zu )?feiern|""" +
+            """(?:te|vous) compter parmi nous|feter (?:ca|""" +
+            """cela) (?:avec (?:toi|vous))?|festeggiare con (?:voi|te)|""" +
             // German
             """(?:ihre?|deine?|eure?) (?:\p{L}{0,12}buchung|\p{L}{0,12}reservierung|\p{L}{0,12}anmeldung|""" +
             """platze?|tickets|karten|\p{L}{0,16}termin)|(?:sie sind|du bist|ihr seid) (?:\p{L}{1,12} )?""" +
@@ -120,12 +102,24 @@ private val SETTLED_FOR_READER =
 private val SUPPOSED =
     Regex("""(?<![\p{L}])(?:if|unless|once|when|falls|wenn|sobald|si|se|des que|quando|appena)(?![\p{L}])""")
 
+/** "Please note that …" and "also" turn to something beside what the mail is about. */
+internal val ASIDE =
+    Regex(
+        """(?<![\p{L}])(?:please note|also|next door|bitte beachten|ausserdem|ubrigens|veuillez noter|""" +
+            """en outre|par ailleurs|inoltre|si prega di notare)(?![\p{L}])""",
+    )
+
 /** "Book your table" names what the reader could have, not what they have. */
 private val OFFERED =
     Regex(
         """(?<![\p{L}])(?:(?:book|reserve|secure|claim|get|grab|choose|pick) (?:your|a|an|now)|register|sign up|""" +
             """(?:buchen|sichern|reservieren|wahlen) sie|(?:sichere|buche|reserviere) (?:dir|dein)|""" +
-            """reservez|choisissez|prenot(?:a|ate|i) (?:il|la|ora|subito))(?![\p{L}])""",
+            """reservez|choisissez|prenot(?:a|ate|i) (?:il|la|""" +
+            """ora|subito)|invited to (?:apply|join|register|book|enter|tender)|""" +
+            """(?:place|table|seat|spot)s? (?:is |are )?(?:waiting|awaits?)|place vous attend|platz wartet|""" +
+            """posto ti aspetta|weekly news|next issue|this (?:month|week):|diesen monat|ce mois-ci|questo mese|""" +
+            """(?:from|ab|des) (?:chf|eur|gbp|€|£) ?\d{1,6})""" +
+            """(?![\p{L}])""",
     )
 
 /** Subjects that confirm something else than a visit. */
@@ -136,10 +130,9 @@ private val OTHER_MAIL =
             """password|passwort|account|konto|compte|sign-?in|log-?in|support|transcript|chat|survey|feedback)""",
     )
 
-/** Words that only a newsletter, a support case or an open request has. */
+/** Words that only a support case or an open request has. A list's mail is ruled out by its headers. */
 private val NEVER_SETTLED =
     Regex(
-        """(?<![\p{L}])(?:unsubscribe|abbestellen|newsletter|desinscri|disiscri|annulla l'iscrizione|""" +
-            """(?:ticket|case) ?(?:#|no\.|number)|waiting ?list|wait ?list|warteliste|liste d'attente|""" +
-            """lista d'attesa)""",
+        """(?<![\p{L}])(?:(?:ticket|case) ?(?:#|no\.|number)|waiting ?list|wait ?list|warteliste|""" +
+            """liste d'attente|lista d'attesa)""",
     )

@@ -18,11 +18,11 @@ private val CLAUSE_EDGE = Regex("""[,;(]| [-–|] | (?:and|und|et|e) """)
 
 internal fun DateLine.around(
     date: WrittenDate,
-    time: VisitTime,
+    time: VisitTime?,
     around: IntRange,
 ): AroundDate {
-    val start = minOf(date.range.first, time.from).coerceAtLeast(around.first)
-    val end = maxOf(date.range.last + 1, time.value.end).coerceAtMost(around.last + 1)
+    val start = minOf(date.range.first, time?.from ?: date.range.first).coerceAtLeast(around.first)
+    val end = maxOf(date.range.last + 1, time?.value?.end ?: 0).coerceAtMost(around.last + 1)
     return AroundDate(
         all = folded.substring(around),
         head = folded.substring(around.first, start),

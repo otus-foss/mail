@@ -54,6 +54,7 @@ private val GERMAN_THINGS =
         compound("behandlung"),
         compound("sitzung"),
         compound("impfung"),
+        compound("messung"),
         compound("training"),
         compound("prüfung", "über|steuer|nach"),
     ) +

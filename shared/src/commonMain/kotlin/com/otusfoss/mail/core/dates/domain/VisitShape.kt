@@ -45,8 +45,10 @@ private fun DateLine.shapeMention(
     context: SourceContext,
 ): Mention? {
     val around = sentence(date.range)
-    val time = timeBeside(date, around)?.takeIf { isTheOnlyDayAhead(date, around, context) } ?: return null
+    val time = timeBeside(date, around)
     val said = folded.substring(around)
+    val told = time != null || DAY_PART.containsMatchIn(said)
+    if (!told || !isTheOnlyDayAhead(date, around, context)) return null
     val thing =
         (VISIT_THING.find(said) ?: SOMEBODY_DOWN.find(said))?.takeIf {
             isTheReadersVisit(said, text.substring(around)) &&
@@ -55,7 +57,7 @@ private fun DateLine.shapeMention(
         }
     return thing?.let {
         val range = around.first + it.range.first..around.first + it.range.last
-        mention(date, Cue(DateKind.Event, range, time = time.value), range.first > date.range.first, context)
+        mention(date, Cue(DateKind.Event, range, time = time?.value), range.first > date.range.first, context)
     }
 }
 
@@ -73,6 +75,13 @@ private fun DateLine.isTheOnlyDayAhead(
             .toSet()
     return ahead.size == 1 && possibleDays(date, context.arrived, DateKind.Event)?.all { it in ahead } == true
 }
+
+/** A part of the day tells a visit's time as a clock does, though no hour comes of it. */
+private val DAY_PART =
+    Regex(
+        """(?<![\p{L}])\p{L}{0,12}(?:vormittag|nachmittag|morgens|abends|in the (?:morning|afternoon)|""" +
+            """dans la (?:matinee|apres-midi)|in mattinata|nel pomeriggio)(?![\p{L}])""",
+    )
 
 private const val CLOSING = " .!)|"
 private val SMALL_LEADS = setOf("", "le", "am", "on", "um", "il", "on the")

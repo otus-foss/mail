@@ -89,7 +89,7 @@ private fun lasting(
 private fun DateLine.clockAt(at: Int): Clock? {
     val match = CLOCK.matchAt(folded, at) ?: return null
     val (hour, mark, minute) = match.destructured
-    val unit = match.groupValues.last()
+    val unit = unitOf(match.groupValues.last())
     val spoken = if (unit == "uhr" && minute.isEmpty()) MINUTES_AFTER.matchAt(folded, match.range.last + 1) else null
     val end = (spoken ?: match).range.last + 1
     // "12:00 am Bahnhof" is German for "at the station".
@@ -109,6 +109,15 @@ private fun DateLine.clockAt(at: Int): Clock? {
         end = end,
     )
 }
+
+/** "4 o'clock in the afternoon" names its half of the day in words. */
+private fun unitOf(said: String): String =
+    when {
+        !said.startsWith("o'clock") -> said
+        said.endsWith("afternoon") || said.endsWith("evening") -> "pm"
+        said.endsWith("morning") -> "am"
+        else -> "uhr"
+    }
 
 /**
  * The clock times this line prints outside its dates, each read as [timeAfter] reads one: "20:00",
@@ -193,5 +202,6 @@ private val AND_RANGE = Regex(""" (?:and|und|et|e) (?:le |les |le ore )?""")
 private val CLOCK =
     Regex(
         """(\d{1,2})(?:([:.]| ?h(?![\p{L}]) ?)(\d\d)?)?""" +
-            """(?: ?(uhr|am|pm|a\.m\.|p\.m\.)(?![\p{L}]))?(?![\d\p{L}])""",
+            """(?: ?(uhr|am|pm|a\.m\.|p\.m\.|o'clock(?: in the (?:afternoon|evening|morning))?)(?![\p{L}]))?""" +
+            """(?![\d\p{L}])""",
     )
