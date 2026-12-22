@@ -24,7 +24,7 @@ internal fun String.htmlToText(onLink: ((address: String, label: String) -> Unit
 }
 
 /** Whether a tag starts after a `<` at [index]; otherwise the `<` is text, as in `a < b`. */
-private fun String.opensTag(index: Int): Boolean =
+internal fun String.opensTag(index: Int): Boolean =
     getOrNull(index)?.let { it in 'a'..'z' || it in 'A'..'Z' || it in "/!?" } == true
 
 /**
@@ -71,6 +71,12 @@ internal fun String.tagEnd(from: Int): Int {
 private fun String.hiddenContentEnd(
     from: Int,
     name: String,
+): Int = endTagStart(from, name).let { if (it < 0) length else tagEnd(it + "</$name".length) }
+
+/** Where the first end tag of [name] from [from] starts, or -1 when none comes. */
+internal fun String.endTagStart(
+    from: Int,
+    name: String,
 ): Int {
     val endTag = "</$name"
     var index = indexOf(endTag, from, ignoreCase = true)
@@ -78,7 +84,7 @@ private fun String.hiddenContentEnd(
     while (index >= 0 && getOrNull(index + endTag.length)?.let { it.isWhitespace() || it in "/>" } == false) {
         index = indexOf(endTag, index + 1, ignoreCase = true)
     }
-    return if (index < 0) length else tagEnd(index + endTag.length)
+    return index
 }
 
 /** The index after the comment at [start], which `-->` closes, also as in `<!-->`; the end when none does. */
@@ -90,31 +96,9 @@ private fun String.reference(
     start: Int,
     text: PlainText,
 ): Int {
-    val reference = if (getOrNull(start + 1) == '#') numericReference(start) else namedReference(start)
-    val (decoded, end) = reference ?: ("&" to start + 1)
+    val (decoded, end) = referenceAt(start) ?: ("&" to start + 1)
     decoded.forEach(text::append)
     return end
-}
-
-/** A named reference such as `&amp;`. Only a known name that ends in `;` counts, so `&b=2` in a link stays. */
-private fun String.namedReference(start: Int): Pair<String, Int>? {
-    val end =
-        (start + 1..minOf(lastIndex, start + LONGEST_NAME + 1))
-            .firstOrNull { !this[it].isLetterOrDigit() }
-            ?.takeIf { this[it] == ';' } ?: return null
-    return NAMED_REFERENCES[substring(start + 1, end)]?.let { it to end + 1 }
-}
-
-/** A numeric reference such as `&#233;` or `&#xE9;`, which browsers also read without the `;`. */
-private fun String.numericReference(start: Int): Pair<String, Int>? {
-    val hex = getOrNull(start + 2)?.lowercaseChar() == 'x'
-    val radix = if (hex) HEX else DECIMAL
-    val digitsStart = start + if (hex) "&#x".length else "&#".length
-    val digitsEnd = (digitsStart until length).firstOrNull { this[it].digitToIntOrNull(radix) == null } ?: length
-    if (digitsEnd == digitsStart) return null
-    val digits = substring(digitsStart, digitsEnd).trimStart('0')
-    val code = digits.takeIf { it.length <= MAX_DIGITS }?.toIntOrNull(radix) ?: 0
-    return codePointText(code) to if (getOrNull(digitsEnd) == ';') digitsEnd + 1 else digitsEnd
 }
 
 /**
@@ -205,9 +189,6 @@ private class PlainText(
 
 internal const val COMMENT_START = "<!--"
 internal const val COMMENT_END = "-->"
-private const val DECIMAL = 10
-private const val HEX = 16
-private const val MAX_DIGITS = 8
 
 /** Elements whose content a browser never shows as text. */
 private val HIDDEN = setOf("script", "style", "template", "title")
@@ -239,42 +220,3 @@ internal val VOID = setOf("area", "br", "col", "embed", "hr", "img", "input", "l
 
 /** Table cells, kept apart by a space. */
 private val CELLS = setOf("td", "th")
-
-/** The named references mail commonly uses; a no-break space reads as a plain space. */
-private val NAMED_REFERENCES =
-    mapOf(
-        "amp" to "&",
-        "lt" to "<",
-        "gt" to ">",
-        "quot" to "\"",
-        "apos" to "'",
-        "nbsp" to " ",
-        "ensp" to " ",
-        "emsp" to " ",
-        "thinsp" to " ",
-        "shy" to "",
-        "zwnj" to "\u200C",
-        "zwj" to "\u200D",
-        "copy" to "\u00A9",
-        "reg" to "\u00AE",
-        "trade" to "\u2122",
-        "deg" to "\u00B0",
-        "times" to "\u00D7",
-        "middot" to "\u00B7",
-        "bull" to "\u2022",
-        "hellip" to "\u2026",
-        "ndash" to "\u2013",
-        "mdash" to "\u2014",
-        "lsquo" to "\u2018",
-        "rsquo" to "\u2019",
-        "ldquo" to "\u201C",
-        "rdquo" to "\u201D",
-        "laquo" to "\u00AB",
-        "raquo" to "\u00BB",
-        "euro" to "\u20AC",
-        "pound" to "\u00A3",
-        "cent" to "\u00A2",
-        "yen" to "\u00A5",
-    )
-
-private val LONGEST_NAME = NAMED_REFERENCES.keys.maxOf { it.length }

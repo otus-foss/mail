@@ -46,6 +46,16 @@ class HtmlTextTest {
     }
 
     @Test
+    fun accentedLettersWrittenByNameAreDecoded() {
+        assertEquals(
+            "Zürich fällig Année già Straße Œuvre",
+            "Z&uuml;rich f&auml;llig Ann&eacute;e gi&agrave; Stra&szlig;e &OElig;uvre".htmlToText(),
+        )
+        // The names are case-sensitive, and the last one of the run is in its place.
+        assertEquals("Ö ö ÿ", "&Ouml; &ouml; &yuml;".htmlToText())
+    }
+
+    @Test
     fun aQuotedGreaterThanSignDoesNotEndATag() {
         val html = """<a href="https://x.example/?a>b" title='1 > 0'>Link</a> <span title=it's>ok</span>"""
         assertEquals("Link ok", html.htmlToText())
