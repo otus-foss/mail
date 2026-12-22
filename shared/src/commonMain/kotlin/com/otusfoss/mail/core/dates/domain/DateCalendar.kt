@@ -1,0 +1,92 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.calendars.domain.CalendarChoice
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+
+/** A mail's date, as the calendar is asked about it. */
+data class CalendarDate(
+    val mail: MessageKey,
+    val date: MailDate,
+    /** The registrable domain of the mail's verified sender, which a booking number belongs to. */
+    val sender: String? = null,
+    /** The uid of the event this device saved from this mail, which then names it. */
+    val uid: String? = null,
+)
+
+/** What goes into the calendar: what the user saw, in the calendar they chose. */
+data class CalendarEntry(
+    val title: String,
+    val span: DateSpan,
+    val calendarId: String,
+)
+
+/** What a login's calendars say about one date. */
+sealed interface DateLookup {
+    /** The login has no calendars. */
+    data object NoCalendars : DateLookup
+
+    /** It has calendars, and none can be written to. */
+    data object ReadOnly : DateLookup
+
+    /** The calendars could not be read, as when the server is out of reach. */
+    data object Unreachable : DateLookup
+
+    /**
+     * Events can be saved into one of [calendars], and into [chosen] when the user picks none: the
+     * one the event is in, else the default. [uid] names the date's event, which is [event] now.
+     */
+    data class Writable(
+        val calendars: List<CalendarChoice>,
+        val chosen: CalendarChoice,
+        val uid: String,
+        val event: EventState,
+    ) : DateLookup
+}
+
+/** Whether the date's event is in the calendar. */
+enum class EventState {
+    Missing,
+
+    /** It starts when the date does. */
+    AtDate,
+
+    /** It starts at another time, since the user or a later mail moved one of the two. */
+    Elsewhere,
+}
+
+/** How moving an event with its date went. */
+enum class EventMove {
+    Moved,
+
+    /** There was none to move: it is gone, or the user put it somewhere else. */
+    Left,
+
+    /** It could not be moved. */
+    Failed,
+}
+
+/**
+ * The events of dates in the calendar of the mail's login. A date has one event, the same on every
+ * device and at every try. Each change looks the event up again first.
+ */
+interface DateCalendar {
+    suspend fun find(date: CalendarDate): DateLookup
+
+    /**
+     * Saves [entry] as the event of [date], moving the event that is there instead of adding a
+     * second one. Returns its uid, or null when it was not saved.
+     */
+    suspend fun save(
+        date: CalendarDate,
+        entry: CalendarEntry,
+    ): String?
+
+    /** Moves the event of [date] to where the date is now, when it still starts where [from] did. */
+    suspend fun move(
+        date: CalendarDate,
+        from: MailDate,
+    ): EventMove
+
+    /** Takes the event of [date] out of the calendar; true also when it is gone already. */
+    suspend fun remove(date: CalendarDate): Boolean
+}
