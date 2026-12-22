@@ -73,6 +73,7 @@ import com.otusfoss.mail.feature.inbox.data.JmapPeopleSearch
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.notifications.data.JmapNewMailChecker
 import com.otusfoss.mail.feature.notifications.data.PushServices
+import com.otusfoss.mail.feature.notifications.data.clearChanged
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import com.otusfoss.mail.feature.notifications.domain.MailPush
 import com.otusfoss.mail.feature.notifications.domain.NewMailChecker
@@ -164,7 +165,9 @@ class MailServices(
 
     /** Marks and moves that wait for the server; see docs/storage.md. */
     private val changes by lazy {
-        EmailChangeQueue(connections, cache, stores.waiting.changes, host.wakeOutbox, io = io)
+        EmailChangeQueue(connections, cache, stores.waiting.changes, host.wakeOutbox, io = io) { login, patches ->
+            host.alerts?.clearChanged(login, patches, mailboxes)
+        }
     }
 
     /** Every change to emails, also for a notification's buttons, which act without opening Mail. */
