@@ -86,5 +86,6 @@ class OffBillDatesTest {
         stands(
             "We have cancelled invoice INV-0042. This one replaces it.",
             "Invoice INV-0042 has been cancelled.\nInvoice INV-0043: CHF 80.00",
+            "Gutschrift\nTreuebonus: CHF -10.00\nRechnungsbetrag: CHF 79.00",
         )
 }

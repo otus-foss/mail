@@ -68,7 +68,7 @@ internal fun speaksOfABill(text: String): Boolean = BILL_STEMS.any { it in text 
 private val BILL_STEMS =
     listOf("pay", "paid", "paie", "paga", "zahl", "regl", "receipt", "quittung", "dankend", "balance", "due") +
         listOf("betrag", "saldo", "saldat", "solde", "beglich", "settle", "acquitt", "cancel", "void") +
-        listOf("withdrawn", "storn", "aufgehoben", "annul", "credit", "gutschrift", "avoir")
+        listOf("withdrawn", "storn", "aufgehoben", "annul", "credit", "gutschrift", "avoir", "money")
 
 /**
  * "Invoice 5512 - PAID", "Payment received", and no reminder that thanks in advance. A subject that

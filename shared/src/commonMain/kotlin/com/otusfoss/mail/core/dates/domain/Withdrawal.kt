@@ -153,7 +153,7 @@ private val UNSETTLED =
             listOf("pagamento parziale", "in anticipo", "anticipatamente"),
     )
 
-private val ASKS_TO_PAY =
+internal val ASKS_TO_PAY =
     wholeWords(
         listOf("please pay", "pay by", "due date", "due on", "due by", "zahlbar", "zu zahlen", "bitte zahlen") +
             listOf("bitte bezahlen", "fällig", "à payer", "à régler", "échéance", "da pagare", "scadenza"),

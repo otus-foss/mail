@@ -112,6 +112,7 @@ class PaidDatesTest {
                 "Restano da pagare: 0,00 €",
                 "Offener Betrag: 0,00 CHF",
                 "Solde à payer : 0,00 €",
+                "The money for invoice 2027-003 arrived this morning.",
                 "Saldo da pagare: 0,00 €",
             ).map { tuesday(it, "$it\nDue date: January 29, 2027") }.toTypedArray(),
         )

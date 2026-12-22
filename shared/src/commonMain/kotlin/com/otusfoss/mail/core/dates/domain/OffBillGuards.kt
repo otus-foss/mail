@@ -19,7 +19,11 @@ internal fun saysBillOff(
         sentences.any { takesTheBillBack(it) && isAboutThisBill(it, page) } ||
             (BILL_OFF_TITLE.containsMatchIn(title) && !isHypothetical(title) && isAboutThisBill(title, page))
 
-    fun credit() = lines.any { CREDIT_HEADING.matches(it.trim()) } && !statesAnOpenAmount(page)
+    // A bill with a discount may head it "Gutschrift". A credit note states no total to be paid.
+    fun credit() =
+        lines.any { CREDIT_HEADING.matches(it.trim()) } &&
+            !statesAnOpenAmount(page) &&
+            !(statesATotal(page) && ASKS_TO_PAY.containsMatchIn(page))
 
     return CREDIT_NOTE.containsMatchIn(title) ||
         (!REPLACED.containsMatchIn(page) && cancelled()) ||

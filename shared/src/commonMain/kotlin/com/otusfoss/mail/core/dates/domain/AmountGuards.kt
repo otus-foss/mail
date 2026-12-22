@@ -42,6 +42,9 @@ private fun DateLine.isPaidDay(arrived: LocalDate): Boolean {
     } == true
 }
 
+/** Whether [page] states a total above zero, as a bill does. */
+internal fun statesATotal(page: String): Boolean = TOTAL.findAll(page).any(::isAboveZero)
+
 /** Whether the amount the mail says was paid is its total. */
 internal fun paidItsTotal(page: String): Boolean {
     val paid = PAID.findAll(page).map { cents(it.groupValues.last()) }.toList()
