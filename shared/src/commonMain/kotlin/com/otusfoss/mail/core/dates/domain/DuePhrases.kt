@@ -87,7 +87,9 @@ private val ASKED =
     )
 private val ITALIAN = overlappingWords(listOf("scadenza", "data di scadenza", "scade il"))
 private val PREPOSITIONS =
-    overlappingWords(listOf("by", "before", "bis", "avant le", "d'ici au", "d'ici le", "entro", "pour le"))
+    overlappingWords(
+        listOf("by", "before", "bis", "bis am", "bis zum", "avant le", "d'ici au", "d'ici le", "entro", "pour le"),
+    )
 private val AFTER =
     overlappingWords(listOf("is due", "is the deadline", "fällig", "zahlbar", "date limite"))
 

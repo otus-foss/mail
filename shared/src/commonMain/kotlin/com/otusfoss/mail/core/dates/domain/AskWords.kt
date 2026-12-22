@@ -82,6 +82,16 @@ internal val REQUESTS =
                 "nous vous saurions gré de",
             ) +
             listOf("we(?: would|'d| should)? be grateful (?:if you (?:could|would)|for your)", "we require your") +
+            listOf(
+                "(?:le|ti|vi) chiederei di",
+                "i would ask you to",
+                "je vous demanderais de",
+                "nous vous remercions de",
+            ) +
+            listOf(
+                "(?:conferma|dim|fam|manda|invia|scrivi)(?:mi|ci)",
+                "(?:conferma|di|fa|manda|invia|scriva)te(?:mi|ci)",
+            ) +
             listOf("we need you to", "we(?:'d| would) like you to", "be sure to", "è gradit[oa]") +
             listOf(
                 "si prega",
@@ -177,6 +187,23 @@ internal val WHETHER =
             """(?:faites|fais)[- ](?:moi|nous) savoir|fatemi sapere|fateci sapere|fammi sapere)""" +
             """[^.!?,;]{0,40}(?<![\p{L}])(?:if|si|se)(?![\p{L}])(?! (?:we|i|nous|je|noi|io)(?![\p{L}]))|""" +
             """(?<![\p{L}])whether(?![\p{L}])[^.!?;]{0,60}?(?<![\p{L}])(?:and|or) if(?![\p{L}])""",
+    )
+
+/** "If you could get it to me by Friday that would be grand" is a request, however it is put. */
+internal val POLITELY_IF =
+    Regex("""(?<![\p{L}])if you (?:could|would|can)(?=[^.!?]{0,120}(?:that|it)(?:'d| would) be(?![\p{L}]))""")
+
+/** What a reader is given for acting early, which makes the day an offer's. */
+internal val REWARD =
+    wholeWords(
+        listOf(
+            "nous vous offrons",
+            "vous est offerte?",
+            "frais offerts",
+            "we(?:'ll| will) waive",
+            "we(?:'ll| will) give you",
+        ) +
+            listOf("schenken wir", "wir schenken", "in omaggio", "in regalo", "ti regaliamo", "le regaliamo"),
     )
 
 /** Reminders that are worded with "not", and polite words that look like a condition. */

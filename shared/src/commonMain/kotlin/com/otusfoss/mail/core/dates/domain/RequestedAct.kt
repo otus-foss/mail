@@ -70,7 +70,12 @@ internal val LURES =
             listOf("apply (?:now|today|online)", "postule[rz]", "bewerben", "candidat(?:i|ati|evi)", "come", "object") +
             listOf("widersprech(?:en|e)", "widerrufen", "join", "explore", "discover", "try", "watch", "read") +
             listOf("listen", "check out", "hurry", "grab") +
-            listOf("get (?:yours|your (?:tickets|copy|discount|voucher|free))", "upgrade", "allow", "expect") +
+            listOf(
+                "get (?:yours(?! (?:to|in)(?![\\p{L}]))|your (?:tickets|copy|discount|voucher|free))",
+                "upgrade",
+                "allow",
+                "expect",
+            ) +
             listOf("be (?:aware|advised|patient)", "bear (?:in mind|with)", "find (?:attached|enclosed|below)") +
             listOf("see", "cancel", "vote", "donate", "win", "take part", "hesitate", "contact us if") +
             listOf("(?:collect|pick up) (?:your |the )?(?:parcel|package|order)") +

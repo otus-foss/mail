@@ -13,11 +13,16 @@ internal fun asks(
     place: Int,
     before: String = "",
 ): Boolean {
-    val words = WHETHER.replace(NO_CONDITION.replace(sentence, " "), " ")
-    val refused = CANCELLING.containsMatchIn(words) || CONDITION.containsMatchIn(words) || negatesAnAct(words)
+    val words = POLITELY_IF.replace(WHETHER.replace(NO_CONDITION.replace(sentence, " "), " "), " ")
+    val refused =
+        CANCELLING.containsMatchIn(words) ||
+            CONDITION.containsMatchIn(words) ||
+            negatesAnAct(words) ||
+            REWARD.containsMatchIn(sentence)
     return !refused &&
         (
-            isRequested(sentence, place) || isQuestion(sentence, place) || isObliged(sentence) ||
+            isRequested(sentence, place) || POLITELY_IF.containsMatchIn(sentence) ||
+                isQuestion(sentence, place) || isObliged(sentence) ||
                 owesWhatWasNamed(sentence, before) || NEEDED.containsMatchIn(sentence) ||
                 isTold(sentence, place) || VERB_THEN_READER.containsMatchIn(sentence)
         )
@@ -42,7 +47,7 @@ private fun isQuestion(
             ?.takeUnless { NOTHING_DUE.containsMatchIn(sentence) }
             ?.range
             ?.last
-            ?.takeIf { it < place && sentence.trimEnd().endsWith('?') }
+            ?.takeIf { it < place && QUESTION_ENDS.any(sentence.trimEnd()::endsWith) }
     return asked != null &&
         !OTHER_CLAUSE.containsMatchIn(sentence.substring(asked + 1, place)) &&
         !NO_ASKING.containsMatchIn(sentence.substring(asked + 1)) &&
@@ -92,6 +97,9 @@ private fun negatesAnAct(words: String): Boolean =
         val from = maxOf(0, it.range.first - BEFORE_ACT)
         NEGATION.containsMatchIn(words.substring(from, minOf(words.length, it.range.last + AFTER_ACT)))
     }
+
+/** "Could you send the following by Monday:" asks as a question does, with its list to come. */
+private val QUESTION_ENDS = listOf("?", ":")
 
 private const val BEFORE_ACT = 25
 private const val AFTER_ACT = 20
