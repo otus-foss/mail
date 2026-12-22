@@ -27,7 +27,9 @@ It does not check who sent the mail; its caller does.
 
 `DateServices` in `app` reads each body after it is saved, both the one an open fetched and those
 downloaded ahead. At launch it shows the dates kept before, and three seconds later reads the
-bodies on the device that have no record of the current finder.
+bodies on the device that have no record of the current finder. What cannot be read at launch, such
+as the logins before the first unlock or one login's records in a locked cache, is read by the next
+call.
 
 - **Records.** `DateRecords` keeps one `DateRecord` per mail in the [cache](storage.md): the finder
   version, when the mail arrived, the verified sender's registrable domain, and what was found. A mail that

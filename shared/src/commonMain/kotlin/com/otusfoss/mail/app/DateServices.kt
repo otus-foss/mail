@@ -37,8 +37,14 @@ class DateServices internal constructor(
     /** The dates in mail, for every screen. */
     val kept = MailDates(stores.dates, ::enabled)
 
-    private val records = DateRecords(cache, MailDateReader(trackForwards = host.trackForwards), sites, ::login)
+    private val records =
+        DateRecords(cache, MailDateReader(trackForwards = host.trackForwards), sites, { id ->
+            connections.savedLoginsOrNull()?.firstOrNull { it.id == id }
+        })
     private val loading = Mutex()
+
+    /** The logins whose saved records were shown; [loaded] once every saved login is among them. */
+    private val shown = mutableSetOf<String>()
     private var loaded = false
 
     /** Whether anything went to [kept], which a removal then has to take back on [main]. */
@@ -48,10 +54,7 @@ class DateServices internal constructor(
     /** Shows the records saved before. It does so once per process, and a caller waits until it is done. */
     suspend fun load() {
         if (!enabled()) return
-        loading.withLock {
-            // Logins that cannot be read now, as before the first unlock, are tried again by the next call.
-            if (!loaded) loaded = savedLogins()?.onEach { showSaved(it.id) } != null
-        }
+        loading.withLock { if (!loaded) loaded = showTheRest() }
     }
 
     /** Reads [emails], whose bodies were just saved in [account]. */
@@ -73,7 +76,7 @@ class DateServices internal constructor(
     suspend fun readMissing() {
         if (!enabled()) return
         load()
-        savedLogins().orEmpty().forEach { login ->
+        connections.savedLoginsOrNull().orEmpty().forEach { login ->
             whileAccountStays { records.readMissing(login.id) { hand(login.id, it) } }
         }
     }
@@ -81,7 +84,12 @@ class DateServices internal constructor(
     /** New credentials end a load of this login under way, so its records are shown again. */
     override suspend fun connected(loginId: String) {
         if (!enabled()) return
-        loading.withLock { if (loaded) showSaved(loginId) }
+        loading.withLock {
+            if (loaded) {
+                showSaved(loginId)
+                loaded = loginId in shown
+            }
+        }
     }
 
     override suspend fun removed(loginId: String) {
@@ -90,8 +98,25 @@ class DateServices internal constructor(
 
     private fun enabled() = host.readBehavior().findDates
 
+    /**
+     * Shows each saved login not shown yet, and tells whether all are now. What cannot be read now,
+     * as the logins before the first unlock, is tried again by the next call.
+     */
+    private suspend fun showTheRest(): Boolean {
+        val logins = connections.savedLoginsOrNull()?.map { it.id } ?: return false
+        logins.filterNot { it in shown }.forEach { showSaved(it) }
+        return shown.containsAll(logins)
+    }
+
     private suspend fun showSaved(loginId: String) =
-        whileAccountStays { cache.withAccount(loginId) { hand(loginId, records.saved(loginId)) } }
+        whileAccountStays {
+            cache.withAccount(loginId) {
+                records.saved(loginId)?.let {
+                    hand(loginId, it)
+                    shown += loginId
+                }
+            }
+        }
 
     /** Call it while the account is held, so that a removal cancels it. */
     private suspend fun hand(
@@ -102,16 +127,14 @@ class DateServices internal constructor(
         handedOver = true
         withContext(main) { kept.add(loginId, records) }
     }
-
-    private suspend fun savedLogins(): List<JmapLogin>? =
-        try {
-            connections.savedLogins()
-        } catch (_: LoginStoreException) {
-            null
-        }
-
-    private suspend fun login(loginId: String): JmapLogin? = savedLogins()?.firstOrNull { it.id == loginId }
 }
+
+private suspend fun JmapConnections.savedLoginsOrNull(): List<JmapLogin>? =
+    try {
+        savedLogins()
+    } catch (_: LoginStoreException) {
+        null
+    }
 
 /** Runs [work] for one account, whose removal cancels the work without ending the caller's. */
 private suspend fun whileAccountStays(work: suspend () -> Unit) {

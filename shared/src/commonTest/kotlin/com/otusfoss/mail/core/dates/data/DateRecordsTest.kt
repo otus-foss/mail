@@ -12,8 +12,8 @@ import com.otusfoss.mail.core.messages.data.receivedMillis
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 class DateRecordsTest {
@@ -166,7 +166,7 @@ class DateRecordsTest {
 
             records.readMissing("ada") {}
 
-            val saved = records.saved("ada")
+            val saved = assertNotNull(records.saved("ada"))
             assertEquals(DATE_FINDER_VERSION, saved.getValue("kept").version)
             assertEquals(listOf("Due 2027-01-29"), saved.getValue("kept").days())
             assertEquals(old, saved.getValue("gone"), "Without its body the old record stays")
@@ -191,7 +191,7 @@ class DateRecordsTest {
             val broken = BrokenCache(readsFail = true)
             var found = false
 
-            assertEquals(emptyMap(), dateRecords(broken).saved("ada"))
+            assertNull(dateRecords(broken).saved("ada"))
             dateRecords(broken).readMissing("ada") { found = true }
 
             assertEquals(false, found)
@@ -224,6 +224,6 @@ class DateRecordsTest {
             records.read(cache, "ada", listOf(shopMail()))
 
             assertEquals(emptyMap(), records.saved("bob"))
-            assertTrue(records.saved("ada").isNotEmpty())
+            assertEquals(setOf("m1"), records.saved("ada")?.keys)
         }
 }

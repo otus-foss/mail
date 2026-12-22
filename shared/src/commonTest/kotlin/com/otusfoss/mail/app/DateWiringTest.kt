@@ -5,7 +5,10 @@ import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginSecret
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.jmap.login.LoginStoreException
+import com.otusfoss.mail.core.cache.CacheKind
+import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.dates.data.records
 import com.otusfoss.mail.core.dates.data.saveBodies
@@ -39,9 +42,10 @@ class DateWiringTest {
     private fun services(
         logins: LoginStore = adaLogins(),
         api: String? = null,
+        stored: MailCache = cache,
     ) = MailServices(
         logins,
-        stores = MailDeviceStores(cache = cache),
+        stores = MailDeviceStores(cache = stored),
         host = MailPlatform(readBehavior = { read }),
         // A JVM test has no main thread.
         main = Dispatchers.Unconfined,
@@ -124,6 +128,24 @@ class DateWiringTest {
         }
 
     @Test
+    fun recordsTheCacheCouldNotReadAreShownByALaterCall() =
+        runTest {
+            cache.saveBodies(bill)
+            services().dates.readMissing()
+            val locked = LockedCache(cache, locked = "ada")
+            val services = services(adaLogins(ADA_LOGIN.copy(id = "bob")), stored = locked)
+
+            services.dates.load()
+            assertEquals(0, services.count())
+            locked.locked = null
+            services.dates.load()
+            services.dates.load()
+
+            assertEquals(1, services.count())
+            assertEquals(listOf("ada", "bob", "ada"), locked.read, "Bob's were read once")
+        }
+
+    @Test
     fun anOpenedMailGetsItsDates() =
         runTest {
             val email = """{"id":"e1","receivedAt":"2027-01-04T09:30:00Z","attachments":[],
@@ -140,6 +162,23 @@ class DateWiringTest {
                 withTimeout(5.seconds) { while (services.dates.kept[MessageKey("ada", "e1")].isEmpty()) delay(10) }
             }
         }
+
+    /** A cache that cannot read [locked]'s objects for now, and notes whose it was asked for. */
+    private class LockedCache(
+        private val stored: MailCache,
+        var locked: String?,
+    ) : MailCache by stored {
+        val read = mutableListOf<String>()
+
+        override suspend fun readAll(
+            loginId: String,
+            kind: CacheKind,
+        ): Map<String, String> {
+            read += loginId
+            if (loginId == locked) throw CacheStorageException(IllegalStateException("Locked"), transient = true)
+            return stored.readAll(loginId, kind)
+        }
+    }
 
     /** Ada's login in a store that cannot be read while [locked], as before the first unlock. */
     private class LockedLogins(

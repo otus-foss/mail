@@ -100,5 +100,6 @@ internal class BrokenCache(
         changes: CacheWrite.() -> Unit,
     ) = if (writesFail) broken() else stored.write(loginId, changes)
 
-    private fun broken(): Nothing = throw CacheStorageException(IllegalStateException("The disk is full"))
+    private fun broken(): Nothing =
+        throw CacheStorageException(IllegalStateException("The database is locked"), transient = true)
 }

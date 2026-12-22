@@ -42,9 +42,9 @@ class DateRecords(
     private val login: suspend (loginId: String) -> JmapLogin?,
     private val work: CoroutineContext = Dispatchers.Default,
 ) {
-    /** Every saved record of [loginId] by email id. */
-    suspend fun saved(loginId: String): Map<String, DateRecord> =
-        quietly(emptyMap()) {
+    /** Every saved record of [loginId] by email id; null when the cache cannot be read now. */
+    suspend fun saved(loginId: String): Map<String, DateRecord>? =
+        quietly(null) {
             cache.withAccount(loginId) { it.allObjects(loginId, CacheKind.Dates, DateRecord.serializer()) }
         }
 
