@@ -83,7 +83,8 @@ and no screen gets a date. What was kept stays, and turning it on shows it again
 missing. Reading ahead starts again from where it stopped.
 
 A newer finder version reads again the bodies still on the device. A record whose body was already
-trimmed keeps what the older finder found.
+trimmed keeps what the older finder found. So does the record of a mail read ahead, whose body was
+never kept.
 
 ## Reading ahead
 
@@ -113,7 +114,7 @@ rule files into a folder, or a ticket that came while the phone was off, would n
   **Find dates in mail** is off, nothing is read and no login moves on.
 - **What is kept.** The date record, not the body, so reading ahead does not fill the cache. Each
   login's place is in the `mail_read_ahead` store and moves after each batch, so a restart goes on
-  from there. A lost place starts a first pass again, which skips mail that has a record.
+  from there. A lost place starts a first pass again, which skips mail that has a record of the current finder.
 - **A mail that fails.** When a request's answer is too large, does not read, or comes back as
   `serverFail`, its mails are asked one by one and the bad one is passed over. A batch of which
   nothing reads is kept for later, and passed over after three runs. An account that cannot be
