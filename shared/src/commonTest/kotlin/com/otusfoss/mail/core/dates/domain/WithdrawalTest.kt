@@ -13,7 +13,10 @@ class WithdrawalTest {
     private fun takesBack(
         withdrawal: Withdrawal,
         date: MailDate,
-    ) = NewerMails().apply { add(MailStatement(withdrawals = listOf(withdrawal))) }.covers(date) { emptySet() }
+    ) = NewerMails()
+        .apply {
+            add(MailStatement(withdrawals = listOf(withdrawal)))
+        }.covers(date, sender = null) { emptySet() }
 
     @Test
     fun withoutADayItTakesBackEveryDateOfItsKind() {

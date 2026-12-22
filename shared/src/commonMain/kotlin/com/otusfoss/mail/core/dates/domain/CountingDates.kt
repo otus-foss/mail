@@ -44,7 +44,7 @@ fun conversationDate(
     for (mail in mails) {
         val date =
             datesOf(mail)
-                .filterNot { shown -> newer.covers(shown) { named.of(mail, shown.kind) } }
+                .filterNot { shown -> newer.covers(shown, statement(mail).sender) { named.of(mail, shown.kind) } }
                 .counting(today)
         if (date != null) return DatedMail(mail, date)
         newer.add(statement(mail))

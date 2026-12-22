@@ -382,8 +382,10 @@ repeats the booking, and the return flight of the confirmation stays.
 
 A booked date is moved or called off by its booking number (see [Booking data](#booking-data)), so a
 boarding pass for the outbound flight leaves the return flight of the older confirmation. A date the
-user changed counts as what it was read from. A mail that does not count speaks for nothing. Within
-one mail nothing changes: its soonest date ahead counts.
+user changed counts as what it was read from. When they moved it to another day, it also speaks for
+the older mails' dates of its booking number on the day it was found with, so the old day does not
+come back from the confirmation. Another booking on that day stays. A mail that does not count speaks
+for nothing. Within one mail nothing changes: its soonest date ahead counts.
 
 **A visit called off in words** (`withdrawals`, kept in `FoundDates.withdrawals`). "Ihr Termin
 wurde abgesagt" names no day, but the mail it answers still shows one. A cancellation and a move

@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.presentation
 
+import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.leg
 import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.dates.domain.off
@@ -134,6 +135,38 @@ class ConversationDatesTest {
         assertEquals("again" to 12, conversation.on(1))
         assertEquals("first" to 16, conversation.on(13))
     }
+
+    @Test
+    fun aBookedDateTheUserMovedEarlierDoesNotComeBackFromTheConfirmation() {
+        val conversation =
+            Conversation(
+                "confirmation" to record(0, seats(12, part = 1), seats(20, part = 2)),
+                "pass" to record(0, seats(12, part = 1)),
+            )
+        conversation.move("pass", seats(12, part = 1), to = 10)
+
+        assertEquals("pass" to 10, conversation.on(10))
+        listOf(11, 12, 13).forEach { assertEquals("confirmation" to 20, conversation.on(it), "On $it") }
+    }
+
+    @Test
+    fun aMovedDateLeavesAnotherBookingOnItsOldDay() {
+        val other = leg(12, hour = 18, booking = "H7|1")
+        val conversation =
+            Conversation(
+                "confirmation" to record(0, seats(12, part = 1), other),
+                "pass" to record(0, seats(12, part = 1)),
+            )
+        conversation.move("pass", seats(12, part = 1), to = 10)
+
+        assertEquals("confirmation" to 12, conversation.on(11))
+    }
+
+    private fun Conversation.move(
+        id: String,
+        from: MailDate,
+        to: Int,
+    ) = dates.change(MessageKey("ada", id), from, from.movedTo(LocalDate(2027, 3, to), from.time, TimeZone.UTC))
 
     @Test
     fun aRemovedDateStaysAwayAfterANewReadingFindsNothing() {
