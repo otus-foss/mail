@@ -1,10 +1,14 @@
 package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateRecord
+import com.otusfoss.mail.core.dates.domain.DateSource
+import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.leg
 import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.dates.domain.record
+import com.otusfoss.mail.core.dates.presentation.putAwayTickets
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
@@ -62,6 +66,21 @@ class ConversationDateListsTest {
                 ?.at
                 ?.date
                 ?.day
+        }
+
+    @Test
+    fun aTicketForTodayNamesTheConversationBeforeALaterBillAlsoOncePutAway() =
+        runTest {
+            val bill = MailDate(DateKind.Due, LocalDate(2027, 3, 30), source = DateSource.Booking)
+            val dates = dates(record(0, leg(10, booking = null)), record(0, bill))
+
+            val row = top(dates).single { it.placedBy?.dated == true }
+            assertEquals(listOf<Int?>(10), upcomingDay(dates))
+
+            dates.kept.putAwayTickets(row, TICKET_DAY)
+
+            assertEquals(emptyList(), top(dates).filter { it.placedBy?.dated == true })
+            assertEquals(listOf<Int?>(10), upcomingDay(dates), "It keeps its date")
         }
 
     @Test

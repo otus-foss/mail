@@ -175,6 +175,35 @@ class ConversationDateTest {
     }
 
     @Test
+    fun anEventTodayOrTomorrowInAnOlderMailComesBeforeALaterDeadline() {
+        val bill = mail(words(30))
+
+        assertEquals(1 to 24, named(bill, mail(booked(24))))
+        assertEquals(1 to 25, named(bill, mail(booked(25))))
+        assertEquals(0 to 30, named(bill, mail(booked(26))))
+        assertEquals(2 to 24, named(bill, mail(booked(25)), mail(booked(24, "CD34|1"))), "The soonest one")
+    }
+
+    @Test
+    fun aDeadlineOnAnEarlierDayOrTheSameDayKeepsItsPlace() {
+        assertEquals(0 to 24, named(mail(words(24)), mail(booked(25))))
+        assertEquals(0 to 24, named(mail(words(24)), mail(booked(24))))
+        assertEquals(0 to 25, named(mail(words(25)), mail(booked(25))))
+    }
+
+    @Test
+    fun anOlderEventThatIsSpokenForOrDoesNotCountLeavesTheDeadline() {
+        val bill = mail(words(30))
+        val ticket = mail(booked(24, booking = null))
+        val moved = mail(words(28, DateKind.Event))
+        val off = Mail(emptyList(), removed = setOf(DateKind.Event))
+
+        assertEquals(0 to 30, named(bill, moved, ticket))
+        assertEquals(1 to 30, named(off, bill, ticket))
+        assertEquals(0 to 30, named(bill, Mail(listOf(booked(24)), box = "trash")))
+    }
+
+    @Test
     fun withinOneMailTheSoonestDateComingStillCounts() {
         assertEquals(0 to 26, named(mail(words(20), words(26), words(30))))
     }

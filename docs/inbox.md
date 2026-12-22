@@ -262,7 +262,9 @@ not come up. With categories on, the row is on Primary and on its own pill, and 
 count includes it. Where the Inbox also shows Trash, Spam, or Sent, a conversation listed only
 from there still comes up for a ticket in another folder, and shows once, on top. As on the strip,
 a newer mail of the conversation can
-[speak for](dates.md#which-date-shows) an older event, so a visit it calls off stays down.
+[speak for](dates.md#which-date-shows) an older event, so a visit it calls off stays down. A later
+bill in the conversation does not take the ticket's place: the row's pill and the strip name the
+event too. A bill due no later than the event shows instead, and the row is on top all the same.
 
 Only the Inbox page's own list does this. A search, a folder pill, and a filter show their mail
 as it arrived, and so do folder pages. `DatedMailSource` in `feature/inbox/data` adds the rows:

@@ -7,7 +7,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import kotlin.test.Test
-import kotlin.test.assertNull
+import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 
 /** A sender can put thousands of mails in one thread, and every row and open mail walks them. */
@@ -15,23 +15,34 @@ class ConversationDateScaleTest {
     private val inbox = MailboxRole.Inbox
     private val folders = mapOf(inbox.wire to MessageFolder(inbox.wire, listOf(inbox.title), inbox))
     private val first = LocalDate(2027, 1, 1)
+    private val today = LocalDate(2100, 1, 1)
 
     private fun words(day: Int) =
         MailDate(DateKind.Event, first.plus(day, DateTimeUnit.DAY), source = DateSource.Words("then", 0, 2))
 
-    /** Walks 10,000 mails, none with a day still coming. */
-    private fun walk(mail: (Int) -> MailStatement) {
+    /** Walks 10,000 mails, newest first, to [expected], by default none with a day still coming. */
+    private fun walk(
+        expected: MailDate? = null,
+        mail: (Int) -> MailStatement,
+    ) {
         val mails = (0 until 10_000).associate { mailOf("m$it") to mail(it) }
         withinTime(1.seconds) {
-            assertNull(
+            val found =
                 conversationDate(
                     mails.keys.map { it to setOf(inbox.wire) },
                     folders,
-                    LocalDate(2100, 1, 1),
+                    today,
                     speaksFor = mails::getValue,
-                ) { mails.getValue(it).named },
-            )
+                ) { mails.getValue(it).named }
+            assertEquals(expected, found?.date)
         }
+    }
+
+    @Test
+    fun aLaterBillThatSendsTheWalkToTheOldestMail() {
+        val bill = MailDate(DateKind.Due, today.plus(1, DateTimeUnit.MONTH), source = DateSource.Booking)
+
+        walk(bill) { MailStatement(named = listOf(if (it == 0) bill else words(it))) }
     }
 
     @Test
