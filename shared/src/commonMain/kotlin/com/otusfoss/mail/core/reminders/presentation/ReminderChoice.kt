@@ -8,6 +8,7 @@ import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.presentation.components.ReadyTime
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.drop
@@ -43,13 +44,17 @@ internal class ReminderChoice(
 
     val all: StateFlow<Map<MessageKey, Reminder>?> get() = reminders.all
 
-    /** Opens the times for [messages]; [onChosen] runs once the user picked one or removed the reminder. */
+    /**
+     * Opens the times for [messages]; [onChosen] runs once the user picked one or removed the
+     * reminder. [first] is a time of the caller's that leads the ready-made ones.
+     */
     fun choose(
         messages: List<MailMessage>,
         onChosen: () -> Unit,
+        first: ReadyTime? = null,
     ) {
         request =
-            Request({ chosen(messages, it) }) { at ->
+            Request({ chosen(messages, it) }, first) { at ->
                 onChosen()
                 work.launch { remind(messages, at) }
             }
@@ -156,6 +161,7 @@ internal class ReminderChoice(
 
     class Request(
         val chosen: (Collection<Reminder>) -> LocalDateTime?,
+        val first: ReadyTime? = null,
         val onChoose: (LocalDateTime?) -> Unit,
     )
 

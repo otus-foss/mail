@@ -5,8 +5,10 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.app.App
 import com.otusfoss.mail.core.dates.domain.DateKind
@@ -113,14 +115,46 @@ class DateRemindFlowTest {
         compose.onNodeWithText("Change").assertExists()
     }
 
+    @Test
+    fun theStripsSheetSetsTheDayBefore() {
+        open()
+        compose.onNodeWithText("Welcome").performClick()
+        compose.waitForNode(hasText("In 5 days"))
+        compose.onNodeWithText("Remind me").performClick()
+        compose.onNodeWithText("The day before").performClick()
+        compose.waitFor { reminders.read().size == 1 }
+
+        val eight = due.day.plus(DatePeriod(days = -1)).atTime(LocalTime(hour = 8, minute = 0))
+        assertEquals(
+            millis(eight),
+            reminders
+                .read()
+                .values
+                .single()
+                .atMillis,
+        )
+    }
+
+    @Test
+    fun theSheetOpenedFromTheListLeadsWithTheDayBeforeToo() {
+        open()
+        compose.onNodeWithText("Welcome").performTouchInput { longClick() }
+        button("All actions").performClick()
+        compose.onNodeWithText("Remind me").performClick()
+
+        compose.waitForNode(hasText("The day before"))
+    }
+
     /** Keeps a reminder of the mail for [at], set before the app starts, and returns its time. */
     private fun waitingAt(at: LocalDateTime): Long {
-        val atMillis = at.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+        val atMillis = millis(at)
         val mail = MessageKey("ada", "m1")
         val setMillis = Clock.System.now().toEpochMilliseconds() - 1
         reminders.write(mapOf(mail to Reminder(mail.loginId, mail.emailId, atMillis, setMillis)))
         return atMillis
     }
+
+    private fun millis(at: LocalDateTime) = at.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
 
     /** Picks [time] in the open sheet and taps Undo in the toast that follows. */
     private fun chooseAndUndo(time: String) {

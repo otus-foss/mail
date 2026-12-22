@@ -17,17 +17,21 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
 
-/** The ready-made times a [TimeSheet] offers at [now], each with its time, and a check on the [chosen] one. */
+/**
+ * The ready-made times a [TimeSheet] offers at [now], each with its time, and a check on the [chosen]
+ * one. None is offered past [latest], nor at [taken], a moment another row of the sheet stands for.
+ */
 @Composable
 internal fun presetTimeRows(
     now: LocalDateTime,
     chosen: LocalDateTime? = null,
     latest: LocalDateTime? = null,
+    taken: LocalDateTime? = null,
     onChoose: (LocalDateTime) -> Unit,
 ): List<TimeSheetRow> {
     val dates = LocalDateFormatter.current
     return presetTimes(now)
-        .filter { (_, at) -> latest == null || at <= latest }
+        .filter { (_, at) -> at != taken && (latest == null || at <= latest) }
         .map { (preset, at) ->
             TimeSheetRow(preset.label, preset.symbol, dates.presetTimeLabel(at, now), checked = at == chosen) {
                 onChoose(at)
