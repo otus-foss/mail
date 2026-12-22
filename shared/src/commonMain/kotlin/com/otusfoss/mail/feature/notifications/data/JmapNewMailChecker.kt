@@ -12,7 +12,6 @@ import com.otusfoss.core.jmap.JmapResponse
 import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
-import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.mail.DELIVERED_TO_PROPERTY
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
@@ -61,8 +60,7 @@ class JmapNewMailChecker(
             if (showing.isEmpty()) return
             val handled =
                 coroutineScope {
-                    savedLogins()
-                        .orEmpty()
+                    jmapCallOr(emptyList()) { connections.savedLogins() }
                         .filter { it.id in showing }
                         .map { async { handledOf(it, showing.getValue(it.id)) } }
                         .awaitAll()
@@ -77,21 +75,14 @@ class JmapNewMailChecker(
     ): List<AlertedMail> =
         jmapCallOr(emptyList()) { mailboxes.handledAlerts(connections.mailAccount(login), showing, alertRules) }
 
-    private suspend fun savedLogins(): List<JmapLogin>? =
-        try {
-            connections.savedLogins()
-        } catch (_: LoginStoreException) {
-            null
-        }
-
     private suspend fun checkNow(alerts: MailAlerts) {
-        val logins = savedLogins() ?: return
+        val logins = jmapCallOr(null) { connections.savedLogins() } ?: return
         val saved = withContext(Dispatchers.IO) { states.read() }
         val showing = alerts.showing().groupBy({ it.loginId }, { it.emailId })
         val results =
             coroutineScope { logins.map { async { check(it, saved[it.id], showing[it.id].orEmpty()) } }.awaitAll() }
         // An account removed while its check ran gets no alert, and its state is not written back.
-        val remaining = savedLogins()?.map { it.id }?.toSet() ?: return
+        val remaining = jmapCallOr(null) { connections.savedLogins() }?.map { it.id }?.toSet() ?: return
         val checked = results.filter { it.loginId in remaining }
         // Clearing first: Android may not list an alert it was just asked to show, so clearing after
         // could take an account for empty and remove its summary along with the new alert.
