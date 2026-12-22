@@ -65,7 +65,7 @@ private fun stated(
         sources.flatMap { lines ->
             val renews =
                 SUBSCRIPTION.containsMatchIn(context.subject) ||
-                    lines.any { SUBSCRIPTION.containsMatchIn(it.folded) }
+                    lines.distinct().any { SUBSCRIPTION.containsMatchIn(it.folded) }
             mentions(lines, context.renewing(renews))
         }
     if (said.any { it.kind == DateKind.Event }) return said

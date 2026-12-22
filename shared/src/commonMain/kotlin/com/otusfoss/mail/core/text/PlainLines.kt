@@ -11,14 +11,17 @@ import com.otusfoss.mail.core.messages.domain.BIDI_CONTROLS
 internal fun String.plainLines(maxChars: Int): List<String> = plainRows(maxChars).map { it.text }
 
 /** As [plainLines], with the cells a tab or a run of spaces set apart. */
-internal fun String.plainRows(maxChars: Int): List<PlainRow> =
-    URL
+internal fun String.plainRows(maxChars: Int): List<PlainRow> {
+    // A line that stands many times is cut into its cells once.
+    val cutOnce = mutableMapOf<String, List<PlainRow>>()
+    return URL
         // A stand-in that is no space, so that a link taken out ends no cell.
         .replace(take(maxChars), LINK)
         .plainCharactersAndTabs()
         .lines()
-        .flatMap { it.rows() }
+        .flatMap { line -> cutOnce.getOrPut(line) { line.rows() } }
         .filter { it.text.isNotEmpty() }
+}
 
 /**
  * This text's characters as [plainLines] reads them, each with the index it has here, so that what a

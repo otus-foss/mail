@@ -73,8 +73,9 @@ internal fun opensQuoteHeader(lines: Sequence<String>): Boolean {
 }
 
 private fun String.fieldName(): String? =
-    FIELD
-        .matchEntire(trim())
+    // A field has a colon, and most lines of a mail don't, so those cost no pattern.
+    takeIf { ':' in it }
+        ?.let { FIELD.matchEntire(it.trim()) }
         ?.groupValues
         ?.get(1)
         ?.lowercase()

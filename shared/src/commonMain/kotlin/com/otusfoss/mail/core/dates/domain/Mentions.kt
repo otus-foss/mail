@@ -49,13 +49,17 @@ internal fun mentions(
     lines: List<DateLine>,
     context: SourceContext,
 ): List<Mention> =
-    lines.indices.flatMap {
+    lines.indices.filter(lines::hasADayInReach).flatMap {
         val here = context.beside(lines, it)
         lines[it].mentions(here) +
             sentenceAboveMentions(lines, it, here) +
             labeled(lines, it, here) +
             headedRows(lines, it, here)
     } + blockDates(lines, context)
+
+/** Whether the line at [index] or a row under it writes a day, without which no rule here reads one. */
+private fun List<DateLine>.hasADayInReach(index: Int): Boolean =
+    (index..minOf(index + MOST_TABLE_ROWS, lastIndex)).any { get(it).dates.isNotEmpty() }
 
 private fun DateLine.mentions(context: SourceContext): List<Mention> {
     if (dates.isEmpty()) return emptyList()

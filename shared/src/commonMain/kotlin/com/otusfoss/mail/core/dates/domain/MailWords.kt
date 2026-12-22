@@ -7,6 +7,7 @@ internal class MailWords(
     private val lines: List<DateLine> = emptyList(),
 ) {
     private val whole by lazy { lines.joinToString(" ") { it.folded } }
+    private val distinct by lazy { lines.distinct() }
 
     /** The first lines, a heading among them. */
     val opening by lazy { lines.take(OPENING_LINES).joinToString(" ") { it.folded } }
@@ -31,7 +32,7 @@ internal class MailWords(
     val trip by lazy { TRIP.containsMatchIn(whole) || travelLabelLines(lines) > 1 }
 
     /** Things counted out, "1 x wooden train set", which leave and arrive as parcels do. */
-    val goods by lazy { lines.any { QUANTITY.containsMatchIn(it.folded) } && !TRAVELLERS.containsMatchIn(whole) }
+    val goods by lazy { distinct.any { QUANTITY.containsMatchIn(it.folded) } && !TRAVELLERS.containsMatchIn(whole) }
 
     /** Whether the mail asks anyone to sign up, and does not say that the reader has. */
     val advert by lazy { SIGN_UP.containsMatchIn(whole) && !SIGNED_UP.containsMatchIn(whole) }
@@ -40,7 +41,7 @@ internal class MailWords(
     val asksSomething by lazy {
         lends || OWED_OR_ASKED.containsMatchIn(whole) || MONEY.containsMatchIn(whole) ||
             REQUESTS.containsMatchIn(whole) ||
-            lines.any { it.dates.isEmpty() && IMPERATIVE.matchesAt(it.folded, 0) }
+            distinct.any { it.dates.isEmpty() && IMPERATIVE.matchesAt(it.folded, 0) }
     }
 
     /** A library prints "Due date:" once for each book. */

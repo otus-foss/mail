@@ -47,7 +47,7 @@ internal fun withdrawals(mail: DateMail): List<Withdrawal> {
     if (!callsOff && words.none { speaksOfABill(it) || A_PLAN.containsMatchIn(it) }) return emptyList()
     val body = mail.bodies.flatten()
     val lines = body + dateLines(subject)
-    val sentences = lines.flatMap { it.sentences() }
+    val sentences = lines.distinctSentences()
     val plans = listOf(DateKind.Renewal, DateKind.TrialEnd).takeIf { endsAPlan(sentences) }.orEmpty()
     val visits = if (callsOff) visitsOff(title, body.said(), arrived, endsAPlan = plans.isNotEmpty()) else emptyList()
     return visits +
@@ -72,13 +72,15 @@ private fun visitsOff(
 ): List<Withdrawal> {
     val heading = datedSentences(title)
     val all = body + heading
+    // Each sentence is judged once. Only asking for another day looks at what stands before it.
+    val once = all.distinctBy { it.words }
     // One part of several leaves the others standing.
-    if (all.any { keepsAPart(it.words) }) return emptyList()
-    val booked = all.any { namesAVisit(it.words) }
+    if (once.any { keepsAPart(it.words) }) return emptyList()
+    val booked = once.any { namesAVisit(it.words) }
     // "Subscription cancelled" heads news of a plan, which is no visit.
     val cancelledAbove = heading.filter { saysInASubject(it.words) && (booked || !endsAPlan) }
     val said =
-        all.filter {
+        once.filter {
             val words = asDone(it.words)
             saysCalledOff(words) && (namesAVisit(words) || (booked && saysItsStateIsOff(words)))
         } + cancelledAbove
@@ -140,7 +142,9 @@ private fun takesBackABill(
     paidOn: Boolean,
 ): Boolean {
     val whole = Money(lines)
-    val body = Money(lines.dropLastWhile { it.folded in title })
+    val above = lines.dropLastWhile { it.folded in title }
+    // Most often nothing is dropped, and one reading of the page does for both.
+    val body = if (above.size == lines.size) whole else Money(above)
     return saysBillOff(title, whole, lines) ||
         (
             sentences.none(UNSETTLED::containsMatchIn) &&

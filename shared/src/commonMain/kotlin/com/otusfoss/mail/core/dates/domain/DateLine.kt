@@ -26,12 +26,21 @@ internal class DateLine(
     /** The folded words of the sentence around [range]. */
     fun sentenceText(range: IntRange): String = folded.substring(sentence(range))
 
-    /** The folded words of each sentence on the line. */
-    fun sentences(): List<String> =
+    private val said by lazy {
         (listOf(0) + ends + text.length)
             .zipWithNext { start, end -> folded.substring(start, end).trim() }
             .filter { it.isNotEmpty() }
+    }
+
+    /** The folded words of each sentence on the line. */
+    fun sentences(): List<String> = said
 }
+
+/**
+ * Each sentence of these lines once, where it first stands, for the rules that only ask whether
+ * any sentence says a thing. A long mail that repeats itself is not judged again and again.
+ */
+internal fun List<DateLine>.distinctSentences(): List<String> = distinct().flatMap { it.sentences() }.distinct()
 
 /**
  * What the finder reads of a source: its first [MAX_CHARS] characters, or fewer when [most] says so,
@@ -42,13 +51,17 @@ internal fun String.partRead(most: Int = MAX_CHARS): String {
     return if (length > limit) take(limit).substringBeforeLast('\n', "") else this
 }
 
-/** The lines of a source. One with more than [MAX_DATES] dates is a table or a calendar and gives nothing. */
+/**
+ * The lines of a source. One with more than [MAX_DATES] dates is a table or a calendar and gives
+ * nothing. A line that stands many times is read once, and is the same [DateLine] each time.
+ */
 internal fun dateLines(source: String): List<DateLine> {
+    val readOnce = mutableMapOf<Pair<String, List<IntRange>>, DateLine>()
     val lines =
         source
             .partRead()
             .plainRows(MAX_CHARS)
-            .map { DateLine(it.text, it.cells) }
+            .map { row -> readOnce.getOrPut(row.text to row.cells) { DateLine(row.text, row.cells) } }
     return lines.takeIf { found -> found.sumOf { it.dates.size } <= MAX_DATES }.orEmpty()
 }
 

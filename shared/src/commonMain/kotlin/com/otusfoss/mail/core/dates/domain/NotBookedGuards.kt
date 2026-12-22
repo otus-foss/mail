@@ -19,7 +19,7 @@ internal fun saysNotBooked(
             ?.takeIf { it.length <= HEADING_LENGTH }
             .orEmpty()
     val headings = listOf(title, opening)
-    val sentences = lines.flatMap { it.sentences() }
+    val sentences = lines.distinctSentences()
     val pending =
         headings.any(::headsSomethingOpen) ||
             sentences.any { saysStillOpen(it, title) && !it.isSupposed() }

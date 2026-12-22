@@ -191,7 +191,8 @@ whether the sender can be trusted.
    part before it looks for quoted mail or a code: text at 128,000 characters, at a line's end, and
    HTML at 200,000, which is what booking data reads, between tags. A line past 2,000
    characters is read in pieces. A source with more than 100 dates is a table or a calendar and
-   gives nothing. The subject of a reply or a forward is not read.
+   gives nothing. A line that stands many times is read once, and judged once wherever a rule does
+   not ask where it stands. The subject of a reply or a forward is not read.
 2. **Paragraphs.** A plain text's line breaks are the writer's or the wrapping's, and width tells
    them apart, not words (`WrappedLines.kt`, shared with sign-in codes). A text is wrapped when
    several lines come close to one longest width, between 50 and 100 characters. There a break is the

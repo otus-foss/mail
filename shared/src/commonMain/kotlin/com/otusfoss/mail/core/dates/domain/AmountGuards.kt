@@ -17,35 +17,47 @@ internal class Money(
     /** All folded lines, one below the other. */
     val page = lines.joinToString("\n") { it.folded }
 
-    /** Each sentence with the place its line ends at on [page]. */
-    val sentences: List<Placed> =
+    /**
+     * Each sentence once, with the place the last line holding it ends at on [page]. A rule that
+     * allows a sentence anywhere allows it at its last place, where the most stands above it.
+     */
+    val sentences: Collection<Placed> by lazy {
         lines
-            .fold(emptyList<Placed>() to 0) { (placed, start), line ->
-                val end = start + line.folded.length
-                placed + line.sentences().map { Placed(it, end) } to end + 1
-            }.first
+            .runningFold(-1) { end, line -> end + 1 + line.folded.length }
+            .drop(1)
+            .zip(lines)
+            .flatMap { (end, line) -> line.sentences().map { Placed(it, end) } }
             .withoutAnswers()
+            .associateBy { it.words }
+            .values
+    }
 
-    private val figures =
+    /** Every amount has a digit, so a page without one is not searched for amounts. */
+    private val numbers by lazy { page.takeIf { text -> text.any(Char::isDigit) }.orEmpty() }
+
+    private val figures by lazy {
         FIGURE
-            .findAll(page)
+            .findAll(numbers)
             .filterNot { isOfSomethingElse(it) }
             .map { found -> Figure(found.range.first, found.groupValues.last().any { it in '1'..'9' }, found) }
             .toList()
+    }
 
     /** Whether the reader is told to pay, and not that there is no need to. */
-    val asksToPay: Boolean = REQUEST.findAll(page).any { !isDenied(it.range.first) }
+    val asksToPay: Boolean by lazy { REQUEST.findAll(page).any { !isDenied(it.range.first) } }
 
     /** An amount above zero beside a label for what is owed or for a new bill, or a request to pay. */
     val asksForMoney: Boolean get() = asksToPay || figures.any { it.aboveZero }
 
     /** Whether an amount is called open or due, which a new bill's total alone does not say. */
-    val owesAnAmount: Boolean =
-        figures.any { it.aboveZero && isDue(it) } || STILL_OPEN.findAll(page).any(::isAboveZero)
+    val owesAnAmount: Boolean by lazy {
+        figures.any { it.aboveZero && isDue(it) } || STILL_OPEN.findAll(numbers).any(::isAboveZero)
+    }
 
     /** A part was paid and a rest is left: "the rest is due on 29 January", or "£64.17 is still open". */
-    val leavesARest: Boolean =
-        REST_OPEN.containsMatchIn(page) || STILL_OPEN.findAll(page).any(::isAboveZero)
+    val leavesARest: Boolean by lazy {
+        REST_OPEN.containsMatchIn(page) || STILL_OPEN.findAll(numbers).any(::isAboveZero)
+    }
 
     /*
      * Asked for sentence after sentence, so each is worked out once: a long mail is not read again
@@ -145,12 +157,12 @@ internal fun saysPaidOn(mail: DateMail): Boolean {
     val money = Money(lines)
     val billed = lines.billedOn(mail.arrived)
     var end = -1
-    return !money.asksToPay &&
-        lines.any { line ->
-            end += line.folded.length + 1
-            val gap = money.owedAfter(end) || (!PAID_WITH.containsMatchIn(line.folded) && money.owesAnAmount)
-            !gap && line.paidDay(mail.arrived)?.let { paid -> billed == null || paid >= billed } == true
-        }
+    // The page is searched for money only once a line gives a day something was paid.
+    return lines.any { line ->
+        end += line.folded.length + 1
+        val counts = line.paidDay(mail.arrived)?.let { paid -> billed == null || paid >= billed } == true
+        counts && !money.owedAfter(end) && (PAID_WITH.containsMatchIn(line.folded) || !money.owesAnAmount)
+    } && !money.asksToPay
 }
 
 /** The day a "Paid on" or "Paid with" line gives, when it is not ahead of [arrived]. */

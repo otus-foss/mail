@@ -24,7 +24,7 @@ internal fun DateLine.isSettledRow(status: Int = -1): Boolean =
  * lines of the settled ones are not read at all.
  */
 internal fun List<List<DateLine>>.withoutSettledItems(): List<List<DateLine>> {
-    val said = flatten().flatMap { it.statuses() }
+    val said = flatten().distinct().flatMap { it.statuses() }
     if (said.none { OPEN.containsMatchIn(it) } || said.none { it.saysSettled() }) return this
     return map { lines ->
         lines.filterNot { line -> line.statuses().let { it.isNotEmpty() && it.all(String::saysSettled) } }

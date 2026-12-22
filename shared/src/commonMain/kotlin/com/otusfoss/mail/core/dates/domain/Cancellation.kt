@@ -21,7 +21,12 @@ internal class Cancellation(
 internal fun saysCancelled(mail: DateMail): List<Cancellation> {
     val title = mail.subject.partRead().folded()
     if (!saysNothingOff(title, mail.foldedTexts)) {
-        val sentences = mail.bodies.flatten().said()
+        // What stands many times is judged once: none of this asks where a sentence stands.
+        val sentences =
+            mail.bodies
+                .flatten()
+                .said()
+                .distinctBy { it.words }
         if ((sentences.map { it.words } + title).none(::keepsSomething)) return cancellations(title, sentences)
     }
     return emptyList()

@@ -19,12 +19,15 @@ internal fun String.unwrapped(byWidth: Boolean = true): String {
     val width = if (byWidth) wrapWidth(lines) else null
     var signed = false
     var paragraph = 0
+    // A pair of lines that stands many times is judged once.
+    val judgedOnce = mutableMapOf<Pair<String, String>, Boolean>()
     return buildString(length) {
         lines.forEachIndexed { index, line ->
             val before = lines.getOrNull(index - 1)
             signed = signed || line == SIGNATURE
             val joins =
-                before != null && !signed && paragraph + line.length < MAX_PARAGRAPH && goesOn(before, line, width)
+                before != null && !signed && paragraph + line.length < MAX_PARAGRAPH &&
+                    judgedOnce.getOrPut(before to line) { goesOn(before, line, width) }
             if (joins) {
                 while (lastOrNull() == ' ') deleteAt(lastIndex)
                 append(' ').append(line.trimStart())

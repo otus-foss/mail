@@ -58,7 +58,14 @@ private fun DateLine.onlyTime(): VisitTime? {
  * time that a line of its own names as the start.
  */
 internal fun List<DateLine>.daysAtTheNamedTime(context: SourceContext): List<TimedDay> {
-    val start = mapNotNull { it.namedStart() }.distinctBy { it.value.start }.singleOrNull() ?: return emptyList()
+    // The lines are searched for a start only once one of them writes a day.
+    val start =
+        takeIf { lines -> lines.any { it.dates.isNotEmpty() } }
+            ?.distinct()
+            ?.mapNotNull { it.namedStart() }
+            ?.distinctBy { it.value.start }
+            ?.singleOrNull()
+            ?: return emptyList()
     val ahead =
         flatMap { line -> line.dates.map { Triple(line, it, line.daysAhead(it, context)) } }
             .filter { (_, _, days) -> days.isNotEmpty() }

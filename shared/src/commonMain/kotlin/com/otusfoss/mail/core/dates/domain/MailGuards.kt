@@ -15,7 +15,7 @@ internal fun ruledOut(
     fromList: Boolean,
     dueAhead: Boolean,
 ): Set<DateKind> {
-    val sentences = lines.flatMap { it.sentences() }
+    val sentences = lines.distinctSentences()
     // The subject's line comes last, and it gives way to a body that asks for money.
     val body = Money(lines.dropLastWhile { it.folded in title })
     return buildSet {
@@ -54,7 +54,9 @@ internal fun saysOff(
     lines: List<DateLine>,
 ): Boolean =
     callsOff(title) ||
-        lines.flatMap { it.sentences() }.let { it.any(::saysCalledOff) || saysNeedsNewDay(it) }
+        lines.distinctSentences().any(::saysCalledOff) ||
+        // A reason counts from the sentence before, so this one sees every sentence in its place.
+        saysNeedsNewDay(lines.flatMap { it.sentences() })
 
 internal fun saysPlanEnds(sentence: String): Boolean = sentence.statesAny(PLAN_ENDS)
 

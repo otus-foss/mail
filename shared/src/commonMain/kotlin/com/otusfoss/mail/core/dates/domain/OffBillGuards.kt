@@ -20,7 +20,7 @@ internal fun saysBillOff(
 
     // A bill with a discount may head it "Gutschrift". A credit note states no total to be paid.
     fun credit() =
-        lines.any { CREDIT_HEADING.matches(it.folded.trim()) } &&
+        lines.distinct().any { CREDIT_HEADING.matches(it.folded.trim()) } &&
             !money.owesAnAmount &&
             !(money.statesATotal() && ASKS_TO_PAY.containsMatchIn(money.page))
 

@@ -116,6 +116,7 @@ internal fun isJobAdvert(
     JOB.containsMatchIn(title) ||
         lines
             .asSequence()
+            .distinct()
             .flatMap { JOB.findAll(it.folded) }
             .map { it.value }
             .distinct()
