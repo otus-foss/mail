@@ -1,6 +1,5 @@
-package com.otusfoss.mail.feature.compose.domain
+package com.otusfoss.mail.core.messages.domain
 
-import com.otusfoss.mail.core.messages.domain.MORNING
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDateTime
@@ -8,22 +7,22 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 
-/** A ready-made time in the Send later sheet. */
-enum class SendLaterChoice { ThisEvening, TomorrowMorning, MondayMorning }
+/** A ready-made time of a sheet that picks when something happens, such as Send later or Remind me. */
+enum class PresetTime { ThisEvening, TomorrowMorning, MondayMorning }
 
 /**
  * The ready-made times offered at [now]: this evening before 17:00, tomorrow morning always, and
  * Monday morning from Friday to Sunday, each with its local time.
  */
-fun sendLaterChoices(now: LocalDateTime): List<Pair<SendLaterChoice, LocalDateTime>> {
+fun presetTimes(now: LocalDateTime): List<Pair<PresetTime, LocalDateTime>> {
     val today = now.date
     val tomorrow = today.plus(DatePeriod(days = 1))
     val untilMonday = (DayOfWeek.MONDAY.ordinal - today.dayOfWeek.ordinal + DAYS_IN_WEEK) % DAYS_IN_WEEK
     return buildList {
-        if (now.time < EVENING_CUTOFF) add(SendLaterChoice.ThisEvening to today.atTime(EVENING))
-        add(SendLaterChoice.TomorrowMorning to tomorrow.atTime(MORNING))
+        if (now.time < EVENING_CUTOFF) add(PresetTime.ThisEvening to today.atTime(EVENING))
+        add(PresetTime.TomorrowMorning to tomorrow.atTime(MORNING))
         if (today.dayOfWeek in WEEKEND_AHEAD) {
-            add(SendLaterChoice.MondayMorning to today.plus(DatePeriod(days = untilMonday)).atTime(MORNING))
+            add(PresetTime.MondayMorning to today.plus(DatePeriod(days = untilMonday)).atTime(MORNING))
         }
     }
 }

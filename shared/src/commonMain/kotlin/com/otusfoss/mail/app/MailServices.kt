@@ -158,7 +158,7 @@ class MailServices(
             connections,
             logins,
             MailAccountService,
-            listOf(device, changes, compose.drafts, folderChanges, accountCache, retention, avatars),
+            listOf(device, changes, compose.drafts, folderChanges, reminders.kept, accountCache, retention, avatars),
         )
     }
 
@@ -169,6 +169,9 @@ class MailServices(
 
     /** Every change to emails, also for a notification's buttons, which act without opening Mail. */
     val writer: EmailWriter by lazy { JmapEmailWriter(connections, cache, changes, compose.drafts.list) }
+
+    /** The mail that comes back at a time; see docs/reminders.md. */
+    val reminders by lazy { ReminderServices(connections, cache, mailboxes, compose.drafts.list, stores, host, io) }
 
     /** The changes a notification's buttons make to one email. */
     val byIdWriter: EmailByIdWriter by lazy { JmapEmailByIdWriter(connections, changes, mailboxes) }

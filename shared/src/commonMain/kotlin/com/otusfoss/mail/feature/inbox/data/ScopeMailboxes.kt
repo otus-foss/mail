@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.inbox.data
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.ancestors
+import com.otusfoss.mail.core.mailbox.inBin
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.QuickFacet
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
@@ -69,9 +70,6 @@ private fun MailScope.Mailboxes.includesMailbox(
             it.holds(mailbox.mailboxName, mailbox.role) && (it.account == null || it.account == loginId)
         }
     }
-
-private fun MailFolder.inBin(mailboxes: List<MailFolder>): Boolean =
-    (listOf(this) + ancestors(mailboxes, this)).any { it.isBin }
 
 private fun MailFolder.inIncludedBin(
     mailboxes: List<MailFolder>,
