@@ -27,6 +27,7 @@ import com.otusfoss.mail.feature.notifications.domain.AlertFacts
 import com.otusfoss.mail.feature.notifications.domain.AlertRules
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.NewMail
+import com.otusfoss.mail.feature.notifications.domain.cutTo
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -142,7 +143,7 @@ internal fun NewMail.overAfterADay(
     return if (until != null && until <= now) copy(codeExpiresAt = until) else this
 }
 
-private fun String.cutForAlert(): String = take(MAX_ALERT_TEXT).dropLastWhile { it.isHighSurrogate() }
+private fun String.cutForAlert(): String = cutTo(MAX_ALERT_TEXT)
 
 /** Far more than a notification shows. */
 private const val MAX_ALERT_TEXT = 1_000

@@ -25,6 +25,8 @@ data class NewMail(
      * for Bcc and list mail, for previews chosen per address.
      */
     val recipients: List<String> = emptyList(),
+    /** Whether [recipients] were left out to fit [encoded], so previews count it as sent to any address. */
+    val recipientsCut: Boolean = false,
     /** The roles of its account's mailboxes, such as Archive, which decide the alert's buttons. */
     val mailboxRoles: Set<MailboxRole> = emptySet(),
     /** Whether its account can send, so the alert can offer Reply. */
@@ -40,8 +42,22 @@ data class NewMail(
     /** Whether a reminder brings the mail back with this alert, which may follow an earlier one of it. */
     val returned: Boolean = false,
 ) {
-    /** This alert as one line of JSON. */
-    fun encoded(): String = Json.encodeToString(this)
+    /**
+     * This alert as one line of JSON. WorkManager throws above 10,240 bytes, so the words are cut
+     * short and a long list of addresses is left out whole, which [recipientsCut] records.
+     */
+    fun encoded(): String = Json.encodeToString(carried())
+
+    private fun carried(): NewMail {
+        val fits = recipients.sumOf { it.length + 1 } <= MAX_CARRIED_ADDRESSES
+        return copy(
+            sender = sender.cutTo(MAX_CARRIED_SENDER),
+            subject = subject.cutTo(MAX_CARRIED_SUBJECT),
+            preview = preview.cutTo(MAX_CARRIED_PREVIEW),
+            recipients = recipients.takeIf { fits }.orEmpty(),
+            recipientsCut = recipientsCut || !fits,
+        )
+    }
 
     companion object {
         // Alerts and their queued work outlive an update, so a field another build added or dropped
@@ -52,6 +68,16 @@ data class NewMail(
         fun decoded(line: String?): NewMail? = line?.decodedOrNull(NewMail.serializer(), lenient)
     }
 }
+
+/** The first [length] characters, without half of a pair at the end. */
+internal fun String.cutTo(length: Int): String = take(length).dropLastWhile { it.isHighSurrogate() }
+
+// What a button carries of each. A character takes at most 6 of WorkManager's 10,240 bytes, so
+// these leave room for the ids.
+private const val MAX_CARRIED_SENDER = 100
+private const val MAX_CARRIED_SUBJECT = 300
+private const val MAX_CARRIED_PREVIEW = 400
+private const val MAX_CARRIED_ADDRESSES = 500
 
 /**
  * Each login's Email state from the last check, keyed by login id. It is written at once, since a

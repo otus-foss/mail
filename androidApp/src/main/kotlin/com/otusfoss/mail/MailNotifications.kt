@@ -137,7 +137,7 @@ class MailNotifications(
             mail.groupBy { it.loginId }.forEach { (loginId, messages) ->
                 messages.forEach { arrival ->
                     val tag = AlertedMail(loginId, arrival.emailId).tag
-                    val shown = choices.forMail(loginId, arrival.recipients)
+                    val shown = choices.forMail(loginId, arrival.recipients, arrival.recipientsCut)
                     manager.notify(tag, MESSAGE_ID, message(arrival, shown, buttons, arrival.codeTimeLeft(ends, now())))
                 }
                 manager.notify(loginId, SUMMARY_ID, summary(messages.last()))

@@ -226,9 +226,9 @@ already reads the account's mailbox roles to find its inboxes, so each `NewMail`
 roles and whether the account may use submission. An account without an Archive folder never shows
 Archive, rather than a button that fails.
 
-Every button but Reply acts without opening Mail: `AlertActionReceiver` removes the alert at
-once, and the account's summary with its last alert, then queues expedited `AlertActionWorker`
-work for when the device has a network. The worker runs `runAlertButton` from the same shared file,
+Every button but Reply acts without opening Mail: `AlertActionReceiver` queues expedited
+`AlertActionWorker` work for when the device has a network, waits until it is saved, and then
+removes the alert, and the account's summary with its last alert. The worker runs `runAlertButton` from the same shared file,
 which calls the by-id changes of `EmailWriter` (`Email/set`, RFC 8621, section 4.6). A button's
 label is its action's own label, the one the bar shows; Android keeps only the intents, the worker,
 and the semantic actions. Delete, Archive, and Spam first read the account's mailbox roles with
@@ -236,8 +236,15 @@ and the semantic actions. Delete, Archive, and Spam first read the account's mai
 once and waits in the change queue when the server cannot be reached. A refused change tries again,
 up to five runs in all, unless the account was removed, which ends the change at once and leaves
 no alert. When the last run fails too, the alert comes back with the same buttons, alerting again,
-and says which button failed, such as "Archive didn't work", in the header. Each button carries its alert's contents for that. Delete and Spam only move the
-email, never destroy it, so it can be restored from Trash or Spam; alerts have no Undo button.
+and says which button failed, such as "Archive didn't work", in the header. Delete and Spam only
+move the email, never destroy it, so it can be restored from Trash or Spam; alerts have no Undo
+button.
+
+Each button carries its alert for that, as `NewMail.encoded` writes it. WorkManager takes 10,240
+bytes and throws above that, so the sender is cut to 100 characters, the subject to 300 and the
+preview to 400, and a list of more than 500 characters of addresses is left out.
+`NewMail.recipientsCut` records the last, and previews then count every address choice that hides,
+so an alert that comes back is never more open than the first one.
 
 Reply opens Mail as tapping the alert does, with `MailRequests.reply` instead of `openMessage`.
 The Inbox finds the message's row, loads its full body, and opens a reply to it on the compose
@@ -326,7 +333,10 @@ can run, that Reply opens Mail on a reply, that every button but Reply asks to u
 clears its alert and queues the change, that a failed change brings the alert back saying so, and
 that a change for a removed account stops without one. `AlertButtonLockTest` checks that on Android
 11 a button on a locked phone keeps its alert and queues nothing, that it acts once unlocked, and
-that Android 12 and later never check the lock. `AlertCopyTest` checks that a code is a chip beside
+that Android 12 and later never check the lock. `AlertButtonSizeTest` checks that every button of
+a mail with a thousand recipients and endless words queues its change, that the change is saved
+before the alert goes, and that the alert that comes back stays hidden where an address hides it.
+`AlertCopyTest` checks that a code is a chip beside
 all three chosen buttons, with an icon that names Mail's package and without system suggestions,
 that mail without a code and alerts that hide the message have no chip, that Android 9 shows Copy
 code as the first of three buttons, and that a press copies the code, clears the alert, and queues

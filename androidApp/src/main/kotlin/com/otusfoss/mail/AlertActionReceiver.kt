@@ -15,12 +15,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * Hears an alert's button that changes its message without opening Mail: the alert goes at once,
- * with its account's summary when it was the last, and [AlertActionWorker] tells the server. Copy
- * code puts the code on the clipboard first and marks the message read; a code that ended meanwhile
- * is not copied. It also hears that an alert went with its code, or was swiped away, and takes the
- * summary with the last one. Alerts are cleared on [background], since that waits for alerts that are
- * posting.
+ * Hears an alert's button that changes its message without opening Mail: the change is queued for
+ * [AlertActionWorker], which tells the server, and then the alert goes at once, with its account's
+ * summary when it was the last. Copy code puts the code on the clipboard first and marks the
+ * message read; a code that ended meanwhile is not copied. It also hears that an alert went with its
+ * code, or was swiped away, and takes the summary with the last one. Alerts are cleared on
+ * [background], since that waits for alerts that are posting.
  */
 class AlertActionReceiver(
     private val background: CoroutineDispatcher = Dispatchers.IO,
@@ -49,8 +49,9 @@ class AlertActionReceiver(
         val code = mail.code
         if (copy && code != null && mail.codeTimeLeft(codesEnd())?.isPositive() != false) copyCode(code)
         inBackground {
+            // Saved before the alert goes, so a press never loses both.
+            AlertActionWorker.enqueue(this, action, mail).result.get()
             MailNotifications(this).clear(listOf(mail.alerted))
-            AlertActionWorker.enqueue(this, action, mail)
         }
     }
 
