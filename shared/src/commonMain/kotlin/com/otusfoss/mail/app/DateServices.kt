@@ -124,10 +124,7 @@ class DateServices internal constructor(
         if (!enabled()) return
         // The saved records go in first, so they never replace what is read now.
         load()
-        whileAccountStays {
-            val read = records.read(account, loginId, emails)
-            if (read.isNotEmpty()) cache.withAccount(loginId) { hand(loginId, read) }
-        }
+        whileAccountStays { records.read(account, loginId, emails) { hand(loginId, it) } }
     }
 
     /** Reads every body on the device that this version of the finder has not read. */

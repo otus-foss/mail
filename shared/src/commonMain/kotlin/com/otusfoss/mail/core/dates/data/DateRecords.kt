@@ -17,7 +17,10 @@ import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.verifiedDomain
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
@@ -37,6 +40,10 @@ import kotlin.time.Instant
  * when its sender and the server's domain are known for certain. A cache that cannot be read or
  * written ends the work quietly. An account that is removed meanwhile ends it with a cancellation,
  * so nothing of it is saved again.
+ *
+ * Keeping records and handing them on is one step. A mail with a record is not read again, so a
+ * step cut between the two would leave its dates unseen until the app restarts. Nothing but the
+ * account's removal cuts it: it runs on when its caller is cancelled.
  */
 class DateRecords(
     private val cache: MailCache,
@@ -45,6 +52,8 @@ class DateRecords(
     private val login: suspend (loginId: String) -> JmapLogin?,
     private val work: CoroutineContext = Dispatchers.Default,
 ) {
+    private val steps = CoroutineScope(SupervisorJob() + work)
+
     /** The mails a run of this process found no record for. */
     private val skipped = MutableStateFlow(emptySet<MessageKey>())
 
@@ -55,24 +64,26 @@ class DateRecords(
         }
 
     /**
-     * Reads [emails], whose bodies were just saved in [account], and keeps the records beside them.
-     * A mail whose sender or `Authentication-Results` neither its body nor its cached row has gets
+     * Reads [emails], whose bodies were just saved in [account], keeps the records beside them and
+     * hands those to [found], which runs while the account is held. A mail whose sender or `Authentication-Results` neither its body nor its cached row has gets
      * none, so a later run reads it, and so does every mail while the server's domain is unknown.
      */
     suspend fun read(
         account: MailCache,
         loginId: String,
         emails: List<EmailObject>,
+        found: suspend (Map<String, DateRecord>) -> Unit = {},
     ): Map<String, DateRecord> {
         val site = (if (emails.isEmpty()) null else site(loginId)) ?: return emptyMap()
-        val rows = quietly(emptyMap()) { account.rowsFor(loginId, emails) }
-        return account.keepRecords(loginId, emails, rows, site)
+        return inOneStep(loginId) {
+            val rows = quietly(emptyMap()) { account.rowsFor(loginId, emails) }
+            account.keepRecords(loginId, emails, rows, site).also { if (it.isNotEmpty()) found(it) }
+        }
     }
 
     /**
      * Reads every body on the device that this finder has not read, newest first and a few at a
-     * time, and hands each batch's records to [found]. [found] runs while the account is held, so
-     * a removal cancels it. A body that gives no record is not read again by this process.
+     * time, and hands each batch's records to [found], which runs while the account is held. A body that gives no record is not read again by this process.
      */
     suspend fun readMissing(
         loginId: String,
@@ -81,15 +92,23 @@ class DateRecords(
         cache.withAccount(loginId) { account ->
             val site = site(loginId) ?: return@withAccount
             account.unread(loginId).chunked(BATCH).forEach { ids ->
-                val emails = account.objects(loginId, CacheKind.Body, EmailObject.serializer(), ids).values.toList()
-                // A row that cannot be read now ends the run, so that it does not count as a mail without one.
-                val records = account.keepRecords(loginId, emails, account.rowsFor(loginId, emails), site)
-                skipped.update { keys -> keys + ids.filterNot { it in records }.map { MessageKey(loginId, it) } }
-                if (records.isNotEmpty()) found(records)
+                inOneStep(loginId) {
+                    val emails = account.objects(loginId, CacheKind.Body, EmailObject.serializer(), ids).values.toList()
+                    // A row that cannot be read now ends the run, so it does not count as a mail without one.
+                    val records = account.keepRecords(loginId, emails, account.rowsFor(loginId, emails), site)
+                    skipped.update { keys -> keys + ids.filterNot { it in records }.map { MessageKey(loginId, it) } }
+                    if (records.isNotEmpty()) found(records)
+                }
                 yield()
             }
         }
     }
+
+    /** Runs [step] while [loginId] is held, and waits for it. Cancelling the wait leaves it running. */
+    private suspend fun <T> inOneStep(
+        loginId: String,
+        step: suspend () -> T,
+    ): T = steps.async { cache.withAccount(loginId) { step() } }.await()
 
     private suspend fun site(loginId: String): String? = login(loginId)?.let { sites.listed(it) }
 
