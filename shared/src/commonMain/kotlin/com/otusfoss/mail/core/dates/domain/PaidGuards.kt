@@ -30,9 +30,8 @@ private fun saysThisIsPaid(
     val words = sentence.words
     return saysThisBillInTheBody(words) ||
         saysABillWasPaid(words, title, body) ||
-        saysItsPaymentArrived(words, body) ||
+        saysItsPaymentArrivedOrIsSet(words, body) ||
         saysItsSumWasPaid(sentence, body) ||
-        saysItIsOnItsWay(words, body) ||
         (!body.owedAfter(sentence.end) && saysItsStateIsPaid(words))
 }
 
@@ -71,17 +70,19 @@ private fun saysItsSumWasPaid(
         !OTHER_OR_BACK.containsMatchIn(sentence.words) &&
         says(sentence.words, PAYMENT_MADE)
 
-/** Scheduled from the reader's account, so there is nothing left for them to do. */
-private fun saysItIsOnItsWay(
+/**
+ * "Your payment for this bill", with no other time and nothing left open. A payment that is
+ * scheduled from the reader's account counts too, since there is nothing left for them to do.
+ */
+private fun saysItsPaymentArrivedOrIsSet(
     sentence: String,
     body: Money,
-): Boolean = !body.asksToPay && !body.leavesARest && says(sentence, PAYMENT_SCHEDULED)
-
-/** "Your payment for this bill", with no other time and nothing left open. */
-private fun saysItsPaymentArrived(
-    sentence: String,
-    body: Money,
-): Boolean = !body.leavesARest && !namesAnotherTime(sentence) && says(sentence, PAYMENT_FOR_THIS_BILL)
+): Boolean =
+    !body.leavesARest &&
+        (
+            (!namesAnotherTime(sentence) && says(sentence, PAYMENT_FOR_THIS_BILL)) ||
+                (!body.asksToPay && says(sentence, PAYMENT_SCHEDULED))
+        )
 
 /** A line that states this mail's payment: "PAID", "Payment status: Completed", "no payment needed". */
 private fun saysItsStateIsPaid(sentence: String): Boolean =
