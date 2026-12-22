@@ -26,7 +26,9 @@ class MailClock(
     var now: Instant by mutableStateOf(time())
         private set
 
-    private var deviceZone: TimeZone by mutableStateOf(zone())
+    /** The device's zone as last read, for times that are written as the clock shows them. */
+    var deviceZone: TimeZone by mutableStateOf(zone())
+        private set
 
     /** The day in the device's zone, as state that changes only when the day does. */
     val today: LocalDate by derivedStateOf { now.toLocalDateTime(deviceZone).date }

@@ -62,9 +62,11 @@ class MailClockTest {
 
             zone = TimeZone.of("Pacific/Kiritimati")
             assertEquals(LocalDate(2026, 10, 31), clock.today)
+            assertEquals(TimeZone.UTC, clock.deviceZone)
             pass(1.minutes)
 
             assertEquals(LocalDate(2026, 11, 1), clock.today)
+            assertEquals(TimeZone.of("Pacific/Kiritimati"), clock.deviceZone)
         }
 
     @Test

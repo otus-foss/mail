@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import com.otusfoss.core.dateformat.currentLocalDate
 import com.otusfoss.mail.core.messages.presentation.MailClock
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -24,6 +25,10 @@ val LocalMailClock: ProvidableCompositionLocal<MailClock?> = compositionLocalOf 
 /** The pinned [LocalToday], else the day of [LocalMailClock], else the device's date. */
 @Composable
 fun mailToday(): LocalDate = LocalToday.current ?: LocalMailClock.current?.today ?: currentLocalDate()
+
+/** The zone times show in: the one [LocalMailClock] last read, else the device's. */
+@Composable
+fun mailZone(): TimeZone = LocalMailClock.current?.deviceZone ?: TimeZone.currentSystemDefault()
 
 /** Whether [moment] has passed, by [LocalMailClock] or else the device. Recomposes only when the answer changes. */
 @Composable
