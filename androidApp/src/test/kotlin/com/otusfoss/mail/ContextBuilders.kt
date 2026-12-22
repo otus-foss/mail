@@ -126,7 +126,6 @@ internal class ReadContextBuilder {
             files = ReadFiles(downloads = null, saved = null, printer = null),
             categories = null,
             sender = ReadSender(blocks = null),
-            links = demoLinks,
         )
     var effects = ReadEffects(ToastState(), launch = {}, NewsletterSteps())
     var display =
@@ -137,7 +136,7 @@ internal class ReadContextBuilder {
 
     fun build(): ReadContext =
         ReadContext(
-            ReadLoads(pages, loadContent),
+            ReadLoads(pages, loadContent, demoLinks),
             folders,
             privacy,
             services,

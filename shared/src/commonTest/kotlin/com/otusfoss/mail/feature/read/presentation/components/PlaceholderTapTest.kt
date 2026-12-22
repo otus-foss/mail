@@ -83,7 +83,7 @@ class PlaceholderTapTest {
 
     private fun context() =
         ReadContext(
-            ReadLoads(ConversationMessages { listOf(it) }, content = { flowOf(null) }),
+            ReadLoads(ConversationMessages { listOf(it) }, content = { flowOf(null) }, LinkCheck { null }),
             ReadFolders(of = { emptyList() }, cameFrom = { emptySet() }, newFolder = null),
             ReadPrivacy(
                 { RemoteImages.Never },
@@ -99,7 +99,6 @@ class PlaceholderTapTest {
                 ReadFiles(null, null, null),
                 null,
                 ReadSender(null),
-                LinkCheck { null },
             ),
             ReadEffects(toasts, launch = {}, NewsletterSteps()),
             ReadDisplay(showQuotes = { false }, zen = { true }, setZen = {}),

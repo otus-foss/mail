@@ -20,16 +20,21 @@ internal class WebAddress(
  */
 internal fun webAddress(text: String): WebAddress? {
     val address = text.trim { it <= ' ' }.filterNot { it in "\t\n\r" }
-    val scheme = SCHEME.find(address) ?: return null
-    val start = scheme.range.last + 1
+    return SCHEME.find(address)?.let { addressFrom(address, start = it.range.last + 1) }
+}
+
+/** The parts of [address], whose user part or host begins at [start]. */
+private fun addressFrom(
+    address: String,
+    start: Int,
+): WebAddress? {
     val end = address.indexOfAny(charArrayOf('/', '\\', '?', '#'), start).orEnd(address)
     val hostStart = maxOf(address.lastIndexOf('@', end - 1) + 1, start)
     // The colons inside an IPv6 address's brackets do not start a port.
     val bracket = address.indexOf(']', hostStart).takeIf { it in hostStart..<end } ?: hostStart
     val hostEnd = address.indexOf(':', bracket).takeIf { it in bracket..<end } ?: end
-    val port = address.substring(hostEnd, end).drop(1)
-    val host = browserHost(address.substring(hostStart, hostEnd)) ?: return null
-    if (!port.all { it in '0'..'9' }) return null
+    val validPort = address.substring(hostEnd, end).drop(1).all { it in '0'..'9' }
+    val host = browserHost(address.substring(hostStart, hostEnd))?.takeIf { validPort } ?: return null
     val hasMore = hostEnd < address.length
     return WebAddress(address, host, hostStart..<hostEnd, hasMore, hasUser = hostStart > start)
 }

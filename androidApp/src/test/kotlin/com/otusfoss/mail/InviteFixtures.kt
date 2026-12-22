@@ -93,7 +93,6 @@ internal object InviteFixtures {
                     services.files,
                     services.categories,
                     services.sender,
-                    services.links,
                     invites = invites,
                 )
         }

@@ -43,7 +43,8 @@ import kotlinx.coroutines.withContext
  * above the [message]'s text, which scrolls up behind it and behind whatever floats over the
  * page's edges, leaving [insets] of room at its top and bottom so it can scroll clear of them. Its
  * quoted part folds under it as [quotes] says, and levels quoted inside it fold to a row each.
- * [links] checks where its links go. While the [body] loads, the preview shows; when it failed, the preview stays with a note.
+ * [links] checks where its links go. While the [body] loads, the preview shows; when it failed, the
+ * preview stays with a note.
  */
 @Composable
 internal fun ReadPageBody(

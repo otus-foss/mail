@@ -50,10 +50,14 @@ class ReadContext(
     val replies: ReadReplies,
 )
 
-/** The conversation's [pages], and [content], which loads a page's full body, then with its inline images. */
+/**
+ * The conversation's [pages], [content], which loads a page's full body, then with its inline
+ * images, and [links], which checks where the links in it go.
+ */
 class ReadLoads(
     val pages: ConversationMessages,
     val content: (MailMessage) -> Flow<MessageContent?>,
+    val links: LinkCheck,
 )
 
 /**
@@ -124,8 +128,8 @@ class ReadFiles(
  * The services behind the newsletter strip and the ⋯ menu, including the [edits] the view makes,
  * [person], what tapping a person or the menu's contact entries open, and the Inbox's
  * [categories]; each is null where none is wired, and without [person] the pills stay plain.
- * [files] handles attachments and printing, [sender] acts on the message's sender, [links] checks
- * where the message's links go, [deliveries] says which recipients a sent mail did not reach, and [invites] reads and answers
+ * [files] handles attachments and printing, [sender] acts on the message's sender, and
+ * [deliveries] says which recipients a sent mail did not reach, and [invites] reads and answers
  * the calendar invitations that mail brings.
  */
 class ReadServices(
@@ -136,7 +140,6 @@ class ReadServices(
     val files: ReadFiles,
     val categories: ReadCategories?,
     val sender: ReadSender,
-    val links: LinkCheck,
     val deliveries: Deliveries? = null,
     val invites: Invites? = null,
 )

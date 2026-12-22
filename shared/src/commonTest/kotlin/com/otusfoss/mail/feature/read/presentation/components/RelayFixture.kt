@@ -87,7 +87,7 @@ internal class RelayFixture {
         route: ImageRoute,
         relay: ReadRelay,
     ) = ReadContext(
-        ReadLoads(ConversationMessages { listOf(it) }, content = { flowOf(null) }),
+        ReadLoads(ConversationMessages { listOf(it) }, content = { flowOf(null) }, LinkCheck { null }),
         ReadFolders(of = { emptyList() }, cameFrom = { emptySet() }, newFolder = null),
         ReadPrivacy({ setting }, { emptyList() }, KnownPeople { emptySet() }, {}, { route }, relay),
         ReadServices(
@@ -98,7 +98,6 @@ internal class RelayFixture {
             files = ReadFiles(downloads = null, saved = null, printer = null),
             categories = null,
             sender = ReadSender(blocks = null),
-            links = LinkCheck { null },
         ),
         ReadEffects(toasts, launch = { work += it }, NewsletterSteps()),
         ReadDisplay(showQuotes = { false }, zen = { false }, setZen = {}),

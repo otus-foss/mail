@@ -13,8 +13,18 @@ internal suspend fun shownAddress(
     site: suspend (String) -> WebSite?,
 ): WebAddress? {
     val shown = trimmedAddress(text)
-    if (shown.isEmpty() || shown.any(Char::isWhitespace)) return null
-    if (HAS_SCHEME.containsMatchIn(shown)) return webAddress(shown)
+    return when {
+        shown.isEmpty() || shown.any(Char::isWhitespace) -> null
+        HAS_SCHEME.containsMatchIn(shown) -> webAddress(shown)
+        else -> bareAddress(shown, site)
+    }
+}
+
+/** The web address that [shown] is without a scheme, or null when it does not end like a real one. */
+private suspend fun bareAddress(
+    shown: String,
+    site: suspend (String) -> WebSite?,
+): WebAddress? {
     val address = webAddress(ASSUMED_SCHEME + shown)?.takeIf { !it.hasUser } ?: return null
     val counts =
         if (isIpAddress(address.host)) {

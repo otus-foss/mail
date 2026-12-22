@@ -52,7 +52,7 @@ internal class ReadPageLook(
     private val relay = RelayLook(read, state)
 
     /** Checks where the pages' links go. */
-    val links: LinkCheck get() = read.services.links
+    val links: LinkCheck get() = read.loads.links
 
     /**
      * Whether [page]'s remote images may load without asking; null while the known people that
