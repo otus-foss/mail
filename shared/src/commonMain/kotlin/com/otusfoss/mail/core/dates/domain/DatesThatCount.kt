@@ -29,7 +29,7 @@ fun datesThatCount(
 }
 
 /** A booking as one sender names it to one login. */
-private data class BookingOf(
+internal data class BookingOf(
     val loginId: String,
     val sender: String,
     val booking: String,

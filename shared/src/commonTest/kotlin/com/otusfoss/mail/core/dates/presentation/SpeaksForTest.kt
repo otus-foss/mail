@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.dates.presentation
 
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.MailStatement
+import com.otusfoss.mail.core.dates.domain.RAIL
 import com.otusfoss.mail.core.dates.domain.leg
 import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
@@ -13,7 +14,7 @@ class SpeaksForTest {
     private val dates = MailDates { on }
     private val mail = MessageKey("ada", "ticket")
     private val nothing = MailStatement()
-    private val bookingOfTheTwelfth = MailStatement(named = listOf(leg(12)))
+    private val bookingOfTheTwelfth = MailStatement(named = listOf(leg(12)), sender = RAIL)
 
     private fun booked() = dates.add("ada", mapOf("ticket" to record(1, leg(12))))
 

@@ -5,11 +5,13 @@ import kotlinx.datetime.LocalDate
 /**
  * What one mail of a conversation says about dates, apart from which of its own may still show. The
  * mail [named] its dates, the user [removed] kinds of them, and its words take [withdrawals] back.
+ * [sender] is its verified domain, which its booking numbers belong to.
  */
 data class MailStatement(
     val named: List<MailDate> = emptyList(),
     val removed: Set<DateKind> = emptySet(),
     val withdrawals: List<Withdrawal> = emptyList(),
+    val sender: String? = null,
 )
 
 /**
@@ -47,17 +49,19 @@ internal class NewerMails {
             (date.booking == null && booked.takes(date, ownDays))
 }
 
-/** By kind, the days that each newer mail naming the kind gives, and all of those days together. */
+/** By kind, the days that each newer mail naming the kind gives. */
 private class Statements {
-    private val byMail = mutableMapOf<DateKind, MutableSet<Set<LocalDate>>>()
-    private val together = mutableMapOf<DateKind, MutableSet<LocalDate>>()
+    private val byKind = mutableMapOf<DateKind, MutableSet<Set<LocalDate>>>()
+
+    /** For each day of a kind, how many of those statements give it. */
+    private val giving = mutableMapOf<Pair<DateKind, LocalDate>, Int>()
 
     fun add(
         kind: DateKind,
         days: Set<LocalDate>,
     ) {
-        byMail.getOrPut(kind, ::mutableSetOf) += days
-        together.getOrPut(kind, ::mutableSetOf) += days
+        if (!byKind.getOrPut(kind, ::mutableSetOf).add(days)) return
+        days.forEach { giving[kind to it] = (giving[kind to it] ?: 0) + 1 }
     }
 
     /**
@@ -68,11 +72,20 @@ private class Statements {
     fun takes(
         date: MailDate,
         ownDays: () -> Set<LocalDate>,
+    ): Boolean =
+        byKind[date.kind]?.anySharingNone(date.kind, ownDays()) == true ||
+            (date.found == null && (date.kind to date.day) in giving)
+
+    /** Counting settles it for most mails, however many statements there are. */
+    private fun Set<Set<LocalDate>>.anySharingNone(
+        kind: DateKind,
+        days: Set<LocalDate>,
     ): Boolean {
-        val said = byMail[date.kind] ?: return false
-        val own = ownDays()
-        // Looked for first: a mail that replaces the date is found at once, however many there are.
-        return said.any { days -> days.none(own::contains) } ||
-            (date.found == null && date.day in together[date.kind].orEmpty())
+        val counts = days.map { giving[kind to it] ?: 0 }
+        return when {
+            size > counts.sum() -> true
+            size in counts -> false
+            else -> any { statement -> statement.none(days::contains) }
+        }
     }
 }

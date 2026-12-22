@@ -49,6 +49,9 @@ data class MailDate(
     val uid: String? = null,
 )
 
+/** The number of [MailDate.booking], without the part of the trip it is for. */
+internal val MailDate.bookingNumber: String? get() = booking?.substringBefore('|')
+
 /** The day the mail names, which is not [MailDate.day] once the user chose another. */
 internal val MailDate.namedDay: LocalDate get() = found ?: day
 

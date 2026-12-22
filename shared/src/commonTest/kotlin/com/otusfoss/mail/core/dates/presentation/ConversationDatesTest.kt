@@ -26,6 +26,51 @@ class ConversationDatesTest {
         }
     }
 
+    private fun seats(
+        day: Int,
+        part: Int,
+        hour: Int = 7,
+    ) = leg(day, hour, booking = "AB12|$part")
+
+    @Test
+    fun aReminderOfTheOldTimeLeavesTheReturnFlight() {
+        val conversation =
+            Conversation(
+                "booked" to record(0, seats(12, part = 1), seats(15, part = 2)),
+                "later" to record(0, seats(12, part = 1, hour = 8)),
+                "reminder" to record(0, said(12)),
+            )
+
+        assertEquals("reminder" to 12, conversation.on(1))
+        assertEquals("booked" to 15, conversation.on(13))
+    }
+
+    @Test
+    fun aReminderOfTheNewDayRepeatsTheBookingAsAWhole() {
+        val conversation =
+            Conversation(
+                "booked" to record(0, seats(12, part = 1), seats(15, part = 2)),
+                "moved" to record(0, seats(13, part = 1)),
+                "reminder" to record(0, said(13)),
+            )
+
+        assertEquals("reminder" to 13, conversation.on(1))
+        assertEquals("booked" to 15, conversation.on(14))
+    }
+
+    @Test
+    fun partsOfOneNumberInTwoMailsAreOneBooking() {
+        val conversation =
+            Conversation(
+                "outward" to record(0, seats(12, part = 1)),
+                "back" to record(0, seats(15, part = 2)),
+                "reminder" to record(0, said(12)),
+            )
+
+        assertEquals("reminder" to 12, conversation.on(1))
+        assertEquals("back" to 15, conversation.on(13))
+    }
+
     @Test
     fun twoBookingsOfOneThreadNeverTakeEachOther() {
         listOf("outward" to record(0, leg(12, booking = "K1")), "stay" to record(0, leg(20, booking = "H7")))

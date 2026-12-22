@@ -35,22 +35,22 @@ fun conversationDate(
     speaksFor: (MessageKey) -> MailStatement,
     datesOf: (MessageKey) -> List<MailDate>,
 ): DatedMail? {
+    val statements = mutableMapOf<MessageKey, MailStatement>()
+    val statement = { mail: MessageKey -> statements.getOrPut(mail) { speaksFor(mail) } }
+    val mails = newestFirst.filter { countsForDates(it.second, folders) }.map { it.first }
+    // Read only once a newer mail has said something that an older date has to be held against.
+    val named by lazy { NamedTogether(mails, statement) }
     val newer = NewerMails()
-    for ((mail, mailboxIds) in newestFirst) {
-        if (!countsForDates(mailboxIds, folders)) continue
-        val statement = speaksFor(mail)
+    for (mail in mails) {
         val date =
             datesOf(mail)
-                .filterNot { shown -> newer.covers(shown) { statement.daysOf(shown.kind) } }
+                .filterNot { shown -> newer.covers(shown) { named.of(mail, shown.kind) } }
                 .counting(today)
         if (date != null) return DatedMail(mail, date)
-        newer.add(statement)
+        newer.add(statement(mail))
     }
     return null
 }
-
-private fun MailStatement.daysOf(kind: DateKind): Set<LocalDate> =
-    named.filter { it.kind == kind }.mapTo(mutableSetOf()) { it.namedDay }
 
 /** Which kind counts first on one day at one time. */
 private val KIND_ORDER = listOf(DateKind.Due, DateKind.TrialEnd, DateKind.Renewal, DateKind.Event)
