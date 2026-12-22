@@ -39,11 +39,16 @@ private fun saysCalledOff(sentence: String): Boolean {
     return off && !isHouseRule(words)
 }
 
-/** What a sender says will happen to anyone's appointment or plan says nothing about this one. */
+/**
+ * What a sender says will happen to anyone's appointment or plan says nothing about this one. A
+ * sentence that opens by saying this one was cancelled is no rule, whatever follows.
+ */
 private fun isHouseRule(sentence: String): Boolean =
     IN_CASE.containsMatchIn(sentence) ||
-        HOW_TO_CANCEL.containsMatchIn(sentence) ||
-        HOUSE_RULE.containsMatchIn(sentence)
+        (
+            !THIS_WAS_CANCELLED.containsMatchIn(sentence) &&
+                (HOW_TO_CANCEL.containsMatchIn(sentence) || HOUSE_RULE.containsMatchIn(sentence))
+        )
 
 /** "entfällt" also speaks of a fee, so it counts only beside a word for the visit. */
 private fun doesNotHappen(sentence: String): Boolean =
@@ -79,6 +84,16 @@ private val PLAN_ENDS =
             """lizenz|tarif)(?: [^ ]{1,20}){0,2} (?:ends on|will end on|endet am)(?![\p{L}])""",
     )
 
+/** "Your appointment on Friday was cancelled", "we have cancelled your booking". */
+private val THIS_WAS_CANCELLED =
+    Regex(
+        """^(?:(?:unfortunately|sorry|leider|malheureusement|purtroppo),? )?""" +
+            """(?:(?:your|ihre?|dein[e]?|votre|il (?:tuo|suo)) [^,]{0,60}?""" +
+            """(?<![\p{L}])(?:has been|have been|was|wurde|a été|a ete|è stat[oa]|e stat[oa]) [^,]{0,30}?""" +
+            """(?<![\p{L}])(?:cancell?ed|abgesagt|storniert|annulee?|annullat[oa]|disdett[oa])|""" +
+            """(?:[^,]{0,60}, )?we(?: have|'ve)? cancell?ed your)""",
+    )
+
 private const val DROPPED =
     """[^.!?]{0,60}?(?<![\p{L}])(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben)(?![\p{L}])"""
 
@@ -99,6 +114,7 @@ private val CALLED_OFF =
             listOf("(?:was|is|got)(?: \\p{L}{1,14})? (?:cancell?ed|moved|rescheduled|postponed|called off)") +
                 listOf("(?:has|have)(?: \\p{L}{1,14})? been (?:cancell?ed|moved|rescheduled|postponed|called off)") +
                 listOf("(?:had|have) to (?:cancel|move|reschedule|postpone)", "müssen(?: wir)? leider absagen") +
+                listOf("we(?: have|'ve)? (?:cancell?ed|moved|rescheduled|postponed) your") +
                 listOf("a été (?:annulée?|reportée?|déplacée?)", "est (?:annulée?|reportée?)") +
                 listOf("(?:è|è stat[oa]) (?:annullat[oa]|rinviat[oa]|spostat[oa]|disdett[oa]|cancellat[oa])"),
         ).pattern + """|(?<![\p{L}])(?:wurde|ist|wird)(?![\p{L}])$DROPPED""",

@@ -54,7 +54,8 @@ private val PAYING_VERB =
             listOf("payer", "payez", "régler", "réglez", "verser", "versez", "virer", "virez", "acquitter") +
             listOf("renvoyer", "retourner", "procéder au paiement", "procédez au paiement") +
             listOf("pagare", "paga", "pagate", "va pagato", "vanno pagati", "saldare", "versare", "restituire") +
-            listOf("inviare"),
+            listOf("inviare", "arrange(?: your)? payment", "make(?: your| a)? payment", "zahlbar", "payable") +
+            listOf("pagabile", "um (?:die )?(?:begleichung|überweisung|zahlung|bezahlung)"),
     )
 
 /** German parts a verb around its date: "geben Sie es bis 29.01. ab", within one sentence. */
@@ -77,7 +78,8 @@ private val ASKING =
             listOf("répondez", "inscrire", "inscrivez", "confirmer", "confirmez", "envoyer", "envoyez") +
             listOf("transmettre", "transmettez", "procéder au paiement", "procédez au paiement") +
             listOf("pagare", "paga", "pagate", "pagato", "versare", "restituire", "inviare", "invii", "inviate") +
-            listOf("rispondere", "rispondi", "iscriversi", "confermare", "conferma", "saldare"),
+            listOf("rispondere", "rispondi", "iscriversi", "confermare", "conferma", "saldare") +
+            listOf("faire parvenir", "fare pervenire"),
     )
 
 /** Words that ask by themselves: "zahlbar bis spätestens". */
@@ -90,7 +92,7 @@ private val ARRIVES = wholeWords(listOf("eingehen", "eintreffen", "erfolgen", "r
 /** "Merci de nous renvoyer" is no "nous" that acts: there it is whom to send to. */
 private val SENDER =
     Regex(
-        """(?<![\p{L}])(?:(?:we|we'll|wir|(?<!de |me |merci |vouloir |pour )nous|noi|our team|unser team)""" +
+        """(?<![\p{L}])(?:(?:we|we'll|wir|(?<!de |me |merci |vouloir |pour |veuillez )nous|noi|our team|unser team)""" +
             """(?: [\p{L}']{1,12}){0,2}|will) $""",
     )
 

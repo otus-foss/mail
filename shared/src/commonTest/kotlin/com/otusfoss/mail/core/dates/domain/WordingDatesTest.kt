@@ -23,6 +23,20 @@ class WordingDatesTest {
         )
 
     @Test
+    fun otherWaysOfAsking() =
+        check(
+            DateCase("arrange", "Kindly arrange payment by 29 January.", DUE),
+            DateCase("zahlbar with a term", "Zahlbar innert 30 Tagen, bis 29.01.2027.", DUE),
+            DateCase("um Begleichung", "Wir bitten um Begleichung bis 29.01.2027.", DUE),
+            DateCase("um Überweisung", "Wir bitten um Überweisung bis zum 29.01.2027.", DUE),
+            DateCase(
+                "faire parvenir",
+                "Veuillez nous faire parvenir votre paiement au plus tard le 29/01/2027.",
+                DUE,
+            ),
+        )
+
+    @Test
     fun splitGermanVerbs() =
         check(
             DateCase("geben ab", "Bitte geben Sie die Unterlagen bis 29.01.2027 ab.", DUE),

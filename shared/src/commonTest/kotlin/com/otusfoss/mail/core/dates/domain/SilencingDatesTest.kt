@@ -61,6 +61,20 @@ class SilencingDatesTest {
         )
 
     @Test
+    fun aReportOfThisCancellationIsNoRule() =
+        check(
+            DateCase("after a request", "Your appointment on 29 January has been cancelled after your request."),
+            DateCase("less than", "Your appointment on 29 January was cancelled less than an hour ago."),
+            DateCase("Stunden", "Ihr Termin am 29.01.2027 wurde vor wenigen Stunden storniert."),
+            DateCase("we did it", "After reviewing your request, we cancelled your appointment on 29 January."),
+            DateCase(
+                "a rule with your",
+                "$VISIT Once your appointment has been cancelled, the fee is lost.",
+                VISITED,
+            ),
+        )
+
+    @Test
     fun afterCancellingKeepsThePlan() =
         check(
             DateCase(
