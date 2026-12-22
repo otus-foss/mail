@@ -6,9 +6,9 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
+import com.otusfoss.mail.core.calendars.domain.CalendarChoice
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
-import com.otusfoss.mail.feature.read.domain.InviteCalendar
 import com.otusfoss.mail.feature.read.domain.InviteFile
 import com.otusfoss.mail.feature.read.domain.Invites
 import kotlinx.coroutines.sync.Mutex
@@ -81,7 +81,7 @@ internal class InviteCardState(
     }
 
     /** Moves an event that is in a calendar; one that is not only goes to [calendar] once it is saved. */
-    fun pick(calendar: InviteCalendar) {
+    fun pick(calendar: CalendarChoice) {
         if (calendar == invite.calendar) return
         val shown = invite.copy(calendar = calendar)
         if (!shown.stored) {

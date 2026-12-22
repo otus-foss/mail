@@ -14,8 +14,8 @@ import com.otusfoss.core.jmap.calendars.ParseEventsMethod
 import com.otusfoss.core.jmap.calendars.ParticipantIdentity
 import com.otusfoss.core.jmap.calendars.ParticipantIdentityType
 import com.otusfoss.core.jmap.jmapCallOr
+import com.otusfoss.mail.core.calendars.data.calendarAccount
 import com.otusfoss.mail.core.mail.MailAccount
-import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
@@ -86,8 +86,8 @@ class JmapInvites(
 
     private suspend fun account(source: InviteFile): MailAccount? =
         connections
-            .mailAccount(source.message.location.accountId)
-            ?.takeIf { it.mayUse(JmapCapability.CALENDARS) && it.mayUse(JmapCapability.CALENDARS_PARSE) }
+            .calendarAccount(source.message.location.accountId)
+            ?.takeIf { it.mayUse(JmapCapability.CALENDARS_PARSE) }
 
     /** Null when the file has no single event the user can answer or keep. */
     private suspend fun MailAccount.lookup(source: InviteFile): InviteLookup? {

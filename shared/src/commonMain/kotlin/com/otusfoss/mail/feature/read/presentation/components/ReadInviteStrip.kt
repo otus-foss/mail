@@ -19,12 +19,10 @@ import com.otusfoss.core.designsystem.mail.read.components.InviteCard
 import com.otusfoss.core.designsystem.mail.read.components.InviteStrip
 import com.otusfoss.core.designsystem.shared.overlays.elements.Scrim
 import com.otusfoss.core.designsystem.shared.rows.components.UnfoldingStripCard
-import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
-import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
-import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import com.otusfoss.mail.core.calendars.presentation.components.CalendarSheet
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.isInvite
@@ -113,12 +111,5 @@ internal fun ReadInviteOverlay(
 @Composable
 internal fun InviteCalendarSheet(card: InviteCardState) {
     if (!card.picking) return
-    val invite = card.invite
-    ChoiceSheet(
-        "Calendar",
-        ChoiceOptions(invite.calendars, invite.calendar),
-        row = { ChoiceRow(it.name, swatch = it.tint) },
-        onSelect = card::pick,
-        onDismiss = { card.picking = false },
-    )
+    CalendarSheet(card.invite.calendars, card.invite.calendar, card::pick) { card.picking = false }
 }

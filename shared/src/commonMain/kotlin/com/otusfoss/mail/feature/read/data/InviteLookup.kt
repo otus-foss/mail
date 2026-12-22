@@ -2,9 +2,10 @@ package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.core.jmap.calendars.Calendar
 import com.otusfoss.core.jmap.calendars.CalendarEvent
-import com.otusfoss.core.jmap.calendars.CalendarOrder
 import com.otusfoss.core.jmap.calendars.EventParticipant
 import com.otusfoss.core.jmap.calendars.ParticipantIdentity
+import com.otusfoss.mail.core.calendars.data.preferred
+import com.otusfoss.mail.core.calendars.data.writable
 
 /**
  * One calendar file next to what the user's calendars hold: the event [parsed] from it, the copy
@@ -40,14 +41,13 @@ internal class InviteLookup(
     val participation: String? =
         (stored?.takeIf { it.sequence == current.sequence }?.mine() ?: me)?.value?.participationStatus
 
-    /** The calendars an invitation can go to. It belongs to its organizer, so it needs the full right. */
-    val writable: List<Calendar> = calendars.filter { it.myRights.mayWriteAll }.sortedWith(CalendarOrder)
+    /** The calendars an invitation can go to. */
+    val writable: List<Calendar> = calendars.writable()
 
     /** Where the event is, else the account's default calendar, else the first it can go to. */
     val calendar: Calendar? =
         calendars.firstOrNull { it.id in stored?.calendarIds.orEmpty() }
-            ?: writable.firstOrNull { it.isDefault }
-            ?: writable.firstOrNull()
+            ?: writable.preferred()
 
     /** Whether the user is asked to answer, and not only handed an event to keep. */
     val asksForAnswer: Boolean = me != null && parsed.method != PUBLISH

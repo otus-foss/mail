@@ -1,5 +1,6 @@
 package com.otusfoss.mail
 
+import com.otusfoss.mail.core.calendars.domain.CalendarChoice
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageContent
@@ -7,7 +8,6 @@ import com.otusfoss.mail.feature.read.domain.DayEvent
 import com.otusfoss.mail.feature.read.domain.EventTime
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
-import com.otusfoss.mail.feature.read.domain.InviteCalendar
 import com.otusfoss.mail.feature.read.domain.InviteFile
 import com.otusfoss.mail.feature.read.domain.InviteKind
 import com.otusfoss.mail.feature.read.domain.Invites
@@ -22,9 +22,9 @@ import kotlinx.datetime.LocalDateTime
 internal object InviteFixtures {
     private val martin = MailSender("Martin Keller", "martin@studio.example")
     private val file = MailAttachment("invite.ics", "text/calendar", 1_204, "ics")
-    private val home = InviteCalendar("home", "Home", "#ff9500")
-    val work = InviteCalendar("work", "Work", "#3d6fe3")
-    private val exhibitions = InviteCalendar("exhibitions", "Exhibitions", "teal")
+    private val home = CalendarChoice("home", "Home", "#ff9500")
+    val work = CalendarChoice("work", "Work", "#3d6fe3")
+    private val exhibitions = CalendarChoice("exhibitions", "Exhibitions", "teal")
 
     val mail =
         ReadViewFixtures.invoice.copy(
@@ -71,7 +71,7 @@ internal object InviteFixtures {
     private fun event(
         title: String,
         place: String?,
-        calendar: InviteCalendar,
+        calendar: CalendarChoice,
         from: Pair<Int, Int>,
         to: Pair<Int, Int>,
     ) = DayEvent(title, place, time(from, to), calendar.color)

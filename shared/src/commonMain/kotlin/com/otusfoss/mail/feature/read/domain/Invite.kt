@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.read.domain
 
+import com.otusfoss.mail.core.calendars.domain.CalendarChoice
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import kotlinx.datetime.LocalDateTime
@@ -82,18 +83,11 @@ data class Invite(
     /** Whether it is in the user's calendar already. */
     val stored: Boolean,
     /** The calendar it is in, or goes to. */
-    val calendar: InviteCalendar,
+    val calendar: CalendarChoice,
     /** Every calendar it could go to. */
-    val calendars: List<InviteCalendar>,
+    val calendars: List<CalendarChoice>,
     /** The other events of its day, by start; null for a whole day, or when they could not be read. */
     val day: List<DayEvent>?,
-)
-
-/** A calendar as pickers name it. [color] is a CSS color. */
-data class InviteCalendar(
-    val id: String,
-    val name: String,
-    val color: String?,
 )
 
 /** From [start] to [end] on the device's clock. An [allDay] event ends at the midnight after its last day. */

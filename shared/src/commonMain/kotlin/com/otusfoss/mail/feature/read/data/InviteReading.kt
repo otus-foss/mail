@@ -1,8 +1,8 @@
 package com.otusfoss.mail.feature.read.data
 
-import com.otusfoss.core.jmap.calendars.Calendar
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.period
+import com.otusfoss.mail.core.calendars.data.asChoice
 import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.feature.read.domain.DayEvent
@@ -11,7 +11,6 @@ import com.otusfoss.mail.feature.read.domain.EventRepeat
 import com.otusfoss.mail.feature.read.domain.EventTime
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
-import com.otusfoss.mail.feature.read.domain.InviteCalendar
 import com.otusfoss.mail.feature.read.domain.InviteKind
 import kotlinx.datetime.IllegalTimeZoneException
 import kotlinx.datetime.LocalDateTime
@@ -110,5 +109,3 @@ private fun CalendarEvent.organizerName(): String? {
     val named = participants.values.firstOrNull { it.calendarAddress.equals(organizer, ignoreCase = true) }
     return shownName(named?.name.orEmpty().displayLine(), address)
 }
-
-private fun Calendar.asChoice() = InviteCalendar(id, name, color)

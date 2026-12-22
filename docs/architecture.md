@@ -48,6 +48,9 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   the screens follow. `app` moves the clock while Mail is on screen and provides it as
   `LocalMailClock`; screens ask `mailToday()` and `mailHasPassed()`.
 - `core/settings`: the settings models, their store, and the labels settings and lists share.
+- `core/calendars`: the user's calendars, for invitations and for any other event Mail saves: the
+  calendar as pickers name it in `domain`, in `data` whether a login has calendars and which of them
+  an event can go to, and in `presentation` the sheet that chooses one.
 - `core/categories`: the Inbox's categories that the list, the Read view, and settings share: the
   categories, a message's verdict and its reasons, the user's category settings, and their labels.
   The classifier that makes verdicts stays in `inbox`; see [categories](categories.md).

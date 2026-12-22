@@ -3,11 +3,11 @@ package com.otusfoss.mail.feature.read.presentation
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.mail.core.calendars.domain.CalendarChoice
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.feature.read.domain.EventTime
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
-import com.otusfoss.mail.feature.read.domain.InviteCalendar
 import com.otusfoss.mail.feature.read.domain.InviteFile
 import com.otusfoss.mail.feature.read.domain.InviteKind
 import com.otusfoss.mail.feature.read.domain.Invites
@@ -27,8 +27,8 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalCoroutinesApi::class)
 class InviteCardsTest {
     private val source = InviteFile(mailMessage("m1"), MailAttachment("invite.ics", "text/calendar", 900, "ics"))
-    private val work = InviteCalendar("work", "Work", color = null)
-    private val home = InviteCalendar("home", "Home", color = null)
+    private val work = CalendarChoice("work", "Work", color = null)
+    private val home = CalendarChoice("home", "Home", color = null)
     private val time = EventTime(LocalDateTime(2026, 10, 14, 14, 0), LocalDateTime(2026, 10, 14, 15, 30))
     private val invite =
         Invite(
