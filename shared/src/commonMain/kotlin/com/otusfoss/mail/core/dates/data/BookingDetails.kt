@@ -15,12 +15,15 @@ internal data class Booked(
 )
 
 /** The schema.org reservations that count, by the name of their type. */
-internal enum class ReservationType {
+internal enum class ReservationType(
+    /** Whether it goes from one place to another. */
+    val isTrip: Boolean = false,
+) {
     EventReservation,
-    FlightReservation,
-    TrainReservation,
-    BusReservation,
-    BoatReservation,
+    FlightReservation(isTrip = true),
+    TrainReservation(isTrip = true),
+    BusReservation(isTrip = true),
+    BoatReservation(isTrip = true),
     LodgingReservation,
     FoodEstablishmentReservation,
     RentalCarReservation,

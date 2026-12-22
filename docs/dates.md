@@ -101,7 +101,9 @@ Midnight in the item means a day without a time. For a booking other than a stay
 "0:00", "00:00", "0 Uhr", or "midnight" is printed beside the day.
 
 **Bounds.** A start before the day the mail arrived, or more than five years after it, gives
-nothing. A length of more than 60 days, or an end that is not after the start, is left out.
+nothing. A length of more than 60 days, or an end that is not after the start, is left out. A
+flight, train, bus, or boat has a length only between two offsets other than `Z` and zero, or two
+ends read on the device's clock, since its two local clocks can lie in two time zones.
 
 **One booking.** Each entry of `reservationFor` is a reservation of its own. Those with the same
 start and title, such as two passengers on a flight, make one date.

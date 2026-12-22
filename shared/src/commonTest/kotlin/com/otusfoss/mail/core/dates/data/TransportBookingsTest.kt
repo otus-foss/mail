@@ -26,8 +26,8 @@ class TransportBookingsTest {
 
         assertEquals(
             listOf(
-                "2027-03-12 | 09:40 | +01:00 | 165 | Zürich Airport to London Heathrow | XK7Q2P|318",
-                "2027-03-19 | 18:05 | Z | 105 | London Heathrow to Zürich Airport | XK7Q2P|319",
+                "2027-03-12 | 09:40 | +01:00 | Zürich Airport to London Heathrow | XK7Q2P|318",
+                "2027-03-19 | 18:05 | Z | London Heathrow to Zürich Airport | XK7Q2P|319",
             ),
             bookings(jsonLdMail("[$back,$out]"), "Out 12.03.2027 09:40", "Back 19.03.2027 18:05 to 20:50").lines(),
         )
@@ -86,6 +86,34 @@ class TransportBookingsTest {
     }
 
     @Test
+    fun aTripIsMeasuredOnlyBetweenInstants() {
+        fun minutes(
+            departure: String,
+            arrival: String,
+            text: String = "",
+            type: String = "FlightReservation",
+        ) = bookings(
+            jsonLdMail(
+                """{"@type":"$type","reservationFor":{"name":"N","departureTime":"$departure","arrivalTime":"$arrival",
+                "startDate":"$departure","endDate":"$arrival"}}""",
+            ),
+            text,
+        ).dates.single().minutes
+
+        assertEquals(225, minutes("2027-03-12T09:40+01:00", "2027-03-12T11:25-01:00"))
+        // Two local clocks, or one marked as UTC, can lie in two time zones.
+        assertEquals(null, minutes("2027-03-12T09:40", "2027-03-12T11:25"))
+        assertEquals(null, minutes("2027-03-12T09:40+01:00", "2027-03-12T11:25"))
+        assertEquals(null, minutes("2027-03-12T09:40+01:00", "2027-03-12T11:25+00:00"))
+        assertEquals(null, minutes("2027-03-12T09:40Z", "2027-03-12T11:25Z", "12.03.2027 09:40, lands 11:25"))
+        // Both ends printed on the device's clock are two moments.
+        assertEquals(105, minutes("2027-03-12T08:40Z", "2027-03-12T10:25Z", "12.03.2027 09:40, lands 11:25"))
+        assertEquals(null, minutes("2027-03-12T08:40Z", "2027-03-12T10:25Z", "12.03.2027 09:40"))
+        // An event is in one place, so its clocks measure it.
+        assertEquals(105, minutes("2027-03-12T09:40", "2027-03-12T11:25", type = "EventReservation"))
+    }
+
+    @Test
     fun aRailwayTicketNamesItsStationsAndTrain() {
         val json =
             """{"@type":"TrainReservation","reservationNumber":"r 8812",
@@ -110,7 +138,7 @@ class TransportBookingsTest {
             </div>
             """
         assertEquals(
-            listOf("2027-02-12 | 16:02 | 177 | Bern to Lugano"),
+            listOf("2027-02-12 | 16:02 | Bern to Lugano"),
             bookings(microdataMail(microdata)).lines(),
         )
     }

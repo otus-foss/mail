@@ -15,6 +15,9 @@ internal data class Stamp(
     /** Written with `Z`, which many shops put after a local time. */
     val zulu: Boolean = false,
 ) {
+    /** Whether its offset is that of a place: `Z` and a zero offset often stand beside a local time. */
+    val namesPlace: Boolean get() = offset != null && offset != UtcOffset.ZERO
+
     /** Whether it may stand for a whole day: no time, or the midnight that senders write for a day. */
     val isDay: Boolean get() = time == null || time == MIDNIGHT
 }

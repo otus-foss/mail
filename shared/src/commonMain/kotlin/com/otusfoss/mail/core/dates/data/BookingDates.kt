@@ -74,18 +74,27 @@ private fun Reservation.date(clock: BookingClock): MailDate? {
     val start = booked.start ?: return null
     val overnight = type == ReservationType.LodgingReservation
     return clock.read(start, other = booked.end, overnight)?.let { read ->
+        // A trip's two local clocks can lie in two time zones, so only instants measure it.
+        val measured =
+            !type.isTrip || (start.namesPlace && booked.end?.namesPlace == true) || readAsInstants(clock, read)
         MailDate(
             kind = DateKind.Event,
             day = read.day,
             time = read.time,
             offset = read.offset,
-            minutes = lengthInMinutes(start, timed = read.time != null, booked.end),
+            minutes = lengthInMinutes(start, timed = read.time != null, booked.end).takeIf { measured },
             title = booked.title,
             booking = key,
             source = DateSource.Booking,
         )
     }
 }
+
+/** Whether both ends of this trip were read as moments on the device's clock, the start as [read]. */
+private fun Reservation.readAsInstants(
+    clock: BookingClock,
+    read: Reading,
+): Boolean = read.instant && booked.end?.let { clock.read(it, other = booked.start)?.instant } == true
 
 private fun Reservation.calledOff(): CalledOff? = key?.let { CalledOff(it, booked.start?.day) }
 
