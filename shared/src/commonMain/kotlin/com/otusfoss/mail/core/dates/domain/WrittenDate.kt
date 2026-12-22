@@ -44,7 +44,7 @@ internal fun writtenDates(
     folded: String,
 ): List<WrittenDate> =
     (numericDates(folded) + namedDates(line, folded))
-        .filter { standsAlone(folded, it.range) }
+        .filter { standsAlone(line, folded, it.range) }
         .sortedBy { it.range.first }
         .let(::apart)
         .let { withWeekdays(folded, it) }
@@ -74,9 +74,17 @@ private fun apart(dates: List<WrittenDate>): List<WrittenDate> =
 
 /** Whether the date at [range] is no part of something longer: a version, an address, a file name. */
 private fun standsAlone(
-    text: String,
+    line: String,
+    folded: String,
     range: IntRange,
-): Boolean = !runsOnBefore(text, range.first) && !runsOnAfter(text, range.last)
+): Boolean =
+    !runsOnBefore(folded, range.first) && (startsASentence(line, range.last) || !runsOnAfter(folded, range.last))
+
+/** "29 January 2027.Please pay": a full stop with no space before the next sentence. */
+private fun startsASentence(
+    line: String,
+    last: Int,
+): Boolean = line.getOrNull(last + 1) == '.' && line.getOrNull(last + 2)?.isUpperCase() == true
 
 private fun runsOnBefore(
     text: String,

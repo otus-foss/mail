@@ -50,7 +50,9 @@ private const val CENTURY = 2000
 private const val CENTURY_YEARS = 100
 private const val WINDOW = 10
 
-private val ISO = Regex("""(\d{4})([-/])(\d{2})\2(\d{2})""")
+/** A machine's stamp keeps its clock and zone inside the date: "2027-01-29T00:00:00Z". */
+private val ISO =
+    Regex("""(\d{4})([-/])(\d{2})\2(\d{2})(?:t\d\d:\d\d(?::\d\d(?:\.\d{1,3})?)?(?:z|[+-]\d\d:?\d\d)?)?""")
 
 /** A two-digit year sticks to its dot, so "29.01. 14 Uhr" has no year. */
 private val DOTTED = Regex("""(\d{1,2})\. ?(\d{1,2})\.(?:( ?(?:19|20)\d\d)|(\d\d))?""")

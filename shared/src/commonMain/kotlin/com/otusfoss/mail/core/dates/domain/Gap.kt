@@ -11,7 +11,7 @@ internal fun DateLine.leadsTo(
     kind: DateKind,
 ): Boolean {
     if (until < from || until - from > LONGEST_GAP) return false
-    val rest = TIME.replace(MONEY.replace(folded.substring(from, until), " "), " ")
+    val rest = ZONE_NOTE.replace(TIME.replace(MONEY.replace(folded.substring(from, until), " "), " "), " ")
     val words = GAP_WORD.findAll(rest).map { it.value }.toList()
     val allowed = if (kind == DateKind.Renewal) SMALL_WORDS - UNTIL_WORDS else SMALL_WORDS
     return words.size <= MOST_WORDS &&
@@ -21,7 +21,10 @@ internal fun DateLine.leadsTo(
 
 private const val LONGEST_GAP = 60
 private const val MOST_WORDS = 3
-private const val MARKS = " :-('|"
+private const val MARKS = " :-('|*"
+
+/** "Due date (UTC):". */
+private val ZONE_NOTE = Regex("""\((?:utc|gmt|cet|cest|mez|mesz)\)""")
 
 private const val SIGN = """(?:chf|sfr\.?|fr\.|eur|usd|gbp|€|\$|£)"""
 private const val SIGN_AFTER = """(?:chf|eur|usd|gbp|€|\$|£|euros?|franken|francs?|pounds?|dollars?)"""

@@ -50,7 +50,7 @@ private fun DateLine.endsRow(date: WrittenDate): Boolean {
 private fun DateLine.rowTime(): EventTime? = TIME_ROW.find(folded)?.let { timeAfter(it.range.last) }
 
 private const val BETWEEN_CELLS = " *-•|>·"
-private val ROW_END = Regex("""[ |.]{0,4}(?:\([^()]{1,25}\))?[ |.]{0,4}""")
+private val ROW_END = Regex("""[ |.)]{0,4}(?:\([^()]{1,25}\))?[ |.]{0,4}""")
 private val DATE_ROW = Regex("""^(?:date|datum|data)(?![\p{L}])[ :|]{0,4}""")
 private val TIME_ROW = Regex("""^(?:time|zeit|uhrzeit|heure|ora)(?![\p{L}])[ :|]{0,3}""")
 private val VISIT_SUBJECT =

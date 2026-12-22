@@ -15,8 +15,11 @@ internal fun DateLine.timeAfter(last: Int): EventTime? {
     val first = clockAt(last + 1 + lead.length) ?: return null
     val link = RANGE.textAt(folded, first.end)
     val second = if (link.isEmpty()) null else clockAt(first.end + link.length)
-    val worded = lead.split(' ', ',', '-').any { it in PREPOSITIONS }
-    val time = if (second == null) first.alone(worded) else range(first, second, worded)
+    val words = lead.split(' ', ',', '-', '(', '|')
+    val worded = words.any { it in PREPOSITIONS }
+    // "ore 9" and "h 9" name an hour, as "9 Uhr" does.
+    val hour = if (words.any { it in HOUR_LEADS }) first.saidAsHour() else first
+    val time = if (second == null) hour.alone(worded) else range(hour, second, worded)
     // "3 pm ET" is another clock than the reader's, so only the day is sure.
     return time?.takeUnless { ZONE.matchesAt(text, it.end) }
 }
@@ -52,6 +55,8 @@ private class Clock(
         return of24?.takeIf { told }?.let { runCatching { LocalTime(it, minute) }.getOrNull() }
     }
 
+    fun saidAsHour(): Clock = if (form == BARE) Clock(hour, minute, HOURS, twoDigits, half, end) else this
+
     fun alone(worded: Boolean): EventTime? = time(worded)?.let { EventTime(it, minutes = null, end = end) }
 }
 
@@ -62,7 +67,9 @@ private fun range(
     worded: Boolean,
 ): EventTime? {
     val until = second.time(worded)
-    val form = if (first.form == BARE) second.form else first.form
+    // "10.30-11.15 Uhr": the unit behind the second time counts for both.
+    val unsaid = first.form == BARE || (first.form == '.' && second.form == HOURS)
+    val form = if (unsaid) second.form else first.form
     val start = first.time(worded, first.half.ifEmpty { second.half }, form)
     return if (until == null) first.alone(worded) else start?.let { lasting(it, until, second.end) }
 }
@@ -131,10 +138,12 @@ private fun Regex.textAt(
 /** "14 Uhr 30". */
 private val MINUTES_AFTER = Regex(""" ([0-5]\d)(?![\d\p{L}]|[.:]\d)""")
 
-/** A named time zone, in capitals as senders write it. */
+/** A named time zone, as senders write it. "Ortszeit" and "local time" are the reader's own. */
 private val ZONE =
     Regex(
-        """ ?\(?(?:ET|EST|EDT|CT|CST|CDT|MT|MST|PT|PST|PDT|GMT|UTC|WET|WEZ|BST|CET|CEST|MEZ|MESZ|IST|JST)(?![\p{L}])""",
+        """ ?\(?(?:(?:ET|EST|EDT|CT|CST|CDT|MT|MST|PT|PST|PDT|GMT|UTC|WET|WEZ|BST|CET|CEST|MEZ|MESZ|IST|JST)""" +
+            """(?![\p{L}])|(?:Eastern|Central|Mountain|Pacific|UK|British|London|European)""" +
+            """(?: Standard| Summer| Daylight)? [Tt]ime(?![\p{L}])|Pacific(?![\p{L}]))""",
     )
 
 private const val BARE = ' '
@@ -150,8 +159,9 @@ private const val HEAD = 8
 private val PRICE_BEFORE = Regex("""(?:chf|eur|usd|gbp|fr\.|€|\$|£) ?$""")
 private val PRICE_AFTER = Regex(""" ?(?:chf|eur|usd|gbp|fr\.|€|\$|£|%|euros?|franken)""")
 
-private val PREPOSITIONS = setOf("um", "at", "a", "alle", "ore", "from", "von", "de", "dalle", "ab")
-private val LEAD = Regex("""[ ,-]{0,3}(?:(?:um|at|a|alle|ore|from|von|de|dalle|ab) ){0,2}""")
+private val HOUR_LEADS = setOf("ore", "h")
+private val PREPOSITIONS = setOf("um", "at", "a", "alle", "ore", "h", "from", "von", "de", "dalle", "ab")
+private val LEAD = Regex("""[ ,(|-]{0,4}(?:(?:um|at|a|alle|ore|h|from|von|de|dalle|ab) ){0,2}""")
 private val RANGE = Regex(""" ?(?:-|bis|to|alle|a|until) ?""")
 private val CLOCK =
     Regex(

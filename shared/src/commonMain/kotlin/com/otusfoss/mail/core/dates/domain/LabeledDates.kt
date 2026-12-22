@@ -53,7 +53,7 @@ private fun DateLine.isLoneDate(): Boolean {
     return (text.substring(0, date.range.first) + text.substring(end)).all { it in AROUND_A_DATE }
 }
 
-private const val AROUND_A_DATE = " .,;|*-"
+private const val AROUND_A_DATE = " .,;|*-()"
 private const val LINES_DOWN = 8
 private const val LONGEST_LABEL = 30
 private val DATE_LABEL =
