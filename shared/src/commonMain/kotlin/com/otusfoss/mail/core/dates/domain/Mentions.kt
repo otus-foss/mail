@@ -55,7 +55,7 @@ private fun DateLine.mentions(context: SourceContext): List<Mention> {
     val after = cuesAfter()
     return dates.indices
         .filterNot(::crowded)
-        .flatMap { mentionsOf(it, before, after, context) } + movedMentions(context)
+        .flatMap { mentionsOf(it, before, after, context) } + movedMentions(context) + homeMentions(context)
 }
 
 internal fun DateLine.cuesBefore(): List<Cue> =

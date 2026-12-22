@@ -57,6 +57,7 @@ class EventLabelDatesTest {
             tuesday("Andata", "Il tuo treno\nAndata: 4 febbraio 2027, 09:12", "$FOURTH 09:12"),
             tuesday("Outbound", "Your flight\nOutbound: 4 February 2027, 09:12", "$FOURTH 09:12"),
             tuesday("rental pick-up", "Your rental car\nPick-up: 4 February 2027, 10:00", "$FOURTH 10:00"),
+            tuesday("heading", "Your flight\nDeparting\n4 February 2027 09:12 Gatwick", "$FOURTH 09:12"),
             tuesday("return", "Your flight\nReturn: 4 February 2027, 10:00"),
         )
 

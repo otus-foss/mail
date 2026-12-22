@@ -37,17 +37,28 @@ private val HEADINGS =
     setOf("termin", "ihr termin", "appointment", "your appointment", "rendez-vous", "votre rendez-vous") +
         setOf("appuntamento")
 
+/** "Dein Termin ist gebucht:" heads the date under it. */
+private val BOOKED_FOR =
+    Regex(
+        """(?<![\p{L}])(?:appointment|booking|reservation|termin|buchung|reservierung|reservation|rendez-vous|""" +
+            """appuntamento|prenotazione)(?![\p{L}])[^.!?:]{0,40}(?<![\p{L}])(?:confirmed|booked|gebucht|""" +
+            """bestatigt|reserviert|confirmee?|reservee?|confermat[oa]|prenotat[oa]) ?: ?$""",
+    )
+
 private val SAYS_NEW = wholeWords(listOf("new", "neue[rsn]?", "nouveau", "nouvelle", "nuov[oa]"))
 
 /** The phrases on this line that an appointment's or a booking's day may follow. */
 internal fun DateLine.eventCues(): List<Cue> =
     bookingCues() +
         travelCues() +
+        invitationCues() +
         cues(DateKind.Event, DATE_LABELS) +
         places(NEW_DATES).filter { hasColonAfter(it) }.map { Cue(DateKind.Event, it, anew = true) } +
         places(WHEN).filter { hasColonAfter(it) && isLabel(it) }.map { Cue(DateKind.Event, it, Need.Moment) } +
         places(WITH_COLON).filter { hasColonAfter(it) && opensPlainly(it) }.map { appointmentCue(it) } +
         places(CELLS).filter(::isCell).map { Cue(DateKind.Event, it) }
+
+private fun DateLine.confirmsBelow(): Boolean = BOOKED_FOR.containsMatchIn(folded) && nothingIsOff(folded)
 
 private fun DateLine.appointmentCue(range: IntRange): Cue =
     Cue(DateKind.Event, range, anew = SAYS_NEW.containsMatchIn(folded.substring(0, range.first)))
@@ -59,7 +70,7 @@ internal fun DateLine.headingCues(): List<Cue> {
     val range = from until from + said.length
     return listOfNotNull(
         travelHeading(said, range)
-            ?: Cue(DateKind.Event, range).takeIf { said in HEADINGS }
+            ?: Cue(DateKind.Event, range).takeIf { said in HEADINGS || confirmsBelow() }
             ?: Cue(DateKind.Event, range, Need.Moment).takeIf { said in WHEN_WORDS },
     )
 }

@@ -41,6 +41,9 @@ private val LEAVES =
     (LEAVING + LEAVING_DATES + FETCHING + listOf("check-in", "check in", "check-in date", "check in date")).folded() +
         listOf("abflug", "abfahrt", "hinflug", "hinfahrt", "hinreise")
 
+/** Headings that a mail about a colleague or new stock prints too. */
+private val TRIP_HEADINGS = setOf("departing", "departs", "arriving")
+
 /** A line of its own that heads the date under it. */
 private val HEADINGS =
     setOf("check-in", "arrival", "arrivee", "arrivo", "departure", "outbound", "outbound flight") +
@@ -65,7 +68,9 @@ internal fun DateLine.travelCues(): List<Cue> =
 internal fun travelHeading(
     said: String,
     range: IntRange,
-): Cue? = if (said in HEADINGS) travelCue(range, said, cell = true) else null
+): Cue? =
+    travelCue(range, said, cell = said !in TRIP_HEADINGS)
+        .takeIf { said in HEADINGS || said in TRIP_HEADINGS }
 
 /** A table's [cell] or a heading with its date is a clear statement of its own. */
 private fun travelCue(

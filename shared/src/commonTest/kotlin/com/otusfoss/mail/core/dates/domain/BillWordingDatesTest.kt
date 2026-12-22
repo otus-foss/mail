@@ -14,12 +14,14 @@ class BillWordingDatesTest {
             tuesday("Testphase", "Deine kostenlose Testphase von Planwerk endet am 29. Januar 2027.", TRIAL),
             tuesday("essai", "Votre essai gratuit de Planwise se termine le 29 janvier 2027.", TRIAL),
             tuesday("prova", "La tua prova gratuita di Planwise termina il 29 gennaio 2027.", TRIAL),
+            tuesday("free month", "Your free month of StreamBox runs out on 29 January 2027.", TRIAL),
         )
 
     @Test
     fun renewals() =
         check(
             tuesday("due for", "Your policy is due for renewal on 20 February 2027.", RENEWS),
+            tuesday("charge", "We'll charge your card $9 for your yearly plan on 20 February 2027.", RENEWS),
             tuesday("steht an", "Dein Abo steht am 20. Februar 2027 zur Verlängerung an.", RENEWS),
             tuesday(
                 "échéance",
@@ -39,6 +41,18 @@ class BillWordingDatesTest {
             tuesday("inviarci", "La preghiamo di inviarci il modulo entro il 29 gennaio.", DUE),
             tuesday("déposée", "Votre déclaration doit être déposée d'ici au 29 janvier 2027.", DUE),
             tuesday("Rückgabe", "Ausgeliehen: Der Atlas\nRückgabe bis 29.01.2027", DUE),
+            tuesday("mit", "Bitte gebt den Zettel bis 29. Januar eurem Kind mit.", DUE),
+            tuesday("reaches us", "Please make sure this reaches us by 29 January 2027.", DUE),
+            tuesday("eingegangen", "Die Gebühr muss bis am 29. Januar 2027 eingegangen sein.", DUE),
+            tuesday("due back", "These items are due back on 29 January 2027.", DUE),
+            tuesday("dites-moi", "Dites-moi si vous venez d'ici le 29 janvier.", DUE),
+            tuesday("whether", "Let us know by 29 January if you are coming.", DUE),
+            tuesday(
+                "a comma after the weekday",
+                "Bitte gebt den Zettel bis Freitag, 29. Januar, eurem Kind wieder mit.",
+                DUE,
+            ),
+            tuesday("ricordiamo", "Vi ricordiamo di versare la quota entro il 29 gennaio 2027.", DUE),
         )
 
     @Test

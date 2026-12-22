@@ -49,6 +49,7 @@ private val IN_BRACKETS = Regex("""\([^()]{0,60}\)""")
 private val BOOKED_SUBJECT =
     wholeWords(
         listOf("(?:your|deine|ihre|vos|i tuoi|le tue) (?:e-?)?(?:tickets|billets|biglietti)", "booking", "booked") +
+            listOf("(?:your seats|vos places|deine plätze|ihre plätze|i tuoi posti)") +
             listOf("\\p{L}{0,12}buchung", "gebucht", "réservation", "prenotazione", "registration", "registered") +
             listOf("anmeldung", "anmeldebestätigung", "inscription", "iscrizione"),
     )

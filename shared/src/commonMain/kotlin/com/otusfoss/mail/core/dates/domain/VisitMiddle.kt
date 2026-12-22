@@ -42,7 +42,11 @@ private fun areKnown(words: List<String>): Boolean {
 private fun isSmall(
     word: String,
     before: String?,
-): Boolean = word in MIDDLE_WORDS || isWhen(word) || (word in PEOPLE_WORDS && before?.all(Char::isDigit) == true)
+): Boolean =
+    word in MIDDLE_WORDS ||
+        isWhen(word) ||
+        (word in PEOPLE_WORDS && before?.all(Char::isDigit) == true) ||
+        SETTLED_BEFORE_COLON.matches(word)
 
 private fun String.plain(): String = trimEnd(',', '.', '!').folded()
 
@@ -50,6 +54,9 @@ private fun String.plain(): String = trimEnd(',', '.', '!').folded()
 private fun isWhen(word: String): Boolean = isWeekday(word) || CLOCK_WORD.matches(word)
 
 private const val MOST_WORDS = 10
+
+/** "La prenotazione è confermata: sabato" gives the day after its colon. */
+private val SETTLED_BEFORE_COLON = Regex("""(?:confirmed|booked|gebucht|bestatigt|confirmee?|confermat[oa]):""")
 
 private val CLOCK_WORD =
     Regex("""\d{1,2}(?:[:.h]\d\d)?(?:am|pm|uhr|h)?|-|–|uhr|am|pm|h|a\.m|p\.m|o'clock|ore""")

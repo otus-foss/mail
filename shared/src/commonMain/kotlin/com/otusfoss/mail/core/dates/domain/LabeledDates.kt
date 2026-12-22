@@ -8,7 +8,8 @@ internal fun labeled(
 ): List<Mention> =
     lines
         .getOrNull(index + 1)
-        ?.takeIf { it.isLoneDate() && lines.getOrNull(index + 2)?.startsWithDate() != true && !inColumns(lines, index) }
+        ?.takeIf { it.isValueOf(lines[index]) && !inColumns(lines, index) }
+        ?.takeIf { lines.getOrNull(index + 2)?.startsWithDate() != true }
         ?.let { labelOverDate(lines[index], it, context) }
         .orEmpty()
 
@@ -46,6 +47,13 @@ private fun labelOverDate(
     val before = joined.cuesBefore().filter { it.range.last < label.text.length } + label.headingCues()
     return if (last < 0 || joined.crowded(last)) emptyList() else joined.mentionsOf(last, before, emptyList(), context)
 }
+
+/** Under a trip's heading the line may go on to the station: "14 May 07:25 Gatwick". */
+private fun DateLine.isValueOf(label: DateLine): Boolean =
+    isLoneDate() || (startsWithTimedDate() && label.headingCues().any { it.stay })
+
+private fun DateLine.startsWithTimedDate(): Boolean =
+    startsWithDate() && dates.singleOrNull()?.let { timeAfter(it.range.last) } != null
 
 private fun DateLine.isLoneDate(): Boolean {
     val date = dates.singleOrNull() ?: return false

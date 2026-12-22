@@ -128,7 +128,9 @@ class HostileDatesTest {
                 listOf("your appointment has been moved to ", "ihr termin wurde auf den ", "when: 29.01.2027 ") +
                 listOf("departure: arrival: ", "your vehicle booked in for ", "you have until 29.01.2027 to ") +
                 listOf("free trial of ", "your subscription will continue ", "can you pay by 29.01.2027? yes ") +
-                listOf("please note that ", "the report must be filed by ", "engineer will ", "Booking\n29.01.2027 ")
+                listOf("please note that ", "the report must be filed by ", "engineer will ", "Booking\n29.01.2027 ") +
+                listOf("call at your property on 29.01.2027 ", "see you on 29.01.2027 at 10:00 ", "let us know if ") +
+                listOf("booking confirmed ", "we will charge on ", "gebt bis 29.01.2027, ")
         readsSoon(*phrases.map { repeated(it, length = ONE_LINE) }.toTypedArray())
         readsSoon(repeated("Outward\n29.01.2027, 10:00\n"), repeated("Show Name\nSat 30.01.2027, 20:00\n"))
     }

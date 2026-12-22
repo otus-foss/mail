@@ -20,13 +20,13 @@ internal val ACTS =
             listOf("let me know", "get back to", "fill in", "fill out", "enrol", "enroll", "provide", "renew") +
             listOf("melde", "meldet", "bescheid", "überweist", "schickt", "sendet", "zukommen", "eintragen") +
             listOf("inviate", "rispondere", "rispondi", "iscriversi", "confermare", "conferma", "effettuare") +
-            listOf("fare pervenire"),
+            listOf("fare pervenire", "reach us", "reaches us"),
     )
 
 /** German parts a verb around its date: "geben Sie es bis 29.01. ab", within one sentence. */
 internal val SPLIT_VERB =
     Regex(
-        """(?<![\p{L}])(?:(?:geben|gib|gebt)(?![\p{L}])[^!?]{0,120} ab|""" +
+        """(?<![\p{L}])(?:(?:geben|gib|gebt)(?![\p{L}])[^!?]{0,120} (?:ab|mit)|""" +
             """(?:gib|gebt|geben sie) (?:mir|uns)(?![\p{L}])[^!?]{0,120} bescheid|""" +
             """(?:reichen|reiche|reicht)(?![\p{L}])[^!?]{0,120} ein|""" +
             """(?:senden|sende|schicken|schicke|schickt)(?![\p{L}])[^!?]{0,120} zuruck|""" +
@@ -67,7 +67,8 @@ internal val REQUESTS =
             listOf("vergessen sie nicht", "vous devez", "tu dois", "n'oubliez pas", "non dimenticare") +
             listOf("non dimentichi", "denk daran", "denk dran", "denkt daran", "pensez à", "pense à") +
             listOf("ricordati di", "ricordatevi di", "ricordate di", "si ricordi di") +
-            listOf("we need your", "we would appreciate", "we'd appreciate"),
+            listOf("we need your", "we would appreciate", "we'd appreciate", "we remind you to") +
+            listOf("(?:vi|ti|le) ricordiamo di", "nous vous rappelons de", "wir erinnern (?:sie|euch|dich) daran"),
     )
 
 /** Asks when its sentence ends in a question mark, and grants otherwise: "Puoi pagare entro il". */
@@ -95,7 +96,10 @@ internal val IMPERATIVE =
             """pay|settle|transfer|submit|return|send|reply|respond|register|rsvp|confirm|complete|sign|upload|""" +
             """hand in|(?:make|arrange)(?: your| a)? payment|payable|zahlbar|pagabile|""" +
             """(?:zahlen|bezahlen|uberweisen|begleichen|reichen|senden|schicken|geben|melden) sie|""" +
-            """(?:gib|gebt|geben sie) (?:mir|uns)|""" +
+            """(?:gib|gebt|geben sie) (?:mir|uns)|sagt? (?:mir|uns)|""" +
+            """tell (?:me|us)|drop (?:me|us) a line|let (?:me|us) know|""" +
+            """dites-(?:moi|nous)|dis-(?:moi|nous)|(?:faites|fais)[- ](?:moi|nous) savoir|""" +
+            """fatemi sapere|fateci sapere|fammi sapere|""" +
             """zahle|bezahle|uberweise|begleiche|payez|reglez|versez|virez|renvoyez|retournez|repondez|""" +
             """inscrivez|envoyez|transmettez|confirmez|procedez|effectuez|""" +
             """paga|pagate|versa|versate|salda|saldate|invia|inviate|restituisci|restituite|rispondi|conferma|""" +
@@ -108,7 +112,8 @@ internal val BILL_MUST =
     Regex(
         """(?<![\p{L}])(?:(?:must|has to|needs to|should|is to) be (?:paid|settled|made|received)|""" +
             """(?:must|has to) reach us|""" +
-            """(?:muss|mussen)(?![\p{L}])[^!?]{0,80}(?:bezahlt|uberwiesen|beglichen) (?:werden|sein)|""" +
+            """(?:muss|mussen)(?![\p{L}])[^!?]{0,80}""" +
+            """(?:bezahlt|uberwiesen|beglichen|eingegangen|gutgeschrieben) (?:werden|sein)|""" +
             """(?:muss|mussen)(?![\p{L}])[^!?]{0,80}(?:eingehen|eintreffen|erfolgen)|""" +
             """(?:ist|sind)(?![\p{L}])[^!?]{0,80}zu (?:bezahlen|zahlen|begleichen|uberweisen)|""" +
             """doit (?:etre (?:reglee?|payee?|versee?|effectuee?)|nous parvenir)|""" +
@@ -121,6 +126,14 @@ internal val PAYING_NOUN =
         """[-*•|>· ]{0,4}(?:(?:your|full|final|the|ihre|die|votre|le|il|la) )?""" +
             """(?:payment|zahlung|uberweisung|paiement|reglement|pagamento|versement)(?: in full)?""" +
             """(?: (?:is required|is requested|is expected|must be made|must reach us))?(?: no later than)? ?""",
+    )
+
+/** "Let us know by Friday if you are coming" asks whether, which is no condition. */
+internal val WHETHER =
+    Regex(
+        """(?<![\p{L}])(?:let (?:me|us) know|dites-(?:moi|nous)|dis-(?:moi|nous)|""" +
+            """(?:faites|fais)[- ](?:moi|nous) savoir|fatemi sapere|fateci sapere|fammi sapere)""" +
+            """[^.!?,;]{0,40}(?<![\p{L}])(?:if|si|se)(?![\p{L}])(?! (?:we|i|nous|je|noi|io)(?![\p{L}]))""",
     )
 
 /** Reminders that are worded with "not", and polite words that look like a condition. */

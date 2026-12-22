@@ -101,8 +101,7 @@ private fun DateLine.meets(
         }
 
         Need.Moment -> {
-            !context.words.alerts &&
-                possibleDays(date, context.arrived, cue.kind)?.all { it > context.arrived } == true
+            isStillAhead(cue, date, context)
         }
 
         Need.Trip -> {
@@ -112,7 +111,24 @@ private fun DateLine.meets(
         Need.Car -> {
             context.words.car
         }
+
+        Need.Invitation -> {
+            namesItsHour(cue, date)
+        }
     }
+
+/** A moment still to come, in a mail that reports no sign-in or payment. */
+private fun isStillAhead(
+    cue: Cue,
+    date: WrittenDate,
+    context: SourceContext,
+): Boolean =
+    !context.words.alerts && possibleDays(date, context.arrived, cue.kind)?.all { it > context.arrived } == true
+
+private fun DateLine.namesItsHour(
+    cue: Cue,
+    date: WrittenDate,
+): Boolean = timeAfter(date.range.last) != null && nothingIsOff(sentenceText(cue.range).lowercase())
 
 private fun DateLine.isAsked(
     cue: Cue,

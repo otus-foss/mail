@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.text.wholeWords
 private val DUE =
     overlappingWords(
         listOf("due", "due on", "due by", "due date", "is due", "payment due", "amount due", "balance due") +
+            listOf("due back", "due back on", "due back by", "à rendre avant le", "da restituire entro") +
             listOf("due on or before") +
             listOf("payable by", "payable on") +
             listOf("deadline", "submission deadline") +

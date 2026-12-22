@@ -7,11 +7,12 @@ private const val TEST =
     "(?:testphase|testzeitraum|testversion|testabo|probeabo|probezeitraum|probemonat)(?: von \\d{1,3} tagen)?"
 private const val ESSAI = "(?:essai gratuit|période d'essai(?: gratuite?)?)(?: de \\d{1,3} jours)?"
 private const val PROVA = "(?:prova gratuita|periodo di prova(?: gratuit[oa])?)(?: di \\d{1,3} giorni)?"
-private const val ENDING = "(?:ends|will end|expires|will expire|is ending|is set to expire|runs until)"
+private const val FREE_TIME = "free (?:month|week)"
+private const val ENDING = "(?:ends|will end|expires|will expire|is ending|is set to expire|runs until|runs out)"
 
 private val ENDS =
     overlappingWords(
-        listOf("$TRIAL $ENDING(?: on)?", "trial end date") +
+        listOf("$TRIAL $ENDING(?: on)?", "$FREE_TIME $ENDING(?: on)?", "trial end date") +
             listOf("$TEST (?:endet am|läuft bis)", "ende der testphase") +
             listOf("$ESSAI (?:se termine|se terminera|prend fin|prendra fin|expire) le") +
             listOf("fin de l'essai", "fin de la période d'essai", "fine della prova(?: gratuita)?") +
@@ -31,7 +32,7 @@ private val AFTER =
 
 /** A trial and its end with the product's name between: "essai gratuit de Planwise se termine le". */
 private val TRIAL_OF =
-    overlappingWords(listOf("$TRIAL (?:of|for)", "\\p{L}{0,12}$TEST", ESSAI, PROVA))
+    overlappingWords(listOf("$TRIAL (?:of|for)", "$FREE_TIME (?:of|with)", "\\p{L}{0,12}$TEST", ESSAI, PROVA))
 private val ENDS_ON =
     overlappingWords(
         listOf("$ENDING on", "will end on", "endet am", "läuft am", "se termine le", "se terminera le") +

@@ -35,6 +35,15 @@ private val CHARGES =
 private val NEXT_CHARGE = overlappingWords(listOf("next payment", "next charge"))
 private val IS_ON = overlappingWords(listOf("is on", "will be on"))
 
+/** "We'll charge your card $9 for your plan on". */
+private val WILL_CHARGE =
+    overlappingWords(
+        listOf("we'll charge", "we will charge", "we'll bill", "we will bill", "wir belasten", "nous débiterons") +
+            listOf("nous prélèverons", "addebiteremo"),
+    )
+private val CHARGE_DAY = overlappingWords(listOf("on", "am", "le", "il"))
+private const val MOST_CHARGED = 8
+
 /** "steht am 20.02. zur Verlängerung an". */
 private val STANDS = overlappingWords(listOf("steht am"))
 private val FOR_RENEWAL = Regex(""" zur (?:verlangerung|erneuerung) an(?![\p{L}])""")
@@ -86,7 +95,10 @@ internal fun DateLine.renewalCues(): List<Cue> =
     cues(DateKind.Renewal, RENEWS) +
         cues(DateKind.Renewal, CHARGES, Need.Subscription) +
         cues(DateKind.Renewal, STANDS, follows = FOR_RENEWAL) +
-        spanCues(DateKind.Renewal, NEXT_CHARGE, IS_ON, MOST_BETWEEN, OTHER_CHARGE).map {
+        (
+            spanCues(DateKind.Renewal, NEXT_CHARGE, IS_ON, MOST_BETWEEN, OTHER_CHARGE) +
+                spanCues(DateKind.Renewal, WILL_CHARGE, CHARGE_DAY, MOST_CHARGED, OTHER_CHARGE)
+        ).map {
             it.copy(need = Need.Subscription)
         } +
         spanCues(DateKind.Renewal, EXTENDS, ON, MOST_BETWEEN, CONDITION)

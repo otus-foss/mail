@@ -30,6 +30,9 @@ internal enum class Need {
 
     /** A mail about a car. */
     Car,
+
+    /** A time of day beside the date, in a sentence that calls nothing off. */
+    Invitation,
 }
 
 /**

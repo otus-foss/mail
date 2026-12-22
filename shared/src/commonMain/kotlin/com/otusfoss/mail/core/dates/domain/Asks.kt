@@ -12,7 +12,7 @@ internal fun asks(
     sentence: String,
     place: Int,
 ): Boolean {
-    val words = NO_CONDITION.replace(sentence, " ")
+    val words = WHETHER.replace(NO_CONDITION.replace(sentence, " "), " ")
     val refused = CANCELLING.containsMatchIn(words) || CONDITION.containsMatchIn(words) || negatesAnAct(words)
     return !refused &&
         (
@@ -65,10 +65,19 @@ private fun isRequested(sentence: String): Boolean {
     val said = NOTE.replace(sentence, " ")
     return REQUESTS.findAll(said).any { request ->
         val clause = said.substring(request.range.last + 1).removePrefix(",")
-        val asked = clause.substring(0, CLAUSE_BREAK.find(clause)?.range?.first ?: clause.length)
-        ACTS.containsMatchIn(asked) || SPLIT_VERB.containsMatchIn(asked)
+        val end = CLAUSE_BREAK.find(clause)?.range?.first ?: clause.length
+        ACTS.containsMatchIn(clause.substring(0, end)) || splitsAround(clause, end)
     }
 }
+
+/**
+ * Whether a parted verb opens before [end]; its other part may stand past a comma, such as the one
+ * in "bis Montag, 25. Januar, eurem Kind mit".
+ */
+private fun splitsAround(
+    clause: String,
+    end: Int,
+): Boolean = SPLIT_VERB.find(clause)?.let { it.range.first < end } == true
 
 private fun isObliged(sentence: String): Boolean =
     OWED.containsMatchIn(sentence) &&
