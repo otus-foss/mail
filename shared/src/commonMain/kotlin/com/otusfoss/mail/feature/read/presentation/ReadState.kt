@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.memberMailboxes
+import com.otusfoss.mail.core.messages.domain.threadMailboxes
 import com.otusfoss.mail.core.messages.presentation.EditObserver
 import com.otusfoss.mail.core.messages.presentation.MailEdit
 import com.otusfoss.mail.core.messages.presentation.empty
@@ -117,9 +118,17 @@ class ReadState(
      * Each email's mailboxes by Email id, newest first: the pages', and, unless the server gave
      * them, those of the [row]'s listed emails that no page is.
      */
-    fun mailboxes(row: MailMessage): Map<String, Set<String>> {
+    fun mailboxes(row: MailMessage): Map<String, Set<String>> = pagedWith(row.memberMailboxes)
+
+    /**
+     * [mailboxes] with every email of the thread the [row] knows, listed or not. The date strip
+     * picks its date from these.
+     */
+    fun threadMailboxes(row: MailMessage): Map<String, Set<String>> = pagedWith(row.threadMailboxes)
+
+    private fun pagedWith(listed: Map<String, Set<String>>): Map<String, Set<String>> {
         val paged = pages.filter { it.emailId.isNotEmpty() }.associate { it.emailId to it.location.mailboxIds }
-        return if (complete) paged else paged.withListed(row.memberMailboxes, gone = edited - paged.keys)
+        return if (complete) paged else paged.withListed(listed, gone = edited - paged.keys)
     }
 
     /**

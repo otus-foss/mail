@@ -34,6 +34,19 @@ val MailMessage.memberMailboxes: Map<String, Set<String>>
         (conversation?.members?.associate { it.emailId to it.mailboxIds } ?: mapOf(emailId to location.mailboxIds))
             .filterKeys { it.isNotEmpty() }
 
+/**
+ * Each email's mailboxes by Email id, newest first: every email of the row's thread it knows, else
+ * [memberMailboxes].
+ */
+val MailMessage.threadMailboxes: Map<String, Set<String>>
+    get() =
+        conversation
+            ?.emails
+            ?.associate { it.emailId to it.mailboxIds }
+            ?.filterKeys { it.isNotEmpty() }
+            ?.takeIf { it.isNotEmpty() }
+            ?: memberMailboxes
+
 /** This row with each email of [mailboxes], by Email id, in exactly those mailboxes. */
 fun MailMessage.withMailboxes(mailboxes: Map<String, Set<String>>): MailMessage =
     copy(
@@ -41,7 +54,8 @@ fun MailMessage.withMailboxes(mailboxes: Map<String, Set<String>>): MailMessage 
         conversation =
             conversation?.let { thread ->
                 val members = thread.members.map { it.copy(mailboxIds = mailboxes[it.emailId] ?: it.mailboxIds) }
-                thread.copy(members = members)
+                val emails = thread.emails.map { it.copy(mailboxIds = mailboxes[it.emailId] ?: it.mailboxIds) }
+                thread.copy(members = members, emails = emails)
             },
     )
 

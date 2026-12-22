@@ -23,15 +23,15 @@ internal data class ShownDate(
 )
 
 /**
- * The date the conversation's strip names on [source]'s day. Until the pages load, the row knows its
- * emails and their mailboxes, so the strip does not appear late.
+ * The date the conversation's strip names on [source]'s day. Until the pages load, the row knows the
+ * thread's emails and their mailboxes, so the strip does not appear late and names what the row does.
  */
 internal fun ReadState.countingDate(
     source: ReadStripSource,
     dates: MailDates,
 ): DatedMail? {
     val loginId = source.row.location.accountId
-    val newestFirst = mailboxes(source.row).map { (emailId, boxes) -> MessageKey(loginId, emailId) to boxes }
+    val newestFirst = threadMailboxes(source.row).map { (emailId, boxes) -> MessageKey(loginId, emailId) to boxes }
     return conversationDate(newestFirst, source.folders, source.today, dates::speaksFor) { dates[it] }
 }
 

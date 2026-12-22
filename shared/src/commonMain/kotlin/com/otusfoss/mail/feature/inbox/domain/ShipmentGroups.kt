@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.inbox.domain
 
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.FiledEmail
 import com.otusfoss.mail.core.messages.domain.MailConversation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
@@ -50,6 +51,7 @@ private fun List<MailMessage>.parcelRow(): MailMessage {
             senders = rows.map { it.sender }.distinctBy { EmailAddressKey(it.address) },
             answered = rows.any { it.attributes.answered },
             members = rows.map { it.member() },
+            emails = rows.map { FiledEmail(it.emailId, it.location.mailboxIds, it.received) },
             invite = rows.any { it.attributes.invite },
             shipmentPages = rows.map { it.copy(conversation = null) },
         )

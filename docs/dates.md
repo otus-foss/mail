@@ -222,7 +222,9 @@ same roles that raise no alert. A mail that is also in Spam counts as spam.
 In a conversation, `conversationDate` goes from the newest mail that counts to the oldest and takes
 the first date that is not over and that no newer mail speaks for. Every action works on the mail
 that date is in. Until the server has given the conversation, the list's row supplies the mails that
-no page holds, and their mailboxes, so a load that fails or an offline copy loses no date.
+no page holds, and their mailboxes, so a load that fails or an offline copy loses no date. The row
+holds every email of the thread (`MailConversation.emails`, newest first), in every folder, so a
+row and its open mail name the same date.
 
 A newer mail speaks for older dates of a kind (`SpokenFor`):
 

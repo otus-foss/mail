@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.mail.isFlagged
 import com.otusfoss.mail.core.mail.isSeen
 import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mail.receivedTime
+import com.otusfoss.mail.core.messages.domain.FiledEmail
 import com.otusfoss.mail.core.messages.domain.MailConversation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
@@ -56,6 +57,10 @@ internal fun MailMessage.inConversation(
             answered = counted.any { it.isAnswered },
             invite = counted.any { it.hasInvite },
             members = listed.map { ThreadMember(it.id, it.boxes, mailboxId, it.flags, location.mailboxRole) },
+            emails =
+                newestFirst.mapNotNull { email ->
+                    email.received?.let { FiledEmail(email.id, email.boxes, receivedAt(it, zone)) }
+                },
             exchanged = counted.any(view::isSent) && counted.any { !view.isSent(it) },
             reply =
                 ReplyState(
@@ -83,8 +88,8 @@ private val EmailObject.flags: Set<MessageFlag>
 
 /**
  * One row per thread, newest conversation first. Each mailbox of a list lists its own row of a
- * thread, so rows of one thread merge: the newest row email stays, with every listed member and the
- * marks and mailboxes of all of them. Rows of the same age keep their order, so a message in two
+ * thread, so rows of one thread merge: the newest row email stays, with every listed member, every
+ * email, and the marks and mailboxes of all of them. Rows of the same age keep their order, so a message in two
  * mailboxes stays under the first. A row of a folder that lists each email apart stays apart.
  */
 internal fun List<MailMessage>.mergedByThread(): List<MailMessage> =
@@ -103,11 +108,16 @@ private fun merge(
     val (kept, other) = if (second.received.sortKey > first.received.sortKey) second to first else first to second
     val conversation = kept.conversation ?: return kept
     val members = (conversation.members + other.conversation?.members.orEmpty()).distinctBy { it.emailId }
+    val emails =
+        (conversation.emails + other.conversation?.emails.orEmpty())
+            .distinctBy { it.emailId }
+            .sortedByDescending { it.received.sortKey }
     val latest = latest(conversation, other.conversation)
     return kept.copy(
         conversation =
             conversation.copy(
                 members = members,
+                emails = emails,
                 exchanged = conversation.exchanged || other.conversation?.exchanged == true,
                 invite = conversation.invite || other.conversation?.invite == true,
                 last = latest.last,
