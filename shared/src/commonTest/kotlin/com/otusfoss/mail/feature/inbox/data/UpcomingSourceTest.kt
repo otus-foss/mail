@@ -138,7 +138,7 @@ class UpcomingSourceTest {
         runTest {
             server.add(emailAt("m2", 10).replace("t-m2", "t-m1"))
             mail("other", "a")
-            val source = upcoming("m1" to dated(20), "m2" to dated(9), "other" to dated(15))
+            val source = upcoming("m1" to dated(20, DateKind.Renewal), "m2" to dated(9), "other" to dated(15))
 
             val rows = source.page()
 
@@ -152,6 +152,14 @@ class UpcomingSourceTest {
                     ?.at
                     ?.date,
             )
+        }
+
+    @Test
+    fun aDueDateChangedToADayThatIsOverTakesTheConversationOff() =
+        runTest {
+            server.add(emailAt("m2", 10).replace("t-m2", "t-m1"))
+
+            assertEquals(emptyList(), upcoming("m1" to dated(20), "m2" to dated(9)).ids())
         }
 
     @Test
