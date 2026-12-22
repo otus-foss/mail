@@ -1,6 +1,5 @@
 package com.otusfoss.mail.core.dates.domain
 
-import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
 
 /** A date with a phrase beside it: the [days] it can mean, an event's [time], and the [words] around it. */
@@ -34,9 +33,12 @@ private fun DateLine.mentions(context: SourceContext): List<Mention> {
 }
 
 internal fun DateLine.cuesBefore(): List<Cue> =
-    (dueCues() + renewalCues() + trialCues() + eventCues()).sortedBy { it.range.first }
+    (dueCues() + renewalCues() + trialCues() + eventCues())
+        .filterNot { statesTerm(it.range) }
+        .sortedBy { it.range.first }
 
-private fun DateLine.cuesAfter(): List<Cue> = dueAfterCues() + renewalAfterCues() + trialAfterCues()
+private fun DateLine.cuesAfter(): List<Cue> =
+    (dueAfterCues() + renewalAfterCues() + trialAfterCues()).filterNot { statesTerm(it.range) }
 
 /** Whether another date follows or leads the one at [index] directly, as columns of a table do. */
 internal fun DateLine.crowded(index: Int): Boolean =
@@ -59,10 +61,12 @@ internal fun DateLine.mentionsOf(
     context: SourceContext,
 ): List<Mention> {
     val date = dates[index]
+    if (isDocumentDate(date)) return emptyList()
     val found =
         before.filter { reaches(it, date) }.map { it to false } +
             after.filter { reachesBack(it, index) }.map { it to true }
     return found
+        .filterNot { (cue, _) -> cue.kind in NOT_AT_A_START && isStartOrLimit(date, cue.range) }
         .groupBy { it.first.kind }
         .values
         .mapNotNull { cues -> cues.firstNotNullOfOrNull { (cue, follows) -> mention(date, cue, follows, context) } }
@@ -83,15 +87,11 @@ private fun DateLine.reachesBack(
     index: Int,
 ): Boolean {
     val date = dates[index]
-    val from = date.range.last + 1
-    val near = cue.range.first in from..from + LONGEST_WAY_BACK
-    if (!near || dates.getOrNull(index + 1)?.let { it.range.first < cue.range.first } == true) return false
-    val head = folded.substring(maxOf(0, date.range.first - WORD_BEFORE), date.range.first)
-    return folded.substring(from, cue.range.first).split(' ').count { it.isNotEmpty() } <= MOST_WORDS_BACK &&
-        sentence(date.range.first..date.range.last).last >= cue.range.last &&
+    val next = dates.getOrNull(index + 1)
+    return sameClause(date, cue.range) &&
+        (next == null || next.range.first >= cue.range.first) &&
         dates.none { it.range.first > cue.range.last && leadsTo(cue.range.last + 1, it.range.first, cue.kind) } &&
-        !DOCUMENT_DATE.containsMatchIn(head) &&
-        !(cue.kind == DateKind.Renewal && RUNS_UNTIL.containsMatchIn(head))
+        !isDatedFrom(date)
 }
 
 private fun DateLine.mention(
@@ -109,14 +109,6 @@ private fun DateLine.mention(
 }
 
 private const val LONGEST_LINK = 10
-private const val MOST_WORDS_BACK = 12
-private const val LONGEST_WAY_BACK = 150
-private const val WORD_BEFORE = 10
 
+private val NOT_AT_A_START = setOf(DateKind.Renewal, DateKind.TrialEnd)
 private val BETWEEN_DATES = Regex("""(?:[ ,/&+|-]|(?:and|or|to|bis|und|oder|au|a|e|o|al) )*""")
-
-/** Words before a date that make it a document's own: "die Rechnung vom 15.01. ist fällig". */
-private val DOCUMENT_DATE = Regex("""(?<![\p{L}])(?:vom|von|of|from|dated|du|del|dal|seit|since) $""")
-
-/** "bis 29.01. verlängert" runs until then, and does not renew then. */
-private val RUNS_UNTIL = wholeWords(listOf("bis(?: zum)?", "until", "through", "jusqu'au", "fino al"))

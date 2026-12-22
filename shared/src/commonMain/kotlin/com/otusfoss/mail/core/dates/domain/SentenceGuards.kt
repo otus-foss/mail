@@ -11,9 +11,16 @@ internal fun DateLine.allows(
     if (OFFER.containsMatchIn(sentence) || !meets(cue.need, sentence, context)) return false
     return when (cue.kind) {
         DateKind.Due -> stillDue(cue, sentence)
-        DateKind.Renewal -> context.renews
-        DateKind.TrialEnd, DateKind.Event -> true
+        DateKind.Renewal -> context.renews && !negated(cue)
+        DateKind.TrialEnd -> !negated(cue)
+        DateKind.Event -> true
     }
+}
+
+/** Whether "not" stands in the clause right before the phrase. */
+private fun DateLine.negated(cue: Cue): Boolean {
+    val before = folded.substring(maxOf(0, cue.range.first - NEGATION_REACH), cue.range.first)
+    return NOT.containsMatchIn(before.takeLastWhile { it !in ",:;." })
 }
 
 /** Money coming back, a deadline that moved and a "nothing is due" leave the reader no date to keep. */
@@ -123,6 +130,7 @@ private val NEGATED =
     )
 
 private const val NEGATION_REACH = 30
+private val NOT = Regex("""(?<![\p{L}])(?:not|nicht|pas|non)(?![\p{L}])|n't""")
 
 private val BILL = wholeWords(listOf("fattura", "bolletta", "pagamento", "rata", "importo"))
 private val TRIAL = wholeWords(listOf("prova gratuita", "periodo di prova"))

@@ -26,7 +26,10 @@ private val ON = overlappingWords(listOf("am"))
 
 /** With these between, "am" names when to cancel, not when it renews. */
 private val CONDITION =
-    Regex(""",|(?<![\p{L}])(?:wenn|falls|sofern|nicht|bis|ausser|außer|kue?ndigen|kue?ndigst|kue?ndigt)(?![\p{L}])""")
+    Regex(
+        """,|(?<![\p{L}])(?:wenn|falls|sofern|nicht|bis|ausser|außer|kue?ndigen|kue?ndigst|kue?ndigt)(?![\p{L}])""" +
+            "|$TERM_PATTERN",
+    )
 
 private val AFTER =
     overlappingWords(
