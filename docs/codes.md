@@ -97,8 +97,9 @@ Screens put a shown code between left-to-right isolate marks, so a right-to-left
 "482 913" in order. Copy gets the value alone.
 
 An alert finds its code in the subject and the preview alone, since it has no body. It shows the
-code only inside the sender's own words, and puts the same marks around it there. See
-[notifications](notifications.md#buttons) for how an alert ends with its code.
+code only inside the sender's own words, and puts the same marks around it there, reading spaces,
+dashes and digits as the finder does. See [notifications](notifications.md#buttons) for how an
+alert ends with its code.
 
 ## Not done yet
 

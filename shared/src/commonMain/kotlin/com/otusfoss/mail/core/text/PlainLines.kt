@@ -18,6 +18,15 @@ internal fun String.plainLines(maxChars: Int): List<String> =
         .flatMap { it.pieces() }
         .filter { it.isNotEmpty() }
 
+/**
+ * This text's characters as [plainLines] reads them, each with the index it has here, so that what a
+ * finder found can be found again in the sender's own words.
+ */
+internal fun String.plainCharacters(): List<IndexedValue<Char>> {
+    val read = withIndex().flatMap { (index, char) -> plainChar(char).map { IndexedValue(index, it) } }
+    return read.filterIndexed { at, char -> char.value != ' ' || read.getOrNull(at - 1)?.value != ' ' }
+}
+
 /** This line in pieces of at most [MAX_LINE] characters, cut at a space where it has one. */
 private fun String.pieces(): List<String> {
     if (length <= MAX_LINE) return listOf(this)

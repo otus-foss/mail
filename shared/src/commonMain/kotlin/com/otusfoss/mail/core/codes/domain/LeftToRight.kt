@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.codes.domain
 
+import com.otusfoss.mail.core.text.plainCharacters
+
 /**
  * [text] between a left-to-right isolate and its end (Unicode UAX 9), so a right-to-left line does
  * not put its groups in the other order, as "482 913" would read "913 482".
@@ -16,10 +18,15 @@ fun withCodeLeftToRight(
 ): String {
     val characters = code.orEmpty().filter { it.isLetterOrDigit() }
     if (characters.isEmpty()) return text
+    // Read as the finder reads it, or a code it found with a narrow space or other digits is missed.
+    val read = text.plainCharacters()
     // A space or a dash may part any two characters, as senders write "482 913" for 482913.
-    val written = characters.toList().joinToString("[ \u00a0-]?")
+    val written = characters.toList().joinToString("[ -]?")
     return Regex("(?<![\\p{L}\\p{N}])$written(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
-        .replace(text) { leftToRight(it.value) }
+        .findAll(read.map { it.value }.joinToString(""))
+        .map { read[it.range.first].index..read[it.range.last].index }
+        .toList()
+        .foldRight(text) { place, marked -> marked.replaceRange(place, leftToRight(marked.substring(place))) }
 }
 
 private const val LEFT_TO_RIGHT_ISOLATE = '\u2066'

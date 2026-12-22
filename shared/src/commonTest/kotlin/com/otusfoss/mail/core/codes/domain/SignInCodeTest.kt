@@ -128,5 +128,28 @@ class SignInCodeTest {
         assertEquals("482913", code.value)
     }
 
+    @Test
+    fun aCodeInTheSendersWordsReadsLeftToRightHoweverItsGroupsAreParted() {
+        val spaces = listOf("\u00A0", "\u202F", "\u2009", "  ", " \u200B")
+        val dashes = listOf("-", "\u2011", "\u2013")
+        val parted = (spaces + dashes + "\u200B").map { "482${it}913" } + "٤٨٢ ٩١٣"
+
+        parted.forEach { written ->
+            assertEquals("482913", codeIn("Code", "Your code is $written"), written)
+            assertEquals("Code ${isolated(written)}.", withCodeLeftToRight("Code $written.", "482913"), written)
+        }
+    }
+
+    @Test
+    fun onlyAWholeCodeOnOneLineReadsLeftToRight() {
+        listOf("1482913", "482\n913", "482 - 913", "").forEach {
+            assertEquals(it, withCodeLeftToRight(it, "482913"))
+        }
+        assertEquals(
+            "${isolated("482 913")} or ${isolated("482913")}",
+            withCodeLeftToRight("482 913 or 482913", "482913"),
+        )
+    }
+
     private fun isolated(text: String) = "\u2066$text\u2069"
 }
