@@ -1,0 +1,113 @@
+package com.otusfoss.mail.core.dates.data
+
+import com.otusfoss.mail.core.dates.domain.FoundDates
+import com.otusfoss.mail.core.messages.data.schemaItems
+import kotlinx.datetime.TimeZone
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTimedValue
+
+/** Each mail here is read in one pass: reading it again from every tag or line would take minutes. */
+class HostileMailDateTest {
+    private val reader = MailDateReader(zone = { TimeZone.of("Europe/Zurich") }) { _, _, _, _ -> emptyList() }
+    private val item = """<div itemscope itemtype="https://schema.org/EventReservation">"""
+    private val script = """<script type="application/ld+json">"""
+
+    private fun quick(
+        name: String,
+        html: String? = null,
+        plain: String? = null,
+        subject: String = "Your booking",
+    ): FoundDates {
+        val (found, time) = measureTimedValue { reader.read(dateMail(plain, html, subject)) }
+        assertTrue(time < LIMIT, "$name took $time")
+        return found
+    }
+
+    @Test
+    fun deeplyNestedDataIsDropped() {
+        val json = script + "[".repeat(DEEP) + "]".repeat(DEEP) + "</script>"
+        assertEquals(FoundDates(), quick("json", json))
+        assertTrue(schemaItems(json).isEmpty())
+        val tags = item + "<div itemprop=a>".repeat(DEEP)
+        assertTrue(schemaItems(tags).isEmpty())
+        quick("tags", tags)
+    }
+
+    @Test
+    fun tenThousandItemsAreCutToFifty() {
+        val one = """{"@type":"EventReservation","reservationFor":{"startDate":"2027-03-12"}}"""
+        // Small ones, so that all of them fit within what is read.
+        val others = List(MANY) { """{"@type":"A"}""" }.joinToString()
+        val json = "$script[$one,$others]</script>"
+        assertEquals(1, quick("array", json).dates.size)
+        assertEquals(50, schemaItems(json).size)
+        quick("too long", script + List(MANY) { one }.joinToString(prefix = "[", postfix = "]") + "</script>")
+        assertEquals(50, schemaItems("$item</div>".repeat(MANY)).size)
+        quick("microdata", "$item</div>".repeat(MANY))
+        quick("scripts", "$script$one</script>".repeat(MANY))
+        val parts = List(MANY) { """{"@type":"FlightReservation"}""" }.joinToString()
+        quick("package", """$script{"@type":"ReservationPackage","subReservation":[$parts]}</script>""")
+    }
+
+    @Test
+    fun unclosedMarkupIsReadOnce() {
+        listOf(
+            "<div>",
+            "<p hidden>x",
+            "<div style=\"display:none\">",
+            "<span itemprop=name>",
+            item,
+            "<script>",
+            "<style>",
+            "<!--",
+            "<![CDATA[",
+            "<",
+            "<a title=\"",
+            "<blockquote type=cite>",
+            "<div class=gmail_quote>",
+            "</p",
+            "&#",
+            "&",
+        ).forEach { quick(it, item + it.repeat(MEGABYTE / it.length)) }
+    }
+
+    @Test
+    fun aMegabyteOfAttributesIsReadOnce() {
+        listOf("a=b ", "a ", " = ", "x=\"y\" ", "itemprop=name ", "content='").forEach {
+            val attributes = it.repeat(MEGABYTE / it.length)
+            quick(it, "$item<div $attributes></div></div>")
+            quick("itemtype $it", "<div itemscope itemtype=\"${attributes.take(200_000)}\"></div>")
+        }
+    }
+
+    @Test
+    fun hugeStringsAndNumbersAreRead() {
+        val huge = "9".repeat(90_000)
+        val json =
+            """$script{"@type":"EventReservation","reservationNumber":$huge,
+            "reservationFor":{"name":"$huge","startDate":"2027-03-12"}}</script>"""
+        val date = quick("huge", json).dates.single()
+        assertEquals(200, date.title?.length)
+        assertEquals("9".repeat(100) + "|" + "9".repeat(200), date.booking)
+        quick("start", """$script{"@type":"EventReservation","reservationFor":{"startDate":"$huge"}}</script>""")
+    }
+
+    @Test
+    fun aMegabyteOfTextIsReadOnce() {
+        val zulu = concert("2027-03-12T20:00:00Z")
+        listOf("20:00 ", "8 p.m.", "20.00.", "1", "1:", "> ", "-----Original Message-----\n", "On a wrote\n").forEach {
+            val text = it.repeat(MEGABYTE / it.length)
+            quick(it, zulu, text)
+        }
+        quick("subject", plain = "Hi", subject = "Re: ".repeat(MEGABYTE / 4))
+        quick("spaces", plain = "Hi", subject = "Re" + " ".repeat(MEGABYTE))
+    }
+}
+
+private const val DEEP = 100_000
+private const val MANY = 10_000
+private const val MEGABYTE = 1_000_000
+private val LIMIT = 5.seconds

@@ -1,0 +1,51 @@
+package com.otusfoss.mail.core.dates.data
+
+import com.otusfoss.mail.core.dates.domain.DateKind
+import com.otusfoss.mail.core.dates.domain.FoundDates
+import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.mail.EmailObject
+import com.otusfoss.mail.core.messages.data.hasInvite
+import com.otusfoss.mail.core.messages.data.schemaItems
+import com.otusfoss.mail.core.messages.domain.isForward
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
+
+/**
+ * Reads the dates in a mail from its body, as the device keeps it. [written] finds those the mail
+ * puts in words; booking data is read here. Who sent the mail is for the caller to check. A forward
+ * gives nothing unless [trackForwards] is on, as with parcels.
+ */
+class MailDateReader(
+    private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    private val trackForwards: Boolean = false,
+    private val written: (
+        subject: String,
+        texts: List<String>,
+        arrived: LocalDate,
+        fromList: Boolean,
+    ) -> List<MailDate>,
+) {
+    /** The dates in [email], soonest first. It never throws: a body that cannot be read gives none. */
+    fun read(email: EmailObject): FoundDates {
+        if (!trackForwards && email.subject.orEmpty().isForward) return FoundDates()
+        return runCatching { datesIn(email) }.getOrDefault(FoundDates())
+    }
+
+    private fun datesIn(email: EmailObject): FoundDates {
+        val zone = zone()
+        val arrived = Instant.parse(email.receivedAt).toLocalDateTime(zone).date
+        val body = email.writtenBody()
+        val booked =
+            body.html
+                ?.let { bookingDates(schemaItems(it), body.texts, arrived, zone) }
+                ?: FoundDates()
+        // The invite card and the booking data speak for an event better than a phrase does.
+        val eventsSpokenFor = email.hasInvite || booked.dates.isNotEmpty() || booked.calledOff.isNotEmpty()
+        val phrased =
+            written(email.subject.orEmpty(), body.texts, arrived, email.fromList)
+                .filter { !eventsSpokenFor || it.kind != DateKind.Event }
+        return booked.copy(dates = (booked.dates + phrased).sortedWith(SOONEST_FIRST))
+    }
+}

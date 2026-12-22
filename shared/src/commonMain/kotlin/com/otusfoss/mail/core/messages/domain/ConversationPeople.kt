@@ -51,16 +51,20 @@ private val MailSender.key: String
 /** Names the recipient of a note the user wrote only to themselves. */
 const val SELF_NAME = "yourself"
 
+/** Whether a subject says its mail was forwarded, also behind a reply prefix, as in "Re: Fwd:". */
+internal val String.isForward: Boolean
+    get() = trim().noticePrefixes().any { it.groups[1] != null }
+
+/** The reply and forward prefixes at the start of a subject, in many languages. */
+private fun String.noticePrefixes(): Sequence<MatchResult> =
+    generateSequence(NOTICE_PREFIX.matchAt(this, 0)) { NOTICE_PREFIX.matchAt(this, it.range.last + 1) }
+
 /** A delivery service can link notices in a thread. Only the subject marks a reply or a forward here. */
 internal fun String.notificationSubject(allowForwards: Boolean): String? {
     val subject = trim()
-    var start = 0
-    while (true) {
-        val prefix = NOTICE_PREFIX.matchAt(subject, start) ?: break
-        if (!allowForwards || prefix.groups[1] == null) return null
-        start = prefix.range.last + 1
-    }
-    return subject.substring(start)
+    val prefixes = subject.noticePrefixes().toList()
+    if (prefixes.any { !allowForwards || it.groups[1] == null }) return null
+    return subject.substring(prefixes.lastOrNull()?.let { it.range.last + 1 } ?: 0)
 }
 
 private const val FORWARD = "fwd?|wg"
