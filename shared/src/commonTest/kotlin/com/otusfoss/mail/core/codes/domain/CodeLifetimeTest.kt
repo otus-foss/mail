@@ -121,6 +121,41 @@ class CodeLifetimeTest {
         )
 
     @Test
+    fun onlyTheCodeHasTheCodesLifetime() =
+        check(
+            Lifetime("a ticket", "Your ticket is valid for 90 minutes.", null),
+            Lifetime("German ticket", "Dein Ticket ist 24 Stunden gültig.", null),
+            Lifetime("French ticket", "Votre billet est valable 2 heures.", null),
+            Lifetime("a guest pass", "Your guest pass is valid for 24 hours.", null),
+            Lifetime("a reservation", "Your reservation is good for 15 minutes.", null),
+            Lifetime("a prescription", "The prescription is valid for 7 days.", null),
+            Lifetime("it, after a ticket", "Your ticket is attached. It is valid for 90 minutes.", null),
+            Lifetime("entering a ticket", "Use your ticket within 90 minutes.", null),
+            Lifetime("a ticket's validity", "Ticket-Gültigkeit: 90 Minuten", null),
+        )
+
+    @Test
+    fun theCodeAsSubject() =
+        check(
+            Lifetime("the pin", "Your PIN is valid for 10 minutes.", 10.minutes),
+            Lifetime("a one-time password", "The one-time password is valid for 10 minutes.", 10.minutes),
+            Lifetime("sent to you", "The code we sent to your email is valid for 10 minutes.", 10.minutes),
+            Lifetime("it, after the code", "Your code is below.\n482913\nIt is valid for 10 minutes.", 10.minutes),
+            Lifetime("it, after its digits", "Your code is 482913 and is valid for 10 minutes.", 10.minutes),
+        )
+
+    @Test
+    fun moreWaysToSayIt() =
+        check(
+            Lifetime("you have", "Your code is below. You have 10 minutes to enter it.", 10.minutes),
+            Lifetime("you have, the code", "You have 10 minutes to enter the code.", 10.minutes),
+            Lifetime("you have, something else", "You have 10 minutes to enter the draw.", null),
+            Lifetime("Gültigkeit", "Gültigkeit: 10 Minuten", 10.minutes),
+            Lifetime("durée de validité", "Durée de validité : 15 minutes", 15.minutes),
+            Lifetime("valide", "Ce code est valide 10 minutes.", 10.minutes),
+        )
+
+    @Test
     fun twoTimesGiveNone() {
         check(
             Lifetime("two codes' times", "Valid for 10 minutes. The backup expires in 1 hour.", null),

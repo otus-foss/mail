@@ -12,12 +12,15 @@ internal val RUNS_FOR =
         "expires after",
         "expire after",
         "gültig für",
+        "gültigkeit",
         "läuft in",
         "verfällt in",
         "verfällt nach",
         "valable",
         "valable pendant",
         "valide pendant",
+        "valide",
+        "durée de validité",
         "expire dans",
         "expirera dans",
         "valido per",
@@ -73,37 +76,6 @@ internal val CODE_NAMES =
     listOf("login code", "log-in code", "sign-in code", "reset code", "password reset code", "session code") +
         listOf("invitation code", "invite code", "code de connexion", "code de réinitialisation") +
         listOf("codice di accesso", "codice d'accesso", "codice accesso", "code d'invitation")
-
-/** Words for what has a time of its own in sign-in mail, when the sentence names no code. */
-internal val OTHER_THINGS =
-    listOf(
-        "link",
-        "session",
-        "sitzung",
-        "locked",
-        "blocked",
-        "gesperrt",
-        "bloqué",
-        "bloccato",
-        "reply",
-        "respond",
-        "antworten",
-        "répondre",
-        "risponderemo",
-        "delivery",
-        "lieferung",
-        "livraison",
-        "consegna",
-        "refund",
-        "erstattung",
-        "voucher",
-        "coupon",
-        "gutschein",
-        "offer",
-        "angebot",
-        "offre",
-        "offerta",
-    )
 
 internal val MINUTE_WORDS = listOf("minutes", "minute", "mins", "min", "minuten", "minuti", "minuto", "minutos")
 

@@ -46,16 +46,18 @@ dash ("DJZ-TLX") are no reference, so "confirmation code" names them.
 from any of the mail's sources, also from the short preview of a list, and is null when the mail
 says nothing about the code or names two different lifetimes, also of other things.
 
-- A time counts after a phrase such as "valid for", "expires in", "gültig für", "expire dans", or
-  "scade tra", or before "gültig" and "geldig" ("10 Minuten gültig"). The words are in
+- A time counts after a phrase such as "valid for", "expires in", "gültig für", "expire dans",
+  "Gültigkeit:", or "scade tra", before "gültig" and "geldig" ("10 Minuten gültig"), or in "You
+  have 10 minutes to enter it". The words are in
   `LifetimeVocabulary.kt`, in the six languages the codes are read in, and Italian.
 - Minutes, hours, and days count, in digits or words ("10 minutes", "zehn Minuten", "un'ora"),
   from one minute to seven days. "1 hour and 30 minutes" is 90 minutes.
 - "within", "innerhalb von", "entro", and their kin also say when to act. They count only where the
   sentence says how long something works or asks to type it. A negation, a condition, a request for
   a new code, and words about its arrival or a wrong entry rule them out.
-- A sentence about something else, such as a link, a locked account, or a reply, says nothing
-  unless it names the code too.
+- The code must be what the lifetime speaks of: a code word, a PIN or a one-time password, "it"
+  after a sentence about the code, or no subject at all ("Valid for 10 minutes"). A ticket, a pass,
+  a reservation, or a link that works for a while gives the code no lifetime.
 - The lifetime of a temporary password, a password reset, a login, a session, an invitation, a
   trial, or a download is not the code's, unless the sentence names the code.
 

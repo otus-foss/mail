@@ -14,11 +14,7 @@ import kotlin.time.Duration.Companion.minutes
  * shown as expired while it still works is worse than one with no time.
  */
 internal fun codeLifetime(sources: List<List<CodeLine>>): Duration? {
-    val stated =
-        sources
-            .flatMap { lines -> lines.map { it.text }.unwrapped() }
-            .flatMap { line -> SENTENCE_BREAK.split(UNIT_DOT.replace(line.folded(), "$1")) }
-            .flatMap(::lifetimes)
+    val stated = sources.flatMap(::stated)
     return stated
         .map { it.time }
         .distinct()
@@ -32,32 +28,62 @@ private class Stated(
     val ofCode: Boolean,
 )
 
-/** The lifetimes a folded [sentence] states. */
-private fun lifetimes(sentence: String): List<Stated> {
-    val times = times(sentence)
+/** The lifetimes one source states, each sentence read knowing whether the one above is about a code. */
+private fun stated(lines: List<CodeLine>): List<Stated> {
+    // Nothing above means the subject line, which a mail with a code is about.
+    var aboutCode = true
+    return lines
+        .map { it.text }
+        .unwrapped()
+        .flatMap { line -> SENTENCE_BREAK.split(UNIT_DOT.replace(line.folded(), "$1")) }
+        .flatMap { sentence ->
+            val words = words(sentence)
+            val found = lifetimes(sentence, words, aboutCode)
+            // A line of digits alone, such as the code itself, leaves what was spoken of.
+            if (words.isNotEmpty()) aboutCode = words.any { it.namesLifetimeCode() }
+            found
+        }
+}
+
+/** The lifetimes a folded [sentence] states, after words that were [aboutCode] or not. */
+private fun lifetimes(
+    sentence: String,
+    words: List<Word>,
+    aboutCode: Boolean,
+): List<Stated> {
+    val times = times(sentence).filter { it.time in SHORTEST..LONGEST }
     if (times.isEmpty()) return emptyList()
-    val words = words(sentence)
-    val namesCode = words.any { it.names || it.text == "codice" }
-    val ofCode = (namesCode || !OTHER.containsMatchIn(sentence)) && !namesSomethingElse(sentence)
     val mayWait = !TROUBLE.containsMatchIn(sentence) && (words.any { it.command } || WORKS.containsMatchIn(sentence))
-    return times
-        .filter { saysHowLong(sentence, it.range, mayWait) && it.time in SHORTEST..LONGEST }
-        .map { Stated(it.time, ofCode) }
+    val somethingElse = namesSomethingElse(sentence)
+    val namesCode = aboutCode || words.any { it.namesLifetimeCode() }
+    return times.mapNotNull { time ->
+        subjectOf(sentence, time.range, mayWait)?.let { head ->
+            Stated(time.time, ofCode = !somethingElse && speaksOfCode(head, namesCode))
+        }
+    }
 }
 
 private fun namesSomethingElse(sentence: String): Boolean =
     SOMETHING_ELSE.containsMatchIn(CODE_COMPOUNDS.replace(sentence, " "))
 
-/** Whether what stands around the time at [amount] says that it is how long something works. */
-private fun saysHowLong(
+/**
+ * The words that hold what the time at [amount] is the lifetime of: those before "valid for" and its
+ * kin, or what "you have … to enter" asks for. Null when nothing says the time is a lifetime.
+ */
+private fun subjectOf(
     sentence: String,
     amount: IntRange,
     mayWait: Boolean,
-): Boolean {
-    val before = sentence.substring(maxOf(0, amount.first - PHRASE_WINDOW), amount.first)
-    return SPECIFIC.containsMatchIn(before) ||
-        WORKS_AFTER.matchesAt(sentence, amount.last + 1) ||
-        (mayWait && GENERIC.containsMatchIn(before))
+): String? {
+    val from = maxOf(0, amount.first - PHRASE_WINDOW)
+    val before = sentence.substring(from, amount.first)
+    val phrase = SPECIFIC.find(before) ?: GENERIC.find(before).takeIf { mayWait }
+    return when {
+        phrase != null -> sentence.substring(0, from + phrase.range.first)
+        WORKS_AFTER.matchesAt(sentence, amount.last + 1) -> sentence.substring(0, amount.first)
+        YOU_HAVE.containsMatchIn(before) -> TO_ENTER.matchAt(sentence, amount.last + 1)?.groupValues?.get(1)
+        else -> null
+    }
 }
 
 /** A time at [range] of a sentence, such as "1 hour and 30 minutes". */
@@ -122,16 +148,19 @@ private val AMOUNT =
     )
 
 private fun beforeTime(phrases: List<String>): Regex =
-    Regex("""(?:${wholeWords(phrases).pattern}):? ?(?:(?:${FILLERS.joinToString("|")}) ){0,3}$""")
+    Regex("""(?:${wholeWords(phrases).pattern}) ?:? ?(?:(?:${FILLERS.joinToString("|")}) ){0,3}$""")
 
 private val SPECIFIC = beforeTime(RUNS_FOR)
 private val GENERIC = beforeTime(WITHIN)
+
+/** "You have 10 minutes to enter it", whose subject is what is to be entered. */
+private val YOU_HAVE = beforeTime(listOf("you have"))
+private val TO_ENTER = Regex(""" to (?:enter|use|type) (it|(?:the|this|your) (?:code|pin))(?![\p{L}])""")
 
 /** "10 Minuten gültig", "10 minuten lang geldig". */
 private val WORKS_AFTER = Regex("""[ -]?(?:lang )?(?:gultig|gueltig|geldig)(?![\p{L}])""")
 
 private val WORKS = wholeWords(SAYS_IT_WORKS)
 private val TROUBLE = Regex(wholeWords(TROUBLE_WORDS).pattern + """|n't""")
-private val OTHER = wholeWords(OTHER_THINGS)
 private val SOMETHING_ELSE = wholeWords(OWN_LIFETIMES)
 private val CODE_COMPOUNDS = wholeWords(CODE_NAMES)
