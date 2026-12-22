@@ -18,8 +18,9 @@ import kotlinx.coroutines.launch
 /**
  * Ends what keeps a row on the Inbox's own list besides its folder: a reminder that brought it
  * back, and a ticket that holds it on top. Filing it out of the [inbox] puts its ticket away
- * through the [edits]. A row outside what the Inbox holds has nothing to move, so Archive ends
- * both here, with one toast and one Undo, and the mail stays in its folder. One per [MailStates].
+ * through the [edits]. A row outside what the Inbox holds, or a ticket already in the Archive, has
+ * nothing to move, so Archive ends both here, with one toast and one Undo, and the mail stays in
+ * its folder. One per [MailStates].
  */
 internal class PutAway(
     private val services: MailServices,
@@ -39,9 +40,11 @@ internal class PutAway(
         message: MailMessage,
     ): (() -> Unit)? {
         val inInboxList = feed.showsOwnMail && feed.mailScope == inbox().mailScope()
-        val outside = inInboxList && !inbox().holds(message.location)
-        val returned = if (outside) reminders.returned(message) else emptyList()
-        val ticket = outside && message.isDated
+        // A ticket in the Archive has no folder left to file it, also when the Inbox shows that one.
+        val archived = message.isDated && message.location.mailboxRole == MailboxRole.Archive
+        val stays = inInboxList && (archived || !inbox().holds(message.location))
+        val returned = if (stays) reminders.returned(message) else emptyList()
+        val ticket = stays && message.isDated
         if (returned.isEmpty() && !ticket) return null
         return { end(message.takeIf { ticket }, returned) }
     }

@@ -288,8 +288,9 @@ back, by its Undo or when the server refuses it, so an Undo of a later move leav
   brings both back, and so does a move the server refuses.
 - **Elsewhere,** as in the Archive or a folder of the user's: Archive moves nothing. It only puts
   the ticket away, with the toast "Email archived" and Undo, so Archive is offered for such a row
-  also where the mail already is in Archive. Move and Read later move the mail from its folder, as
-  there, and put it away.
+  also where the mail already is in Archive, whether the Inbox shows that folder or not. Where it
+  does, the row leaves the top and stays in the list. Move and Read later move the mail from its
+  folder, as there, and put it away.
 - **Delete and Spam** work as everywhere. In a conversation they also put away the tickets of the
   mail that stays where it is, such as an archived one, so the row does not come straight back. What
   went to Trash or Spam needs no decision and keeps its date; moved out by hand, it shows it again,

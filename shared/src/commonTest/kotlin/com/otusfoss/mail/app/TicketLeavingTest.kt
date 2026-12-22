@@ -2,6 +2,8 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.settings.domain.InboxContents
+import com.otusfoss.mail.core.settings.domain.ListBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -95,6 +97,24 @@ class TicketLeavingTest {
 
             scene.await { scene.mailboxes("m1") == """{"z":true}""" && "m1" in scene.ids(archive) }
             assertNotNull(scene.putAway("m1"), "Undo took back the move to Work only")
+        }
+
+    @Test
+    fun archiveTakesAnArchivedTicketOffTheTopWhenTheInboxShowsTheArchive() =
+        runTest {
+            val contents = InboxContents(archive = true)
+            val scene = TicketScene(backgroundScope, behavior = MailBehavior(list = ListBehavior(inbox = contents)))
+            scene.open("old", "m1", "paid", "m2")
+
+            assertNotNull(scene.offer(MailAction.Archive, "old"), "Offered for a mail already archived").run()
+
+            scene.shows("m1", "paid", "m2", "old")
+            assertEquals(listOf("Email archived"), scene.toasts())
+            assertEquals("""{"z":true}""", scene.mailboxes("old"))
+
+            scene.undo()
+
+            scene.shows("old", "m1", "paid", "m2")
         }
 
     @Test
