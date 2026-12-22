@@ -178,7 +178,9 @@ What a pass costs is in [network destinations](network.md#reading-mail-ahead-for
 `findWrittenDates` takes a `DateMail`: the subject, each body part as text, the day the mail
 arrived, and whether a mailing list sent it. It reads English, German, French, and Italian. It
 gives a date only beside a phrase or a sentence that says what the date is for, or for an event
-when the whole mail says the reader has something (point 12). It gives the soonest first and at
+when the whole mail says the reader has something (point 12). Words match without case or
+accents, and an umlaut also as "ae", "oe" or "ue" (`foldedRegex` and `wholeWords` in
+`core/text`). It gives the soonest first and at
 most one of each kind. A wrong date is worse than none, so any doubt gives nothing.
 
 The caller passes the sender's own words. It leaves out quoted mail and forwards, and decides
@@ -415,6 +417,23 @@ same check (`Statement.kt`). These state nothing:
 A condition reaches over the rest of its sentence, a wish over its clause, so "Your booking is
 cancelled, please call us" is stated.
 
+### When a sender calls a visit off
+
+A visit is also called off without a sentence that says "is cancelled" (`SenderCallsOff.kt`):
+
+- the sender **must** call it off: we, I, "wir", "ich", "nous", "je" or an Italian verb form, a
+  word for must, need to, forced to or regret to, then a word for cancelling or moving. The words
+  between do not matter;
+- the sender **cannot** keep it: cannot, unable to, "nicht wahrnehmen können", then seeing,
+  keeping or holding the visit or the reader;
+- the **visit had to go**: "has had to be cancelled", "muss ausfallen", "a dû être annulé", "deve
+  essere annullato".
+
+A reader who must or may cancel is none of these. Neither is a possibility ("we may have to"), a
+rule with its notice ("24 hours", "vorher", "without a deposit"), a denial, somebody else's visit
+("den Termin von Herrn Meier"), an older one ("your last appointment"), or a sentence that says
+the reader's visit is not affected.
+
 ### Paid
 
 A mail asks for money when an amount above zero stands beside a label for what is owed or for a
@@ -516,7 +535,7 @@ for nothing. Within one mail nothing changes: its soonest date ahead counts.
 **A visit called off in words** (`withdrawals`, kept in `FoundDates.withdrawals`). "Ihr Termin
 wurde abgesagt" names no day, but the mail it answers still shows one. A cancellation and a move
 both count, in the subject or in a sentence about a visit or a booking, whatever booking data the
-mail holds. A withdrawal notes a move to a time that the mail has (`moved`), which matters for the
+mail holds, and so does [a sender who calls it off](#when-a-sender-calls-a-visit-off). A withdrawal notes a move to a time that the mail has (`moved`), which matters for the
 mail's own [calendar file](#calendar-files). A rule for every visit, a condition, one seat, ticket
 or passenger of several, and a denial ("has not been moved") do not, by the check of
 [when a sentence hides a date](#when-a-sentence-hides-a-date). It takes the sender's word only when

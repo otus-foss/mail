@@ -109,7 +109,10 @@ private fun saysNothingOff(
 ): Boolean = !mayCallOff(title) && folded.none(::mayCallOff)
 
 private fun cancels(sentence: String): Boolean =
-    CANCEL.containsMatchIn(sentence) || IS_OFF.containsMatchIn(sentence) || saysDoesNotHappen(sentence)
+    CANCEL.containsMatchIn(sentence) ||
+        IS_OFF.containsMatchIn(sentence) ||
+        saysDoesNotHappen(sentence) ||
+        saysCannotKeep(sentence)
 
 internal fun keepsAPart(sentence: String): Boolean = cancels(sentence) && PART.containsMatchIn(sentence)
 
@@ -130,7 +133,7 @@ internal fun namesWhatIsBooked(sentence: String): Boolean =
 private val CANCEL =
     foldedRegex(
         """cancel|called off|abgesagt|absage|storn(?:ier|obestätigung)|annul|disdett|gestrichen|supprim|soppress|""" +
-            """diary|calendar""",
+            """abzusag|ausfallen|gelöscht|disdir|diary|calendar""",
     )
 
 /** The thing done, as a past participle, in the four languages. */

@@ -167,7 +167,10 @@ private val TO_COME =
 private val ANYONE =
     wholeWords(
         listOf("whose", "for events that", "for events which", "passengers", "customers", "guests", "anyone") +
-            listOf("those (?:who|that)", "(?:flights|tickets|bookings|events|orders|reservations) (?:that|which)") +
+            listOf(
+                "those (?:who|that)",
+                "(?:flights|tickets|bookings|events|orders|reservations|appointments|classes) (?:that|which)",
+            ) +
             listOf("(?:a|an|any) (?:booking|reservation|appointment|order|ticket|visit) (?:that|which)", "one that") +
             listOf("(?:every|each) (?:booking|reservation|appointment|order|ticket|visit|class) (?:that|which)") +
             listOf("deren", "dessen") +
@@ -186,7 +189,7 @@ private val EVERY_ONE =
         ).pattern +
             // "You are all settled" is every part of the reader's, not everyone's.
             """|(?<![\p{L}])(?:any(?! of (?:your|our)| (?:more|longer))|""" +
-            """all(?!'| (?:of )?(?:your|our)| (?:settled|paid|sorted|done|set)(?![\p{L}]))|""" +
+            """(?<!after )all(?!'| (?:of )?(?:your|our)| (?:settled|paid|sorted|done|set)(?![\p{L}]))|""" +
             """alle(?! \d| ore| ihre| deine))(?![\p{L}])""",
     )
 
