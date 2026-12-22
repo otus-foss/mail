@@ -52,6 +52,8 @@ private fun PageContent(
         MailPage.ReadLater -> ReadLaterPage(states, navigation)
         MailPage.Conversations -> ConversationsPage(states, navigation)
         is MailPage.Shared -> SharedFolderPage(page, states, navigation)
+        MailPage.Subscriptions -> SubscriptionsPage(states, navigation)
+        is MailPage.SubscriptionMail -> SubscriptionMailPage(page, states, navigation)
         MailPage.Contacts, is MailPage.Contact, is MailPage.ContactEditor -> ContactsPages(page, states, navigation)
     }
 }

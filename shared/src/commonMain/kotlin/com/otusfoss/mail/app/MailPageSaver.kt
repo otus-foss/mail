@@ -22,6 +22,7 @@ private fun saved(page: MailPage): List<String> =
         is MailPage.Folder -> listOf(FOLDER, page.accountId, page.folderId)
         is MailPage.Combined -> listOf(COMBINED, page.role.wire)
         is MailPage.Shared -> listOf(SHARED) + page.key
+        is MailPage.SubscriptionMail -> listOf(SUBSCRIPTION_MAIL, page.accountId, page.name) + page.addresses
         is MailPage.Contact -> listOf(CONTACT) + savedKey(page.key)
         is MailPage.ContactEditor -> listOf(CONTACT_EDITOR) + page.key?.let(::savedKey).orEmpty()
     }
@@ -34,6 +35,7 @@ private fun restored(saved: List<String>): MailPage {
         FOLDER_DETAIL -> MailPage.FolderDetail(args[0], args[1], args[2].ifEmpty { null })
         COMBINED -> combinedPage(MailboxRole.of(args[0]))
         SHARED -> MailPage.Shared(args)
+        SUBSCRIPTION_MAIL -> MailPage.SubscriptionMail(args[0], args[1], args.drop(2))
         CONTACT -> MailPage.Contact(restoredKey(args))
         CONTACT_EDITOR -> MailPage.ContactEditor(args.takeIf { it.isNotEmpty() }?.let(::restoredKey))
         SIGNATURE_EDITOR -> MailPage.SignatureEditor(args[0], args[1])
@@ -53,6 +55,7 @@ private const val FOLDER = "Folder"
 private const val FOLDER_DETAIL = "FolderDetail"
 private const val COMBINED = "Combined"
 private const val SHARED = "Shared"
+private const val SUBSCRIPTION_MAIL = "SubscriptionMail"
 private const val CONTACT = "Contact"
 private const val CONTACT_EDITOR = "ContactEditor"
 private const val SIGNATURE_EDITOR = "SignatureEditor"

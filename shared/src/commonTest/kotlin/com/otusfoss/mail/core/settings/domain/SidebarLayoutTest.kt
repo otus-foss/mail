@@ -55,10 +55,12 @@ class SidebarLayoutTest {
                 SidebarPin.Role(MailboxRole.Sent),
                 SidebarPin.Contacts,
                 scheduled,
+                SidebarPin.Subscriptions,
             ),
             saved.pinned,
         )
-        val unpinned = saved.copy(pinned = saved.pinned - SidebarPin.Contacts - SidebarPin.Inbox - scheduled)
+        val introduced = SidebarPin.introduced.toSet()
+        val unpinned = saved.copy(pinned = saved.pinned - introduced)
         assertEquals(unpinned, SidebarLayout.decode(SidebarLayout.encode(unpinned)))
     }
 

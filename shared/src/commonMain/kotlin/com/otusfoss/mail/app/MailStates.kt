@@ -75,6 +75,9 @@ internal class MailStates(
 
     val addressPins = AddressPinsState(services.stores.addressPins)
 
+    /** The newsletters page's rows, kept while the app runs. */
+    val subscriptions = subscriptionsState(services, behavior)
+
     fun cachedShipment(message: MailMessage) = services.bodies.cachedShipment(message)
 
     val trackForwards: Boolean get() = services.trackForwards

@@ -59,7 +59,9 @@ fills the sidebar for the chosen scope.
   `accentDark` badge on the icon's corner; a count over 999 reads "999+". In the Rows style they
   are `SidebarEntry` rows with the count at the end. The current mailbox has an `accentDark`
   fill. Spam keeps the app's name, although the design calls it Junk; see
-  [combined folders](folders.md#combined-folders).
+  [combined folders](folders.md#combined-folders). [Subscriptions](subscriptions.md) is a mailbox
+  entry too, pinned after Conversations unless the user moved it; like Contacts, it is a page of
+  its own without a folder or a count.
 - **Folders** starts with a "Folders" caption in `text2` that ends with a New folder button, which
   opens Settings › Folders & rules, because each account still creates its own folders. The user's own
   folders, [shared by every account](folders.md#shared-folders), follow as 36 dp

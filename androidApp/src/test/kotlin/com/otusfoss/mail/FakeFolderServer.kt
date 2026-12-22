@@ -3,11 +3,14 @@ package com.otusfoss.mail
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.app.FolderStores
 import com.otusfoss.mail.app.MailDeviceStores
 import com.otusfoss.mail.app.MailPlatform
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.core.mailbox.FolderKey
+import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribedStore
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import io.ktor.client.engine.mock.MockEngine
@@ -31,6 +34,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.Instant
 
 /**
  * A JMAP server shaped like Stalwart that answers each method call of a request by name and
@@ -64,6 +68,8 @@ class FakeFolderServer {
     /** Ids of older inbox messages from the sender that only a rule's inbox check sees. */
     val olderMail = mutableListOf<String>()
 
+    val newsletters = FakeNewsletters()
+
     /** The address books the account offers; null leaves contacts out of the session. */
     var contacts: FakeContactBooks? = null
 
@@ -89,6 +95,8 @@ class FakeFolderServer {
         folderColorStore: DeviceStore<FolderKey, String>? = null,
         withBob: Boolean = false,
         host: MailPlatform = MailPlatform(instantPush = instantPush),
+        unsubscribed: DeviceStore<SubscriptionKey, Instant> =
+            DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
     ): MailServices {
         val store = InMemoryLoginStore()
         store.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
@@ -97,7 +105,7 @@ class FakeFolderServer {
         }
         return MailServices(
             store,
-            stores = MailDeviceStores(FolderStores(colors = folderColorStore)),
+            stores = MailDeviceStores(FolderStores(colors = folderColorStore), unsubscribed = unsubscribed),
             host = host,
         ) {
             JmapClient(engine)
@@ -109,10 +117,23 @@ class FakeFolderServer {
             check(request.headers[HttpHeaders.Authorization] in SIGN_INS)
             val adaSignedIn = request.headers[HttpHeaders.Authorization] == SIGN_INS.first()
             when (request.url.encodedPath) {
-                "/jmap/session" -> json(session(adaSignedIn))
-                "/upload/d1/" -> upload(request)
-                "/download/S1" -> downloadScript()
-                else -> json(api((request.body as TextContent).text))
+                "/jmap/session" -> {
+                    json(session(adaSignedIn))
+                }
+
+                "/upload/d1/" -> {
+                    upload(request)
+                }
+
+                "/download/S1" -> {
+                    downloadScript()
+                }
+
+                else -> {
+                    val body = (request.body as TextContent).text
+                    newsletters.hold(body)
+                    json(api(body))
+                }
             }
         }
 

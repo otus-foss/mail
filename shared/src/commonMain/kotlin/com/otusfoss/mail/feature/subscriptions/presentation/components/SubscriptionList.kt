@@ -1,0 +1,97 @@
+package com.otusfoss.mail.feature.subscriptions.presentation.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.designsystem.mail.subscriptions.components.SubscriptionEntry
+import com.otusfoss.core.designsystem.mail.subscriptions.components.SubscriptionStatus
+import com.otusfoss.core.designsystem.mail.subscriptions.components.SubscriptionText
+import com.otusfoss.core.designsystem.shared.rows.components.EntryNeighbors
+import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
+import com.otusfoss.core.designsystem.theme.motion.motionTween
+import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
+import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
+import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
+import com.otusfoss.mail.core.messages.presentation.components.mailToday
+import com.otusfoss.mail.core.messages.presentation.listDateLabel
+import com.otusfoss.mail.core.newsletters.domain.LeftNewsletters
+import com.otusfoss.mail.core.settings.domain.MailListLayout
+import com.otusfoss.mail.feature.subscriptions.domain.Subscription
+import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionsState
+
+/** How rows date their mail, as the mail lists do. */
+internal class SubscriptionDates(
+    val formatter: DateFormatter,
+    val layout: MailListLayout,
+)
+
+/** What a tap on a row, and on its button, does. */
+internal class SubscriptionRowActions(
+    val onOpen: (Subscription) -> Unit,
+    val onUnsubscribe: (Subscription) -> Unit,
+)
+
+/** One row per newsletter, the one that sent last first. */
+@Composable
+internal fun SubscriptionList(
+    subscriptions: List<Subscription>,
+    state: SubscriptionsState,
+    left: LeftNewsletters,
+    dates: SubscriptionDates,
+    actions: SubscriptionRowActions,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier,
+        contentPadding = PaddingValues(vertical = PageTokens.contentInset),
+        verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
+    ) {
+        itemsIndexed(subscriptions, key = { _, it -> "${it.key.accountId}/${it.key.newsletter}" }) { index, it ->
+            SubscriptionRow(
+                it,
+                state,
+                it.status(left),
+                dates,
+                actions,
+                entryNeighbors(index, subscriptions.size),
+                Modifier.animateItem(motionTween(), motionTween(), motionTween()),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SubscriptionRow(
+    subscription: Subscription,
+    state: SubscriptionsState,
+    status: SubscriptionStatus,
+    dates: SubscriptionDates,
+    actions: SubscriptionRowActions,
+    neighbors: EntryNeighbors,
+    modifier: Modifier,
+) {
+    LaunchedEffect(subscription.key, subscription.newest.message.sender) { state.loadAvatar(subscription) }
+    val message = subscription.newest.message
+    val date = dates.formatter.listDateLabel(message.received, mailToday(), dates.layout)
+    SubscriptionEntry(
+        SubscriptionText(subscription.name, date, "Last email $date"),
+        chipAvatar(state.avatar(subscription), subscription.name, message.sender.address),
+        status,
+        onOpen = { actions.onOpen(subscription) },
+        onUnsubscribe = { actions.onUnsubscribe(subscription) },
+        modifier = modifier,
+        neighbors = neighbors,
+    )
+}
+
+private fun Subscription.status(left: LeftNewsletters): SubscriptionStatus =
+    when {
+        left.covers(key, newest.received) -> SubscriptionStatus.Unsubscribed
+        leavable == null -> SubscriptionStatus.NoWayOut
+        else -> SubscriptionStatus.Subscribed
+    }

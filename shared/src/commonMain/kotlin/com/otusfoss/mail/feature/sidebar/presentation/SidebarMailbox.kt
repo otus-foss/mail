@@ -65,6 +65,8 @@ internal fun pinnableMailboxes(
         if (accounts.any { account -> account.folders.any { it.role == MailboxRole.Sent } }) {
             add(pinned(SidebarPin.Conversations, emptyList()))
         }
+        // Subscriptions and Contacts are pages of their own, without a folder or a count.
+        add(pinned(SidebarPin.Subscriptions, emptyList()))
         add(pinned(SidebarPin.Contacts, emptyList()))
         val combined = combinedFolders(accounts)
         // Scheduled shows before any account has the folder, which the first scheduled send makes.

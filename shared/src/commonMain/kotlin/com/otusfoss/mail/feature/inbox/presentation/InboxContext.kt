@@ -54,6 +54,8 @@ data class InboxContext(
     val searchPrompt: String = "Search $title",
     /** Folders a search starts scoped to on this page; empty on Inbox to search all non-bin mail. */
     val searchFolders: Set<FolderRef> = emptySet(),
+    /** What the header's chevron does, for screen readers: it opens the sidebar, or goes back. */
+    val navigationLabel: String = "Open navigation",
 ) {
     val allowsMailboxSelection: Boolean
         get() = folderPill == null && defaultSearch.mailboxes.isNotEmpty()

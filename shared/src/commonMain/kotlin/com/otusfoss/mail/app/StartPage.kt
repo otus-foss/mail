@@ -23,6 +23,7 @@ internal fun launchPage(choice: SidebarPin): MailPage =
         SidebarPin.Inbox -> MailPage.Inbox
         SidebarPin.ReadLater -> MailPage.ReadLater
         SidebarPin.Conversations -> MailPage.Conversations
+        SidebarPin.Subscriptions -> MailPage.Subscriptions
         SidebarPin.Contacts -> MailPage.Contacts
         is SidebarPin.Role -> combinedPage(choice.role)
         is SidebarPin.Folder -> MailPage.Shared(choice.key)
@@ -68,6 +69,7 @@ internal val MailPage.pin: SidebarPin?
             MailPage.Inbox -> SidebarPin.Inbox
             MailPage.ReadLater -> SidebarPin.ReadLater
             MailPage.Conversations -> SidebarPin.Conversations
+            MailPage.Subscriptions -> SidebarPin.Subscriptions
             MailPage.Contacts -> SidebarPin.Contacts
             is MailPage.Combined -> SidebarPin.Role(role)
             is MailPage.Shared -> SidebarPin.Folder(key)

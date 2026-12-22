@@ -133,7 +133,7 @@ data class EmailObject(
     @SerialName(LIST_UNSUBSCRIBE_PROPERTY)
     val listUnsubscribe: List<String>? = null,
     /** `List-Unsubscribe=One-Click` when the list takes the RFC 8058 one-click POST. */
-    @SerialName("header:List-Unsubscribe-Post:asText")
+    @SerialName(LIST_UNSUBSCRIBE_POST_PROPERTY)
     val listUnsubscribePost: String? = null,
     /** The list's name and id, such as `Weekly digest <weekly.example.org>` (RFC 2919). */
     @SerialName(LIST_ID_PROPERTY)
@@ -196,6 +196,7 @@ data class EmailObject(
 const val LIST_ID_PROPERTY = "header:List-Id:asText"
 const val AUTHENTICATION_RESULTS_PROPERTY = "header:Authentication-Results:asRaw:all"
 const val LIST_UNSUBSCRIBE_PROPERTY = "header:List-Unsubscribe:asURLs"
+const val LIST_UNSUBSCRIBE_POST_PROPERTY = "header:List-Unsubscribe-Post:asText"
 
 /** The `Email/get` properties that read the delivery headers behind [EmailObject.deliveredAddresses]. */
 const val DELIVERED_TO_PROPERTY = "header:Delivered-To:asAddresses:all"

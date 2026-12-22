@@ -51,5 +51,6 @@ class MailPageSaverTest {
                 MailPage.Contact(CardKey("login", "acc", "card")),
                 MailPage.ContactEditor(),
                 MailPage.ContactEditor(CardKey("login", "acc", "card")),
+                MailPage.SubscriptionMail("acc", "Gazette", listOf("news@example.org", "digest@example.org")),
             )
 }

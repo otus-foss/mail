@@ -108,7 +108,8 @@ See [First run](onboarding.md) for the setup a new device opens on,
 [Action bar](action-bar.md) for the open message page, selection, and configurable actions, and
 [Compose](compose.md) for new messages, replies, forwards, and drafts, and
 [Context panel](context-panel.md) for the reusable API and component test playground, and
-[Sidebar](sidebar.md) for page navigation, [Notifications](notifications.md) for instant
+[Sidebar](sidebar.md) for page navigation,
+[Subscriptions](subscriptions.md) for leaving newsletters, [Notifications](notifications.md) for instant
 delivery and the new-mail check, [One-time codes](codes.md) for finding and copying sign-in
 codes, [Package tracking](tracking.md) for shipping mail, and [Settings](settings.md) for subpages and
 JMAP account setup, and [JMAP](jmap.md) for the protocol client.

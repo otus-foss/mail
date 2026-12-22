@@ -21,10 +21,16 @@ class SidebarPinTest {
     @Test
     fun aLayoutSavedBeforePinsPinsTheOldMailboxesAndAnEmptyListStaysEmpty() {
         assertEquals(SidebarPin.defaults, SidebarLayout.decode("mailboxes=rows").pinned)
-        assertEquals(emptyList(), SidebarLayout.decode("pinned=\noffered=contacts,inbox,role:scheduled").pinned)
+        assertEquals(
+            emptyList(),
+            SidebarLayout.decode("pinned=\noffered=contacts,inbox,role:scheduled,subscriptions").pinned,
+        )
         assertEquals(
             listOf(SidebarPin.ReadLater),
-            SidebarLayout.decode("pinned=future:1,read_later,role:\noffered=contacts,inbox,role:scheduled").pinned,
+            SidebarLayout
+                .decode(
+                    "pinned=future:1,read_later,role:\noffered=contacts,inbox,role:scheduled,subscriptions",
+                ).pinned,
         )
     }
 }

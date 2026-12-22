@@ -274,6 +274,7 @@ class MailBehaviorFormatsTest {
                             SidebarPin.Inbox,
                             SidebarPin.Role(MailboxRole.Junk),
                             SidebarPin.Folder(listOf("clients", "acme")),
+                            SidebarPin.Subscriptions,
                         ),
                     sizes = mapOf(SidebarPin.Role(MailboxRole.Junk) to PinSize.Wide),
                     mailboxes = MailboxStyle.Rows,
