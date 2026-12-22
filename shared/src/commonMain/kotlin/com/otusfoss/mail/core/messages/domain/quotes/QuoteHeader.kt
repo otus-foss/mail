@@ -21,6 +21,8 @@ data class QuoteHeader(
  * and for one longer than [MAX_ATTRIBUTION_LENGTH], which is message text rather than a header.
  */
 internal fun attributionHeader(line: String): QuoteHeader? {
+    // Every form ends in a colon, and most lines of a mail don't, so those cost no pattern.
+    if (!line.trimEnd().endsWith(':')) return null
     val text = line.trim().replace(SPACES, " ")
     if (text.length > MAX_ATTRIBUTION_LENGTH) return null
     val dated = ENGLISH.matchEntire(text) ?: FRENCH.matchEntire(text) ?: ITALIAN.matchEntire(text)

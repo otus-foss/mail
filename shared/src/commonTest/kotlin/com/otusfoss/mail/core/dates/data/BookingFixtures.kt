@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.data
 
+import com.otusfoss.mail.core.dates.domain.DateMail
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.messages.data.schemaItems
 import kotlinx.datetime.LocalDate
@@ -13,7 +14,7 @@ internal fun bookings(
     html: String,
     vararg text: String,
     zone: String = "Europe/Zurich",
-): FoundDates = bookingDates(schemaItems(html), text.toList(), ARRIVED, TimeZone.of(zone)).found
+): FoundDates = bookingDates(schemaItems(html), DateMail("", text.toList(), ARRIVED), TimeZone.of(zone)).found
 
 /** Each date as one line of the parts it has, such as `2027-03-12 | 20:00 | +01:00 | 180 | Title | KEY`. */
 internal fun FoundDates.lines(): List<String> =

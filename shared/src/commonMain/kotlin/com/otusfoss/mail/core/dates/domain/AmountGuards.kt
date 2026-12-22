@@ -1,6 +1,5 @@
 package com.otusfoss.mail.core.dates.domain
 
-import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
 
@@ -133,18 +132,18 @@ private fun isAboveZero(found: MatchResult): Boolean = found.groupValues.last().
  * Named with the way it was paid, it is this mail's unless more is owed further down. The finder is
  * not told the day of arrival, so the reader of a mail asks this.
  */
-internal fun saysPaidOn(
-    texts: List<String>,
-    arrived: LocalDate,
-): Boolean {
-    val lines = texts.filter { PAID_LABEL_STEMS.containsMatchIn(it.partRead().folded()) }.flatMap(::dateLines)
+internal fun saysPaidOn(mail: DateMail): Boolean {
+    val lines =
+        mail.foldedTexts.indices
+            .filter { PAID_LABEL_STEMS.containsMatchIn(mail.foldedTexts[it]) }
+            .flatMap { mail.bodies.getOrNull(it).orEmpty() }
     val money = Money(lines)
     var end = -1
     return !money.asksToPay &&
         lines.any { line ->
             end += line.folded.length + 1
             val gap = if (PAID_WITH.containsMatchIn(line.folded)) money.owedAfter(end) else money.owesAnAmount
-            !gap && line.isPaidDay(arrived)
+            !gap && line.isPaidDay(mail.arrived)
         }
 }
 

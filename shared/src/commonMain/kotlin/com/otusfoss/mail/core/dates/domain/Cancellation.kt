@@ -12,18 +12,15 @@ internal class Cancellation(
 )
 
 /**
- * What [subject] and [texts] say was cancelled, for a mail whose booking data does not say so. Only
+ * What [mail] says was cancelled, for a mail whose booking data does not say so. Only
  * a word for cancelled, or for not taking place, counts: a moved booking's data holds the new time.
  * A house rule silences nothing, and neither does one ticket, seat or passenger of several, or a
  * booking made anew.
  */
-internal fun saysCancelled(
-    subject: String,
-    texts: List<String>,
-): List<Cancellation> {
-    val title = subject.partRead().folded()
-    if (!saysNothingOff(title, texts)) {
-        val sentences = texts.flatMap(::datedSentences)
+internal fun saysCancelled(mail: DateMail): List<Cancellation> {
+    val title = mail.subject.partRead().folded()
+    if (!saysNothingOff(title, mail.foldedTexts)) {
+        val sentences = mail.bodies.flatten().said()
         if ((sentences.map { it.words } + title).none(::keepsSomething)) return cancellations(title, sentences)
     }
     return emptyList()
@@ -107,8 +104,8 @@ internal fun saysInASubject(title: String): Boolean = title.statesAny(TITLE) && 
 /** Whether no word about calling off stands anywhere, which spares reading sentence by sentence. */
 private fun saysNothingOff(
     title: String,
-    texts: List<String>,
-): Boolean = !mayCallOff(title) && texts.none { mayCallOff(it.folded()) }
+    folded: List<String>,
+): Boolean = !mayCallOff(title) && folded.none(::mayCallOff)
 
 private fun cancels(sentence: String): Boolean =
     CANCEL.containsMatchIn(sentence) || IS_OFF.containsMatchIn(sentence) || saysDoesNotHappen(sentence)

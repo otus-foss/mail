@@ -1,10 +1,11 @@
 package com.otusfoss.mail.core.text
 
 /**
- * This text in lowercase without accents or umlauts, so a word counts however a sender typed it.
- * It is as long as the text, so a place found in it is the same place in the text.
+ * This text in lowercase without accents or umlauts, so a word counts however a sender typed it,
+ * and with a plain space for each tab, which marks where a table's cell ends. It is as long as the
+ * text, so a place found in it is the same place in the text.
  */
-internal fun String.folded(): String = map { plainLetter(it.lowercaseChar()) }.joinToString("")
+internal fun String.folded(): String = CharArray(length) { plainLetter(this[it].lowercaseChar()) }.concatToString()
 
 /**
  * A pattern for any of [phrases] as whole words of [folded] text, the longest first. A phrase may
@@ -35,6 +36,7 @@ private fun foldedPattern(phrase: String): String =
         }.joinToString("")
 
 private fun plainLetter(char: Char): Char {
+    if (char == '\t') return ' '
     val accented = ACCENTED.indexOf(char)
     return if (accented < 0) char else PLAIN[accented]
 }

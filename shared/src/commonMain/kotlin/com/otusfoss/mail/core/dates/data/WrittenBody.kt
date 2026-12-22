@@ -1,10 +1,10 @@
 package com.otusfoss.mail.core.dates.data
 
 import com.otusfoss.mail.core.mail.EmailObject
+import com.otusfoss.mail.core.messages.data.htmlDocument
 import com.otusfoss.mail.core.messages.data.htmlToText
 import com.otusfoss.mail.core.messages.data.isHtml
 import com.otusfoss.mail.core.messages.data.textBodyValues
-import com.otusfoss.mail.core.messages.data.toMessageHtml
 import com.otusfoss.mail.core.messages.domain.displayText
 import com.otusfoss.mail.core.messages.domain.notificationSubject
 import com.otusfoss.mail.core.messages.domain.quotes.OwnMarkup
@@ -40,7 +40,7 @@ internal fun EmailObject.writtenBody(forwarding: Boolean): WrittenBody {
             .joinToString("\n") { it.value }
             .cutAtLine(MAX_TEXT)
             .displayText()
-    val html = toMessageHtml()?.html?.cutBetweenTags(MAX_MARKUP)
+    val html = htmlDocument(most = MAX_MARKUP)?.cutBetweenTags(MAX_MARKUP)
     if (forwarding) return WrittenBody(plain, html?.shownText(), html)
     val own = html?.let { ownMarkup(it).orLayout(it, subject.orEmpty()) }
     val plainOwn = ownText(plain)

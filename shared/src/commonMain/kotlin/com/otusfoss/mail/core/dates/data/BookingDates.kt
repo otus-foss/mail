@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.dates.data
 import com.otusfoss.mail.core.dates.domain.CalledOff
 import com.otusfoss.mail.core.dates.domain.Cancellation
 import com.otusfoss.mail.core.dates.domain.DateKind
+import com.otusfoss.mail.core.dates.domain.DateMail
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
@@ -29,19 +30,18 @@ internal class BookingDates(
 
 /**
  * The bookings among a mail's schema.org [items]: a date for each confirmed reservation from the day
- * the mail [arrived] on, and the keys of those it calls off. The [texts] the mail prints settle
- * which clock a time means, seen from the device's [zone], and with the [subject] whether it says
+ * the [mail] arrived on, and the keys of those it calls off. The texts the [mail] prints settle
+ * which clock a time means, seen from the device's [zone], and with its subject whether it says
  * the booking was cancelled when the data does not. Only reservations count, since newsletters add
  * bare events, flights, and invoices to advertise.
  */
 internal fun bookingDates(
     items: List<JsonObject>,
-    texts: List<String>,
-    arrived: LocalDate,
+    mail: DateMail,
     zone: TimeZone,
-    subject: String = "",
 ): BookingDates {
-    val clock = BookingClock(texts, zone)
+    val arrived = mail.arrived
+    val clock = BookingClock(mail.texts, zone)
     val reservations =
         items
             .asSequence()
@@ -63,7 +63,7 @@ internal fun bookingDates(
             .soonestFirst()
     // Where the data marks a cancellation itself, it says which one, and the words add nothing.
     val marked = reservations.any { it.status == BookingStatus.CalledOff }
-    val withdrawn = (if (marked) emptyList() else saysCancelled(subject, texts)).withdrawnOf(booked.map { it.day })
+    val withdrawn = (if (marked) emptyList() else saysCancelled(mail)).withdrawnOf(booked.map { it.day })
     val calledOff =
         reservations
             .filter {

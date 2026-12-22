@@ -60,25 +60,24 @@ class MailDateReader(
         val body = email.writtenBody(forwarding = email.subject.orEmpty().startsAsForward)
         val subject = email.subject.orEmpty()
         // The dates are read by the sentence, a code by the line it stands on.
-        val texts = body.paragraphs()
-        val booked =
-            attempt { body.markup?.let { bookingDates(schemaItems(it), texts, arrived, zone, subject) } }
+        // The subject is quoted to the user like the body, so no direction mark may stay to reorder it.
+        val mail = DateMail(subject.displayLine(), body.paragraphs(), arrived, email.fromList, joined = true)
+        val booked = attempt { body.markup?.let { bookingDates(schemaItems(it), mail, zone) } }
         // The invite card and a reservation, also a cancelled or pending one, speak better than a phrase does.
         val eventsSpokenFor = email.hasInvite || booked?.reserved == true
         val found = booked?.found ?: FoundDates()
-        // The subject is quoted to the user like the body, so no direction mark may stay to reorder it.
         val phrased =
-            attempt { written(DateMail(subject.displayLine(), texts, arrived, email.fromList, joined = true)) }
+            attempt { written(mail) }
                 .orEmpty()
                 .filter { !eventsSpokenFor || it.kind != DateKind.Event }
         // Asked here, where the subject of a reply still has its words and the day of arrival is known.
         val asksNothing =
-            attempt { saysMinutes(subject, texts) || saysPaidOn(texts, arrived) } == true
+            attempt { saysMinutes(mail) || saysPaidOn(mail) } == true
         val code = attempt { findSignInCode(CodeMail(subject, body.texts, email.fromList)) }
         return found.copy(
             dates = (found.dates + phrased.filterNot { asksNothing && it.kind == DateKind.Due }).soonestFirst(),
             codeLifetime = code?.lifetime,
-            withdrawals = attempt { withdrawals(subject, texts, arrived) }.orEmpty(),
+            withdrawals = attempt { withdrawals(mail) }.orEmpty(),
         )
     }
 

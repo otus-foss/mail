@@ -29,7 +29,7 @@ private fun List<String>.endsOwnText(index: Int): Boolean {
     val attribution = attributionLines(index)
     val line = this[index].trim()
     return ORIGINAL.matches(line) ||
-        getOrNull(index + 1)?.let { ORIGINAL.matches("$line ${it.trim()}") } == true ||
+        (line.startsWith('-') && getOrNull(index + 1)?.let { ORIGINAL.matches("$line ${it.trim()}") } == true) ||
         opensQuoteHeader((index until size).asSequence().map(::get)) ||
         (attribution > 0 && nextNonBlank(index + attribution - 1)?.let { this[it].isMarked() } != true)
 }

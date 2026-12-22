@@ -11,8 +11,7 @@ import com.otusfoss.mail.core.messages.domain.BIDI_CONTROLS
 internal fun String.plainLines(maxChars: Int): List<String> =
     URL
         .replace(take(maxChars), " ")
-        .map(::plainChar)
-        .joinToString("")
+        .plainCharactersOnly()
         .lines()
         .map { SPACES.replace(it, " ").trim() }
         .flatMap { it.pieces() }
@@ -23,7 +22,7 @@ internal fun String.plainLines(maxChars: Int): List<String> =
  * finder found can be found again in the sender's own words.
  */
 internal fun String.plainCharacters(): List<IndexedValue<Char>> {
-    val read = withIndex().flatMap { (index, char) -> plainChar(char).map { IndexedValue(index, it) } }
+    val read = withIndex().mapNotNull { (index, char) -> plainChar(char)?.let { IndexedValue(index, it) } }
     return read.filterIndexed { at, char -> char.value != ' ' || read.getOrNull(at - 1)?.value != ' ' }
 }
 
@@ -42,16 +41,20 @@ private fun String.pieces(): List<String> {
     return pieces
 }
 
-private fun plainChar(char: Char): String =
+private fun String.plainCharactersOnly(): String =
+    buildString(length) { this@plainCharactersOnly.forEach { char -> plainChar(char)?.let(::append) } }
+
+/** How [plainLines] reads [char], or null when it is not read at all. */
+private fun plainChar(char: Char): Char? =
     when {
-        char in '0'..'9' -> char.toString()
-        char.isDigit() -> char.digitToIntOrNull()?.toString() ?: ""
-        char in INVISIBLE || char in BIDI_CONTROLS -> ""
-        char == '\n' -> "\n"
-        char.isWhitespace() -> " "
-        char in DASHES -> "-"
-        char == '\uFF1A' -> ":"
-        else -> char.toString()
+        char in '0'..'9' -> char
+        char.isDigit() -> char.digitToIntOrNull()?.digitToChar()
+        char in INVISIBLE || char in BIDI_CONTROLS -> null
+        char == '\n' -> char
+        char.isWhitespace() -> ' '
+        char in DASHES -> '-'
+        char == '\uFF1A' -> ':'
+        else -> char
     }
 
 private val URL = Regex("""(?:https?://|www\.)\S+""", RegexOption.IGNORE_CASE)

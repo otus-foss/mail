@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.messages.domain.notificationSubject
+import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.unwrapped
 import kotlinx.datetime.LocalDate
 
@@ -17,6 +18,12 @@ class DateMail(
     joined: Boolean = false,
 ) {
     val texts: List<String> = if (joined) texts else texts.map { it.unwrapped() }
+
+    /** The lines of each body, as far as the finder reads them, split once for all that reads them. */
+    internal val bodies: List<List<DateLine>> by lazy { this.texts.partsRead().map(::dateLines) }
+
+    /** Each text as far as it is read, folded, to look for a word before reading any lines. */
+    internal val foldedTexts: List<String> by lazy { this.texts.map { it.partRead().folded() } }
 }
 
 /** Raise it whenever the rules change, so mail on the device is read again. */
@@ -30,7 +37,7 @@ const val DATE_FINDER_VERSION = 1
 fun findWrittenDates(mail: DateMail): List<MailDate> {
     val heading = headingLines(mail.subject)
     // Bodies come first, so a date is quoted from a body when one states it.
-    val sources = mail.texts.partsRead().map(::dateLines) + listOf(heading)
+    val sources = mail.bodies + listOf(heading)
     val title = heading.title
     val lines = sources.flatten()
     val mentions = stated(sources, SourceContext(mail.arrived, title, renews = false, words = MailWords(lines)))

@@ -34,13 +34,17 @@ internal fun withdrawals(
     subject: String,
     texts: List<String>,
     arrived: LocalDate,
-): List<Withdrawal> {
+): List<Withdrawal> = withdrawals(DateMail(subject, texts, arrived))
+
+/** As above, for a mail whose lines are already read. */
+internal fun withdrawals(mail: DateMail): List<Withdrawal> {
+    val (subject, arrived) = mail.subject to mail.arrived
     val title = subject.partRead().folded()
-    val words = texts.map { it.partRead().folded() } + title
+    val words = mail.foldedTexts + title
     val callsOff = words.any(::mayCallOff)
     // Reading lines costs as much as finding their dates, so a mail without a word for any of this is not read.
     if (!callsOff && words.none { speaksOfABill(it) || A_PLAN.containsMatchIn(it) }) return emptyList()
-    val body = texts.flatMap(::dateLines)
+    val body = mail.bodies.flatten()
     val lines = body + dateLines(subject)
     val sentences = lines.flatMap { it.sentences() }
     val plans = listOf(DateKind.Renewal, DateKind.TrialEnd).takeIf { endsAPlan(sentences) }.orEmpty()
@@ -48,7 +52,7 @@ internal fun withdrawals(
     return visits +
         listOfNotNull(
             Withdrawal(DateKind.Due).takeIf {
-                takesBackABill(title, lines, sentences, paidOn = saysPaidOn(texts, arrived))
+                takesBackABill(title, lines, sentences, paidOn = saysPaidOn(mail))
             },
         ) +
         plans.map { Withdrawal(it) }

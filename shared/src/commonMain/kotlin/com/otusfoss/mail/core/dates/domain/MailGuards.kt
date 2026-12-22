@@ -61,19 +61,14 @@ internal fun saysPlanEnds(sentence: String): Boolean = sentence.statesAny(PLAN_E
  * Whether the [subject], or a heading that opens one of the [texts], makes the mail the minutes of a
  * meeting, whose dates are what others have to do.
  */
-internal fun saysMinutes(
-    subject: String,
-    texts: List<String>,
-): Boolean =
-    subject.partRead().folded().let { MINUTES.containsMatchIn(it) || recapsAMeeting(it) } ||
-        texts.any { text ->
-            val opening =
-                text
-                    .lineSequence()
-                    .map { it.trim() }
-                    .firstOrNull { it.isNotEmpty() }
-                    .orEmpty()
-            val heading = opening.takeIf { it.length <= HEADING }.orEmpty().folded()
+internal fun saysMinutes(mail: DateMail): Boolean =
+    mail.subject
+        .partRead()
+        .folded()
+        .let { MINUTES.containsMatchIn(it) || recapsAMeeting(it) } ||
+        mail.bodies.any { lines ->
+            val opening = lines.firstOrNull()?.takeIf { it.text.length <= HEADING }
+            val heading = opening?.folded.orEmpty()
             MINUTES.matchesAt(heading, 0) || recapsAMeeting(heading)
         }
 

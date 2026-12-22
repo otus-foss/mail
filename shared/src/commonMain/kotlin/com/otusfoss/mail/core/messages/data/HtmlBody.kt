@@ -10,17 +10,23 @@ import com.otusfoss.mail.core.text.escapeHtml
  * breaks. Parts without a value, such as inline images, are left out.
  */
 internal fun EmailObject.toMessageHtml(): MessageHtml? {
+    val html = htmlDocument() ?: return null
+    val truncated = htmlBody.orEmpty().any { part -> part.partId?.let(bodyValues::get)?.isTruncated == true }
+    return MessageHtml(html, REMOTE_RESOURCE.containsMatchIn(html), truncated)
+}
+
+/**
+ * The markup of [toMessageHtml] without its look for remote content, for a reader that only takes
+ * words from it. At most one character more than [most] of each part is used, so a huge part costs
+ * no more than a long one and the caller still sees that it was cut.
+ */
+internal fun EmailObject.htmlDocument(most: Int = Int.MAX_VALUE - 1): String? {
     val values = htmlBody.orEmpty().mapNotNull { part -> part.partId?.let(bodyValues::get)?.let { part to it } }
     if (values.none { it.first.isHtml }) return null
-    val html =
-        values.joinToString("\n") { (part, value) ->
-            if (part.isHtml) {
-                value.value
-            } else {
-                "<div $PLAIN_PART>${value.value.escapeHtml()}</div>"
-            }
-        }
-    return MessageHtml(html, REMOTE_RESOURCE.containsMatchIn(html), values.any { it.second.isTruncated })
+    return values.joinToString("\n") { (part, value) ->
+        val text = value.value.take(most + 1)
+        if (part.isHtml) text else "<div $PLAIN_PART>${text.escapeHtml()}</div>"
+    }
 }
 
 /**
