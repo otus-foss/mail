@@ -22,9 +22,13 @@ data class QuoteHeader(
  */
 internal fun attributionHeader(line: String): QuoteHeader? {
     // Every form ends in a colon, and most lines of a mail don't, so those cost no pattern.
-    if (!line.trimEnd().endsWith(':')) return null
-    val text = line.trim().replace(SPACES, " ")
-    if (text.length > MAX_ATTRIBUTION_LENGTH) return null
+    val text =
+        line
+            .takeIf { it.trimEnd().endsWith(':') }
+            ?.trim()
+            ?.replace(SPACES, " ")
+            ?.takeIf { it.length <= MAX_ATTRIBUTION_LENGTH }
+            ?: return null
     val dated = ENGLISH.matchEntire(text) ?: FRENCH.matchEntire(text) ?: ITALIAN.matchEntire(text)
     return dated?.let { dateThenPerson(it.groupValues[1]) }
         ?: germanHeader(text)

@@ -2,12 +2,6 @@ package com.otusfoss.mail.core.text
 
 import com.otusfoss.mail.core.messages.domain.BIDI_CONTROLS
 
-/** A line as [plainLines] reads it, and where each of its [cells] stands in it, empty ones included. */
-internal class PlainRow(
-    val text: String,
-    val cells: List<IntRange> = listOf(text.indices),
-)
-
 /**
  * The lines with something on them in this text's first [maxChars] characters, as a finder of codes
  * or dates reads them: any script's digits read as 0 to 9, every space and dash is a plain one, runs

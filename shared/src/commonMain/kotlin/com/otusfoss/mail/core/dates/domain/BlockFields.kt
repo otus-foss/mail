@@ -1,0 +1,116 @@
+package com.otusfoss.mail.core.dates.domain
+
+/*
+ * The days and times that a block's labels head, on their line or on the next.
+ */
+
+/**
+ * Which of a block's times speaks: a start or a departure, then a time of its own label, then one
+ * that only stands beside the day, and the doors last.
+ */
+internal enum class Rank { Doors, Beside, Time, Start }
+
+/**
+ * A day a block states, on the line [at], with the place of its label, what the label [said] and a
+ * time [beside] the day.
+ */
+internal class Day(
+    val at: Int,
+    val date: WrittenDate,
+    val label: IntRange,
+    val said: String = "",
+    val beside: EventTime? = null,
+)
+
+internal class Hour(
+    val at: Int,
+    val time: EventTime,
+    val rank: Rank,
+)
+
+/** The one day all the dates of these lines name, at its first place. */
+internal fun List<DateLine>.onlyDay(context: SourceContext): Day? {
+    val dated = indices.flatMap { at -> get(at).dates.map { at to it } }
+    dated.map { possibleDays(it.second, context.arrived, DateKind.Event) }.distinct().singleOrNull() ?: return null
+    return dated.first().let { (at, date) -> Day(at, date, date.range) }
+}
+
+/** The days that the labels on the line [at] head, on that line or at the start of the next. */
+internal fun List<DateLine>.daysAt(at: Int): List<Day> {
+    val line = get(at)
+    return line.labels(BlockWords.dateLabel).mapNotNull { (label, said) ->
+        val rest = line.folded.substring(label.last + 1)
+        val below = rest.all { it in BETWEEN }
+        val value = if (below) getOrNull(at + 1) else line
+        val from = if (below) 0 else label.last + 1
+        val date =
+            value
+                ?.dates
+                ?.firstOrNull { it.range.first >= from }
+                ?.takeIf { DAY_GAP.matches(value.folded.substring(from, it.range.first)) && value.endsCell(it) }
+        date?.let {
+            val on = if (below) at + 1 else at
+            Day(on, it, if (below) it.range else label, said, value.timeAfter(it.range.last) ?: timeBelow(on, it))
+        }
+    }
+}
+
+/** A time alone on the line under the day, which ends its own line. */
+private fun List<DateLine>.timeBelow(
+    at: Int,
+    date: WrittenDate,
+): EventTime? =
+    getOrNull(at + 1)
+        ?.takeIf { get(at).folded.substring(date.range.last + 1).all { it in AFTER_A_DAY } }
+        ?.takeIf { BlockWords.bareTime.matches(it.folded) }
+        ?.timeFrom(0)
+
+/** The times that the labels on the line [at] head, on that line or at the start of the next. */
+internal fun List<DateLine>.hoursAt(at: Int): List<Hour> {
+    val line = get(at)
+    return line.labels(BlockWords.timeLabel).mapNotNull { (label, said) ->
+        val below = line.folded.substring(label.last + 1).all { it in BETWEEN }
+        val value = if (below) getOrNull(at + 1) else line
+        val time = value?.timeFrom(if (below) 0 else label.last + 1)
+        time?.let { Hour(if (below) at + 1 else at, it, rank(said)) }
+    }
+}
+
+/** The labels of [pattern] on this line, each opening a cell or following a comma, with their words. */
+private fun DateLine.labels(pattern: Regex): List<Pair<IntRange, String>> =
+    cells.filterNot { it.isEmpty() }.flatMap { cell ->
+        pattern
+            .findAll(folded.substring(cell))
+            .map { match ->
+                val label = checkNotNull(match.groups[1])
+                (cell.first + label.range.first..cell.first + label.range.last) to label.value
+            }.toList()
+    }
+
+/** The time that stands at [from], after a colon or the station a train leaves from. */
+internal fun DateLine.timeFrom(from: Int): EventTime? {
+    val gap = TIME_GAP.matchAt(text, from)?.value.orEmpty()
+    return timeAfter(from + gap.length - 1, labelled = true)
+}
+
+/** Whether nothing but a time and a word in brackets follows [date] in its cell. */
+private fun DateLine.endsCell(date: WrittenDate): Boolean {
+    val cell = cells.firstOrNull { date.range.first in it } ?: return false
+    val end = timeAfter(date.range.last)?.end ?: (date.range.last + 1)
+    return end > cell.last || CELL_END.matches(folded.substring(end, cell.last + 1))
+}
+
+internal fun rank(label: String): Rank =
+    when {
+        BlockWords.doors.containsMatchIn(label) -> Rank.Doors
+        BlockWords.start.containsMatchIn(label) -> Rank.Start
+        else -> Rank.Time
+    }
+
+private const val BETWEEN = " :|*-•>"
+private const val AFTER_A_DAY = " ,|"
+
+/** Separators and one weekday before the day. */
+private val DAY_GAP = Regex("""[ :|,*=-]{0,4}(?:\p{L}{2,10}\.?,? )?""")
+private val TIME_GAP = Regex("""[ :|=*-]{0,4}(?:\p{Lu}[\p{L}.'-]{0,20} ){0,3}""")
+private val CELL_END = Regex("""[ |.,)]{0,4}(?:\([^()]{1,25}\))?[ |.]{0,4}""")
