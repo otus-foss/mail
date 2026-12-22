@@ -20,7 +20,12 @@ class DateMail(
     val texts: List<String> = if (joined) texts else texts.map { it.unwrapped() }
 
     /** The lines of each body, as far as the finder reads them, split once for all that reads them. */
-    internal val bodies: List<List<DateLine>> by lazy { this.texts.partsRead().map(::dateLines) }
+    internal val bodies: List<List<DateLine>> by lazy {
+        this.texts
+            .partsRead()
+            .map(::dateLines)
+            .withoutSettledItems()
+    }
 
     /** Each text as far as it is read, folded, to look for a word before reading any lines. */
     internal val foldedTexts: List<String> by lazy { this.texts.map { it.partRead().folded() } }

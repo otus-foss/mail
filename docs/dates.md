@@ -344,11 +344,21 @@ whether the sender can be trusted.
     beside a total or an amount. A library prints "Due date:" once for each book, or "due" beside
     each title, so in a mail about a loan the earliest counts.
 
-    A table's headings over its rows are read too (`HeadedRows.kt`). The text of a mail joins the
-    cells of a row by one space, so the dates of a row go to the headings of dates in their order. A
-    row with one date under more headings counts only for a trip. A row marked as paid, refunded,
-    or cancelled says nothing. Of the bills or renewals in several rows, the earliest day that is
-    not past counts, and rows of different kinds give nothing.
+    A table's headings over its rows are read too (`HeadedRows.kt`). The finder's reading of the
+    HTML marks where each cell ends, empty ones and each column of a `colspan` included, and in
+    plain text a tab or two spaces end one. The text the rules see is the same as without the marks,
+    and no text the app shows has them. Where the headings have cells, the value under a heading is
+    the one in its column: an empty cell or one without a date gives nothing, and a row with more or
+    fewer cells ends the table. A trip's row may name its day under "Date" and only a time under
+    "Departure". Beside "Current due date", "New due date" counts. Where the headings have no cells,
+    the dates of a row go to the headings of dates in their order, and a row with one date under
+    more headings counts only for a trip. Of the bills or renewals in several rows, the earliest
+    day that is not past counts, and rows of different kinds give nothing.
+
+    A status (`Statuses.kt`) speaks of its own row. A row is left out when its "Status" cell, or a
+    cell that is one such word, says paid, complete, refunded, or cancelled, and "not paid" or
+    "open" keeps it. Where a mail lists one item as "Status: Paid" and another as "Status: Open",
+    the settled line is not read at all.
 16. **Doubts.** These give nothing:
     - an offer in the date's sentence, also something the reader would get for paying early;
     - a due date beside money that comes in or is taken without the reader, a moved deadline, or

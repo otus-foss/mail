@@ -15,9 +15,15 @@ import com.otusfoss.mail.core.text.tagEnd
  * style, template, and title elements, which leaves nothing of the head, and elements a tag hides.
  * Blocks and `<br>` break lines, other tags go, and character references are decoded. It reads the markup once, so
  * malformed or cut-off markup costs no more than its length; a tag left open at the end is dropped.
+ *
+ * With [markCells], which the date finder asks for and no text that is shown does, a tab stands
+ * where a table's cell ends, an empty one and each column a `colspan` covers included.
  */
-internal fun String.htmlToText(onLink: ((address: String, label: String) -> Unit)? = null): String {
-    val text = PlainText(onLink)
+internal fun String.htmlToText(
+    onLink: ((address: String, label: String) -> Unit)? = null,
+    markCells: Boolean = false,
+): String {
+    val text = PlainText(onLink, if (markCells) CellMarks() else null)
     val elements = ElementEnds(this)
     var index = 0
     while (index < length) {
@@ -91,6 +97,7 @@ private fun String.reference(
  */
 private class PlainText(
     private val onLink: ((String, String) -> Unit)?,
+    private val cells: CellMarks?,
 ) {
     private val text = StringBuilder()
     private var space = false
@@ -103,6 +110,8 @@ private class PlainText(
         closing: Boolean,
         attributes: String,
     ) {
+        if (name in ROW_EDGES) cells?.endRow(text, onItsLine = breaks == 0)
+        if (name in CELLS && !closing) cells?.open(attributes)
         when (name) {
             "a" -> anchor(closing, attributes)
             "br" -> lineBreak()
@@ -132,7 +141,8 @@ private class PlainText(
         if (char.isWhitespace()) {
             space()
         } else {
-            if (space) text.append(' ')
+            val marked = cells?.beforeText(text, onItsLine = breaks == 0) == true
+            if (space && !marked) text.append(' ')
             text.append(char)
             space = false
             breaks = 0
@@ -168,7 +178,51 @@ private class PlainText(
         space = false
     }
 
-    override fun toString() = text.toString().trimEnd()
+    override fun toString() = text.toString().trimEnd(' ', '\n')
+}
+
+/**
+ * The tabs a table's row is owed. One is written only when text follows on the same line, so cells
+ * that blocks set on lines of their own leave the lines as they are without marks.
+ */
+private class CellMarks {
+    private var owed = 0
+    private var span = 0
+    private var written = false
+
+    fun open(attributes: String) {
+        owed = minOf(owed + span, MOST_OWED)
+        span = colspan(attributes)
+    }
+
+    /** Writes what is owed before the text of a cell, and tells whether it did. */
+    fun beforeText(
+        text: StringBuilder,
+        onItsLine: Boolean,
+    ): Boolean {
+        val mark = owed > 0 && (onItsLine || !written)
+        if (mark) repeat(owed) { text.append('\t') }
+        owed = 0
+        written = span > 0
+        return mark
+    }
+
+    /** The cells left empty at the end of a row count too. */
+    fun endRow(
+        text: StringBuilder,
+        onItsLine: Boolean,
+    ) {
+        if (written && onItsLine) repeat(owed + maxOf(span, 1) - 1) { text.append('\t') }
+        owed = 0
+        span = 0
+        written = false
+    }
+
+    private fun colspan(attributes: String): Int {
+        if (!attributes.contains("colspan", ignoreCase = true)) return 1
+        val value = htmlAttributes(attributes).firstOrNull { it.first == "colspan" }?.second
+        return value?.toIntOrNull()?.coerceIn(1, MOST_SPANNED) ?: 1
+    }
 }
 
 /** Blocks set apart by a blank line, as their margins are in a browser. */
@@ -195,3 +249,9 @@ private val LINES =
 
 /** Table cells, kept apart by a space. */
 private val CELLS = setOf("td", "th")
+
+private val ROW_EDGES = setOf("tr", "table")
+
+/** More columns than a table of dates has, so hostile markup adds little. */
+private const val MOST_SPANNED = 20
+private const val MOST_OWED = 50

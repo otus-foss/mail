@@ -6,9 +6,9 @@ import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
 
 /*
- * A table's row of headings over its rows of values. A mail's text joins the cells of a row by one
- * space, in HTML and in columns of plain text alike, so the dates of a row are read under the
- * headings of dates in their order.
+ * A table's row of headings over its rows of values. Where the cells are known, the value under a
+ * heading is the one in its column. Where they are not, as when a mail's text joins them by one
+ * space, the dates of a row are read under the headings of dates in their order.
  */
 
 /** A heading of dates: its words, and whether it only says which day something was written. */
@@ -16,6 +16,10 @@ private class Column(
     val label: String,
     val silent: Boolean,
     val travels: Boolean,
+    /** Where it stands among the cells of the headings. */
+    val place: Int = 0,
+    /** Whether it holds the day that takes another's place: "New due date". */
+    val replaces: Boolean = false,
 )
 
 /** What the rows under the headings at [index] say, each date as a "label: value" line of its own. */
@@ -24,38 +28,109 @@ internal fun headedRows(
     index: Int,
     context: SourceContext,
 ): List<Mention> {
-    val headed = lines.getOrNull(index + 1)?.isRowOfValues() == true
-    val columns = if (headed) lines[index].dateColumns() else emptyList()
-    if (columns.isEmpty()) return emptyList()
-    return (index + 1..index + MOST_ROWS)
-        .asSequence()
-        .mapNotNull(lines::getOrNull)
-        .takeWhile { it.isRowOfValues() }
-        .filterNot { SETTLED_ROW.containsMatchIn(it.folded) }
-        .flatMap { it.under(columns) }
+    val headings = lines[index]
+    if (!headings.isRowOfHeadings()) return emptyList()
+    val rows = (index + 1..index + MOST_ROWS).asSequence().mapNotNull(lines::getOrNull)
+    val values = if (headings.cells.size > 1) headings.byPlace(rows) else headings.inOrder(rows)
+    return values
         .toList()
-        .flatMap { (column, value) -> value.read(column, context.under(lines[index])) }
+        .flatMap { (column, value) -> value.read(column, context.under(headings)) }
         .ofOneKind(context.arrived)
 }
 
-/** The headings of dates on this line, when the line is a row of a table's headings. */
+/**
+ * Each date that stands in a column of dates. A row with more or fewer cells than the headings ends
+ * the table, since nothing tells which heading a value of it stands under.
+ */
+private fun DateLine.byPlace(rows: Sequence<DateLine>): Sequence<Pair<Column, DateLine>> {
+    val columns = columnsByPlace()
+    val status = cells.indexOfFirst { STATUS_HEADING.matches(folded.substring(it)) }
+    return rows
+        .takeWhile { it.cells.size == cells.size && it.text.length <= LONGEST_ROW }
+        .filterNot { it.isSettledRow(status) }
+        .flatMap { row ->
+            columns
+                .filterNot { it.silent }
+                .mapNotNull { column -> row.under(column)?.let { column to it } }
+                .ifEmpty { listOfNotNull(row.timedTrip(columns)) }
+        }
+}
+
+private fun DateLine.columnsByPlace(): List<Column> {
+    val columns =
+        cells.mapIndexedNotNull { place, cell ->
+            val words = folded.substring(cell)
+            words
+                .headingsOfDates()
+                .maxByOrNull { it.count() }
+                ?.let {
+                    column(
+                        text.substring(cell).substring(it),
+                        words.substring(it),
+                        place,
+                        NEW.containsMatchIn(words),
+                    )
+                }
+        }
+    val replaced = columns.filter { it.replaces }.map { it.label.folded() }.toSet()
+    return columns.filterNot { !it.replaces && it.label.folded() in replaced }
+}
+
+/** The heading of [column] over the one date in its cell of this row. */
+private fun DateLine.under(column: Column): DateLine? {
+    val date = dateIn(column) ?: return null
+    return DateLine("${column.label}: ${text.substring(date.range.first, cells[column.place].last + 1)}")
+}
+
+private fun DateLine.dateIn(column: Column): WrittenDate? = dates.singleOrNull { it.range.first in cells[column.place] }
+
+/**
+ * A trip's row may name its day in a column of its own and only a time under "Departure". The first
+ * such time is the one to leave at.
+ */
+private fun DateLine.timedTrip(columns: List<Column>): Pair<Column, DateLine>? {
+    val day = columns.filter { it.silent }.firstNotNullOfOrNull { dateIn(it) } ?: return null
+    return columns
+        .filter { it.travels }
+        .firstOrNull { OPENS_WITH_TIME.containsMatchIn(folded.substring(cells[it.place])) }
+        ?.let { it to DateLine("${it.label}: ${text.substring(day.range)} ${text.substring(cells[it.place])}") }
+}
+
+private fun DateLine.inOrder(rows: Sequence<DateLine>): Sequence<Pair<Column, DateLine>> {
+    val columns = dateColumns()
+    if (columns.isEmpty()) return emptySequence()
+    return rows
+        .takeWhile { it.isRowOfValues() }
+        .filterNot { it.isSettledRow() }
+        .flatMap { it.under(columns) }
+}
+
+/** The headings of dates on this line, in their order. */
 private fun DateLine.dateColumns(): List<Column> {
-    if (!isRowOfHeadings()) return emptyList()
-    var end = -1
-    val places =
-        places(HEADINGS_OF_DATES)
-            .sortedWith(compareBy<IntRange> { it.first }.thenByDescending { it.last })
-            .filter { range -> (range.first > end).also { if (it) end = range.last } }
+    val places = folded.headingsOfDates()
     val columns = places.map { column(text.substring(it), folded.substring(it)) }
     // One heading with nothing beside it is a label over its value, which is read as one.
     val alone = places.size == 1 && folded.trim().length == places.single().count()
     return columns.takeUnless { alone || columns.all { it.silent } }.orEmpty()
 }
 
+/** Where headings of dates stand in this folded text, the longer of two that overlap. */
+private fun String.headingsOfDates(): List<IntRange> {
+    var end = -1
+    return HEADINGS_OF_DATES
+        .findAll(this)
+        .map { match -> match.range.first until match.range.first + match.groupValues[1].length }
+        .sortedWith(compareBy<IntRange> { it.first }.thenByDescending { it.last })
+        .filter { range -> (range.first > end).also { if (it) end = range.last } }
+        .toList()
+}
+
 private fun column(
     label: String,
     said: String,
-): Column = Column(label, said in SILENT, said in TRAVEL)
+    place: Int = 0,
+    replaces: Boolean = false,
+): Column = Column(label, said in SILENT, said in TRAVEL, place, replaces)
 
 private fun DateLine.isRowOfHeadings(): Boolean =
     dates.isEmpty() &&
@@ -115,13 +190,6 @@ private fun List<Mention>.ofOneKind(arrived: LocalDate): List<Mention> =
         }
     }
 
-/** A row whose status says that nothing is left of it: "Paid", "storniert". */
-private val SETTLED_ROW =
-    wholeWords(
-        listOf("paid", "settled", "refunded", "credited", "cancell?ed", "bezahlt", "beglichen", "storniert") +
-            listOf("payée?", "réglée?", "annulée?", "remboursée?", "pagat[oa]", "saldat[oa]", "annullat[oa]"),
-    )
-
 private val TRAVEL_HEADINGS =
     listOf("check-in", "check in", "departure", "departure date", "départ", "date de départ", "partenza") +
         listOf("data di partenza", "abflug", "abfahrt", "hinflug", "hinfahrt", "arrival", "anreise", "arrivée") +
@@ -152,6 +220,9 @@ private val SILENT_HEADINGS =
 private val HEADINGS_OF_DATES = overlappingWords(TRAVEL_HEADINGS + OTHER_HEADINGS + SILENT_HEADINGS)
 private val SILENT = SILENT_HEADINGS.map { it.folded() }.toSet()
 private val TRAVEL = TRAVEL_HEADINGS.map { it.folded() }.toSet()
+private val NEW = wholeWords(listOf("new", "neue[rsn]?", "neu", "nouveau", "nouvelle", "nuov[oa]"))
+
+private val OPENS_WITH_TIME = Regex("""^\d{1,2}(?::\d\d|h\d\d| ?uhr)""")
 
 private const val ENDS_A_SENTENCE = ".!?:"
 private const val LONGEST_HEADINGS = 100

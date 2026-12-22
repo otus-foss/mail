@@ -2,20 +2,29 @@ package com.otusfoss.mail.core.text
 
 import com.otusfoss.mail.core.messages.domain.BIDI_CONTROLS
 
+/** A line as [plainLines] reads it, and where each of its [cells] stands in it, empty ones included. */
+internal class PlainRow(
+    val text: String,
+    val cells: List<IntRange> = listOf(text.indices),
+)
+
 /**
  * The lines with something on them in this text's first [maxChars] characters, as a finder of codes
  * or dates reads them: any script's digits read as 0 to 9, every space and dash is a plain one, runs
  * of spaces are one, and invisible characters, direction characters and links go. A line longer than
  * [MAX_LINE] comes in pieces, since Android's regular expressions may copy their input each time.
  */
-internal fun String.plainLines(maxChars: Int): List<String> =
+internal fun String.plainLines(maxChars: Int): List<String> = plainRows(maxChars).map { it.text }
+
+/** As [plainLines], with the cells a tab or a run of spaces set apart. */
+internal fun String.plainRows(maxChars: Int): List<PlainRow> =
     URL
-        .replace(take(maxChars), " ")
-        .plainCharactersOnly()
+        // A stand-in that is no space, so that a link taken out ends no cell.
+        .replace(take(maxChars), LINK)
+        .plainCharactersAndTabs()
         .lines()
-        .map { SPACES.replace(it, " ").trim() }
-        .flatMap { it.pieces() }
-        .filter { it.isNotEmpty() }
+        .flatMap { it.rows() }
+        .filter { it.text.isNotEmpty() }
 
 /**
  * This text's characters as [plainLines] reads them, each with the index it has here, so that what a
@@ -41,8 +50,36 @@ private fun String.pieces(): List<String> {
     return pieces
 }
 
-private fun String.plainCharactersOnly(): String =
-    buildString(length) { this@plainCharactersOnly.forEach { char -> plainChar(char)?.let(::append) } }
+private fun String.plainCharactersAndTabs(): String =
+    buildString(length) {
+        this@plainCharactersAndTabs.forEach { char ->
+            if (char ==
+                '\t'
+            ) {
+                append(char)
+            } else {
+                plainChar(char)?.let(::append)
+            }
+        }
+    }
+
+/** This line as one row of cells, or as rows of one cell each when it is too long to be a table's. */
+private fun String.rows(): List<PlainRow> {
+    val line = trim(' ')
+    val cells = (if ('\t' in line || "  " in line) line.split(CELL_END) else listOf(line)).map { it.words() }
+    val text = cells.filter { it.isNotEmpty() }.joinToString(" ")
+    if (text.length > MAX_LINE) return text.pieces().map { PlainRow(it) }
+    var end = 0
+    val places =
+        cells.map { cell ->
+            val start = if (cell.isEmpty() || end == 0) end else end + 1
+            end = start + cell.length
+            start until end
+        }
+    return listOf(PlainRow(text, places))
+}
+
+private fun String.words(): String = SPACES.replace(replace(LINK, " "), " ").trim()
 
 /** How [plainLines] reads [char], or null when it is not read at all. */
 private fun plainChar(char: Char): Char? =
@@ -59,6 +96,10 @@ private fun plainChar(char: Char): Char? =
 
 private val URL = Regex("""(?:https?://|www\.)\S+""", RegexOption.IGNORE_CASE)
 private val SPACES = Regex(""" {2,}""")
+
+/** Each tab ends a cell, and so does a run of spaces, unless a typist set it after a full stop. */
+private val CELL_END = Regex(""" *\t *|(?<![.!?]) {2,}""")
+private const val LINK = "\uFFFF"
 
 private const val MAX_LINE = 2_000
 

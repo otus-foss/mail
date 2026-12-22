@@ -67,7 +67,7 @@ private fun OwnMarkup.orLayout(
     return if (layout) OwnMarkup(html, quoted = false) else this
 }
 
-private fun String.shownText(): String = htmlToText().cutAtLine(MAX_TEXT).displayText()
+private fun String.shownText(): String = htmlToText(markCells = true).cutAtLine(MAX_TEXT).displayText()
 
 /** This text, or its first [most] characters up to the last line that fits. */
 private fun String.cutAtLine(most: Int): String =

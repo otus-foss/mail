@@ -36,6 +36,25 @@ class HtmlTextTest {
     }
 
     @Test
+    fun onlyTheFindersReadingMarksWhereCellsEnd() {
+        val rows =
+            "<table><tr><td></td><td colspan=2>Dates</td></tr>" +
+                "<tr><td>88213</td><td></td><td>29 January</td></tr><tr><td>Total</td><td></td></tr></table>"
+        assertEquals("Dates\n88213 29 January\nTotal", rows.htmlToText())
+        assertEquals("\tDates\t\n88213\t\t29 January\nTotal\t", rows.htmlToText(markCells = true))
+        // Blocks set on lines of their own stay as they are, and hostile rows add only so much.
+        assertEquals(
+            "A\nB",
+            "<table><tr><td><p>A</p></td><td><p>B</p></td></tr></table>"
+                .htmlToText(
+                    markCells = true,
+                ).replace("\n\n", "\n"),
+        )
+        val hostile = "<td colspan=999999999>".repeat(10_000) + "x"
+        assertEquals(51, hostile.htmlToText(markCells = true).length)
+    }
+
+    @Test
     fun characterReferencesAreDecodedOnceAndNeverBecomeMarkup() {
         assertEquals("é é é 😀 😀", "&#233; &#xE9; &#XE9 &#128512; &#x1F600;".htmlToText())
         assertEquals(List(4) { "\uFFFD" }.joinToString(" "), "&#0; &#xD800; &#x110000; &#99999999999;".htmlToText())

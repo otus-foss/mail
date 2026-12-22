@@ -1,11 +1,15 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.folded
-import com.otusfoss.mail.core.text.plainLines
+import com.otusfoss.mail.core.text.plainRows
 
-/** One line of a mail with its written [dates] and where its sentences end. */
+/**
+ * One line of a mail with its written [dates] and where its sentences end. A table's row, and a line
+ * set out in columns, also has [cells]: where each one stands in the [text], empty ones included.
+ */
 internal class DateLine(
     val text: String,
+    val cells: List<IntRange> = listOf(text.indices),
 ) {
     val folded = text.folded()
     val dates = writtenDates(text, folded)
@@ -43,8 +47,8 @@ internal fun dateLines(source: String): List<DateLine> {
     val lines =
         source
             .partRead()
-            .plainLines(MAX_CHARS)
-            .map(::DateLine)
+            .plainRows(MAX_CHARS)
+            .map { DateLine(it.text, it.cells) }
     return lines.takeIf { found -> found.sumOf { it.dates.size } <= MAX_DATES }.orEmpty()
 }
 

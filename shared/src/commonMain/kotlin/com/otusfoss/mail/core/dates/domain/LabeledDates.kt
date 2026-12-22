@@ -8,6 +8,8 @@ internal fun labeled(
 ): List<Mention> =
     lines
         .getOrNull(index + 1)
+        // Cells side by side are headings over columns, not one label over its value.
+        ?.takeIf { lines[index].cells.count { cell -> !cell.isEmpty() } < 2 }
         ?.takeIf { it.isValueOf(lines[index]) && !inColumns(lines, index) }
         ?.takeIf { lines.getOrNull(index + 2)?.startsWithDate() != true }
         ?.let { labelOverDate(lines[index], it, context) }
