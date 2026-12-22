@@ -5,12 +5,17 @@ import com.otusfoss.mail.core.text.folded
 /** Whether [word] names a code in a sentence about how long something works. */
 internal fun Word.namesLifetimeCode(): Boolean = names || text == "codice"
 
-/** Whether the folded [sentence] only warns about the code of the sentence before. */
+/**
+ * Whether the folded [sentence] only warns about the code of the sentence before. A warning about a
+ * link moves on to the link, so an "it" after it is not the code.
+ */
 internal fun warnsOnly(sentence: String): Boolean = WARNING.containsMatchIn(sentence)
 
 private val WARNING =
     Regex(
-        """(?<![\p{L}])(?:do not|don't|never) (?:share|forward|disclose|give) (?:it|this)(?![\p{L}])|""" +
+        // "Do not share this sign-in link" is about the link.
+        """(?<![\p{L}])(?:do not|don't|never) (?:share|forward|disclose|give) (?:it|this)""" +
+            """(?![\p{L}]| (?:[\p{L}-]{1,14} )?(?:links?|url)(?![\p{L}]))|""" +
             """(?<![\p{L}])(?:keep (?:it|this) (?:secret|private|to yourself)|did(?: not|n't) request (?:it|this)|""" +
             """gib (?:ihn|es|sie) (?:niemals |nie |an niemanden |nicht )?weiter|""" +
             """geben sie (?:ihn|es|sie) (?:niemals |nie |an niemanden |nicht )?weiter|""" +

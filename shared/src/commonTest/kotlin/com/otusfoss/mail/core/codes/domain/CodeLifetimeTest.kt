@@ -193,6 +193,21 @@ class CodeLifetimeTest {
     }
 
     @Test
+    fun aWarningAboutALinkLeavesTheCode() =
+        check(
+            *listOf(
+                "Don't share this link. It expires in 24 hours.",
+                "Never forward this sign-in link to anyone. It stays valid for 3 days.",
+                "Do not disclose this private URL. It will expire in 2 hours.",
+                "Do not give this magic link away. It is active for 45 minutes.",
+                "Gib diesen Link nicht weiter. Er ist 24 Stunden gültig.",
+                "Ne transmettez à personne ce lien. Il est valable 24 heures.",
+                "Non condividere questo collegamento. Il collegamento scade tra un'ora.",
+            ).map { Lifetime(it, "Your code is 482913. $it", null) }.toTypedArray(),
+            Lifetime("code and link", "Never share this code or link. It expires in 10 minutes.", 10.minutes),
+        )
+
+    @Test
     fun aWarningBetweenTheCodeAndItsLifetimeKeepsIt() =
         check(
             *listOf(
