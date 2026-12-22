@@ -148,6 +148,8 @@ private fun MailMessage.rowModel(
                     else -> peopleLine
                 }.after(returnedLine),
             trailing = date,
+            // The date is why the row is here, so it leads, also once read.
+            trailingLeads = showsDate,
             count = count?.toString(),
             countPlacement =
                 when {
@@ -178,7 +180,8 @@ private fun MailMessage.rowModel(
         codeEnds = look.codeEnds,
         shipment = shipment,
         cachedShipment = look.bodyLookup(this, code),
-        dates = look.dates,
+        // A row that names its date where the arrival date stands needs no pill for it.
+        dates = look.dates.takeUnless { showsDate },
     )
 }
 

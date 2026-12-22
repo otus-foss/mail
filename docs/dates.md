@@ -501,6 +501,12 @@ A date the user changes or removes moves its row at once. Dates found while the 
 once they have held still for a second, so reading mail ahead does not load the page for every
 mail. A date that passes at midnight stays until the next load.
 
+A row names its date where other lists show when the mail came, in the words of its
+[pill](#which-date-shows) and without the symbol: "Due tomorrow", "Tomorrow", or "12 Mar". The words
+stay in the stronger text color on a read row, TalkBack reads them in that place, and the row has
+no date pill. Code and parcel pills, marks, and folders show as on every list. The page has no
+headings and no count, and the date sheet opens from the open mail.
+
 ## Booking data
 
 Shops, airlines, and hotels add schema.org data to mail for apps. `schemaItems` in

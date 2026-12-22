@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.messages.domain
 
 import com.otusfoss.core.avatar.ResolvedAvatar
 import com.otusfoss.mail.core.categories.domain.CategoryVerdict
+import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -72,12 +73,14 @@ internal val MailMessage.lastReceived: ReceivedAt
 /**
  * A row's place in a list by the time [at] instead of by when its newest email arrived. An [upcoming]
  * row is listed before all others, the soonest first, as on the Reminders page. A [dated] row is
- * there for a date its mail names, so it still shows when it arrived.
+ * there for a date its mail names, so it still shows when it arrived. A row that [shows] a date, as on
+ * the Upcoming page, names it in place of that.
  */
 data class RowPlacement(
     val at: LocalDateTime,
     val upcoming: Boolean = false,
     val dated: Boolean = false,
+    val shows: MailDate? = null,
 )
 
 /** Whether the row is placed by a date its mail names, on top of the Inbox. */

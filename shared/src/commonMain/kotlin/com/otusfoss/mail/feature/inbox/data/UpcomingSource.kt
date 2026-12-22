@@ -60,7 +60,7 @@ class UpcomingSource(
 
 private fun MailMessage.placedOn(date: MailDate): MailMessage {
     val at = date.day.atTime(date.time ?: LocalTime(0, 0))
-    return copy(placedBy = RowPlacement(at, upcoming = true))
+    return copy(placedBy = RowPlacement(at, upcoming = true, shows = date))
 }
 
 /** By day, on one day a date without a time first, then by time; equal ones as they arrived, newest first. */
