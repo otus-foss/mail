@@ -110,10 +110,10 @@ private suspend fun <T> MailAccount.readWhileAnswering(
 private fun mayBeOneMails(error: JmapException): Boolean =
     isUnreadableAnswer(error) ||
         error is JmapException.Unreachable ||
-        (error is JmapException.RequestFailed && error.status in SERVER_ERRORS) ||
+        (error is JmapException.RequestFailed && error.status >= SERVER_ERROR) ||
         (error is JmapException.MethodError && error.type == "serverFail")
 
-private val SERVER_ERRORS = 500..599
+private const val SERVER_ERROR = 500
 
 private val AHEAD_PROPERTIES =
     ENVELOPE_PROPERTIES + listOf("subject", LIST_ID_PROPERTY, LIST_UNSUBSCRIBE_PROPERTY, "textBody", "htmlBody")

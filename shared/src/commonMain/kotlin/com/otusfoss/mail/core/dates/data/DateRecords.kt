@@ -65,8 +65,9 @@ class DateRecords(
 
     /**
      * Reads [emails], whose bodies were just saved in [account], keeps the records beside them and
-     * hands those to [found], which runs while the account is held. A mail whose sender or `Authentication-Results` neither its body nor its cached row has gets
-     * none, so a later run reads it, and so does every mail while the server's domain is unknown.
+     * hands those to [found], which runs while the account is held. A mail whose sender or
+     * `Authentication-Results` neither its body nor its cached row has gets none, so a later run
+     * reads it, and so does every mail while the server's domain is unknown.
      */
     suspend fun read(
         account: MailCache,
@@ -83,7 +84,8 @@ class DateRecords(
 
     /**
      * Reads every body on the device that this finder has not read, newest first and a few at a
-     * time, and hands each batch's records to [found], which runs while the account is held. A body that gives no record is not read again by this process.
+     * time, and hands each batch's records to [found], which runs while the account is held. A body
+     * that gives no record is not read again by this process.
      */
     suspend fun readMissing(
         loginId: String,
