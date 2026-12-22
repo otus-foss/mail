@@ -84,7 +84,7 @@ class JmapConversationMessagesTest {
                     ),
                 )
             }
-            val messages = pages.load(row)!!.pages
+            val messages = pages.load(row)?.pages.orEmpty()
             assertEquals(
                 listOf("ada/s1", "ada/r2", "ada/r1"),
                 messages.map { it.id },
@@ -103,7 +103,12 @@ class JmapConversationMessagesTest {
     fun aPageFromTheRowsSenderKeepsItsOwnServerCheck() =
         runTest {
             val verifiedRow = row.copy(sender = sender.copy(brandDomain = "example.org"))
-            val fromGrace = pages.load(verifiedRow)!!.pages.filter { it.sender.address == sender.address }
+            val fromGrace =
+                pages
+                    .load(verifiedRow)
+                    ?.pages
+                    .orEmpty()
+                    .filter { it.sender.address == sender.address }
             assertTrue(fromGrace.isNotEmpty())
             assertTrue(fromGrace.all { it.sender.brandDomain == null }, "These emails carry no DMARC pass")
         }
