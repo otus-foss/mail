@@ -63,10 +63,7 @@ import com.otusfoss.mail.feature.folders.domain.ReadLaterFolders
 import com.otusfoss.mail.feature.folders.domain.RuleSenderBlocks
 import com.otusfoss.mail.feature.folders.domain.SenderHistory
 import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
-import com.otusfoss.mail.feature.inbox.data.CategorizedMailSource
-import com.otusfoss.mail.feature.inbox.data.CategoryRecords
 import com.otusfoss.mail.feature.inbox.data.JmapAddressBook
-import com.otusfoss.mail.feature.inbox.data.JmapMailSource
 import com.otusfoss.mail.feature.inbox.data.JmapPeopleSearch
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.notifications.data.PushServices
@@ -169,11 +166,7 @@ class MailServices(
     /** The changes a notification's buttons make to one email. */
     val byIdWriter: EmailByIdWriter by lazy { JmapEmailByIdWriter(connections, changes, mailboxes) }
     internal val mail: MailSource by lazy {
-        CategorizedMailSource(
-            JmapMailSource(connections, cache, WaitingMail(changes, compose.drafts), mailboxes, sites = serverSites),
-            cache,
-            CategoryRecords(::senderCategories, host.categoriesOn),
-        )
+        mailSource(connections, cache, WaitingMail(changes, compose.drafts), mailboxes, serverSites, host.categoriesOn)
     }
     internal val trackForwards: Boolean get() = host.trackForwards
     internal val bodies: MessageBodies by lazy { JmapMessageBodies(connections, cache, trackForwards = trackForwards) }
