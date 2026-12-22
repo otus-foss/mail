@@ -1,0 +1,170 @@
+package com.otusfoss.mail.core.dates.presentation
+
+import androidx.compose.runtime.mutableStateMapOf
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.mail.core.dates.domain.CalendarDate
+import com.otusfoss.mail.core.dates.domain.CalendarEntry
+import com.otusfoss.mail.core.dates.domain.DateCalendar
+import com.otusfoss.mail.core.dates.domain.DateLookup
+import com.otusfoss.mail.core.dates.domain.DatedMail
+import com.otusfoss.mail.core.dates.domain.EventMove
+import com.otusfoss.mail.core.dates.domain.EventState
+import com.otusfoss.mail.core.dates.domain.MailDate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * The [dates] that are in the calendar, for every screen. A change shows at once and is saved behind
+ * it in [scope], one at a time, where only the newest of several quick ones is sent. When it is
+ * refused it goes back to what is known. Without a [calendar] nothing is offered. One per process,
+ * on the main thread; it is Compose state.
+ */
+class DateEvents(
+    val dates: MailDates,
+    private val calendar: DateCalendar? = null,
+    private val scope: CoroutineScope = MainScope(),
+) {
+    private val lookups = DateLookups(scope)
+
+    /** Whether a date is saved, while a change of that is under way. */
+    private val pending = mutableStateMapOf<DateKey, Boolean>()
+
+    /** How many times each date was added or removed, so that only the newest counts. */
+    private val turns = mutableMapOf<DateKey, Int>()
+    private val changing = Mutex()
+
+    /** Whether [dated] is in the calendar, as far as this device knows. */
+    fun isSaved(dated: DatedMail): Boolean = pending[dated.key()] ?: (dates.event(dated.mail, dated.date) != null)
+
+    /** Whether Add to calendar leads anywhere: not once its login is known to have no calendar to write to. */
+    fun canAdd(dated: DatedMail): Boolean {
+        val known = lookups[dated.key()]
+        return calendar != null && known != DateLookup.NoCalendars && known != DateLookup.ReadOnly
+    }
+
+    /**
+     * Looks [dated] up while a view shows it, until cancelled: what the calendar holds then corrects
+     * what the device knows. Nothing is asked for a date the mail has no more, as while the switch is off.
+     */
+    suspend fun watch(dated: DatedMail) {
+        val calendar = calendar.takeIf { dated.date in dates[dated.mail] } ?: awaitCancellation()
+        lookups.open(dated.key()) { ask(calendar, dated) }
+    }
+
+    /** What the calendar says of [dated], waiting for the lookup under way; for a tap on Add to calendar. */
+    suspend fun lookUp(dated: DatedMail): DateLookup {
+        val calendar = calendar ?: return DateLookup.NoCalendars
+        return lookups.answer(dated.key()) { ask(calendar, dated) }
+    }
+
+    /** Puts [entry] in the calendar as the event of [dated]. */
+    fun save(
+        dated: DatedMail,
+        entry: CalendarEntry,
+        toasts: ToastState,
+    ) {
+        val record = dates.eventRecorder(dated.mail)
+        put(dated, saved = true, toasts, "Couldn't add it. Try again.") { calendar, date ->
+            val uid = calendar.save(date, entry)
+            if (uid != null) record(dated.date, uid)
+            uid != null
+        }
+    }
+
+    /** Takes the event of [dated] out of the calendar. */
+    fun remove(
+        dated: DatedMail,
+        toasts: ToastState,
+    ) {
+        val record = dates.eventRecorder(dated.mail)
+        put(dated, saved = false, toasts, "Couldn't remove it. Try again.") { calendar, date ->
+            val removed = calendar.remove(date)
+            if (removed) record(dated.date, null)
+            removed
+        }
+    }
+
+    /**
+     * Changes [dated] to [to], as [MailDates.change] does, and moves its event along when it has one
+     * that still starts where the date did.
+     */
+    fun change(
+        dated: DatedMail,
+        to: MailDate,
+        toasts: ToastState,
+    ) {
+        dates.change(dated.mail, dated.date, to)
+        val calendar = calendar ?: return
+        val moved = dated.copy(date = to)
+        val record = dates.eventRecorder(dated.mail)
+        scope.launch {
+            // What a lookup or a save under way finds out about the event comes first.
+            lookups.settle(dated.key())
+            changing.withLock {
+                val saved = dates.event(moved.mail, to) ?: return@withLock
+                // A later change of the date makes this one moot.
+                if (to !in dates[moved.mail]) return@withLock
+                when (calendar.move(dates.calendarDate(moved), from = saved.date)) {
+                    EventMove.Moved -> record(to, saved.uid)
+                    EventMove.Gone -> record(to, null)
+                    EventMove.Left -> Unit
+                    EventMove.Failed -> toasts.show(ToastMessage("Couldn't move it. Try again."))
+                }
+            }
+        }
+    }
+
+    /** Drops what it holds of a removed account. */
+    fun forget(loginId: String) {
+        lookups.forget(loginId)
+        pending.keys.filter { it.mail.loginId == loginId }.forEach { pending.remove(it) }
+    }
+
+    private fun put(
+        dated: DatedMail,
+        saved: Boolean,
+        toasts: ToastState,
+        failure: String,
+        send: suspend (DateCalendar, CalendarDate) -> Boolean,
+    ) {
+        val calendar = calendar ?: return
+        val key = dated.key()
+        val turn = (turns[key] ?: 0) + 1
+        turns[key] = turn
+        pending[key] = saved
+        scope.launch {
+            changing.withLock {
+                if (turns[key] != turn) return@withLock
+                // Asked for here, so that it names the event an earlier turn saved.
+                val done = send(calendar, dates.calendarDate(dated))
+                if (turns[key] != turn) return@withLock
+                pending.remove(key)
+                if (!done) toasts.show(ToastMessage(failure))
+            }
+        }
+    }
+
+    private suspend fun ask(
+        calendar: DateCalendar,
+        dated: DatedMail,
+    ): DateLookup {
+        val key = dated.key()
+        val turn = turns[key]
+        val record = dates.eventRecorder(dated.mail)
+        val answer = calendar.find(dates.calendarDate(dated))
+        // A change made meanwhile knows better than what was found before it.
+        if (answer is DateLookup.Writable && turns[key] == turn) {
+            when (answer.event) {
+                EventState.AtDate -> record(dated.date, answer.uid)
+                EventState.Missing -> record(dated.date, null)
+                EventState.Elsewhere -> Unit
+            }
+        }
+        return answer
+    }
+}

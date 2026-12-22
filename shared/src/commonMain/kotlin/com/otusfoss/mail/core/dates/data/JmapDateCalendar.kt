@@ -60,7 +60,7 @@ class JmapDateCalendar(
     ): EventMove =
         change(date, otherwise = EventMove.Failed) { found ->
             val event = found.event
-            val stored = event?.id ?: return@change EventMove.Left
+            val stored = event?.id ?: return@change EventMove.Gone
             val here = zone()
             val target = date.date.span(here)
             when {

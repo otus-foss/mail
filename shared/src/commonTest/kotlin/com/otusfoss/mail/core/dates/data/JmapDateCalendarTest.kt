@@ -186,7 +186,7 @@ class JmapDateCalendarTest {
         runTest {
             val server = FakeCalendarServer()
             val changed = CONCERT.movedTo(LocalDate(2027, 3, 19), LocalTime(20, 0))
-            assertEquals(EventMove.Left, calendar(server).move(date(changed), from = CONCERT))
+            assertEquals(EventMove.Gone, calendar(server).move(date(changed), from = CONCERT))
             calendar(server).save(date(), entry(CONCERT.copy(time = LocalTime(18, 0))))
             assertEquals(EventMove.Left, calendar(server).move(date(changed), from = CONCERT))
             assertEquals(1, server.sets().size)

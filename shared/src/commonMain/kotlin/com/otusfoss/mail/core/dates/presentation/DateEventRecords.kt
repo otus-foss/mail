@@ -1,6 +1,8 @@
 package com.otusfoss.mail.core.dates.presentation
 
+import com.otusfoss.mail.core.dates.domain.CalendarDate
 import com.otusfoss.mail.core.dates.domain.DateDecision
+import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.SavedDate
 import com.otusfoss.mail.core.dates.domain.isSameDateAs
@@ -19,6 +21,25 @@ fun MailDates.event(
 fun MailDates.eventRecorder(mail: MessageKey): (date: MailDate, uid: String?) -> Unit {
     val removal = removals[mail.loginId]
     return { date, uid -> if (removals[mail.loginId] == removal) recordEvent(mail, date, uid) }
+}
+
+/** [dated] as the calendar is asked about it. */
+internal fun MailDates.calendarDate(dated: DatedMail): CalendarDate {
+    val record = shown.records[dated.mail]
+    val booking = dated.date.booking
+    val sameBooking =
+        record
+            ?.found
+            ?.dates
+            .orEmpty()
+            .count { it.booking == booking }
+    return CalendarDate(
+        dated.mail,
+        dated.date,
+        record?.sender,
+        uid = event(dated.mail, dated.date)?.uid,
+        sharesBooking = booking != null && sameBooking > 1,
+    )
 }
 
 private fun MailDates.recordEvent(

@@ -11,8 +11,10 @@ import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.dates.data.AheadReach
 import com.otusfoss.mail.core.dates.data.DateRecords
 import com.otusfoss.mail.core.dates.data.DatesAhead
+import com.otusfoss.mail.core.dates.data.JmapDateCalendar
 import com.otusfoss.mail.core.dates.data.MailDateReader
 import com.otusfoss.mail.core.dates.domain.DateRecord
+import com.otusfoss.mail.core.dates.presentation.DateEvents
 import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.dates.presentation.ReadRecords
 import com.otusfoss.mail.core.dates.presentation.add
@@ -26,7 +28,9 @@ import com.otusfoss.mail.core.messages.domain.BodyPrefetch
 import com.otusfoss.mail.core.messages.domain.allows
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.data.ListDates
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -80,6 +84,9 @@ class DateServices internal constructor(
                 }
             }
         }
+
+    /** Which of them are in the calendar, for every screen. */
+    val events = DateEvents(kept, JmapDateCalendar(connections), CoroutineScope(SupervisorJob() + main))
 
     private val records =
         DateRecords(cache, MailDateReader(trackForwards = host.trackForwards), sites, { id ->
@@ -150,7 +157,11 @@ class DateServices internal constructor(
     /** Forgets on [main], where the user's corrections are written, so that none made meanwhile is lost. */
     override suspend fun removing(loginId: String) {
         ahead.forget(loginId)
-        if (handedOver || loginId in kept.logins) withContext(main) { kept.forget(loginId) }
+        if (!handedOver && loginId !in kept.logins) return
+        withContext(main) {
+            kept.forget(loginId)
+            events.forget(loginId)
+        }
     }
 
     /** A read under way can have handed records over since [removing]. */

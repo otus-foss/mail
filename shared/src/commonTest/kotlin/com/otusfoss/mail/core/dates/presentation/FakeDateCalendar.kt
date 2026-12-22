@@ -1,0 +1,63 @@
+package com.otusfoss.mail.core.dates.presentation
+
+import com.otusfoss.mail.core.calendars.domain.CalendarChoice
+import com.otusfoss.mail.core.dates.domain.CalendarDate
+import com.otusfoss.mail.core.dates.domain.CalendarEntry
+import com.otusfoss.mail.core.dates.domain.DateCalendar
+import com.otusfoss.mail.core.dates.domain.DateLookup
+import com.otusfoss.mail.core.dates.domain.EventMove
+import com.otusfoss.mail.core.dates.domain.EventState
+import com.otusfoss.mail.core.dates.domain.MailDate
+import kotlinx.coroutines.CompletableDeferred
+
+/**
+ * A calendar that answers as a test sets it, and records what it is asked in [calls]. While [held]
+ * is set, a lookup or a change waits for it.
+ */
+internal class FakeDateCalendar : DateCalendar {
+    var answer: DateLookup = found(EventState.Missing)
+    var works = true
+    var moves = EventMove.Moved
+    var held: CompletableDeferred<Unit>? = null
+    val calls = mutableListOf<String>()
+
+    /** The date each move went from. */
+    val movedFrom = mutableListOf<MailDate>()
+
+    override suspend fun find(date: CalendarDate): DateLookup = ask("find") { answer }
+
+    override suspend fun save(
+        date: CalendarDate,
+        entry: CalendarEntry,
+    ): String? = ask("save") { UID.takeIf { works } }
+
+    override suspend fun move(
+        date: CalendarDate,
+        from: MailDate,
+    ): EventMove =
+        ask("move") {
+            movedFrom += from
+            moves
+        }
+
+    override suspend fun remove(date: CalendarDate): Boolean = ask("remove") { works }
+
+    private suspend fun <T> ask(
+        name: String,
+        answer: () -> T,
+    ): T {
+        calls += name
+        held?.await()
+        return answer()
+    }
+
+    companion object {
+        const val UID = "uid"
+
+        /** Calendars that can be written to, with the date's event as [event]. */
+        fun found(event: EventState): DateLookup {
+            val home = CalendarChoice("home", "Home", color = null)
+            return DateLookup.Writable(listOf(home), home, UID, event)
+        }
+    }
+}

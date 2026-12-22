@@ -60,8 +60,11 @@ enum class EventState {
 enum class EventMove {
     Moved,
 
-    /** There was none to move: it is gone, or the user put it somewhere else. */
+    /** The user put it somewhere else, where it stays. */
     Left,
+
+    /** There is none to move. */
+    Gone,
 
     /** It could not be moved. */
     Failed,

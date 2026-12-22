@@ -1,0 +1,159 @@
+package com.otusfoss.mail.core.dates.presentation
+
+import com.otusfoss.mail.core.dates.domain.DatedMail
+import com.otusfoss.mail.core.dates.domain.EventMove
+import com.otusfoss.mail.core.dates.domain.leg
+import com.otusfoss.mail.core.dates.domain.movedTo
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Saving, removing, and moving the events of dates. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class DateEventsTest {
+    private val scene = DateEventsScene()
+
+    /** The ticket's date as the date sheet changes it to [day] of March. */
+    private fun on(day: Int) = leg(12).movedTo(LocalDate(2027, 3, day), leg(12).time)
+
+    @Test
+    fun aSaveShowsAtOnceAndIsKeptOnceTheServerHasIt() =
+        runTest {
+            val events = scene.events(this)
+
+            events.save(scene.ticket, scene.entry, scene.toasts)
+
+            assertTrue(events.isSaved(scene.ticket))
+            assertNull(scene.kept(), "Nothing is kept before the server has it")
+            runCurrent()
+            assertEquals(FakeDateCalendar.UID, scene.kept())
+            assertTrue(events.isSaved(scene.ticket))
+            assertEquals(emptyList(), scene.said())
+        }
+
+    @Test
+    fun aRefusedChangeGoesBackAndSaysSo() =
+        runTest {
+            val events = scene.events(this)
+            scene.calendar.works = false
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            runCurrent()
+            assertFalse(events.isSaved(scene.ticket))
+
+            scene.calendar.works = true
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            runCurrent()
+            scene.calendar.works = false
+            events.remove(scene.ticket, scene.toasts)
+            assertFalse(events.isSaved(scene.ticket))
+            runCurrent()
+
+            assertTrue(events.isSaved(scene.ticket))
+            assertEquals(listOf("Couldn't add it. Try again.", "Couldn't remove it. Try again."), scene.said())
+        }
+
+    @Test
+    fun ofSeveralQuickTapsOnlyTheNewestCounts() =
+        runTest {
+            val events = scene.events(this)
+            scene.calendar.held = CompletableDeferred()
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            runCurrent()
+            events.remove(scene.ticket, scene.toasts)
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            events.remove(scene.ticket, scene.toasts)
+            assertFalse(events.isSaved(scene.ticket))
+
+            scene.calendar.held?.complete(Unit)
+            runCurrent()
+
+            assertEquals(listOf("save", "remove"), scene.calendar.calls)
+            assertFalse(events.isSaved(scene.ticket))
+            assertNull(scene.kept())
+        }
+
+    @Test
+    fun aSaveThatAnswersAfterTheAccountWasRemovedKeepsNothing() =
+        runTest {
+            val events = scene.events(this)
+            scene.calendar.held = CompletableDeferred()
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            runCurrent()
+
+            scene.dates.forget("ada")
+            events.forget("ada")
+            scene.calendar.held?.complete(Unit)
+            runCurrent()
+
+            assertFalse(events.isSaved(scene.ticket))
+            assertEquals(emptyMap(), scene.store.read())
+        }
+
+    @Test
+    fun changingASavedDateMovesItsEventFromWhereItWasLastKnown() =
+        runTest {
+            val events = scene.events(this)
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            runCurrent()
+            scene.calendar.moves = EventMove.Failed
+            events.change(scene.ticket, on(14), scene.toasts)
+            runCurrent()
+            assertEquals(listOf("Couldn't move it. Try again."), scene.said())
+            assertEquals(listOf(14), scene.dates[scene.mail].map { it.day.day }, "The mail's date stays as chosen")
+
+            scene.calendar.moves = EventMove.Moved
+            val changed = DatedMail(scene.mail, scene.dates[scene.mail].single())
+            events.change(changed, changed.date.movedTo(LocalDate(2027, 3, 16), changed.date.time), scene.toasts)
+            runCurrent()
+
+            assertEquals(listOf(12, 12), scene.calendar.movedFrom.map { it.day.day })
+            assertTrue(events.isSaved(DatedMail(scene.mail, scene.dates[scene.mail].single())))
+        }
+
+    @Test
+    fun changingADateMovesAnEventThatIsStillBeingSaved() =
+        runTest {
+            val events = scene.events(this)
+            scene.calendar.held = CompletableDeferred()
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            events.change(scene.ticket, on(14), scene.toasts)
+            runCurrent()
+
+            scene.calendar.held?.complete(Unit)
+            runCurrent()
+
+            assertEquals(listOf("save", "move"), scene.calendar.calls)
+        }
+
+    @Test
+    fun anEventThatIsGoneWhenItsDateMovesIsSavedNoMore() =
+        runTest {
+            val events = scene.events(this)
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            runCurrent()
+            scene.calendar.moves = EventMove.Gone
+
+            events.change(scene.ticket, on(14), scene.toasts)
+            runCurrent()
+
+            assertFalse(events.isSaved(DatedMail(scene.mail, scene.dates[scene.mail].single())))
+        }
+
+    @Test
+    fun changingADateThatIsNotSavedAsksNothing() =
+        runTest {
+            val events = scene.events(this)
+
+            events.change(scene.ticket, on(14), scene.toasts)
+            runCurrent()
+
+            assertEquals(emptyList(), scene.calendar.calls)
+        }
+}

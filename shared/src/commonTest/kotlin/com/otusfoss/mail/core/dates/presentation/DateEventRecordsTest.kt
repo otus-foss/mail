@@ -100,7 +100,7 @@ class DateEventRecordsTest {
     fun puttingTheTicketAwayAndUndoingItKeepTheEvent() {
         add(12)
         save(12)
-        val row = offerMessage("ticket").copy(loginId = "ada", emailId = "ticket")
+        val row = offerMessage("ticket").copy(emailId = "ticket")
 
         val undo = dates.putAwayTickets(row, today = LocalDate(2027, 3, 12))
         assertEquals("u12", uid(12))
