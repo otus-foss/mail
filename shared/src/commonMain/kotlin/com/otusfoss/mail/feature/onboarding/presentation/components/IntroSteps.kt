@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.otusfoss.core.accounts.presentation.components.PROVIDERS_LABEL
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingHeroBody
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
@@ -25,7 +26,7 @@ internal fun ColumnScope.WelcomeStep(onNext: () -> Unit) {
         body = "Connects straight to your own JMAP server.",
         link = UiAction(PROVIDERS_LABEL) { providers = true },
     )
-    if (providers) ProvidersSheet { providers = false }
+    if (providers) MailProvidersSheet { providers = false }
 }
 
 /** What the user chose in one step, as the last step lists it. */
