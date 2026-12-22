@@ -19,6 +19,14 @@ internal class DateCase(
 /** A Wednesday. */
 internal const val ARRIVED = "2027-01-20"
 
+/** A whole short mail, named by its [subject] when it reads wrongly. */
+internal fun mail(
+    subject: String,
+    body: String,
+    expected: String = "",
+    fromList: Boolean = false,
+): DateCase = DateCase(rule = subject, text = body, expected = expected, subject = subject, fromList = fromList)
+
 /** Reports every case that reads wrongly at once. */
 internal fun check(vararg cases: DateCase) {
     val wrong =
