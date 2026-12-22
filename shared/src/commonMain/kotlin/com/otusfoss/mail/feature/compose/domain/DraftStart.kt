@@ -154,6 +154,10 @@ private fun String.prefixed(
     existing: Regex,
 ): String = if (existing.containsMatchIn(this)) this else "$prefix $this".trimEnd()
 
+/** Whether this subject repeats that of the message it replies to or forwards. */
+internal val String.answersOriginal: Boolean
+    get() = replyPattern.containsMatchIn(this) || forwardPattern.containsMatchIn(this)
+
 private const val REPLY_PREFIX = "Re:"
 
 private const val FORWARD_PREFIX = "Fwd:"
