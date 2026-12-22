@@ -37,7 +37,8 @@ private const val SIGN_AFTER = """(?:chf|eur|usd|gbp|€|\$|£|euros?|franken|fr
 private const val NUMBER = """\d[\d'., ]{0,14}(?:[.,]-)?"""
 
 /** An amount, also with the word before it: "renews for $99.00 on". */
-private val MONEY = Regex("""(?:(?<![\p{L}])(?:for|fur|um|pour) )?(?:$SIGN ?$NUMBER|$NUMBER ?$SIGN_AFTER(?![\p{L}]))""")
+internal val MONEY =
+    Regex("""(?:(?<![\p{L}])(?:for|fur|um|pour) )?(?:$SIGN ?$NUMBER|$NUMBER ?$SIGN_AFTER(?![\p{L}]))""")
 
 /** "due by 11:59 PM on", "reply by 5pm on". */
 private val TIME = Regex("""(?<!\d)\d{1,2}(?:(?:[:.h]\d\d)? ?(?:am|pm|a\.m\.|p\.m\.|uhr|h)(?![\p{L}])|[:h]\d\d)""")

@@ -47,7 +47,8 @@ private fun DateLine.cueUpTo(
 ): Cue? {
     val between = text.substring(booking.last + 1, date.range.first)
     val opening = plainWords(folded.substring(sentence(booking).first, booking.first)).joinToString(" ")
-    val lead = BookingLead(opening, folded.substring(booking), between.lowercase())
+    val after = folded.substring(date.range.last + 1, sentence(date.range).last + 1)
+    val lead = BookingLead(opening, folded.substring(booking), between.lowercase(), after)
     val holds =
         isHarmlessMiddle(between, weekdayNext = date.weekdays.isNotEmpty()) &&
             lead.isTheReaders &&

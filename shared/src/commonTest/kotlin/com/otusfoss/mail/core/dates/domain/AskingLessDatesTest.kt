@@ -20,6 +20,7 @@ class AskingLessDatesTest {
             tuesday("sign up", "Big news: sign up by January 31, 2027.", subject = "Your free trial"),
             tuesday("register", "Register by 31 January 2027 and save."),
             tuesday("petition", "Sign the petition by 31 January 2027."),
+            tuesday("free trial", "Start your free trial, sign up by January 31.", subject = "Your free trial"),
             tuesday("course", "Please register for the course by 31 January 2027.", "Due 2027-01-31"),
         )
 

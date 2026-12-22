@@ -2,18 +2,20 @@ package com.otusfoss.mail.core.dates.domain
 
 /**
  * What stands before a visit's date, all folded but the [middle], which is only in lowercase: the
- * [opening] of the sentence without a greeting, the [booked] words and the middle up to the date.
+ * [opening] of the sentence without a greeting, the [booked] words, the middle up to the date and
+ * what comes [after] it.
  */
 internal class BookingLead(
     opening: String,
     booked: String,
     middle: String,
+    after: String,
 ) {
     private val confirms = CONFIRMS.containsMatchIn(opening)
 
     /**
-     * "Your appointment", a confirmation of one or a booking that is settled, or a sentence that
-     * opens with the booking itself; not "our next course".
+     * "Your appointment", a confirmation of one or a booking that is settled, a sentence that opens
+     * with the booking itself or says it goes ahead; not "our next course".
      */
     val isTheReaders =
         opening.isBlank() ||
@@ -21,7 +23,8 @@ internal class BookingLead(
             confirms ||
             HAS.containsMatchIn(booked) ||
             YOURS.containsMatchIn("$opening $booked") ||
-            SETTLED.containsMatchIn("$booked $middle")
+            SETTLED.containsMatchIn("$booked $middle") ||
+            (!SENDERS_OWN.containsMatchIn(opening) && GOES_AHEAD.containsMatchIn(after))
 
     /**
      * Whether the sentence has said what it says before its date: a verb stands before it, the reader
@@ -57,6 +60,12 @@ private val HAS =
         """(?<![\p{L}])(?:you have|you've got|you're booked|you are booked|sie haben|du hast|ihr habt|vous avez|""" +
             """tu as|ha un|hai un|avete un|will (?:visit|call|come)|besucht|kommt|passera|viendra|verra)(?![\p{L}])""",
     )
+
+private val SENDERS_OWN = Regex("""(?<![\p{L}])(?:our|unser\p{L}{0,2}|notre|nos|nostr\p{L})(?![\p{L}])""")
+
+/** "Die Führung am 9. Februar findet statt" tells someone who is coming. */
+private val GOES_AHEAD =
+    Regex("""(?<![\p{L}])(?:findet (?:wie geplant )?statt|(?:goes|will go) ahead|a bien lieu)(?![\p{L}])""")
 
 /** "The new appointment" is the one that takes the place of the reader's. */
 private val THE_NEW_ONE = Regex("""(?:the|il|le|der|die|das) (?:new|neue[rs]?|nouveau|nouvelle|nuov[oa])""")

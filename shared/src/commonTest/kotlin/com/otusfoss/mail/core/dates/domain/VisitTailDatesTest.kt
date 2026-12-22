@@ -44,6 +44,16 @@ class VisitTailDatesTest {
         )
 
     @Test
+    fun whatSaysThatNothingChanged() =
+        check(
+            tuesday("not moved", "Your appointment on 9 February hasn't been moved.", NINTH),
+            tuesday("annulé", "Votre rendez-vous du 9 février n'a pas été annulé.", NINTH),
+            tuesday("findet statt", "Die Führung am 9. Februar findet statt.", NINTH),
+            tuesday("findet nicht statt", "Die Führung am 9. Februar findet nicht statt."),
+            tuesday("ours", "Unser Kurs am 9. Februar findet statt."),
+        )
+
+    @Test
     fun theDayABookingWasMade() =
         check(
             tuesday("eingegangen", "Ihre Buchung vom 12. Januar 2027 ist bei uns eingegangen."),

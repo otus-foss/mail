@@ -49,13 +49,22 @@ private fun DateLine.namesSomethingDue(
         }
 
         else -> {
-            folded.substring(cue.range) !in BARE_DUE || labels(cue) || OWED.containsMatchIn(sentence)
+            folded.substring(cue.range) !in BARE_DUE ||
+                labels(cue) ||
+                OWED.containsMatchIn(sentence) ||
+                followsAnAmount(cue)
         }
     }
 
 /** Whether the phrase opens its line or its sentence, or a colon follows it. */
 private fun DateLine.labels(cue: Cue): Boolean =
     isLabel(cue.range) || folded.substring(sentence(cue.range).first, cue.range.first).isBlank()
+
+/** "The remaining CHF 40.00 is due" says what is due without a word for it. */
+private fun DateLine.followsAnAmount(cue: Cue): Boolean =
+    AMOUNT_BEFORE.containsMatchIn(folded.substring(maxOf(0, cue.range.first - REACH), cue.range.first))
+
+private val AMOUNT_BEFORE = Regex("""(?:${MONEY.pattern})(?: (?:is|remains|will be|are))? $""")
 
 /** Money that comes to the reader, or that is taken without them, is not theirs to pay. */
 private fun DateLine.comesIn(

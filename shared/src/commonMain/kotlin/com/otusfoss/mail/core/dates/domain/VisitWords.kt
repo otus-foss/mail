@@ -61,7 +61,17 @@ private val GERMAN =
         kinds = "neuer neue neuen nächster nächste nächsten kommender kommende kommenden",
         nouns =
             listOf(TERMIN, PICK_UP_TERMIN, GERMAN_BOOKING, "reservation", "vorstellungsgespräch") +
-                listOf("besuch", "flug", "reise", "aufenthalt", "behandlung", "sitzung", "kurs", "terminbestätigung") +
+                listOf(
+                    "besuch",
+                    "flug",
+                    "reise",
+                    "aufenthalt",
+                    "behandlung",
+                    "sitzung",
+                    "kurs",
+                    "terminbestätigung",
+                    "führung",
+                ) +
                 listOf("(?:sie haben|du hast|ihr habt) (?:einen |ein )?(?:\\p{L}{1,20} )?termin") +
                 listOf("techniker(?:in)? (?:besucht|kommt)(?: sie| dich| bei ihnen)?"),
         middle =

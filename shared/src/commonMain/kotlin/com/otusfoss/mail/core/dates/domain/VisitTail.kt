@@ -7,7 +7,7 @@ import com.otusfoss.mail.core.text.folded
  * as "if you can't make it", says nothing about this one.
  */
 internal fun nothingIsOff(words: String): Boolean {
-    val said = FREE_TO_CANCEL.replace(CONDITIONAL.replace(words, " "), " ")
+    val said = FREE_TO_CANCEL.replace(CONDITIONAL.replace(STILL_ON.replace(words, " "), " "), " ")
     return !OFF.containsMatchIn(said)
 }
 
@@ -17,7 +17,7 @@ internal fun nothingIsOff(words: String): Boolean {
  * a verb, a further one only has to take nothing back.
  */
 internal fun isHarmlessRest(rest: String): Boolean {
-    val said = PLACES.replace(IN_BRACKETS.replace(rest, " "), " ").trim { it in AROUND }
+    val said = PLACES.replace(IN_BRACKETS.replace(withoutStillOn(rest), " "), " ").trim { it in AROUND }
     if (said.isEmpty()) return nothingIsOff(rest.folded())
     val clauses = said.split(NEXT_CLAUSE).map { it.trim { char -> char in AROUND } }
     val first = clauses.first()
@@ -26,6 +26,12 @@ internal fun isHarmlessRest(rest: String): Boolean {
         isHarmlessClause(first) &&
         (VERB.containsMatchIn(first.lowercase()) || others())
 }
+
+/** [words] as written, with what says that nothing changed blanked out. */
+private fun withoutStillOn(words: String): String =
+    STILL_ON.findAll(words.folded()).fold(words) { kept, found ->
+        kept.replaceRange(found.range, " ".repeat(found.value.length))
+    }
 
 private fun isHarmlessClause(clause: String): Boolean = isHarmlessMiddle(clause, weekdayNext = false, most = MOST_AFTER)
 
@@ -60,6 +66,15 @@ private val CONDITIONAL =
             """(?![\p{L}])[^,;:!?]*""",
     )
 private val FREE_TO_CANCEL = Regex("""(?:free|kostenlose) (?:cancellation|stornierung)\p{L}{0,4}""")
+
+/** "Hasn't been moved" takes nothing back. */
+private val STILL_ON =
+    Regex(
+        """(?<![\p{L}])(?:(?:(?:has|have|is|was)(?: not|n't))(?: been)? (?:moved|cancell?ed|changed|rescheduled|""" +
+            """postponed)|(?:ist|wurde) nicht (?:verschoben|verlegt|abgesagt|storniert)|""" +
+            """n'a pas ete (?:annulee?|reportee?|deplacee?)|non e stat[oa] (?:annullat|spostat|rinviat)[oa])""" +
+            """(?![\p{L}])""",
+    )
 
 /** A negation, or a word for cancelled, moved, delayed, not yet certain, full or cheaper. */
 private val OFF =

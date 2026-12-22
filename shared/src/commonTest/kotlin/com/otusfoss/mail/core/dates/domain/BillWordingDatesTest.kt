@@ -66,6 +66,14 @@ class BillWordingDatesTest {
         )
 
     @Test
+    fun anAmountThatIsDue() =
+        check(
+            tuesday("remaining", "The remaining CHF 40.00 is due by 29 January.", DUE),
+            tuesday("refund", "Your refund of CHF 40 is due by 29 January."),
+            tuesday("parcel", "Your €40 parcel is due by Friday 29 January."),
+        )
+
+    @Test
     fun aLibrarysListOfLoans() =
         check(
             tuesday(
