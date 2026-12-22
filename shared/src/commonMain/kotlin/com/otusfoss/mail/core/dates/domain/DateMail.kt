@@ -32,13 +32,13 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
     // Bodies come first, so a date is quoted from a body when one states it.
     val sources = mail.texts.partsRead().map(::dateLines) + listOf(heading)
     val title = heading.joinToString(" ") { it.folded }
-    val ruledOut = ruledOut(title, sources.flatten(), mail.fromList)
-    if (ruledOut.size == DateKind.entries.size) return emptyList()
     val mentions =
         sources.flatMap { lines ->
             val renews = SUBSCRIPTION.containsMatchIn(title) || lines.any { SUBSCRIPTION.containsMatchIn(it.folded) }
             mentions(lines, SourceContext(mail.arrived, title, renews))
         }
+    val dueAhead = mentions.any { it.kind == DateKind.Due && it.days.any { day -> day > mail.arrived } }
+    val ruledOut = ruledOut(title, sources.flatten(), mail.fromList, dueAhead)
     return agreed(mentions.filterNot { it.kind in ruledOut }, mail.arrived)
 }
 

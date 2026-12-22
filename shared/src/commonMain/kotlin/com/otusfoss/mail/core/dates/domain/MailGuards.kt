@@ -11,10 +11,11 @@ internal fun ruledOut(
     title: String,
     lines: List<DateLine>,
     fromList: Boolean,
+    dueAhead: Boolean,
 ): Set<DateKind> {
     val sentences = lines.flatMap { it.sentences() }
     return buildSet {
-        if (RECEIPT.containsMatchIn(title) || sentences.any(::saysPaid)) add(DateKind.Due)
+        if (saysPaid(title, sentences, dueAhead)) add(DateKind.Due)
         if (sentences.any(::saysEnded)) addAll(listOf(DateKind.Renewal, DateKind.TrialEnd))
         if (sentences.any(::saysPlanEnds)) add(DateKind.Renewal)
         if (callsOff(title) || sentences.any(::saysCalledOff)) add(DateKind.Event)
@@ -23,55 +24,41 @@ internal fun ruledOut(
     }
 }
 
-/** A reminder's "if you have already paid" says nothing, and neither does "has not been paid". */
-private fun saysPaid(sentence: String): Boolean =
-    !CONDITION.containsMatchIn(sentence) &&
-        PAID.findAll(sentence).any { paid ->
-            !NEGATION.containsMatchIn(sentence.substring(maxOf(0, paid.range.first - NEGATION_REACH), paid.range.first))
-        }
-
-private fun saysEnded(sentence: String): Boolean =
-    ENDED.containsMatchIn(sentence) && !CONDITION.containsMatchIn(sentence) && !HOW_TO_CANCEL.containsMatchIn(sentence)
+private fun saysEnded(sentence: String): Boolean = ENDED.containsMatchIn(sentence) && !isHouseRule(sentence)
 
 private fun saysPlanEnds(sentence: String): Boolean =
-    PLAN_ENDS.containsMatchIn(sentence) && !CONDITION.containsMatchIn(sentence)
+    PLAN_ENDS.containsMatchIn(sentence) && !IN_CASE.containsMatchIn(sentence)
 
-private fun saysCalledOff(sentence: String): Boolean =
-    (CALLED_OFF.containsMatchIn(sentence) || OFF_ALONE.matches(sentence) || doesNotHappen(sentence)) &&
-        !CONDITION.containsMatchIn(sentence) &&
-        !HOW_TO_CANCEL.containsMatchIn(sentence)
+private fun saysCalledOff(sentence: String): Boolean {
+    val words = if (VISIT.containsMatchIn(sentence)) sentence else PLACE_MOVED.replace(sentence, " ")
+    val off =
+        CALLED_OFF.containsMatchIn(words) ||
+            OFF_ALONE.matches(words) ||
+            (MUST.containsMatchIn(words) && SORRY.containsMatchIn(words)) ||
+            doesNotHappen(words)
+    return off && !isHouseRule(words)
+}
+
+/** What a sender says will happen to anyone's appointment or plan says nothing about this one. */
+private fun isHouseRule(sentence: String): Boolean =
+    IN_CASE.containsMatchIn(sentence) ||
+        HOW_TO_CANCEL.containsMatchIn(sentence) ||
+        HOUSE_RULE.containsMatchIn(sentence)
 
 /** "entfällt" also speaks of a fee, so it counts only beside a word for the visit. */
 private fun doesNotHappen(sentence: String): Boolean =
     UNCONFIRMED.containsMatchIn(sentence) ||
         (VISIT.containsMatchIn(sentence) && NO_SHOW.containsMatchIn(sentence))
 
-private fun callsOff(title: String): Boolean = OFF_WORDS.containsMatchIn(title.replace("free cancellation", ""))
+private fun callsOff(title: String): Boolean =
+    OFF_WORDS.containsMatchIn(PLACE_MOVED.replace(title.replace("free cancellation", ""), " "))
 
-private const val NEGATION_REACH = 30
-
-private val PAID =
-    wholeWords(
-        listOf("has been paid", "was paid", "paid on", "paid in full", "payment received") +
-            listOf("we received your payment", "we have received your payment", "thank you for your payment") +
-            listOf("wurde bezahlt", "ist bezahlt", "bezahlt am", "zahlung erhalten", "zahlungseingang") +
-            listOf("zahlungsbestätigung", "vielen dank für ihre zahlung", "quittung") +
-            listOf("a été payée?", "paiement reçu", "confirmation de paiement", "merci pour votre paiement") +
-            listOf("è stat[ao] pagat[ao]", "pagamento ricevuto", "conferma di pagamento", "ricevuta di pagamento"),
-    )
-private val RECEIPT =
-    wholeWords(
-        listOf("receipt", "payment confirmation", "zahlungsbestätigung", "quittung", "confirmation de paiement") +
-            listOf("conferma di pagamento", "ricevuta di pagamento"),
-    )
-private val CONDITION =
+/** A sentence with one of these says what would happen, not what did. */
+internal val IN_CASE =
     wholeWords(
         listOf("if", "unless", "in case", "should you", "should your", "falls", "sofern", "sollten?", "wenn") +
             listOf("si vous", "si votre", "se hai", "se ha", "se avete", "se la", "se il", "qualora"),
     )
-private val NEGATION =
-    Regex("""(?<![\p{L}])(?:no|not|kein\p{L}{0,2}|nicht|pas|aucune?|non|nessun[oa]?|never)(?![\p{L}])|n't""")
-
 private val ENDED =
     wholeWords(
         listOf("will not renew", "won't renew", "will not be renewed", "no longer renews?") +
@@ -92,6 +79,9 @@ private val PLAN_ENDS =
             """lizenz|tarif)(?: [^ ]{1,20}){0,2} (?:ends on|will end on|endet am)(?![\p{L}])""",
     )
 
+private const val DROPPED =
+    """[^.!?]{0,60}?(?<![\p{L}])(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben)(?![\p{L}])"""
+
 private val OFF_WORDS =
     wholeWords(
         listOf("cancell?ed", "cancellation", "moved", "rescheduled", "postponed", "abgesagt", "absage") +
@@ -111,8 +101,30 @@ private val CALLED_OFF =
                 listOf("(?:had|have) to (?:cancel|move|reschedule|postpone)", "müssen(?: wir)? leider absagen") +
                 listOf("a été (?:annulée?|reportée?|déplacée?)", "est (?:annulée?|reportée?)") +
                 listOf("(?:è|è stat[oa]) (?:annullat[oa]|rinviat[oa]|spostat[oa]|disdett[oa]|cancellat[oa])"),
-        ).pattern + """|(?<![\p{L}])(?:wurde|ist|wird|muss|musste|mussen|mussten)(?![\p{L}])[^.!?]{0,60}?""" +
-            """(?<![\p{L}])(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben)(?![\p{L}])""",
+        ).pattern + """|(?<![\p{L}])(?:wurde|ist|wird)(?![\p{L}])$DROPPED""",
+    )
+
+/** "muss abgesagt werden" is a rule of the house; with "leider" it is about this visit. */
+private val MUST = Regex("""(?<![\p{L}])(?:muss|musste|mussen|mussten)(?![\p{L}])$DROPPED""")
+private val SORRY = wholeWords(listOf("leider"))
+
+/** A rule for every visit: how long before, what happens after. A German one may open with its verb. */
+private val HOUSE_RULE =
+    Regex(
+        wholeWords(
+            listOf("24 stunden", "hours?", "stunden", "vorher", "im voraus", "notice", "any", "once", "after") +
+                listOf("less than", "si le", "si la", "si l'\\p{L}{0,20}", "se l'\\p{L}{0,20}"),
+        ).pattern +
+            """|^(?:mussen|konnen|wird|werden|mochten|sollten|sollte|muss|kann|konnt|kommen|sind|ist|haben|hat) """,
+    )
+
+/** A practice or an office that moved, which is no moved appointment. */
+private val PLACE_MOVED =
+    Regex(
+        """(?<![\p{L}])(?:(?:practice|office|clinic|surgery|praxis|buro|cabinet|studio|ufficio)""" +
+            """(?: (?:has|have|is|wurde|ist|a|s'est|si))?(?: (?:been|ete|e))? """ +
+            """(?:moved|moving|umgezogen|verlegt|demenage|transfere|trasferit[oa])|""" +
+            """we(?: have|'ve)? moved(?! your| the)|wir sind umgezogen)(?![\p{L}])""",
     )
 
 private val UNCONFIRMED =
@@ -124,7 +136,8 @@ private val UNCONFIRMED =
 private val VISIT =
     wholeWords(
         listOf("termin", "\\p{L}{0,20}termin", "kurs", "veranstaltung", "reservierung", "buchung", "sitzung") +
-            listOf("behandlung", "rendez-vous", "réservation", "séance", "appuntamento", "prenotazione"),
+            listOf("behandlung", "rendez-vous", "réservation", "séance", "appuntamento", "prenotazione") +
+            listOf("appointment", "visit", "reservation", "booking"),
     )
 private val NO_SHOW =
     Regex(

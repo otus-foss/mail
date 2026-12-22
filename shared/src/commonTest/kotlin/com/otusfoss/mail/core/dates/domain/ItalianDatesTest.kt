@@ -79,7 +79,7 @@ class ItalianDatesTest {
             DateCase("yearless and past", "Pagare entro il 5 gennaio"),
             DateCase("two different", "Pagare entro il 29/01. Termine ultimo: 05/02."),
             DateCase("paid", "La bolletta è stata pagata. Scadenza: 29/01/2027"),
-            DateCase("received", "Pagamento ricevuto.\nTermine di pagamento: 29/01/2027"),
+            DateCase("received", "Pagamento ricevuto.\nTermine di pagamento: 29/01/2027", DUE),
             DateCase("cancelled plan", "Il suo abbonamento è stato disdetto. Si rinnova il 3 febbraio."),
             DateCase("will not renew", "Il piano non si rinnoverà. Data di rinnovo: 3 febbraio"),
             DateCase("moved visit", "Il suo appuntamento del 29 gennaio è stato spostato."),
