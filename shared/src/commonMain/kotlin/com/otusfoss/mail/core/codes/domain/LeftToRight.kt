@@ -22,11 +22,20 @@ fun withCodeLeftToRight(
     val read = text.plainCharacters()
     // A space or a dash may part any two characters, as senders write "482 913" for 482913.
     val written = characters.toList().joinToString("[ -]?")
-    return Regex("(?<![\\p{L}\\p{N}])$written(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
-        .findAll(read.map { it.value }.joinToString(""))
-        .map { read[it.range.first].index..read[it.range.last].index }
-        .toList()
-        .foldRight(text) { place, marked -> marked.replaceRange(place, leftToRight(marked.substring(place))) }
+    val places =
+        Regex("(?<![\\p{L}\\p{N}])$written(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
+            .findAll(read.map { it.value }.joinToString(""))
+            .map { read[it.range.first].index..read[it.range.last].index }
+    // In one pass: copying the text again for each place takes a hostile subject minutes.
+    return buildString {
+        val rest =
+            places.fold(0) { from, place ->
+                appendRange(text, from, place.first)
+                append(leftToRight(text.substring(place)))
+                place.last + 1
+            }
+        appendRange(text, rest, text.length)
+    }
 }
 
 private const val LEFT_TO_RIGHT_ISOLATE = '\u2066'
