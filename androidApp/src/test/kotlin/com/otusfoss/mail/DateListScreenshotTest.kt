@@ -52,6 +52,15 @@ class DateListScreenshotTest {
         compose.screenshot("dates/lists_narrow")
     }
 
+    /** Where the longest pill has the least room. */
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xxhdpi")
+    fun longestPillNarrowAndLarge() {
+        RuntimeEnvironment.setFontScale(2f)
+        compose.showDateList(DateListScene.longestPill)
+        compose.screenshot("dates/lists_longest_pill")
+    }
+
     @Test
     fun rightToLeft() {
         compose.showDateList(DateListScene.dates, direction = LayoutDirection.Rtl)

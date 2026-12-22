@@ -73,6 +73,18 @@ internal object DateListScene {
             dates = mapOf("ticket" to event(LocalDate(2027, 3, 12))),
         )
 
+    /** The longest pill, on a Sunday, the day before a trial ends, above a row without one. */
+    val longestPill =
+        DateList(
+            now = LocalDateTime(2027, 1, 31, 10, 0),
+            rows =
+                listOf(
+                    mail("trial", "Lumen Music", "Your free trial ends soon", "2027-01-29T09:30"),
+                    mail("weekend", "Sam Okoro", "Weekend plans", "2027-01-28T18:45"),
+                ),
+            dates = mapOf("trial" to MailDate(DateKind.TrialEnd, LocalDate(2027, 2, 1), source = DateSource.Booking)),
+        )
+
     /** Frame 23: every pill, each on the row of a mail that says when it shows, on 24 January 2027. */
     val everyPill: DateList
         get() {
