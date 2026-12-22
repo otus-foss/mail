@@ -17,7 +17,8 @@ private val RENEWS =
             listOf("sarà(?: automaticamente)? rinnovat[oa](?: automaticamente)? il") +
             listOf("verrà(?: automaticamente)? rinnovat[oa](?: automaticamente)? il") +
             listOf("data di rinnovo", "prossimo rinnovo", "rinnovo automatico", "due for renewal on") +
-            listOf("sera reconduit(?: tacitement)? le", "arrive à échéance de renouvellement le"),
+            listOf("(?:sera|est) reconduite?(?: tacitement| automatiquement)? le") +
+            listOf("arrive à échéance de renouvellement le"),
     )
 
 /** With a colon only: "Die Verlängerung am 8. Februar hat geklappt" tells what was. */
@@ -31,6 +32,7 @@ private val CHARGES =
             listOf("nächste abrechnung", "nächster abrechnungstermin", "nächstes abrechnungsdatum") +
             listOf("prochain prélèvement", "prochain paiement", "prochaine facturation") +
             listOf("prossimo addebito", "prossimo pagamento", "will continue on") +
+            listOf("rolls over on", "will roll over on", "wird automatisch (?:weitergeführt|fortgesetzt) am") +
             listOf("nächste zahlung für (?:dein|ihr|das) \\p{L}{1,20}"),
     )
 

@@ -33,7 +33,7 @@ internal fun headedRows(
         .filterNot { SETTLED_ROW.containsMatchIn(it.folded) }
         .flatMap { it.under(columns) }
         .toList()
-        .flatMap { (column, value) -> value.read(column, context) }
+        .flatMap { (column, value) -> value.read(column, context.under(lines[index])) }
         .ofOneKind(context.arrived)
 }
 
@@ -134,6 +134,7 @@ private val OTHER_HEADINGS =
         listOf("nächste verlängerung", "nächste abbuchung", "date de renouvellement", "prochain renouvellement") +
         listOf("prochain prélèvement", "data di rinnovo", "rinnovo", "prossimo addebito", "trial ends") +
         listOf("appointment", "appointment date", "termin", "rendez-vous", "appuntamento", "event date") +
+        listOf("deadline", "frist", "zahlungstermin", "testphase endet", "fin de l'essai", "fine prova") +
         listOf("visit date", "date of visit", "when", "wann", "quand", "quando")
 
 /** Headings of days that ask nothing: when a paper was written, and when something ends. */
@@ -141,7 +142,8 @@ private val SILENT_HEADINGS =
     listOf("date", "datum", "data", "invoice date", "issue date", "order date", "booking date", "rechnungsdatum") +
         listOf("bestelldatum", "buchungsdatum", "date de facture", "date d'émission", "date de commande") +
         listOf("data fattura", "data di emissione", "data ordine", "return", "return date", "retour") +
-        listOf("date de retour", "ritorno", "data di ritorno", "rückflug", "rückfahrt", "rückreise", "end date")
+        listOf("date de retour", "ritorno", "data di ritorno", "rückflug", "rückfahrt", "rückreise", "end date") +
+        listOf("abreise")
 
 private val HEADINGS_OF_DATES = overlappingWords(TRAVEL_HEADINGS + OTHER_HEADINGS + SILENT_HEADINGS)
 private val SILENT = SILENT_HEADINGS.map { it.folded() }.toSet()

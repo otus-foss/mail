@@ -26,7 +26,9 @@ private val OCCASIONS =
             listOf("\\p{L}{0,12}gespräch", "besuch", "\\p{L}{0,12}führung", "rendez-vous", "réservation") +
             listOf("inscription", "inscrite?", "cours", "atelier", "réunion", "entretien", "visite", "séance") +
             listOf("événement", "appuntamento", "prenotazione", "prenotat[oa]", "iscrizione", "iscritt[oa]") +
-            listOf("corso", "lezione", "riunione", "colloquio", "invito", "visita", "evento", "incontro"),
+            listOf("corso", "lezione", "riunione", "colloquio", "invito", "visita", "evento", "incontro") +
+            listOf("assembly", "agm", "convocation", "assemblée", "conviée?s?", "\\p{L}{0,12}versammlung") +
+            listOf("elternabend", "assemblea", "convocazione", "convocat[oi]"),
     )
 
 /** Whether a visit is named where a "When:" of [context] stands. */

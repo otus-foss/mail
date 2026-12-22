@@ -22,7 +22,7 @@ internal fun timedRows(
     context: SourceContext,
 ): List<Mention> {
     val line = lines[index]
-    val label = DATE_ROW.find(line.folded)?.takeIf { speaksOfAVisit(context.subject) } ?: return emptyList()
+    val label = DATE_ROW.find(line.folded)?.takeIf { speaksOfAVisit(context) } ?: return emptyList()
     val date = line.dates.singleOrNull()?.takeIf { line.fillsRow(label.range.last, it) && !paidFor(lines, index) }
     val time = lines.getOrNull(index + 1)?.rowTime()
     val days = date?.let { possibleDays(it, context.arrived, DateKind.Event) }
@@ -34,8 +34,10 @@ internal fun timedRows(
     }
 }
 
-private fun speaksOfAVisit(subject: String): Boolean =
-    VISIT_SUBJECT.containsMatchIn(subject) && !OTHER_SUBJECT.containsMatchIn(subject)
+/** The subject names the visit, or a heading in the mail's first lines does. */
+private fun speaksOfAVisit(context: SourceContext): Boolean =
+    !OTHER_SUBJECT.containsMatchIn(context.subject) &&
+        (VISIT_SUBJECT.containsMatchIn(context.subject) || VISIT_SUBJECT.containsMatchIn(context.words.opening))
 
 /** A sum beside the rows makes them a slip's or a statement's: when something was bought. */
 private fun paidFor(
@@ -74,6 +76,7 @@ private val TIME_ROW =
 private val VISIT_SUBJECT =
     Regex(
         """(?<![\p{L}])(?:appointment|reservation|booking|$TERMIN(?:bestatigung)?|$GERMAN_BOOKING|""" +
+            """your table|ihr tisch|votre table|il tuo tavolo|""" +
             """rendez-vous|appuntamento|prenotazione|visit|besuch|visite|visita|""" +
             """(?:your|ihre|vos) (?:e-?)?(?:tickets|billets)|i tuoi biglietti)(?![\p{L}])""",
     )

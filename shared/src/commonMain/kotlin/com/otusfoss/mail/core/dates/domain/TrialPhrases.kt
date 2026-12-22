@@ -13,7 +13,7 @@ private const val ENDING = "(?:ends|will end|expires|will expire|is ending|is se
 private val ENDS =
     overlappingWords(
         listOf("$TRIAL $ENDING(?: on)?", "$FREE_TIME $ENDING(?: on)?", "trial end date") +
-            listOf("$TEST (?:endet am|läuft bis)", "ende der testphase") +
+            listOf("$TEST (?:endet am|endet|läuft bis)", "ende der testphase") +
             listOf("$ESSAI (?:se termine|se terminera|prend fin|prendra fin|expire) le") +
             listOf("fin de l'essai", "fin de la période d'essai", "fine della prova(?: gratuita)?") +
             listOf("$PROVA (?:termina|terminerà|scade|scadrà|finisce) il"),

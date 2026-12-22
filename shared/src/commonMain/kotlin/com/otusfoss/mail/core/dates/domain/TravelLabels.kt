@@ -60,10 +60,18 @@ internal fun DateLine.travelCues(): List<Cue> =
     places(LABELS)
         .filterNot { folded.substring(0, it.first).endsWith("online ") }
         .mapNotNull { range ->
-            val cell = isCell(range)
+            val cell = isCell(range) || opensRowOfATrip(range)
             val labelled = cell || (hasColonAfter(range) && opensPlainly(range))
             travelCue(range, folded.substring(range), cell).takeIf { labelled }
         }
+
+/** "Outbound Fri 5 March 2027 08:15 Portsmouth to Caen": the cells of one row of a booking. */
+private fun DateLine.opensRowOfATrip(label: IntRange): Boolean {
+    val date = dates.firstOrNull { it.range.first > label.last } ?: return false
+    return folded.substring(0, label.first).isBlank() &&
+        folded.substring(label.last + 1, date.range.first).isBlank() &&
+        timeAfter(date.range.last) != null
+}
 
 internal fun travelHeading(
     said: String,

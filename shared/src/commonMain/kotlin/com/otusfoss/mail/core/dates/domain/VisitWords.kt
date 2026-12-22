@@ -32,7 +32,8 @@ private val ENGLISH =
         opening =
             "we we're are am is this a an the reminder of confirm confirms confirming confirmation pleased happy " +
                 "delighted to just friendly quick look looking forward seeing you thank thanks for reminding your " +
-                "good news that have upcoming about kind you've we've booked scheduled an our i i'm writing wanted",
+                "good news that have upcoming about kind you've we've booked scheduled an our i i'm writing " +
+                "wanted that remind you",
         determiners = "your the our a an",
         kinds =
             "next upcoming new dental dentist's medical doctor's eye vet hospital hair haircut massage physio " +
@@ -41,7 +42,7 @@ private val ENGLISH =
             listOf("appointment", "booking", "reservation", "table", "visit", "consultation", "check-?up", "flight") +
                 listOf("trip", "stay", "interview", "viewing", "inspection", "class", "course", "lesson") +
                 listOf("haircut", "eye test", "session", "call", "fitting", "car service", "service visit") +
-                listOf("(?:boiler|heating|gas) service(?: visit)?") +
+                listOf("(?:boiler|heating|gas) service(?: visit)?", "examination", "screening", "scan") +
                 listOf("you(?: have|'ve got) (?:an? |your )?(?:\\p{L}{1,14} )?(?:appointment|booking|reservation)") +
                 listOf("you(?:'re| are) booked(?: in)?", "we(?:'ve| have) booked your (?:service|mot)") +
                 listOf("booked in for (?:its |an? |your )?(?:(?:full|annual|interim) )?(?:mot|service)") +
@@ -72,6 +73,7 @@ private val GERMAN =
                     "kurs",
                     "terminbestätigung",
                     "führung",
+                    "untersuchung",
                     "(?:heizungs|jahres)(?:wartung|service)",
                 ) +
                 listOf("(?:sie haben|du hast|ihr habt) (?:einen |ein )?(?:\\p{L}{1,20} )?termin") +
@@ -90,7 +92,7 @@ private val FRENCH =
         kinds = "prochain prochaine nouveau nouvelle annuel annuelle",
         nouns =
             listOf("rendez-vous", "réservation", "consultation", "visite", "vol", "séjour", "séance", "cours") +
-                listOf("entretien", "(?:vous avez|tu as) (?:un )?(?:\\p{L}{1,14} )?rendez-vous") +
+                listOf("examen", "entretien", "(?:vous avez|tu as) (?:un )?(?:\\p{L}{1,14} )?rendez-vous") +
                 listOf("technicien(?:ne)? (?:passera|viendra)(?: chez vous| chez toi)?"),
         middle =
             "est a été confirmé confirmée prévu prévue fixé fixée réservé réservée le la les du au à pour chez " +
@@ -109,6 +111,7 @@ private val ITALIAN =
                 listOf(
                     "colloquio",
                     "manutenzione",
+                    "esame",
                     "revisione",
                     "tavolo",
                     "(?:ha|hai|avete) un (?:\\p{L}{1,14} )?appuntamento",

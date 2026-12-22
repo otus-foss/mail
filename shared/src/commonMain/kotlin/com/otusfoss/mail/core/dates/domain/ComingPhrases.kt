@@ -21,6 +21,9 @@ private val EXPECTING =
 /** "We'd like to invite you to an interview", not to a sale. */
 private val INVITING =
     listOf(
+        "plaisir de vous (?:inviter|convier) à un (?:entretien|rendez-vous)",
+        "freuen uns,? (?:sie|dich|euch) zu (?:einem|zum) (?:\\p{L}{1,12} )?\\p{L}{0,14}(?:gespräch|termin)",
+        "piacere di (?:invitarla|invitarti) (?:a|per) un (?:colloquio|incontro)",
         "invite you (?:to|for) (?:an? )?(?:\\p{L}{1,12} )?(?:interview|meeting|consultation)",
         "laden (?:wir )?(?:sie|dich|euch) (?:gerne )?(?:zu einem|zum) " +
             "(?:\\p{L}{1,12} )?\\p{L}{0,14}(?:gespräch|termin|kennenlernen)(?: ein)?",

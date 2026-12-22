@@ -21,6 +21,7 @@ private fun DateLine.bookingAfter(date: WrittenDate): Cue? {
         when (head) {
             in HAVING -> BOOKED_AFTER
             in DATE_FIRST -> HAVE_AFTER
+            in BEING -> DOWN_AFTER
             else -> null
         }?.takeIf { date.range.first - from <= LONGEST_OPENING }
     return after
@@ -95,6 +96,7 @@ private val YOUR_THING = Regex("""^your (?:vehicle|car|van|bike)(?![\p{L}])[^,;:
 /** Heads that say who has the booking, and heads that only lead to the date. */
 private val HAVING = setOf("sie haben am", "du hast am", "ihr habt am")
 private val DATE_FIRST = setOf("am", "on", "le", "il")
+private val BEING = setOf("du bist am", "sie sind am", "ihr seid am")
 
 private const val AT = """,?(?: (?:um|at|a|alle) [\d:.h]{1,6}(?: uhr| am| pm)?)?"""
 private const val THEN_NOTHING =
@@ -102,6 +104,10 @@ private const val THEN_NOTHING =
 
 private val BOOKED_AFTER =
     Regex("""$AT (?:einen|ein) (?:neuen |nachsten )?\p{L}{0,20}termin$THEN_NOTHING""")
+
+/** "Du bist am … eingetragen": German puts the word for being booked last. */
+private val DOWN_AFTER = Regex("""$AT (?:eingetragen|angemeldet|vorgemerkt|eingeplant|gebucht)$THEN_NOTHING""")
+
 private val HAVE_AFTER =
     Regex(
         """$AT (?:haben sie|hast du|you have|vous avez|ha|hai)(?: (?:einen|ein|an|a|un|une))?""" +

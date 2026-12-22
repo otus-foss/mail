@@ -28,6 +28,10 @@ internal class SourceContext(
 ) {
     fun renewing(renews: Boolean): SourceContext = SourceContext(arrived, subject, renews, words)
 
+    /** This context for a cell below the [headings] of a table, whose words speak for it too. */
+    fun under(headings: DateLine): SourceContext =
+        SourceContext(arrived, subject, renews, words, "${headings.folded} $near", below)
+
     /** This context for the line at [index] of [lines]. */
     fun beside(
         lines: List<DateLine>,
@@ -141,7 +145,7 @@ internal fun DateLine.mention(
 private const val LONGEST_LINK = 10
 
 /** The labels a library prints beside each book. */
-private val EACH_BOOK = setOf("due date", "ruckgabe bis", "ruckgabedatum")
+private val EACH_BOOK = setOf("due", "due date", "ruckgabe bis", "ruckgabedatum")
 
 private val NOT_AT_A_START = setOf(DateKind.Renewal, DateKind.TrialEnd)
 private val BETWEEN_DATES = Regex("""(?:[ ,/&+|-]|(?:and|or|to|bis|und|oder|au|a|e|o|al) )*""")
