@@ -68,10 +68,12 @@ fun ConversationRow(
                 }
             }
         }
+    // A code or a parcel takes the place of the row's marks.
+    val unmarked = model.text.copy(marks = emptyList())
     val text =
         when {
-            codeAction != null -> model.text.copy(quickUse = codeAction)
-            shipment != null -> model.text.withTracking(shipment)
+            codeAction != null -> unmarked.copy(quickUse = codeAction)
+            shipment != null -> unmarked.withTracking(shipment)
             else -> model.text
         }
     CompactContentRow(
