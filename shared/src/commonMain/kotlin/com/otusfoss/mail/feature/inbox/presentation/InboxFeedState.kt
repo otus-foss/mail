@@ -27,7 +27,8 @@ import kotlinx.coroutines.launch
  * Loaded messages of the unified inbox or one folder, or of the mailboxes a search or a folder
  * pill shows in their place. A refresh or a next page replaces any load still in flight. Each load
  * looks up avatars with the [avatarOptions] of that moment, so a changed setting applies on the
- * next one. A page opened again starts with the list [RecentLists] kept of it.
+ * next one. A page opened again starts with the list [RecentLists] kept of it. A page with an
+ * [ownSearch], such as a saved view's text, loads its list too, while the server searches all of its mail.
  */
 class InboxFeedState(
     private val source: MailSource,
@@ -37,6 +38,7 @@ class InboxFeedState(
     defaultScope: MailScope = MailScope.Inbox,
     private val dates: () -> DateFormatter = { DateFormatter() },
     recent: RecentLists = RecentLists(),
+    private val ownSearch: InboxSearch? = null,
 ) : EditedList {
     /**
      * The page's own messages, such as the inbox with Spam and Trash as the user chose. A new one
@@ -61,9 +63,9 @@ class InboxFeedState(
                 if (value.filters.canNarrow(field.filters)) source.narrowed(messages, value).orEmpty() else emptyList()
             field = value
             autoPages = 0
-            rows.poolIsOld = true
+            rows.startList(poolIsOld = true)
             search.forget()
-            val shown = rows.recent.of(mailScope, value).takeIf { search.asked == null }
+            val shown = rows.recent.of(mailScope, value).takeIf { lists }
             rows.messages = shown ?: narrowed.ifEmpty { messages }
             refresh(cachedFirst = shown == null)
         }
@@ -74,7 +76,7 @@ class InboxFeedState(
 
     /** Whether the list shows the page's own messages, not a search's, a folder pill's, or a filter's. */
     val showsOwnMail: Boolean
-        get() = mailScope == defaultScope && query == MailQuery() && search.asked == null
+        get() = mailScope == defaultScope && query == MailQuery() && lists
 
     internal val rows = FeedRows({ mailScope }, { request }, recent)
     override val messages: List<MailMessage> get() = rows.messages
@@ -87,7 +89,7 @@ class InboxFeedState(
     val loading: Boolean get() = listLoading || search.loading
 
     /** Whether older messages remain on the server, which [loadMore] loads. */
-    val hasMore: Boolean get() = if (search.asked == null) listHasMore else search.hasMore
+    val hasMore: Boolean get() = search.hasMore || (lists && listHasMore)
     private var listHasMore by mutableStateOf(false)
     val loadingMore: Boolean get() = listLoadingMore || search.loadingMore
     private var listLoadingMore by mutableStateOf(false)
@@ -101,7 +103,13 @@ class InboxFeedState(
     private var autoPages = 0
     private val avatars = FeedAvatars(avatars)
 
-    private val search = FeedSearch(source, scope, SearchPool())
+    private val search = FeedSearch(source, scope, SearchPool(), ownSearch)
+
+    /** Whether the feed loads the list of what it shows: always, but for a search the user typed. */
+    private val lists: Boolean get() = (mailScope to search.asked).isListed
+
+    private val Pair<MailScope, InboxSearch?>.isListed: Boolean
+        get() = second == null || this == defaultScope to ownSearch
 
     /** What the server found for the search the feed shows; null until it answers. */
     val found: FoundMail? get() = search.found
@@ -131,12 +139,13 @@ class InboxFeedState(
             if (search != null && search != asked) this.search.find(search, next, query)
             return
         }
-        val covered = if (search == null) emptyList() else rows.coveredBy(next)
+        val listed = (next to search).isListed
+        val covered = if (listed) emptyList() else rows.coveredBy(next)
         mailScope = next
         autoPages = 0
-        rows.poolIsOld = false
+        rows.startList(poolIsOld = false)
         this.search.stop()
-        val shown = if (search == null) rows.recent.of(next, query) else null
+        val shown = if (listed) rows.recent.of(next, query) else null
         rows.messages = shown ?: covered
         load(search, cachedFirst = shown == null)
     }
@@ -171,20 +180,22 @@ class InboxFeedState(
         notices.show(null)
         if (search != null) this.search.find(search, mailScope, query)
         start(onEnd = { listLoading = false }) { load ->
-            if (search != null) {
-                showCached(load)
-                null
-            } else {
+            if (lists) {
                 if (cachedFirst) launch { showCached(load) }
                 source.messages(load.scope, load.query)
+            } else {
+                showCached(load)
+                null
             }
         }
     }
 
-    /** Loads the next page of each mailbox that has more. Does nothing while a load of the same rows runs. */
-    fun loadMore() {
-        if (search.asked != null) return search.more(mailScope, query)
-        if (!hasMore || loading || loadingMore) return
+    /** Loads more of what the server finds, then the next page of each mailbox that has more. */
+    fun loadMore() = if (lists && !search.hasMore) listMore() else search.more(mailScope, query)
+
+    /** Does nothing while a load of the same rows runs. */
+    private fun listMore() {
+        if (!listHasMore || listLoading || listLoadingMore) return
         listLoadingMore = true
         start(onEnd = { listLoadingMore = false }) { source.more(it.scope, it.query) }
     }
@@ -211,7 +222,7 @@ class InboxFeedState(
                 // A failed page stops the pages loading on their own, and the next load resolves avatars.
                 if (load.number == request && load.served && continuesOnItsOwn) {
                     autoPages++
-                    loadMore()
+                    listMore()
                 }
                 if (load.number == request) {
                     avatars.resolve(messages, load.options, { load.number == request }) { edit ->
@@ -244,16 +255,12 @@ class InboxFeedState(
         val incoming = avatars.restored(snapshot.messages, messages, load.options)
         if (load.number != request || load.served) return
         val filters = load.query.filters
-        val shown =
-            if (search.asked != null) {
-                incoming.withOthers(rows.kept(found))
-            } else if (fromServer && snapshot.hasMore && filters.activeCount > 0) {
-                incoming.withShownBeyond(messages, filters.sort)
-            } else {
-                incoming
-            }
-        rows.messages = rows.pending.publish(shown, load.number, load.scope)
-        if (search.asked == null) rows.recent.keep(load.scope, load.query, messages)
+        val partial = fromServer && snapshot.hasMore && filters.activeCount > 0
+        when {
+            !lists -> rows.showPool(incoming, load, found)
+            partial -> rows.showList(incoming.withShownBeyond(rows.listed, filters.sort), load, found)
+            else -> rows.showList(incoming, load, found)
+        }
         listHasMore = snapshot.hasMore
         avatars.shown(load.options)
         if (fromServer) {
@@ -270,8 +277,14 @@ class InboxFeedState(
         ): Boolean {
             val incoming = avatars.restored(snapshot.messages, messages, avatarOptions())
             if (!isCurrent()) return false
-            rows.messages = rows.kept(found).withOthers(rows.pending.publish(incoming, request, mailScope))
-            notices.show(snapshot)
+            rows.messages =
+                when {
+                    !lists -> rows.kept(found)
+                    snapshot.unavailable.isEmpty() -> rows.listed
+                    else -> messages
+                }.withOthers(rows.pending.publish(incoming, request, mailScope))
+            // The page's own list names an account it cannot reach, and is no shorter without the search.
+            if (!lists) notices.show(snapshot)
             return true
         }
 

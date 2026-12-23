@@ -65,7 +65,7 @@ internal fun FeedPage(
     navigation: MailNavigation,
 ) {
     val pageScope = rememberCoroutineScope()
-    val feed = remember(mailScope) { states.list.feedOf(mailScope, pageScope) }
+    val feed = remember(mailScope, base.ownSearch) { states.list.feedOf(mailScope, pageScope, base.ownSearch) }
     // The list of an earlier visit may show already, but the device's copy can be newer.
     LaunchedEffect(feed) { feed.refresh(cachedFirst = true) }
     ListPage(page, feed, base, states, navigation)
