@@ -69,7 +69,14 @@ internal fun MailPreview(
                     actions,
                     listOf(message),
                     moves = MoveOptions(rows.moveChoice::choose),
-                    page = PageSubject(loaded ?: message, actions?.cleanup?.role?.invoke(message), page.onCompose),
+                    // The preview offers no Forward.
+                    page =
+                        PageSubject(
+                            loaded ?: message,
+                            actions?.cleanup?.role?.invoke(message),
+                            page.onCompose,
+                            onForward = {},
+                        ),
                 )
             val offered =
                 PREVIEW_ACTIONS.mapNotNull(subject::offer).map {

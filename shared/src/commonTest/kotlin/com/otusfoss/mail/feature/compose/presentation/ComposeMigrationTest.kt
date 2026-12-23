@@ -5,10 +5,12 @@ import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftException
 import com.otusfoss.mail.core.messages.domain.DraftFailure
+import com.otusfoss.mail.core.messages.domain.DraftFollower
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.presentation.delete
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -139,9 +141,25 @@ class ComposeMigrationTest {
             assertEquals(listOf("a" to "1"), drafts.removed)
         }
 
-    private fun TestScope.state(drafts: DraftRepository): ComposeState =
+    @Test
+    fun whatFollowsTheDraftGoesToTheOtherAccountBeforeTheSourceIsDeleted() =
+        runTest {
+            val drafts = Copies()
+            val state = state(drafts) { from, to -> drafts.removed += "${from.loginId} to ${to?.loginId}" to "moved" }
+            advanceTimeBy(DELAY + 1)
+            state.chooseFrom(home)
+            var saved: MessageKey? = null
+            state.withSaved { saved = it }
+            assertEquals(MessageKey("b", "2"), saved)
+            assertEquals(listOf("a to b" to "moved", "a" to "1"), drafts.removed)
+        }
+
+    private fun TestScope.state(
+        drafts: DraftRepository,
+        follower: DraftFollower = DraftFollower { _, _ -> },
+    ): ComposeState =
         ComposeState(
-            ComposeServices(drafts, { _, _ -> emptyList() }),
+            ComposeServices(drafts, { _, _ -> emptyList() }, follower = follower),
             backgroundScope,
             ComposeRequest.New("a"),
             ComposeOrigin("a", listOf(ComposeAccount("a", "Work"), ComposeAccount("b", "Home")), emptyList()),

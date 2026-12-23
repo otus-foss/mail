@@ -15,6 +15,7 @@ import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.HeldSend
+import com.otusfoss.mail.core.messages.domain.SendTime
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -101,9 +102,22 @@ internal suspend fun MailAccount.fileScheduled(
     if (moves.isNotEmpty()) connection.call(SetMethod(EmailType, id, update = moves))
 }
 
-/** [route]'s Scheduled folder, made or adopted when it has none; null when that failed. */
-internal suspend fun MailAccount.scheduledFolderFor(route: SendRoute): String? =
-    route.scheduled ?: jmapCallOr(null) { makeScheduledFolder(route.adoptable) }
+/**
+ * The folder a copy waits in for its send at [time]: Scheduled for a scheduled one, made or adopted
+ * when [route] has none, or else Drafts, or Sent. Null when the account has none of them.
+ */
+internal suspend fun MailAccount.folderFor(
+    route: SendRoute,
+    time: SendTime,
+): String? {
+    val scheduled =
+        if (time is SendTime.Scheduled) {
+            route.scheduled ?: jmapCallOr(null) { makeScheduledFolder(route.adoptable) }
+        } else {
+            null
+        }
+    return scheduled ?: route.drafts ?: route.sent
+}
 
 /** The folders [fileScheduled] moves copies between. */
 private class SweptFolders(

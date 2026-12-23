@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.inbox.presentation.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -12,6 +13,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.listing
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.components.MoveChoice
 import com.otusfoss.mail.core.messages.presentation.components.rememberMoveChoice
@@ -57,11 +59,19 @@ internal fun rememberInboxRows(
         isBackEnabled = selected.isNotEmpty(),
         onBackCompleted = clearSelection,
     )
+    val opensDraft = { draft: MailMessage ->
+        actions?.reminders?.opened(draft)
+        openDraft(draft)
+    }
     LaunchedEffect(opening) {
         val request = opening ?: return@LaunchedEffect
         val row = messages.openedRow(listOf(request.id))
-        if (row != null) actions?.opened(row)
-        openedIds = listOf(request.id)
+        if (row?.attributes?.draft == true) {
+            opensDraft(row)
+        } else {
+            if (row != null) actions?.opened(row)
+            openedIds = listOf(request.id)
+        }
         preview.end()
         request.taken()
     }
@@ -76,9 +86,9 @@ internal fun rememberInboxRows(
                 if (actions.selects()) selectedIds = messages.filter { it.id in ids }.map { it.sourceRowIds }
             },
             preview,
-        ) { if (it.attributes.draft) openDraft(it) else openedIds = it.sourceRowIds }
+        ) { if (it.attributes.draft) opensDraft(it) else openedIds = it.sourceRowIds }
     return InboxRows(
-        messages.openedRow(openedIds),
+        rememberOpenedRow(messages, openedIds),
         selected,
         messages.openedRow(preview.ids),
         gestures,
@@ -96,10 +106,30 @@ internal fun InboxRows.panelSelection(shown: List<MailMessage>): PanelSelection?
 /** Whether rows can be selected: everywhere but Scheduled, whose mail only its Read view edits or sends. */
 internal fun MessageActions?.selects(): Boolean = this?.cleanup?.listRole?.invoke() != MailboxRole.Scheduled
 
-/** A later body lookup must not expand a selection or an open message to more emails. */
-internal fun List<MailMessage>.openedRow(ids: List<String>): MailMessage? {
+/** The open row of [messages], which stays the one the user opened while its conversation is listed. */
+@Composable
+private fun rememberOpenedRow(
+    messages: List<MailMessage>,
+    ids: List<String>,
+): MailMessage? {
+    var last by remember { mutableStateOf<MailMessage?>(null) }
+    val row = messages.openedRow(ids, last)
+    SideEffect { last = row }
+    return row
+}
+
+/**
+ * A later body lookup must not expand a selection or an open message to more emails. A reply moves
+ * the conversation to a new row, and then the message [last] shown stays open, without the reply,
+ * so filing it never takes along mail the user has not seen.
+ */
+internal fun List<MailMessage>.openedRow(
+    ids: List<String>,
+    last: MailMessage? = null,
+): MailMessage? {
     val id = ids.firstOrNull() ?: return null
     val row = firstOrNull { it.id == id }
     return row?.takeIf { ids.containsAll(it.sourceRowIds) }
         ?: firstNotNullOfOrNull { item -> item.shipmentPages.firstOrNull { it.id == id } }
+        ?: last?.takeIf { it.id == id && listing(it.location.accountId, it.emailId) != null }
 }

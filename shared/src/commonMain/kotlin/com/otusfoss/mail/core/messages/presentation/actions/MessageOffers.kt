@@ -50,6 +50,18 @@ internal fun MessageActions.offerReadLater(messages: List<MailMessage>): Offered
     }
 }
 
+/** Opens the times the [messages] can come back at, which also changes or removes a time already set. */
+internal fun MessageActions.offerRemindMe(
+    messages: List<MailMessage>,
+    onChosen: () -> Unit,
+): OfferedAction? =
+    reminders?.let { choosing ->
+        val remindable = messages.filter(choosing.can)
+        OfferedAction(MailAction.RemindMe.label, MailAction.RemindMe.symbol, OfferEffect.Asks) {
+            choosing.choose(remindable, onChosen)
+        }.takeIf { remindable.isNotEmpty() }
+    }
+
 internal fun MessageActions.offerRule(messages: List<MailMessage>): OfferedAction? =
     messages.singleOrNull()?.let(ruleForSender)?.let { start ->
         OfferedAction(MailAction.RuleForSender.label, MailAction.RuleForSender.symbol, OfferEffect.Leaves, run = start)

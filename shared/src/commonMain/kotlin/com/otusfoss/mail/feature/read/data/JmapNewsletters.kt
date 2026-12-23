@@ -18,6 +18,7 @@ import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_PROPERTY
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
+import com.otusfoss.mail.core.mail.headerFilter
 import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -29,10 +30,11 @@ import com.otusfoss.mail.core.messages.domain.DraftSender
 import com.otusfoss.mail.core.messages.domain.EmailWriter
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailingList
-import com.otusfoss.mail.core.messages.domain.Unsubscribe
+import com.otusfoss.mail.core.newsletters.data.ListUnsubscriber
+import com.otusfoss.mail.core.newsletters.data.listIdentifier
+import com.otusfoss.mail.core.newsletters.data.listName
+import com.otusfoss.mail.core.newsletters.domain.Unsubscriber
 import com.otusfoss.mail.feature.read.domain.Newsletters
-import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -49,16 +51,10 @@ class JmapNewsletters(
     private val writer: EmailWriter,
     private val mailboxes: Mailboxes,
     domains: AvatarDomainResolver,
-) : Newsletters {
-    private val unsubscriber = ListUnsubscriber(drafts, sender, domains, OneClickPost())
-
+) : Newsletters,
+    Unsubscriber by ListUnsubscriber(drafts, sender, domains) {
     override suspend fun list(message: MailMessage): MailingList? =
         connections.withMailAccount(message.location.accountId) { it.list(message) }
-
-    override suspend fun unsubscribe(
-        message: MailMessage,
-        how: Unsubscribe,
-    ): UnsubscribeResult = unsubscriber.unsubscribe(message, how)
 
     override suspend fun archive(
         accountId: String,
@@ -107,7 +103,7 @@ class JmapNewsletters(
         val address = email.from?.firstOrNull()?.email
         val same =
             when {
-                listId != null -> filterCondition("header", JsonArray(listOf("List-Id", listId).map(::JsonPrimitive)))
+                listId != null -> headerFilter("List-Id", listId)
                 !address.isNullOrBlank() -> filterCondition("from", JsonPrimitive(address))
                 else -> return emptyList()
             }

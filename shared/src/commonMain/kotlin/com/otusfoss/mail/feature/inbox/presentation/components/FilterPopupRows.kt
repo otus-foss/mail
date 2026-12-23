@@ -47,7 +47,7 @@ internal fun PopupRows(
 ) {
     val rows =
         buildList<@Composable () -> Unit> {
-            if (options.offersAccount) {
+            if (options.offersAccount(draft.account)) {
                 add {
                     PopupRow(Res.drawable.symbol_account_circle, "Account", accountValue(draft, options)) { close ->
                         AccountChoices(draft, options, onEdit, close)

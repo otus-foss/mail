@@ -5,11 +5,13 @@ import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.FolderRef
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.ListNudge
+import com.otusfoss.mail.core.messages.presentation.ListStrip
 import com.otusfoss.mail.core.messages.presentation.components.MailScopeSwitch
 import com.otusfoss.mail.core.settings.presentation.FolderPillOption
 import com.otusfoss.mail.core.settings.presentation.InboxPills
 import com.otusfoss.mail.core.settings.presentation.title
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
+import com.otusfoss.mail.feature.inbox.domain.SavedView
 import com.otusfoss.mail.feature.inbox.presentation.components.PreviewBody
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 
@@ -22,6 +24,8 @@ data class InboxContext(
     /** The page's name, such as "Inbox" or a folder's, which its search prompt and account switcher show. */
     val title: String,
     val emptyTitle: String,
+    /** What will show on the page, said under [emptyTitle]. */
+    val emptyHint: String = NEW_MAIL_HINT,
     val mailboxSearch: MailboxSearch,
     val pills: InboxPills,
     /** Opens a draft for a new message, reply, or forward. */
@@ -57,13 +61,28 @@ data class InboxContext(
     val searchPrompt: String = "Search $title",
     /** Folders a search starts scoped to on this page; empty on Inbox to search all non-bin mail. */
     val searchFolders: Set<FolderRef> = emptySet(),
+    /** Saves what the list shows as a view; null where views are not kept. */
+    val views: ViewActions? = null,
+    /** What the header's chevron does, for screen readers: it opens the sidebar, or goes back. */
+    val navigationLabel: String = "Open navigation",
+    /** Strips above the first row, such as one for each account that is out of office. */
+    val strips: List<ListStrip> = emptyList(),
 ) {
     val allowsMailboxSelection: Boolean
         get() = folderPill == null && defaultSearch.mailboxes.isNotEmpty()
 }
+
+/** What the filter panel does with views: [onSave] keeps a new one, and [onEdit] opens the page's own, if it is one. */
+class ViewActions(
+    val onSave: (SavedView) -> Unit,
+    val onEdit: (() -> Unit)? = null,
+)
 
 /** Asks a list to open the row [id] as if it were tapped; [taken] runs once the list has. */
 class OpenRequest(
     val id: String,
     val taken: () -> Unit,
 )
+
+/** What a page of incoming mail says while it is empty. */
+internal const val NEW_MAIL_HINT = "New messages will appear here."

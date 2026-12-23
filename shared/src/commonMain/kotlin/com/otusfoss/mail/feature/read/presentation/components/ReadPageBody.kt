@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextDirection
 import com.otusfoss.core.designsystem.mail.read.components.QuoteFold
 import com.otusfoss.core.designsystem.mail.read.components.QuotedLevel
@@ -34,7 +34,8 @@ import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
-import com.otusfoss.mail.core.text.presentation.openLink
+import com.otusfoss.mail.core.text.presentation.components.LinkedText
+import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PlainPage
 import com.otusfoss.mail.feature.read.presentation.QuoteLevelText
@@ -47,13 +48,15 @@ import kotlinx.coroutines.withContext
  * above the [message]'s text, which scrolls up behind it and behind whatever floats over the
  * page's edges, leaving [insets] of room at its top and bottom so it can scroll clear of them. Its
  * quoted part folds under it as [quotes] says, and levels quoted inside it fold to a row each.
- * While the [body] loads, the preview shows; when it failed, the preview stays with a note.
+ * [links] checks where its links go. While the [body] loads, the preview shows; when it failed, the
+ * preview stays with a note.
  */
 @Composable
 internal fun ReadPageBody(
     message: MailMessage,
     body: PageBody,
     images: PageImages,
+    links: LinkCheck,
     modifier: Modifier = Modifier,
     quotes: PageQuotes = PageQuotes(),
     insets: PaddingValues = PaddingValues(),
@@ -80,7 +83,7 @@ internal fun ReadPageBody(
             )
         val bodies =
             subcompose(BODY) {
-                MessageText(message, body, images, quotes, room)
+                MessageText(message, body, images, links, quotes, room)
             }.map { it.measure(constraints) }
         layout(constraints.maxWidth, constraints.maxHeight) {
             bodies.forEach { it.place(0, 0) }
@@ -98,6 +101,7 @@ internal fun MessageText(
     message: MailMessage,
     body: PageBody,
     images: PageImages,
+    links: LinkCheck,
     quotes: PageQuotes,
     room: PaddingValues,
     preview: Boolean = false,
@@ -107,7 +111,7 @@ internal fun MessageText(
     val html = content?.html
     if (html != null) {
         // Designed HTML runs edge to edge; HtmlView keeps only HTML without a layout off the sides.
-        HtmlBody(html, images, quotes.hide, room, preview, size)
+        HtmlBody(html, images, rememberPageLinks(message.sender, links), quotes.hide, room, preview, size)
     } else {
         val text = content?.text?.ifBlank { null } ?: message.preview.ifBlank { message.body }
         val note =
@@ -116,7 +120,7 @@ internal fun MessageText(
                 content?.truncated == true -> "Only the start of this message was loaded."
                 else -> null
             }
-        PlainBody(text, note, quotes, room, size)
+        PlainBody(text, note, quotes, room, preview, size)
     }
 }
 
@@ -129,12 +133,12 @@ internal fun MessageText(
 private fun HtmlBody(
     html: MessageHtml,
     images: PageImages,
+    links: PageLinks,
     hideQuote: Boolean,
     room: PaddingValues,
     preview: Boolean,
     modifier: Modifier,
 ) {
-    val uriHandler = LocalUriHandler.current
     val quick = remember(html.html) { html.html.takeIf { it.length <= QUICK_FOLD_CHARS }?.let(::htmlFold) }
     val slow by produceState<Pair<String, HtmlFold>?>(null, html.html) {
         if (quick == null) value = html.html to withContext(Dispatchers.Default) { htmlFold(html.html) }
@@ -145,19 +149,22 @@ private fun HtmlBody(
     HtmlView(
         shown.main,
         images.load,
-        { url -> openLink(uriHandler::openUri, url) },
+        links::tap,
         modifier,
+        onHoldLink = links::hold,
         onShowRemote = images.onPlaceholder,
         quote = shown.quote?.takeUnless { hideQuote },
         insets = room,
         localImages = images.local,
         preview = preview,
     )
+    links.Sheet()
 }
 
 /**
  * The message's text with its quote folded. As with HTML, a long text splits off the main thread
- * and the page shows once it is done; its pieces lay out only as they scroll into view.
+ * and the page shows once it is done; its pieces lay out only as they scroll into view. Its web and
+ * mail addresses open and its text can be selected, as in HTML, but a [preview] selects none.
  */
 @Composable
 private fun PlainBody(
@@ -165,6 +172,7 @@ private fun PlainBody(
     note: String?,
     quotes: PageQuotes,
     room: PaddingValues,
+    preview: Boolean,
     modifier: Modifier,
 ) {
     val quick = remember(text) { text.takeIf { it.length <= QUICK_FOLD_CHARS }?.let(::plainPage) }
@@ -180,31 +188,41 @@ private fun PlainBody(
             .map { it.shown(quotes.showPerson) }
     val partTop = Modifier.padding(top = ReadTokens.partGap)
     val direction = LocalLayoutDirection.current
-    LazyColumn(
-        modifier,
-        contentPadding =
-            PaddingValues(
-                start = room.calculateStartPadding(direction),
-                end = room.calculateEndPadding(direction),
-                top = room.calculateTopPadding(),
-                bottom = PageTokens.contentInset + room.calculateBottomPadding(),
-            ),
-    ) {
-        // Each paragraph takes the direction of its first letter, so Arabic or Hebrew reads right to
-        // left; the full width lets it start at the right edge.
-        items(page.chunks) {
-            Text(
-                it,
-                Modifier.fillMaxWidth(),
-                style = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-            )
+    val list =
+        @Composable {
+            LazyColumn(
+                modifier,
+                contentPadding =
+                    PaddingValues(
+                        start = room.calculateStartPadding(direction),
+                        end = room.calculateEndPadding(direction),
+                        top = room.calculateTopPadding(),
+                        bottom = PageTokens.contentInset + room.calculateBottomPadding(),
+                    ),
+            ) {
+                items(page.chunks) { PlainText(it) }
+                if (levels.isNotEmpty()) {
+                    item {
+                        QuoteFold(levels.first(), expanded, { expanded = !expanded }, partTop, deeper = levels.drop(1))
+                    }
+                }
+                note?.let { item { Text(it, partTop, color = OtusColors.text2) } }
+            }
         }
-        if (levels.isNotEmpty()) {
-            item { QuoteFold(levels.first(), expanded, { expanded = !expanded }, partTop, deeper = levels.drop(1)) }
-        }
-        note?.let { item { Text(it, partTop, color = OtusColors.text2) } }
-    }
+    if (preview) list() else SelectionContainer { list() }
 }
+
+/**
+ * A piece of the text, with its links. Each paragraph takes the direction of its first letter, so
+ * Arabic or Hebrew reads right to left; the full width lets it start at the right edge.
+ */
+@Composable
+private fun PlainText(text: String) =
+    LinkedText(
+        text,
+        Modifier.fillMaxWidth(),
+        LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+    )
 
 /** This level as the fold shows it: the person's pill, when the quote names them, runs [showPerson]. */
 private fun QuoteLevelText.shown(showPerson: (address: String) -> (() -> Unit)?): QuotedLevel =

@@ -118,8 +118,9 @@ sealed interface ReadMenuEntry {
 
 /**
  * The ⋯ menu for [page]: what acts on its message, then its sender, then the whole conversation.
- * A single message moves from its own section and has no conversation section. A newsletter
- * offers no reply, and the user's own message has no reply or sender section. Always show images
+ * A single message moves from its own section and has no conversation section. A newsletter to the
+ * user alone offers no reply, but mail from a discussion list does, since the big button there
+ * answers everyone. The user's own message has no reply or sender section. Always show images
  * appears only while images are blocked, and the category entries only while the Inbox sorts the
  * conversation. People appears once anyone besides the sender takes part: with the conversation's
  * entries in a thread, else with the message's.
@@ -149,7 +150,7 @@ fun readMenu(page: ReadPage): ReadMenu =
     )
 
 /**
- * What the menu leaves out: both replies on a newsletter or the user's own message, Reply all
+ * What the menu leaves out: both replies on a newsletter to the user alone or the user's own message, Reply all
  * while it would reach only the sender, as Reply does, and Spam on the user's own message, whose
  * sender section it lives in.
  */
@@ -184,7 +185,7 @@ private val ReadPage.peopleEntry: ReadMenuEntry.People?
     get() = ReadMenuEntry.People(people).takeIf { people.size > if (fromUser) 0 else 1 }
 
 private val ReadPage.repliable: Boolean
-    get() = !newsletter && !fromUser
+    get() = !fromUser && !(newsletter && message.replyAction(own) == MailAction.Reply)
 
 private val ReadPage.thread: Boolean
     get() = count > 1

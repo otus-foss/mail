@@ -132,7 +132,7 @@ class ComposeAttachmentReminderTest {
                             saveDelayMillis = 60_000,
                         )
                     }
-                ComposeScreen(state, ActionBehavior(), emptyList(), CountingExits { sends++ })
+                ComposeScreen(state, ActionBehavior(), emptyList(), CountingExits { sends++ }) {}
             }
         }
         compose.waitForIdle()

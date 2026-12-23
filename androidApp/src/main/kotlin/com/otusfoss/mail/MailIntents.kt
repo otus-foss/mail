@@ -57,7 +57,8 @@ internal fun Intent.mailtoDraft(): ComposeRequest.New? {
 
 private val Intent.replies: Boolean get() = getBooleanExtra(EXTRA_REPLY, false)
 
-private val Intent.fromHistory: Boolean get() = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+/** Whether the recent apps list gave back an intent Mail has already handled. */
+internal val Intent.fromHistory: Boolean get() = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
 
 /**
  * The alert a Reply button answered, which goes once Mail opens the reply; null for every other

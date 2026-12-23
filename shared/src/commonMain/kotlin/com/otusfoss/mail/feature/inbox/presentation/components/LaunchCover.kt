@@ -17,8 +17,8 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Covers the app with the launch animation, once per launch, until the inbox shows mail: the
- * device's copy, which comes before the server answers, or the first load's result. When Mail
- * opens on another page, not the [inbox], the inbox does not load, so the animation plays once.
+ * device's copy, which comes before the server answers, or the first load's result. While Mail
+ * shows another page, not the [inbox], the inbox may not load, so the animation plays once.
  * Once it has played, the web engine starts ahead of the first opened message.
  */
 @Composable

@@ -118,9 +118,12 @@ private fun NewContactOptions(
         CardRow(match) { onOpen(match.key) }
         ActionButton("Add this address there", { onAdd(match) }, Modifier.sheetInset().fillMaxWidth(), primary = true)
     }
-    PlainAction("New contact", Res.drawable.symbol_person_add, onNew, Modifier.fillMaxWidth())
-    if (onPick != null) {
-        PlainAction("Add to another contact…", Res.drawable.symbol_group_add, onPick, Modifier.fillMaxWidth())
+    // Each action's touch target already spaces its label, so the sheet's gap stays out from between them.
+    Column {
+        PlainAction("New contact", Res.drawable.symbol_person_add, onNew, Modifier.fillMaxWidth())
+        if (onPick != null) {
+            PlainAction("Add to another contact…", Res.drawable.symbol_group_add, onPick, Modifier.fillMaxWidth())
+        }
     }
 }
 

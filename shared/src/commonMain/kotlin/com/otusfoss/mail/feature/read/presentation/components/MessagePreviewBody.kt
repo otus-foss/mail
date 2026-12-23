@@ -45,18 +45,18 @@ fun MessagePreviewBody(
     val images = look.images(page, body, look.relayImages(page, body, hideQuote))
     val quotes = PageQuotes(hide = hideQuote)
     if ((body as? PageBody.Loaded)?.content?.html == null) {
-        MessageText(page, body, images, quotes, room, preview = true)
+        MessageText(page, body, images, look.links, quotes, room, preview = true)
         return
     }
     var drawn by remember(page.id) { mutableStateOf(false) }
     val shown by animateFloatAsState(if (drawn) 1f else 0f, motionTween())
     Box(Modifier.fillMaxWidth()) {
         Box(Modifier.onSizeChanged { if (it.height > 0) drawn = true }.graphicsLayer { alpha = shown }) {
-            MessageText(page, body, images, quotes, room, preview = true)
+            MessageText(page, body, images, look.links, quotes, room, preview = true)
         }
         if (shown < 1f) {
             Box(Modifier.graphicsLayer { alpha = 1f - shown }) {
-                MessageText(page, PageBody.Loading, images, quotes, room, preview = true)
+                MessageText(page, PageBody.Loading, images, look.links, quotes, room, preview = true)
             }
         }
     }

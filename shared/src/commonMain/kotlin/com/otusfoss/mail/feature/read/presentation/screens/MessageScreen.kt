@@ -47,6 +47,7 @@ import com.otusfoss.mail.core.messages.presentation.actions.ZenSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.rememberMoveChoice
 import com.otusfoss.mail.core.messages.presentation.shortLabel
+import com.otusfoss.mail.core.newsletters.presentation.components.UnsubscribeWebPrompt
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import com.otusfoss.mail.feature.read.presentation.components.InviteCalendarSheet
@@ -66,7 +67,6 @@ import com.otusfoss.mail.feature.read.presentation.components.ReadTop
 import com.otusfoss.mail.feature.read.presentation.components.ReadTopText
 import com.otusfoss.mail.feature.read.presentation.components.StripFolds
 import com.otusfoss.mail.feature.read.presentation.components.StripGestures
-import com.otusfoss.mail.feature.read.presentation.components.UnsubscribeWebPrompt
 import com.otusfoss.mail.feature.read.presentation.components.pageExtras
 import com.otusfoss.mail.feature.read.presentation.components.readDetailsHeight
 import com.otusfoss.mail.feature.read.presentation.components.rememberFoldSwipe
@@ -240,7 +240,7 @@ private fun ReadLayout(
             headerHeight,
         )
     }
-    strips.UnsubscribeWebPrompt()
+    strips.leaving?.let { UnsubscribeWebPrompt(it, strips.openLink) }
 }
 
 /** Turns [pager] to a tapped page, which arrives like a swiped one, on the design system's easing. */

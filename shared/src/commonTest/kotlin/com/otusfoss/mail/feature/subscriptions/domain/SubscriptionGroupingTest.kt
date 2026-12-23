@@ -1,0 +1,114 @@
+package com.otusfoss.mail.feature.subscriptions.domain
+
+import com.otusfoss.mail.core.messages.domain.MailLocation
+import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.ReceivedAt
+import com.otusfoss.mail.core.messages.domain.Unsubscribe
+import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Instant
+
+class SubscriptionGroupingTest {
+    private fun mail(
+        id: String,
+        day: Int,
+        address: String = "news@shop.example.org",
+        name: String = "Shop",
+        listId: String? = null,
+        listName: String? = null,
+        account: String = "ada",
+        leave: String? = "https://shop.example.org/u",
+    ) = NewsletterMail(
+        MailMessage(
+            "$account/$id",
+            MailSender(name, address, account),
+            "News",
+            "",
+            ReceivedAt("2026-12-$day", "08:00"),
+            MailLocation("", account, account, "$account@example.org"),
+            emailId = id,
+        ),
+        Instant.parse("2026-12-${day.toString().padStart(2, '0')}T08:00:00Z"),
+        listId,
+        listName,
+        leave?.let { Unsubscribe(web = it) },
+    )
+
+    @Test
+    fun oneRowPerNewsletterTheOneThatSentLastFirst() {
+        val rows =
+            listOf(
+                mail("1", day = 2),
+                mail("2", day = 9, address = "weekly@club.example.org", name = "Club"),
+                mail("3", day = 12, address = "News@Shop.example.org"),
+            ).subscriptions()
+        assertEquals(listOf("Shop", "Club"), rows.map { it.name })
+        assertEquals(
+            "3",
+            rows
+                .first()
+                .newest.message.emailId,
+        )
+    }
+
+    @Test
+    fun aListSeveralPeopleWriteToGoesByItsOwnName() {
+        val row =
+            listOf(
+                mail("1", day = 3, address = "cy@example.org", name = "Cy", listId = "dev.example.org"),
+                mail(
+                    "2",
+                    day = 4,
+                    address = "bo@example.org",
+                    name = "Bo",
+                    listId = "DEV.example.org",
+                    listName = "Dev",
+                ),
+            ).subscriptions().single()
+        assertEquals("Dev", row.name)
+        assertEquals(listOf("bo@example.org", "cy@example.org"), row.addresses)
+    }
+
+    @Test
+    fun aListWithOneSenderGoesByTheSendersName() {
+        val row = listOf(mail("1", day = 3, listId = "n.shop.example.org", listName = "shop-news")).subscriptions()
+        assertEquals("Shop", row.single().name)
+    }
+
+    @Test
+    fun theSameNewsletterInTwoAccountsIsTwoRows() {
+        val rows = listOf(mail("1", day = 3), mail("1", day = 4, account = "bob")).subscriptions()
+        assertEquals(listOf("bob", "ada"), rows.map { it.key.accountId })
+    }
+
+    @Test
+    fun unsubscribeUsesTheNewestMailThatNamesAWayOut() {
+        val row = listOf(mail("1", day = 3), mail("2", day = 8, leave = null)).subscriptions().single()
+        assertEquals("1", row.leavable?.message?.emailId)
+        assertEquals("2", row.newest.message.emailId)
+        assertNull(listOf(mail("1", day = 3, leave = null)).subscriptions().single().leavable)
+    }
+
+    @Test
+    fun aSenderCannotGrowARowWithoutEnd() {
+        val many =
+            (1..40).map {
+                mail("$it", day = 3, address = "n$it@example.org", name = "n".repeat(5_000), listId = "x".repeat(5_000))
+            }
+        val row = many.subscriptions().single()
+        assertEquals(120, row.name.length)
+        assertEquals(20, row.addresses.size)
+        assertEquals(300, row.key.newsletter.length)
+    }
+
+    @Test
+    fun mailThatNamesNeitherListNorSenderIsLeftOut() {
+        assertEquals(emptyList(), listOf(mail("1", day = 3, address = " ")).subscriptions())
+        val listed = listOf(mail("1", day = 3, address = "", name = "", listId = "a.example.org")).subscriptions()
+        assertEquals("a.example.org", listed.single().name)
+        assertEquals(SubscriptionKey("ada", "list:a.example.org"), listed.single().key)
+    }
+}

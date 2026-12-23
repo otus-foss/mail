@@ -50,6 +50,7 @@ internal class InboxHeaderActions(
     val expansion: PanelExpansion,
     val grown: @Composable () -> Unit,
     private val searchChanges: SearchFilterChanges,
+    private val people: () -> FilterPeople,
 ) {
     /** Whether an overlay or the grown panel covers the list. */
     fun covers(state: InboxState): Boolean = overlays.cover(state) || expansion.expanded
@@ -65,8 +66,18 @@ internal class InboxHeaderActions(
         expansion.expandTo(Int.MAX_VALUE)
     }
 
-    /** Shows the mail the panel's filters pick and brings the panel back to its usual height. */
+    /** Drops the panel's draft and brings the panel back to its usual height. */
+    fun closeFilters() {
+        expansion.collapse()
+        overlays.filters.close()
+    }
+
+    /**
+     * Shows the mail the panel's filters pick and brings the panel back to its usual height, unless
+     * a name typed in From or To still fits nobody or several people.
+     */
     fun showFiltered() {
+        if (!overlays.filters.pickTyped(people())) return
         // The filters Show applies are the user's now, also those a search turned on.
         searchChanges.keep()
         expansion.collapse()
@@ -74,16 +85,22 @@ internal class InboxHeaderActions(
     }
 }
 
+/** The [messages] loaded so far, and whether more are [loading]. */
+internal class LoadedMail(
+    val messages: List<MailMessage>,
+    val loading: Boolean,
+)
+
 /**
  * The control panel's actions on [page], and the room it grows into: the quick view's modules
- * read [filters] and [messages] and open a file's mail by [rows].
+ * read [filters] and [mail] and open a file's mail by [rows].
  */
 @Composable
 internal fun rememberHeaderActions(
     state: InboxState,
     page: InboxContext,
     filters: InboxFilterState,
-    messages: List<MailMessage>,
+    mail: LoadedMail,
     rows: InboxRows,
     onOpenNavigation: () -> Unit,
     dateFormatter: DateFormatter,
@@ -101,9 +118,9 @@ internal fun rememberHeaderActions(
     // Results showing take the cursor from the field, so a tap on it is a fresh focus again.
     LaunchedEffect(state.resultsShown) { if (state.resultsShown) focus.clearFocus() }
     val overlays = rememberInboxOverlays(filters)
-    val sources = QuickSources(filters, page, messages, rows.gestures.onOpen) { expansion.collapse() }
+    val sources = QuickSources(filters, page, mail.messages, rows.gestures.onOpen) { expansion.collapse() }
     val room =
-        SearchRoom(state, sources, rows.gestures, dateFormatter, changes) {
+        SearchRoom(state, sources, rows.gestures, dateFormatter, changes, mail.loading) {
             focus.clearFocus()
             expansion.expandTo(Int.MAX_VALUE)
         }
@@ -114,6 +131,7 @@ internal fun rememberHeaderActions(
         expansion,
         grownPanel(expansion, sources, room, dateFormatter),
         changes,
+        people = { filters.people(page.filterOptions, mail.messages) },
     )
 }
 

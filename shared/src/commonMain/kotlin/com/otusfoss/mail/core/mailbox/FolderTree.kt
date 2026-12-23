@@ -99,3 +99,6 @@ private fun MailFolder.rank(readLaterId: String?): Int {
         else -> slots + 1
     }
 }
+
+/** Whether this folder of [folders] is Trash or Spam, or below one of them. */
+fun MailFolder.inBin(folders: List<MailFolder>): Boolean = (listOf(this) + ancestors(folders, this)).any { it.isBin }

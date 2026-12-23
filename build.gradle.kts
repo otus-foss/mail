@@ -23,6 +23,10 @@ tasks.register("checkAndroidBuild") {
 tasks.register("checkTests") {
     group = "verification"
     dependsOn(":androidApp:testDebugUnitTest", ":shared:testAndroidHostTest")
+    val liveServer = providers.systemProperty("otus.live.server")
+    doLast {
+        if (!liveServer.isPresent) logger.lifecycle("Live server tests did not run; see docs/live-servers.md.")
+    }
 }
 
 tasks.register("checkAll") {

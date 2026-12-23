@@ -58,6 +58,11 @@ class DraftStartTest {
     }
 
     @Test
+    fun aReplyToMailWithoutASenderLeavesTheLineForTheUser() {
+        assertEquals(emptyList(), reply(original.copy(from = MailSender("", ""))).to)
+    }
+
+    @Test
     fun aReplyQuotesTheOriginalAfterAnEmptyBody() {
         val expected = "On 2026-10-11 12:30, Ada Lovelace wrote:\n> Noon?\n>\n> Ada"
         assertEquals(expected, reply().quote)
@@ -133,6 +138,20 @@ class DraftStartTest {
         assertEquals(AttachmentBlob(original.accountId, "B7"), file.blob)
         assertFalse(file.inline)
         assertEquals(request.startDraft("a1", own), request.startDraft("a1", own), "An untouched forward is unedited")
+    }
+
+    @Test
+    fun filesWithOneNameStayApart() {
+        val scans = listOf("B1", "B2").map { MailAttachment("scan.pdf", "application/pdf", 9, it) }
+        val files = ComposeRequest.Forward(original, scans).startDraft("a1", own).attachments
+        assertEquals(2, files.map { it.id }.toSet().size)
+        assertEquals(listOf("B1", "B2"), files.map { it.blob?.blobId })
+    }
+
+    @Test
+    fun aReplyCarriesNoFiles() {
+        assertTrue(reply().attachments.isEmpty())
+        assertTrue(reply(all = true).attachments.isEmpty())
     }
 
     @Test
