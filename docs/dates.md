@@ -375,7 +375,12 @@ whether the sender can be trusted.
     support case, or a waiting list is none, unless the reader is off the list or the sender only
     says it has a long one. A numbered seat settles a mail as such a statement does, and so does an
     appointment card. A stay written from day to day, under a line that says the reader was entered,
-    starts on its first day. A date after "please note" or "also" is beside what the
+    starts on its first day. So does a stay written beside a word of booking ("your room from 3 to
+    10 July", "Ihre Buchung vom 3. bis 10. Juli", `StayedDays.kt`): at most three words between the
+    two, at most 31 nights, and nothing in the sentence that reads as a term, such as free,
+    possible, closed or an offer. A course's numbered dates and a tour's numbered days start on the
+    first still to come (`SeriesDays.kt`): numbered from one, each with a time beside it or opening
+    the next line. A date after "please note" or "also" is beside what the
     mail is about, and one whose sentence has something against it (10) does not count.
 13. **Event labels.** "When", with a colon or as a table's cell, and its likes give only a day after
     the arrival, and only where a visit is named: in the subject, in the first three lines, or on a

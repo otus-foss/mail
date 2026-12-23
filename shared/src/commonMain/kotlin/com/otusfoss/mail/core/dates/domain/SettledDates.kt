@@ -23,9 +23,16 @@ internal fun settledDates(
             .map { it.days }
             .distinct()
             .size == 1
-    val stays = if (timed.isEmpty()) lines.stays(context) else emptyList()
-    if (!(oneDay || stays.size == 1) || !tellsOfSomethingSettled(lines, context)) return emptyList()
-    return timed.mapNotNull { it.mention(context) }.ifEmpty { stays }
+    val series = listOfNotNull(seriesStart(lines, context))
+    val stays =
+        if (timed.isEmpty()) {
+            (lines.stays(context) + writtenStays(lines, context)).distinctBy { it.days }
+        } else {
+            emptyList()
+        }
+    val one = series.isNotEmpty() || oneDay || stays.size == 1
+    if (!one || !tellsOfSomethingSettled(lines, context)) return emptyList()
+    return series.ifEmpty { timed.mapNotNull { it.mention(context) }.ifEmpty { stays } }
 }
 
 /** "I have put you down: Friday 19 February to Sunday 21 February": the day a stay begins. */
