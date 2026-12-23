@@ -5,7 +5,6 @@ import com.otusfoss.core.designsystem.mail.read.components.InviteAnswerOption
 import com.otusfoss.core.designsystem.mail.read.components.InviteAnswers
 import com.otusfoss.core.designsystem.mail.read.components.InviteCalendarLabel
 import com.otusfoss.core.designsystem.mail.read.components.InviteContent
-import com.otusfoss.core.designsystem.mail.read.components.InviteFit
 import com.otusfoss.core.designsystem.mail.read.components.InviteFooter
 import com.otusfoss.core.designsystem.mail.read.components.InviteLine
 import com.otusfoss.core.designsystem.mail.read.components.InviteStep
@@ -59,14 +58,16 @@ internal fun InviteCardState.content(dates: InviteDates): InviteContent {
 
         InviteKind.Invitation, InviteKind.Event -> {
             val lines = invite.lines(dates).map { InviteLine(it) }
-            InviteContent(time, detail(), lines, calendarLabel(), fit(), footer())
+            val detail = detail()
+            val calendar = calendarLabel(asDetail = detail == null && unsent == null)
+            InviteContent(time, detail, lines, calendar, fit(), footer())
         }
     }
 }
 
 /**
- * The line's few words beside the time: an overlap, that it moved, or that the time is free, else the
- * calendar it is in or would go to.
+ * The few words under the time: an overlap, that it moved, or that the time is free. Without any, the
+ * calendar it is in or would go to takes their place.
  */
 private fun InviteCardState.detail(): String? {
     if (unsent != null) return null
@@ -77,7 +78,7 @@ private fun InviteCardState.detail(): String? {
         invite.movedFrom != null && !invite.decided -> "Moved"
         events != null -> "Free"
         invite.kind == InviteKind.Event && invite.stored -> "Added"
-        else -> invite.calendar.name
+        else -> null
     }
 }
 
@@ -97,16 +98,17 @@ private fun InviteCardState.answerOption(answer: InviteAnswer): InviteAnswerOpti
 private fun InviteCardState.removal() = InviteStep(UiAction("Remove", onClick = ::remove))
 
 /** The calendar, which opens the picker only when the event could go to another. */
-private fun InviteCardState.calendarLabel(): InviteCalendarLabel {
+private fun InviteCardState.calendarLabel(asDetail: Boolean = false): InviteCalendarLabel {
     val pick = { picking = true }.takeIf { invite.calendars.any { it != invite.calendar } }
-    return InviteCalendarLabel(invite.calendar.name, invite.calendar.tint, pick)
+    return InviteCalendarLabel(invite.calendar.name, invite.calendar.tint, pick, asDetail)
 }
 
 /** How it fits into the day, which matters only until the user decided. */
-private fun InviteCardState.fit(): InviteFit? {
-    val events = invite.day?.takeIf { !invite.decided } ?: return null
-    return dayFit(invite.time, events)?.let { InviteFit(it.label, FolderColor.nearest(it.event.color)) }
-}
+private fun InviteCardState.fit(): String? =
+    invite.day
+        ?.takeIf { !invite.decided }
+        ?.let { dayFit(invite.time, it) }
+        ?.label
 
 /** The day the invite unfolds into; null when it has none to show or nothing is left to decide. */
 internal val Invite.dayView: InviteDay?
