@@ -20,6 +20,7 @@ class SystemCallOffTest {
             "Many sailings are not running on 3 February.",
             "The 10 bus is not running at the moment, so leave a bit more time.",
             "Votre ordonnance a été annulée car elle était en double.",
+            "Lift service in the car park is suspended on 3 February.",
         )
 
     @Test

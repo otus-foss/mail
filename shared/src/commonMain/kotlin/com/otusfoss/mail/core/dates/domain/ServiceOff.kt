@@ -16,8 +16,15 @@ internal fun saysTheServiceIsOff(sentence: String): Boolean =
         // "The 10 bus is not running at the moment" is how to get there.
         OF_THIS_TRIP.containsMatchIn(sentence)
 
-/** Whether [text], folded, may hold such a sentence, so that most mails are not read for it. */
-internal fun mayTakeAServiceOff(text: String): Boolean = SERVICE_STEMS.any { it in text }
+/**
+ * Whether [text], folded, holds such a sentence. A lift that is "suspended" must not open the mail to
+ * the rules for doubt, so a word of the rule's alone is not enough.
+ */
+internal fun mayTakeAServiceOff(text: String): Boolean =
+    SERVICE_STEMS.any { it in text } && text.splitToSequence(A_SENTENCE_END).any(::saysTheServiceIsOff)
+
+/** The dot of "am 18. März" ends none. */
+private val A_SENTENCE_END = Regex("""(?<!\d)[.!?]\s|\n""")
 
 private val SERVICE_STEMS =
     listOf("withdrawn", "suspended", "not running", "not run", "entfall", "fallt", "fahrt nicht", "verkehrt") +
