@@ -70,13 +70,13 @@ class DateEvents(
     suspend fun watch(dated: DatedMail) {
         phone.ask()
         val calendar = calendar.takeIf { dated.date in dates[dated.mail] } ?: awaitCancellation()
-        lookups.open(dated.key()) { ask(calendar, dated) }
+        lookups.open(dated.key()) { isNewest -> ask(calendar, dated, isNewest) }
     }
 
     /** What the calendar says of [dated], waiting for the lookup under way; for a tap on Add to calendar. */
     suspend fun lookUp(dated: DatedMail): DateLookup {
         val calendar = calendar ?: return DateLookup.NoCalendars
-        return lookups.answer(dated.key()) { ask(calendar, dated) }
+        return lookups.answer(dated.key()) { isNewest -> ask(calendar, dated, isNewest) }
     }
 
     /** Puts [entry] in the calendar as the event of [dated]. */
@@ -110,7 +110,9 @@ class DateEvents(
                 changes.count(dated.mail)
             }
             // Nothing was changed: asked again, the answer takes the row away.
-            if (removal == EventRemoval.Kept) lookups.refresh(dated.key()) { ask(calendar, dated) }
+            if (removal == EventRemoval.Kept) {
+                lookups.refresh(dated.key()) { isNewest -> ask(calendar, dated, isNewest) }
+            }
             removal != EventRemoval.Failed
         }
     }
@@ -124,7 +126,7 @@ class DateEvents(
         to: MailDate,
         toasts: ToastState,
     ) {
-        dates.change(dated.mail, dated.date, to)
+        if (!dates.change(dated.mail, dated.date, to)) return
         val calendar = calendar ?: return
         val moved = dated.copy(date = to)
         val record = dates.eventRecorder(dated.mail)
@@ -181,6 +183,7 @@ class DateEvents(
     private suspend fun ask(
         calendar: DateCalendar,
         dated: DatedMail,
+        isNewest: () -> Boolean,
     ): DateLookup {
         val key = dated.key()
         val turn = turns[key]
@@ -188,8 +191,9 @@ class DateEvents(
         val record = dates.eventRecorder(dated.mail)
         val answer = calendar.find(dates.calendarDate(dated))
         // A change under way as this began, or made meanwhile, knows better: the server may have
-        // answered from before it.
-        if (answer is DateLookup.Writable && !underWay && turns[key] == turn) {
+        // answered from before it. So does a lookup that began later.
+        val isLatest = !underWay && turns[key] == turn && isNewest()
+        if (answer is DateLookup.Writable && isLatest) {
             when {
                 answer.event == EventState.Missing -> {
                     record(dated.date, null)

@@ -32,13 +32,14 @@ private fun saysThisIsPaid(
     val words = sentence.words
     return saysThisBillInTheBody(words) ||
         saysABillWasPaid(words, title, body) ||
-        saysItsPaymentArrivedOrIsSet(words, body) ||
-        saysItsSumWasPaid(sentence, body) ||
+        (isAboutThisBill(words, title, body) && saysItsPaymentArrivedOrIsSet(words, body)) ||
+        (isAboutThisBill(words, title, body) && saysItsSumWasPaid(sentence, body)) ||
         (!body.owedAfter(sentence.end) && saysItsStateIsPaid(words))
 }
 
 private fun saysThisBillInTheBody(sentence: String): Boolean =
-    says(sentence, THIS_BILL_PAID) && !EARLIER_BILL.containsMatchIn(sentence)
+    !EARLIER_BILL.containsMatchIn(sentence) &&
+        (says(sentence, THIS_BILL_PAID) || (says(sentence, NOTHING_LEFT_TO_PAY) && !saysOnlyOneThingIsFree(sentence)))
 
 /**
  * "Invoice INV-0042 was paid" or "we received your payment for invoice INV-0042", which may also be
@@ -55,7 +56,7 @@ private fun saysABillWasPaid(
             (!body.leavesARest && !namesAnotherTime(sentence) && says(sentence, THIS_PAYMENT_ARRIVED))
     return told &&
         !namesAnEarlierBill(sentence) &&
-        isAboutThisBill(sentence, body) &&
+        isAboutThisBill(sentence, title, body) &&
         (!body.asksForMoney || billNumbers(sentence).any { it in billNumbers(title) || (body.numbered[it] ?: 0) > 1 })
 }
 

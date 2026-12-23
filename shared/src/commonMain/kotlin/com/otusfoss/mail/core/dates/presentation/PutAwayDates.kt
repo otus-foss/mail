@@ -12,14 +12,15 @@ import kotlinx.datetime.plus
 /**
  * Puts the tickets of [mails], by default every mail of [message]'s conversation, away: those of
  * [today] and tomorrow that hold its row on top, so that neither brings it back. A later day, such
- * as the return leg of a trip, comes up on its own day before. Calling the result takes that back.
+ * as the return leg of a trip, comes up on its own day before. Calling the result takes that back; null
+ * when there was none to put away.
  */
 internal fun MailDates.putAwayTickets(
     message: MailMessage,
     today: LocalDate,
     mails: List<MessageKey> = message.threadMails,
     by: AwayBy = AwayBy.Filing,
-): () -> Unit {
+): (() -> Unit)? {
     val days = today..today.plus(1, DateTimeUnit.DAY)
     val events = mails.associateWith(::events).filterValues { it.isNotEmpty() }
     val last =
@@ -28,7 +29,7 @@ internal fun MailDates.putAwayTickets(
             .map { it.day }
             .filter { it in days }
             .maxOrNull() ?: message.placedBy?.at?.date
-    return last?.let { putAway(events.keys, it, by) } ?: {}
+    return last?.takeIf { events.isNotEmpty() }?.let { putAway(events.keys, it, by) }
 }
 
 /** Those of [mails] that a save to Read later put away. */

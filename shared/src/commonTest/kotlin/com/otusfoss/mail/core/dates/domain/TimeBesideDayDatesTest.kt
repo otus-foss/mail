@@ -54,4 +54,15 @@ class TimeBesideDayDatesTest {
             mail("Newsletter", "Dafür kommen wir alle zusammen:\nSamstag, 3. Juli 2027"),
             mail("Absage", "Den Termin sagen wir ab. Dafür kommen wir nicht mehr:\nSamstag, 3. Juli 2027"),
         )
+
+    /** The reader's own hour would be a guess. */
+    @Test
+    fun anHourOfAnotherTimeZoneLeavesTheDayAlone() =
+        check(
+            mail("an offset", "Appointment: 29 January 2027 at 14:00 +05:30", "Event 2027-01-29"),
+            mail("without a colon", "Appointment: 29 January 2027 at 14:00 -0500", "Event 2027-01-29"),
+            mail("a named zone", "Appointment: 29 January 2027 at 14:00 (AEDT)", "Event 2027-01-29"),
+            mail("a guest", "Appointment: 29 January 2027 at 14:00 +1 guest", "Event 2027-01-29 14:00"),
+            mail("an end", "Appointment: 29 January 2027 at 14:00-15:30", "Event 2027-01-29 14:00 90m"),
+        )
 }

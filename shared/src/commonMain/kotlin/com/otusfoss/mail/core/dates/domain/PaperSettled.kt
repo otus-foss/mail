@@ -45,7 +45,7 @@ private fun saysItIsNotNeeded(sentence: String): Boolean =
 
 /** "Please ignore my message about the slip". A message about another matter says nothing of a paper. */
 private fun saysTheMessageIsVoid(sentence: String): Boolean =
-    MESSAGE_VOID.containsMatchIn(sentence) &&
+    sentence.saysToIgnore(MESSAGE_VOID) &&
         (TOPIC.find(sentence)?.let { A_PAPER.containsMatchIn(sentence.substring(it.range.first)) } ?: true)
 
 /** A form or another document that is handed in. */
@@ -154,6 +154,21 @@ private val NOT_NEEDED =
         """non (?:deve|dovete|devi) (?:mandarci|inviarci|consegnarci) (?:più )?(?:nulla|niente)""",
         """abbiamo (?:ormai |già )?(?:tutto quello che ci serve|tutto il necessario)""",
     ).joinedAsWords()
+
+/**
+ * Whether this folded sentence says [toIgnore] without a condition and without a "not", as "do not
+ * ignore this invoice" has.
+ */
+internal fun String.saysToIgnore(toIgnore: Regex): Boolean =
+    !isSupposed() && toIgnore.findAll(this).any { !DO_NOT.containsMatchIn(take(it.range.last + 1)) }
+
+/** A "not" before the ignoring or inside it. French and Italian also ask to "take no account" of something. */
+private val DO_NOT =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:not|never)(?: \p{L}{1,10})? (?:ignore|disregard|bin|delete|discard|shred|throw)|""" +
+            """n't(?: \p{L}{1,10})? (?:ignore|disregard)|nicht(?: \p{L}{1,14})? (?:zu )?ignorieren|""" +
+            """n'ignore[rz]|ignorez pas|ne pas ignorer|non ignor(?:i|are|ate))(?![\p{L}])""",
+    )
 
 private val MESSAGE_VOID =
     listOf(

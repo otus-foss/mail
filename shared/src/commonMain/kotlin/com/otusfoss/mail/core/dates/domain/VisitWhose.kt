@@ -49,7 +49,7 @@ private fun isBroughtByTheReader(
     val name = confirmed.ifEmpty { awaited }.folded()
     return (awaited.isNotEmpty() || context.words.attends) &&
         booksByName(context.subject, name) &&
-        !SOMEBODY_ELSES_THING.containsMatchIn(said)
+        !isSomebodyElsesVisit(said)
 }
 
 private fun booksByName(
@@ -71,12 +71,15 @@ private val BOOKS =
             """(?:termin für|rendez-vous (?:de|pour)|appuntamento (?:di|per)) (\p{L}{2,20}))(?![\p{L}])""",
     )
 
+/** "My appointment has been moved": the sender's own visit, or that of somebody they speak of. */
+internal fun isSomebodyElsesVisit(said: String): Boolean = SOMEBODY_ELSES_THING.containsMatchIn(said)
+
 /** Whether the sentence gives what it names to somebody who is not the reader. */
 internal fun isSomebodyElses(
     said: String,
     written: String,
 ): Boolean =
-    SOMEBODY_ELSES_THING.containsMatchIn(said) ||
+    isSomebodyElsesVisit(said) ||
         SOMEBODY_HAS_IT.containsMatchIn(said) ||
         ANOTHER_PERSON.containsMatchIn(COMPANION.replace(said, " ")) ||
         NAMED_POSSESSOR.containsMatchIn(written)

@@ -110,4 +110,11 @@ class TableCellDatesTest {
                 "Due 2027-04-02",
             ),
         )
+
+    @Test
+    fun aSumToPayByADayFollowsItsStatusAndItsOwnCell() =
+        check(
+            mail("Your bill", table("Pay this amount|By|Status", "£88.40|22 May 2027|Paid")),
+            mail("Your bill", table("Amount to pay|£84.17", "By|On receipt|Invoice date|20 January 2027")),
+        )
 }

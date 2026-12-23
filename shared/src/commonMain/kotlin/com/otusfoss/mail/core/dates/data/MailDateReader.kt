@@ -79,7 +79,7 @@ class MailDateReader(
         // The dates are read by the sentence, a code by the line it stands on.
         // The subject is quoted to the user like the body, so no direction mark may stay to reorder it.
         val mail = DateMail(subject.displayLine(), body.paragraphs(), arrived, email.fromList, joined = true)
-        val booked = attempt { body.markup?.let { bookingDates(schemaItems(it), mail, zone) } }
+        val booked = attempt { body.markup?.let { bookingDates(schemaItems(it, body.cut), mail, zone) } }
         // The invite card and a reservation, also a cancelled or pending one, speak better than a phrase does.
         val eventsSpokenFor = email.hasInvite || booked?.reserved == true
         val found = booked?.found ?: FoundDates()

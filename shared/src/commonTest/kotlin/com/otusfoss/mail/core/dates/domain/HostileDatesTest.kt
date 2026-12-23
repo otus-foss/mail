@@ -192,4 +192,10 @@ class HostileDatesTest {
         val mail = DateMail("", texts, LocalDate.parse(ARRIVED))
         withinTime(SOON) { findWrittenDates(mail) }
     }
+
+    @Test
+    fun numbersThatAreNoTimesAreLeftAlone() {
+        val body = (1..4_000).joinToString("\n") { "See you #${it.toString().padStart(4, '0')}." }
+        check(mail("Notes", body))
+    }
 }

@@ -58,4 +58,13 @@ class PartedVerbDatesTest {
             ),
         )
     }
+
+    @Test
+    fun aTrialEndsWithTheLastWordOfItsSentence() =
+        check(
+            mail("Deine Testphase", "Deine Testphase läuft am 29.01.2027 ab.", "TrialEnd 2027-01-29"),
+            mail("Deine Testphase", "Deine Testphase für Planwise läuft am 29.01.2027 ab.", "TrialEnd 2027-01-29"),
+            mail("Deine Testphase", "Deine Testphase läuft am 29.01.2027 an."),
+            mail("Deine Testphase", "Deine Testphase für Planwise läuft am 29.01.2027 weiter."),
+        )
 }

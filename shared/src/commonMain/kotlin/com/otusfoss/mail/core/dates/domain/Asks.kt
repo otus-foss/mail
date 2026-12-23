@@ -143,7 +143,7 @@ private val PLEASE =
     wholeWords(listOf("please", "bitte", "s'il (?:vous|te) plaît", "per favore", "per piacere"))
 
 /** "Could you please tell Anna that she has to pay": Anna's duty. */
-private val TELLS_ANOTHER =
+internal val TELLS_ANOTHER =
     foldedRegex(
         """(?<![\p{L}])(?:(?:tell|remind|inform) (?!me |us )|""" +
             """(?:ausrichten|sagen|dire|rappeler|ricordare)(?![\p{L}]))""" +

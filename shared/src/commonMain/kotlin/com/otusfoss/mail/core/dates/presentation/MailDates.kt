@@ -7,8 +7,10 @@ import com.otusfoss.mail.core.dates.domain.DateDecision
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.MailStatement
+import com.otusfoss.mail.core.dates.domain.TakenOff
 import com.otusfoss.mail.core.dates.domain.YEARS_AHEAD
 import com.otusfoss.mail.core.dates.domain.soonestFirst
+import com.otusfoss.mail.core.dates.domain.takenOff
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
 import kotlinx.datetime.DateTimeUnit
@@ -67,37 +69,51 @@ class MailDates(
     /**
      * Puts [to] in the place of [from], and keeps this mail's dates as they are from then on. When the
      * mail was read again meanwhile and [from] is gone, [to] takes the place of the dates of the same
-     * kind and booking, so that the new reading does not stay beside it.
+     * kind and booking, so that the new reading does not stay beside it. False when it could not be
+     * saved, and then nothing changes.
      */
     fun change(
         mail: MessageKey,
         from: MailDate,
         to: MailDate,
-    ) {
-        decide(mail) { dates -> (dates.without(from) + to).distinct().soonestFirst() }
+    ): Boolean {
+        val before = current[mail]
+        val had = before?.dates ?: counted[mail].orEmpty()
+        val dates = (had.without(from) + to).distinct().soonestFirst()
+        val until = lastDay(mail, had + dates, before) ?: return true
+        // A date the user changed comes up again.
+        val decided =
+            (before ?: DateDecision(dates, until)).copy(
+                dates = dates,
+                until = until,
+                removed = emptySet(),
+                putAway = null,
+                savedForLater = null,
+                takenOff = null,
+            )
+        return write(mapOf(mail to decided))
     }
 
+    /** As [removeAll], for one mail. */
+    fun remove(mail: MessageKey): () -> Unit = removeAll(listOf(mail))
+
     /**
-     * Takes every date off [mail]; one with none left is not touched. Calling the result puts them
-     * back as they were, and nothing else.
+     * Takes every date off [mails]; one with none left is not touched. Calling the result puts them
+     * back as they were, and nothing else. When mail goes to Trash or Spam and takes these dates [with]
+     * it, they also come back once the server refuses that, see [moveRefused].
      */
-    fun remove(mail: MessageKey): () -> Unit {
-        val before = current[mail]
-        if ((before?.dates ?: counted[mail]).isNullOrEmpty()) return {}
-        val removal = removals[mail.loginId]
-        decide(mail) { emptyList() }
-        return {
-            val decision = current[mail]
-            if (decision != null && removals[mail.loginId] == removal) {
-                val back =
-                    decision.copy(
-                        dates = before?.dates,
-                        until = before?.until ?: decision.until,
-                        removed = before?.removed.orEmpty(),
-                    )
-                write(mapOf(mail to back))
-            }
-        }
+    fun removeAll(
+        mails: Collection<MessageKey>,
+        with: Set<String> = emptySet(),
+    ): () -> Unit {
+        val saved = current
+        val taken =
+            mails
+                .filterNot { (saved[it]?.dates ?: counted[it]).isNullOrEmpty() }
+                .associateWith { saved[it].takenOff(with) }
+        val removal = taken.mapValues { (mail, _) -> removals[mail.loginId] }
+        write(taken.mapValues { (mail, before) -> withoutDates(mail, saved[mail], before) }.withoutNulls())
+        return { giveBack(taken.filterKeys { removals[it.loginId] == removal[it] }) }
     }
 
     /** Drops what it holds of a removed account. */
@@ -118,56 +134,54 @@ class MailDates(
         shown = GroupedDates(shown.records - mails, kept)
     }
 
-    /**
-     * Decides that [mail] has what [change] makes of its dates, unless it never had one. The
-     * decision lasts until the last day any of them named, those replaced and those found too, so
-     * it does not go while a date it overrules is still ahead. One that takes every date off also
-     * overrules older mail, whose dates can lie years past these, so it lasts that much longer.
-     */
-    private fun decide(
-        mail: MessageKey,
-        change: (List<MailDate>) -> List<MailDate>,
-    ) {
-        val before = current[mail]
-        val had = before?.dates ?: counted[mail].orEmpty()
-        val dates = change(had)
-        val last = lastDay(mail, had + dates) ?: return
-        val taken =
-            if (dates.isEmpty()) {
-                had +
-                    shown.records[mail]
-                        ?.found
-                        ?.dates
-                        .orEmpty()
-            } else {
-                emptyList()
-            }
-        val removed = taken.map { it.kind }.toSet()
-        val silent = taken.maxOfOrNull { it.day }?.plus(YEARS_AHEAD, DateTimeUnit.YEAR)
-        val until = silent?.let { maxOf(it, last) } ?: last
-        val decided =
-            before?.copy(dates = dates, until = until, removed = removed)
-                ?: DateDecision(dates, until, removed = removed)
-        // A date the user changed comes up again. With none left there is nothing to come up, and what
-        // put the mail away stays, so that its Undo still finds it.
-        val next = if (dates.isEmpty()) decided else decided.copy(putAway = null, savedForLater = null)
-        write(mapOf(mail to next))
-    }
-
     /** The store's current content, which may no longer hold what was read before. */
     internal val current: Map<MessageKey, DateDecision> get() = store?.read() ?: shown.decisions
 
     /**
      * Keeps each mail's decision in [changes], or none once it says nothing. All go in at once, so
-     * that the dates of thousands of records are grouped once, not once per mail.
+     * that the dates of thousands of records are grouped once, not once per mail. False when they could
+     * not be saved: then nothing shows either, since a restart would take it back.
      */
-    internal fun write(changes: Map<MessageKey, DateDecision>) {
-        if (changes.isEmpty()) return
+    internal fun write(changes: Map<MessageKey, DateDecision>): Boolean {
+        if (changes.isEmpty()) return true
         val next = (current + changes).filterValues { !it.isEmpty }
-        store?.write(next)
-        shown = GroupedDates(shown.records, next)
+        val saved = store?.commit(next) != false
+        if (saved) shown = GroupedDates(shown.records, next)
+        return saved
     }
 }
+
+/**
+ * The decision that takes every date off [mail], which was decided as [before] and had what [taken]
+ * keeps. Null when it never had one. A decision lasts until the last day any of its dates named,
+ * those replaced and those found too, so it does not go while a date it overrules is still ahead.
+ * This one also overrules older mail, whose dates can lie years past these, so it lasts that much
+ * longer. What put the mail away stays, so that its Undo still finds it.
+ */
+private fun MailDates.withoutDates(
+    mail: MessageKey,
+    before: DateDecision?,
+    taken: TakenOff,
+): DateDecision? {
+    val had = taken.dates ?: counted[mail].orEmpty()
+    val all =
+        had +
+            shown.records[mail]
+                ?.found
+                ?.dates
+                .orEmpty()
+    val last = lastDay(mail, all, before) ?: return null
+    val silent = all.maxOf { it.day }.plus(YEARS_AHEAD, DateTimeUnit.YEAR)
+    return (before ?: DateDecision(null, last)).copy(
+        dates = emptyList(),
+        until = maxOf(silent, last),
+        removed = all.map { it.kind }.toSet(),
+        takenOff = taken.takeIf { it.with.isNotEmpty() },
+    )
+}
+
+internal fun <K, V : Any> Map<K, V?>.withoutNulls(): Map<K, V> =
+    mapNotNull { (key, value) -> value?.let { key to it } }.toMap()
 
 /**
  * What was read of [loginId]'s mail, ready for [MailDates]: the records with findings by mail, and

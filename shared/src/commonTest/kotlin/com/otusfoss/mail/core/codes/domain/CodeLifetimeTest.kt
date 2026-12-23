@@ -56,6 +56,7 @@ class CodeLifetimeTest {
             Lifetime("French valable", "Ce code est valable 10 minutes.", 10.minutes),
             Lifetime("French valable pendant", "Valable pendant une heure.", 1.hours),
             Lifetime("French expire dans", "Ce code expire dans 15 minutes.", 15.minutes),
+            Lifetime("French, what the code is for", "Votre code de connexion est valable 10 minutes.", 10.minutes),
             Lifetime("Italian valido per", "Il codice è valido per dieci minuti.", 10.minutes),
             Lifetime("Italian un'ora", "Il codice scade tra un'ora.", 1.hours),
             Lifetime("Dutch geldig", "De code is 10 minuten geldig.", 10.minutes),
@@ -101,6 +102,8 @@ class CodeLifetimeTest {
             Lifetime("und", "Der Code ist gültig für 1 Stunde und 30 Minuten.", 90.minutes),
             Lifetime("et", "Ce code est valable 1 heure et 30 minutes.", 90.minutes),
             Lifetime("e", "Il codice è valido per 1 ora e 30 minuti.", 90.minutes),
+            Lifetime("y", "Este código es válido por 1 hora y 30 minutos.", 90.minutes),
+            Lifetime("en", "Deze code is geldig gedurende 1 uur en 30 minuten.", 90.minutes),
         )
 
     @Test
@@ -142,6 +145,15 @@ class CodeLifetimeTest {
             Lifetime("this offer", "Your code is 482913. This offer is valid for 2 days.", null),
             Lifetime("code and link", "Your code is 482913. This code and link expire in 10 minutes.", 10.minutes),
             Lifetime("the link", "Your code is 482913. The code and the link are valid for 10 minutes.", 10.minutes),
+            Lifetime("your code and link", "Your code and link are valid for 10 minutes.", 10.minutes),
+        )
+
+    @Test
+    fun aLinkToEnterTheCodeHasALifetimeOfItsOwn() =
+        check(
+            Lifetime("one sentence", "The link to enter your code expires in 24 hours.", null),
+            Lifetime("two sentences", "Use this link to enter your code. It expires in 24 hours.", null),
+            Lifetime("German", "Der Link zur Eingabe des Codes ist 24 Stunden gültig.", null),
         )
 
     @Test

@@ -5,17 +5,15 @@ import com.otusfoss.mail.core.dates.domain.conversationDate
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MessageFolder
-import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.domain.byMail
 import com.otusfoss.mail.core.messages.domain.threadMailboxes
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
+import com.otusfoss.mail.feature.inbox.domain.placement
 import com.otusfoss.mail.feature.inbox.domain.upcomingFirst
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atTime
 
 /**
  * [source] with the Upcoming page, [MailScope.Upcoming]: every conversation whose date is today or
@@ -57,7 +55,4 @@ class UpcomingSource(
     ): MailDate? = conversationDate(byMail(threadMailboxes), folders, day, dates::speaksFor, dates::dates)?.date
 }
 
-private fun MailMessage.placedOn(date: MailDate): MailMessage {
-    val at = date.day.atTime(date.time ?: LocalTime(0, 0))
-    return copy(placedBy = RowPlacement(at, upcoming = true, shows = date))
-}
+private fun MailMessage.placedOn(date: MailDate): MailMessage = copy(placedBy = date.placement(shows = date))

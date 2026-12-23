@@ -41,6 +41,13 @@ class BilledMonthTest {
         ).forEach { (subjects, thanks) -> assertEquals(true, takes(subjects.first, subjects.second, thanks), thanks) }
 
     /** Whether the later mail takes back the date of the bill whose mail is headed [bill]. */
+    @Test
+    fun aPaymentForAnEarlierMonthLeavesTheBillOfMay() {
+        val owed = MailDate(DateKind.Due, LocalDate(2027, 5, 29), source = DateSource.Words("", 0, 0), billed = 5)
+        val thanks = listOf("We have already received your April payment.")
+        assertEquals(emptyList(), withdrawals("Re: Your invoice for May", thanks, MAY).filter { it.covers(owed) })
+    }
+
     private fun takes(
         bill: String,
         later: String,
@@ -53,5 +60,6 @@ class BilledMonthTest {
 
     private companion object {
         val ARRIVED_ON = LocalDate(2027, 4, 1)
+        val MAY = LocalDate(2027, 5, 2)
     }
 }

@@ -32,8 +32,12 @@ class DateFilesTest {
     private val handed = mutableMapOf<String, DateRecord>()
     private val files = dateFiles(server)
 
+    private var on = true
+
     private fun dateFiles(on: ParseServer) =
-        DateFiles(records, JmapCalendarFiles(on.connections), found = { _, read -> handed += read }) { TimeZone.UTC }
+        DateFiles(records, JmapCalendarFiles(on.connections), { this.on }, { _, read -> handed += read }) {
+            TimeZone.UTC
+        }
 
     private suspend fun read(vararg mails: EmailObject): Map<String, DateRecord> =
         records.read(cache, "ada", mails.toList()).also { files.note("ada", it) }
@@ -113,6 +117,26 @@ class DateFilesTest {
 
             assertTrue(without.requests.isEmpty())
             assertTrue(cache.records().getValue("m1").awaitsFile)
+        }
+
+    @Test
+    fun nothingIsAskedOrKeptOnceTheSwitchIsOff() =
+        runTest {
+            read(ticketMail())
+            on = false
+            files.read("ada", listOf("m1"))
+            assertTrue(server.requests.isEmpty())
+
+            on = true
+            server.answering = { on = false }
+            files.read("ada", listOf("m1"))
+            assertEquals(1, server.requests.size)
+            assertTrue(cache.records().getValue("m1").awaitsFile, "Turned off while the server answered")
+
+            on = true
+            server.answering = {}
+            files.retry()
+            assertEquals(listOf("2027-03-12"), days())
         }
 
     @Test

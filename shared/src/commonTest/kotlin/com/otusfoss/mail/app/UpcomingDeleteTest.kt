@@ -11,6 +11,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -30,8 +32,11 @@ class UpcomingDeleteTest {
     @AfterTest
     fun resetMain() = Dispatchers.resetMain()
 
-    private suspend fun answered(scope: CoroutineScope): TicketScene {
-        val scene = TicketScene(scope)
+    private suspend fun answered(
+        scope: CoroutineScope,
+        device: TicketDevice = TicketDevice(),
+    ): TicketScene {
+        val scene = TicketScene(scope, device)
         scene.reply("booked", to = "paid", box = "z")
         scene.reply("again", to = "old")
         scene.open()
@@ -105,6 +110,36 @@ class UpcomingDeleteTest {
 
             assertEquals(ALL, scene.conversations(page))
             assertEquals(true, scene.dated("paid"))
+        }
+
+    /** The date the user chose comes back as well. */
+    @Test
+    fun aDeleteThatWaitedAndIsRefusedAfterARestartGivesTheDateBack() =
+        runTest {
+            val device = TicketDevice()
+            val scene = answered(backgroundScope, device)
+            val page = scene.upcomingPage(backgroundScope)
+            scene.server.refused = setOf("Email/set")
+            scene.server.refusalType = "serverUnavailable"
+            val paid = MessageKey("ada", "paid")
+            val date =
+                scene.services.dates.kept[paid]
+                    .single()
+            val chosen = date.copy(day = date.day.plus(3, DateTimeUnit.DAY), found = date.day)
+            scene.services.dates.kept
+                .change(paid, date, chosen)
+
+            assertNotNull(scene.offer(MailAction.Trash, "booked", list = page)).run()
+            scene.await { device.changes.read().isNotEmpty() && !scene.dated("paid") }
+
+            val later = device.restarted()
+            scene.server.refused = emptySet()
+            scene.server.refusedUpdates = setOf("booked")
+            val restarted = TicketScene(backgroundScope, later)
+            assertEquals(false, restarted.dated("paid"), "It waits with the delete")
+            restarted.services.resumeOutbox()
+
+            assertEquals(listOf(chosen), restarted.services.dates.kept[paid])
         }
 
     @Test

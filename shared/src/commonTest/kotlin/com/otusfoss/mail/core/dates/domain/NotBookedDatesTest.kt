@@ -61,4 +61,20 @@ class NotBookedDatesTest {
 
     @Test
     fun anAppointmentAboutAnOfferIsAnAppointment() = booked("Please bring the quote with you.")
+
+    @Test
+    fun aProposedNewVisitWaitsForItsYes() =
+        check(
+            mail("Visit postponed", "Proposed new visit: 19 March 2027 at 10:00. Please confirm."),
+            mail("Visit postponed", "New visit: 19 March 2027 at 10:00.", "Event 2027-03-19 10:00"),
+        )
+
+    @Test
+    fun aVisitThatIsDeniedOrInDoubtIsNone() =
+        check(
+            mail("Clinic", "You have no appointment on 29 January 2027."),
+            mail("Clinic", "You have a tentative appointment on 29 January 2027."),
+            mail("Clinic", "You have a dental appointment on 29 January 2027.", "Event 2027-01-29"),
+            mail("Praxis", "Sie haben keinen Termin am 29.01.2027."),
+        )
 }

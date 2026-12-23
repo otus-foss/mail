@@ -4,6 +4,7 @@ import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.mail.core.dates.domain.CalendarDate
 import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.isFromFileAlone
+import com.otusfoss.mail.core.dates.domain.namedDay
 import com.otusfoss.mail.core.relay.data.crypto.sha256
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -12,7 +13,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * The uids a date's event can go by, the same on every device and at every try, so saving twice
  * makes one event. A date of a calendar file has the file's, [ofFile], which the invite card saves
  * under. A booking is one event whichever of its sender's mails names it; any other date belongs to
- * its mail. [ofDay] names this date's event and no other's. [ofBooking] is the booking's number
+ * its mail. [ofDay] names this date's event and no other's, by its day, and for one of two sessions on
+ * a day also by its time. [ofBooking] is the booking's number
  * alone, for a mail that gives the booking one date; a date of no booking has none. A date of booking
  * data with a file has all three, since an earlier mail about the booking may have had no file.
  */
@@ -37,14 +39,16 @@ internal fun CalendarDate.uids(accountId: String): DateUids {
 /** Everyone the calendar is shared with can read a uid, so it is a hash. */
 private fun CalendarDate.hashedUids(accountId: String): DateUids {
     val booking = date.booking
-    val day = (date.found ?: date.day).toString()
+    // Only a session has a time here, so that the date of any other mail keeps one uid at every reading.
+    val start = listOfNotNull(date.namedDay, session).map { it.toString() }
     if (booking == null || sender == null) {
-        return DateUids(uidOf("mail", accountId, mail.emailId, date.kind.name, date.title.orEmpty(), day), null)
+        return DateUids(
+            ofDay = uidOf(listOf("mail", accountId, mail.emailId, date.kind.name, date.title.orEmpty()) + start),
+            ofBooking = null,
+        )
     }
-    return DateUids(
-        ofDay = uidOf("booking", accountId, sender, booking, day),
-        ofBooking = uidOf("booking", accountId, sender, booking),
-    )
+    val named = listOf("booking", accountId, sender, booking)
+    return DateUids(ofDay = uidOf(named + start), ofBooking = uidOf(named))
 }
 
 /**
@@ -77,5 +81,5 @@ internal fun CalendarDate.eventIn(
 }
 
 /** As JSON, so that no two lists of names read the same. */
-private fun uidOf(vararg names: String): String =
+private fun uidOf(names: List<String>): String =
     sha256(JsonArray(names.map(::JsonPrimitive)).toString().encodeToByteArray()).toHexString()

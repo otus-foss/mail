@@ -35,14 +35,15 @@ whether the sender can be trusted.
    or a weekday settles it. A date without a year is the next such day within 184 days, or 366 for a
    renewal and for a date with its weekday. A renewal date without a year that passed within the
    last 31 days gives nothing. A date before the arrival, more than five years after it, or on the
-   wrong weekday does not count. A weekday and a day of the month with no month ("Thursday the
-   14th", "den 29.") is the next such day that falls on that weekday (`WeekdayDates.kt`). A list of
-   days that writes its month once ("5, 12 et 19 mai", "March 4, 11 and 18", `ListedDays.kt`) is one
-   date whose days come one after another: the first still to come speaks, and never the last. A
-   sentence that calls such days off takes back each of them. Two days need "and" or its like, and a
-   stretch ("between 5 and 12 May") is no list. "May" is the month before a number and behind "for",
-   "in", "your" and their like ("your May invoice is due"), and else the verb, as it is wherever
-   "be", "have" or "not" follows (`MAY_VERB`).
+   wrong weekday does not count. How far ahead one of the two readings lies does not settle them, so
+   "10/12/2031" stays open too. A weekday and a day of the month with no month ("Thursday the 14th",
+   "den 29.") is the next such day that falls on that weekday (`WeekdayDates.kt`). A list of days
+   that writes its month once ("5, 12 et 19 mai", "March 4, 11 and 18", `ListedDays.kt`) is one date
+   whose days come one after another: the first still to come speaks, and never the last. A sentence
+   that calls such days off takes back each of them. Two days need "and" or its like, and a stretch
+   ("between 5 and 12 May") is no list. "May" is the month before a number and behind "for", "in",
+   "your" and their like ("your May invoice is due"), and else the verb, as it is wherever "be",
+   "have" or "not" follows (`MAY_VERB`).
 4. **Phrases.** Each kind has its own phrases, in `DuePhrases.kt`, `LimitLabels.kt`,
    `RenewalPhrases.kt`, `TrialPhrases.kt`, `EventPhrases.kt`, `TravelLabels.kt`, and
    `ComingPhrases.kt`. Only a colon, a dash, a weekday, an amount, a time, and up to three small
@@ -297,18 +298,21 @@ whether the sender can be trusted.
     "Wir müssen Ihren Termin auf … verschieben" counts too. A move needs no word for a visit when
     the sentence says that it is the reader's ("your check", "spostiamo Pepe") and keeps a time of
     day or "same time", while "we've moved our newsletter to Thursday" is none. A move in doubt
-    ("might be moved", a question) gives no new day, and a moved deadline, payment, or delivery is
-    no visit. What stands before a colon is an answer and leaves no doubt ("Sì, si può fare: vi ho
-    spostati a domenica"). A booking stated again ("your new time is", "is replaced by") gives its
-    day the same way, past words that took the old one. A table's row "New visit" or "Neuer Beginn"
-    needs no colon. A block's day stands as the new one, with its hour, under or beside a line that
-    announces it ("Neues Datum", "Ecco il nuovo appuntamento", "New visit", "Nouvelle date"), when
-    the subject or a line says that something moved (`MovedBlock.kt`). "Est repoussé au" is such a
-    word. A day asked about, offered, or called the old one is not marked, and neither is a block
-    whose subject or text moves a deadline, payment, or delivery. A mail that gives a visit one new
-    day in words no phrase knows ("that works for me, so it's Thursday at 11:00") has that day as
-    its own (`NewDay.kt`), when it speaks of meeting the reader and states no other event day. An
-    offer ("can see you"), a day that is full, and a day the mail calls off give none.
+    ("might be moved", a question) and a new day that is only proposed or waits for a yes give no
+    new day, and a moved deadline, payment, or delivery is no visit. What stands before a colon is
+    an answer and leaves no doubt ("Sì, si può fare: vi ho spostati a domenica"). A booking stated
+    again ("your new time is", "is replaced by") gives its day the same way, past words that took
+    the old one. A table's row "New visit" or "Neuer Beginn" needs no colon. A block's day stands as
+    the new one, with its hour, under or beside a line that announces it ("Neues Datum", "Ecco il
+    nuovo appuntamento", "New visit", "Nouvelle date"), when the subject or a line says that
+    something moved (`MovedBlock.kt`). "Est repoussé au" is such a word. A day asked about, offered,
+    or called the old one is not marked, and neither is a block whose subject or text moves a
+    deadline, payment, or delivery. A mail that gives a visit one new day in words no phrase knows
+    ("that works for me, so it's Thursday at 11:00") has that day as its own (`NewDay.kt`), when it
+    speaks of meeting the reader and states no other event day. An offer ("can see you"), a day that
+    is full, and a day the mail calls off give none. When a later sentence cancels the new day in
+    its turn, that day goes too. A subject alone can also say that the visit moved ("Appointment
+    rescheduled", "Terminverschiebung").
 
     A day someone booked, paid, or must change by is no visit, and neither is the day a booking was
     confirmed or, without a time, the day the mail arrived. An event's time is read from right after
@@ -320,7 +324,7 @@ whether the sender can be trusted.
     Italian date is 13:00; German "alle 13" counts heads. In "Doors 7pm, show 8pm" the show is the
     start. A range after "between", "zwischen", "entre", or "tra" is one time, "4 o'clock in the
     afternoon" is 16:00, and "alle 8 e mezza" is 8:30 (`SpokenHour.kt`). A time zone, by its short
-    name or in words, drops the time.
+    name, in words or as an offset ("+05:30"), drops the time.
 15. **Tables.** A label alone on its line may take the date on the next line. It does not when the
     line above is another date's label, or could be a label while a second date stands under no
     label of its own within the next eight lines (`LabelColumns.kt`), and it never takes the first
@@ -337,14 +341,16 @@ whether the sender can be trusted.
     anyway, as "Verlängert sich am". Where the headings have cells, the value under a heading is the
     one in its column: an empty cell or one without a date gives nothing, and a row with more or
     fewer cells ends the table. A trip's row may name its day under "Date" and only a time under
-    "Departure". Beside "Current due date", "New due date" counts. Where the headings have no cells,
-    the dates of a row go to the headings of dates in their order, and a row with one date under
-    more headings counts only for a trip. Of the bills or renewals in several rows, the earliest day
-    that is not past counts, and rows of different kinds give nothing. A due date from a table needs
-    a bill, a fee, money, a loan or a request to the reader somewhere in the mail, so the "Due"
-    column of a project plan says nothing. A cell that lists days ("June 2, 4 and 11") names no one
-    of them. A bare "By" or "Entro il" says nothing, but beside a sum to pay, in the row under it or
-    in a column next to it, it heads the day to pay by (`BareLimit.kt`).
+    "Departure". Only a plain "Date" heading is the row's day, not "Booking date", and an empty
+    "Departure" beside an "Arrival" leaves the day without a time. Beside "Current due date", "New
+    due date" counts. Where the headings have no cells, the dates of a row go to the headings of
+    dates in their order, and a row with one date under more headings counts only for a trip. Of the
+    bills or renewals in several rows, the earliest day that is not past counts, and rows of
+    different kinds give nothing. A due date from a table needs a bill, a fee, money, a loan or a
+    request to the reader somewhere in the mail, so the "Due" column of a project plan says nothing.
+    A cell that lists days ("June 2, 4 and 11") names no one of them. A bare "By" or "Entro il" says
+    nothing, but beside a sum to pay, in the row under it or in a column next to it, it heads the
+    day to pay by (`BareLimit.kt`). A row that is paid gives nothing there either.
 
     A block of labels and values gives a visit, a trip or a show (`BlockDates.kt`, its words in
     `BlockWords.kt`): "Date" with a time within six lines, in any order, one per line, side by side,
@@ -543,8 +549,10 @@ this bill is paid:
 
 - by "this invoice" or "your bill", or "damit ist die Rechnung beglichen";
 - by its number, which the mail also gives elsewhere;
-- by the sum it asks for, told in the past below that sum ("£84.17 went through"). Money that went
-  back or paid something else does not count;
+- by the sum it asks for, told in the past below that sum ("£84.17 went through"). The sum may be
+  told below the payment as well, and thousands may be set apart by a space. Money that went back or
+  paid something else does not count, and neither does a payment that falls short or leaves a
+  labelled rest ("Remaining balance: 40.00");
 - by its state ("Payment status: Completed", "No payment needed");
 - by a payment the reader has set up ("your payment is scheduled"), unless the mail asks to pay.
 
@@ -581,7 +589,8 @@ for this one. There the month counts only beside a payment, in the sentence abou
 after it, so what else the mail sends or attaches for a month is not read. Its subject counts only
 when no such sentence names a month, since a reply keeps the subject of the bill. "Paid in April"
 and "12 April" name the day of paying, and a sentence about the next bill or one the reader has or
-gets with the mail is not counted. When either mail names no month, the later one takes the date as
+gets with the mail is not counted. "Already" beside a payment is about the payment ("we have already
+received your April payment"). When either mail names no month, the later one takes the date as
 before.
 
 A deadline need not be money (`PaperSettled.kt`). A later mail also takes it back when it says that

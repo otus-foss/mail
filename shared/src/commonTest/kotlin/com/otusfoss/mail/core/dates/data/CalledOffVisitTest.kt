@@ -91,6 +91,20 @@ class CalledOffVisitTest {
         }
 
     @Test
+    fun aFlightThatIsOffStaysOffWhenTheMailSaysThereIsNoOther() =
+        runTest {
+            val flight =
+                """{"@type":"FlightReservation","reservationNumber":"Q1","reservationFor":""" +
+                    """{"flightNumber":"318","departureTime":"2027-03-12T07:10:00+01:00"}}"""
+            val text = "<p>Your flight has been cancelled. You have not been rebooked.</p>"
+            shown(bookingMail("newer", text + jsonLdMail(flight)))
+
+            val found = cache.records().getValue("newer").found
+            assertEquals(emptyList(), found.dates)
+            assertEquals(1, found.calledOff.size)
+        }
+
+    @Test
     fun anUnverifiedSenderTakesNothingBack() =
         runTest {
             val cancellation = words("Your appointment has been cancelled.", verified = false)

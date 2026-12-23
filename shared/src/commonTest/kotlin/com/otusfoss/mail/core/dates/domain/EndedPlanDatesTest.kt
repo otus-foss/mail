@@ -76,4 +76,12 @@ class EndedPlanDatesTest {
                 "Your order for a phone case has been cancelled.",
             ).map { DateCase(it, "$it\n$RENEWS", RENEWAL) }.toTypedArray(),
         )
+
+    @Test
+    fun aPlanThatRenewsNoMoreHasNoRenewal() =
+        check(
+            mail("Ihr Abo", "Ihr Abo verlängert sich am 29.01.2027 nicht mehr."),
+            mail("Ihr Abo", "Am 29.01.2027 verlängert sich Ihr Abo nicht mehr."),
+            mail("Ihr Abo", "Ihr Abo verlängert sich am 29.01.2027, wenn Sie nicht kündigen.", RENEWAL),
+        )
 }

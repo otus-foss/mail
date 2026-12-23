@@ -189,6 +189,20 @@ class DateChangeTest {
     }
 
     @Test
+    fun confirmingATimeWithSecondsKeepsThem() {
+        val exact = train.copy(time = LocalTime(18, 23, 15))
+        val dates = mailDates("ticket" to exact)
+        open(dates, ticket)
+
+        click(sheet)
+        click(go)
+        click(go)
+        compose.waitForNoNode(sheet)
+
+        assertEquals(listOf(exact), kept(dates, "ticket"))
+    }
+
+    @Test
     fun aDateFurtherThanFiveYearsAheadCanStillBePickedAgain() {
         val far = DateScene.due.copy(day = LocalDate(2034, 1, 27))
         val dates = mailDates("bill" to far)

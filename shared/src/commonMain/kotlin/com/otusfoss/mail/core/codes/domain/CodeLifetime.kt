@@ -40,7 +40,7 @@ private fun stated(text: String): List<Stated> {
             val found = lifetimes(sentence, words, aboutCode)
             // A line of digits alone, such as the code itself, leaves what was spoken of. So does "do
             // not share it", which stands between a code and how long it works.
-            if (words.isNotEmpty() && !warnsOnly(sentence)) aboutCode = words.any { it.namesLifetimeCode() }
+            if (words.isNotEmpty() && !warnsOnly(sentence)) aboutCode = leavesTheCodeSpokenOf(sentence, words)
             found
         }
 }
@@ -59,7 +59,8 @@ private fun lifetimes(
     return times.mapNotNull { time ->
         subjectOf(sentence, time.range, mayWait)?.let { head ->
             // The subject stands near its lifetime, and reading a long line again for each is not linear.
-            Stated(time.time, ofCode = !somethingElse && speaksOfCode(head.takeLast(HEAD_LIMIT), namesCode))
+            val subject = CODE_COMPOUNDS.replace(head.takeLast(HEAD_LIMIT), "code")
+            Stated(time.time, ofCode = !somethingElse && speaksOfCode(subject, namesCode))
         }
     }
 }
@@ -134,7 +135,7 @@ private const val PHRASE_WINDOW = 60
 private const val HEAD_LIMIT = 120
 
 private val SENTENCE_BREAK = Regex("""[.!?] """)
-private val AND = Regex(""" ?(?:and |und |et |e |, )?""")
+private val AND = Regex(""" ?(?:and |und |et |e |y |en |, )?""")
 
 /** The dot of a shortened unit, which ends no sentence: "10 Min. gültig". */
 private val UNIT_DOT = Regex("""\b(min|mins|std|hr|hrs)\.""")

@@ -103,8 +103,10 @@ private const val AT = """,?(?: (?:um|at|a|alle) [\d:.h]{1,6}(?: uhr| am| pm)?)?
 private const val THEN_NOTHING =
     """(?=$|[.!?]| (?:bei|mit|in|im|um|at|with|chez|avec|presso|con)(?![\p{L}]))"""
 
+private const val DATED_TERMIN = "(?:$TERMIN|$PICK_UP_TERMIN)"
+
 private val BOOKED_AFTER =
-    foldedRegex("""$AT (?:einen|ein) (?:neuen |nächsten )?\p{L}{0,20}termin$THEN_NOTHING""")
+    foldedRegex("""$AT (?:einen|ein) (?:neuen |nächsten )?$DATED_TERMIN$THEN_NOTHING""")
 
 /** "Du bist am … eingetragen": German puts the word for being booked last. */
 private val DOWN_AFTER = Regex("""$AT (?:eingetragen|angemeldet|vorgemerkt|eingeplant|gebucht)$THEN_NOTHING""")
@@ -112,5 +114,5 @@ private val DOWN_AFTER = Regex("""$AT (?:eingetragen|angemeldet|vorgemerkt|einge
 private val HAVE_AFTER =
     foldedRegex(
         """$AT (?:haben sie|hast du|you have|vous avez|ha|hai)(?: (?:einen|ein|an|a|un|une))?""" +
-            """(?: (?:neuen|new|nächsten))? (?:\p{L}{0,20}termin|appointment|rendez-vous|appuntamento)$THEN_NOTHING""",
+            """(?: (?:neuen|new|nächsten))? (?:$DATED_TERMIN|appointment|rendez-vous|appuntamento)$THEN_NOTHING""",
     )

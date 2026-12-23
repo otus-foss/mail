@@ -31,6 +31,10 @@ internal fun String.states(fact: IntRange): Boolean {
 /** Whether any match of [pattern] in this folded sentence is stated. */
 internal fun String.statesAny(pattern: Regex): Boolean = pattern.findAll(this).any { states(it.range) }
 
+/** As [statesAny], where the words between a thing and what happened to it may hold a "not". */
+internal fun String.affirms(pattern: Regex): Boolean =
+    pattern.findAll(this).any { !negates(it.range) && states(it.range) }
+
 /** Whether this folded sentence only supposes what it says: "if", "when", "once you". */
 internal fun String.isSupposed(): Boolean = CONDITION.containsMatchIn(this)
 

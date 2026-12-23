@@ -53,13 +53,15 @@ unlock or one login's records in a locked cache, is read by the next call.
   and the mail gets a record without dates. A mail that gets no record is read once per run of the
   app, not at every recreation of the activity.
 - **Decisions.** A date the user changes or removes is kept as a `DateDecision` in the `mail_dates`
-  store, and written before the screen shows it. It replaces what the finder reads in that mail,
-  also on a later read, and a later mail takes nothing back from it. A change made to a date that
-  was read again meanwhile replaces the new reading of the same kind and booking. A decision without
-  dates leaves them as found, and one that says nothing is not kept. `putAway` is the day up to
-  which the user [put the mail's tickets away](inbox.md#putting-a-ticket-away), and `savedForLater`
-  is that day when Read later did it. Changing a date clears both. Removing the dates leaves them,
-  so that each of the two Undos gives back its own change.
+  store, and written before the screen shows it. When it cannot be written, as on a full device,
+  nothing changes. It replaces what the finder reads in that mail, also on a later read, and a later
+  mail takes nothing back from it. A change made to a date that was read again meanwhile replaces
+  the new reading of the same kind and booking. A decision without dates leaves them as found, and
+  one that says nothing is not kept. `putAway` is the day up to which the user [put the mail's
+  tickets away](inbox.md#putting-a-ticket-away), and `savedForLater` is that day when Read later did
+  it. Changing a date clears both. Removing the dates leaves them, so that each of the two Undos
+  gives back its own change. `takenOff` is what [a move to Trash or Spam](#the-upcoming-page) took
+  with it, kept until the server answers that move.
 - **Events.** A decision also holds which dates are [in the calendar](#the-calendar), as the uid of
   each event and the date it was saved with (`SavedDate`).
 
@@ -83,15 +85,17 @@ booking data, and the mail itself stays.
 
 ### How long
 
-A record that only tells of a code is trimmed 90 days after its mail arrived. One with a date, a
-booking it calls off, or a date it takes back in words stays for five years and 90 days after the
-mail arrived, which is as far ahead as a date is taken. Such a mail speaks for the conversation's
-older mail, and mails about one booking count against each other: if the newer one went first, a
-replaced or removed day would show again. A decision goes 90 days after the last day it named, for a
-removal five years later than that, and not while the device still has a record of its mail: a newer
-finder can read a later day in it, which must not undo a removal. Removing an account drops its
-records and decisions, on the main thread, where decisions are written. So does a mail that a list
-finds the server no longer has (`DateServices.gone`), with its cached body, so it is not read again.
+A record that only tells of a code is trimmed 90 days after its mail arrived, and one whose
+[calendar file](#calendar-files) was not read yet stays. One with a date, a booking it calls off, or
+a date it takes back in words stays for five years and 90 days after the mail arrived, which is as
+far ahead as a date is taken. Such a mail speaks for the conversation's older mail, and mails about
+one booking count against each other: if the newer one went first, a replaced or removed day would
+show again. A decision goes 90 days after the last day it named, for a removal five years later than
+that, and not while the device still has a record of its mail: a newer finder can read a later day
+in it, which must not undo a removal. Removing an account drops its records and decisions, on the
+main thread, where decisions are written, and only once the login is gone: a removal that fails
+leaves the user's corrections. A mail that a list finds the server no longer has loses them too
+(`DateServices.gone`), with its cached body, so it is not read again.
 
 ### The switch and a new finder
 
@@ -381,9 +385,11 @@ user can write to. The one that already holds the event is chosen, else the defa
   its mail. A date from a calendar file takes the file's uid. When booking data names that date too
   and nothing is under the file's uid, the booking's own uids are looked up, so a mail with a file
   finds the event an earlier mail of the booking added. A booking with two dates gets one uid per
-  day, else one uid for its number alone, and both are looked up, so a confirmation and a reminder
-  find each other's event (`DateUids`). Two mails that each give one of the two dates read as one
-  date that moved, until a mail that names both was read. No server is asked to write to anybody.
+  day, or per day and time when both are on one day. Any other booking gets one uid for its number
+  alone. A date tries both kinds, so a confirmation and a reminder find each other's event
+  (`DateUids`), also when only one of them has a file. Two mails that each give one of the two dates
+  read as one date that moved, until a mail that names both was read. No server is asked to write to
+  anybody.
 - **What the device knows.** A date is looked up when a line or a sheet shows it. An event that
   starts where the date does marks it saved, also one saved on another device, and a missing event
   unmarks it. An event someone moved elsewhere changes nothing.
@@ -434,9 +440,10 @@ The new date keeps its kind, title, source, and length.
 A mail's offset that is not the device's at that time names another place, and stays. The device's
 own offset names none, so on another day the time counts as local: a concert at 20:00 stays at 20:00
 past a clock change. In an hour the clocks pass twice, both offsets are the device's.
-`MailDate.found` keeps the day the mail names while the user's day is another one. Confirming the
-same day and time saves nothing. A day picked before midnight that is past by the time the time step
-is confirmed brings back the day step.
+`MailDate.found` keeps the day the mail names while the user's day is another one, and `foundTime`
+does so for the time. The seconds of a time stay when the user confirms it. Confirming the same day
+and time saves nothing. A day picked before midnight that is past by the time the time step is
+confirmed brings back the day step.
 
 The date's event moves along when it still starts where the date did. One that someone moved in the
 calendar stays there. A move that is refused keeps the new date and says "Couldn't move it. Try
@@ -450,7 +457,7 @@ removed kinds (`DateDecision.removed`), so this holds after a newer finder reads
 mail, and the decision then lasts five years past the last day it took.
 
 `MailDates` saves both decisions before they show, and a later read of the mail or a newer finder
-does not undo them.
+does not undo them. One that cannot be saved leaves the date as it was, without a toast.
 
 ## The Upcoming page
 
@@ -486,17 +493,18 @@ whether they keep filed mail with `MailScope.keepsFiled`.
 Trash, Spam, and deleting take the row off for good. The mail of its conversation that stays where
 it is, such as a booking behind the reply that was deleted, loses its coming dates as with [**Remove
 date**](#changing-and-removing), so the next load does not bring the row back. Undo gives the row
-and the dates back, and so does a refusal by the server. It takes one toast, the move's own. This is
-for the whole row, from a swipe, the menu, a selection, or the open mail's bar. **Delete this
-message** takes one mail and leaves the conversation and its dates. In every other list Delete and
-Spam keep the dates and put the tickets of the mail that stays away from the top of the Inbox.
+and the dates back, and so does a refusal by the server, also when it comes after a restart. It
+takes one toast, the move's own. This is for the whole row, from a swipe, the menu, a selection, or
+the open mail's bar. **Delete this message** takes one mail and leaves the conversation and its
+dates. In every other list Delete and Spam keep the dates and put the tickets of the mail that stays
+away from the top of the Inbox.
 
 `ListBase.upcoming` names the page: "Upcoming", with "Search Upcoming". Of the user's filter pills
 it shows Unread and Attachments. The filter panel has no sort, since the order is that of the dates
 (`ListKind.Upcoming`). Its search looks through the page's own rows. Without a date still coming it
 says "Nothing coming up" and "Dates from your mail will appear here." under the calendar symbol.
 Rows don't tell a mail's size or its Bcc recipients, so a filter on either shows no row, as on
-Reminders.
+Reminders. A filter the rows can answer looks through them too.
 
 ## Booking data
 

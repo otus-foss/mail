@@ -26,7 +26,7 @@ internal fun shownPage(
     val shown = context.pills.option(state.folderPill)
     val searchFolders = shown?.scope?.let(::pillFolderRefs) ?: context.searchFolders
     val scope = resolvedScope(state, context, filters.applied, shown, searchFolders)
-    val asked = state.asked
+    val asked = state.asked.takeUnless { context.filterOptions.kind.searchesOwnRows }
     LaunchedEffect(scope, asked) { context.mailboxSearch.load(scope, asked) }
     DropUnavailablePill(state, context, shown)
     return context.withFolderPill(shown, searchFolders).withSearchFoldersOption(state.searching)

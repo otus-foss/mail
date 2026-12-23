@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.TrimCutoffs
 import com.otusfoss.mail.core.cache.withAccount
+import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.testing.ADA_LOGIN
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,6 +54,16 @@ class DateRecordKeepingTest {
 
             assertEquals(setOf("empty"), keptAfterTrimming("2027-01-04"))
             assertEquals(emptySet(), keptAfterTrimming("2027-01-06"))
+        }
+
+    @Test
+    fun aRecordStaysWhileTheServerIsStillToReadItsFile() =
+        runTest {
+            val file = EmailBodyPart("2", "ticket.ics", "text/calendar", "b1", 900)
+            val ticket = shopMail("ticket", "See you there.").copy(attachments = listOf(file))
+            dateRecords(cache).read(cache, "ada", listOf(ticket))
+
+            assertEquals(setOf("ticket"), keptAfterTrimming("2027-06-01"))
         }
 
     @Test

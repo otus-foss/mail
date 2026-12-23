@@ -32,7 +32,7 @@ internal fun tableDays(
             val date = row.dates.singleOrNull { it.range.first in row.cells[dayColumn] } ?: return@mapNotNull null
             val cell = row.cells[timeColumn]
             val arrives = BlockWords.arrivalTime.containsMatchIn(row.folded.substring(cell))
-            val time = row.timeFrom(cell.first).takeUnless { arrives }
+            val time = row.timeIn(cell).takeUnless { arrives }
             time?.let {
                 val day = Day(at, date, date.range)
                 lines.visit(day, it, table, context, journey = journey)?.markedIfMovedTo(lines, at, context)
@@ -52,7 +52,7 @@ private fun DateLine.dayAndTimeColumns(first: DateLine?): Pair<Int, Int>? {
         names.indices.filter { BlockWords.timeHeading.matches(names[it]) }.maxByOrNull { rank(names[it]) }
             ?: names.indices.firstOrNull {
                 BlockWords.fromHeading.matches(names[it]) &&
-                    first?.cells?.getOrNull(it)?.let { cell -> first.timeFrom(cell.first) } != null
+                    first?.cells?.getOrNull(it)?.let(first::timeIn) != null
             }
     return time?.takeIf { day >= 0 }?.let { day to it }
 }

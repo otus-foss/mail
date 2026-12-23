@@ -27,7 +27,7 @@ internal fun saysCancelled(mail: DateMail): List<Cancellation> {
                 .flatten()
                 .said()
                 .distinctBy { it.words }
-        if ((sentences.map { it.words } + title).none(::keepsSomething)) return cancellations(title, sentences)
+        if ((sentences.map { it.words } + title).none(::saysBookedAnew)) return cancellations(title, sentences)
     }
     return emptyList()
 }
@@ -36,11 +36,13 @@ private fun cancellations(
     title: String,
     sentences: List<Said>,
 ): List<Cancellation> {
+    val heading = datedSentences(title)
+    val apart = cancelsAPart(sentences + heading)
     val said =
-        sentences.filter {
+        (if (apart) sentences.ofTheWhole() else sentences).filter {
             saysCalledOff(it.words) && (namesWhatIsBooked(it.words) || saysItsStateIsOff(it.words))
         } +
-            datedSentences(title).filter { saysInASubject(it.words) }
+            heading.filter { !apart && saysInASubject(it.words) }
     return said
         .filter { cancels(it.words) }
         .map {
@@ -48,23 +50,6 @@ private fun cancellations(
             Cancellation(whole, it.days.map { day -> day.date })
         }
 }
-
-/**
- * Whether one of the [sentences] of a line asks for another day and it or the one before says why:
- * "Dr Hill has fallen ill. Please call us to arrange another day." Without a reason it stands on
- * every confirmation, for a reader who cannot come.
- */
-internal fun saysNeedsNewDay(sentences: List<String>): Boolean =
-    sentences.indices.any { index ->
-        val asked = sentences[index]
-        ANOTHER_DAY.containsMatchIn(asked) &&
-            !asked.isSupposed() &&
-            // "To arrange another day, call us" is for a reader who cannot come.
-            !FOR_A_PURPOSE.containsMatchIn(asked) &&
-            !asked.endsWith('?') &&
-            !DENIED.containsMatchIn(asked) &&
-            sentences.subList(maxOf(0, index - 1), index + 1).any { REASON.containsMatchIn(it) && !it.isSupposed() }
-    }
 
 internal val NO_CLASS =
     wholeWords(
@@ -82,32 +67,6 @@ internal val OWN_NEWS =
             """marche|serata|festa)(?![\p{L}])""",
     )
 
-private val FOR_A_PURPOSE = Regex("""^(?:to|um|pour|per)(?![\p{L}])""")
-
-private val ANOTHER_DAY =
-    wholeWords(
-        listOf(
-            "(?:arrange|find|agree|fix|book|pick|choose) (?:another|a new|an alternative|a different) " +
-                "(?:day|date|time|appointment|slot)",
-        ) +
-            listOf("(?:neuen|anderen) (?:termin|tag)", "(?:une )?(?:autre|nouvelle) date") +
-            listOf("(?:un'altra|una nuova) data", "nuovo appuntamento", "reprendre (?:un )?rendez-vous") +
-            listOf("(?:call|phone|ring|contact|email) us to (?:rearrange|reschedule|rebook)"),
-    )
-
-private val REASON =
-    wholeWords(
-        listOf("unfortunately", "sorry", "afraid", "apologi[sz]e", "ill", "sick", "unwell", "called away", "leider") +
-            listOf("krank", "erkrankt", "verhindert", "malheureusement", "désolée?s?", "souffrante?", "malade") +
-            listOf("purtroppo", "dispiace", "malat[oa]", "assente") +
-            listOf("we (?:need|have) to (?:reschedule|rearrange|postpone|cancel)") +
-            listOf("wir müssen (?:den|ihren|deinen) termin (?:verschieben|absagen)") +
-            listOf("nous devons (?:reporter|annuler|déplacer)", "dobbiamo (?:rimandare|spostare|annullare)"),
-    )
-
-/** How a subject says that something is cancelled, and is no rule about cancelling. */
-internal fun saysInASubject(title: String): Boolean = title.statesAny(TITLE) && !DENIED.containsMatchIn(title)
-
 /** Whether no word about calling off stands anywhere, which spares reading sentence by sentence. */
 private fun saysNothingOff(
     title: String,
@@ -120,12 +79,22 @@ private fun cancels(sentence: String): Boolean =
         saysDoesNotHappen(sentence) ||
         saysCannotKeep(sentence)
 
-internal fun keepsAPart(sentence: String): Boolean = cancels(sentence) && PART.containsMatchIn(sentence)
+private fun keepsAPart(sentence: String): Boolean = cancels(sentence) && PART.containsMatchIn(sentence)
 
-/** Whether [sentence] says that only a part was cancelled, or that something else was booked instead. */
-private fun keepsSomething(sentence: String): Boolean =
-    keepsAPart(sentence) ||
-        (BOOKED_ANEW.containsMatchIn(sentence) && !OFFER.containsMatchIn(sentence))
+/** Whether one of the [sentences] cancels a part of the booking, such as a seat, which leaves the others standing. */
+internal fun cancelsAPart(sentences: List<Said>): Boolean =
+    sentences
+        .map { it.words }
+        .distinct()
+        .any(::keepsAPart)
+
+/** Those that count beside such a part: what names the reader's visit itself. A subject may only sum up the part. */
+internal fun List<Said>.ofTheWhole(): List<Said> =
+    filter { THE_READERS_OWN.containsMatchIn(it.words) && !keepsAPart(it.words) }
+
+/** Whether [sentence] says that something else was booked instead, and not that nothing was. */
+private fun saysBookedAnew(sentence: String): Boolean =
+    BOOKED_ANEW.findAll(sentence).any { !sentence.negates(it.range) } && !OFFER.containsMatchIn(sentence)
 
 /** A booked thing, one or all of them, or a word that only a visit has. */
 internal fun namesABooking(sentence: String): Boolean =
@@ -151,14 +120,6 @@ internal const val CALLED =
     """(?:cancell?ed|abgesagt|storniert|gestrichen|annulliert|annulee?|supprimee?|annullat[oa]|cancellat[oa]|""" +
         """soppress[oa]|disdett[oa])"""
 
-/** How a subject says so: "Your booking is cancelled", "Stornierungsbestätigung". */
-private val TITLE =
-    foldedRegex(
-        """(?<![\p{L}])(?:$CALLED|absage|cancellation confirm(?:ed|ation)|confirmation of cancellation|""" +
-            """storn(?:ierungs|o)bestätigung|bestätigung (?:der|ihrer|deiner) stornierung|""" +
-            """confirmation (?:d'|de (?:l'|votre |ton ))annulation|""" +
-            """conferma (?:di |dell'|della )?(?:annullamento|cancellazione|disdetta))(?![\p{L}])""",
-    )
 private val ALONE = Regex("""[^\p{L}]*$CALLED[^\p{L}]*""")
 
 /** A leg of a trip that has two. */

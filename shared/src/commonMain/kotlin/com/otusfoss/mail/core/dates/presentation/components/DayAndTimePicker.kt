@@ -10,7 +10,8 @@ import kotlinx.datetime.plus
 
 /**
  * The pickers that change a date on [day]: a day from [today] on, then its time, only when it has
- * one. A day that is over already, such as the first day of a stay, stays in reach.
+ * one. A day that is over already, such as the first day of a stay, stays in reach. The wheels show
+ * whole minutes, and picking the minute that [time] is in keeps its seconds.
  */
 @Composable
 internal fun DayAndTimePicker(
@@ -20,15 +21,16 @@ internal fun DayAndTimePicker(
     onClose: () -> Unit,
     onPick: (LocalDate, LocalTime?) -> Unit,
 ) {
+    val shown = time?.let { LocalTime(it.hour, it.minute) }
     val latest = maxOf(today.plus(YEARS_AHEAD, DateTimeUnit.YEAR), day)
     DayThenTimePicker(
         days = minOf(today, day)..latest,
         initialDay = day,
         confirmLabel = "Go",
-        initialTime = time ?: WHOLE_DAY.start,
+        initialTime = shown ?: WHOLE_DAY.start,
         times = { time?.let { WHOLE_DAY } },
         onClose = onClose,
-        onPick = onPick,
+        onPick = { pickedDay, picked -> onPick(pickedDay, if (picked == shown) time else picked) },
     )
 }
 

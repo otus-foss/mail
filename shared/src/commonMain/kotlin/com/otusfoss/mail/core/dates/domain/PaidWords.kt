@@ -8,29 +8,6 @@ import com.otusfoss.mail.core.text.wholeWords
  * payment. Whether a sentence states it is for Statement.kt.
  */
 
-private val BEFORE_THIS =
-    listOf("last", "previous", "earlier", "letzte[mnrs]?", "vorige[mnrs]?", "vorherige[mnrs]?", "dernier") +
-        listOf("dernière", "précédente?", "ultim[oa]", "scors[oa]", "precedente")
-
-private val MONTHS =
-    listOf("january", "february", "march", "april", "june", "july", "august", "september", "october", "november") +
-        listOf("december", "januar", "februar", "märz", "mai", "juni", "juli", "oktober", "dezember", "janvier") +
-        listOf("février", "mars", "avril", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre") +
-        listOf("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre") +
-        listOf("ottobre", "dicembre")
-
-internal val EARLIER = wholeWords(BEFORE_THIS + MONTHS)
-
-internal val EARLIER_BILL = wholeWords(BEFORE_THIS)
-
-/** "Your December invoice", "Quittung Dezember": another bill than this one. */
-internal val MONTHS_BILL =
-    wholeWords(MONTHS).pattern.let { month ->
-        val receipt = """(?:receipt|quittung|recu|ricevuta)"""
-        val from = """(?:for|of|from|vom|für|de|d'|di|del mese di) ?"""
-        foldedRegex("""$month (?:$BILL_NOUN|$receipt)|$BILL_NOUN $from$month|$receipt (?:$from)?$month""")
-    }
-
 /** A number or a name between a bill and what happened to it: "INV-0042", "n. 42", "2027-0042". */
 private const val A_NAME = """(?: [^ ,;:!?]{1,24}){0,3}?"""
 
@@ -64,10 +41,6 @@ internal val THIS_BILL_PAID =
             listOf("(?:this|your) (?:invoice|bill) (?:has(?: now)? been|is|was)(?: \\p{L}{1,12})? settled") +
             listOf("invoice paid(?! on| after| late| by| within)") +
             listOf("you(?:'re| are) all (?:settled|paid up)(?: up)? (?:for|on) (?:this|your) (?:bill|invoice)") +
-            listOf(
-                "nothing (?:for you )?to pay(?!(?: [^ .]{1,12}){0,2} (?:until|before|yet|now|today))" +
-                    "(?!(?: [^ .]{1,12}){0,3}? \\d)",
-            ) +
             listOf("(?:haben sie|sie haben) bereits(?: (?:per|mit) \\p{L}{1,12})? bezahlt") +
             listOf("(?:ihre|diese) rechnung (?:wurde|ist)(?: \\p{L}{1,12}){0,2} (?:bezahlt|beglichen)") +
             listOf("(?:cette|votre) facture (?:a(?: bien)? été|est)(?: \\p{L}{1,12})? $PAID_FR") +
@@ -236,6 +209,14 @@ internal val PAID_IN_FULL =
         """(?<![\p{L}])(?:paid in full|vollständig bezahlt|vollumfänglich beglichen|""" +
             """(?:payee|reglee) en totalite|integralement (?:payee|reglee)|""" +
             """(?:interamente|completamente) (?:pagata|saldata))(?! by| bis| werden| sein| avant| entro)(?![\p{L}])""",
+    )
+
+internal val NOTHING_LEFT_TO_PAY =
+    wholeWords(
+        listOf(
+            "nothing (?:for you )?to pay(?!(?: [^ .]{1,12}){0,2} (?:until|before|yet|now|today))" +
+                "(?!(?: [^ .]{1,12}){0,3}? \\d)",
+        ),
     )
 
 internal val PAID_ALONE =

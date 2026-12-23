@@ -47,6 +47,13 @@ class OpenBillDatesTest {
             open("last", "", subject = "Invoice 88213: thank you for your last payment"),
             open("a month's receipt", "", subject = "Rechnung 88213 und Quittung Dezember"),
             open("a month's thanks", "", subject = "Receipt for December and your new invoice"),
+            DateCase(
+                "May is a month",
+                "Due date: 29 June 2027",
+                "Due 2027-06-29",
+                subject = "Receipt for May and your new invoice",
+                arrived = "2027-06-01",
+            ),
         )
 
     @Test
@@ -58,6 +65,28 @@ class OpenBillDatesTest {
             DateCase("French", "Votre virement est programmé.\nÉchéance : 29/01/2027"),
             DateCase("Italian", "Il tuo bonifico è programmato.\nScadenza fattura: 29/01/2027"),
             DateCase("still asked", "Please pay by 29 January 2027.\nYour payment is scheduled to be due then.", DUE),
+        )
+
+    @Test
+    fun aPaymentOfAPartOrOfAnotherBillLeavesThisOne() =
+        check(
+            open("a part", "We received your payment of £20 for this bill.\nRemaining balance: £64.17"),
+            open("sums with spaces", "Total: CHF 1 250.00\nAmount paid: CHF 1 000.00"),
+            open("the sum before", "We received your payment of £84.17. Amount due: £84.17."),
+            open("another number", "Amount due: £84.17\nWe received your payment of £84.17 for invoice 88201."),
+            open("another one cancelled", "Invoice 88212 has been cancelled.\nAmount due: £80.00"),
+            open("this one not", "Your invoice was not cancelled."),
+            open("nothing for one thing", "Amount due: £84.17\nThere is nothing to pay for delivery."),
+        )
+
+    @Test
+    fun eachOfTwoBillsHasItsOwnStatus() =
+        check(
+            mail(
+                "Your invoices",
+                "Invoice 1 - Status: Paid\nDue date: 25 January 2027\n" +
+                    "Invoice 2 - Status: Open\nPayment due upon receipt",
+            ),
         )
 
     @Test

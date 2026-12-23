@@ -81,4 +81,20 @@ class MovedVisitDatesTest {
             tuesday("in doubt", "Your appointment might be moved to 28 January 2027."),
             tuesday("asked", "Can your appointment be moved to 28 January 2027?"),
         )
+
+    @Test
+    fun aNewDayThatWasCancelledSinceIsGone() =
+        check(
+            tuesday(
+                "the day",
+                "Your appointment was moved to 28 January 2027 at 10:00. " +
+                    "The appointment on 28 January 2027 has since been cancelled.",
+            ),
+            tuesday(
+                "another hour of it",
+                "Your appointment was moved to 28 January 2027 at 14:00. " +
+                    "The appointment on 28 January 2027 at 10:00 has been cancelled.",
+                "$MOVED 14:00",
+            ),
+        )
 }

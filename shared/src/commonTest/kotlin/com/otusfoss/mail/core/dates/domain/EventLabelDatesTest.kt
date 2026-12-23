@@ -84,4 +84,8 @@ class EventLabelDatesTest {
             tuesday("colloquio", "Il tuo colloquio è il 4 febbraio 2027.", FOURTH),
             tuesday("dott.ssa", "Hai un appuntamento con la dott.ssa Neri il 4 febbraio 2027.", FOURTH),
         )
+
+    @Test
+    fun anItalianSeatUnderADayMakesItAShow() =
+        check(mail("La Traviata", "La Traviata\n29 gennaio 2027, 20:00\nPosto 12", "Event 2027-01-29 20:00"))
 }

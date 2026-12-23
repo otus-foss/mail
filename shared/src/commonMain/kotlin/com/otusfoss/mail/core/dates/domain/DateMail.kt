@@ -51,12 +51,13 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
     val lines = sources.flatten()
     val mentions = stated(sources, SourceContext(mail.arrived, title, renews = false, words = MailWords(lines)))
     val dueAhead = mentions.any { it.kind == DateKind.Due && it.days.any { day -> day > mail.arrived } }
-    // A new day for a visit outweighs the words that called the old one off.
+    // A new day for a visit outweighs the words that called the old one off, unless it is cancelled in its turn.
     val moved = mentions.any { it.anew }
+    val again = if (moved) daysCancelledAgain(lines.said(), mail.arrived) else emptyList()
     val advert = DateKind.Due.takeIf { isJobAdvert(title, lines) }
     val off = if (moved) null else saysOff(title, lines, mail.arrived)
     val ruledOut = ruledOut(title, lines, mail.fromList, dueAhead) + listOfNotNull(advert)
-    val standing = mentions.filterNot { it.kind in ruledOut || (it.kind == DateKind.Event && isGone(it, off)) }
+    val standing = mentions.filterNot { it.kind in ruledOut || (it.kind == DateKind.Event && isGone(it, off, again)) }
     val billed by lazy { billedMonth(mail.subject.folded(), lines.distinctSentences()) }
     return agreed(standing, mail.arrived).map { if (it.kind == DateKind.Due) it.copy(billed = billed) else it }
 }
@@ -65,7 +66,8 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
 private fun isGone(
     visit: Mention,
     off: Taken?,
-): Boolean = off?.takes(visit.days) ?: !visit.anew
+    again: List<LocalDate>,
+): Boolean = off?.takes(visit.days) ?: (!visit.anew || visit.days.any(again::contains))
 
 /** What the phrases of each source say, and what the mail says as a whole when they name no visit. */
 private fun stated(

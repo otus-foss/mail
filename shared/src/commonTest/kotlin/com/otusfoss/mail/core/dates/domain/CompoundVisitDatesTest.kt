@@ -34,4 +34,12 @@ class CompoundVisitDatesTest {
             tuesday("Tischbuchung", "Ihre Tischbuchung für den 29.01.2027 ist bestätigt.", DAY),
             tuesday("car pick-up", "Ihr Abholtermin für das Fahrzeug ist am 29.01.2027.", DAY),
         )
+
+    @Test
+    fun theDayBeforeTheWordFollowsTheSameRule() =
+        check(
+            mail("Versand", "Sie haben am 29.01.2027 einen Zustelltermin."),
+            mail("Versand", "Am 29.01.2027 haben Sie einen Zustelltermin."),
+            mail("Praxis", "Sie haben am 29.01.2027 einen Augenarzttermin.", DAY),
+        )
 }

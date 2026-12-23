@@ -24,6 +24,9 @@ internal class ParseServer(
     /** The request and response bodies so far, without HTTP headers and the session. */
     var bytes = 0
 
+    /** What happens while the server works on an answer. */
+    var answering: () -> Unit = {}
+
     /** Whether the network is down. */
     var down = false
 
@@ -39,6 +42,7 @@ internal class ParseServer(
     val connections: JmapConnections =
         adaConnections(if (parses) CALENDAR_SESSION else CALENDARS_ONLY_SESSION) { body ->
             if (down) throw IOException("The network is down")
+            answering()
             answer(body).also { bytes += body.encodeToByteArray().size + it.encodeToByteArray().size }
         }
 

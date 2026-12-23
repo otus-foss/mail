@@ -31,7 +31,7 @@ private fun saysAllIsSettled(
     namesMoney: Boolean,
 ): Boolean =
     (
-        sentence.statesAny(PAID_BY_ANOTHER) ||
+        sentence.affirms(PAID_BY_ANOTHER) ||
             ACCOUNT_IS_CLEAR.containsMatchIn(sentence) ||
             (namesMoney && NOTHING_TO_DO.containsMatchIn(sentence)) ||
             saysTheReaderIsUpToDate(sentence, namesMoney)
@@ -50,7 +50,7 @@ private fun saysTheReadersMoneyIsIn(
         !MONEY_TO_THE_READER.containsMatchIn(sentence) &&
         !OTHER_OR_BACK.containsMatchIn(sentence) &&
         !A_REST_IS_OPEN.containsMatchIn(sentence) &&
-        !BUT_NOT_RIGHT.containsMatchIn(sentence) &&
+        !saysThePaymentIsWrong(sentence) &&
         !EARLIER_BILL.containsMatchIn(sentence) &&
         isOfThisMonth(sentence, title)
 
@@ -68,7 +68,7 @@ internal fun saysTheBillIsGone(
     (
         sentence.statesAny(A_MISTAKE) ||
             saysNothingIsOwed(sentence, title) ||
-            (TO_BE_IGNORED.containsMatchIn(sentence) && !sentence.isSupposed())
+            sentence.saysToIgnore(TO_BE_IGNORED)
     ) &&
         !THEN.containsMatchIn(sentence)
 
@@ -166,6 +166,8 @@ private val NOTHING_TO_DO =
     )
 
 /** "I've seen your payment, but it is 20 short." */
+internal fun saysThePaymentIsWrong(sentence: String): Boolean = BUT_NOT_RIGHT.containsMatchIn(sentence)
+
 private val BUT_NOT_RIGHT =
     foldedRegex(
         """(?<![\p{L}])(?:but|aber|jedoch|allerdings|mais|ma|però)(?![\p{L}])[^.!?]{0,60}?(?<![\p{L}])""" +

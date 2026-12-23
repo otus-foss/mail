@@ -49,6 +49,7 @@ private fun asksFor(
         !LURES.containsMatchIn(whole) &&
         isDoneByThen(said, request, place) &&
         !SENDER_ACTS.containsMatchIn(toLimit) &&
+        !TELLS_ANOTHER.containsMatchIn(toLimit) &&
         !REFUSES.containsMatchIn(between)
 }
 

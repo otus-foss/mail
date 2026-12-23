@@ -148,12 +148,15 @@ private fun Regex.textAt(
     at: Int,
 ): String = matchAt(text, at)?.value.orEmpty()
 
-/** A named time zone, as senders write it. "Ortszeit" and "local time" are the reader's own. */
+/** A time zone by its name or its offset, as senders write it. "Ortszeit" and "local time" are the reader's own. */
 private val ZONE =
     Regex(
-        """ ?\(?(?:(?:ET|EST|EDT|CT|CST|CDT|MT|MST|PT|PST|PDT|GMT|UTC|WET|WEZ|BST|CET|CEST|MEZ|MESZ|IST|JST)""" +
+        """ ?\(?(?:(?:ET|EST|EDT|CT|CST|CDT|MT|MST|PT|PST|PDT|GMT|UTC|WET|WEZ|BST|CET|CEST|MEZ|MESZ|IST|JST|""" +
+            """AKST|AKDT|HST|AST|ADT|NST|NDT|BRT|EET|EEST|MSK|SAST|GST|PKT|SGT|HKT|KST|""" +
+            """AWST|ACST|ACDT|AEST|AEDT|NZST|NZDT)""" +
             """(?![\p{L}])|(?:Eastern|Central|Mountain|Pacific|UK|British|London|European)""" +
-            """(?: Standard| Summer| Daylight)? [Tt]ime(?![\p{L}])|(?:Pacific|Eastern)(?![\p{L}]| \p{Lu}))""",
+            """(?: Standard| Summer| Daylight)? [Tt]ime(?![\p{L}])|(?:Pacific|Eastern)(?![\p{L}]| \p{Lu})|""" +
+            """[+-](?:(?:0\d|1[0-4]):?[0-5]\d|0\d)(?!\d))""",
     )
 
 private const val BARE = ' '

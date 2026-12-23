@@ -93,7 +93,7 @@ internal fun List<DateLine>.timetableHour(at: Int): Hour? {
             from >= 0 && heads.dates.isEmpty() && it.cells.size == names.size &&
                 names.any(BlockWords.arrivalColumn::matches)
         }
-    return row?.timeFrom(row.cells[from].first)?.let { Hour(at + 1, it, Rank.Start) }
+    return row?.timeIn(row.cells[from])?.let { Hour(at + 1, it, Rank.Start) }
 }
 
 /** The labels of [pattern] on this line, each opening a cell or following a comma, with their words. */
@@ -112,6 +112,9 @@ internal fun DateLine.timeFrom(from: Int): EventTime? {
     val gap = TIME_GAP.matchAt(text, from)?.value.orEmpty()
     return timeAfter(from + gap.length - 1, labelled = true)
 }
+
+/** The time that opens [cell], which has none when it is empty or the next one has it. */
+internal fun DateLine.timeIn(cell: IntRange): EventTime? = timeFrom(cell.first)?.takeIf { it.end <= cell.last + 1 }
 
 /** Whether nothing but a time and a word in brackets follows [date] in its cell. */
 private fun DateLine.endsCell(date: WrittenDate): Boolean {

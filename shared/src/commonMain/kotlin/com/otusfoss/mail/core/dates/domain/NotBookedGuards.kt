@@ -21,12 +21,10 @@ internal fun saysNotBooked(
             .orEmpty()
     val headings = listOf(title, opening)
     val sentences = lines.distinctSentences()
-    val mail = "$title ${sentences.joinToString(" ")}"
-    val forAnyone = sentences.any { waitsForWhoeverComes(it, title, mail) }
     val pending =
         headings.any(::headsSomethingOpen) ||
             sentences.any { saysStillOpen(it, title) && !it.isSupposed() }
-    return forAnyone ||
+    return waitsForWhoeverComes(sentences, title) ||
         (pending && (headings + sentences).none(::saysConfirmed) && sentences.none(::isInvitedAtATime))
 }
 

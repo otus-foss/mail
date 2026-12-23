@@ -2,7 +2,10 @@ package com.otusfoss.mail.core.dates.presentation
 
 import androidx.compose.runtime.snapshots.Snapshot
 import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.mail.core.dates.domain.DateKind
+import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDateStore
+import com.otusfoss.mail.core.dates.domain.Withdrawal
 import com.otusfoss.mail.core.dates.domain.leg
 import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
@@ -48,6 +51,20 @@ class FoundDateChangesTest {
 
             read("flight", 13)
             settle()
+            assertEquals(1, found)
+        }
+
+    @Test
+    fun aMailThatOnlyCallsAVisitOffCountsToo() =
+        runTest {
+            read("ticket", 12)
+            backgroundScope.launch { dates.foundChangesFrom(LocalDate(2027, 1, 1)).collect { found++ } }
+            settle()
+
+            val off = FoundDates(withdrawals = listOf(Withdrawal(DateKind.Event)))
+            dates.add("ada", mapOf("off" to record(2).copy(found = off)))
+            settle()
+
             assertEquals(1, found)
         }
 }

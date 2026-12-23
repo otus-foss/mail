@@ -6,7 +6,10 @@ import com.otusfoss.mail.core.text.wordsBefore
 internal class Said(
     val words: String,
     val days: List<NamedDay>,
-)
+) {
+    /** What tells it from the others: "this session is cancelled" may stand twice, about two days. */
+    val wordsAndDays: Pair<String, List<WrittenDate>> get() = words to days.map { it.date }
+}
 
 /** A day in a sentence, with the words that [lead] to it and the [clause] between commas around it. */
 internal class NamedDay(

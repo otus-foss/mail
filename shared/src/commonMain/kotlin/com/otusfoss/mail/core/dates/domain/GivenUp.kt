@@ -15,7 +15,7 @@ internal fun saysItIsGivenUp(sentence: String): Boolean =
         !OF_A_LIST.containsMatchIn(sentence) &&
         (
             GIVEN_UP.any { it.containsMatchIn(sentence) } ||
-                (A_CANCELLATION.containsMatchIn(sentence) && TAKEN_NOTE_OF.containsMatchIn(sentence))
+                (A_CANCELLATION.containsMatchIn(sentence) && sentence.affirms(TAKEN_NOTE_OF))
         ) &&
         !sentence.isSupposed()
 

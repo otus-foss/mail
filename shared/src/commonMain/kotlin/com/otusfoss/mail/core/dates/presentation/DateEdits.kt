@@ -19,7 +19,8 @@ import kotlinx.datetime.LocalDate
  * decision says that Read later did it, so this also works after a restart.
  *
  * Delete and Spam on Upcoming ask for the row to go for good, so there they take the coming dates off
- * the mail that stays, as Remove date does. Undo and a refusal give them back.
+ * the mail that stays, as Remove date does. Undo and a refusal give them back, also a refusal that comes
+ * after a restart, which [MailDates.moveRefused] sees to.
  */
 internal class DateEdits(
     private val dates: MailDates,
@@ -32,7 +33,7 @@ internal class DateEdits(
     private var saving: Boolean? = null
 
     /** Puts the tickets of [message] away now; calling the result takes that back. */
-    fun putAway(message: MailMessage): () -> Unit = dates.putAwayTickets(message, today())
+    fun putAway(message: MailMessage): () -> Unit = dates.putAwayTickets(message, today()) ?: {}
 
     /** Runs [apply], which [saves] a message to Read later or takes it out. */
     fun readLater(
@@ -61,7 +62,7 @@ internal class DateEdits(
                 else -> null
             }
         if (restore != null || returns.isNotEmpty() || earlier.any { it.returns.isNotEmpty() }) {
-            filed += Filed(edit, returns, restore)
+            filed = (filed + Filed(edit, returns, restore)).takeLast(MOST_FILED)
         }
     }
 
@@ -83,17 +84,20 @@ internal class DateEdits(
         if (edit.leaves != null) filed.findLast { it.edit.message == edit.message }?.let(::bringBack)
     }
 
-    private fun putAway(edit: MailEdit): () -> Unit {
+    private fun putAway(edit: MailEdit): (() -> Unit)? {
         val staying = if (edit.discards) edit.staying else edit.message.threadMails
         val by = if (saving == true) AwayBy.ReadLater else AwayBy.Filing
         return dates.putAwayTickets(edit.message, today(), staying, by)
     }
 
-    /** Removes the dates of the mail that stays and has one from today on; calling the result undoes that. */
-    private fun removeComing(edit: MailEdit): () -> Unit {
+    /**
+     * Removes the dates of the mail that stays and has one from today on; calling the result undoes that.
+     * Null when there is none.
+     */
+    private fun removeComing(edit: MailEdit): (() -> Unit)? {
         val day = today()
-        val restores = edit.staying.filter { mail -> dates[mail].any { it.day >= day } }.map(dates::remove)
-        return { restores.forEach { it() } }
+        val coming = edit.staying.filter { mail -> dates[mail].any { it.day >= day } }
+        return if (coming.isEmpty()) null else dates.removeAll(coming, with = edit.emailIds)
     }
 
     /** The mails of the row's conversation that a change which takes mail away leaves where they are. */
@@ -132,5 +136,10 @@ internal class DateEdits(
     ) {
         /** Whether the server saved the change. */
         var kept = false
+    }
+
+    private companion object {
+        /** An Undo is offered for moments, so it never needs an older change than these. */
+        const val MOST_FILED = 64
     }
 }

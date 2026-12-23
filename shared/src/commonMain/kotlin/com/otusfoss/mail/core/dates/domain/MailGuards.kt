@@ -73,7 +73,7 @@ internal fun saysOff(
             .distinct()
             .said()
             .withTheDayPointedAt(arrived)
-            .distinctBy { it.words }
+            .distinctBy { it.wordsAndDays }
     // The cancelled train and the one the reader was put on may run on one day, and the new one stays.
     val replaced = saysRebooked(body) && !leavesTheDayOpen(body.map { it.words })
     val calling = if (replaced) emptyList() else heading + body.filter { saysCalledOff(it.words) }

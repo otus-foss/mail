@@ -25,7 +25,7 @@ private fun List<DateLine>.isMovedTo(
 ): Boolean {
     val near = subList(maxOf(0, at - LINES_ABOVE), minOf(size, at + 2)).map { it.folded }
     return near.any(ANNOUNCES_NEW::containsMatchIn) &&
-        near.none { it.contains('?') || OFFERED.containsMatchIn(it) } &&
+        near.none { it.contains('?') || A_PROPOSAL.containsMatchIn(it) || OF_THE_OLD_DAY.containsMatchIn(it) } &&
         (saysMoved(context.subject) || any { saysMoved(it.folded) })
 }
 
@@ -48,11 +48,15 @@ private val ANNOUNCES_NEW =
             """visita|slot|appointment)|ersatz(?:datum|termin))(?![\p{L}])""",
     )
 
-private val OFFERED =
+/** A new day that waits for the reader's yes. */
+internal val A_PROPOSAL =
     foldedRegex(
         """(?<![\p{L}])(?:suggest\p{L}{0,4}|propo[sn]\p{L}{0,6}|vorschlag\p{L}{0,4}|vorschläge|to be confirmed|""" +
-            """noch offen|old|previous|bisher\p{L}{0,3}|ancien\p{L}{0,3}|vecchi[oa]|precedente)(?![\p{L}])""",
+            """noch offen)(?![\p{L}])""",
     )
+
+private val OF_THE_OLD_DAY =
+    foldedRegex("""(?<![\p{L}])(?:old|previous|bisher\p{L}{0,3}|ancien\p{L}{0,3}|vecchi[oa]|precedente)(?![\p{L}])""")
 
 private val WOULD_MOVE =
     foldedRegex(

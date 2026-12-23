@@ -48,7 +48,7 @@ class DateServices internal constructor(
     mailboxes: Mailboxes,
     stores: MailDeviceStores,
     private val host: MailPlatform,
-    private val main: CoroutineContext,
+    internal val main: CoroutineContext,
 ) : LoginLifecycle {
     /** The dates in mail, for every screen. */
     val kept = MailDates(stores.dates, ::enabled)
@@ -171,8 +171,11 @@ class DateServices internal constructor(
         if (enabled()) showing.reload(loginId)
     }
 
-    /** Forgets on [main], where the user's corrections are written, so that none made meanwhile is lost. */
-    override suspend fun removing(loginId: String) {
+    /**
+     * Forgets only now, since the removal can still fail before and leave the account with the user's
+     * corrections. It does so on [main], where they are written, so that none made meanwhile is lost.
+     */
+    override suspend fun removed(loginId: String) {
         files.forget(loginId)
         if (!showing.handedOver && loginId !in kept.logins) return
         withContext(main) {
@@ -180,9 +183,6 @@ class DateServices internal constructor(
             events.forget(loginId)
         }
     }
-
-    /** A read under way can have handed records over since [removing]. */
-    override suspend fun removed(loginId: String) = removing(loginId)
 
     private fun enabled() = host.readBehavior().findDates
 }
