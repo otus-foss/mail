@@ -39,9 +39,12 @@ private val TRIAL_OF =
     overlappingWords(listOf("$TRIAL (?:of|for)", "$FREE_TIME (?:of|with)", "\\p{L}{0,12}$TEST", ESSAI, PROVA))
 private val ENDS_ON =
     overlappingWords(
-        listOf("$ENDING on", "will end on", "endet am", "läuft am", "se termine le", "se terminera le") +
+        listOf("$ENDING on", "will end on", "endet am", "se termine le", "se terminera le") +
             listOf("prend fin le", "expire le", "termina il", "scade il", "finisce il"),
     )
+
+/** "läuft am" ends a trial with "ab" after the date, and starts it with "an". */
+private val RUNS_ON = overlappingWords(listOf("läuft am"))
 
 /** "endet deine kostenlose Testphase". */
 private val GERMAN_ENDS = overlappingWords(listOf("endet"))
@@ -63,6 +66,7 @@ internal fun DateLine.trialCues(): List<Cue> =
     cues(DateKind.TrialEnd, ENDS) +
         cues(DateKind.TrialEnd, RUNS_OUT, follows = OUT) +
         spanCues(DateKind.TrialEnd, TRIAL_OF, ENDS_ON, MOST_BETWEEN, OTHER_END) +
+        spanCues(DateKind.TrialEnd, TRIAL_OF, RUNS_ON, MOST_BETWEEN, OTHER_END).map { it.copy(follows = OUT) } +
         trialOnTheRunCues()
 
 /** The phrases on this line that the end of a trial may stand before. */

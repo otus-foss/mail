@@ -85,4 +85,8 @@ class HeaderRowDatesTest {
             DateCase("or earlier", "Date of supply\nDue date\n25 January 2027\n24 February 2027 or earlier"),
             DateCase("in brackets", "Kunde seit\nFällig am\n25.01.2027\n24.02.2027 (30 Tage)"),
         )
+
+    @Test
+    fun aRowOfAnotherTableLeavesTheLabelBelowIt() =
+        check(mail("Your invoice", "Now\tBefore\n\tRoom 4\nDue date: 12 February 2027", "Due 2027-02-12"))
 }

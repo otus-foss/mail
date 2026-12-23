@@ -8,7 +8,10 @@ import com.otusfoss.mail.core.text.wholeWords
  */
 
 /** The heading of a column of statuses, as a whole cell. */
-internal val STATUS_HEADING = Regex("""(?:payment |zahlungs)?status|state|stand|statut|stato""")
+private val STATUS_HEADING = Regex("""(?:payment |zahlungs)?status|state|stand|statut|stato""")
+
+/** The column of statuses under these headings, or -1. */
+internal fun DateLine.statusColumn(): Int = cells.indexOfFirst { STATUS_HEADING.matches(folded.substring(it)) }
 
 /** Whether this row of a table is settled, by the cell at [status] or by a cell that is one such word. */
 internal fun DateLine.isSettledRow(status: Int = -1): Boolean =
@@ -27,9 +30,34 @@ internal fun List<List<DateLine>>.withoutSettledItems(): List<List<DateLine>> {
     val said = flatten().distinct().flatMap { it.statuses() }
     if (said.none { OPEN.containsMatchIn(it) } || said.none { it.saysSettled() }) return this
     return map { lines ->
-        lines.filterNot { line -> line.statuses().let { it.isNotEmpty() && it.all(String::saysSettled) } }
+        lines
+            .zip(lines.areOfASettledItem())
+            .filterNot { (line, ofASettledItem) -> ofASettledItem || line.hasSettledStatus() }
+            .map { (line, _) -> line }
     }
 }
+
+/**
+ * For each of these lines, whether it stands below "Invoice 1 - Status: Paid" and speaks of that
+ * item. Lines that stand below the last item alone speak of the whole mail.
+ */
+private fun List<DateLine>.areOfASettledItem(): List<Boolean> {
+    val items = indices.filter { this[it].namesItsItem() }
+    val haveLinesOfTheirOwn = items.zipWithNext().any { (item, next) -> next > item + 1 }
+    return runningFold(false) { settled, line ->
+        when {
+            line.namesItsItem() -> haveLinesOfTheirOwn && line.hasSettledStatus()
+            line.statuses().isNotEmpty() -> settled && line.hasSettledStatus()
+            else -> settled && billNumbersIn(line.folded).isEmpty()
+        }
+    }.drop(1)
+}
+
+private fun DateLine.hasSettledStatus(): Boolean = statuses().let { it.isNotEmpty() && it.all(String::saysSettled) }
+
+/** Whether something stands before the status. A bare "Status: Paid" leaves open what it speaks of. */
+private fun DateLine.namesItsItem(): Boolean =
+    STATUS_ITEM.find(folded)?.let { status -> folded.take(status.range.first).any(Char::isLetterOrDigit) } == true
 
 /** What follows each "Status:" on this line. */
 private fun DateLine.statuses(): List<String> = STATUS_ITEM.findAll(folded).map { it.groupValues[1] }.toList()

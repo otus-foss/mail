@@ -96,6 +96,16 @@ private val NO_PLAN = wholeWords(listOf("rate plan", "any plans?"))
 /** Whether a plan or a contract is spoken of in [words]; a rate plan and any plans are neither. */
 internal fun speaksOfAPlan(words: String): Boolean = LOOSE.containsMatchIn(NO_PLAN.replace(words, " "))
 
+/** "Ihr Abo verlängert sich am 29.01.2027 nicht mehr": German puts its "not" last, but before a condition. */
+internal fun saysItWillNotExtend(sentence: String): Boolean = NOT_EXTENDED.containsMatchIn(sentence)
+
+private val NOT_EXTENDED =
+    foldedRegex(
+        """(?<![\p{L}])(?:verlängert|erneuert) sich""" +
+            """(?:(?! (?:wenn|falls|sofern|ausser|bis)(?![\p{L}]))[^,;!?]){0,80}? nicht(?![\p{L}])""" +
+            """(?!,? (?:wenn|falls|sofern|nur)(?![\p{L}]))""",
+    )
+
 /** The phrases on this line that a renewal date may follow. */
 internal fun DateLine.renewalCues(): List<Cue> =
     cues(DateKind.Renewal, RENEWS) +

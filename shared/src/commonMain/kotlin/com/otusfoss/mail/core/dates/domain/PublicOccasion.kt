@@ -14,20 +14,21 @@ internal fun isPublicOccasion(said: String): Boolean =
     PUBLIC.containsMatchIn(said) || (SHOPS_PLACE_OR_DAY.containsMatchIn(said) && !SENDERS_HOME.containsMatchIn(said))
 
 /**
- * Whether [said] waits for or invites its reader to such an occasion, named there or in the folded
- * [subject], in a [mail] that speaks of no booking of the reader's own. A gift for the first
+ * Whether one of the [sentences] waits for or invites its reader to such an occasion, named there or in
+ * the folded [subject], in a mail that speaks of no booking of the reader's own. A gift for the first
  * customers makes it one wherever the mail says it, and a reader who comes to a shop for a thing of
  * their own has an appointment there.
  */
 internal fun waitsForWhoeverComes(
-    said: String,
+    sentences: List<String>,
     subject: String,
-    mail: String,
-): Boolean =
-    WAITS.containsMatchIn(said) &&
-        (isPublicOccasion(said) || isPublicOccasion(subject) || FIRST_COMERS.containsMatchIn(mail)) &&
-        !OWN_BOOKING.containsMatchIn(mail) &&
-        !comesForTheirOwn(said)
+): Boolean {
+    val waiting = sentences.filter { WAITS.containsMatchIn(it) && !comesForTheirOwn(it) }
+    if (waiting.isEmpty()) return false
+    val mail = sentences + subject
+    return (isPublicOccasion(subject) || mail.any(FIRST_COMERS::containsMatchIn) || waiting.any(::isPublicOccasion)) &&
+        mail.none(OWN_BOOKING::containsMatchIn)
+}
 
 /** "For the fitting of your dress", "um Ihr Velo abzuholen", and not "to pick up your free gift". */
 private fun comesForTheirOwn(said: String): Boolean =

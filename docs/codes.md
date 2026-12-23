@@ -51,8 +51,9 @@ says nothing about the code or names two different lifetimes, also of other thin
   "Gültigkeit:", or "scade tra", before "gültig" and "geldig" ("10 Minuten gültig"), or in "You
   have 10 minutes to enter it". The words are in
   `LifetimeVocabulary.kt`, in the six languages the codes are read in, and Italian.
-- Minutes, hours, and days count, in digits or words ("10 minutes", "zehn Minuten", "un'ora"),
-  from one minute to seven days. "1 hour and 30 minutes" is 90 minutes.
+- Minutes, hours, and days count, in digits or words ("10 minutes", "zehn Minuten", "un'ora"), from
+  one minute to seven days. "1 hour and 30 minutes" is 90 minutes, also in Spanish ("1 hora y 30
+  minutos") and Dutch ("1 uur en 30 minuten").
 - "within", "innerhalb von", "entro", and their kin also say when to act. They count only where the
   sentence says how long something works or asks to type it. A negation, a condition, a request for
   a new code, and words about its arrival or a wrong entry rule them out.
@@ -60,9 +61,9 @@ says nothing about the code or names two different lifetimes, also of other thin
   after a sentence about the code, or no subject at all ("Valid for 10 minutes"). A ticket, a pass,
   a reservation, an offer, the mail itself ("This email is valid for"), or a link that works for a
   while gives the code no lifetime. "The code and link" speak of the code. A sentence that only
-  warns ("Do not share it with anyone") may stand between the code and its lifetime. A warning
-  about a link ("Do not share this link") moves on to the link, so an "it" after it is not the
-  code.
+  warns ("Do not share it with anyone") may stand between the code and its lifetime. A warning about
+  a link ("Do not share this link") moves on to the link, so an "it" after it is not the code. The
+  same goes for a link to the page where the code is entered ("the link to enter your code").
 - The lifetime of a temporary password, a password reset, a login, a session, an invitation, a
   trial, or a download is not the code's, unless the sentence names the code.
 

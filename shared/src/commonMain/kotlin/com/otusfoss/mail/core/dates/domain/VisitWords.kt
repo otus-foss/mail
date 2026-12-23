@@ -43,7 +43,7 @@ private val ENGLISH =
                 listOf("trip", "stay", "interview", "viewing", "inspection", "class", "course", "lesson") +
                 listOf("haircut", "eye test", "session", "call", "fitting", "car service", "service visit") +
                 listOf("(?:boiler|heating|gas) service(?: visit)?", "examination", "screening", "scan") +
-                listOf("you(?: have|'ve got) (?:an? |your )?(?:\\p{L}{1,14} )?(?:appointment|booking|reservation)") +
+                listOf("you(?: have|'ve got) (?:an? |your )?$A_KIND(?:appointment|booking|reservation)") +
                 listOf("you(?:'re| are) booked(?: in)?", "we(?:'ve| have) booked your (?:service|mot)") +
                 listOf("booked in for (?:its |an? |your )?(?:(?:full|annual|interim) )?(?:mot|service)") +
                 listOf(
@@ -81,7 +81,7 @@ private val GERMAN =
                     "besprechung",
                     "(?:heizungs|jahres)(?:wartung|service)",
                 ) +
-                listOf("(?:sie haben|du hast|ihr habt) (?:einen |ein )?(?:\\p{L}{1,20} )?termin") +
+                listOf("(?:sie haben|du hast|ihr habt) (?:einen |ein )?${A_KIND}termin") +
                 listOf("techniker(?:in)? (?:besucht|kommt)(?: sie| dich| bei ihnen)?"),
         middle =
             "ist wurde bestätigt gebucht reserviert am um für im in bei mit vom an auf der die das den dem ihre " +
@@ -99,7 +99,7 @@ private val FRENCH =
         kinds = "prochain prochaine nouveau nouvelle annuel annuelle",
         nouns =
             listOf("rendez-vous", "réservation", "consultation", "visite", "vol", "séjour", "séance", "cours") +
-                listOf("examen", "entretien", "(?:vous avez|tu as) (?:un )?(?:\\p{L}{1,14} )?rendez-vous") +
+                listOf("examen", "entretien", "(?:vous avez|tu as) (?:un )?${A_KIND}rendez-vous") +
                 listOf("technicien(?:ne)? (?:passera|viendra)(?: chez vous| chez toi)?"),
         middle =
             "est a été confirmé confirmée prévu prévue fixé fixée réservé réservée le la les du au à pour chez " +
@@ -123,7 +123,7 @@ private val ITALIAN =
                     "esame",
                     "revisione",
                     "tavolo",
-                    "(?:ha|hai|avete) un (?:\\p{L}{1,14} )?appuntamento",
+                    "(?:ha|hai|avete) un ${A_KIND}appuntamento",
                 ) +
                 listOf("tecnico (?:passera|verra)(?: da (?:te|lei|voi))?"),
         middle =

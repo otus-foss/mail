@@ -18,15 +18,14 @@ internal class Money(
     val page = lines.joinToString("\n") { it.folded }
 
     /**
-     * Each sentence once, with the place the last line holding it ends at on [page]. A rule that
-     * allows a sentence anywhere allows it at its last place, where the most stands above it.
+     * Each sentence once, with the last place it ends at on [page]. A rule that allows a sentence
+     * anywhere allows it at its last place, where the most stands above it.
      */
     val sentences: Collection<Placed> by lazy {
         lines
-            .runningFold(-1) { end, line -> end + 1 + line.folded.length }
-            .drop(1)
+            .runningFold(0) { start, line -> start + line.folded.length + 1 }
             .zip(lines)
-            .flatMap { (end, line) -> line.sentences().map { Placed(it, end) } }
+            .flatMap { (start, line) -> line.placedSentences(start) }
             .withoutAnswers()
             .associateBy { it.words }
             .values
@@ -54,9 +53,15 @@ internal class Money(
         figures.any { it.aboveZero && isDue(it) } || STILL_OPEN.findAll(numbers).any(::isAboveZero)
     }
 
-    /** A part was paid and a rest is left: "the rest is due on 29 January", or "£64.17 is still open". */
+    /**
+     * A part was paid and a rest is left: "the rest is due on 29 January", "£64.17 is still open",
+     * "remaining balance: £64.17", or a payment that was £20 short.
+     */
     val leavesARest: Boolean by lazy {
-        REST_OPEN.containsMatchIn(page) || STILL_OPEN.findAll(numbers).any(::isAboveZero)
+        REST_OPEN.containsMatchIn(page) ||
+            STILL_OPEN.findAll(numbers).any(::isAboveZero) ||
+            figures.any { it.aboveZero && REST_LABEL.matchesAt(page, it.place) } ||
+            sentences.any { saysThePaymentIsWrong(it.words) }
     }
 
     /*
@@ -127,11 +132,20 @@ internal class Money(
     }
 }
 
-/** A sentence of a mail and where its line ends. */
+/** A sentence of a mail and where it ends. */
 internal class Placed(
     val words: String,
     val end: Int,
 )
+
+/** The sentences of this line, which starts at [start] on its page. */
+private fun DateLine.placedSentences(start: Int): List<Placed> {
+    var from = 0
+    return sentences().map { words ->
+        from = maxOf(from, folded.indexOf(words, from) + words.length)
+        Placed(words, start + from)
+    }
+}
 
 private class Figure(
     val place: Int,
@@ -151,23 +165,30 @@ private const val MAX_DIGITS = 15
 private const val CENTS = 100
 private const val REACH_BACK = 24
 
+/** "1 250": a space between the thousands. */
+private const val SPACED = """\d{1,3}(?: \d{3})+"""
+
 /** An amount with its currency or two decimals, so that a date or a count is none. */
 private const val AMOUNT =
-    """(?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?\d[\d.,']{0,14}+|""" +
-        """\d[\d.,']{0,14}?(?:[.,]\d{2}(?![\d.,])| ?(?:[$€£]|chf|eur|usd|gbp)))"""
+    """(?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?(?:$SPACED(?:[.,]\d{2})?(?!\d)|\d[\d.,']{0,14}+)|""" +
+        """(?:$SPACED|\d[\d.,']{0,14}?)(?:[.,]\d{2}(?![\d.,])| ?(?:[$€£]|chf|eur|usd|gbp)))"""
 
 private val SUM_NAMED = Regex(AMOUNT)
 
 private const val BEFORE_AMOUNT = """[ \n]?:?[ \n]?($AMOUNT)"""
 
+/** The labels for what is left of a sum when a part of it is paid. */
+private const val REST_LABELS =
+    """amount remaining|remaining balance|remaining|left to pay|restbetrag|noch offen|noch zu zahlen|""" +
+        """solde restant du|solde restant|restant du|reste a payer|restano da pagare|resta da pagare(?: il saldo)?|""" +
+        """importo residuo|saldo residuo"""
+
 /** The labels for what is still owed, open or down to zero. */
 private const val OWED_LABELS =
     """amount due|balance due|total due|amount to pay|amount outstanding|outstanding balance|amount owing|""" +
-        """amount remaining|remaining balance|remaining|left to pay|minimum payment due|new balance|total to pay|""" +
-        """please pay|you owe|offener betrag|offener saldo|restbetrag|noch offen|zahlbetrag|noch zu zahlen|""" +
-        """zu zahlen(?:der betrag)?|bitte (?:zahlen|überweisen) sie|montant (?:a payer|du)|solde (?:a payer|du)|""" +
-        """solde restant du|solde restant|restant du|reste a payer|restano da pagare|resta da pagare(?: il saldo)?|""" +
-        """importo (?:residuo|da pagare|dovuto)|saldo residuo|saldo da pagare|da pagare"""
+        """minimum payment due|new balance|total to pay|please pay|you owe|offener betrag|offener saldo|""" +
+        """$REST_LABELS|zahlbetrag|zu zahlen(?:der betrag)?|bitte (?:zahlen|überweisen) sie|""" +
+        """montant (?:a payer|du)|solde (?:a payer|du)|importo (?:da pagare|dovuto)|saldo da pagare|da pagare"""
 
 /** The labels for what a new bill comes to. */
 private const val CHARGE_LABELS =
@@ -187,6 +208,7 @@ private val FIGURE =
     )
 
 private val DUE_LABEL = foldedRegex(OWED_LABELS)
+private val REST_LABEL = foldedRegex(REST_LABELS)
 
 private val NOT_THIS_MONEY =
     Regex(

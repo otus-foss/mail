@@ -19,11 +19,7 @@ private fun DateLine.movedCue(
     val start = minOf(around.first, date.range.first)
     val head = folded.substring(start, date.range.first)
     val sentence = folded.substring(start, around.last + 1)
-    // These words name the visit themselves, so no noun for one has to stand by them.
-    val itself =
-        NEW_LABEL.find(head)
-            ?: MOVED_IT.find(head)
-            ?: COMING_ON.find(head)?.takeIf { INSTEAD.containsMatchIn(sentence) }
+    val itself = namesTheVisitItself(head, sentence)
     val found =
         itself
             ?: MOVED_TO.find(head)
@@ -41,10 +37,20 @@ private fun DateLine.movedCue(
                 itself != null || VISIT_NOUN.containsMatchIn(about) || VISIT.containsMatchIn(about) ||
                     (keepsATime(date, sentence) && isTheReaders(sentence))
             ) &&
-            !NO_VISIT.containsMatchIn(about)
+            !NO_VISIT.containsMatchIn(about) &&
+            !isSomebodyElsesVisit(sentence)
     val range = start + found.range.first until date.range.first
     return Cue(DateKind.Event, range, anew = true).takeIf { settled }
 }
+
+/** The words before a new day that name the visit themselves, so that no noun for one has to stand by them. */
+private fun namesTheVisitItself(
+    head: String,
+    sentence: String,
+): MatchResult? =
+    NEW_LABEL.find(head)?.takeUnless { A_PROPOSAL.containsMatchIn(head) }
+        ?: MOVED_IT.find(head)
+        ?: COMING_ON.find(head)?.takeIf { INSTEAD.containsMatchIn(sentence) }
 
 /** Whether [words] leave a move open: a question, a "might" or a "not". */
 internal fun leavesTheMoveOpen(words: String): Boolean = UNSETTLED.containsMatchIn(words)

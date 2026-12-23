@@ -66,7 +66,7 @@ private const val OPENING_LINES = 3
 
 /** A ticket in French and Italian, which a gift voucher and a greeting card are not. */
 private const val BILLET = "billets?(?! cadeaux?)"
-private const val BIGLIETTO = "biglietti?(?! (?:regalo|d'auguri|di auguri))"
+private const val BIGLIETTO = "bigliett[oi](?! (?:regalo|d'auguri|di auguri))"
 
 private val QUANTITY = Regex("""^[-*•· ]{0,3}\d{1,3} ?[x×] \p{L}""")
 
@@ -154,7 +154,7 @@ private val TICKETS =
 private val SEATS =
     wholeWords(
         listOf("seats? \\d{1,4}", "row [a-z0-9]{1,3},? seats?", "reihe \\d{1,3}", "pl(?:atz|ätze) \\d{1,4}") +
-            listOf("rang \\d{1,3}", "places? (?:n° ?)?\\d{1,4}", "fila \\d{1,3}", "posti? \\d{1,4}"),
+            listOf("rang \\d{1,3}", "places? (?:n° ?)?\\d{1,4}", "fila \\d{1,3}", "post[oi] \\d{1,4}"),
     )
 private val DEPOSIT =
     wholeWords(

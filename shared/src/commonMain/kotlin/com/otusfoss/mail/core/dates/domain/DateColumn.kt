@@ -3,7 +3,7 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.overlappingWords
 
-/** A heading of dates: its words, and whether it only says which day something was written. */
+/** A heading of dates: its words, and whether it names a day that asks nothing of the reader. */
 internal class DateColumn(
     val label: String,
     val silent: Boolean,
@@ -12,6 +12,8 @@ internal class DateColumn(
     val place: Int = 0,
     /** Whether it holds the day that takes another's place: "New due date". */
     val replaces: Boolean = false,
+    /** Whether the whole heading is "Date", so its day is that of the row and of no paper or return. */
+    val isTheRowsDay: Boolean = false,
 )
 
 /** Where headings of dates stand in this folded text, the longer of two that overlap. */
@@ -30,7 +32,9 @@ internal fun column(
     said: String,
     place: Int = 0,
     replaces: Boolean = false,
-): DateColumn = DateColumn(label, said in SILENT, said in TRAVEL, place, replaces)
+    heading: String = said,
+): DateColumn =
+    DateColumn(label, said in SILENT, said in TRAVEL, place, replaces, heading.trim(' ', ':') in PLAIN_DAY_HEADINGS)
 
 private val TRAVEL_HEADINGS =
     listOf("check-in", "check in", "departure", "departure date", "départ", "date de départ", "partenza") +
@@ -53,9 +57,12 @@ private val OTHER_HEADINGS =
         listOf("date limite d'inscription", "date limite de réponse", "termine ultimo", "respond by", "reply by") +
         listOf("rsvp by", "return by", "submission deadline")
 
+private val PLAIN_DAY_HEADINGS = setOf("date", "datum", "data")
+
 /** Headings of days that ask nothing: when a paper was written, and when something ends. */
 private val SILENT_HEADINGS =
-    listOf("date", "datum", "data", "invoice date", "issue date", "order date", "booking date", "rechnungsdatum") +
+    PLAIN_DAY_HEADINGS.toList() +
+        listOf("invoice date", "issue date", "order date", "booking date", "rechnungsdatum") +
         listOf("bestelldatum", "buchungsdatum", "date de facture", "date d'émission", "date de commande") +
         listOf("data fattura", "data di emissione", "data ordine", "return", "return date", "retour") +
         listOf("date de retour", "ritorno", "data di ritorno", "rückflug", "rückfahrt", "rückreise", "end date") +

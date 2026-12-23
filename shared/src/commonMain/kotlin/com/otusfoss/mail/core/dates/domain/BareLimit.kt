@@ -15,14 +15,24 @@ internal fun dueBesideSum(
 ): List<Mention> {
     val line = lines[index]
     val found =
-        if (line.dates.isEmpty()) {
-            lines.getOrNull(index + 1)?.let { line.columnUnder(it) }
-        } else {
-            // The word is looked for first, since the line above is only read for one that has it.
-            line.cells
-                .firstOrNull { !it.isEmpty() }
-                ?.takeIf { line.isBareLimit(it) && lines.getOrNull(index - 1)?.asksForASum() == true }
-                ?.let { label -> line.dates.singleOrNull()?.let { Triple(line, label, it) } }
+        when {
+            line.isSettledRow() -> {
+                null
+            }
+
+            line.dates.isEmpty() -> {
+                lines.getOrNull(index + 1)?.let { line.columnUnder(it) }
+            }
+
+            else -> {
+                // The word is looked for first, since the line above is only read for one that has it.
+                line.cells
+                    .filterNot { it.isEmpty() }
+                    .takeIf { line.isBareLimit(it.first()) && lines.getOrNull(index - 1)?.asksForASum() == true }
+                    ?.let { (label, value) ->
+                        line.dates.singleOrNull { it.range.first in value }?.let { Triple(line, label, it) }
+                    }
+            }
         }
     val (value, label, date) = found ?: return emptyList()
     return listOfNotNull(value.mention(date, Cue(DateKind.Due, label), follows = false, context))
@@ -34,7 +44,7 @@ private fun DateLine.columnUnder(row: DateLine): Triple<DateLine, IntRange, Writ
     val heads = place >= 0 && row.cells.size == cells.size && TO_PAY.containsMatchIn(folded)
     val date =
         row
-            .takeIf { heads && MONEY.containsMatchIn(it.folded) }
+            .takeIf { heads && MONEY.containsMatchIn(it.folded) && !it.isSettledRow(statusColumn()) }
             ?.dates
             ?.singleOrNull { it.range.first in row.cells[place] }
             ?: return null

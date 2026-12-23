@@ -15,10 +15,13 @@ import kotlinx.serialization.json.JsonObject
  * them. A microdata property that stands twice is an array, and nested items nest.
  *
  * Mail is hostile input. The reader looks at the first [MARKUP_LIMIT] characters once, returns at
- * most [MAX_ITEMS] items, drops a script or an item nested too deep, and never throws.
+ * most [MAX_ITEMS] items, drops a script or an item nested too deep, and never throws. An item still
+ * open where [html] ends is dropped too when the caller [cut] it there.
  */
-internal fun schemaItems(html: String): List<JsonObject> =
-    SchemaReader(html.take(MARKUP_LIMIT), cut = html.length > MARKUP_LIMIT).read()
+internal fun schemaItems(
+    html: String,
+    cut: Boolean = false,
+): List<JsonObject> = SchemaReader(html.take(MARKUP_LIMIT), cut || html.length > MARKUP_LIMIT).read()
 
 private class SchemaReader(
     private val html: String,

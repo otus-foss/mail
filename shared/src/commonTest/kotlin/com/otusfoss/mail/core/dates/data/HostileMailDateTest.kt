@@ -48,6 +48,18 @@ class HostileMailDateTest {
         quick("package", """$script{"@type":"ReservationPackage","subReservation":[$parts]}</script>""")
     }
 
+    /** What is cut off could be the status that calls the booking off. */
+    @Test
+    fun aBookingThatGoesOnBehindTheCutGivesNoDate() {
+        val event =
+            """<div itemprop="reservationFor" itemscope itemtype="https://schema.org/Event">""" +
+                """<meta itemprop="startDate" content="2027-03-12T20:00:00+01:00"></div>"""
+        val status = """<link itemprop="reservationStatus" href="https://schema.org/ReservationCancelled">"""
+        assertEquals(1, quick("whole", "$item$event</div>").dates.size)
+
+        assertEquals(FoundDates(), quick("cut", item + event + " ".repeat(200_000) + status + "</div>"))
+    }
+
     @Test
     fun unclosedMarkupIsReadOnce() {
         listOf(

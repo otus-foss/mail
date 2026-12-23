@@ -124,6 +124,13 @@ class PaidDatesTest {
         )
 
     @Test
+    fun aReceiptThatMayTakeADayIsNoDoubtAboutThePayment() =
+        check(
+            mail("Invoice", "$PRINTED\nYour receipt may take a day. This invoice has been paid."),
+            mail("Invoice", "Amount due: £84.17\n$PRINTED\nThere is nothing to pay."),
+        )
+
+    @Test
     fun aZeroOrAPartBesideAnOpenAmountLeavesTheBill() =
         check(
             *listOf(

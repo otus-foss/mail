@@ -14,12 +14,13 @@ import com.otusfoss.mail.core.text.unwrapped
 
 /**
  * What a mail's sender wrote, without the mail it quotes: the plain parts, the HTML [shown] as
- * text, and the [markup] whose data may be read.
+ * text, and the [markup] whose data may be read, which is [cut] when the mail holds more than is read.
  */
 internal class WrittenBody(
     private val plain: String,
     private val shown: String?,
     val markup: String?,
+    val cut: Boolean = false,
 ) {
     /** The texts with their lines as they are. */
     val texts: List<String> = listOfNotNull(plain, shown).filter { it.isNotBlank() }
@@ -40,14 +41,16 @@ internal fun EmailObject.writtenBody(forwarding: Boolean): WrittenBody {
             .joinToString("\n") { it.value }
             .cutAtLine(MAX_TEXT)
             .displayText()
-    val html = htmlDocument(most = MAX_MARKUP)?.cutBetweenTags(MAX_MARKUP)
-    if (forwarding) return WrittenBody(plain, html?.shownText(), html)
+    val document = htmlDocument(most = MAX_MARKUP)
+    val html = document?.cutBetweenTags(MAX_MARKUP)
+    val cut = html != document
+    if (forwarding) return WrittenBody(plain, html?.shownText(), html, cut)
     val own = html?.let { ownMarkup(it).orLayout(it, subject.orEmpty()) }
     val plainOwn = ownText(plain)
     val shownOwn = own?.let { ownText(it.markup.shownText()) }
     // A quote cut from a text but not found in the markup may still stand there, with its booking.
     val quoteLeft = shownOwn?.headed == true || ((plainOwn.headed || plainOwn.marked) && own?.quoted == false)
-    return WrittenBody(plainOwn.text, shownOwn?.text, markup = own?.markup.takeUnless { quoteLeft })
+    return WrittenBody(plainOwn.text, shownOwn?.text, markup = own?.markup.takeUnless { quoteLeft }, cut)
 }
 
 /**

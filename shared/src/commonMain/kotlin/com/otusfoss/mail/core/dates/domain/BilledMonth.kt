@@ -39,7 +39,11 @@ internal fun isAnEarlierMonth(
 private const val MONTHS_A_YEAR = 12
 
 private fun toldMonth(sentences: List<String>): Int? =
-    theOneMonth(sentences.filterNot(OF_ANOTHER_BILL::containsMatchIn))
+    theOneMonth(sentences.filterNot { OF_ANOTHER_BILL.containsMatchIn(it) || holdsABillAlready(it) })
+
+/** "You already have the May invoice", and not "we have already received your April payment". */
+private fun holdsABillAlready(sentence: String): Boolean =
+    ALREADY.containsMatchIn(sentence) && !A_PAYMENT.containsMatchIn(sentence)
 
 private fun theOneMonth(texts: List<String>): Int? = texts.flatMap(::monthsBilled).toSet().singleOrNull()
 
@@ -78,8 +82,15 @@ private val BILLED =
 /** The next bill, or one the reader has or gets with this mail: not what was paid. */
 private val OF_ANOTHER_BILL =
     foldedRegex(
-        """(?<![\p{L}])(?:next|upcoming|following|already|attached|nächste[rsmn]?|kommende[rsmn]?|bereits|anbei|""" +
-            """anhang|prochaine?|suivante?|déjà|ci-joint|prossim[oa]|successiv[oa]|già|allegat[oa])(?![\p{L}])""",
+        """(?<![\p{L}])(?:next|upcoming|following|attached|nächste[rsmn]?|kommende[rsmn]?|anbei|""" +
+            """anhang|prochaine?|suivante?|ci-joint|prossim[oa]|successiv[oa]|allegat[oa])(?![\p{L}])""",
+    )
+
+private val ALREADY = foldedRegex("""(?<![\p{L}])(?:already|bereits|déjà|già)(?![\p{L}])""")
+private val A_PAYMENT =
+    foldedRegex(
+        """(?<![\p{L}])(?:payment|\p{L}{0,12}zahlung(?:seingang)?|paiement|règlement|pagamento|""" +
+            """versamento)(?![\p{L}])""",
     )
 
 private val ARRIVED =

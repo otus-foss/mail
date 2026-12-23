@@ -108,6 +108,10 @@ class MovedVisitFileTest {
         )
 
     @Test
+    fun aVisitThatStillHasToMoveLosesTheFileOfItsDay() =
+        drops("Your appointment on 12 March 2027 has to be rescheduled. Please call us to arrange another day.")
+
+    @Test
     fun aMoveThatNamesTheOldDayLosesTheFileOfThatDay() =
         drops("Ihr Termin am 12. März wurde verschoben, wir melden uns mit einem neuen Termin.")
 

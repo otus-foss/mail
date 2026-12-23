@@ -24,6 +24,12 @@ private val WARNING =
             """(?![\p{L}])""",
     )
 
+/** Whether an "it" after this folded [sentence] of these [words] may be the code, and is no link to it. */
+internal fun leavesTheCodeSpokenOf(
+    sentence: String,
+    words: List<Word>,
+): Boolean = words.any { it.namesLifetimeCode() } && !LINK_TO_THE_CODE.containsMatchIn(sentence)
+
 /**
  * Whether what [head], the folded words before a lifetime, speaks of may be the code. Only a code
  * word, "it" after words [aboutCode], or no subject at all will do, so a ticket, a pass or a
@@ -38,6 +44,8 @@ internal fun speaksOfCode(
         ABOUT_THE_MAIL.containsMatchIn(head) -> false
 
         CODE_AND_LINK.containsMatchIn(head) -> true
+
+        LINK_TO_THE_CODE.containsMatchIn(head) -> false
 
         else -> namesTheCode(head, aboutCode)
     }
@@ -57,6 +65,14 @@ private val CODE_AND_LINK =
     Regex(
         """(?<![\p{L}])(?:code|codice) (?:and|und|et|e) (?:(?:the|der|den|le|il|a|your) )?""" +
             """(?:sign-?in |login )?\p{L}{0,8}link(?![\p{L}])""",
+    )
+
+/** "The link to enter your code", "der Link zur Eingabe des Codes": it ends, and not the code. */
+private val LINK_TO_THE_CODE =
+    Regex(
+        """(?<![\p{L}])(?:\p{L}{0,10}-?links?|lien|enlace) """ +
+            """(?:to|for|where|zum|zur|um|pour|ou|per|dove|para|om)(?![\p{L}])[^,;]{0,40}?""" +
+            """(?<![\p{L}])(?:codes?|codice|codigo|pin)(?![\p{L}])""",
     )
 
 /** Words for "it", which stand for the code only after words about it. */

@@ -13,7 +13,7 @@ import com.otusfoss.mail.core.text.wholeWords
  */
 internal fun DateLine.byPlace(rows: Sequence<DateLine>): Sequence<Pair<DateColumn, DateLine>> {
     val columns = columnsByPlace()
-    val status = cells.indexOfFirst { STATUS_HEADING.matches(folded.substring(it)) }
+    val status = statusColumn()
     return rows
         .takeWhile { it.cells.size == cells.size && it.text.length <= LONGEST_ROW }
         .filterNot { it.isSettledRow(status) }
@@ -31,7 +31,13 @@ private fun DateLine.columnsByPlace(): List<DateColumn> {
             val words = folded.substring(cell)
             val said = words.headingsOfDates().maxByOrNull { it.count() } ?: words.indices.takeIf { isPhrase(cell) }
             said?.let {
-                column(text.substring(cell).substring(it), words.substring(it), place, NEW.containsMatchIn(words))
+                column(
+                    label = text.substring(cell).substring(it),
+                    said = words.substring(it),
+                    place = place,
+                    replaces = NEW.containsMatchIn(words),
+                    heading = words,
+                )
             }
         }
     val replaced = columns.filter { it.replaces }.map { it.label.folded() }.toSet()
@@ -64,15 +70,18 @@ private fun DateLine.dateIn(column: DateColumn): WrittenDate? =
     }
 
 /**
- * A trip's row may name its day in a column of its own and only a time under "Departure". The first
- * such time is the one to leave at.
+ * A trip's row may name its day in a column of its own and only a time under "Departure". Where that
+ * one is empty beside an arrival, only the day is known.
  */
 private fun DateLine.timedTrip(columns: List<DateColumn>): Pair<DateColumn, DateLine>? {
-    val day = columns.filter { it.silent }.firstNotNullOfOrNull { dateIn(it) } ?: return null
-    return columns
-        .filter { it.travels }
-        .firstOrNull { OPENS_WITH_TIME.containsMatchIn(folded.substring(cells[it.place])) }
-        ?.let { it to DateLine("${it.label}: ${text.substring(day.range)} ${text.substring(cells[it.place])}") }
+    val day = columns.filter { it.isTheRowsDay }.firstNotNullOfOrNull { dateIn(it) } ?: return null
+    val timed = columns.filter { it.travels && OPENS_WITH_TIME.containsMatchIn(folded.substring(cells[it.place])) }
+    val leaving = columns.firstOrNull { BlockWords.leavingColumn.matches(it.label.folded()) }
+    val start = leaving ?: timed.firstOrNull()
+    val time = start?.takeIf { it in timed }?.let { text.substring(cells[it.place]) }.orEmpty()
+    return start?.takeIf { timed.isNotEmpty() }?.let {
+        it to DateLine("${it.label}: ${text.substring(day.range)} $time")
+    }
 }
 
 /** What may stand between a phrase and its day. */

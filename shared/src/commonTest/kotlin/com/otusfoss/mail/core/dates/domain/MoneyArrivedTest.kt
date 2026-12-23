@@ -129,6 +129,9 @@ class MoneyArrivedTest {
             "Les 200 francs sont arrivés, il reste 440 francs à régler.",
         )
 
+    @Test
+    fun aPaymentThatFallsShortLeavesTheBill() = billStays("We received your payment, but it is £20 short.")
+
     private fun takesTheBillBack(text: String): Boolean =
         withdrawals("Hello", listOf(text), LocalDate(2027, 1, 12)).any { it.kind == DateKind.Due }
 

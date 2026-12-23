@@ -18,12 +18,18 @@ internal fun daysReplaced(
     return sentences
         .filter { it.days.isNotEmpty() }
         .filter { givesAnotherDay(it.words) { agreed } }
-        .filterNot { saysTheReadersStands(listOf(it)) }
+        .filterNot { saysTheReadersStands(listOf(it)) || callsOffItsDay(it, arrived) }
         .mapNotNull { it.days.singleOrNull() }
         .mapNotNull { possibleDays(it.date, arrived, DateKind.Event)?.singleOrNull() }
         .distinct()
         .map { Withdrawal(DateKind.Event, moved = true, except = it) }
 }
+
+/** "Your flight on 12 March is now cancelled" takes back that day and gives no other. */
+private fun callsOffItsDay(
+    said: Said,
+    arrived: LocalDate,
+): Boolean = saysCalledOff(said.words) && Taken.of(listOf(said), arrived).days.isNotEmpty()
 
 /** Whether [text], folded, may hold such a sentence, so that most mails are not read for it. */
 internal fun mayGiveAnotherDay(text: String): Boolean =
@@ -34,7 +40,7 @@ private fun givesAnotherDay(
     agreed: () -> Boolean,
 ): Boolean =
     (ANEW.containsMatchIn(sentence) || agreed()) &&
-        (MEETS.containsMatchIn(sentence) || AT_A_TIME.containsMatchIn(sentence) || comesAnotherDay(sentence)) &&
+        (MEETS.containsMatchIn(sentence) || NAMES_AN_HOUR.containsMatchIn(sentence) || comesAnotherDay(sentence)) &&
         !sentence.endsWith('?') &&
         !sentence.isSupposed() &&
         !AN_OFFER.containsMatchIn(sentence) &&
@@ -53,7 +59,7 @@ internal val AGREED_ANEW =
             """(?:modificare|modificato|cambiare|cambiato))(?![\p{L}])""",
     )
 
-private val AT_A_TIME =
+internal val NAMES_AN_HOUR =
     foldedRegex(
         """(?<![\p{L}])(?:at|um|à|alle|ore|gegen)(?: \p{L}{1,8})? \d{1,2}(?!\d)|(?<!\d)\d{1,2}(?:[:.]\d{2} ?uhr|""" +
             """ uhr| ?h(?![\p{L}])|""" +

@@ -115,4 +115,12 @@ class UnreadableYearDatesTest {
             DateCase("a year", "Please pay this invoice by 3 March 2027.", "Due 2027-03-03"),
             DateCase("an hour of the day", "Please pay this invoice by 3 March 1400 hrs.", "Due 2027-03-03"),
         )
+
+    @Test
+    fun aShortYearFarFromTheMailIsNotTakenForTheNearOne() =
+        check(DateCase("an apostrophe", "Appointment: 29 January, '28 at 14:00", arrived = "2026-12-20"))
+
+    @Test
+    fun aDayAndMonthThatCouldSwapFarAheadStayUnread() =
+        check(DateCase("ten or twelve", "Due date: 10/12/2031", subject = "Your invoice", arrived = "2026-11-01"))
 }

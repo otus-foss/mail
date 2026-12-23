@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.messages.domain.notificationSubject
 import kotlinx.datetime.LocalDate
 
 // The visits that a later mail of a conversation takes back, gathered from every way of saying so.
@@ -12,30 +13,31 @@ internal fun maySpeakOfAVisit(text: String): Boolean =
 /**
  * The visits and bookings that do not happen as they stood: cancelled, moved or "fällt aus". Unlike
  * [saysCancelled] a move counts, since the old day is wrong either way. One part of several says
- * nothing, and one leg of a trip only when its day is named.
+ * nothing, and one leg of a trip only when its day is named. [written] are the body's sentences.
  */
 internal fun visitsOff(
     title: String,
-    body: List<Said>,
+    written: List<Said>,
     arrived: LocalDate,
     endsAPlan: Boolean,
 ): List<Withdrawal> {
-    val heading = datedSentences(title)
+    val subject = datedSentences(title)
+    val apart = cancelsAPart(written + subject)
+    val body = if (apart) written.ofTheWhole() else written
+    val heading = if (apart) emptyList() else subject
     val onTheWay = tellsTheWayThere(body.map { it.words })
     val all =
         (body.withTheDayPointedAt(arrived) + heading).filterNot {
             isNoNewsOfAVisit(it.words) || isOffForAnother(it.words) || (onTheWay && isOfTheWayThere(it.words))
         }
     // Each sentence is judged once. Only asking for another day looks at what stands before it.
-    val once = all.distinctBy { it.words }
-    // One part of several leaves the others standing.
-    if (once.any { keepsAPart(it.words) }) return emptyList()
+    val once = all.distinctBy { it.wordsAndDays }
     val booked = once.any { namesAVisit(it.words) }
     // "Subscription cancelled" and "we received your cancellation" may be news of a plan, which is no visit.
     val ofAVisit = booked || !endsAPlan
     val calling =
         once.filter { callsAVisitOff(it.words, booked) || (ofAVisit && saysItIsGivenUp(it.words)) } +
-            heading.filter { ofAVisit && saysInASubject(it.words) && !isOffForAnother(it.words) }
+            heading.filter { ofAVisit && isOffInTheSubject(it.words, title) }
     val said = calledOffForTheReader(calling, all)
     val taken = Taken.of(said, arrived)
     val moved = movesIt(said, all)
@@ -50,6 +52,14 @@ internal fun visitsOff(
             (taken.all || (said.size == calling.size && (asksForAnotherDay(all, body) || isInTrouble(once))))
     return named + listOfNotNull(Withdrawal(DateKind.Event, moved = moved).takeIf { any })
 }
+
+/** A reply's subject is older than the reply, so it moves nothing: the new day may stand by then. */
+private fun isOffInTheSubject(
+    words: String,
+    title: String,
+): Boolean =
+    !isOffForAnother(words) &&
+        (saysInASubject(words) || (title.notificationSubject(allowForwards = false) != null && movesAVisit(words)))
 
 private fun callsAVisitOff(
     sentence: String,

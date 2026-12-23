@@ -49,7 +49,8 @@ private val SOMEBODY_ELSES =
     foldedRegex(
         """(?<![\p{L}])(?:(?:cancel|call off|move|postpone|reschedule) (?:my|his|her|their)|""" +
             """(?:cancell?ed|called off|postponed|rescheduled) (?:his|her|their)|""" +
-            """(?:mein|sein)e?n? \p{L}{0,20}(?:termin|kurs)|(?:annuler|reporter|déplacer) (?:mon|ma|son|sa|leur)|""" +
+            """my (?:own )?appointment|(?:mein|sein)e?n? \p{L}{0,20}(?:termin|kurs)|mon rendez-vous|""" +
+            """(?:annuler|reporter|déplacer) (?:mon|ma|son|sa|leur)|""" +
             """(?:il (?:mio|loro)|la (?:mia|loro)) (?:appuntamento|visita|lezione|prenotazione)|""" +
             """(?:von|of|de|di|del|della) $SOMEBODY)(?![\p{L}])""",
     )

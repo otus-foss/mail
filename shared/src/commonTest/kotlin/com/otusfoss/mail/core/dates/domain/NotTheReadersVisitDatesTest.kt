@@ -82,4 +82,16 @@ class NotTheReadersVisitDatesTest {
             tuesday("esempio", "Riceve un SMS, per esempio: \"Appuntamento confermato: ven 22 gennaio ore 7:40\"."),
             tuesday("example", "We text you, for example: your appointment is booked for 22 January at 10am."),
         )
+
+    @Test
+    fun theSendersOwnVisitIsNotTheReaders() {
+        val text = "My appointment has been moved to 19 March 2027 at 10:00."
+        check(mail("Update", text))
+        visitStays(text)
+        visitTakenBack("I am ill, so my class on 12 March 2027 is cancelled.")
+    }
+
+    @Test
+    fun whatSomeoneElseIsToldToPayIsNotTheReaders() =
+        check(mail("Hello", "Please tell Anna that she has to pay by 15 February 2027."))
 }

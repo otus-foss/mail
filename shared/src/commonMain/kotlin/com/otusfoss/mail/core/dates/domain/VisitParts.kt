@@ -5,7 +5,7 @@ package com.otusfoss.mail.core.dates.domain
  * "Zustelltermin" and an "Abbuchung" are none, so only these count. A "Geburtstermin" is a due date.
  */
 private const val APPOINTMENT_PARTS =
-    "arzt|zahnarzt|arztbesuch|behandlung|untersuchung|vorsorge|kontroll|impf|operation|therapie|physio|massage|" +
+    "\\p{L}{0,10}arzt|arztbesuch|behandlung|untersuchung|vorsorge|kontroll|impf|operation|therapie|physio|massage|" +
         "friseur|coiffeur|kosmetik|service|werkstatt|wartung|montage|installation|techniker|besichtigung|" +
         "beratung|besprechung|gespräch|vorstellung|besuch|übergabe|prüfung|prüf|kurs|trau|notar|folge|ersatz|haupt|" +
         "blutentnahme|reifenwechsel|radwechsel|räderwechsel"
@@ -14,6 +14,11 @@ private const val BOOKING_PARTS = "hotel|flug|bahn|zimmer|tisch|kurs|reise|ticke
 
 /** "Termin", "Zahnarzttermin", "Behandlungstermin". */
 internal const val TERMIN = "(?:(?:$APPOINTMENT_PARTS)(?:s|en)?)?termin"
+
+/** A word between "you have" and the visit, unless it says that there is none or not yet one. */
+internal const val A_KIND =
+    "(?:(?!(?:no|tentative|provisional|possible|proposed|kein(?:en)?|möglichen|vorläufigen|provisorischen|" +
+        "aucun|éventuel|provisoire|possibile|eventuale|provvisorio) )\\p{L}{1,20} )?"
 
 /** "Buchung", "Hotelbuchung", "Tischreservierung". */
 internal const val GERMAN_BOOKING = "(?:(?:$BOOKING_PARTS)(?:s|en)?)?(?:buchung|reservierung)"

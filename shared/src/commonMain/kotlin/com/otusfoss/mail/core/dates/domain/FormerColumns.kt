@@ -12,12 +12,11 @@ internal fun List<DateLine>.withoutFormerColumns(): List<DateLine> {
     val read = toMutableList()
     indices.forEach { at ->
         val column = get(at).formerColumn() ?: return@forEach
-        drop(at + 1)
-            .take(MOST_TABLE_ROWS)
+        subList(at + 1, minOf(at + 1 + MOST_TABLE_ROWS, size))
             .takeWhile { it.cells.size == get(at).cells.size }
             .forEachIndexed { row, line -> read[at + 1 + row] = line.without(column) }
     }
-    return read
+    return read.filter { it.text.isNotEmpty() }
 }
 
 /** The column of what was, when this line heads one and a column of what is now. */

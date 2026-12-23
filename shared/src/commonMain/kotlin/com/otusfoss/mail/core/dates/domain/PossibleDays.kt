@@ -25,10 +25,17 @@ internal fun possibleDays(
     val latest = arrived.plus(YEARS_AHEAD, DateTimeUnit.YEAR)
     return days
         .takeIf { found -> found.any { it >= arrived } }
-        ?.filter { it <= latest && (date.weekdays.isEmpty() || it.dayOfWeek in date.weekdays) }
+        ?.filter { it <= latest && date.fitsItsWeekday(it) }
         ?.let { found -> if (date.inTurn) listOfNotNull(found.filter { it >= arrived }.minOrNull()) else found }
         ?.toSet()
+        ?.let { found -> if (found.size == 1 && !date.inTurn) date.everyReading(arrived) else found }
 }
+
+/** How far ahead a day lies tells nothing of the order "10/12/2031" is written in, so both stay. */
+private fun WrittenDate.everyReading(arrived: LocalDate): Set<LocalDate> =
+    readings.mapNotNull { it.day(arrived, YEAR_DAYS) }.filter(::fitsItsWeekday).toSet()
+
+private fun WrittenDate.fitsItsWeekday(day: LocalDate): Boolean = weekdays.isEmpty() || day.dayOfWeek in weekdays
 
 /**
  * The days that a sentence about a visit names with [date]: each of a list that is still to come, and

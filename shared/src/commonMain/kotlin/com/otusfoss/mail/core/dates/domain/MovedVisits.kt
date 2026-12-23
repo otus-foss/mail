@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
+import kotlinx.datetime.LocalDate
 
 /*
  * Whether a mail that takes a visit back moves it or cancels it, in the four languages. A moved visit
@@ -21,6 +22,7 @@ internal fun movesIt(
     return when {
         mail.any { REPLACED.containsMatchIn(it) && ATTACHED.containsMatchIn(it) } -> true
         calling.any(::cancelsIt) || leavesTheDayOpen(mail) -> false
+        mail.any(::asksToArrangeAnotherDay) && !saysWhereTheNewTimeIs(said, mail) -> false
         calling.any(MOVED::containsMatchIn) -> true
         else -> calling.any(POSTPONED::containsMatchIn) && saysWhereTheNewTimeIs(said, mail)
     }
@@ -34,6 +36,21 @@ private fun cancelsIt(sentence: String): Boolean =
     CANCELLED.containsMatchIn(sentence) &&
         !THE_OLD_ONE.containsMatchIn(sentence) &&
         !CANCELLED_AND_MOVED.containsMatchIn(sentence)
+
+/**
+ * The new days that a later sentence of [mail] cancels in their turn: "The appointment on 19 March has
+ * since been cancelled." One that gives an hour may mean the hour that the visit had before.
+ */
+internal fun daysCancelledAgain(
+    mail: List<Said>,
+    arrived: LocalDate,
+): List<LocalDate> =
+    mail
+        .dropWhile { said -> said.days.none { NEW_DAY.containsMatchIn(it.lead) } }
+        .drop(1)
+        .filter { CANCELLED.containsMatchIn(it.words) && !NAMES_AN_HOUR.containsMatchIn(it.words) }
+        .filter { saysCalledOff(it.words) }
+        .flatMap { Taken.of(listOf(it), arrived).days }
 
 internal fun leavesTheDayOpen(mail: List<String>): Boolean =
     saysNeedsNewDay(mail) ||

@@ -43,6 +43,28 @@ class TimetableDatesTest {
             ),
         )
 
+    @Test
+    fun theDayOfTheBookingIsNotTheDayOfTheTrip() =
+        check(
+            mail("Your flight", timetable("Booking date|Departure|Arrival", "20 January 2027|09:30|12:00")),
+            mail("Your flight", timetable("Date of booking|Departure|Arrival", "20 January 2027|09:30|12:00")),
+        )
+
+    @Test
+    fun anArrivalIsNotTheHourATripStarts() =
+        check(
+            mail(
+                "Your flight",
+                timetable("Date|Departure|Arrival", "29 January 2027|09:30|12:00"),
+                "Event 2027-01-29 09:30",
+            ),
+            mail(
+                "Your flight",
+                timetable("Date|Departure|Arrival", "29 January 2027||15:20"),
+                "Event 2027-01-29",
+            ),
+        )
+
     private fun timetable(vararg rows: String): String =
         rows
             .joinToString("", "<table>", "</table>") { row ->
