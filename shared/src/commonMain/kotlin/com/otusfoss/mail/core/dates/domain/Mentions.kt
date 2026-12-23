@@ -14,7 +14,14 @@ internal class Mention(
     /** Whether its time is that of leaving or checking in. */
     val leaves: Boolean = false,
     val anew: Boolean = false,
-)
+) {
+    /** A visit with no time of its own takes the one [times] has for its days. */
+    fun timedBy(times: Map<Set<LocalDate>, EventTime>): Mention =
+        times[days]
+            ?.takeIf { kind == DateKind.Event && time == null }
+            ?.let { Mention(kind, days, it, words, earliest, leaves, anew) }
+            ?: this
+}
 
 /** What a source's sentences are judged with: its subject, and whether it speaks of a subscription. */
 internal class SourceContext(

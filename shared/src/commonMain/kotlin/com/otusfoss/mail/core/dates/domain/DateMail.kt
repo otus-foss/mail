@@ -74,8 +74,11 @@ private fun stated(
                     lines.distinct().any { SUBSCRIPTION.containsMatchIn(it.folded) }
             mentions(lines, context.renewing(renews))
         }
-    if (said.any { it.kind == DateKind.Event }) return said
-    return said + wholeMailDates(sources, context)
+    val all = if (said.any { it.kind == DateKind.Event }) said else said + wholeMailDates(sources, context)
+    // The blocks are read for their times only when a visit still lacks one.
+    if (all.none { it.kind == DateKind.Event && it.time == null }) return all
+    val times = timesUnderDays(sources.flatten(), context)
+    return all.map { it.timedBy(times) }
 }
 
 /** The subject as the finder reads it; that of a reply or a forward reads as empty. */

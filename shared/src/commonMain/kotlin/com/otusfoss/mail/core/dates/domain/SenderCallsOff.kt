@@ -156,6 +156,9 @@ private val ENDS_WITH_THE_VERB =
             """ ?(?:[.!]|$)""",
     )
 
+/** A verb for calling off or moving, wherever it stands and whoever is to do it. */
+internal val A_CALL_OFF_VERB = foldedRegex("""(?<![\p{L}])(?:$EN_CALL|$DE_CALL|$FR_CALL|$IT_CALL)(?![\p{L}])""")
+
 private const val GONE_EN = """(?:cancell?ed|postponed|rescheduled|moved|called off|pushed back|released)"""
 private const val GONE_DE = """(?:abgesagt|verschoben|storniert|gestrichen|verlegt)"""
 

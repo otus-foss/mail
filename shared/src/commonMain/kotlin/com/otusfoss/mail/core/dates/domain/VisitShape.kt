@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
+
 /*
  * A visit read by the shape of its sentence, whatever other words stand there: it names something
  * one is booked for, that something is the reader's, it leads to one day still ahead at a time of
@@ -36,13 +38,38 @@ internal fun sentenceAboveMentions(
     val rest = following.elementAtOrNull(1)?.text?.takeIf { goesRound(above.text, it) }
     return when {
         rest != null -> DateLine("$said ${value.text} $rest").mentionsRound(context)
-        lines[index + 1] === value -> DateLine("$said: ${value.text}").shapeMentions(context)
-        else -> emptyList()
+        lines[index + 1] !== value -> emptyList()
+        above.comesInstead(last) -> DateLine("$said: ${value.text}").movedTo(context)
+        else -> DateLine("$said: ${value.text}").shapeMentions(context)
     }
 }
 
 private fun DateLine.mentionsRound(context: SourceContext): List<Mention> =
     shapeMentions(context) + homeMentions(context)
+
+/**
+ * "Den Termin müssen wir absagen. Dafür kommen wir in der Woche darauf:" over the new day. The line
+ * has to call something off, or "dafür" is instead of nothing.
+ */
+private fun DateLine.comesInstead(last: IntRange): Boolean {
+    val said = folded.substring(last).trimEnd()
+    return said.endsWith(':') && COMING_INSTEAD.containsMatchIn(said) && !leavesTheMoveOpen(said) &&
+        (!nothingIsOff(folded) || A_CALL_OFF_VERB.containsMatchIn(folded))
+}
+
+/** The one day of this line as where a visit went. */
+private fun DateLine.movedTo(context: SourceContext): List<Mention> =
+    dates
+        .singleOrNull()
+        ?.let { listOfNotNull(mention(it, Cue(DateKind.Event, it.range, anew = true), false, context)) }
+        .orEmpty()
+
+private val COMING_INSTEAD =
+    foldedRegex(
+        """(?<![\p{L}])(?:dafür|stattdessen|instead|à la place|invece) """ +
+            """(?:kommen wir|komme ich|we(?:'ll| will) come|i(?:'ll| will) come|nous passerons|passiamo|veniamo)""" +
+            """(?![\p{L}])""",
+    )
 
 private const val MOST_BLANKS = 2
 

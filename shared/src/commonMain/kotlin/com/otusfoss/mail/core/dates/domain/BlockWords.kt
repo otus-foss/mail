@@ -11,7 +11,7 @@ internal object BlockWords {
     private const val ANEW = """(?:(?:new|neue[rn]?|nouveau|nouvelle|nuov[oa]) )?"""
     private const val STARTS =
         """start time|starts?|beginn|debut|heure de debut|inizio|ora di inizio|anpfiff|kick-off|""" +
-            """coup d'envoi|calcio d'inizio|first session|$LEAVING"""
+            """coup d'envoi|calcio d'inizio|first session|show|$LEAVING"""
     private const val DATES =
         """visit date|date of (?:your )?(?:visit|appointment)|appointment date|event date|date of travel|""" +
             """travel date|besuchsdatum|termindatum|veranstaltungsdatum|reisedatum|date de la visite|""" +

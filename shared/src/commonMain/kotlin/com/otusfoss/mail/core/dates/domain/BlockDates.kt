@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import kotlinx.datetime.LocalDate
 import kotlin.math.abs
 
 /*
@@ -48,6 +49,24 @@ private fun labelledDays(
         }
     }
 }
+
+/**
+ * The time a label puts right under a day, for each day so written. "Date", the day, "Heure",
+ * "15h00" says when, also where another rule found the day and the rows name no gathering.
+ */
+internal fun timesUnderDays(
+    lines: List<DateLine>,
+    context: SourceContext,
+): Map<Set<LocalDate>, EventTime> =
+    lines.indices
+        .flatMap(lines::daysAt)
+        .mapNotNull { day ->
+            val hour =
+                (day.at + 1..minOf(day.at + 2, lines.lastIndex))
+                    .flatMap(lines::hoursAt)
+                    .firstOrNull { it.rank >= Rank.Time }
+            possibleDays(day.date, context.arrived, DateKind.Event)?.let { days -> hour?.let { days to it.time } }
+        }.toMap()
 
 /** Of the days a trip leaves on the earliest is the one, and its time is when to be there. */
 internal fun Mention.asDeparture(): Mention = Mention(kind, days, time, words, earliest = true, leaves = true)

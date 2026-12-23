@@ -41,6 +41,9 @@ private fun DateLine.movedCue(
     return Cue(DateKind.Event, range, anew = true).takeIf { settled }
 }
 
+/** Whether [words] leave a move open: a question, a "might" or a "not". */
+internal fun leavesTheMoveOpen(words: String): Boolean = UNSETTLED.containsMatchIn(words)
+
 /** German puts the verb behind the day: "auf den 28. Januar verschoben". */
 private fun DateLine.movedAfter(date: WrittenDate): Boolean {
     val after = timeAfter(date.range.last)?.end ?: (date.range.last + 1)
@@ -113,7 +116,7 @@ private val MOVED_AFTER = Regex("""(?: um [\d:. ]{1,8}(?:uhr)?)? (?:verschoben|v
 private val UNSETTLED =
     foldedRegex(
         """[?]|n't|(?<![\p{L}])(?:can|could|may|might|if|not|cannot|falls|wenn|kann|können|nicht|si|se|pas|non|""" +
-            """puo|peut|pouvez)(?![\p{L}])""",
+            """puo|peut|pouvez|vielleicht|perhaps|maybe|forse)(?![\p{L}])""",
     )
 private val VISIT =
     foldedRegex(

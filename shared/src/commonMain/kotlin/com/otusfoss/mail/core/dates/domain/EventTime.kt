@@ -27,11 +27,16 @@ internal fun DateLine.timeAfter(
     val words = lead.split(' ', ',', '-', '(', '|')
     val worded = labelled || words.any { it in PREPOSITIONS }
     // "ore 9" and "h 9" name an hour, as "9 Uhr" does.
-    val hour = if (words.any { it in HOUR_LEADS }) first.saidAsHour() else first
+    val said = words.any { it in HOUR_LEADS } || (ITALIAN_HOUR in words && followsAnItalianDate(last))
+    val hour = if (said) first.saidAsHour() else first
     val time = if (second == null) hour.alone(worded) else range(hour, second, worded)
     // "3 pm ET" is another clock than the reader's, so only the day is sure.
     return time?.takeUnless { ZONE.matchesAt(text, it.end) }
 }
+
+/** "sabato 20 novembre alle 13": in Italian no unit is owed. German "alle 13" counts heads. */
+private fun DateLine.followsAnItalianDate(last: Int): Boolean =
+    dates.any { it.range.last == last && ITALIAN_DATE.containsMatchIn(folded.substring(it.range)) }
 
 /** A time as written: its [hour] and [minute], and the [form] and [half] of the day that tell it is one. */
 private class Clock(
@@ -180,6 +185,12 @@ private val PRICE_BEFORE = Regex("""(?:chf|eur|usd|gbp|fr\.|€|\$|£) ?$""")
 private val PRICE_AFTER = Regex(""" ?(?:chf|eur|usd|gbp|fr\.|€|\$|£|%|euros?|franken)""")
 
 private val HOUR_LEADS = setOf("ore", "h")
+private const val ITALIAN_HOUR = "alle"
+private val ITALIAN_DATE =
+    Regex(
+        """(?<![\p{L}])(?:lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica|gennaio|febbraio|marzo|aprile|""" +
+            """maggio|giugno|luglio|agosto|settembre|ottobre|dicembre)(?![\p{L}])""",
+    )
 private val PREPOSITIONS =
     setOf(
         "um",

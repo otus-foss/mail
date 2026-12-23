@@ -397,14 +397,18 @@ whether the sender can be trusted.
     au", or "spostato al" with a day gives that day, also in a mail that says the visit is off, and
     the mail's other event days go. So does the present ("we are moving your appointment to", "wir
     verschieben das Gespräch auf", "spostiamo a"), "I'll come on Thursday instead", and a label such as
-    "Your new appointment is:" or "Neu haben wir für Sie eingetragen:". A move in doubt ("might be moved", a question) gives no new
-    day, and a moved deadline, payment, or delivery is no visit. A booking stated again ("your new
-    time is", "is replaced by") gives its day the same way, past words that took the old one.
+     "Your new appointment is:" or "Neu haben wir für Sie eingetragen:". So does a day alone on the
+     line under "Dafür kommen wir …:" and its kin, when the text above it calls something off. A
+     move in doubt ("might be moved", a question) gives no new day, and a moved deadline, payment,
+     or delivery is no visit. A booking stated again ("your new time is", "is replaced by") gives
+     its day the same way, past words that took the old one.
 
     A day someone booked, paid, or must change by is no visit, and neither is the day a booking was
     confirmed or, without a time, the day the mail arrived. An event's time is read from right
     after its date, for a trip or a sentence also from before it, or from the "Time" row under a "Date" or an
-    "Appointment" row. A range after "between", "zwischen", "entre", or "tra" is one time, and "4 o'clock in the
+    "Appointment" row. A visit that another rule read without a time takes the one a label puts right
+    under its day ("Date", the day, "Heure", "15h00"). Italian "alle 13" after an Italian date is
+    13:00; German "alle 13" counts heads. In "Doors 7pm, show 8pm" the show is the start. A range after "between", "zwischen", "entre", or "tra" is one time, and "4 o'clock in the
     afternoon" is 16:00. A time zone, by its short name or in words, drops the time.
 15. **Tables.** A label alone on its line may take the date on the next line. It does not when the
     line above is another date's label, or could be a label while a second date stands alone within
