@@ -116,9 +116,14 @@ class InboxSearchTest {
         val replied = messages[0].copy(conversation = thread("2026-10-05", exchanged = true))
         val unanswered = messages[1].copy(conversation = thread("2026-10-04", exchanged = false))
         val conversations = InboxFilters(quick = setOf(QuickFacet.Conversations))
-        val shown = searchMessages(listOf(unanswered, replied), InboxSearch(), conversations)
+        val shown = SearchableMail(listOf(unanswered, replied)).matching(InboxSearch(), conversations)
         assertEquals(listOf("older"), shown.map { it.id })
-        assertEquals(listOf("older", "newer"), searchMessages(listOf(unanswered, replied), InboxSearch()).map { it.id })
+        assertEquals(
+            listOf("older", "newer"),
+            SearchableMail(listOf(unanswered, replied)).matching(InboxSearch()).map {
+                it.id
+            },
+        )
     }
 
     @Test
@@ -183,7 +188,7 @@ class InboxSearchTest {
     private fun results(
         search: InboxSearch,
         filters: InboxFilters = InboxFilters(),
-    ): List<String> = searchMessages(messages, search, filters).map { it.id }
+    ): List<String> = SearchableMail(messages).matching(search, filters).map { it.id }
 
     @Test
     fun selectedSendersResolveNamesAndKeepUnknownAddresses() {

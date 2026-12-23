@@ -19,7 +19,6 @@ import com.otusfoss.mail.core.messages.presentation.actions.barFor
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.MailActionBar
 import com.otusfoss.mail.feature.inbox.domain.has
-import com.otusfoss.mail.feature.inbox.domain.searchMessages
 import com.otusfoss.mail.feature.inbox.domain.with
 import com.otusfoss.mail.feature.inbox.presentation.FilterCount
 import com.otusfoss.mail.feature.inbox.presentation.InboxContext
@@ -47,7 +46,13 @@ internal fun inboxBar(
         }
 
         header.showsSearchBar(state) -> {
-            { SearchResultsBar(listed, state) { header.expansion.let { !it.moving && it.position >= 1f } } }
+            {
+                SearchResultsBar(
+                    listed,
+                    state,
+                    header.status,
+                ) { header.expansion.let { !it.moving && it.position >= 1f } }
+            }
         }
 
         actions == null ||
@@ -104,7 +109,7 @@ private fun InboxBar(
 ) {
     val matching = state.matching
     val filters = listed.filters
-    val results = remember(listed.messages, matching, filters) { searchMessages(listed.messages, matching, filters) }
+    val results = listed.matching(matching)
     val extras =
         ListExtras(
             ListFilters(filters::has) { filter, on -> page.onFilter(filters.with(filter, on)) },

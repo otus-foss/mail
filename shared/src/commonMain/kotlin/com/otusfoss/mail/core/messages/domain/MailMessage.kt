@@ -53,6 +53,16 @@ internal val MailMessage.lastReceived: ReceivedAt
     get() = conversation?.last?.received ?: received
 
 /**
+ * What this row stands for among the rows of every account: its conversation, or its own email in a
+ * folder that lists each email apart. Two rows of one conversation share it.
+ */
+internal val MailMessage.threadKey: String
+    get() {
+        val thread = conversation?.threadId?.takeIf { location.mailboxRole?.listsConversations != false }
+        return if (thread == null) "email:$id" else "${location.accountId}/$thread"
+    }
+
+/**
  * A folder shown on a message's row. [color] is the saved folder color's name, null while it has
  * none or Folder colors is off. [readLater] marks the Read later folder, which the row shows as a
  * bookmark instead of a folder.

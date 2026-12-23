@@ -1,8 +1,11 @@
 package com.otusfoss.mail.feature.inbox.data
 
+import com.otusfoss.core.jmap.JmapFilter
+import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mail.EmailObject
+import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.ThreadObject
 import com.otusfoss.mail.core.mail.objects
@@ -13,6 +16,8 @@ import com.otusfoss.mail.core.messages.data.boxes
 import com.otusfoss.mail.core.messages.data.fetchMail
 import com.otusfoss.mail.core.messages.data.memberIds
 import com.otusfoss.mail.core.messages.data.saveMail
+import com.otusfoss.mail.core.messages.domain.FilterSort
+import kotlinx.serialization.json.JsonPrimitive
 
 /** The lists a load keeps for a login, given its mailboxes. */
 internal typealias ListingsOf = (List<MailFolder>) -> List<ListingQuery>
@@ -33,14 +38,29 @@ internal class MailAccountLists(
      * Brings the login's cache up to date: the changes since the saved states, then each list of
      * [listingsOf], by its changes where the server can say them, or again, as long as it has
      * loaded so far and at least a page, then only the rows and threads the cache lacks or that
-     * changed.
+     * changed. The lists of the mailboxes the cache knows are asked for with the changes, where
+     * one request holds both.
      */
     suspend fun refresh(listingsOf: ListingsOf) {
-        val changes = account.mailChanges(mailboxes, cache)
-        val queries = listingsOf(changes.mailboxes)
-        val saved = cache.listings(loginId, queries)
-        val pages = queries.map { PageRequest(it, position = 0, limit = maxOf(page, saved[it.key]?.ids?.size ?: 0)) }
-        val listings = queries.map { it.key }.zip(connection.refreshPages(accountId, pages, saved, page)).toMap()
+        val expected = cache.listPages(loginId, listingsOf(mailboxes.cached(loginId)), page)
+        val early = expected.takeIf { it.requests.size <= connection.session().callBatch - SYNC_CALLS }
+        val changes = account.mailChanges(mailboxes, cache, early?.refreshCalls(accountId, page).orEmpty())
+        val answered =
+            early
+                ?.requests
+                .orEmpty()
+                .map { it.query.key }
+                .zip(changes.listings)
+                .toMap()
+        val wanted = cache.listPages(loginId, listingsOf(changes.mailboxes), page)
+        // A list that came back without an answer cannot follow its changes, so it loads again.
+        val open = ListPages(wanted.requests.filter { answered[it.query.key] == null }, wanted.saved - answered.keys)
+        val loaded =
+            open.requests
+                .map { it.query.key }
+                .zip(connection.refreshPages(accountId, open, page))
+                .toMap()
+        val listings = wanted.requests.map { it.query.key }.associateWith { answered[it] ?: loaded.getValue(it) }
         store(listings, listings.values.flatMap { it.ids }.toSet(), changes)
     }
 
@@ -58,6 +78,29 @@ internal class MailAccountLists(
         val added = listings.flatMap { (key, listing) -> listing.ids - saved[key]?.ids.orEmpty().toSet() }
         store(listings, added.toSet(), changes = null)
     }
+
+    /**
+     * The first [page] rows [filter] finds, in one `Email/query` over all of its mailboxes, without
+     * a total, which costs a server more than the rows. They are not kept as a list, so searches
+     * tried once take no room; see [keep] for their mail.
+     */
+    suspend fun find(
+        filter: JmapFilter,
+        sort: FilterSort,
+        conversations: Boolean,
+    ): Listing {
+        val collapse = mapOf("collapseThreads" to JsonPrimitive(conversations))
+        val found = connection.call(QueryMethod(EmailType, accountId, filter, receivedOrder(sort), page, collapse))
+        val applied = found.limit?.toInt()?.coerceAtMost(page) ?: page
+        return Listing(found.ids, hasMore = found.ids.size >= applied)
+    }
+
+    /** Whether the cache lacks any of the mail [rowIds] need, which [keep] then loads. */
+    suspend fun lacks(rowIds: Set<String>): Boolean =
+        !wantedMail(rowIds, ObjectChanges.NONE, ObjectChanges.NONE).isEmpty
+
+    /** Loads and saves what [rowIds] need that the cache lacks. */
+    suspend fun keep(rowIds: Set<String>) = store(emptyMap(), rowIds, changes = null)
 
     /**
      * Each of [queries] with its next page. A page starts after the list's last row the cache
@@ -85,8 +128,8 @@ internal class MailAccountLists(
     }
 
     /**
-     * The last row of each saved listing of [queries] whose cached email is still in the list's
-     * mailbox, looked for among the listing's last page of rows.
+     * The last row of each saved listing of [queries] whose cached email is still in one of the
+     * list's mailboxes, looked for among the listing's last page of rows.
      */
     private suspend fun lastKept(
         queries: List<ListingQuery>,
@@ -96,7 +139,13 @@ internal class MailAccountLists(
         val held = cache.objects(loginId, CacheKind.Email, EmailObject.serializer(), rowIds)
         return queries
             .mapNotNull { query ->
-                val kept = saved[query.key]?.ids?.lastOrNull { query.mailboxId in held[it]?.boxes.orEmpty() }
+                val kept =
+                    saved[query.key]?.ids?.lastOrNull { id ->
+                        held[id]?.boxes.orEmpty().any {
+                            it in
+                                query.mailboxIds
+                        }
+                    }
                 kept?.let { query.key to it }
             }.toMap()
     }
@@ -158,6 +207,9 @@ internal class MailAccountLists(
         ids: Set<String>,
     ): Set<String> = if (ids.isEmpty()) emptySet() else cache.read(loginId, kind, ids).keys
 }
+
+/** The most calls that bring the mailboxes, emails, and threads up to date in one request. */
+private const val SYNC_CALLS = 7
 
 /**
  * This listing with [next], the page after one of its rows, added. The page repeats rows the

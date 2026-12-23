@@ -26,7 +26,7 @@ class InboxFeedRecentTest {
             source.cachedReads.last().complete(snapshot("a"))
             source.loads.last().complete(snapshot("a"))
             runCurrent()
-            state.remove("c")
+            state.rows.remove("c")
             state.query = MailQuery()
             assertEquals(listOf("a", "b"), state.messages.map { it.id }, "Shown before any read, without the moved row")
             runCurrent()
@@ -34,5 +34,24 @@ class InboxFeedRecentTest {
             source.loads.last().complete(snapshot("a", "b"))
             runCurrent()
             assertEquals(listOf("a", "b"), state.messages.map { it.id })
+        }
+
+    @Test
+    fun aFilterShowsTheMatchingRowsAtOnce() =
+        runTest {
+            val source = GatedSource()
+            val state = InboxFeedState(source, this)
+            state.refresh()
+            runCurrent()
+            source.cachedReads.single().complete(snapshot())
+            source.loads.single().complete(snapshot("a", "b", "c"))
+            runCurrent()
+            source.narrowing = { shown -> shown.filter { it.id == "b" } }
+            state.query = MailQuery(filters = InboxFilters(status = ReadStatus.Unread))
+            assertEquals(listOf("b"), state.messages.map { it.id }, "Before any read")
+            source.narrowing = { emptyList() }
+            state.query = MailQuery(filters = InboxFilters(status = ReadStatus.Read))
+            assertEquals(listOf("b"), state.messages.map { it.id }, "The list never blanks first")
+            source.answerRest()
         }
 }

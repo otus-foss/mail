@@ -42,7 +42,7 @@ import com.otusfoss.mail.core.settings.presentation.icon
 import com.otusfoss.mail.feature.inbox.presentation.ConversationRowModel
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
 import com.otusfoss.mail.feature.inbox.presentation.ListFrame
-import com.otusfoss.mail.feature.inbox.presentation.conversationRows
+import com.otusfoss.mail.feature.inbox.presentation.conversationRow
 
 @Composable
 internal fun InboxBody(
@@ -75,10 +75,6 @@ private fun ConversationList(
     mixed: Boolean,
 ) {
     val today = mailToday()
-    val rows =
-        remember(messages, frame.look, dateFormatter, today, mixed) {
-            conversationRows(messages, frame.look, dateFormatter, today, mixed)
-        }
     val ids = remember(messages) { messages.map { it.id } }
     val currentIds by rememberUpdatedState(ids)
     val currentGestures by rememberUpdatedState(gestures)
@@ -99,7 +95,10 @@ private fun ConversationList(
     ) {
         listNotices(status, frame)
         itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
-            val model = rows[message.id] ?: return@itemsIndexed
+            val model =
+                remember(message, frame.look, dateFormatter, today, mixed) {
+                    conversationRow(message, frame.look, dateFormatter, today, mixed)
+                }
             ConversationItem(message, model, ids, index, gestures, selectionSwipe)
         }
         if (status.loadingMore) loadingMoreFooter()
@@ -197,7 +196,7 @@ internal fun InboxEmptyState(
     onReset: () -> Unit,
     onRefresh: () -> Unit,
 ) {
-    if (status.loading || status.loadingMore) {
+    if (status.fetching) {
         // A filtered list keeps searching later pages, so an empty one is not a final answer yet.
         if (filtered) {
             EmptyState("Searching mail", null, Res.drawable.symbol_search)

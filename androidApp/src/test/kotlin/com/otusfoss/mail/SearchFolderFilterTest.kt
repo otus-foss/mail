@@ -61,7 +61,7 @@ class SearchFolderFilterTest {
                         inboxContext {
                             this.filters = filters
                             filterOptions = FilterPanelFixtures.options
-                            mailboxSearch = MailboxSearch(load = { loaded += it })
+                            mailboxSearch = MailboxSearch(load = { scope, _ -> loaded += scope })
                         },
                 )
             }
@@ -102,7 +102,7 @@ class SearchFolderFilterTest {
                             this.filters = filters
                             filterOptions =
                                 FilterPanelFixtures.options.copy(folders = false, kind = ListKind.Folder)
-                            mailboxSearch = MailboxSearch(load = { loaded += it })
+                            mailboxSearch = MailboxSearch(load = { scope, _ -> loaded += scope })
                             searchFolders = setOf(dev)
                         },
                 )
@@ -111,7 +111,7 @@ class SearchFolderFilterTest {
         compose.openSearch("Search Dev")
         // The search starts on the page's own scope, with no load of all mail on the way.
         compose.runOnIdle {
-            assertEquals(listOf<MailScope?>(null), loaded)
+            assertEquals(setOf<MailScope?>(null), loaded.toSet())
             assertEquals(InboxFilters(), filterState?.applied)
         }
         // Default folder selection is not counted as an active filter in the pane.
@@ -155,7 +155,7 @@ class SearchFolderFilterTest {
                             this.filters = filters
                             filterOptions =
                                 FilterPanelFixtures.options.copy(folders = false, kind = ListKind.Folder)
-                            mailboxSearch = MailboxSearch(load = { loaded += it })
+                            mailboxSearch = MailboxSearch(load = { scope, _ -> loaded += scope })
                             searchFolders = setOf(dev)
                         },
                 )

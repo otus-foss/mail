@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
@@ -39,6 +40,13 @@ class CategorizedMailSource(
         scope: MailScope,
         query: MailQuery,
     ): InboxSnapshot = source.more(scope, query).sorted()
+
+    override suspend fun search(
+        scope: MailScope,
+        query: MailQuery,
+        search: InboxSearch,
+        limit: Int,
+    ): InboxSnapshot = source.search(scope, query, search, limit).sorted()
 
     private suspend fun InboxSnapshot.sorted(): InboxSnapshot {
         if (!records.active) return this

@@ -38,7 +38,7 @@ class EmptyAccountPickerTest {
         val context =
             inboxContext {
                 this.pills = pills
-                mailboxSearch = MailboxSearch(mailboxes, accounts) { loaded += it }
+                mailboxSearch = MailboxSearch(mailboxes, accounts) { scope, _ -> loaded += scope }
             }
         compose.show { OtusTheme { InboxScreen(emptyList(), context = context) } }
     }

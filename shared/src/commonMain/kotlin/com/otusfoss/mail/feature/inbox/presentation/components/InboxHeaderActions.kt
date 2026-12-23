@@ -11,12 +11,12 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.panels.components.PanelExpansion
 import com.otusfoss.mail.core.messages.domain.FolderRef
-import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.countScope
 import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
 import com.otusfoss.mail.feature.inbox.presentation.InboxState
+import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
 
 /**
  * Closes [state]'s search and the keyboard, also on system back while searching, and turns off the
@@ -50,6 +50,7 @@ internal class InboxHeaderActions(
     val expansion: PanelExpansion,
     val grown: @Composable () -> Unit,
     private val searchChanges: SearchFilterChanges,
+    val status: InboxStatus,
 ) {
     /** Whether an overlay or the grown panel covers the list. */
     fun covers(state: InboxState): Boolean = overlays.cover(state) || expansion.expanded
@@ -76,14 +77,14 @@ internal class InboxHeaderActions(
 
 /**
  * The control panel's actions on [page], and the room it grows into: the quick view's modules
- * read [filters] and [messages] and open a file's mail by [rows].
+ * read [filters] and the [loaded] mail and open a file's mail by [rows].
  */
 @Composable
 internal fun rememberHeaderActions(
     state: InboxState,
     page: InboxContext,
     filters: InboxFilterState,
-    messages: List<MailMessage>,
+    loaded: LoadedMail,
     rows: InboxRows,
     onOpenNavigation: () -> Unit,
     dateFormatter: DateFormatter,
@@ -101,9 +102,9 @@ internal fun rememberHeaderActions(
     // Results showing take the cursor from the field, so a tap on it is a fresh focus again.
     LaunchedEffect(state.resultsShown) { if (state.resultsShown) focus.clearFocus() }
     val overlays = rememberInboxOverlays(filters)
-    val sources = QuickSources(filters, page, messages, rows.gestures.onOpen) { expansion.collapse() }
+    val sources = QuickSources(filters, page, loaded.messages, rows.gestures.onOpen) { expansion.collapse() }
     val room =
-        SearchRoom(state, sources, rows.gestures, dateFormatter, changes) {
+        SearchRoom(state, sources, rows.gestures, dateFormatter, changes, loaded) {
             focus.clearFocus()
             expansion.expandTo(Int.MAX_VALUE)
         }
@@ -114,6 +115,7 @@ internal fun rememberHeaderActions(
         expansion,
         grownPanel(expansion, sources, room, dateFormatter),
         changes,
+        loaded.status,
     )
 }
 

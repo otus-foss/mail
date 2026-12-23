@@ -93,7 +93,7 @@ class JmapMailSourceCacheTest {
             val calls = server.calls.size
             assertEquals(listOf("m1", "m2"), loaded())
             assertEquals(emptySet(), rowFetches(calls))
-            assertEquals(2, server.bodies.size - requests, "Changes with the mailboxes, then the list")
+            assertEquals(1, server.bodies.size - requests, "Changes with the mailboxes and the list")
             assertTrue(server.calls.drop(calls).any { it.first == "Email/changes" })
         }
 
