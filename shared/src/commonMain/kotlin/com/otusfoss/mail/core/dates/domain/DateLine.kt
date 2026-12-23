@@ -100,11 +100,14 @@ private fun endsSentence(
                 0
             }
         }
-    if (found >= 0) return dot == dates[found].range.last && text.getOrNull(dot + 2)?.isUpperCase() == true
+    val next = text.getOrNull(dot + 2)
+    if (found >= 0) return dot == dates[found].range.last && next?.isUpperCase() == true
     var start = dot
     while (start > 0 && dot - start <= LONGEST_ABBREVIATION && folded[start - 1].isLetter()) start--
     val word = folded.substring(start, dot)
-    return word.length != 1 && word !in ABBREVIATIONS
+    // "Am 28. geht es nicht": the dot of a number, with the sentence going on.
+    val counts = dot > 0 && folded[dot - 1].isDigit() && next?.isLowerCase() == true
+    return !counts && word.length != 1 && word !in ABBREVIATIONS
 }
 
 private const val MAX_CHARS = 64_000

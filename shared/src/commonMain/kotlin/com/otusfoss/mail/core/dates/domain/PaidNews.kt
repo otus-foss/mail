@@ -26,7 +26,7 @@ private fun saysItArrived(
             !OTHER_OR_BACK.containsMatchIn(sentence)
     return thisTime ||
         (says(sentence, PAID_IN_FULL) && !namesAnEarlierBill(sentence)) ||
-        (!dueAhead && says(sentence, PAID_WORDS))
+        (!dueAhead && says(sentence, PAID_WORDS) && !OTHER_OR_BACK.containsMatchIn(sentence))
 }
 
 /**

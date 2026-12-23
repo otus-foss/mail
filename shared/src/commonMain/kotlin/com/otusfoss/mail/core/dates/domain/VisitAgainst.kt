@@ -114,7 +114,7 @@ private val INVITES_ANYONE =
                 "come (?:and(?! (?:$JOB_VERBS) )|along)",
             ) +
             listOf("(?:come|visit) (?:us|in)", "our (?:new|next open)") +
-            listOf("buchen sie", "jetzt", "melden sie sich", "melde dich", "reservieren sie", "verfügbar") +
+            listOf("buchen sie", "jetzt(?! am)", "melden sie sich", "melde dich", "reservieren sie", "verfügbar") +
             listOf("freie (?:termine|plätze)", "noch (?:plätze|termine)", "tag der offenen tür", "jede[nrs]?") +
             listOf("wöchentlich", "kommen sie vorbei", "reservez", "inscrivez", "disponibles?", "places restantes") +
             listOf("portes ouvertes", "venez", "chaque", "tous les", "prenota (?:ora|subito|il|la|un)", "iscriviti") +

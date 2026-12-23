@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.SAME_SENTENCE
 import com.otusfoss.mail.core.text.foldedRegex
 import kotlinx.datetime.LocalDate
 
@@ -95,8 +96,9 @@ private val SETTLED_FOR_READER =
             // English
             """your (?:\p{L}{1,14} )?(?:booking|reservation|place|seats?|table|tickets|appointment|""" +
             """registration|spot)|""" +
-            """you(?:'re| are| have been|'ve been) (?:all )?(?:booked|registered|confirmed|signed up|invited|""" +
-            """down for|on the (?:list|guest list))|""" +
+            """you(?:'re| are| have been|'ve been) (?:all |now |already )?(?:booked|registered|confirmed|""" +
+            """signed up|invited|""" +
+            """down for|on the (?:list|guest list)|in (?:the|our) (?:diary|calendar|book) for)|""" +
             """you(?:'ve| have) (?:booked|registered|signed up|got (?:a|your))|""" +
             """you(?:'re| are) (?:in(?=[:,!.])|going(?=[:!.]|$))|""" +
             """we(?:'ve| have) (?:booked|registered|reserved|entered|put|signed|saved|added) (?:you|your)|""" +
@@ -104,9 +106,12 @@ private val SETTLED_FOR_READER =
             """having) you|come to (?:our|my) |booked you (?:on|onto|in)|""" +
             """(?:the (?:place|spot|seat) is yours|off the waiting ?list)|""" +
             """i(?:'ve| have) (?:booked|registered|entered|put|saved|added) (?:you|your)|""" +
-            """ich habe (?:sie|dich|euch) (?:\p{L}{1,12} )?""" +
-            """(?:eingetragen|vorgemerkt|reserviert|angemeldet|gebucht)|""" +
-            """je (?:vous|t') ?ai (?:inscrit|reserve|note)|(?:vi|ti) ho (?:segnat|prenotat|iscritt)\p{L}|""" +
+            """(?:i|we)(?:'ve| have) got you (?:down|booked|in)|""" +
+            """(?:ich habe|habe ich) (?:sie|dich|euch)(?![\p{L}])$SAME_SENTENCE{0,60}?(?<![\p{L}])""" +
+            """(?:eingetragen|vorgemerkt|reserviert|angemeldet|(?:um)?gebucht)|""" +
+            """(?:je (?:vous |t')ai|nous (?:vous|t') ?avons) (?:bien )?(?:inscrit|reserve|note|""" +
+            """mis(?= (?:au|le|pour(?: le)?) (?:$NAMED_DAY|\d)))|""" +
+            """(?:vi |ti |la |l')(?:ho|abbiamo) (?:segnat|prenotat|iscritt|mess)\p{L}|""" +
             """(?:feiern|celebrate) with (?:you|us)|join us to celebrate|mit (?:euch|dir|ihnen) (?:zu )?feiern|""" +
             """(?:love|like|delighted) (?:for )?you to join us|""" +
             """(?:te|vous) compter parmi nous|feter (?:ca|""" +
@@ -115,7 +120,8 @@ private val SETTLED_FOR_READER =
             """(?:ihre?|deine?|eure?) (?:\p{L}{0,12}buchung|\p{L}{0,12}reservierung|\p{L}{0,12}anmeldung|""" +
             """plätze?|tickets|karten|\p{L}{0,16}termin)|(?:sie sind|du bist|ihr seid) (?:\p{L}{1,12} )?""" +
             """(?:angemeldet|eingeladen|dabei|eingetragen|vorgemerkt|gebucht|eingeplant)|""" +
-            """wir (?:haben|freuen uns)[^.!?]{0,60}?(?:eingetragen|vorgemerkt|reserviert|angemeldet|gebucht|""" +
+            """wir (?:haben|freuen uns)$SAME_SENTENCE{0,60}?(?:eingetragen|vorgemerkt|reserviert|angemeldet|""" +
+            """gebucht|""" +
             """eingeplant|auf (?:sie|dich|euch|ihren|deinen|euren|ihr kommen|dein kommen))|""" +
             """laden (?:wir )?(?:sie|dich|euch)|""" +
             // French

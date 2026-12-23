@@ -18,9 +18,12 @@ internal fun calledOffForTheReader(
     mail: List<Said>,
 ): List<Said> {
     val left = calling.filterNot { isARule(it.words) }
-    if (mail.none { saysTheReadersStands(it.words) }) return left
+    if (!saysTheReadersStands(mail)) return left
     return left.filter { it.days.isNotEmpty() || THE_READERS_OWN.containsMatchIn(it.words) }
 }
+
+/** Whether a sentence of [mail] says that the reader's own visit stands. */
+internal fun saysTheReadersStands(mail: List<Said>): Boolean = mail.any { saysTheReadersStands(it.words) }
 
 /** Whether the mail says that the reader was put on another train or flight. */
 internal fun saysRebooked(mail: List<Said>): Boolean = mail.any { REBOOKED.containsMatchIn(it.words) }
@@ -31,12 +34,16 @@ internal fun isARule(sentence: String): Boolean =
         (WOULD.containsMatchIn(sentence) && ONLY_THEN.containsMatchIn(sentence))
 
 private fun saysTheReadersStands(sentence: String): Boolean =
+    SEE_YOU.containsMatchIn(sentence) || AS_IT_IS.containsMatchIn(sentence) || standsForTheReader(sentence)
+
+private fun standsForTheReader(sentence: String): Boolean =
     STANDS.containsMatchIn(sentence) &&
         OF_THE_READER.containsMatchIn(sentence) &&
         !A_NEW_ONE.containsMatchIn(sentence) &&
         !NO_LONGER.containsMatchIn(sentence) &&
-        // "Your cancellation is confirmed" confirms the call-off.
-        !OF_A_CALL_OFF.containsMatchIn(sentence) &&
+        !MONEY_KEPT.containsMatchIn(sentence) &&
+        // "Your cancellation is confirmed" confirms the call-off. "Mardi est annulé, jeudi est maintenu" does not.
+        STANDS.findAll(sentence).any { !OF_A_CALL_OFF.containsMatchIn(sentence.around(it.range)) } &&
         !sentence.isSupposed()
 
 /** A holiday named as a time, not as a reason: "wegen der Ferien" cancels this very lesson. */
@@ -64,7 +71,7 @@ private val STANDS =
         """(?<![\p{L}])(?:goes ahead|still (?:on|confirmed|stands)|stands|stays|""" +
             """(?:is|remains) (?:still )?(?:unaffected|unchanged|safe|the same)|remains (?:confirmed|booked)|""" +
             // A plain "is confirmed" may head a mail that goes on to cancel; "yours is" tells it apart.
-            """(?<=(?<![\\p{L}])(?:yours|la vôtre|la (?:sua|tua)(?=,| è))[^.!?]{0,60}?)""" +
+            """(?<=(?<![\p{L}])(?:yours|la vôtre|la (?:sua|tua)(?=,| è))[^.!?]{0,60}?)""" +
             """(?:is confirmed|confirmée?|confermat[oa]|bestätigt)|""" +
             """(?:not|isn't) affected|(?:does not|doesn't) affect|nothing changes|unaffected|takes place|""" +
             """findet(?: \p{L}{1,12}){0,3}? statt|bleibt|besteht|ändert sich nichts|betrifft[^.!?]{0,30}? nicht|""" +
@@ -72,8 +79,36 @@ private val STANDS =
             """maintenue?|a(?: bien)? lieu|reste (?:confirmée?|fixée?|prévue?|maintenue?|inchangée?)|""" +
             """rien ne change|n'est pas concernée?|ne vous concerne pas|vous attend|(?:resta|rimane) confermat[oa]|""" +
             """resta|rimane|""" +
-            """si fa|non cambia|non (?:la|ti|vi) riguarda|parte regolarmente|è valida|""" +
+            """si fa|ci siamo|non cambia|non (?:la|ti|vi) riguarda|parte regolarmente|è valida|""" +
             """as (?:planned|arranged|agreed|booked|usual))(?![\p{L}])""",
+    )
+
+/** "See you on the 28th", "Bis Donnerstag!", "À jeudi": the sender still counts on it. */
+private val SEE_YOU =
+    foldedRegex(
+        """^ ?(?:see you (?:on|then|there|at|(?:next )?$NAMED_DAY)|""" +
+            """bis (?:zum \d|(?:am |nächsten )?$NAMED_DAY)|(?:à|a) $NAMED_DAY(?=[ .!]|$))""",
+    )
+
+/** "The time is the same", "looking forward to it", "let's leave it as it is", "wir lassen es so". */
+private val AS_IT_IS =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:leave|keep) (?:it|things|everything) as (?:it is|they are|planned)|""" +
+            """lassen (?:wir )?(?:es|alles) (?:also |dann )?(?:so|dabei|wie)|(?:bleibt|bleiben) (?:es |""" +
+            """alles )?(?:so|dabei|""" +
+            """beim alten)|gard(?:e|ons|ez) (?:donc )?(?:l'heure|la date|le rendez-vous)|""" +
+            """lasciamo (?:tutto )?(?:com'è|così)|""" +
+            """(?:time|day|date) (?:is|stays|remains) (?:the same|unchanged)|""" +
+            // The other day is the one that is off.
+            """(?:but|aber|mais|ma) (?:on |am |le )?$NAMED_DAY (?:is|ist|est|è|va|geht|klappt|passt) (?:fine|ok|""" +
+            """okay|""" +
+            """on|good|gut|bien|bon|bene)|(?:but|aber|mais|ma) (?:am )?$NAMED_DAY (?:geht|klappt|passt)|""" +
+            """(?:looking|look) forward to (?:it|seeing you(?: (?:then|there|both|all))?)(?= ?(?:[.!]|$))|""" +
+            """an der (?:zeit|uhrzeit) ändert sich nichts|(?:uhrzeit|zeit|termin) bleibt|""" +
+            """freue(?:n)? (?:mich|uns)(?: schon| sehr)?(?: (?:darauf|drauf|auf (?:sie|dich|euch)))?(?= ?(?:[.!]|""" +
+            """$))|""" +
+            """(?:l'heure|la date|l'horaire) (?:ne change pas|reste)|""" +
+            """(?:l'orario|la data|l'ora) (?:resta|rimane|non cambia))(?![\p{L}])""",
     )
 
 private val OF_THE_READER =
@@ -97,6 +132,10 @@ private val A_NEW_ONE =
     foldedRegex("""(?<![\p{L}])(?:new|neue[mnrs]?|neu|nouveau|nouvel(?:le)?|nuov[oa]|instead|stattdessen)(?![\p{L}])""")
 
 private val NO_LONGER = foldedRegex("""(?<![\p{L}])(?:no longer|nicht mehr|ne plus|non più)(?![\p{L}])""")
+
+/** "Your credit stays on your account". */
+private val MONEY_KEPT =
+    foldedRegex("""(?<![\p{L}])(?:credit|voucher|deposit|guthaben|gutschein|avoir|acompte|credito|buono)(?![\p{L}])""")
 
 private val REBOOKED =
     foldedRegex(

@@ -594,6 +594,11 @@ names another time ("last month", a month, "Quittung Dezember") is about an earl
 a zero or a payment that stands before the amount owed now, or a paid day before the bill's own day. A subject follows the same rules and gives way to a body
 that asks for money. "Not paid" is the opposite of paid.
 
+A later mail of the conversation can say it in more ways (`MoneyArrived.kt`): the reader's money came
+in ("your transfer landed", "we can see your payment"), an insurer paid, nothing is left to do, the
+account is clear, or the bill was a mistake and can be ignored. "Not yet", money that goes to the
+reader, a part of the sum, and another month's bill do not count.
+
 Each date keeps the words it was read from, at most about 120 characters, with the place of the
 date in them. A body is quoted before the subject.
 
@@ -702,6 +707,28 @@ the thing done) and nothing clears it. A mail's own date does not ask here. It i
   [when a sender calls a visit off](#when-a-sender-calls-a-visit-off).
 
 A day given up for another is taken back too: "I've put you down for 18 instead of 11 February".
+
+Many senders use no such word at all. A later mail also takes the visit back when it:
+
+- **says no to a day** (`DayFails.kt`): "Thursday isn't going to work", "am 28. geht es nicht". Only
+  small words may stand between the day and the "no", so a lift that is out of order on Thursday
+  leaves the visit. A sender's place that is closed on a day, or until further notice, counts too; a
+  closed car park or a closed afternoon does not;
+- **gives the visit up** (`GivenUp.kt`): it takes note of the reader's cancellation, took the reader
+  off the list, gave the place to someone else, or says that something came up;
+- **gives another day** (`AnotherDay.kt`): "as discussed, we'll see you on Thursday 4 February". The
+  finder may not know the words around the new day, and the old one is wrong all the same. So every
+  day but the named one goes (`Withdrawal.except`). A deadline, an offer, a question, and a second
+  visit ("your next one") replace nothing;
+- **shows two weak signs** (`WeakSigns.kt`): an apology, somebody ill, something broken, a refund, a
+  "no" near a day, talk of another day, a promise to be in touch. One alone says little. At least
+  one of the two has to be of the visit itself, so "sorry, the card machine is broken" leaves it.
+
+A sentence that keeps the visit outweighs a call-off without a day: "yours stays as it is", "the time
+is the same", "looking forward to it", "see you on Thursday" (`Standing.kt`).
+
+Wordings that none of these knows still leave an old date on screen. A mail that names the new day in
+a form that the finder reads is always right, since the newest date shows.
 
 A newer mail also takes back:
 

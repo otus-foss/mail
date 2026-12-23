@@ -35,4 +35,4 @@ private val NOT_HAPPENING =
     )
 
 /** "entfällt" also speaks of a fee, so it counts only beside a word for the visit. */
-private val DROPS_OUT = foldedRegex("""(?<![\p{L}])(?:entfällt|entfallen)(?![\p{L}])""")
+internal val DROPS_OUT = foldedRegex("""(?<![\p{L}])(?:entfällt|entfallen)(?![\p{L}])""")

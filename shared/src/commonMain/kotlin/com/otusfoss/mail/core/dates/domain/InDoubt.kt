@@ -10,7 +10,20 @@ import kotlinx.datetime.LocalDate
  */
 
 /** Whether the folded [sentence], news from the sender, may say that the visit is off or moved. */
-internal fun mayBeOff(sentence: String): Boolean {
+internal fun mayBeOff(sentence: String): Boolean =
+    callsItOff(sentence) ||
+        saysTheDayFails(sentence) ||
+        (
+            (saysDoesNotHappen(sentence) || DROPS_OUT.containsMatchIn(sentence)) && namesADay(sentence) &&
+                !leavesTheVisit(sentence)
+        ) ||
+        isClosedThen(sentence)
+
+private fun namesADay(sentence: String): Boolean = A_DAY.containsMatchIn(withEachDaySpoken(sentence))
+
+private val A_DAY = foldedRegex("""(?<![\p{L}])$NAMED_DAY(?![\p{L}])""")
+
+private fun callsItOff(sentence: String): Boolean {
     val words = PLACE_MOVED.replace(sentence, " ")
     return CALLING.containsMatchIn(words) &&
         (BY_THE_SENDER.containsMatchIn(words) || DONE.containsMatchIn(words)) &&
@@ -23,13 +36,15 @@ internal fun daysGivenUp(
     arrived: LocalDate,
 ): List<LocalDate> =
     sentences
-        .filterNot { it.words.isSupposed() || OFFERED.containsMatchIn(it.words) }
-        .flatMap { sentence -> sentence.days.filter { IN_ITS_PLACE.containsMatchIn(it.lead) } }
+        .map { sentence -> sentence to sentence.days.filter { IN_ITS_PLACE.containsMatchIn(it.lead) } }
+        .filterNot { (said, days) -> days.isEmpty() || said.words.isSupposed() || AN_OFFER.containsMatchIn(said.words) }
+        .flatMap { it.second }
         .mapNotNull { possibleDays(it.date, arrived, DateKind.Event)?.singleOrNull() }
 
 private val IN_ITS_PLACE =
     foldedRegex(
-        """(?<![\p{L}])(?:instead of|statt(?: am)?|au lieu du|invece (?:del |dell'))(?: \p{L}{2,12},?)? ?$""",
+        """(?<![\p{L}])(?:instead of|rather than|statt(?: am)?|nicht mehr(?: am)?|au lieu du|(?:et )?non plus le|""" +
+            """(?:e )?non più (?:il|l')|invece (?:del |dell'))(?: \p{L}{2,12},?)? ?$""",
     )
 
 private fun leavesTheVisit(sentence: String): Boolean = isNoNews(sentence) || isOfSomethingElse(sentence)
@@ -45,7 +60,7 @@ private fun isNoNews(sentence: String): Boolean =
         NEGATED.containsMatchIn(sentence) ||
         MAYBE.containsMatchIn(sentence) ||
         NOT_AT_ALL.containsMatchIn(FALLS_THROUGH.replace(sentence, "")) ||
-        sentence.split(',', ':').any { CALLING.containsMatchIn(it) && OFFERED.containsMatchIn(it) }
+        sentence.split(',', ':').any { CALLING.containsMatchIn(it) && AN_OFFER.containsMatchIn(it) }
 
 private fun isOfSomethingElse(sentence: String): Boolean =
     ANOTHERS.containsMatchIn(sentence) ||
@@ -56,16 +71,21 @@ private fun isOfSomethingElse(sentence: String): Boolean =
         namesAnotherThing(sentence)
 
 private const val CALL_WORDS =
-    """(?:cancel(?:led|ed|ling|ing)?|postpon(?:e|ed|ing)|reschedul(?:e|ed|ing)|""" +
+    """(?:cancel(?:led|ed|ling|ing)?|released|postpon(?:e|ed|ing)|reschedul(?:e|ed|ing)|""" +
         """rearrang(?:e|ed|ing)|call(?:ed|ing)?(?=[^.!?]{0,30}? off(?![\p{L}]))|""" +
         """mov(?:e|ed|ing)(?! house| with the| on to| in(?![\p{L}]))|""" +
-        """(?:is|are)(?: now)? off|""" +
+        """(?:is|are)(?: now)? off(?! (?:sick|ill|work|duty|today|on|for|until))|""" +
         """abgesagt|absagen|abzusagen|sagen?(?=[^.!?]{0,60}? ab(?![\p{L}]))|storniert|stornieren|""" +
         """annulliert|gestrichen|gelöscht|verschoben|verschiebe[n]?|verlegt|verlege[n]?|""" +
-        """wird(?: \p{L}{1,14}){0,4}? nichts|(?:pushed|put)(?=[^.!?]{0,30}? back(?![\p{L}]))|""" +
+        """wird(?: \p{L}{1,14}){0,4}? nichts|(?:push(?:ed|ing)?|put)(?=[^.!?]{0,30}? back(?![\p{L}]))|""" +
+        """(?:schieben|geschoben)(?! sie)|fällt(?=[^.!?]{0,40}? aus(?![\p{L}]))|""" +
+        """(?:findet|finden)(?=[^.!?]{0,60}? nicht(?: mehr)? statt(?![\p{L}]))|""" +
+        """put off|deferred|vertag(?:en|t)|auf(?:zu)?schieben|aufgeschoben|abgeblasen|""" +
+        """repouss(?:é|ée|és|er|ons)|posticip(?:are|iamo|at[oaie])|slitta(?:re|no)?|""" +
         """annul(?:é|ée|és|ées|er|ons)|report(?:é|ée|és|er|ons)|déplac(?:é|ée|és|er|ons)|""" +
-        """décal(?:é|ée|és|er|ons)|supprim(?:é|ée|er|ons)|avancée?|""" +
-        """annullat[oaie]|annullare|annulliamo|annullo|disdett[oaie]|disdire|disdico|""" +
+        """décal(?:é|ée|és|er|ons)|supprim(?:é|ée|és|ées|er|ons)|suspendue?s?|suspended|avancée?|""" +
+        """ausgesetzt|sospes[oaie]|cancellat[oaie]|annullat[oaie]|annullare|annulliamo|annullo|disdett[oaie]|""" +
+        """disdire|disdico|""" +
         """rimand(?:are|iamo|o|at[oaie])|rinvi(?:are|amo|o|at[oaie])|spost(?:are|iamo|o|at[oaie])|""" +
         """anticip(?:are|iamo|at[oaie])|salta(?:no)?)"""
 
@@ -102,20 +122,25 @@ private val BY_THE_SENDER =
     )
 
 private const val AUXILIARY =
-    """(?:has|have|had|was|were|is|are|been|got|ist|sind|wurde|wurden|habe|haben|hat|été|est|sont|è|sono|""" +
+    """(?:has|have|had|was|were|is|are|been|got|consider|ist|sind|wurde|wurden|habe|haben|hat|été|est|sont|è|sono|""" +
         """stat[oaie])"""
 
 private const val PARTICIPLE =
-    """(?:cancell?ed|postponed|rescheduled|moved|called off|abgesagt|storniert|annulliert|gestrichen|gelöscht|""" +
-        """verschoben|verlegt|annulée?s?|reportée?s?|déplacée?s?|décalée?s?|supprimée?s?|avancée?s?|""" +
-        """annullat[oaie]|disdett[oaie]|rimandat[oaie]|rinviat[oaie]|spostat[oaie]|anticipat[oaie])"""
+    """(?:cancell?ed|released|postponed|rescheduled|moved|called off|""" +
+        """abgesagt|storniert|annulliert|gestrichen|gelöscht|""" +
+        """verschoben|verlegt|vertagt|aufgeschoben|abgeblasen|put off|deferred|repoussée?s?|annulée?s?|""" +
+        """reportée?s?|déplacée?s?|décalée?s?|supprimée?s?|avancée?s?|""" +
+        """suspendue?s?|suspended|ausgesetzt|sospes[oaie]|cancellat[oaie]|annullat[oaie]|disdett[oaie]|""" +
+        """rimandat[oaie]|rinviat[oaie]|spostat[oaie]|anticipat[oaie])"""
 
 /** The thing done, or a word that is news by itself. */
 private val DONE =
     foldedRegex(
         """(?<![\p{L}])(?:$AUXILIARY(?: [^ .!?]{1,20}){0,6}? $PARTICIPLE|""" +
             """$PARTICIPLE(?: [^ .!?]{1,20}){0,3}? $AUXILIARY|""" +
-            """(?:is|are)(?: now)? off|salta(?:no)?|wird(?: \p{L}{1,14}){0,4}? nichts)(?![\p{L}])""",
+            """(?:is|are)(?: now)? off(?! (?:sick|ill|work|duty|today|on|for|until))|salta(?:no)?|slitta(?:no)?|""" +
+            """fällt|findet|finden|""" +
+            """wird(?: \p{L}{1,14}){0,4}? nichts)(?![\p{L}])""",
     )
 
 /** A bill, a payment or an order that is off takes no visit with it. */
@@ -147,7 +172,7 @@ private val NOT_AT_ALL =
     )
 
 /** What the reader may do, or how it is done. */
-private val OFFERED =
+internal val AN_OFFER =
     foldedRegex(
         """(?<![\p{L}])(?:you (?:can|may)|sie können|du kannst|ihr könnt|vous pouvez|tu peux|puoi|potete|""" +
             """si può|how to|comment (?:annuler|reporter)|come (?:annullare|disdire))(?![\p{L}])""",

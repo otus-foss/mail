@@ -36,7 +36,7 @@ private val CLOSED =
     )
 
 /** "I can't make tomorrow, could we do Friday?" states its first half. */
-private val ASKS_AFTERWARDS =
+internal val ASKS_AFTERWARDS =
     foldedRegex(
         """, (?:so )?(?:can|could|shall|would|how about|is|does|können|könnten|kann|passt|geht|ginge|wäre|wollen|""" +
             """sollen|""" +
@@ -195,7 +195,7 @@ internal val NOT_THIS_ONE =
             """(?:more|longer) than \d{1,3}|länger als \d{1,3}|""" +
             """from time to time|manchmal|gelegentlich|parfois|a volte|talvolta|""" +
             """vorher|im voraus|rechtzeitig|bei verhinderung|in advance|beforehand|at least|à l'avance|au moins|""" +
-            """con anticipo|di anticipo|d'anticipo|almeno|telefonisch|schriftlich|by (?:phone|telephone)|""" +
+            """con anticipo|di anticipo|d'anticipo|almeno|(?<!wie )telefonisch|schriftlich|by (?:phone|telephone)|""" +
             """in writing|\d{1,3} (?:hours|stunden|heures|ore)|""" +
             // Asking the reader to cancel.
             """(?:we|i) (?:have|need) to (?:ask|remind)|bitten|vous demander|chiederl[ea]|chiederti)(?![\p{L}])""",

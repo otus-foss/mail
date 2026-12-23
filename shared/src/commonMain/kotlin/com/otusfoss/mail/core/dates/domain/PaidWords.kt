@@ -275,7 +275,14 @@ internal fun speaksOfABill(text: String): Boolean = BILL_STEMS.any { it in text 
 private val BILL_STEMS =
     listOf("pay", "paid", "paie", "paga", "zahl", "regl", "receipt", "quittung", "dankend", "balance", "due") +
         listOf("betrag", "saldo", "saldat", "solde", "beglich", "settle", "acquitt", "cancel", "void") +
-        listOf("withdrawn", "storn", "aufgehoben", "annul", "credit", "gutschrift", "avoir", "money") +
+        listOf("account", "konto", "compte", "conto", "bin ", "throw", "weg", "jete", "cestin", "buttar") +
+        listOf("our side", "our end", "action", "erledigt", "zu tun", "a faire", "en ordre", "a posto") +
+        listOf("fare nulla") +
+        listOf("fare niente", "versicher", "kasse", "mutuelle", "assur", "assicur", "insur", "e through") +
+        listOf("waived", "mistake", "in error", "accident", "versehen", "irrtum", "falschlich") +
+        listOf("erreur", "errore", "sbaglio") +
+        listOf("offen", "owe", "outstanding", "nothing", "nichts", "rien", "nulla", "niente", "geld", "cheque") +
+        listOf("versament", "withdrawn", "storn", "aufgehoben", "annul", "credit", "gutschrift", "avoir", "money") +
         listOf("virement", "bonifico", "transfer", "uberweis", "ueberweis") +
         listOf(
             "charge",

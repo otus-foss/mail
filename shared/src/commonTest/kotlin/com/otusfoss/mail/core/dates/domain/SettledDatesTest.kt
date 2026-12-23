@@ -140,6 +140,18 @@ class SettledDatesTest {
         )
 
     @Test
+    fun aSenderWhoWroteTheReaderDownConfirms() =
+        check(
+            mail("Hello", "You're now booked in for Thursday 4 February 2027 at 9.30am.", "Event 2027-02-04 09:30"),
+            mail(
+                "Guten Tag",
+                "Ich habe Sie neu am Donnerstag, 4. Februar 2027 um 9.30 Uhr eingetragen.",
+                "Event 2027-02-04 09:30",
+            ),
+            mail("Bonjour", "Je vous ai mis au jeudi 4 février 2027 à 9h30.", "Event 2027-02-04 09:30"),
+        )
+
+    @Test
     fun somethingElseStaysSomethingElse() =
         check(
             mail("Booking confirmed", "Your booking is in. The pool reopens on 6 February 2027 at 07:00."),

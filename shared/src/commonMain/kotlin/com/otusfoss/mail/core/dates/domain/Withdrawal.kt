@@ -11,7 +11,8 @@ import kotlinx.serialization.Serializable
  * A date that a mail's words take back from the older mail of its conversation: a visit that is off, a
  * bill that is paid, or a plan that ended. [day] is the one they name, and [month] a month they name
  * without one; both null when they name neither.
- * [moved] says that the visit goes ahead at another time, which the mail has.
+ * [moved] says that the visit goes ahead at another time, which the mail has. [except] is the new day,
+ * for a mail that names only that.
  */
 @Serializable
 data class Withdrawal(
@@ -19,11 +20,13 @@ data class Withdrawal(
     val day: LocalDate? = null,
     val moved: Boolean = false,
     val month: Int? = null,
+    val except: LocalDate? = null,
 ) {
     /** A date the user moved is still the one its mail stated. */
     fun covers(date: MailDate): Boolean =
         date.kind == kind &&
             (day == null || day == date.namedDay) &&
+            (except == null || except != date.namedDay) &&
             (month == null || month == date.namedDay.month.number)
 
     /**
@@ -46,9 +49,9 @@ internal fun withdrawals(
 /** As above, for a mail whose lines are already read. */
 internal fun withdrawals(mail: DateMail): List<Withdrawal> {
     val (subject, arrived) = mail.subject to mail.arrived
-    val title = subject.partRead().folded()
+    val title = subject.folded()
     val words = mail.foldedTexts + title
-    val callsOff = words.any(::mayCallOff)
+    val callsOff = words.any(::maySpeakOfAVisit)
     // Reading lines costs as much as finding their dates, so a mail without a word for any of this is not read.
     if (!callsOff && words.none { speaksOfABill(it) || A_PLAN.containsMatchIn(it) }) return emptyList()
     val body = mail.bodies.flatten()
@@ -66,65 +69,6 @@ internal fun withdrawals(mail: DateMail): List<Withdrawal> {
 }
 
 /**
- * The visits and bookings that do not happen as they stood: cancelled, moved or "fällt aus". Unlike
- * [saysCancelled] a move counts, since the old day is wrong either way. One part of several says
- * nothing, and one leg of a trip only when its day is named.
- */
-private fun visitsOff(
-    title: String,
-    body: List<Said>,
-    arrived: LocalDate,
-    endsAPlan: Boolean,
-): List<Withdrawal> {
-    val heading = datedSentences(title)
-    val all = body + heading
-    // Each sentence is judged once. Only asking for another day looks at what stands before it.
-    val once = all.distinctBy { it.words }
-    // One part of several leaves the others standing.
-    if (once.any { keepsAPart(it.words) }) return emptyList()
-    val booked = once.any { namesAVisit(it.words) }
-    // "Subscription cancelled" heads news of a plan, which is no visit.
-    val cancelledAbove = heading.filter { saysInASubject(it.words) && (booked || !endsAPlan) }
-    val calling =
-        once.filter {
-            val words = asDone(it.words)
-            val known = saysCalledOff(words) && (namesAVisit(words) || (booked && saysItsStateIsOff(words)))
-            known || mayBeOff(it.words)
-        } + cancelledAbove
-    val said = calledOffForTheReader(calling, all)
-    val taken = Taken.of(said, arrived)
-    val moved = movesIt(said, all)
-    val named =
-        daysGivenUp(once, arrived).map { Withdrawal(DateKind.Event, it, moved = true) } +
-            taken.days.map { Withdrawal(DateKind.Event, it, moved) } +
-            taken.months.map { Withdrawal(DateKind.Event, moved = moved, month = it) }
-    // Asking for another day speaks of the visit, unless a sentence says that it stands.
-    val asks = said.size == calling.size && asksForAnotherDay(all, body)
-    return named.ifEmpty { listOfNotNull(Withdrawal(DateKind.Event, moved = moved).takeIf { taken.all || asks }) }
-}
-
-/** A sender who is ill names no visit, so only an order's mail is about something else. */
-private fun asksForAnotherDay(
-    all: List<Said>,
-    body: List<Said>,
-): Boolean = saysNeedsNewDay(body.map { it.words }) && all.none { ORDER_WORDS.containsMatchIn(it.words) }
-
-/**
- * An order of goods is no visit. A sender who cannot host the reader, has to cancel without saying
- * what, or took it out of the diary names one without the word.
- */
-private fun namesAVisit(sentence: String): Boolean =
-    namesWhatIsBooked(ORDER_WORDS.replace(sentence, " ")) ||
-        MEANS_A_VISIT.containsMatchIn(sentence) ||
-        VISIT_WORDS.containsMatchIn(sentence) ||
-        namesOurs(sentence) ||
-        // "The clinic on 11 March will not take place": what has a day and does not happen is one.
-        (saysDoesNotHappen(sentence) && writtenDates(sentence, sentence).isNotEmpty())
-
-/** "We have to cancel your appointment" reads as what anyone may do, and here it is done. */
-private fun asDone(sentence: String): String = sentence.replace(WE_MUST_CANCEL, "we have cancelled your")
-
-/**
  * Whether the mail says that a bill is cancelled, credited or paid. A mail that asks for money is a
  * new bill, so there only news of this payment counts, and a part payment leaves the rest due.
  */
@@ -139,10 +83,14 @@ private fun takesBackABill(
     // Most often nothing is dropped, and one reading of the page does for both.
     val body = if (above.size == lines.size) whole else Money(above)
     return saysBillOff(title, whole, lines) ||
+        (!BILL_REPLACED.containsMatchIn(whole.page) && whole.sentences.any { saysTheBillIsGone(it.words) }) ||
         (
             sentences.none(UNSETTLED::containsMatchIn) &&
                 !body.leavesARest &&
-                (paidOn || saysPaid(title, body, dueAhead = ASKS_TO_PAY.containsMatchIn(whole.page)))
+                (
+                    paidOn || saysPaid(title, body, dueAhead = ASKS_TO_PAY.containsMatchIn(whole.page)) ||
+                        (!body.asksForMoney && body.sentences.any { saysTheMoneyIsIn(it.words, title) })
+                )
         )
 }
 
@@ -191,9 +139,3 @@ private val CHANGED =
     )
 
 internal val ORDER_WORDS = Regex("""(?<![\p{L}])(?:order|\p{L}{0,20}bestellung|commande|ordine)(?![\p{L}])""")
-private val MEANS_A_VISIT =
-    Regex(
-        """(?<![\p{L}])(?:(?:host|seat|accommodate) you(?![\p{L}])|(?:have|had) to cancel[.!]?$|""" +
-            """absagen[.!]?$|(?:out of|from) (?:the|our) diary(?![\p{L}]))""",
-    )
-private val WE_MUST_CANCEL = Regex("""(?<![\p{L}])we (?:have|had) to cancel your(?![\p{L}])""")

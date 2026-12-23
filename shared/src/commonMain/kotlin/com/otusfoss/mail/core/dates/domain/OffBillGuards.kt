@@ -25,7 +25,7 @@ internal fun saysBillOff(
             !(money.statesATotal() && ASKS_TO_PAY.containsMatchIn(money.page))
 
     return CREDIT_NOTE.containsMatchIn(title) ||
-        (!REPLACED.containsMatchIn(money.page) && cancelled()) ||
+        (!BILL_REPLACED.containsMatchIn(money.page) && cancelled()) ||
         credit()
 }
 
@@ -44,7 +44,7 @@ internal fun billNumbers(text: String): Set<String> = billNumbersIn(text).toSet(
 /** Each place where [text], folded, numbers a bill. */
 internal fun billNumbersIn(text: String): List<String> = BILL_NUMBER.findAll(text).map { it.groupValues[1] }.toList()
 
-private val REPLACED =
+internal val BILL_REPLACED =
     wholeWords(
         listOf("replaces?", "replaced", "replacement", "new invoice", "corrected invoice", "revised invoice") +
             listOf("ersetzt", "korrigierte", "neue rechnung", "remplace", "remplacée?", "rectificative") +
@@ -76,7 +76,7 @@ private const val LEAD = 20
 
 /** Parts of the words the two patterns below need, which most sentences do not hold. */
 private val CANCELLED_STEMS = listOf("cancel", "void", "withdrawn", "storn", "aufgehoben", "annul")
-private val OWED_STEMS = listOf("need", "zahlt", "a payer", "a regler", "pagat")
+private val OWED_STEMS = listOf("need", "nichts", "zahlt", "a payer", "a regler", "pagat")
 
 internal const val BILL_NOUN = """(?:invoice|bill|\p{L}{0,20}rechnung|facture|fattura|bolletta)"""
 
@@ -116,7 +116,8 @@ private val NOTHING_TO_PAY =
         """(?<![\p{L}])(?:no longer needs? to be paid|""" +
             """(?:you )?(?:don't|do not) need to pay(?!(?: anything)? (?:until|before|yet|now|today))|""" +
             """(?:muss|braucht) nicht (?:mehr )?(?:be)?zahlt(?: werden)?|""" +
-            """(?:sie müssen|du musst|ihr müsst) nichts (?:mehr )?(?:be)?zahlen(?! (?:bis|bevor))|""" +
+            """(?:sie müssen|du musst|ihr müsst|""" +
+            """müssen sie) (?:\p{L}{1,8} ){0,2}?nichts (?:mehr )?(?:be)?zahlen(?! (?:bis|bevor))|""" +
             """(?:muss|braucht) nicht mehr bezahlt werden|""" +
             """n'est plus a (?:payer|regler)|non va piu pagat[ao])(?![\p{L}])""",
     )

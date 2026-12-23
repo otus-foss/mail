@@ -102,23 +102,35 @@ private val MOVED_IT =
             """(?:wir verschieben|verschieben wir) auf)(?: den| the)?,? (?:\p{L}{2,12},? )?$""",
     )
 
+private const val OF_YOURS =
+    """ (?:for|für|pour|per) (?:your|our|ihre[nr]?|unsere[nr]?|deine[nr]?|votre|notre|(?:il|la) (?:suo|sua|tuo|""" +
+        """tua)) """ +
+        """\p{L}{3,20}"""
+
 /** "Your new appointment is:", "Neu haben wir für Sie eingetragen:". */
 private val NEW_LABEL =
     foldedRegex(
         """(?<![\p{L}])(?:(?:new|neuer?|neues|nouveau|nouvel(?:le)?|nuov[oa]) (?:appointment|date|time|termin|""" +
-            """datum|rendez-vous|horaire|appuntamento|data|orario)(?: is| ist)?|neu haben wir (?:(?:für )?""" +
-            """(?:sie|dich|euch) )?(?:eingetragen|vorgemerkt|reserviert|notiert)) ?: ?(?:\p{L}{2,12},? )?$""",
+            """datum|slot|zeit|créneau|rendez-vous|horaire|appuntamento|data|orario)(?: is| ist|$OF_YOURS)?|""" +
+            """neu haben wir (?:(?:für )?(?:sie|dich|euch) )?(?:eingetragen|vorgemerkt|reserviert|""" +
+            """notiert)) ?: ?(?:\p{L}{2,12},? )?$""",
     )
 
 /** "I'll come on Thursday instead". */
 private val COMING_ON =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:i'll come|i will come|we'll come|we will come|ich komme|wir kommen|je passerai|""" +
-            """je viendrai|nous passerons|vengo|veniamo|passo|passiamo)(?: \p{L}{2,10}){0,2}?,? """ +
+            """je viendrai|nous passerons|vengo|veniamo|passo|passiamo|(?:we'll|we will) now see you|""" +
+            """sehen wir uns (?:neu|nun)|nous vous (?:recevrons|attendons) (?:finalement|désormais)|""" +
+            """(?:la|ti|vi) aspettiamo (?:ora|invece))(?: \p{L}{2,10}){0,2}?,? """ +
             """(?:\p{L}{2,12},? )?$""",
     )
 private val SECOND_THOUGHT = Regex(""" (?:and|und|et) """)
-private val INSTEAD = foldedRegex("""(?<![\p{L}])(?:instead|stattdessen|à la place|plutôt|invece)(?![\p{L}])""")
+private val INSTEAD =
+    foldedRegex(
+        """(?<![\p{L}])(?:instead|stattdessen|à la place|plutôt|invece|now see|uns neu|uns nun|""" +
+            """finalement|désormais|ora)(?![\p{L}])""",
+    )
 
 /** "Your lesson now takes place on": where it went, without a word for moving. */
 private val NOW_ON =

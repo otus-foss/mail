@@ -1,0 +1,56 @@
+package com.otusfoss.mail.core.dates.domain
+
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** A later mail that says no to a day, or that the sender's place is closed then. */
+class DayFailsTest {
+    @Test
+    fun aNoToADayTakesTheVisitBack() =
+        visitTakenBack(
+            "Thursday isn't going to work after all.",
+            "I'm afraid I can't make the 28th any more.",
+            "Donnerstag klappt bei mir doch nicht.",
+            "Am 28. geht es leider nicht.",
+            "Jeudi, ce ne sera finalement pas possible.",
+            "Giovedì purtroppo non riesco.",
+        )
+
+    @Test
+    fun aNoToSomethingElseOnThatDayLeavesIt() =
+        visitStays(
+            "The lift doesn't work on Thursday, please take the stairs.",
+            "I won't have the report ready before Thursday.",
+            "Am Donnerstag bitte nicht vor der Einfahrt parkieren.",
+            "If Thursday doesn't work, let me know.",
+            "Isn't Thursday a holiday?",
+        )
+
+    @Test
+    fun aClosedPlaceTakesOnlyThatDaysVisit() =
+        assertEquals(
+            listOf(LocalDate(2027, 1, 28)),
+            withdrawals(
+                "Hello",
+                listOf("Our practice is closed on 28 January."),
+                LocalDate(2027, 1, 12),
+            ).map { it.day },
+        )
+
+    @Test
+    fun aPlaceClosedOnAWeekdayOrForNowTakesTheVisitBack() =
+        visitTakenBack(
+            "Because of the storm we will close on Thursday.",
+            "The studio is closed until further notice.",
+            "Die Praxis bleibt bis auf Weiteres geschlossen.",
+        )
+
+    @Test
+    fun aClosedGateAClosedAfternoonAndARuleLeaveIt() =
+        visitStays(
+            "The car park is closed on Thursday.",
+            "We are closed on Thursday afternoon.",
+            "The west gate is closed at the moment.",
+        )
+}

@@ -32,7 +32,7 @@ internal fun String.withDaysSpoken(): String {
 }
 
 /** "Not before noon" and "not by car" leave the visit: only the hour or the way changes. */
-private val ONLY_PARTLY =
+internal val ONLY_PARTLY =
     foldedRegex(
         """(?<![\p{L}])(?:(?:before|after|until|vor|nach|bis|avant|après) (?:\d{1,2}(?!\d)|noon|midday|midi|""" +
             """mittag)|prima (?:delle|di)|dopo le|by car|mit dem (?:auto|zug|velo|rad)|en voiture|""" +

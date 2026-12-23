@@ -89,7 +89,7 @@ private val STEMS =
         listOf("empfangen", "behandeln", "bedienen", "recevoir", "ricever", "visitar") +
         listOf("another", "new ", "nuova", "autre", "nouvelle", "anderen", "neuen", "salta", "someone else") +
         listOf("there ", "there's", "kein", "pas de", "non c", "operat", "diary", "calendar", "status") +
-        listOf("statut", "stato", " off", "pushed", "put back", "losch", "loesch", "disdir", "rimand") +
+        listOf("statut", "stato", " off", "push", "put back", "losch", "loesch", "disdir", "rimand") +
         listOf(
             "abzusag",
             "streich",
@@ -106,7 +106,9 @@ private val STEMS =
             "anbieten",
             "decal",
         ) +
-        listOf("maintenir", "assurer", "rispett", "manten", "garantir", "rearrang", "cannot", "can't", "able to") +
+        listOf("vertag", "repouss", "slitta", "put off", "deferred", "geblasen", "findet", "finden") +
+        listOf("schieb", "geschob", "maintenir", "assurer", "rispett", "manten", "garantir") +
+        listOf("rearrang", "cannot", "can't", "able to") +
         listOf("can not", "can no", "svolger", "tenersi", "vederl", "vederti", "happen", "klappt") +
         listOf("kommen", "venir", "sospes", "schaff", "no class", "halten") +
         listOf("nobody", "no one", "passer", "pas la", "non posso", "non possiamo") +
@@ -178,7 +180,7 @@ private val CALLED_OFF =
                 listOf("(?:has|have)(?: \\p{L}{1,14})? been $DONE") +
                 listOf("we(?: have|'ve)? (?:cancell?ed|moved|rescheduled|postponed) your$NO_FEE") +
                 listOf("we(?: have|'ve)? cancell?ed (?:the|this)$NO_FEE") +
-                listOf("(?:have|has|'ve|been|was) (?:now )?(?:taken|removed) $OUT_OF_THE_DIARY") +
+                listOf("(?:have|has|i've|we've|been|was) (?:now )?(?:taken|removed) (?:you )?$OUT_OF_THE_DIARY") +
                 listOf(CALLED_STATE, MOVING_YOURS) +
                 CANCELLATION_CONFIRMED +
                 listOf(
