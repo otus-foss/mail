@@ -10,8 +10,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.app.App
+import com.otusfoss.mail.app.MailPlatform
+import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.ReminderStore
 import com.otusfoss.mail.core.storage.DeviceStore
+import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -19,6 +22,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 
 /** Remind me through the whole app: from the open mail and from Write to the Reminders page. */
 @RunWith(RobolectricTestRunner::class)
@@ -87,6 +92,30 @@ class ReminderFlowTest {
         assertTrue(reminder.draft)
         assertEquals("ada" to "draft1", reminder.loginId to reminder.emailId)
         compose.onNodeWithContentDescription("Subject").assertExists()
+    }
+
+    /** An account removal cancels the check that is running, as the first one here. */
+    @Test
+    fun aCancelledCheckDoesNotStopTheNextOne() {
+        val later = Clock.System.now() + 1.days
+        val waiting = Reminder("ada", "m1", later.toEpochMilliseconds(), setMillis = 0)
+        reminders.write(mapOf(waiting.mail to waiting))
+        var checks = 0
+        val host =
+            MailPlatform(
+                wakeReminders = {
+                    checks++
+                    if (checks == 1) throw CancellationException("Account changed")
+                },
+            )
+        val services = server.services(host = host, reminders = reminders)
+        compose.show { App(services = services) }
+        compose.waitFor { checks == 1 }
+
+        services.visibility.hide()
+        compose.waitForIdle()
+        services.visibility.show()
+        compose.waitFor { checks == 2 }
     }
 
     private fun open() {

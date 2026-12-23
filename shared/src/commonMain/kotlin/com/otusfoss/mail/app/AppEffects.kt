@@ -107,7 +107,7 @@ private fun ServerChangeEffects(
     LaunchedEffect(services) {
         services.visibility.shown
             .filter { it }
-            .collect { services.reminders.check() }
+            .collect { launch { services.reminders.check() } }
     }
     // A new day moves tickets on and off the top, so every list loads again as after a change.
     LaunchedEffect(services) {

@@ -178,6 +178,19 @@ class ReminderChoiceTest {
         }
 
     @Test
+    fun aSentDraftNeitherShowsNorGetsBackItsDraftsTime() =
+        runTest {
+            val choice = choice()
+            reminders.set(reminder("m1", now + 1.minutes).copy(draft = true))
+            assertNull(choice.chosen(listOf(lunch), all()))
+
+            choice.remind(listOf(lunch), monday)
+            assertEquals(monday, choice.chosen(listOf(lunch), all()))
+            undo()
+            assertEquals(emptyList(), all())
+        }
+
+    @Test
     fun removingAReminderSaysNothing() =
         runTest {
             reminders.set(reminder("m1", now))

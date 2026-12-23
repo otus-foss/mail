@@ -13,6 +13,7 @@ import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.drop
 import com.otusfoss.mail.core.reminders.domain.isAbout
+import com.otusfoss.mail.core.reminders.domain.isSentIn
 import com.otusfoss.mail.core.reminders.presentation.components.remindsLabel
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.coroutines.CoroutineScope
@@ -81,7 +82,7 @@ internal class ReminderChoice(
         all: Collection<Reminder>,
     ): LocalDateTime? =
         messages
-            .map { message -> all.firstOrNull { it.waits && it.isAbout(message) }?.at }
+            .map { message -> all.firstOrNull { it.waits && it.isAbout(message) && !it.isSentIn(message) }?.at }
             .distinct()
             .singleOrNull()
             ?.toLocalDateTime(zone())
@@ -98,7 +99,7 @@ internal class ReminderChoice(
                 val next = at?.toInstant(zone())?.let { message.reminder(it.toEpochMilliseconds(), setMillis) }
                 next?.let { reminders.set(it) }
                 earlier.filter { it.mail != next?.mail }.forEach { reminders.drop(it.mail) }
-                next?.let { it to earlier }
+                next?.let { set -> set to earlier.filterNot { it.isSentIn(message) } }
             }
         if (at == null) return
         // The last first, since two emails of one conversation replace each other's reminder.
