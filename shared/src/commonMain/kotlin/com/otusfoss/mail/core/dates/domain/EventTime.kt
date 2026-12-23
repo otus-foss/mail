@@ -101,9 +101,7 @@ private fun lasting(
 private fun DateLine.clockAt(at: Int): Clock? {
     val match = CLOCK.matchAt(folded, at) ?: return null
     val (hour, mark, minute) = match.destructured
-    val unit = unitOf(match.groupValues.last())
-    val spoken = if (minute.isEmpty()) spokenMinutes(match.range.last + 1, afterUhr = unit == "uhr") else null
-    val end = spoken?.end ?: (match.range.last + 1)
+    val (unit, minutes, end) = spokenHour(match)
     // "12:00 am Bahnhof" is German for "at the station".
     val atThe = unit == "am" && text.getOrNull(end) == ' ' && text.getOrNull(end + 1)?.isUpperCase() == true
     val form =
@@ -114,22 +112,13 @@ private fun DateLine.clockAt(at: Int): Clock? {
         }
     return Clock(
         hour = hour.toInt(),
-        minute = (spoken?.minutes ?: minute.ifEmpty { "0" }).toInt(),
+        minute = (minutes ?: minute.ifEmpty { "0" }).toInt(),
         form = form,
         twoDigits = hour.length == 2,
         half = if (atThe || unit == "uhr") "" else unit,
         end = end,
     )
 }
-
-/** "4 o'clock in the afternoon" names its half of the day in words. */
-private fun unitOf(said: String): String =
-    when {
-        !said.startsWith("o'clock") -> said
-        said.endsWith("afternoon") || said.endsWith("evening") -> "pm"
-        said.endsWith("morning") -> "am"
-        else -> "uhr"
-    }
 
 /**
  * The clock times this line prints outside its dates, each read as [timeAfter] reads one: "20:00",
