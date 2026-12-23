@@ -19,11 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.util.lerp
-import com.otusfoss.core.designsystem.mail.read.components.GrownLine
 import com.otusfoss.core.designsystem.mail.read.components.InviteCard
-import com.otusfoss.core.designsystem.mail.read.components.ThreadList
+import com.otusfoss.core.designsystem.mail.read.components.ThreadCard
 import com.otusfoss.core.designsystem.shared.overlays.elements.Scrim
 import com.otusfoss.core.designsystem.theme.motion.motionTween
+import com.otusfoss.core.designsystem.theme.tokens.content.ReadTokens
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.feature.read.presentation.GrownReadLine
@@ -31,9 +31,9 @@ import com.otusfoss.mail.feature.read.presentation.InviteDates
 import kotlin.math.roundToInt
 
 /**
- * The line of the page at [index] that is grown over the page, which dims behind it with the action
- * bar. It grows down from where the line is, to no further than the bar's [padding]. The line, a tap
- * outside, and choosing a message fold it. Answering an invite leaves it open, so the user sees the
+ * The card grown over the page at [index], which dims behind it with the action bar. It grows down from
+ * the item or the row of words it opened from, to no further than the bar's [padding]. Its heading, a
+ * tap outside, and choosing a message fold it. Answering an invite leaves it open, so the user sees the
  * event land in the day.
  */
 @Composable
@@ -56,7 +56,7 @@ internal fun GrownLineOverlay(
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .padding(bottom = padding.calculateBottomPadding())
-            .padding(PageTokens.pageInset),
+            .padding(horizontal = ReadTokens.itemMargin, vertical = PageTokens.pageInset),
     ) {
         val place = Modifier.growingFrom(shown.top) { progress }
         when (shown.kind) {
@@ -76,16 +76,18 @@ private fun GrownHistory(
 ) {
     val source = lines.source
     val dates = LocalDateFormatter.current
-    GrownLine(progress, modifier, line = { HistoryTitle(lines, index, open = true, onClick = fold) }) {
-        ThreadList(
-            lines.state.pages.map { threadEntry(it, source.own, source.today, dates) },
-            index,
-            onSelect = {
-                lines.turnTo(it)
-                fold()
-            },
-        )
-    }
+    ThreadCard(
+        messagesTitle(lines.state.messageCount(source.row)),
+        lines.state.pages.map { threadEntry(it, source.own, source.today, dates) },
+        index,
+        progress,
+        onSelect = {
+            lines.turnTo(it)
+            fold()
+        },
+        onFold = fold,
+        modifier,
+    )
 }
 
 @Composable
@@ -102,19 +104,21 @@ private fun GrownInvite(
 }
 
 /**
- * Puts the content's top at [top] in the window, and gives it the room under that. A line partly
- * scrolled away moves into view as it grows.
+ * Puts the content's top at [top] in the window, and gives it the room under that. What it grows from
+ * may be partly scrolled away, or low on a short screen, so it moves to where it has room as it grows.
  */
 private fun Modifier.growingFrom(
     top: Float,
     progress: () -> Float,
 ): Modifier =
     layout { measurable, constraints ->
-        // The box starts below the status bar, so the line's place in it depends on where it is put.
+        // The box starts below the status bar, so the card's place in it depends on where it is put.
         layout(constraints.maxWidth, constraints.maxHeight) {
             val start = top - (coordinates?.positionInRoot()?.y ?: 0f)
-            val y = lerp(start, start.coerceAtLeast(0f), progress()).roundToInt()
-            val room = (constraints.maxHeight - y.coerceAtLeast(0)).coerceAtLeast(0)
+            val lowest = (constraints.maxHeight - ReadTokens.grownRoom.toPx()).coerceAtLeast(0f)
+            val rest = start.coerceIn(0f, lowest)
+            val y = lerp(start, rest, progress()).roundToInt()
+            val room = constraints.maxHeight - rest.roundToInt()
             measurable.measure(constraints.copy(minHeight = 0, maxHeight = room)).place(0, y)
         }
     }

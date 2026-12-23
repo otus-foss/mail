@@ -187,7 +187,7 @@ class ShipmentConversationTest {
                 loadContent = { flowOf(content(it)) }
             }
         return ReadView { page ->
-            MessageScreen(page.message, ReadViewFixtures.actions(), null, read, setOf("in"), page.close)
+            MessageScreen(page.message, ReadViewFixtures.actions(), read, page.close)
         }
     }
 

@@ -32,7 +32,7 @@ class ReadForwardTest {
                 loadContent = { flow { emit(load()) } }
                 onCompose = { opened += it }
             }
-        compose.showRead(fixtures.invoice, fixtures.actions(), context, emptySet())
+        compose.showRead(fixtures.invoice, fixtures.actions(), context)
         compose.waitForIdle()
     }
 

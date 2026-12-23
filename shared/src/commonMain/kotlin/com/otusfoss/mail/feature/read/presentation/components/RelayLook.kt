@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
+import com.otusfoss.core.designsystem.mail.read.components.MailWord
 import com.otusfoss.core.designsystem.mail.read.html.LocalImage
 import com.otusfoss.core.designsystem.mail.read.html.LocalImageState
 import com.otusfoss.core.designsystem.mail.read.html.LocalImages
@@ -50,7 +51,7 @@ internal class RelayLook(
     ): UiAction? = UiAction("Show") { load(page, images.secure) }.takeIf { canLoad(images) }
 
     /**
-     * The line's kind, mark, and text, the toast's text, and the load they offer, for a shown
+     * The kind of the word and the toast, and the load they offer, for a shown
      * [page] whose [images] are not all on the device; null when they are, or not known yet.
      */
     fun status(
@@ -109,19 +110,19 @@ internal class RelayLook(
 }
 
 /**
- * What the images line says on the relay route: its [icon], its short [banner] text, which fits one line, its [toast]
- * text, and whether it [loads] through the relay. Images still downloading offer no load, since
+ * What the word about the images says on the relay route: its [icon], its short [label], the [toast]
+ * text, and whether a tap [loads] them through the relay. Images still downloading offer no load, since
  * one is already on its way; once an attempt failed and they wait for a retry, they do.
  */
 internal enum class RelayBanner(
     val icon: DrawableResource,
-    val banner: String,
+    val label: String,
     val toast: String,
     val loads: Boolean,
 ) {
     Downloading(
         Res.drawable.symbol_hourglass_empty,
-        "Downloading images",
+        "Loading images",
         "Images are downloading in the background",
         loads = false,
     ),
@@ -135,11 +136,17 @@ internal enum class RelayBanner(
     NotDownloaded(Res.drawable.symbol_hide_image, "Images not downloaded", "Images not downloaded", loads = true),
 }
 
-/** What the images line shows on the relay route: its [kind], and the [load] it offers. */
+/** What the word about the images shows on the relay route: its [kind], and the [load] it offers. */
 internal class RelayStatus(
     val kind: RelayBanner,
     val load: UiAction?,
-)
+) {
+    fun word(): MailWord =
+        MailWord(ImagesKey, kind.icon, kind.label, onClickLabel = "Load the images", onClick = load?.onClick)
+}
+
+/** The word about a page's images keeps its place while what it says changes. */
+internal data object ImagesKey
 
 /**
  * The kind for images in the [shown] states: still on their way, waiting for a retry when

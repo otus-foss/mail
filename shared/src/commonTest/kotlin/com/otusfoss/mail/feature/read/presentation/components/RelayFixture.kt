@@ -22,7 +22,7 @@ import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.domain.LinkCheck
-import com.otusfoss.mail.feature.read.presentation.ArchivedNewsletters
+import com.otusfoss.mail.feature.read.presentation.CopiedCodes
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
@@ -88,7 +88,7 @@ internal class RelayFixture {
         relay: ReadRelay,
     ) = ReadContext(
         ReadLoads(ConversationMessages { listOf(it) }, content = { flowOf(null) }, LinkCheck { null }),
-        ReadFolders(of = { emptyList() }, cameFrom = { emptySet() }, newFolder = null),
+        ReadFolders(of = { emptyList() }, newFolder = null),
         ReadPrivacy({ setting }, { emptyList() }, KnownPeople { emptySet() }, {}, { route }, relay),
         ReadServices(
             newsletters = null,
@@ -99,7 +99,7 @@ internal class RelayFixture {
             categories = null,
             sender = ReadSender(blocks = null),
         ),
-        ReadEffects(toasts, launch = { work += it }, ArchivedNewsletters()),
+        ReadEffects(toasts, launch = { work += it }, CopiedCodes()),
         ReadDisplay(showQuotes = { false }),
         ReadReplies(OwnAddresses(emptyMap()), onCompose = {}),
     )

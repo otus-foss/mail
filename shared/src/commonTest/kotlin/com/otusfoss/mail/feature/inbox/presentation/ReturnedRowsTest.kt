@@ -59,9 +59,7 @@ class ReturnedRowsTest {
     private fun lines(
         message: MailMessage,
         layout: MailListLayout = MailListLayout(),
-    ) = row(message, layout).text.let { text ->
-        listOf(text.first, text.second).map { line -> line.parts.joinToString("") { it.text } }
-    }
+    ) = row(message, layout).text.let { listOf(it.first.text, it.second.text) }
 
     private fun row(
         message: MailMessage,

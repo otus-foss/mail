@@ -66,9 +66,9 @@ fun MessagePreviewBody(
 private val room =
     PageRoom(
         PaddingValues(
-            start = EntryTokens.paddingStart,
+            start = EntryTokens.paddingHorizontal,
             top = PageTokens.pageInset,
-            end = EntryTokens.paddingStart,
+            end = EntryTokens.paddingHorizontal,
             bottom = PageTokens.pageInset,
         ),
     )

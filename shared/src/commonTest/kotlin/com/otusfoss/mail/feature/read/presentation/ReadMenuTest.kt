@@ -82,6 +82,14 @@ class ReadMenuTest {
     }
 
     @Test
+    fun aNewsletterUnsubscribesFirstUnderItsSender() {
+        fun sender(listName: String?) =
+            readMenu(ReadPage(message(), own, newsletter = true, listName = listName)).sections[1].entries.first()
+        assertEquals(ReadMenuEntry.Act(MailAction.Unsubscribe, "Compiler news"), sender("Compiler news"))
+        assertEquals(ReadMenuEntry.Act(MailAction.Unsubscribe), sender("Grace Hopper"), "The heading names it already")
+    }
+
+    @Test
     fun aNewsletterWithholdsRepliesAndOffersImagesWhileBlocked() {
         val menu = readMenu(ReadPage(message(), own, newsletter = true, imagesBlocked = true))
         assertEquals(setOf(MailAction.Reply, MailAction.ReplyAll), menu.withheld)

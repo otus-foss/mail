@@ -42,10 +42,9 @@ class ReadQuickViewTest {
         val context =
             fixtures.read(
                 fixtures.thread,
-                setOf("in"),
                 own = OwnAddresses(mapOf("acc" to listOf(fixtures.alex.address))),
             )
-        compose.showRead(row, fixtures.actions(targets = targets), context, cameFrom = setOf("in"))
+        compose.showRead(row, fixtures.actions(targets = targets), context)
     }
 
     private fun pull(distance: Dp) {
