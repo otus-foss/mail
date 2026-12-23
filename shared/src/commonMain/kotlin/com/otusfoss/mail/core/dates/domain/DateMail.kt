@@ -50,11 +50,17 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
     // A new day for a visit outweighs the words that called the old one off.
     val moved = mentions.any { it.anew }
     val advert = DateKind.Due.takeIf { isJobAdvert(title, lines) }
-    val off = DateKind.Event.takeIf { !moved && saysOff(title, lines) }
-    val ruledOut = ruledOut(title, lines, mail.fromList, dueAhead) + listOfNotNull(advert, off)
-    val standing = mentions.filterNot { it.kind in ruledOut || (moved && it.kind == DateKind.Event && !it.anew) }
+    val off = if (moved) null else saysOff(title, lines, mail.arrived)
+    val ruledOut = ruledOut(title, lines, mail.fromList, dueAhead) + listOfNotNull(advert)
+    val standing = mentions.filterNot { it.kind in ruledOut || (it.kind == DateKind.Event && isGone(it, off)) }
     return agreed(standing, mail.arrived)
 }
+
+/** Whether a visit is called off. After a move, [off] is null and only the new day stands. */
+private fun isGone(
+    visit: Mention,
+    off: Taken?,
+): Boolean = off?.takes(visit.days) ?: !visit.anew
 
 /** What the phrases of each source say, and what the mail says as a whole when they name no visit. */
 private fun stated(

@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
+import kotlinx.datetime.LocalDate
 
 /**
  * The kinds a mail can have no date of, whatever its dates say: it says the bill is paid, the plan
@@ -48,15 +49,18 @@ private val PLAN_STATE =
             """resiliee?|expiree?|disdett[oa]|scadut[oa])[.!]?""",
     )
 
-/** Whether the mail calls a visit off, which a sentence that gives it a new day outweighs. */
+/** Which visits the mail calls off, which a sentence that gives one a new day outweighs. */
 internal fun saysOff(
     title: String,
     lines: List<DateLine>,
-): Boolean =
-    callsOff(title) ||
-        lines.distinctSentences().any(::saysCalledOff) ||
-        // A reason counts from the sentence before, so this one sees every sentence in its place.
-        saysNeedsNewDay(lines.flatMap { it.sentences() })
+    arrived: LocalDate,
+): Taken {
+    // A reason counts from the sentence before, so this one sees every sentence in its place.
+    if (saysNeedsNewDay(lines.flatMap { it.sentences() })) return Taken.ALL
+    val heading = if (callsOff(title)) datedSentences(title) else emptyList()
+    val body = lines.said().distinctBy { it.words }.filter { saysCalledOff(it.words) }
+    return Taken.of(heading + body, arrived)
+}
 
 internal fun saysPlanEnds(sentence: String): Boolean = sentence.statesAny(PLAN_ENDS)
 

@@ -84,12 +84,11 @@ private fun visitsOff(
             val words = asDone(it.words)
             saysCalledOff(words) && (namesAVisit(words) || (booked && saysItsStateIsOff(words)))
         } + cancelledAbove
-    val taken = said.map { it.takenDays(arrived) }
-    val days = taken.flatMap { it.days }.distinct()
+    val taken = Taken.of(said, arrived)
     val moved = movesIt(said, all)
     return when {
-        days.isNotEmpty() -> days.map { Withdrawal(DateKind.Event, it, moved) }
-        taken.any { it.all } || asksForAnotherDay(all, body) -> listOf(Withdrawal(DateKind.Event, moved = moved))
+        taken.days.isNotEmpty() -> taken.days.map { Withdrawal(DateKind.Event, it, moved) }
+        taken.all || asksForAnotherDay(all, body) -> listOf(Withdrawal(DateKind.Event, moved = moved))
         else -> emptyList()
     }
 }
@@ -109,24 +108,6 @@ private fun namesAVisit(sentence: String): Boolean =
         MEANS_A_VISIT.containsMatchIn(sentence) ||
         VISIT_WORDS.containsMatchIn(sentence) ||
         namesOurs(sentence)
-
-/** What one sentence takes: the [days] it names, or [all] when it names none it could mean. */
-private class Taken(
-    val days: List<LocalDate>,
-    val all: Boolean,
-)
-
-/**
- * A day that the sentence says stays, moves to, or was cancelled on is not the one taken back. A day
- * in doubt, such as 05/03 in an English mail, counts as none when the sentence names no other.
- */
-private fun Said.takenDays(arrived: LocalDate): Taken {
-    val (stays, others) = days.partition { STAYS.containsMatchIn(it.clause) }
-    val off = others.filterNot { NEW_DAY.containsMatchIn(it.lead) || SAID_ON.containsMatchIn(it.lead) }
-    val named = off.mapNotNull { possibleDays(it.date, arrived, DateKind.Event)?.singleOrNull() }
-    val oneLeg = ONE_WAY.containsMatchIn(words)
-    return Taken(named, all = named.isEmpty() && stays.isEmpty() && !oneLeg)
-}
 
 /** "We have to cancel your appointment" reads as what anyone may do, and here it is done. */
 private fun asDone(sentence: String): String = sentence.replace(WE_MUST_CANCEL, "we have cancelled your")
@@ -162,23 +143,6 @@ private fun endsAPlan(sentences: List<String>): Boolean =
                     (A_PLAN.containsMatchIn(it) && (saysEnded(it) || saysPlanEnds(it))) || it.statesAny(HAS_ENDED)
                 }
         )
-
-/** The words between a day and a new one or the one it was said on, at the end of what leads to it. */
-internal val NEW_DAY =
-    Regex(
-        """(?<![\p{L}])(?:to|auf|au|al|all'|instead|stattdessen|new date|new time|neuer termin|neu|""" +
-            """nouvelle date|nuova data)(?: the| den| dem| le| il)?(?: [\p{L}]{1,10},)? ?:? ?$""",
-    )
-private val SAID_ON =
-    Regex(
-        """(?<![\p{L}])(?:cancell?ed|received|storniert|abgesagt|annulee?|annullat[oa]|""" +
-            """erhalten|recue?|ricevut[oa])(?: on| am| le| il| as of)(?: the)? $""",
-    )
-private val STAYS =
-    Regex(
-        """(?<![\p{L}])(?:stays?|remains?|unchanged|still on|goes ahead|bleibt|findet statt|besteht|""" +
-            """reste|maintenue?|resta|rimane)(?![\p{L}])""",
-    )
 
 private val UNSETTLED =
     wholeWords(

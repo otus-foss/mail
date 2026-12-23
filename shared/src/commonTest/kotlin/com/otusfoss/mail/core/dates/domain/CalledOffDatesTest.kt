@@ -19,7 +19,7 @@ class CalledOffDatesTest {
             "It's your visit that won't go ahead.",
             "Your appointment won't take place.",
             "Your appointment will not take place.",
-            "The show on 8 May 2027 is not going ahead.",
+            "The show on 29 January 2027 is not going ahead.",
             "Your appointment can no longer take place.",
             "Night Ferry has been called off.",
         )
@@ -28,8 +28,8 @@ class CalledOffDatesTest {
     fun whatDoesNotTakePlaceInGerman() =
         off(
             "Ihr Termin kann leider nicht stattfinden.",
-            "Das Konzert vom 8. Mai 2027 findet nicht statt.",
-            "Ihr Flug am 19. Februar 2027 ist gestrichen.",
+            "Das Konzert vom 29. Januar 2027 findet nicht statt.",
+            "Ihr Flug am 29. Januar 2027 ist gestrichen.",
             "Der Flug wurde gestrichen.",
             "Der Kurs am Montag fällt aus.",
         )
@@ -39,7 +39,7 @@ class CalledOffDatesTest {
         off(
             "Votre rendez-vous ne pourra pas avoir lieu.",
             "Le concert n'aura pas lieu.",
-            "Votre vol du 19 février 2027 est supprimé.",
+            "Votre vol du 29 janvier 2027 est supprimé.",
             "Il suo appuntamento non potrà avere luogo.",
             "Lo spettacolo non si terrà.",
             "Il tuo volo è stato soppresso.",
@@ -52,7 +52,24 @@ class CalledOffDatesTest {
             "Votre réservation a bien été annulée.",
             "Vos places ont malheureusement été annulées.",
             "La tua prenotazione è stata regolarmente annullata.",
-            "Das Konzert findet am 9. Mai nicht statt.",
+            "Das Konzert findet am 29. Januar nicht statt.",
+        )
+
+    @Test
+    fun aCallOffOfAnotherDayKeepsTheVisit() =
+        stands(
+            "The show on 8 May 2027 is not going ahead.",
+            "Your appointment on 19 January was cancelled at your request.",
+            "Der ursprüngliche Termin vom 9. Februar wurde annulliert.",
+            "La séance du 12 février est annulée.",
+            "L'esame del 16 febbraio è stato annullato.",
+        )
+
+    @Test
+    fun theDayOfAnotherClauseIsNotTheOneCalledOff() =
+        stands(
+            "Our choir concert has been cancelled, but I'll still be round on 29 January.",
+            "La partita è rinviata per neve, la tua lezione del 29 gennaio invece si fa.",
         )
 
     @Test

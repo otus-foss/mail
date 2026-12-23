@@ -576,11 +576,13 @@ the server verified them, and it counts within its conversation only. A mail tha
 from its words (see [Dates in the words](#dates-in-the-words)). A line such as "Status:
 Cancelled" takes the visit back when the mail names one.
 
-A withdrawal takes the **day** its sentence names, so a visit on another day stays. A day the
-sentence says stays, moves to, or was cancelled on is not it, and two named days give two. A day
-without a year is read as the finder reads it. Without a day it can mean, every event goes. One leg
-of a trip goes only by its day. A cancelled order takes no visit, and a mail that ends a plan takes
-none by its subject.
+A call-off takes the **day** its sentence names, so a visit on another day stays. The mail that
+states a visit and a later mail ask the same (`TakenBack.kt`): in the first, a visit goes only when a
+call-off names its day or names none. The day stands in the clause that calls it off, where one does.
+A day the sentence says stays, moves to, or was cancelled on is not it, and two named days give two.
+A day without a year is read as the finder reads it, and a day gone by is another day. Without a day
+it can mean, every event goes. In a later mail, one leg of a trip goes only by its day, a cancelled
+order takes no visit, and a mail that ends a plan takes none by its subject.
 
 A newer mail also takes back:
 
