@@ -54,7 +54,8 @@ internal fun mentions(
         lines[it].mentions(here) +
             sentenceAboveMentions(lines, it, here) +
             labeled(lines, it, here) +
-            headedRows(lines, it, here)
+            headedRows(lines, it, here) +
+            dueBesideSum(lines, it, here)
     } + blockDates(lines, context)
 
 /** Whether the line at [index] or a row under it writes a day, without which no rule here reads one. */

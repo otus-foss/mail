@@ -24,7 +24,9 @@ private fun dayFirst(
     val month = MONTH_NUMBERS[name] ?: return null
     val goesOn = name.length <= SHORT_NAME && continues(line, match.range.last)
     val end = if (year.isEmpty() && dot.isNotEmpty() && !goesOn) match.range.last - 1 else match.range.last
-    val open = year.isEmpty() && (SHORT_YEAR.matchesAt(folded, end + 1) || NO_YEAR.matchesAt(folded, end + 1))
+    // "June 11 | July 5, 2027" in two cells holds no 11 July.
+    val unread = listOf(SHORT_YEAR, NO_YEAR, ITS_OWN_DAY)
+    val open = year.isEmpty() && unread.any { it.matchesAt(folded, end + 1) }
     return writtenDate(match.range.first..end, listOf(Reading(year.toIntOrNull(), month, day.toInt())))
         ?.takeUnless { open }
 }
@@ -46,10 +48,10 @@ private fun monthFirst(
     val open = year.isEmpty() && unread.any { it.matchesAt(folded, after) }
     // "mar 29 gennaio" is a Tuesday before a date, and "Miete Januar 29. Januar 2027" January's rent.
     val beforeMonth = NEXT_WORD.matchAt(folded, after)?.let { isMonth(it.groupValues[1]) } == true
-    // "29 January 27" is a day in 2027 at most, never 27 January.
+    // "29 January 27" is a day in 2027 at most, never 27 January. A full year settles it.
     val head = folded.substring(maxOf(0, match.range.first - DAY_BEFORE_WIDTH), match.range.first)
     return writtenDate(match.range, listOf(Reading(year.toIntOrNull(), month, day.toInt())))
-        ?.takeUnless { open || beforeMonth || DAY_BEFORE.containsMatchIn(head) }
+        ?.takeUnless { open || beforeMonth || (year.isEmpty() && DAY_BEFORE.containsMatchIn(head)) }
 }
 
 private val MONTH_NUMBERS: Map<String, Int> =
@@ -77,6 +79,9 @@ private val NO_YEAR =
         """,?[ -]?(?:de )?(?!(?:19|20)\d\d(?!\d))\d{4,}""" +
             """(?![\d:]| ?(?:h\b|hrs|hours|uhr)| ?(?:-|to) ?\d{4})""",
     )
+
+/** A day and a year after a month, which make the month theirs. */
+private val ITS_OWN_DAY = Regex("""\.? \d{1,2}(?:st|nd|rd|th)?,? (?:19|20)\d\d(?!\d)""")
 
 /** What makes the number after a month an hour, not a day: "May 2 pm". */
 private val TIME_UNIT = Regex("""\.\d| ?(?:uhr|pm)(?![\p{L}])""")

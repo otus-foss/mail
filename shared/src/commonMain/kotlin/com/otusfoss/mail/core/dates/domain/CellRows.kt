@@ -53,6 +53,8 @@ private fun DateLine.isPhrase(cell: IntRange): Boolean {
 /** The heading of [column] over the one date in its cell of this row. */
 private fun DateLine.under(column: DateColumn): DateLine? {
     val date = dateIn(column) ?: return null
+    // "June 2, 4 and 11" is a list of days, and no one of them is the heading's.
+    if (MORE_DAYS.matchesAt(folded, date.range.last + 1)) return null
     return DateLine("${column.label}: ${text.substring(date.range.first, cells[column.place].last + 1)}")
 }
 
@@ -77,4 +79,5 @@ private fun DateLine.timedTrip(columns: List<DateColumn>): Pair<DateColumn, Date
 /** What may stand between a phrase and its day. */
 private val LEADS_TO_A_DAY = setOf("", "on", "am", "le", "il")
 private val NEW = wholeWords(listOf("new", "neue[rsn]?", "neu", "nouveau", "nouvelle", "nuov[oa]"))
+private val MORE_DAYS = Regex(""" ?(?:,|and|und|et|e|&) ?\d{1,2}(?![\d.:h/])""")
 private val OPENS_WITH_TIME = Regex("""^\d{1,2}(?::\d\d|h\d\d| ?uhr)""")

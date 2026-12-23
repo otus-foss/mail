@@ -46,7 +46,7 @@ private val SPOKEN =
 private val LIMIT =
     foldedRegex(
         """(?<=\p{L}\p{L} )(?:by|before|no later than|bis(?: spatestens| zum)?|avant le|au plus tard(?: le)?|""" +
-            """entro(?: il| e non oltre(?: il)?)?)$""",
+            """entro(?: il| e non oltre(?: il)?)?)$|^(?:à rendre le|due back)$""",
     )
 
 private val NOT_A_LIMIT =

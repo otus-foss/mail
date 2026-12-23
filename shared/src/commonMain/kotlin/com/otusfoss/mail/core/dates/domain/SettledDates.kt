@@ -23,9 +23,20 @@ internal fun settledDates(
             .map { it.days }
             .distinct()
             .size == 1
-    if (!oneDay || !tellsOfSomethingSettled(lines, context)) return emptyList()
-    return timed.mapNotNull { it.mention(context) }
+    val stays = if (timed.isEmpty()) lines.stays(context) else emptyList()
+    if (!(oneDay || stays.size == 1) || !tellsOfSomethingSettled(lines, context)) return emptyList()
+    return timed.mapNotNull { it.mention(context) }.ifEmpty { stays }
 }
+
+/** "I have put you down: Friday 19 February to Sunday 21 February": the day a stay begins. */
+private fun List<DateLine>.stays(context: SourceContext): List<Mention> =
+    zipWithNext().mapNotNull { (above, line) ->
+        val (first, last) = line.dates.takeIf { it.size == 2 } ?: return@mapNotNull null
+        val opens = WEEKDAY_BEFORE.matches(line.folded.substring(0, first.range.first))
+        val joined = TO_A_DAY.matches(line.folded.substring(first.range.last + 1, last.range.first))
+        val cue = Cue(DateKind.Event, first.range)
+        line.takeIf { opens && joined && statesItIsSettled(above) }?.mention(first, cue, follows = false, context)
+    }
 
 /**
  * Whether the subject or a sentence states that the reader has it or is invited. A newsletter, a
@@ -39,12 +50,14 @@ private fun tellsOfSomethingSettled(
     val other =
         context.words.advert ||
             OTHER_MAIL.containsMatchIn(context.subject) ||
-            folded.any { NEVER_SETTLED.containsMatchIn(it) }
+            folded.any { NEVER_SETTLED.containsMatchIn(NOT_ON_THE_LIST.replace(it, " ")) }
     val admits = context.words.ticketed || context.words.seated
     val ordered = !admits && speaksOfParcels("${context.subject} ${folded.joinToString(" ")}")
     if (other || ordered) return false
     val subject = SETTLED_SUBJECT.containsMatchIn(context.subject) && !OFFERED.containsMatchIn(context.subject)
-    return (subject || lines.any(::statesItIsSettled)) && lines.none { OFFERED.containsMatchIn(it.folded) }
+    // A numbered seat is the reader's.
+    return (subject || context.words.seated || lines.any(::statesItIsSettled)) &&
+        lines.none { OFFERED.containsMatchIn(it.folded) }
 }
 
 private fun statesItIsSettled(line: DateLine): Boolean =
@@ -60,6 +73,8 @@ private fun statesItIsSettled(line: DateLine): Boolean =
 private val SETTLED_SUBJECT =
     foldedRegex(
         """(?<![\p{L}])(?:booking|booked|reservation|reserved|registration|registered|confirmed|confirmation|""" +
+            """appointment (?:card|reminder)|termin(?:karte|erinnerung|zettel)|""" +
+            """(?:carte|rappel) de (?:votre )?rendez-vous|promemoria (?:dell')?appuntamento|""" +
             """invitation|invited|your (?:e-?)?(?:tickets|seats|place|table)|\p{L}{0,16}bestätig|bestätigt|""" +
             """\p{L}{0,12}anmeldung|angemeldet|\p{L}{0,12}buchung|gebucht|\p{L}{0,8}reservierung|einladung|""" +
             """(?:deine|ihre|eure) (?:tickets|plätze|karten)|inscription|inscrite?|confirmee?|""" +
@@ -80,6 +95,11 @@ private val SETTLED_FOR_READER =
             """we(?:'ve| have) (?:booked|registered|reserved|entered|put|signed|saved|added) (?:you|your)|""" +
             """(?:look|looking) forward to (?:seeing|welcoming|""" +
             """having) you|come to (?:our|my) |booked you (?:on|onto|in)|""" +
+            """(?:the (?:place|spot|seat) is yours|off the waiting ?list)|""" +
+            """i(?:'ve| have) (?:booked|registered|entered|put|saved|added) (?:you|your)|""" +
+            """ich habe (?:sie|dich|euch) (?:\p{L}{1,12} )?""" +
+            """(?:eingetragen|vorgemerkt|reserviert|angemeldet|gebucht)|""" +
+            """je (?:vous|t') ?ai (?:inscrit|reserve|note)|(?:vi|ti) ho (?:segnat|prenotat|iscritt)\p{L}|""" +
             """(?:feiern|celebrate) with (?:you|us)|join us to celebrate|mit (?:euch|dir|ihnen) (?:zu )?feiern|""" +
             """(?:te|vous) compter parmi nous|feter (?:ca|""" +
             """cela) (?:avec (?:toi|vous))?|festeggiare con (?:voi|te)|""" +
@@ -132,6 +152,18 @@ private val OTHER_MAIL =
             """\p{L}{0,16}rechnung|paiement|facture|livraison|pagamento|consegna|fattura|""" +
             """password|passwort|account|konto|compte|sign-?in|log-?in|support|transcript|chat|survey|feedback)""",
     )
+
+/** "No longer on the waiting list" and "we have a long waiting list" put the reader on none. */
+private val NOT_ON_THE_LIST =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:no longer on|off) (?:the|our) |we(?:'ve| have)(?: got)? a (?:\p{L}{1,10} )?|""" +
+            """nicht mehr auf der |wir haben eine (?:\p{L}{1,10} )?|plus sur (?:la |notre )|""" +
+            """nous avons une (?:\p{L}{1,10} )?|non (?:sei|e) piu in |abbiamo una (?:\p{L}{1,10} )?)""" +
+            """(?:waiting ?list|wait ?list|warteliste|liste d'attente|lista d'attesa)""",
+    )
+
+private val WEEKDAY_BEFORE = Regex("""(?:\p{L}{2,10}\.?,? )?""")
+private val TO_A_DAY = Regex(""" ?(?:-|bis|to|au|al|until) (?:\p{L}{2,10}\.?,? )?""")
 
 /** Words that only a support case or an open request has. A list's mail is ruled out by its headers. */
 private val NEVER_SETTLED =

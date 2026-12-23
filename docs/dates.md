@@ -332,7 +332,10 @@ whether the sender can be trusted.
     line such as "Beginn: 20:00 Uhr". Days without a time do not count
     against it. A mail that offers or advertises ("book your table", "from CHF 20"), one about a
     parcel or an order without a ticket or a seat, an invoice, a payment, a sign-in, a survey, a
-    support case, or a waiting list is none. A date after "please note" or "also" is beside what the
+    support case, or a waiting list is none, unless the reader is off the list or the sender only
+    says it has a long one. A numbered seat settles a mail as such a statement does, and so does an
+    appointment card. A stay written from day to day, under a line that says the reader was entered,
+    starts on its first day. A date after "please note" or "also" is beside what the
     mail is about, and one whose sentence has something against it (10) does not count.
 13. **Event labels.** "When", with a colon or as a table's cell, and its likes give only a day after
     the arrival, and only where a visit is named: in the subject, in the first three lines, or on a
@@ -382,7 +385,9 @@ whether the sender can be trusted.
     more headings counts only for a trip. Of the bills or renewals in several rows, the earliest
     day that is not past counts, and rows of different kinds give nothing. A due date from a table
     needs a bill, a fee, money, a loan or a request to the reader somewhere in the mail, so the
-    "Due" column of a project plan says nothing.
+    "Due" column of a project plan says nothing. A cell that lists days ("June 2, 4 and 11") names no
+    one of them. A bare "By" or "Entro il" says nothing, but beside a sum to pay, in the row under it
+    or in a column next to it, it heads the day to pay by (`BareLimit.kt`).
 
     A block of labels and values gives a visit, a trip or a show (`BlockDates.kt`, its words in
     `BlockWords.kt`): "Date" with a time within six lines, in any order, one per line, side by side,

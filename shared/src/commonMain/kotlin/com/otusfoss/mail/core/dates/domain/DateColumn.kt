@@ -47,6 +47,8 @@ private val OTHER_HEADINGS =
         listOf("appointment", "appointment date", "termin", "rendez-vous", "appuntamento", "event date") +
         listOf("deadline", "frist", "zahlungstermin", "testphase endet", "fin de l'essai", "fine prova") +
         listOf("visit date", "date of visit", "when", "wann", "quand", "quando") +
+        listOf("à rendre le", "à rendre avant le", "à retourner le", "due back", "zurückzugeben bis") +
+        listOf("da restituire entro") +
         listOf("anmeldeschluss", "abgabefrist", "abgabetermin", "einsendeschluss", "zahlungsziel", "rückgabe bis") +
         listOf("date limite d'inscription", "date limite de réponse", "termine ultimo", "respond by", "reply by") +
         listOf("rsvp by", "return by", "submission deadline")

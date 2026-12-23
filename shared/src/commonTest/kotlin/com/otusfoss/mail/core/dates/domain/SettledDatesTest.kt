@@ -5,6 +5,66 @@ import kotlin.test.Test
 /** A mail that says something is settled for the reader gives its one day with a time. */
 class SettledDatesTest {
     @Test
+    fun aStayFromDayToDayAfterItWasEnteredStartsOnTheFirst() =
+        check(
+            mail(
+                "Berghaus",
+                "Ich habe euch eingetragen:\nFreitag, 19. Februar bis Sonntag, 21. Februar 2027",
+                "Event 2027-02-19",
+            ),
+            mail(
+                "The lodge",
+                "I have put you down:\nFriday 19 February to Sunday 21 February 2027",
+                "Event 2027-02-19",
+            ),
+            mail("The lodge", "We are open:\nFriday 19 February to Sunday 21 February 2027"),
+        )
+
+    @Test
+    fun aNumberedSeatIsTheReaders() =
+        check(
+            mail("Deine Kinotickets", "Sa, 13.02.2027, 20:15 Uhr\nReihe 7, Platz 9", "Event 2027-02-13 20:15"),
+            mail("Order 51", "Thursday 4 November 2027, 7.30 pm\nRow 9, seats 14 and 15", "Event 2027-11-04 19:30"),
+        )
+
+    @Test
+    fun aListThatTheReaderIsOffOrThatOnlyIsLongSilencesNothing() =
+        check(
+            mail(
+                "See you",
+                "Your booking: Sunday 14 February 2027, 8pm\nWe have a long waiting list, so ring us.",
+                "Event 2027-02-14 20:00",
+            ),
+            mail(
+                "Good news",
+                "The place is yours. You are no longer on the waiting list.\n18 February 2027, 9 am",
+                "Event 2027-02-18 09:00",
+            ),
+            mail("Your booking", "You are on the waiting list for Sunday 14 February 2027, 8pm."),
+        )
+
+    @Test
+    fun anAppointmentCardSaysThatItIsBooked() =
+        check(
+            mail(
+                "Biscuit's appointment card",
+                "Monday 14 June 2027 at 3.20 pm\nWith our nurse",
+                "Event 2027-06-14 15:20",
+            ),
+            mail("Terminkarte", "Montag, 14. Juni 2027, 15.20 Uhr\nBei unserer Praxis", "Event 2027-06-14 15:20"),
+        )
+
+    @Test
+    fun aWhatIfWithNoIfCallsNothingOff() =
+        check(
+            mail(
+                "Ihre Fahrkarte",
+                "Hinfahrt am Freitag, 29.01.2027\nab 07:28 Aadorf\nFällt Ihr Zug aus, ist die Zugbindung aufgehoben.",
+                "Event 2027-01-29 07:28",
+            ),
+        )
+
+    @Test
     fun theMailSaysWhatItsDayIsFor() =
         check(
             mail(
