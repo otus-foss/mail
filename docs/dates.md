@@ -235,13 +235,16 @@ whether the sender can be trusted.
    same holds for "pay by", "reply by", "no later than", and their kin when they are no label. In
    "let us know by Friday if you are coming" and in "whether … and if", "if" asks nothing, "if
    possible" and "even if" are no condition, and "if you could … that would be great", "wäre super,
-   wenn ihr … könntet" and their French and Italian kin ask. A paper needed back, "ich ersuche um"
+   wenn ihr … könntet" and their French and Italian kin ask, as "we'd be grateful if you could"
+   does. An asker, the asked, and "to" ask with any adverb between ("le chiedo gentilmente di",
+   "nous vous invitons à"). What is left to pay ("il reste CHF 40 à payer") is owed. "jusqu'au" and
+   "fino al" are limits only after a verb of paying, sending, or handing in. A paper needed back, "ich ersuche um"
    and an Italian command with its object ("rispediscilo") ask. "You can pay …" after a question
    instructs and answers nothing. A
    purpose ("so the kitchen can order") belongs to nothing that is asked, and a request does not
    reach past a semicolon. A parted German verb may end past a comma ("bis Freitag, 29. Januar,
-   wieder mit"). A questionnaire counts when the mail says what cannot happen without it. These ask
-   nothing:
+   wieder mit"). A questionnaire counts when the mail says what cannot happen without it, or asks to
+   have it handed back and seeks no opinion and offers no prize. These ask nothing:
    - "please note that" and its likes, and a day until which the sender stays closed;
    - someone else who acts ("we will send it by"), a condition, a word for cancelling, or a
      negation beside the verb;
@@ -253,7 +256,8 @@ whether the sender can be trusted.
    "can" and its kin grant when no question mark ends the sentence, and silence a date only when
    they govern the verb asked for.
 7. **Something due.** "due", "payable", "fällig", and their kin need a word for a bill or a form
-   unless they label, since a baby and a version are due too. "deadline" needs something to hand in
+   unless they label, since a baby and a version are due too. A sum earlier in the sentence names what
+   is due ("£40 for February, due on"), and a sum beside "Échéance" makes it a bill's. "deadline" needs something to hand in
    or answer, also with words between ("the deadline to enroll is"). "return by", "register by",
    and "sign up by" need something borrowed, filled in, or attended, and a petition asks nothing.
    A word for what is due and a word for the limit count as one phrase ("due no later than",

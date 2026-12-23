@@ -74,7 +74,7 @@ private fun DateLine.labels(cue: Cue): Boolean =
 private fun DateLine.followsAnAmount(cue: Cue): Boolean =
     AMOUNT_BEFORE.containsMatchIn(folded.substring(maxOf(0, cue.range.first - REACH), cue.range.first))
 
-private val AMOUNT_BEFORE = Regex("""(?:${MONEY.pattern})(?: (?:is|remains|will be|are))? $""")
+private val AMOUNT_BEFORE = Regex("""(?:${MONEY.pattern})(?:[^.!?;]{0,30}?,)?(?: (?:is|remains|will be|are))? $""")
 
 /** Money that comes to the reader, or that is taken without them, is not theirs to pay. */
 private fun DateLine.comesIn(
@@ -102,7 +102,10 @@ internal fun DateLine.namesABill(
     val sentence = sentenceText(label)
     val beside = folded.substring(maxOf(0, label.first - REACH), label.first)
     return !EXPIRES.containsMatchIn(sentence) &&
-        (BILL.containsMatchIn("$sentence $beside ${context.near}") || BILL_SUBJECT.containsMatchIn(context.subject))
+        (
+            BILL.containsMatchIn("$sentence $beside ${context.near}") || MONEY.containsMatchIn(context.near) ||
+                BILL_SUBJECT.containsMatchIn(context.subject)
+        )
 }
 
 /**

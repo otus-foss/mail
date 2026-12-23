@@ -41,14 +41,15 @@ internal val STANDS_FOR_IT =
 internal val FILING =
     Regex(
         """(?<![\p{L}])(?:(?:must|has to|needs to|should|is to) be (?:filed|submitted|returned|handed in)|""" +
-            """doit etre (?:deposee?|remise?|retournee?|renvoyee?))(?![\p{L}])""",
+            """doit etre (?:deposee?|remise?|retournee?|renvoyee?)|est a (?:deposer|remettre|retourner|renvoyer))""" +
+            """(?![\p{L}])""",
     )
 
 /** "The annual report" is nobody's in particular; "your report" and "the form" are the reader's. */
 internal val THEIRS =
     wholeWords(
         listOf("your", "this", "ihre?[mnrs]?", "dein\\p{L}{0,2}", "votre", "vos", "tuo", "tua", "suo", "forms?") +
-            listOf("slip", "formular", "formulaire", "modulo"),
+            listOf("slip", "formular", "formulaire", "modulo", "dossier"),
     )
 
 /** Asks the reader, or says what the reader must do; the act follows in the same clause. */
@@ -65,8 +66,14 @@ internal val REQUESTS =
                 "s'il vous plaît",
                 "nous vous prions de",
             ) +
-            listOf("si prega di", "la preghiamo di", "ti preghiamo di", "vi preghiamo di", "la invitiamo a") +
-            listOf("le chiediamo di", "ti chiediamo di", "vi chiediamo di", "nous vous demandons de") +
+            // Who asks, whom, and "to", with an adverb between: "le chiedo gentilmente di".
+            listOf(
+                "(?:le|la|vi|ti) (?:chiedo|chiediamo|prego|preghiamo|invito|invitiamo)(?: \\p{L}{3,14}mente)? (?:di|a)",
+                "vous (?:invitons|invite|prions|prie|demandons|demande)(?: \\p{L}{3,14}ment)? (?:à|de)",
+                "(?:ich|wir) (?:bitte|bitten|ersuche|ersuchen) (?:sie|dich|euch)",
+                "(?:we|i) (?:kindly )?(?:ask|invite) (?:kindly )?you to",
+            ) +
+            listOf("si prega di") +
             listOf("you must", "you need to", "you have to", "make sure", "remember to", "don't forget") +
             listOf("do not forget", "sie müssen", "müssen sie", "du musst", "musst du", "denken sie daran") +
             listOf("vergessen sie nicht", "vous devez", "tu dois", "n'oubliez pas", "non dimenticare") +
@@ -128,7 +135,10 @@ private const val NOT_THE_SENDER = """(?! (?:ich|wir|io|noi|nous)(?![\p{L}]))"""
 internal val VERB_THEN_READER =
     foldedRegex(
         """(?<![\p{L}])(?:zahlen|bezahlen|überweisen|begleichen|reichen|senden|schicken|geben|retournieren)""" +
-            """ sie (?:bitte|uns)(?![\p{L}])|(?<![\p{L}])(?:tragt|tragen) (?:sich|euch) bitte(?![\p{L}])""",
+            """ sie (?:bitte|uns)(?![\p{L}])|(?<![\p{L}])(?:tragt|tragen) (?:sich|euch) bitte(?![\p{L}])|""" +
+            // "Compilate il modulo e consegnatelo": the clitic names the reader's paper.
+            """(?<![\p{L}])(?:consegnate|riconsegnate|restituite|rimandate|rispedite|inviate|compilate|firmate)""" +
+            """(?:lo|la|li|le)(?![\p{L}])""",
     )
 
 /** A verb that opens a clause asks the reader: "Pay by", "Zahlen Sie", "Réglez", "Paga entro". */
@@ -146,6 +156,8 @@ internal val IMPERATIVE =
             """iscriviti|effettua|effettuate|pagare|versare|saldare|payer|regler|a payer|a regler|""" +
             """(?:rispedisci|rimanda|restituisci|consegna|riconsegna|rinvia|invia|spedisci|manda|riporta|compila|""" +
             """firma|salda|paga|versa|trasmetti)(?:me|ce|ve)?(?:lo|la|li|le)|""" +
+            """carica|caricate|carichi|allega|allegate|alleghi|compila|compilate|compili|consegnate|consegni|""" +
+            """restituisca|trasmetta|paghi|rispedisca|inserisca|""" +
             """(?:lei |tu )?dev[ei])(?![\p{L}'])$NOT_THE_SENDER""",
     )
 
@@ -157,6 +169,9 @@ internal val NEEDED =
             """wir brauchen (?:beide|alle|es|sie)$SAME_SENTENCE{0,50}?zurück|""" +
             """(?:nous avons besoin|il nous faut) (?:des|les) deux$SAME_SENTENCE{0,30}?en retour|""" +
             """ci servono entrambi$SAME_SENTENCE{0,30}?(?:firmati|indietro)|""" +
+            """(?:il (?:vous |te )?reste|there (?:is|remains)|es (?:sind|bleiben) noch|restano?|mancano?)""" +
+            """(?![\p{L}])$SAME_SENTENCE{0,60}?(?<![\p{L}])(?:à (?:payer|régler|verser)|(?:left|still) to pay|""" +
+            """zu (?:zahlen|bezahlen|begleichen)|da (?:pagare|versare|saldare))|""" +
             """(?:(?:we (?:still )?(?:need|require)|wir benötigen(?: noch)?|""" +
             """il nous faut|nous avons besoin d[eu]|ci serve|ci occorre)""" +
             """ (?:the|your|das|die|ihr[e]?|le|votre|il|la)? ?""" +
@@ -174,6 +189,7 @@ internal val BILL_MUST =
             """(?:muss|müssen)(?![\p{L}])[^!?]{0,80}(?:eingehen|eintreffen|erfolgen)|""" +
             """(?:ist|sind)(?![\p{L}])[^!?]{0,80}zu (?:bezahlen|zahlen|begleichen|überweisen)|""" +
             """doit (?:etre (?:reglee?|payee?|versee?|effectuee?)|nous parvenir)|""" +
+            """(?:est|sont) à (?:payer|régler)|""" +
             """(?:va|deve essere) (?:pagat|effettuat|saldat|""" +
             """versat|restituit|consegnat|rispedit|compilat)[oa])(?![\p{L}])""",
     )
@@ -203,6 +219,8 @@ internal val POLITELY_IF =
         """(?<![\p{L}])(?:if you (?:could|would|can)(?=[^.!?]{0,120}(?:that|it)(?:'d| would) be(?![\p{L}]))|""" +
             """(?:wäre|fände ich) (?:super|toll|nett|schön|lieb|klasse),? wenn(?= (?:du|ihr|sie)(?![\p{L}]))|""" +
             """ce serait (?:gentil|super|parfait) si (?:vous pouviez|tu pouvais)|""" +
+            """(?:grateful|appreciate it) if you could|(?:dankbar|froh),? wenn (?=(?:sie|du|ihr)(?![\p{L}]))|""" +
+            """reconnaissante?s? si (?:vous pouviez|tu pouvais)|grat[ie] se (?:potesse|potessi|poteste)|""" +
             """sarebbe (?:gentile|bello|ottimo|perfetto) se (?:potesse|potessi|poteste)(?![\p{L}]))""",
     )
 

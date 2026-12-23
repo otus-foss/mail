@@ -24,6 +24,7 @@ internal val OWED =
                 "solde",
                 "paiements?",
                 "déclaration",
+                "dossiers?",
             ) +
             listOf("échéance", "impôts?", "taxe", "redevance", "mensualité", "formulaire", "devoirs?", "frais") +
             listOf("fattur[ae]", "importo", "affitto", "rat[ae]", "premio", "quota", "acconto", "bollett[ae]") +

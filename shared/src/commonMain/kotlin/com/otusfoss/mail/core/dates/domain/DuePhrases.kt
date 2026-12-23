@@ -35,7 +35,7 @@ private val DUE =
                 "zahlung bis",
             ) +
             listOf("frist", "abgabefrist", "abgabetermin") +
-            listOf("einsendeschluss", "anmeldeschluss", "einreichfrist", "rückmeldung bis", "antwort bis") +
+            listOf("einsendeschluss", "anmeldeschluss", "einreiche?frist", "rückmeldung bis", "antwort bis") +
             listOf("à payer avant le", "à payer au plus tard le", "à payer jusqu'au", "à régler avant le") +
             listOf("à régler au plus tard le", "à régler jusqu'au", "payable avant le", "payable jusqu'au") +
             listOf("payable au plus tard le", "exigible le", "date limite") +
@@ -105,6 +105,10 @@ private val PREPOSITIONS =
         listOf("by", "before", "bis", "bis am", "bis zum", "avant le", "d'ici au", "d'ici le", "entro", "pour le") +
             listOf("avant$BEFORE_A_DAY", "d'ici$BEFORE_A_DAY"),
     )
+
+/** A limit only after an act of the reader's: "merci de la régler jusqu'au", not "patientez jusqu'au". */
+private val UNTIL_AN_ACT = overlappingWords(listOf("jusqu'au", "jusqu'à", "fino al"))
+
 private val AFTER =
     overlappingWords(listOf("is due", "is the deadline", "fällig", "zahlbar", "date limite"))
 
@@ -135,6 +139,9 @@ internal fun DateLine.dueCues(): List<Cue> =
         cues(DateKind.Due, ENDS, Need.Bill) +
         cues(DateKind.Due, ASKED, Need.Ask) +
         cues(DateKind.Due, ITALIAN, Need.Bill) +
+        places(UNTIL_AN_ACT)
+            .filter { ACTS.containsMatchIn(folded.substring(sentence(it).first, it.first)) }
+            .map { Cue(DateKind.Due, it, Need.Asking) } +
         places(PREPOSITIONS)
             .filterNot { NO_DEADLINE.containsMatchIn(wordBefore(it)) }
             .map { Cue(DateKind.Due, it, Need.Asking) }

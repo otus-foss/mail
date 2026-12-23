@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.SAME_SENTENCE
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
@@ -35,17 +36,36 @@ private fun DateLine.takenOn(
 
 /**
  * A survey, a contest, a gift to make, a vote, a paper to offer, or a reminder somebody else got. A
- * questionnaire is a form when [around] says what cannot be done without it.
+ * questionnaire is a form when [around] says what cannot be done without it, or asks to have it back
+ * and seeks no opinion.
  */
 private fun asksForNothingOwed(
     words: String,
     around: String,
 ): Boolean {
-    val asked = if (NEEDED_WITHOUT.containsMatchIn(around)) QUESTIONNAIRE.replace(words, " ") else words
+    val form =
+        NEEDED_WITHOUT.containsMatchIn(around) ||
+            (HANDED_BACK.containsMatchIn(around) && !OPINION.containsMatchIn("$words $around"))
+    val asked = if (form) QUESTIONNAIRE.replace(words, " ") else words
     return NOTHING_OWED.containsMatchIn(asked) || SOMEBODY_ELSES.containsMatchIn(asked)
 }
 
-private val QUESTIONNAIRE = wholeWords(listOf("fragebogen", "questionnaire"))
+private val QUESTIONNAIRE = wholeWords(listOf("fragebogen", "questionnaire", "questionario"))
+
+private val HANDED_BACK =
+    foldedRegex(
+        """(?<![\p{L}])(?:abgeben|zurückgeben|hand (?:it|them) in|hand in|""" +
+            """geben sie (?:ihn|es)$SAME_SENTENCE{0,60}?(?<![\p{L}])ab|""" +
+            """(?:à|de) (?:nous )?(?:rendre|remettre)|rendez-le|remettez-le|riconsegn\p{L}{0,6})(?![\p{L}])""",
+    )
+
+/** What only a survey asks for or promises. */
+private val OPINION =
+    foldedRegex(
+        """(?<![\p{L}])(?:feedback|opinion\p{L}{0,2}|meinung|zufrieden\p{L}{0,4}|avis|satisfaction|gradimento|""" +
+            """research|recherche|ricerca|forschung|improve|besser|améliorer|migliorare|win|gagner|vinc\p{L}{1,4}|""" +
+            """prize|premio|befragung)(?![\p{L}])""",
+    )
 
 /** "Without your details we cannot process the invoice." */
 private val NEEDED_WITHOUT =
@@ -56,7 +76,16 @@ private val NEEDED_WITHOUT =
 
 private val NOTHING_OWED =
     wholeWords(
-        listOf("surveys?", "questionnaire", "\\p{L}{0,14}umfrage", "fragebogen", "sondage", "enquête", "sondaggio") +
+        listOf(
+            "surveys?",
+            "questionnaire",
+            "\\p{L}{0,14}umfrage",
+            "fragebogen",
+            "sondage",
+            "enquête",
+            "sondaggio",
+            "questionario",
+        ) +
             listOf("contest", "competition", "raffle", "prize draw", "wettbewerb", "gewinnspiel", "verlosung") +
             listOf("concours", "tirage au sort", "concorso", "estrazione", "gewinnen sie", "und gewinnen", "gagnez") +
             listOf("e vinci", "e vincete", "per vincere", "geschenkt", "donations?", "donate", "spenden?") +
