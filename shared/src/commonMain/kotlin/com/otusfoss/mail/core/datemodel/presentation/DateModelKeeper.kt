@@ -61,14 +61,15 @@ class DateModelKeeper(
 
     /**
      * Brings the model or removes it. A download the user just [asked] for starts on any network. One
-     * that was left unfinished goes on by itself only where that costs nothing.
+     * that was left unfinished goes on by itself only where that costs nothing, and one that was
+     * [refused] not at all: a turned screen follows again too.
      */
     fun follow(
         wanted: Boolean,
         asked: Boolean,
     ) {
         val underWay = status == DateModelStatus.Ready || status is DateModelStatus.Downloading
-        if (wanted && this.wanted && underWay) return
+        if (wanted && this.wanted && (underWay || (refused && !asked))) return
         this.wanted = wanted
         val before = work
         work =

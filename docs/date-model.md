@@ -48,9 +48,8 @@ ahead](dates.md#reading-ahead): with Mail on screen, two seconds after a list lo
 the user does something. A step is one mail. A tap does not wait for it, but the step runs to its end
 on one core.
 
-A mail that is opened gets its dates from the finder at once. When its body was not on the device
-before, the model reads it after the next list load, so no line opens above a text the user has
-begun to read.
+A mail that is opened gets its dates from the finder at once. The model reads the mail on the device
+only once a list has loaded after that, so no line opens above a text the user has begun to read.
 
 Mail that is read ahead for its dates alone goes to the model as it comes, since its body is not
 kept. When the model is new on the device, the [first pass](dates.md#reading-ahead) runs again for
@@ -76,7 +75,7 @@ not part of the app, since most people would download it for nothing.
   runs exactly the model it was tested with, whoever serves it. A file that changed is deleted, and
   the row says that the download did not finish.
 - **Off** deletes the file and hides what the model found. The records stay, so turning it on again
-  shows the same dates once the file is back.
+  shows the same dates at once, before the file is back.
 - **Find dates in mail off** makes the row wait and deletes the file too, so the file is on the device
   only while the app uses it. Turning it on downloads it again.
 

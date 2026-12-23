@@ -49,8 +49,10 @@ internal class ShownDates(
      */
     suspend fun load() =
         loading.withLock {
-            if (judged != usesModel()) {
-                judged = usesModel()
+            val uses = usesModel()
+            if (judged != uses) {
+                if (!uses) hideJudged()
+                judged = uses
                 shown.clear()
                 loaded = false
             }
@@ -74,11 +76,25 @@ internal class ShownDates(
         files.note(loginId, records)
         if (records.isEmpty()) return
         handedOver = true
-        val counting = if (usesModel()) records else records.mapValues { it.value.withoutJudge() }
-        // Grouping thousands of records takes a while, so it happens before the main thread takes them.
-        val addition = withContext(Dispatchers.Default) { kept.prepare(ReadRecords(loginId, counting)) }
-        withContext(main) { kept.add(addition) }
+        do {
+            val uses = usesModel()
+            val counting = if (uses) records else records.mapValues { it.value.withoutJudge() }
+            // Grouping thousands of records takes a while, so it happens before the main thread takes them.
+            val addition = withContext(Dispatchers.Default) { kept.prepare(ReadRecords(loginId, counting)) }
+            // The switch can be turned meanwhile, on this thread.
+            val current = withContext(main) { (usesModel() == uses).also { if (it) kept.add(addition) } }
+        } while (!current)
     }
+
+    /** Shows the mails with a judge's dates without them, also those the cache has lost since. */
+    private suspend fun hideJudged() =
+        withContext(main) { kept.shown.records }
+            .filterValues { it.isJudged }
+            .entries
+            .groupBy({ it.key.loginId }, { it.key.emailId to it.value })
+            .forEach { (loginId, records) ->
+                whileAccountStays { cache.withAccount(loginId) { show(loginId, records.toMap()) } }
+            }
 
     /**
      * Shows each saved login not shown yet, and tells whether all are now. What cannot be read now,

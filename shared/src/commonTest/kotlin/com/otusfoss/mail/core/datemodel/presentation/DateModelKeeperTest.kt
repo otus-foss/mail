@@ -255,10 +255,15 @@ class DateModelKeeperTest {
             keeper.reaches(DateModelStatus.Unfinished)
 
             keeper.retry()
+            // As a turned screen does.
+            keeper.follow(wanted = true, asked = false)
             runCurrent()
 
             assertEquals(DateModelStatus.Unfinished, keeper.status)
             assertEquals(1, requests)
+            keeper.follow(wanted = true, asked = true)
+            keeper.reaches(DateModelStatus.Unfinished)
+            assertEquals(2, requests)
         }
 
     @Test

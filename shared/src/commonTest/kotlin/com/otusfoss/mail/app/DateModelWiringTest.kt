@@ -2,9 +2,11 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.datemodel.TINY_MODEL
 import com.otusfoss.mail.core.datemodel.modelFile
 import com.otusfoss.mail.core.datemodel.presentation.DateModelStatus
+import com.otusfoss.mail.core.dates.data.BrokenCache
 import com.otusfoss.mail.core.dates.data.records
 import com.otusfoss.mail.core.dates.data.saveBodies
 import com.otusfoss.mail.core.dates.data.shopMail
@@ -18,6 +20,8 @@ import com.otusfoss.mail.testing.stalwartLike
 import io.ktor.client.engine.mock.respond
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -48,10 +52,10 @@ class DateModelWiringTest {
     private val left =
         shopMail(text = "we meet on $day.", subject = "").copy(receivedAt = Clock.System.now().toString())
 
-    private fun services() =
+    private fun services(stored: MailCache = cache) =
         MailServices(
             adaLogins(),
-            stores = MailDeviceStores(cache = cache, dateModel = model),
+            stores = MailDeviceStores(cache = stored, dateModel = model),
             host = MailPlatform(readBehavior = { read }),
             main = Dispatchers.Unconfined,
             domains = testSuffixes(),
@@ -85,6 +89,57 @@ class DateModelWiringTest {
             services.dates.judgeLeftOpen()
 
             assertEquals(listOf(DateKind.Event), services.kinds())
+        }
+
+    @Test
+    fun whileAMailMayBeOnScreenNothingIsJudgedUntilTheNextList() =
+        runTest {
+            cache.saveBodies(left)
+            val services = services()
+            services.turn(on = true)
+            services.dates.foreground.list {}
+            services.dates.foreground
+                .opened(emptyFlow<Unit>())
+                .collect()
+
+            services.dates.judgeLeftOpen()
+            assertEquals(emptyList(), services.kinds())
+
+            services.dates.foreground.list {}
+            services.dates.judgeLeftOpen()
+            assertEquals(listOf(DateKind.Event), services.kinds())
+        }
+
+    @Test
+    fun mailTheCacheCouldNotReadIsJudgedInTheNextQuietMoment() =
+        runTest {
+            cache.saveBodies(left)
+            val locked = BrokenCache(cache)
+            val services = services(locked)
+            services.turn(on = true)
+            services.dates.readMissing()
+
+            locked.readsFail = true
+            services.dates.judgeLeftOpen()
+            assertEquals(emptyList(), services.kinds())
+
+            locked.readsFail = false
+            services.dates.judgeLeftOpen()
+            assertEquals(listOf(DateKind.Event), services.kinds())
+        }
+
+    @Test
+    fun turningItOffAlsoHidesWhatTheCacheHasLost() =
+        runTest {
+            cache.saveBodies(left)
+            val services = services()
+            services.turn(on = true)
+            services.dates.judgeLeftOpen()
+            cache.forget("ada")
+
+            services.turn(on = false)
+
+            assertEquals(emptyList(), services.kinds())
         }
 
     @Test

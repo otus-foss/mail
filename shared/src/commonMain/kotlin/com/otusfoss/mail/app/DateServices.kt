@@ -122,15 +122,20 @@ class DateServices internal constructor(
         }
     }
 
-    /** Has the date model, once it is ready, judge the days in the mail on the device that the finder left open. */
+    /**
+     * Has the date model, once it is ready, judge the days in the mail on the device that the finder left
+     * open. A mail the user opened can be among it, so it waits for the next list: else a date would
+     * appear above the text they read.
+     */
     internal suspend fun judgeLeftOpen() {
-        val judge = (if (leftOpen && enabled()) model.judge() else null) ?: return
+        if (!leftOpen || !enabled() || foreground.activity.value.mayBeReading) return
+        val judge = model.judge() ?: return
         leftOpen = false
+        var done = false
         try {
-            readBodies(judge)
-        } catch (cancelled: CancellationException) {
-            leftOpen = true
-            throw cancelled
+            done = readBodies(judge)
+        } finally {
+            if (!done) leftOpen = true
         }
     }
 
@@ -143,10 +148,15 @@ class DateServices internal constructor(
         if (foreground.activity.value.listsLoaded > 0) files.retry()
     }
 
-    private suspend fun readBodies(judge: DateJudge?) =
-        connections.savedLoginsOrNull().orEmpty().forEach { login ->
-            whileAccountStays { records.readMissing(login.id, judge) { show(login.id, it) } }
-        }
+    /** Whether every body of every login was read; not when the logins or the cache cannot be read now. */
+    private suspend fun readBodies(judge: DateJudge?): Boolean =
+        connections
+            .savedLoginsOrNull()
+            ?.map { login ->
+                var done = false
+                whileAccountStays { done = records.readMissing(login.id, judge) { show(login.id, it) } }
+                done
+            }?.all { it } == true
 
     private suspend fun show(
         loginId: String,

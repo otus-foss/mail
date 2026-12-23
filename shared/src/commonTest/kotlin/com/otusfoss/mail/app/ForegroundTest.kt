@@ -13,6 +13,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 /** Background work waits for the first list, keeps out of the user's way, and stops off screen. */
@@ -126,10 +128,13 @@ class ForegroundTest {
         }
 
     @Test
-    fun watchedContentCountsUntilItEnds() =
+    fun anOpenedMailCountsUntilItsContentEndsAndMayBeReadUntilTheNextList() =
         runTest {
-            foreground.watched(emptyFlow<Unit>()).toList()
+            foreground.opened(emptyFlow<Unit>()).toList()
 
-            assertEquals(Foreground.Activity(), foreground.activity.value)
+            assertEquals(0, foreground.activity.value.running)
+            assertTrue(foreground.activity.value.mayBeReading)
+            foreground.list {}
+            assertFalse(foreground.activity.value.mayBeReading)
         }
 }

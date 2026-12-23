@@ -131,6 +131,17 @@ class BehaviorPartTest {
     }
 
     @Test
+    fun theDateModelWaitsWhenOnlyTheFileTurnsFindDatesOn() {
+        val here = MailBehavior(read = ReadBehavior(findDates = false, dateModel = true))
+
+        val on = here.importing(MailBehavior(read = ReadBehavior(dateModel = true)).exported())
+        assertTrue(on.read.findDates)
+        assertFalse(on.read.usesDateModel)
+
+        assertEquals(here, here.importing(here.exported()), "The choice stays while nothing is in use")
+    }
+
+    @Test
     fun aStricterChoiceIsTaken() {
         val here = MailBehavior(read = ReadBehavior(remoteImages = RemoteImages.Always), readLater = true)
         val after = here.importing(MailBehavior(read = ReadBehavior(remoteImages = RemoteImages.Never)).exported())

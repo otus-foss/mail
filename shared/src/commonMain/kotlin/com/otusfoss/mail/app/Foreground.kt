@@ -25,7 +25,12 @@ internal class Foreground {
     data class Activity(
         val running: Int = 0,
         val listsLoaded: Int = 0,
-    )
+        /** How many lists had loaded when the user last opened a mail; null before the first one. */
+        val openedAt: Int? = null,
+    ) {
+        /** Whether no list has loaded since the user opened a mail, which can still be on screen. */
+        val mayBeReading: Boolean get() = openedAt == listsLoaded
+    }
 
     private val state = MutableStateFlow(Activity())
 
@@ -45,8 +50,12 @@ internal class Foreground {
     suspend fun <T> list(load: suspend () -> T): T =
         during { load().also { state.update { it.copy(listsLoaded = it.listsLoaded + 1) } } }
 
-    /** [content] as something the user waits for while it is collected. */
-    fun <T> watched(content: Flow<T>): Flow<T> = flow { during { emitAll(content) } }
+    /** The [content] of a mail the user opens, which they wait for while it is collected. */
+    fun <T> opened(content: Flow<T>): Flow<T> =
+        flow {
+            state.update { it.copy(openedAt = it.listsLoaded) }
+            during { emitAll(content) }
+        }
 
     /**
      * Runs [pass] after each list load, once the app is [shown] and nothing the user waits for has

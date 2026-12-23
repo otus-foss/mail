@@ -105,8 +105,8 @@ nothing. Four settings have a limit:
   server. Its pill, swipes, and buttons are left out with it.
 - **Load images** takes the file's choice only when it loads the same or less than the one here.
 - **Website icons** stays off when it is off here.
-- **Find more dates** stays off when it is off here, because turning it on downloads the
-  [date model](date-model.md).
+- **Find more dates** stays off when it is off here, or when only the file turns Find dates in mail
+  on, because using it downloads the [date model](date-model.md).
 
 If a store refuses a change, the changes before it are undone and a toast says that nothing changed.
 

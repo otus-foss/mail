@@ -93,27 +93,27 @@ class DateRecords(
     /**
      * Reads every body on the device that this finder and [judge] have not read, newest first and a few
      * at a time, and hands each batch's records to [found], which runs while the account is held. A body
-     * that gives no record is not read again by this process.
+     * that gives no record is not read again by this process. Tells whether it got through all of them,
+     * which it does not while the cache or the server's domain cannot be read.
      */
     internal suspend fun readMissing(
         loginId: String,
         judge: DateJudge? = null,
         found: suspend (Map<String, DateRecord>) -> Unit,
-    ) = quietly(Unit) {
-        cache.withAccount(loginId) { account ->
-            val site = site(loginId) ?: return@withAccount
-            account.unread(loginId, judge).chunked(judge.mailsAtOnce(BATCH)).forEach { ids ->
-                inOneStep(loginId) {
-                    val emails = account.objects(loginId, CacheKind.Body, EmailObject.serializer(), ids).values.toList()
-                    // A row that cannot be read now ends the run, so it does not count as a mail without one.
-                    val records = account.keepRecords(loginId, emails, account.rowsFor(loginId, emails), site, judge)
-                    skipped.update { keys -> keys + ids.filterNot { it in records }.map { MessageKey(loginId, it) } }
-                    if (records.isNotEmpty()) found(records)
+    ): Boolean =
+        quietly(false) {
+            cache.withAccount(loginId) { account ->
+                val site = site(loginId) ?: return@withAccount false
+                account.unread(loginId, judge).chunked(judge.mailsAtOnce(BATCH)).forEach { ids ->
+                    inOneStep(loginId) {
+                        val records = account.readBodies(loginId, ids, site, judge)
+                        if (records.isNotEmpty()) found(records)
+                    }
+                    yield()
                 }
-                yield()
+                true
             }
         }
-    }
 
     /** Those records of [ids] whose calendar file the server is still to be asked about. */
     suspend fun awaitingFiles(
@@ -149,6 +149,19 @@ class DateRecords(
     ): T = steps.async { cache.withAccount(loginId) { step(it) } }.await()
 
     private suspend fun site(loginId: String): String? = login(loginId)?.let { sites.listed(it) }
+
+    private suspend fun MailCache.readBodies(
+        loginId: String,
+        ids: List<String>,
+        site: String,
+        judge: DateJudge?,
+    ): Map<String, DateRecord> {
+        val emails = objects(loginId, CacheKind.Body, EmailObject.serializer(), ids).values.toList()
+        // A row that cannot be read now ends the run, so it does not count as a mail without one.
+        val records = keepRecords(loginId, emails, rowsFor(loginId, emails), site, judge)
+        skipped.update { keys -> keys + ids.filterNot { it in records }.map { MessageKey(loginId, it) } }
+        return records
+    }
 
     private suspend fun MailCache.keepRecords(
         loginId: String,
