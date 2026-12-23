@@ -67,10 +67,11 @@ def join_processes(procs: int, port: int, rank: int) -> list[subprocess.Popen]:
 def backward(model: Model, batch: Batch, rank: int, procs: int) -> torch.Tensor:
     """The loss and gradients of this process's share of a batch. Every process draws the same
     batches and takes every procs-th row of each."""
-    mine = torch.arange(rank, len(batch.ids), procs)
     taken = (batch.rows % procs) == rank
-    if not (len(mine) and taken.any()):
+    # A short last batch can have fewer rows than there are processes.
+    if not taken.any():
         return torch.zeros(())
+    mine = torch.arange(rank, len(batch.ids), procs)
     logits = model(batch.ids[mine], batch.mask[mine])
     losses = F.cross_entropy(
         logits[batch.rows[taken] // procs, batch.positions[taken]],
@@ -110,6 +111,7 @@ def fit(model: Model, data: list[Row], pieces: Pieces, args: argparse.Namespace,
     summed = 0
     started = time.time()
     while done < steps:
+        before = done
         model.train()
         for batch in batches(data, pieces, args.bs, train=True):
             if done >= steps:
@@ -131,6 +133,8 @@ def fit(model: Model, data: list[Row], pieces: Pieces, args: argparse.Namespace,
                 seconds = time.time() - started
                 say(rank, f"step {done}/{steps} loss {summed / 50:.3f} {seconds:.0f}s")
                 summed = 0
+        if done == before:
+            raise SystemExit("Nothing to train on: every passage is longer than the model reads.")
 
 
 def main() -> None:
