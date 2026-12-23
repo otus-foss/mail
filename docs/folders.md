@@ -175,9 +175,8 @@ that fails to load is left out. The code calls these `SharedMailboxes`, to keep 
 ### The folder page
 
 Tapping a folder in Settings › Folders & rules opens its page (`MailPage.FolderDetail`,
-`FolderDetailScreen`). The header has the back chevron and the folder's name. A line in `text2`
-follows, such as "45 messages · 3 unread · 2 folders inside". Parts that are zero are left out,
-and an empty folder reads "No messages". Then come these rows:
+`FolderDetailScreen`). The header has the back chevron and the folder's name. The page shows no
+message or subfolder counts. It has these rows:
 
 - **Name** shows the name in a value button and opens the rename sheet, an `InputSheet`,
   the same one Rename opens from a held folder. It does nothing for a
@@ -188,8 +187,10 @@ and an empty folder reads "No messages". Then come these rows:
   take subfolders, places deeper than five levels, and folders that already hold one with its name. Choosing one moves the
   folder at once with the same `Mailbox/set` as dragging. This is how a folder goes into one that
   has no subfolders yet.
-- **Color**, "Only changes the folder icon", opens the color sheet. The color stays on this device
-  (see [Folder colors](#folder-colors)).
+- **Color** shows the folder's color with a swatch, or "Default", and opens the color sheet. The
+  color stays on this device (see [Folder colors](#folder-colors)).
+- **Notifications** shows how new mail in the folder alerts and opens a sheet of levels. See
+  [Rules page and v3 rules](#rules-page-and-v3-rules).
 - **Rules**, "New mail that matches goes here", lists the rules that file into the folder and ends
   with **Add rule**, which opens the rule editor with "File into" this folder set. See
   [Rules page and v3 rules](#rules-page-and-v3-rules).
@@ -197,9 +198,9 @@ and an empty folder reads "No messages". Then come these rows:
   "Empty its messages and subfolders first", until the folder has no messages and no subfolders.
   Once the folder is gone, the page leads back to Settings › Folders & rules.
 
-A mailbox shared with the login shows no Color and no Rules row. The Rules row also hides when the
-account's server has no Sieve. System folders don't open this page, and the page shows them no
-Color or Rules row either.
+A mailbox shared with the login shows only the Name and Delete folder rows. The Notifications and
+Rules rows also hide when the account's server has no Sieve. System folders don't open this page,
+and the page shows them no Color or Rules row either.
 
 ## Combined folders
 

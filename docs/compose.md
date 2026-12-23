@@ -110,9 +110,18 @@ the first recipient's first name with their avatar, or a count for several. Acce
 services read it as "Send, to Grace Hopper".
 
 With the keyboard up, the formatting row replaces the bar: Attach, then Bold, Italic, Bulleted
-list, Numbered list, Link, and Clear formatting, with a compact Send pinned at the end. Link asks
-for a web address. `BarMorph` turns one into the other as the keyboard starts to move: the parts
-take the other bar's height, then its width, with the content blurred while the width changes.
+list, Numbered list, Link, and Clear formatting, with a compact Send at the end. Attach and Send
+stay in place. When the formats do not fit between them, they scroll sideways and fade out at the
+divider after Attach and at the end. Link asks for a web address, or removes the link the cursor
+is in.
+
+While text is selected, the row shows only Bold, Italic, Link, and Clear formatting, next to Send.
+Attach, its divider, and the two list buttons shrink away, and the formats scroll back to their
+start. They return once the selection ends. Clear formatting removes bold, italic, and links from
+the whole selection, even where only part of it has them, and the list from its line.
+
+`BarMorph` turns one bar into the other as the keyboard starts to move: the parts take the other
+bar's height, then its width, with the content blurred while the width changes.
 
 Send without a subject asks first: **Send** or **Add subject**, which puts the cursor in Subject.
 
