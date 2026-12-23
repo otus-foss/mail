@@ -11,6 +11,7 @@ import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
 import com.otusfoss.mail.feature.read.domain.InviteCalendar
 import com.otusfoss.mail.feature.read.domain.InviteFile
+import com.otusfoss.mail.feature.read.domain.InviteKind
 import com.otusfoss.mail.feature.read.domain.Invites
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -61,6 +62,9 @@ internal class InviteCardState(
     /** The answer that could not be sent, until it is tried again or another is given. */
     var unsent by mutableStateOf<InviteAnswer?>(null)
         private set
+
+    /** Whether the user answered the invitation, and the answer went out or is on its way. */
+    val answered: Boolean get() = invite.kind == InviteKind.Invitation && invite.answer != null && unsent == null
 
     /** Whether the calendar picker is open. */
     var picking by mutableStateOf(false)

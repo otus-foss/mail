@@ -1,147 +1,119 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import com.otusfoss.core.designsystem.mail.read.components.ShipmentUpdate
 import com.otusfoss.mail.core.codes.domain.SignInCode
 import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailingList
 import com.otusfoss.mail.core.messages.domain.MessageContent
-import com.otusfoss.mail.core.messages.domain.ShownFolders
-import com.otusfoss.mail.core.messages.domain.Unsubscribe
-import com.otusfoss.mail.core.messages.domain.folderHint
-import com.otusfoss.mail.core.messages.domain.shownName
+import com.otusfoss.mail.core.tracking.domain.DeliveryStage
 import com.otusfoss.mail.core.tracking.domain.Shipment
+import com.otusfoss.mail.feature.read.domain.FailedDelivery
 import com.otusfoss.mail.feature.read.presentation.InviteCardState
-import com.otusfoss.mail.feature.read.presentation.NewsletterStep
 import com.otusfoss.mail.feature.read.presentation.PageBody
+import com.otusfoss.mail.feature.read.presentation.PageLine
+import kotlin.time.Instant
 
-/** What a mail is about, for the one line that says so. */
+/**
+ * Something a mail is opened for. One that is [settled], such as an answered invitation, needs no more
+ * than a word. One the user [opened] is the page's item, whatever else there is.
+ */
 internal sealed interface PageFact {
-    /** A one-time [code]. */
-    class Code(
-        val code: SignInCode,
+    val settled: Boolean get() = false
+    val opened: Boolean get() = false
+
+    /** The people a sent mail did not reach. */
+    class NotDelivered(
+        val failed: List<FailedDelivery>,
     ) : PageFact
 
-    /** A parcel's [shipment], and its earlier [updates] when the row groups its mails. */
+    /** A one-time [code], [settled] once it was copied and the mail is opened again. */
+    class Code(
+        val code: SignInCode,
+        override val settled: Boolean,
+    ) : PageFact
+
+    /** A calendar invitation, [settled] once answered. */
+    class Invite(
+        val card: InviteCardState,
+    ) : PageFact {
+        override val settled: Boolean get() = card.answered
+    }
+
+    /**
+     * A parcel's [shipment], and its earlier [updates] when the row groups its mails. It is [settled]
+     * once it arrived.
+     */
     class Parcel(
         val shipment: Shipment,
         val updates: List<ShipmentUpdate>,
-    ) : PageFact
+        override val opened: Boolean,
+    ) : PageFact {
+        override val settled: Boolean get() = shipment.stage == DeliveryStage.Delivered
+    }
 
-    /** A calendar invitation. */
-    class Invite(
-        val card: InviteCardState,
-    ) : PageFact
-
-    /** A mailing list the user can leave, by its [title], or its [older] mail once they left it. */
-    class Newsletter(
-        val title: String,
-        val left: Boolean,
-        val older: Int,
-        val onAction: () -> Unit,
-    ) : PageFact
-
-    /** The other [folders] a single mail is in. */
-    class AlsoIn(
-        val folders: ShownFolders,
+    /** Nobody replied to a mail [sent] a while ago. */
+    class NoReply(
+        val sent: Instant,
     ) : PageFact
 }
 
-/**
- * The fact of [page], at [index]: a code before a parcel before an invite, on any page. A single mail
- * without one shows its mailing list, else its other folders, once its [body] is there to tell.
- */
+/** What a page shows on its card, the [item], and what it only names in its row of words, the [rest]. */
+internal class ArrangedFacts(
+    val item: PageFact?,
+    val rest: List<PageFact>,
+)
+
+/** Picks the item of these facts, which come in the order of how much they matter. */
+internal fun List<PageFact>.arranged(): ArrangedFacts {
+    val item = firstOrNull { it.opened } ?: firstOrNull { !it.settled }
+    return ArrangedFacts(item, filterNot { it === item })
+}
+
+/** The facts of [page], at [index], the most important first. */
 @Composable
-internal fun pageFact(
+internal fun pageFacts(
     lines: PageLines,
     page: MailMessage,
     index: Int,
     body: PageBody,
-): PageFact? {
+): List<PageFact> {
     val content = (body as? PageBody.Loaded)?.content
-    val invite = pageInvite(lines, page, content)
-    val parcel = pageParcel(lines, page, index, content)
-    val newsletter = pageNewsletter(lines, page, content)
-    return when {
-        content?.signInCode != null -> PageFact.Code(content.signInCode)
-        parcel != null -> parcel
-        invite != null -> PageFact.Invite(invite)
-        lines.conversation || body is PageBody.Loading -> null
-        newsletter != null -> newsletter
-        content?.unsubscribe != null && !lines.inJunk(page) -> null
-        else -> alsoIn(lines, page)
-    }
+    return listOfNotNull(
+        notDelivered(lines, page),
+        content?.signInCode?.let { PageFact.Code(it, settled = lines.codeUsed(page)) },
+        pageInvite(lines, page, content)?.let(PageFact::Invite),
+        pageParcel(lines, page, index, content),
+        noReply(lines, page),
+    )
 }
 
-private fun alsoIn(
-    lines: PageLines,
-    page: MailMessage,
-): PageFact? =
-    folderHint(page.location.mailboxIds, lines.source.folders, lines.source.cameFrom)
-        .takeIf { it.folders.isNotEmpty() }
-        ?.let(PageFact::AlsoIn)
+private fun PageLines.codeUsed(page: MailMessage): Boolean = page in act.copiedCodes && page.id !in state.copiedCodes
 
-/** A grouped parcel's line always has its newest update, whichever of its mails is on screen. */
+/** A grouped parcel always has its newest update, whichever of its mails is on screen. */
 @Composable
 private fun pageParcel(
     lines: PageLines,
     page: MailMessage,
     index: Int,
     content: MessageContent?,
-): PageFact.Parcel? =
-    when {
+): PageFact.Parcel? {
+    val opened = lines.state.openLines.isOpen(lines.parcelOwner(page), PageLine.Parcel)
+    return when {
         lines.inJunk(page) -> null
-        lines.grouped -> groupedParcel(lines, index, content)
-        else -> content?.shipment?.let { PageFact.Parcel(it, updates = emptyList()) }
+        lines.grouped -> groupedParcel(lines, index, content, opened)
+        else -> content?.shipment?.let { PageFact.Parcel(it, updates = emptyList(), opened) }
     }
+}
 
 @Composable
 private fun groupedParcel(
     lines: PageLines,
     index: Int,
     content: MessageContent?,
+    opened: Boolean,
 ): PageFact.Parcel? {
     val reported = lines.state.parcelShipments()
     val newest = reported.values.firstNotNullOfOrNull { it } ?: content?.shipment ?: return null
-    return PageFact.Parcel(newest, lines.state.shipmentUpdates(reported, index, lines.source.today, lines.turnTo))
-}
-
-@Composable
-private fun pageNewsletter(
-    lines: PageLines,
-    page: MailMessage,
-    content: MessageContent?,
-): PageFact.Newsletter? {
-    val how = content?.unsubscribe
-    if (how == null || lines.conversation || lines.inJunk(page)) return null
-    return newsletter(lines, page, how, content.listName)
-}
-
-/** Null once the list is left and none of its older mail waits. */
-@Composable
-private fun newsletter(
-    lines: PageLines,
-    page: MailMessage,
-    how: Unsubscribe,
-    listName: String?,
-): PageFact.Newsletter? {
-    val act = lines.act
-    val list by produceState<MailingList?>(null, page.id) { value = act.list(page) }
-    val step = act.step(page, how)
-    val older = list?.olderIds?.size ?: 0
-    val left = step != NewsletterStep.Subscribed
-    if (step == NewsletterStep.Archived || (left && older == 0)) return null
-    val title = listName ?: list?.name ?: page.sender.shownName
-    return PageFact.Newsletter(title, left, older) {
-        when {
-            // The line stays on screen while it closes, when a tap must not run its action again.
-            act.step(page, how) != step -> Unit
-
-            left -> list?.let { act.archiveOlder(page, it) }
-
-            else -> act.unsubscribe(page, how)
-        }
-    }
+    val updates = lines.state.shipmentUpdates(reported, index, lines.source.today, lines.turnTo)
+    return PageFact.Parcel(newest, updates, opened)
 }

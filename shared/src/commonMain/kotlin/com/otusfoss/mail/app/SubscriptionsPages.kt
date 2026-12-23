@@ -40,7 +40,7 @@ internal fun subscriptionsState(
             services.domains,
         ),
         unsubscriptions,
-        UnsubscribeFlow(services.newsletters, unsubscriptions, toasts, launch),
+        UnsubscribeFlow(services.newsletters, unsubscriptions, toasts, launch = launch),
         SubscriptionAvatars(services.avatars, behavior::avatarOptions),
         toasts,
         launch,

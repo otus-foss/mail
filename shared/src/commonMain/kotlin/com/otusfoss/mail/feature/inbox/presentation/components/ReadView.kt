@@ -3,14 +3,9 @@ package com.otusfoss.mail.feature.inbox.presentation.components
 import androidx.compose.runtime.Composable
 import com.otusfoss.mail.core.messages.domain.MailMessage
 
-/**
- * A row the list opened, for its Read view: [notice] shows under the header, and [mixed] says
- * search, a folder pill, or folder filters mix folders, so the view names none the row came from.
- */
+/** A row the list opened, for its Read view, which [close] leaves. */
 class OpenedMessage(
     val message: MailMessage,
-    val notice: String?,
-    val mixed: Boolean,
     val close: () -> Unit,
 )
 

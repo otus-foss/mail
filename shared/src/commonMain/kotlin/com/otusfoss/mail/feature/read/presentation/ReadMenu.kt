@@ -15,10 +15,10 @@ import com.otusfoss.mail.feature.read.domain.Participant
 
 /**
  * The Read view page the ⋯ menu acts on: its [message], at [index] of [count] in its conversation,
- * newest first. [imagesBlocked] while its sender may not show remote images. [suggestedPath] is the
- * folder this sender's mail usually goes to, when one is known. [people] is everyone the
- * conversation names besides the user. [category] is where the Inbox's categories put the
- * conversation; null while they are off or the list is not the Inbox.
+ * newest first. [listName] is what its mailing list calls itself. [imagesBlocked] while its sender
+ * may not show remote images. [suggestedPath] is the folder this sender's mail usually goes to, when
+ * one is known. [people] is everyone the conversation names besides the user. [category] is where
+ * the Inbox's categories put the conversation; null while they are off or the list is not the Inbox.
  */
 data class ReadPage(
     val message: MailMessage,
@@ -26,6 +26,7 @@ data class ReadPage(
     val index: Int = 0,
     val count: Int = 1,
     val newsletter: Boolean = false,
+    val listName: String? = null,
     val imagesBlocked: Boolean = false,
     val muted: Boolean = false,
     val suggestedPath: List<String>? = null,
@@ -131,7 +132,8 @@ fun readMenu(page: ReadPage): ReadMenu =
             add(ReadMenuSection(ReadMenuPart.ThisMessage, page.messageEntries()))
             if (!page.fromUser) {
                 val entries =
-                    listOf(
+                    listOfNotNull(
+                        page.unsubscribeEntry,
                         ReadMenuEntry.SenderContact,
                         ReadMenuEntry.Act(MailAction.BlockSender),
                         ReadMenuEntry.Act(MailAction.Spam),
@@ -179,6 +181,10 @@ private fun ReadPage.messageEntries(): List<ReadMenuEntry> =
 
 private val ReadPage.moveEntry: ReadMenuEntry.Act
     get() = ReadMenuEntry.Act(MailAction.Move, suggestedPath?.let { "Usually ${it.pathText()}" })
+
+/** Leaves the mailing list, named where it is not called like its sender. */
+private val ReadPage.unsubscribeEntry: ReadMenuEntry.Act?
+    get() = ReadMenuEntry.Act(MailAction.Unsubscribe, listName?.takeIf { it != senderName }).takeIf { newsletter }
 
 /** People, once the page names someone besides its sender; the sender alone has its own entry. */
 private val ReadPage.peopleEntry: ReadMenuEntry.People?

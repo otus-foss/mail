@@ -12,9 +12,7 @@ import com.otusfoss.mail.core.messages.domain.inJunk
 import com.otusfoss.mail.core.messages.domain.isOwn
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.PageExtras
-import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.core.text.presentation.openLink
-import com.otusfoss.mail.feature.read.presentation.NewsletterStep
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 
 /** What the Read view's lines do, with links opening through the platform's handler. */
@@ -41,7 +39,7 @@ internal fun ReadParts.pageExtras(
 ): PageExtras =
     PageExtras(
         mute = muteSwitch(),
-        images = imagesSwitch(page, look),
+        images = look.imagesSwitch(page, state.bodies.body(page)),
         onBlock = blockSender(page),
         onUnsubscribe = unsubscribe(page, look, act),
     )
@@ -66,22 +64,6 @@ private fun ReadParts.muteSwitch(): ActionSwitch? {
 }
 
 /**
- * Showing [page]'s blocked remote images this time, or hiding them again, as its line does;
- * null while it has none or its sender may show them. Not on the relay route, whose Show warns
- * before it loads them.
- */
-private fun ReadParts.imagesSwitch(
-    page: MailMessage,
-    look: ReadPageLook,
-): ActionSwitch? {
-    val bodies = state.bodies
-    if (read.privacy.route().usesRelay || !look.blocked(page, bodies.body(page))) return null
-    return ActionSwitch(bodies.imagesShown(page)) { show ->
-        if (show) bodies.showImages(page) else bodies.hideImages(page)
-    }
-}
-
-/**
  * Sends mail from [page]'s sender to Spam from now on, then says whether it worked, so "Sender
  * blocked" is never shown for a block not saved; null for the user's own message.
  */
@@ -92,10 +74,7 @@ private fun ReadParts.blockSender(page: MailMessage): (() -> Unit)? {
     return { read.effects.launch { toasts.show(ToastMessage(blocks.block(page).message)) } }
 }
 
-/**
- * Leaves [page]'s mailing list, as its newsletter line does, also on a page of a conversation,
- * which has no such line. Null once it is left, in Spam, or for mail from no list.
- */
+/** Leaves [page]'s mailing list. Null once it is left, in Spam, or for mail from no list. */
 private fun ReadParts.unsubscribe(
     page: MailMessage,
     look: ReadPageLook,
@@ -103,7 +82,7 @@ private fun ReadParts.unsubscribe(
 ): (() -> Unit)? {
     val content = content(page)
     val how = content?.unsubscribe?.takeUnless { inJunk(page.location.mailboxIds, look.folders) }
-    if (how == null || act.step(page, how) != NewsletterStep.Subscribed) return null
+    if (how == null || !act.subscribed(page, how)) return null
     return { act.unsubscribe(page, how) }
 }
 
