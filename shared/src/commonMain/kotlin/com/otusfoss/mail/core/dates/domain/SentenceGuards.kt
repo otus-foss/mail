@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
+import com.otusfoss.mail.core.text.wordsBefore
 import kotlinx.datetime.LocalDate
 
 /** Whether [sentence], around [cue] and its date, lets the phrase say what it says. */
@@ -73,7 +74,7 @@ private fun DateLine.saysWhenConfirmed(
 
 /** Whether "not" stands in the clause right before the phrase. */
 private fun DateLine.negated(cue: Cue): Boolean {
-    val before = folded.substring(maxOf(0, cue.range.first - NEGATION_REACH), cue.range.first)
+    val before = folded.wordsBefore(cue.range.first, NEGATION_REACH)
     return NOT.containsMatchIn(before.takeLastWhile { it !in ",:;." })
 }
 

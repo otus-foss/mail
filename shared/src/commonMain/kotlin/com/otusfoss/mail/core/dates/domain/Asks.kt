@@ -2,6 +2,8 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
+import com.otusfoss.mail.core.text.wordsAfter
+import com.otusfoss.mail.core.text.wordsBefore
 
 /**
  * Whether [sentence] asks its reader to pay or hand in by the date the phrase at [place] leads to,
@@ -57,7 +59,7 @@ private fun isQuestion(
 }
 
 private fun DateLine.isMayGoverning(range: IntRange): Boolean {
-    val before = folded.substring(maxOf(0, range.first - CLAUSE), range.first)
+    val before = folded.wordsBefore(range.first, CLAUSE)
     val start =
         CLAUSE_END
             .findAll(before)
@@ -65,7 +67,7 @@ private fun DateLine.isMayGoverning(range: IntRange): Boolean {
             ?.range
             ?.last
             ?.plus(1) ?: 0
-    val after = folded.substring(range.first, minOf(folded.length, range.last + CLAUSE))
+    val after = folded.wordsAfter(range.first, CLAUSE)
     val end = CLAUSE_END.find(after)?.range?.first ?: after.length
     return MAY.containsMatchIn(before.substring(start) + after.substring(0, end))
 }
@@ -98,8 +100,8 @@ private fun isTold(
 
 private fun negatesAnAct(words: String): Boolean =
     ACTS.findAll(words).any {
-        val from = maxOf(0, it.range.first - BEFORE_ACT)
-        NEGATION.containsMatchIn(words.substring(from, minOf(words.length, it.range.last + AFTER_ACT)))
+        val before = words.wordsBefore(it.range.first, BEFORE_ACT)
+        NEGATION.containsMatchIn(before + it.value + words.wordsAfter(it.range.last + 1, AFTER_ACT))
     }
 
 /** "Could you send the following by Monday:" asks as a question does, with its list to come. */

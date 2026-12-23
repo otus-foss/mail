@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.wordsBefore
 import kotlinx.datetime.LocalTime
 
 /** When an event starts, how many [minutes] a range says it lasts, and where the time ends on its line. */
@@ -20,7 +21,7 @@ internal fun DateLine.timeAfter(
     val lead = LEAD.textAt(folded, last + 1)
     val first = clockAt(last + 1 + lead.length) ?: return null
     val from = last + 1 + lead.length
-    val between = BETWEEN.containsMatchIn(folded.substring(maxOf(0, from - HEAD_BETWEEN), from))
+    val between = BETWEEN.containsMatchIn(folded.wordsBefore(from, HEAD_BETWEEN))
     val joined = if (between) AND_RANGE.textAt(folded, first.end) else ""
     val link = joined.ifEmpty { RANGE.textAt(folded, first.end) }
     val second = if (link.isEmpty()) null else clockAt(first.end + link.length)
@@ -147,7 +148,7 @@ private fun DateLine.startsNumber(at: Int): Boolean =
 
 private fun DateLine.timeAt(at: Int): LocalTime? {
     val clock = clockAt(at) ?: return null
-    val head = folded.substring(maxOf(0, at - HEAD), at)
+    val head = folded.wordsBefore(at, HEAD)
     val amount = clock.form == '.' && (PRICE_BEFORE.containsMatchIn(head) || PRICE_AFTER.matchesAt(folded, clock.end))
     val word = head.trimEnd(' ', ':', ',', '-').takeLastWhile { it.isLetter() }
     return if (amount) null else clock.time(worded = word in PREPOSITIONS)

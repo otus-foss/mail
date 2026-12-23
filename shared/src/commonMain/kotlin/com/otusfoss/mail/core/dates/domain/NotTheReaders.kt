@@ -3,6 +3,8 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.text.SAME_SENTENCE
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
+import com.otusfoss.mail.core.text.wordsAfter
+import com.otusfoss.mail.core.text.wordsBefore
 
 /**
  * Whether the due phrase at [cue] speaks of nothing its reader has to do by then: a day that is past
@@ -14,7 +16,7 @@ internal fun DateLine.isNotTheReaders(
     context: SourceContext,
 ): Boolean {
     val said = folded.substring(cue.range)
-    val led = folded.substring(maxOf(0, cue.range.first - LEAD), cue.range.last + 1)
+    val led = folded.wordsBefore(cue.range.first, LEAD) + said
     return WAS_DUE.containsMatchIn(led) ||
         (context.words.pregnancy && said.startsWith("due")) ||
         (said == "einsendeschluss" && !HANDED_IN.containsMatchIn(sentence)) ||
@@ -30,7 +32,8 @@ private fun DateLine.takenOn(
     context: SourceContext,
 ): Boolean {
     val from = sentence(cue.range).first
-    val rest = "${folded.substring(from, minOf(folded.length, cue.range.last + LOOK))} ${context.below}"
+    val said = folded.substring(from, cue.range.last + 1) + folded.wordsAfter(cue.range.last + 1, LOOK)
+    val rest = "$said ${context.below}"
     return SEEN_TO.containsMatchIn(rest) || NAMED_PAYS.containsMatchIn(text.substring(from))
 }
 

@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.wordsBefore
+
 /** The dates written in numbers: "2027-01-29", "29.01.2027", "29.1.", "01/29/2027". */
 internal fun numericDates(folded: String): List<WrittenDate> =
     ISO.findAll(folded).mapNotNull(::isoDate).toList() +
@@ -44,7 +46,7 @@ private fun besideMoney(
 private fun window(
     folded: String,
     start: Int,
-): String = folded.substring(maxOf(0, start - WINDOW), start)
+): String = folded.wordsBefore(start, WINDOW)
 
 private const val CENTURY = 2000
 private const val CENTURY_YEARS = 100

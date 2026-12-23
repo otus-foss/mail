@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.messages.domain.MESSAGE_MONTHS
 import com.otusfoss.mail.core.text.folded
+import com.otusfoss.mail.core.text.wordsBefore
 
 /** The dates written with a month's name: "29. Januar 2027", "29-Jan-2027", "January 29th". */
 internal fun namedDates(
@@ -56,7 +57,7 @@ private fun monthFirst(
     // "mar 29 gennaio" is a Tuesday before a date, and "Miete Januar 29. Januar 2027" January's rent.
     val beforeMonth = NEXT_WORD.matchAt(folded, after)?.let { isMonth(it.groupValues[1]) } == true
     // "29 January 27" is a day in 2027 at most, never 27 January. A full year settles it.
-    val head = folded.substring(maxOf(0, match.range.first - DAY_BEFORE_WIDTH), match.range.first)
+    val head = folded.wordsBefore(match.range.first, DAY_BEFORE_WIDTH)
     return writtenDate(match.range, listOf(Reading(year.toIntOrNull(), month, day.toInt())))
         ?.takeUnless { open || beforeMonth || (year.isEmpty() && DAY_BEFORE.containsMatchIn(head)) }
 }

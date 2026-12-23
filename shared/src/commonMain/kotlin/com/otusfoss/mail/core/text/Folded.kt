@@ -14,6 +14,29 @@ internal fun String.folded(): String = CharArray(length) { plainLetter(this[it].
 internal const val SAME_SENTENCE = """(?:[^.!?]|(?<=\d)\.)"""
 
 /**
+ * At most [most] characters before [place], from the start of a word: "casino" cut to "no" would
+ * read as a denial.
+ */
+internal fun String.wordsBefore(
+    place: Int,
+    most: Int,
+): String {
+    val from = maxOf(0, place - most)
+    return substring(from, place).let { if (cutsAWord(from)) it.dropWhile(Char::isLetter) else it }
+}
+
+/** At most [most] characters from [place] on, to the end of a word: "19 November" cut to "19 no" too. */
+internal fun String.wordsAfter(
+    place: Int,
+    most: Int,
+): String {
+    val until = minOf(length, place + most)
+    return substring(place, until).let { if (cutsAWord(until)) it.dropLastWhile(Char::isLetter) else it }
+}
+
+private fun String.cutsAWord(at: Int): Boolean = at in 1..<length && this[at - 1].isLetter() && this[at].isLetter()
+
+/**
  * A pattern for any of [phrases] as whole words of [folded] text, the longest first. A phrase may
  * hold regex groups but no repetition of them. Its umlauts also match their two-letter spelling,
  * as in "faellig".

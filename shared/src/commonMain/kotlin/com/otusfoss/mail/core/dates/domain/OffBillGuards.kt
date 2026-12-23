@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
+import com.otusfoss.mail.core.text.wordsBefore
 
 /**
  * Whether the mail takes its bill back: a sentence or the subject [title] states that it was
@@ -67,10 +68,7 @@ private fun takesTheBillBack(sentence: String): Boolean =
 private fun isAboutTheBill(
     sentence: String,
     found: MatchResult,
-): Boolean =
-    !FOR_THE.containsMatchIn(
-        sentence.substring(maxOf(0, found.range.first - LEAD), found.range.first),
-    )
+): Boolean = !FOR_THE.containsMatchIn(sentence.wordsBefore(found.range.first, LEAD))
 
 private const val LEAD = 20
 

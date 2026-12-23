@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
+import com.otusfoss.mail.core.text.wordsBefore
 
 /**
  * Whether the due phrase at [cue] still leaves the reader a date to keep: something can be due, no
@@ -18,7 +19,7 @@ internal fun DateLine.stillDue(
         !isGranted(cue.range) &&
         !comesIn(date, sentence) &&
         !MOVED.containsMatchIn(sentence) &&
-        !NEGATED.containsMatchIn(folded.substring(maxOf(0, cue.range.first - REACH), cue.range.first)) &&
+        !NEGATED.containsMatchIn(folded.wordsBefore(cue.range.first, REACH)) &&
         (PAYS.containsMatchIn(sentence) || !elsewise(sentence))
 
 /**
@@ -72,7 +73,7 @@ private fun DateLine.labels(cue: Cue): Boolean =
 
 /** "The remaining CHF 40.00 is due" says what is due without a word for it. */
 private fun DateLine.followsAnAmount(cue: Cue): Boolean =
-    AMOUNT_BEFORE.containsMatchIn(folded.substring(maxOf(0, cue.range.first - REACH), cue.range.first))
+    AMOUNT_BEFORE.containsMatchIn(folded.wordsBefore(cue.range.first, REACH))
 
 private val AMOUNT_BEFORE = Regex("""(?:${MONEY.pattern})(?:[^.!?;]{0,30}?,)?(?: (?:is|remains|will be|are))? $""")
 
@@ -100,7 +101,7 @@ internal fun DateLine.namesABill(
     context: SourceContext,
 ): Boolean {
     val sentence = sentenceText(label)
-    val beside = folded.substring(maxOf(0, label.first - REACH), label.first)
+    val beside = folded.wordsBefore(label.first, REACH)
     return !EXPIRES.containsMatchIn(sentence) &&
         (
             BILL.containsMatchIn("$sentence $beside ${context.near}") || MONEY.containsMatchIn(context.near) ||

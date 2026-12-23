@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.wordsBefore
+
 /** A visit's time and where it starts on its line, which may be before the date. */
 internal class VisitTime(
     val value: EventTime,
@@ -32,8 +34,7 @@ private fun DateLine.leadsToTheDate(
 private fun List<VisitTime>.singleOrNullByStart(): VisitTime? =
     firstOrNull()?.takeIf { first -> all { it.from < first.value.end } }
 
-private fun DateLine.saysAt(time: VisitTime): Boolean =
-    AT.containsMatchIn(folded.substring(maxOf(0, time.from - LEAD_WIDTH), time.from))
+private fun DateLine.saysAt(time: VisitTime): Boolean = AT.containsMatchIn(folded.wordsBefore(time.from, LEAD_WIDTH))
 
 private const val LEAD_WIDTH = 10
 private val TIME_THEN_DATE = Regex(""",? ?(?:uhr )?(?:on|am|le|il|den|on the)?,? ?\(?""")

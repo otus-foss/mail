@@ -37,4 +37,8 @@ class AskedByPartsDatesTest {
             tuesday("opinion", "Ihre Meinung zählt: Geben Sie den Fragebogen bis 29. Januar bei uns ab."),
             tuesday("survey", "Compili il questionario di gradimento entro il 29 gennaio e vinca un buono."),
         )
+
+    @Test
+    fun aMonthThatStartsLikeANoDeniesNothing() =
+        check(tuesday("november", "Please pay it by Friday 19 November 2027.", "Due 2027-11-19"))
 }

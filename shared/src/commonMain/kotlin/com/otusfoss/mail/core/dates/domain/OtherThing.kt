@@ -1,6 +1,8 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
+import com.otusfoss.mail.core.text.wordsAfter
+import com.otusfoss.mail.core.text.wordsBefore
 
 /*
  * "I moved the sofa", "we are postponing the fence": what is called off or moved is another thing
@@ -75,14 +77,14 @@ private fun thingsIn(clause: String): List<String> =
 private fun isPlaced(
     clause: String,
     start: Int,
-): Boolean = PLACED.containsMatchIn(clause.substring(maxOf(0, start - PLACED_REACH), start))
+): Boolean = PLACED.containsMatchIn(clause.wordsBefore(start, PLACED_REACH))
 
 private fun nameAfter(
     clause: String,
     start: Int,
 ): String? =
     WORD
-        .findAll(clause.substring(start, minOf(clause.length, start + MAX_NAME)))
+        .findAll(clause.wordsAfter(start, MAX_NAME))
         .map { it.value }
         .takeWhile { !NO_NAME.matches(it) }
         .take(NAME_WORDS)

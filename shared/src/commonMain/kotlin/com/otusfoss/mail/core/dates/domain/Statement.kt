@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
+import com.otusfoss.mail.core.text.wordsBefore
 
 /*
  * The one check for every sentence that hides a date or takes one back: paid, called off, a plan
@@ -35,7 +36,9 @@ internal fun String.isSupposed(): Boolean = CONDITION.containsMatchIn(this)
 
 /** Whether a negation stands right before [fact] or inside it: "not paid", "nicht bezahlt". */
 internal fun String.negates(fact: IntRange): Boolean =
-    NEGATION.containsMatchIn(substring(maxOf(0, fact.first - NEGATION_REACH), minOf(fact.last + 1, length)))
+    NEGATION.containsMatchIn(
+        wordsBefore(fact.first, NEGATION_REACH) + substring(fact.first, minOf(fact.last + 1, length)),
+    )
 
 /** Where the part of this sentence that holds [place] starts, the parts being split by [marks]. */
 private fun String.startOfPart(
@@ -66,7 +69,7 @@ private fun dependsOrIsWished(
         said.negatesAtItsEnd()
 }
 
-private fun String.negatesAtItsEnd(): Boolean = NEGATION.containsMatchIn(takeLast(NEGATION_REACH))
+private fun String.negatesAtItsEnd(): Boolean = NEGATION.containsMatchIn(wordsBefore(length, NEGATION_REACH))
 
 /**
  * "Whose flight" is anyone's. "A booking is cancelled" and "all cancelled bookings" are too, but

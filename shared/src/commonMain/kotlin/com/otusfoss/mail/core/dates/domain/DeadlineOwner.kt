@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.wordsBefore
+
 /**
  * Whether "the filing deadline for" and its likes at [cue] is told to everyone: its sentence names no
  * reader, neither it nor the next asks anything, and it is no label over its day.
@@ -8,7 +10,7 @@ internal fun DateLine.isAnyonesDeadline(
     cue: Cue,
     context: SourceContext,
 ): Boolean {
-    val named = folded.substring(maxOf(0, cue.range.first - QUALIFIER), cue.range.last + 1)
+    val named = folded.wordsBefore(cue.range.first, QUALIFIER) + folded.substring(cue.range)
     if (!NAMED_DEADLINE.containsMatchIn(named) || isLabel(cue.range)) return false
     val around = sentence(cue.range)
     val next = if (around.last + 1 < folded.length) sentenceText(around.last + 2..around.last + 2) else context.below

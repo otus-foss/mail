@@ -2,7 +2,7 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
-import kotlinx.datetime.LocalDate
+import com.otusfoss.mail.core.text.wordsBefore
 
 /**
  * What a mail says about money: what is owed now, whether the reader is asked to pay it, and whether
@@ -117,12 +117,11 @@ internal class Money(
         return page.substring(start, end).states(found.range.first - start..found.range.last - start)
     }
 
-    private fun isDenied(place: Int): Boolean =
-        DENIAL.containsMatchIn(page.substring(maxOf(0, place - REACH_BACK), place))
+    private fun isDenied(place: Int): Boolean = DENIAL.containsMatchIn(page.wordsBefore(place, REACH_BACK))
 
     /** "Previous balance", "points balance", and a zero beside what is overdue. */
     private fun isOfSomethingElse(found: MatchResult): Boolean {
-        val before = page.substring(maxOf(0, found.range.first - REACH_BACK), found.range.first)
+        val before = page.wordsBefore(found.range.first, REACH_BACK)
         val zero = found.groupValues.last().none { it in '1'..'9' }
         return NOT_THIS_MONEY.containsMatchIn(before) || (zero && OVERDUE.containsMatchIn(before))
     }
@@ -142,52 +141,6 @@ private class Figure(
 
 private fun isAboveZero(found: MatchResult): Boolean = found.groupValues.last().any { it in '1'..'9' }
 
-/**
- * Whether a line such as "Paid on: 10 January" or "Paid with TWINT on 11.01." gives a day that is not
- * ahead of [arrived]. The day alone gives way to any amount called due, since it may be last month's.
- * Named with the way it was paid, it is this mail's unless more is owed further down. The finder is
- * not told the day of arrival, so the reader of a mail asks this.
- */
-internal fun saysPaidOn(mail: DateMail): Boolean {
-    val lines =
-        mail.foldedTexts.indices
-            .filter { PAID_LABEL_STEMS.containsMatchIn(mail.foldedTexts[it]) }
-            .flatMap { mail.bodies.getOrNull(it).orEmpty() }
-            .ofThisBill()
-    val money = Money(lines)
-    val billed = lines.billedOn(mail.arrived)
-    var end = -1
-    // The page is searched for money only once a line gives a day something was paid.
-    return lines.any { line ->
-        end += line.folded.length + 1
-        val counts = line.paidDay(mail.arrived)?.let { paid -> billed == null || paid >= billed } == true
-        counts && !money.owedAfter(end) && (PAID_WITH.containsMatchIn(line.folded) || !money.owesAnAmount)
-    } && !money.asksToPay
-}
-
-/** The day a "Paid on" or "Paid with" line gives, when it is not ahead of [arrived]. */
-private fun DateLine.paidDay(arrived: LocalDate): LocalDate? {
-    val label =
-        (PAID_LABEL.find(folded) ?: PAID_WITH.find(folded))?.takeUnless { EARLIER_PAYMENT.containsMatchIn(folded) }
-    val date = label?.let { found -> dates.firstOrNull { it.range.first > found.range.last } } ?: return null
-    val days = date.readings.map { it.near(arrived) }
-    return days.firstOrNull()?.takeIf { days.all { day -> day != null && day <= arrived } }
-}
-
-/** The day the bill itself is dated, when a line labels it. */
-private fun List<DateLine>.billedOn(arrived: LocalDate): LocalDate? =
-    firstOrNull { BILL_DATE.containsMatchIn(it.folded) }
-        ?.dates
-        ?.firstOrNull()
-        ?.readings
-        ?.firstNotNullOfOrNull { it.near(arrived) }
-
-private val BILL_DATE =
-    Regex(
-        """^(?:invoice date|bill date|date of (?:this )?invoice|statement date|rechnungsdatum|""" +
-            """date (?:de (?:la )?facture|d'emission|de facturation)|data (?:della )?fattura|data di emissione)""",
-    )
-
 /** The hundredths of [amount], which is written with two decimals or with none. */
 private fun cents(amount: String): Long {
     val digits = amount.filter { it.isDigit() }.take(MAX_DIGITS).toLongOrNull() ?: return 0
@@ -206,14 +159,6 @@ private const val AMOUNT =
 private val SUM_NAMED = Regex(AMOUNT)
 
 private const val BEFORE_AMOUNT = """[ \n]?:?[ \n]?($AMOUNT)"""
-
-private val PAID_LABEL_STEMS = Regex("""paid|bezahlt|paye|regle|pagat""")
-private val PAID_LABEL =
-    Regex("""^(?:paid on|date paid|paid date|bezahlt am|payee? le|reglee? le|pagat[oa] il)""")
-private val PAID_WITH =
-    Regex("""^(?:paid|bezahlt|payee?|reglee?|pagat[oa]) (?:with|by|via|using|mit|per|par|con|tramite) """)
-private val EARLIER_PAYMENT =
-    Regex("""(?<![\p{L}])(?:last|previous|earlier|letzte\p{L}?|vorige\p{L}?|derniere?|precedente?|scors[oa])""")
 
 /** The labels for what is still owed, open or down to zero. */
 private const val OWED_LABELS =

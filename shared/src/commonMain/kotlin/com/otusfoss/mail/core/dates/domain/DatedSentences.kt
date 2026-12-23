@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.wordsBefore
+
 /** A sentence and the days written in it, read as the finder reads them. */
 internal class Said(
     val words: String,
@@ -27,7 +29,7 @@ private fun DateLine.named(date: WrittenDate): NamedDay {
     val after = folded.substring(date.range.last + 1, maxOf(date.range.last + 1, around.last + 1))
     val opening = before.split(CLAUSE_END).last()
     val clause = opening + folded.substring(date.range) + after.split(CLAUSE_END).first()
-    return NamedDay(date, before.takeLast(LEAD), clause)
+    return NamedDay(date, before.wordsBefore(before.length, LEAD), clause)
 }
 
 private const val LEAD = 30

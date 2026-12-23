@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.overlappingWords
 import com.otusfoss.mail.core.text.wholeWords
+import com.otusfoss.mail.core.text.wordsBefore
 
 /** A word for what is due and a word for the limit make a phrase together, whichever they are. */
 private val PAIRS =
@@ -157,8 +158,7 @@ private fun DateLine.isRightBeforeADate(range: IntRange): Boolean = dates.any { 
 private fun DateLine.meansTwo(range: IntRange): Boolean =
     folded.substring(range) == "due" && ITALIAN_TWO.containsMatchIn(wordBefore(range))
 
-private fun DateLine.wordBefore(range: IntRange): String =
-    folded.substring(maxOf(0, range.first - WORD_BEFORE), range.first)
+private fun DateLine.wordBefore(range: IntRange): String = folded.wordsBefore(range.first, WORD_BEFORE)
 
 private const val WORD_BEFORE = 20
 private const val MOST_BETWEEN = 4

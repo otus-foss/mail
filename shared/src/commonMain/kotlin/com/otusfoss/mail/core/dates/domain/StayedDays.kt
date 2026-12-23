@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
+import com.otusfoss.mail.core.text.wordsBefore
 import kotlinx.datetime.daysUntil
 
 /*
@@ -22,7 +23,7 @@ private fun DateLine.stayTo(
 ): Mention? {
     val last = dates[index]
     val first = joinedBefore(index) ?: dayNumberBefore(last) ?: return null
-    val head = folded.substring(maxOf(0, first.range.first - LONGEST_LEAD), first.range.first)
+    val head = folded.wordsBefore(first.range.first, LONGEST_LEAD)
     val terms = folded.substring(sentence(first.range.first..last.range.last))
     // Words between the two may tell of anything, so then the sentence has to say the stay is held.
     val beside = BOOKED_THING.containsMatchIn(head) || (STAY_LEAD.containsMatchIn(head) && HELD.containsMatchIn(terms))
