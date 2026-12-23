@@ -31,8 +31,10 @@ private fun DateLine.movedCue(
             ?: ON_THE.find(head)?.takeIf { movedAfter(date) }
             ?: return null
     val about = "${context.subject} $sentence"
+    // "I'll come on Thursday instead and work late if that's all right": the doubt is about the second.
+    val doubt = if (itself == null) sentence else SECOND_THOUGHT.split(sentence, limit = 2).first()
     val settled =
-        !UNSETTLED.containsMatchIn(sentence) &&
+        !UNSETTLED.containsMatchIn(doubt) &&
             (itself != null || VISIT_NOUN.containsMatchIn(about) || VISIT.containsMatchIn(about)) &&
             !NO_VISIT.containsMatchIn(about)
     val range = start + found.range.first until date.range.first
@@ -80,6 +82,7 @@ private val COMING_ON =
             """je viendrai|nous passerons|vengo|veniamo|passo|passiamo)(?: \p{L}{2,10}){0,2}?,? """ +
             """(?:\p{L}{2,12},? )?$""",
     )
+private val SECOND_THOUGHT = Regex(""" (?:and|und|et) """)
 private val INSTEAD = foldedRegex("""(?<![\p{L}])(?:instead|stattdessen|à la place|plutôt|invece)(?![\p{L}])""")
 
 /** "Your lesson now takes place on": where it went, without a word for moving. */

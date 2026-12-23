@@ -27,6 +27,7 @@ class MovedVisitDatesTest {
             tuesday("déplaçons", "Nous déplaçons votre rendez-vous au 28 janvier 2027.", MOVED),
             tuesday("spostiamo", "Spostiamo a giovedì 28 gennaio 2027.", MOVED),
             tuesday("instead", "I'll come on Thursday 28 January instead.", MOVED),
+            tuesday("then more", "I'll come on Thursday 28 January instead and stay late if that suits.", MOVED),
         )
 
     @Test
