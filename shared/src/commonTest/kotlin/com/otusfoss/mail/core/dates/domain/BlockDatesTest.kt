@@ -5,6 +5,13 @@ import kotlin.test.Test
 /** A day and its time set out as labels and values, however the rows are ordered. */
 class BlockDatesTest {
     @Test
+    fun aReceiptNamesTheDayItArrivesWithNoLabel() =
+        check(
+            mail("Your receipt", "Ride of Wednesday 20 January 2027\nDeparture: 06:12\nArrival: 06:39\nTotal 43.50"),
+            mail("Votre reçu", "Course du mercredi 20 janvier 2027\nDépart : 06:12\nArrivée : 06:39\nTotal 43,50"),
+        )
+
+    @Test
     fun aStartBeatsTheDoorsInEveryLanguage() =
         check(
             mail(

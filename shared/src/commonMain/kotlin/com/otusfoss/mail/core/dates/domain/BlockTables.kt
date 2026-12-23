@@ -15,18 +15,21 @@ internal fun tableDays(
 ): List<Mention> {
     val headings = lines[index]
     val (dayColumn, timeColumn) = headings.dayAndTimeColumns() ?: return emptyList()
-    return (index + 1..index + MOST_TABLE_ROWS)
-        .asSequence()
-        .takeWhile { lines.getOrNull(it)?.cells?.size == headings.cells.size }
+    val rows =
+        (index + 1..index + MOST_TABLE_ROWS)
+            .takeWhile { lines.getOrNull(it)?.cells?.size == headings.cells.size }
+    // The whole table says what it is about, not the rows that happen to stand beside one.
+    val table = index..(rows.lastOrNull() ?: index)
+    return rows
+        .filter { nothingIsOff(lines[it].folded) }
         .mapNotNull { at ->
             val row = lines[at]
             val date = row.dates.singleOrNull { it.range.first in row.cells[dayColumn] } ?: return@mapNotNull null
             val cell = row.cells[timeColumn]
             val arrives = BlockWords.arrivalTime.containsMatchIn(row.folded.substring(cell))
             val time = row.timeFrom(cell.first).takeUnless { arrives }
-            time?.let { lines.visit(Day(at, date, date.range), it, index..at, context) }
-        }.toList()
-        .firstOfEachDay()
+            time?.let { lines.visit(Day(at, date, date.range), it, table, context) }
+        }.firstOfEachDay()
 }
 
 /** The columns that name the day and the best of the times, when this line is a table's headings. */

@@ -39,9 +39,11 @@ private fun labelledDays(
                 .maxWithOrNull(compareBy<Hour> { it.rank }.thenBy { -abs(it.at - day.at) }.thenBy { it.at >= day.at })
                 ?: return@mapNotNull null
         val block = minOf(day.at, hour.at)..maxOf(day.at, hour.at)
-        // A time that only stands beside a date is a show's or a journey's, and today's is when it was bought.
+        // A time that only stands beside a date is a show's or a journey's.
         val mention = lines.visit(day, hour.time, block, context, showsOnly = hour.rank == Rank.Beside)
-        mention?.takeUnless { hour.rank == Rank.Beside && context.arrived in it.days }?.let {
+        // A receipt is dated the day it arrives, and names that day with no label or only beside its time.
+        val receipt = hour.rank == Rank.Beside || day.said.isEmpty()
+        mention?.takeUnless { receipt && context.arrived in it.days }?.let {
             if (BlockWords.leaving.matches(day.said)) it.asDeparture() else it
         }
     }
