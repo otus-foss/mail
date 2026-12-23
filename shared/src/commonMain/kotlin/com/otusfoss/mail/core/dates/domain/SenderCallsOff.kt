@@ -35,7 +35,8 @@ private fun saysMustCallOff(sentence: String): Boolean =
 
 /** A visit without a word for one: "we can't see you", "our meeting", "tomorrow's walk". */
 internal fun namesOurs(sentence: String): Boolean =
-    TAKES_YOU.containsMatchIn(sentence) || OUR_MEETING.containsMatchIn(sentence) || BY_ITS_DAY.containsMatchIn(sentence)
+    TAKES_YOU.containsMatchIn(sentence.withDaysSpoken()) || OUR_MEETING.containsMatchIn(sentence) ||
+        BY_ITS_DAY.containsMatchIn(sentence)
 
 /** "Your appointment has had to be cancelled": the visit is the subject. */
 private fun saysHadToGo(sentence: String): Boolean =

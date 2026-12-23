@@ -8,12 +8,30 @@ import com.otusfoss.mail.core.text.foldedRegex
  */
 
 /** Whether this folded sentence says so. The visit does not take place, so booking data is wrong too. */
-internal fun saysCannotKeep(sentence: String): Boolean =
-    (namesABooking(sentence) || namesOurs(sentence)) &&
+internal fun saysCannotKeep(sentence: String): Boolean {
+    val said = sentence.withDaysSpoken()
+    return (namesABooking(said) || namesOurs(said)) &&
+        !ONLY_PARTLY.containsMatchIn(said) &&
         (
-            CANNOT.findAll(sentence).filterNot { sentence.isForReaders(it) } +
-                CANNOT_GERMAN.findAll(sentence).filter { it.value.startsWith("kann ") || sentence.hasGermanSender(it) }
-        ).any { sentence.states(it.factRange()) }
+            CANNOT.findAll(said).filterNot { said.isForReaders(it) } +
+                CANNOT_GERMAN.findAll(said).filter { THIRD_PERSON.matchesAt(it.value, 0) || said.hasGermanSender(it) }
+        ).any { said.states(it.factRange()) }
+}
+
+/** Each written date read as "today", so that what is said of a named day is said of a written one too. */
+internal fun String.withDaysSpoken(): String =
+    writtenDates(this, this).asReversed().fold(this) { said, date -> said.replaceRange(date.range, "today") }
+
+/** "Not before noon" and "not by car" leave the visit: only the hour or the way changes. */
+private val ONLY_PARTLY =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:before|after|until|vor|nach|bis|avant|après) (?:\d{1,2}(?!\d)|noon|midday|midi|""" +
+            """mittag)|prima (?:delle|di)|dopo le|by car|mit dem (?:auto|zug|velo|rad)|en voiture|""" +
+            """in (?:macchina|auto))(?![\p{L}])""",
+    )
+
+/** These say who it is themselves, so "wir" or "ich" need not stand by them. */
+private val THIRD_PERSON = Regex("""(?:kann|schafft) """)
 
 /** A day as people say it, in the four languages. */
 internal const val NAMED_DAY =
@@ -39,10 +57,16 @@ private val CANNOT =
     foldedRegex(
         """(?<![\p{L}])(?:($EN_CANNOT (?:see you$NOT_ON_A_LIST|(?:keep|hold|honou?r|make|make it to|""" +
             """attend)$THE_VISIT))|""" +
-            """($EN_CANNOT (?:do|make|come)(?: it)?(?: on| for| over)? $NAMED_DAY)|""" +
+            """($EN_CANNOT (?:do|make|come)(?: it)?(?: on| for| over)?(?: the)? $NAMED_DAY)|""" +
+            """((?:nobody|no one) (?:will(?: be)?|can|is) com(?:e|ing)(?: on)?(?: the)? $NAMED_DAY)|""" +
             """$NAMED_DAY (?:je )?((?:$FR_CANNOT|$IT_CANNOT)veni(?:r|re))|""" +
-            """($FR_CANNOT(?:maintenir|assurer|honorer|vous recevoir|venir(?: chez vous)? $NAMED_DAY))|""" +
-            """($IT_CANNOT(?:rispettare|mantenere|riceverla|riceverti|ricevere|vederla|vederti|venire $NAMED_DAY)))""" +
+            """($FR_CANNOT(?:maintenir|assurer|honorer|vous recevoir|""" +
+            """(?:venir|passer)(?: chez (?:vous|toi))?(?: le)? $NAMED_DAY))|""" +
+            """(ne (?:serai|serons|sera) pas là(?: le)? $NAMED_DAY)|""" +
+            """($IT_CANNOT(?:rispettare|mantenere|riceverla|riceverti|ricevere|vederla|vederti|""" +
+            """venire da (?:lei|voi|te)|venire $NAMED_DAY))|""" +
+            """$NAMED_DAY (non (?:passer(?:à|ò|emo)|(?:posso|possiamo|riesco|riusciamo) più(?![^.,!])))|""" +
+            """(non passer(?:à|ò|emo)(?: il)? $NAMED_DAY))""" +
             """(?![\p{L}])""",
     )
 
@@ -56,24 +80,27 @@ private val READERS =
     )
 
 private const val DE_KEEP =
-    """(?:wahrnehmen|einhalten|halten|durchführen|anbieten|empfangen|behandeln|bedienen|kommen)"""
+    """(?:wahrnehmen|einhalten|halten|durchführen|anbieten|empfangen|behandeln|bedienen|(?:vorbei)?kommen)"""
 
 /** "Können Sie den Termin nicht wahrnehmen?" asks the reader. */
 private val CANNOT_GERMAN =
     foldedRegex(
         """(?<![\p{L}])(?:((?:kann|können|konnte|konnten)(?! (?:sie|du|man)(?![\p{L}]))${GAP}nicht$GAP$DE_KEEP)|""" +
             """(nicht (?:mehr )?$DE_KEEP (?:kann|können|konnte|konnten))|""" +
-            """(schaffen?(?: (?:wir|ich))? es$GAP$NAMED_DAY$GAP(?:nicht|nimmer)))(?![\p{L}])""",
+            """(schaff(?:e|t|en)?(?: (?:wir|ich))? es$GAP$NAMED_DAY$GAP(?:nicht|nimmer)))(?![\p{L}])""",
     )
 
 /** What a sentence without a word for the visit does to the reader: "we can't see you". */
 internal val TAKES_YOU =
     foldedRegex(
-        """(?<![\p{L}])(?:see you(?! go(?![\p{L}]))$NOT_ON_A_LIST|(?:do|make|come)(?: it)?(?: on| for|""" +
-            """ over)? $NAMED_DAY|""" +
-            """vous recevoir|venir(?: chez vous)? $NAMED_DAY|riceverla|riceverti|vederla|vederti|venire $NAMED_DAY|""" +
+        """(?<![\p{L}])(?:see you(?! go(?![\p{L}]))$NOT_ON_A_LIST|(?:do|make|come|coming)(?: it)?(?: on| for|""" +
+            """ over)?(?: the)? $NAMED_DAY|""" +
+            """vous recevoir|(?:venir|passer)(?: chez (?:vous|toi))?(?: le)? $NAMED_DAY|(?:serai|serons) pas là|""" +
+            """riceverla|riceverti|vederla|vederti|venire $NAMED_DAY|venire da (?:lei|voi|te)|""" +
+            """non passer(?:à|ò|emo)|$NAMED_DAY non (?:posso|possiamo)|""" +
             """$NAMED_DAY (?:je )?(?:ne|non)(?![\p{L}])[^.!?]{0,30}? venire?|""" +
             """(?:sie|dich|euch)(?![\p{L}])[^.!?]{0,40}?(?:empfangen|behandeln|bedienen)|""" +
             """(?:ihnen|dir|euch)(?![\p{L}])[^.!?]{0,40}?(?:absagen|abzusagen)|""" +
-            """$NAMED_DAY(?![\p{L}])[^.!?]{0,40}?kommen|schaffen?(?: (?:wir|ich))? es)(?![\p{L}])""",
+            """$NAMED_DAY(?![\p{L}])[^.!?]{0,40}?(?:vorbei)?kommen|schaff(?:e|t|en)?(?: (?:wir|ich))? es)""" +
+            """(?![\p{L}])""",
     )

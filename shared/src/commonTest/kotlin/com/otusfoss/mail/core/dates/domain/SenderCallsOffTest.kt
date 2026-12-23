@@ -31,6 +31,23 @@ class SenderCallsOffTest {
         )
 
     @Test
+    fun theDayTheyCannotKeepIsWritten() =
+        visitTakenBack(
+            "Am 14. Januar können wir leider doch nicht zu Ihnen kommen.",
+            "Le technicien ne pourra pas passer chez vous le 14 janvier.",
+            "Il 14 gennaio non riusciamo a venire da lei.",
+            "Nobody will be coming on 14 January.",
+            "Due to the snow all lessons on 14 January are cancelled.",
+        )
+
+    @Test
+    fun onlyTheHourOrTheWayIsNotKept() =
+        visitStays(
+            "Am 14. Januar können wir leider nicht vor 14 Uhr zu Ihnen kommen.",
+            "Mercoledì 14 gennaio non posso venire in macchina.",
+        )
+
+    @Test
     fun theVisitHadToGo() =
         visitTakenBack(
             "Your appointment has had to be cancelled.",

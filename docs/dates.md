@@ -455,7 +455,8 @@ A visit is also called off without a sentence that says "is cancelled" (`SenderC
   between do not matter;
 - the sender, or somebody the sender sends, **cannot** keep it (`CannotKeep.kt`): cannot, unable to,
   "nicht wahrnehmen können", then seeing, keeping or holding the visit or the reader, or coming on
-  a named day. A question that follows ("could we do Friday?") leaves the news as it is;
+  a named or written day ("nobody will be coming on 5 March", "non riusciamo a venire da lei"). Another
+  hour or another way ("not before noon", "not by car") leaves the visit. A question that follows ("could we do Friday?") leaves the news as it is;
 - the **visit had to go**: "has had to be cancelled", "muss ausfallen", "a dû être annulé", "deve
   essere annullato".
 

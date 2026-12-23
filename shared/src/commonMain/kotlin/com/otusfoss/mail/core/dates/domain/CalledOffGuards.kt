@@ -79,7 +79,8 @@ private val STEMS =
         listOf("abzusag", "streich", "verleg", "ausfall", "wahrnehm", "einhalt", "durchfu", "anbieten", "decal") +
         listOf("maintenir", "assurer", "rispett", "manten", "garantir", "rearrang", "cannot", "can't", "able to") +
         listOf("can not", "can no", "svolger", "tenersi", "vederl", "vederti", "happen", "klappt") +
-        listOf("kommen", "venir", "sospes", "schaff", "no class", "halten")
+        listOf("kommen", "venir", "sospes", "schaff", "no class", "halten") +
+        listOf("nobody", "no one", "passer", "pas la", "non posso", "non possiamo")
 
 /** The dot in "27. Januar" ends no sentence. */
 private const val UNTIL_REFUSED = """(?:[^.!?]|(?<=\d)\.){0,60}?"""

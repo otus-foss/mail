@@ -79,6 +79,7 @@ private fun speaksOfAnyone(
     ANYONE.containsMatchIn(clause) ||
         (
             !HAPPENED.containsMatchIn(clause) &&
+                !OF_ONE_DAY.containsMatchIn(clause.withDaysSpoken()) &&
                 (
                     EVERY_ONE.containsMatchIn(clause) || ONE_OF_ANY.containsMatchIn(lead) ||
                         SOME_OF_ALL.containsMatchIn(lead)
@@ -191,6 +192,13 @@ private val EVERY_ONE =
             """|(?<![\p{L}])(?:any(?! of (?:your|our)| (?:more|longer))|""" +
             """(?<!after )all(?!'| (?:of )?(?:your|our)| (?:settled|paid|sorted|done|set)(?![\p{L}]))|""" +
             """alle(?! \d| ore| ihre| deine))(?![\p{L}])""",
+    )
+
+/** "All lessons on 3 March" are those of one day, and no rule. */
+private val OF_ONE_DAY =
+    foldedRegex(
+        """(?<![\p{L}])(?:all|alle|tous les|toutes les|tutti (?:gli|i)|tutte le) (?:[\p{L}'-]{1,20} ){1,2}""" +
+            """(?:on|am|vom|du|del|dell[ae]) (?:today|tomorrow)(?![\p{L}])""",
     )
 
 private val HAPPENED =
