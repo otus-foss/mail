@@ -19,7 +19,7 @@ internal class Cancellation(
  * booking made anew.
  */
 internal fun saysCancelled(mail: DateMail): List<Cancellation> {
-    val title = mail.subject.partRead().folded()
+    val title = mail.subject.folded()
     if (!saysNothingOff(title, mail.foldedTexts)) {
         // What stands many times is judged once: none of this asks where a sentence stands.
         val sentences =

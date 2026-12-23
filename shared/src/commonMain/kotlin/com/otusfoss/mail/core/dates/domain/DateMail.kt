@@ -1,13 +1,14 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.messages.domain.notificationSubject
+import com.otusfoss.mail.core.text.MAX_LINE
 import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.unwrapped
 import kotlinx.datetime.LocalDate
 
 /** A mail as the date finder reads it. */
 class DateMail(
-    val subject: String,
+    subject: String,
     /** The sender's own words: each body part as text, without the mail it quotes. */
     texts: List<String>,
     /** The day it arrived, in the device's time zone. */
@@ -17,6 +18,9 @@ class DateMail(
     /** Whether the caller already put wrapped paragraphs back together, knowing which text was wrapped. */
     joined: Boolean = false,
 ) {
+    /** No longer than a line of a body, so that no phrase over and over in it is read for minutes. */
+    val subject: String = subject.take(MAX_LINE)
+
     val texts: List<String> = if (joined) texts else texts.map { it.unwrapped() }
 
     /** The lines of each body, as far as the finder reads them, split once for all that reads them. */
@@ -85,7 +89,6 @@ private fun stated(
 internal fun headingLines(subject: String): List<DateLine> =
     dateLines(
         subject
-            .partRead()
             .notificationSubject(allowForwards = false)
             .orEmpty(),
     )

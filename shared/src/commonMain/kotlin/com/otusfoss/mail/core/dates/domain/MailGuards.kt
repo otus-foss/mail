@@ -73,7 +73,6 @@ internal fun saysPlanEnds(sentence: String): Boolean = sentence.statesAny(PLAN_E
  */
 internal fun saysMinutes(mail: DateMail): Boolean =
     mail.subject
-        .partRead()
         .folded()
         .let { MINUTES.containsMatchIn(it) || recapsAMeeting(it) } ||
         mail.bodies.any { lines ->

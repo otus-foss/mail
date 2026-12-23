@@ -26,7 +26,9 @@ private fun repeated(
 private fun readsSoon(vararg texts: String) =
     texts.forEach { text ->
         withinTime(SOON, "${text.take(40)}…") {
-            findWrittenDates(DateMail(text, listOf(text, "Due 29.01.2027\n$text"), LocalDate.parse(ARRIVED)))
+            val mail = DateMail(text, listOf(text, "Due 29.01.2027\n$text"), LocalDate.parse(ARRIVED))
+            findWrittenDates(mail)
+            withdrawals(mail)
             findSignInCode(CodeMail("Your code is 482913", listOf(text)))
         }
     }
@@ -142,6 +144,17 @@ class HostileDatesTest {
                 listOf("booking confirmed ", "we will charge on ", "gebt bis 29.01.2027, ")
         readsSoon(*phrases.map { repeated(it, length = ONE_LINE) }.toTypedArray())
         readsSoon(repeated("Outward\n29.01.2027, 10:00\n"), repeated("Show Name\nSat 30.01.2027, 20:00\n"))
+    }
+
+    @Test
+    fun oneLongLineForEachWayToTakeADateBack() {
+        val phrases =
+            listOf("sorry the 28th is ", "am Donnerstag bin ich ", "jeudi je ne ", "giovedì non ", "we are closed ") +
+                listOf("your payment has ", "ihre zahlung ist ", "we can see you on Thursday ", "instead ") +
+                listOf("your place has been given ", "der Termin wurde an jemand ", "we'll be in touch ") +
+                listOf("another date sick refund ", "works for me 29.01.2027 at 10 ", "muss am ", "so it's now ") +
+                listOf("kann ich am Donnerstag ", "your insurer has ", "account is ", "wird morgen aus uns ")
+        readsSoon(*phrases.map { repeated(it, length = ONE_LINE) }.toTypedArray())
     }
 
     @Test

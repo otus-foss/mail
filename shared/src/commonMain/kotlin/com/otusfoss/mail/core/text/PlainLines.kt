@@ -103,7 +103,7 @@ private val SPACES = Regex(""" {2,}""")
 private val CELL_END = Regex(""" *\t *|(?<![.!?]) {2,}""")
 private const val LINK = "\uFFFF"
 
-private const val MAX_LINE = 2_000
+internal const val MAX_LINE = 2_000
 
 private const val INVISIBLE = "\u00AD\u200B\u200C\u200D\u2060\u2061\u2062\u2063\u2064\uFEFF"
 private const val DASHES = "\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE63\uFF0D"
