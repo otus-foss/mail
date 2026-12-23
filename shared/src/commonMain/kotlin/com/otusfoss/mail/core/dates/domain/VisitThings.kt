@@ -49,6 +49,7 @@ private val GERMAN_THINGS =
         compound("reise"),
         compound("montage", prefix = 3),
         compound("untersuchung"),
+        compound("kontrolle", "zoll|ausweis|pass|fahrkarten|ticket|qualitäts|grenz|verkehrs|polizei"),
         compound("besichtigung"),
         compound("beratung"),
         compound("besprechung"),
@@ -91,7 +92,13 @@ private val VERBS =
         listOf("vous accueillir", "nous (?:vous|t') ?attendons", "on vous attend", "vous attendrons") +
         listOf("nous attendons votre (?:vehicule|voiture)", "technicien(?:ne)? (?:passera|viendra)") +
         listOf("(?:la|vi|ti|l') ?aspettiamo", "accoglier(?:la|ti|vi)", "tecnico (?:passera|verra)") +
+        // The reader has been put down for it.
+        listOf("(?:sie|dich|euch) (?:\\p{L}{1,10} )?(?:eingetragen|vorgemerkt|eingeplant)") +
+        listOf("nous vous avons (?:inscrite?|réinscrite?|notée?)", "(?:la|l'|ti) ?abbiamo (?:segnat|inserit)[oa]") +
         listOf("aspettiamo la (?:sua|tua) (?:auto|vettura|macchina)")
+
+/** [ENGLISH_THINGS] as a pattern over text as written, for "Tom's exam". */
+internal val ENGLISH_THING_PATTERN: String = ENGLISH_THINGS.joinToString("|")
 
 /** "Bella is booked in": somebody is down for a day, whom the sender's reader answers for. */
 private val DOWN_FOR =

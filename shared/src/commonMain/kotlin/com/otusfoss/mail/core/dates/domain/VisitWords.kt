@@ -60,7 +60,7 @@ private val GERMAN =
         greetings = "guten hallo liebe lieber liebes sehr gruezi hoi sali salu servus moin",
         opening =
             "hiermit bestätigen wir ihnen dir gerne gern erinnern sie an dich erinnerung freuen uns auf vielen " +
-                "dank für das ist eine ihren ihre hinweis kurzer zum zu einem laden du haben ich bestätige",
+                "dank für das ist eine ihren ihre hinweis kurzer zum zu einem laden du haben ich bestätige erinnere",
         determiners = "ihr ihre ihren ihrem ihrer dein deine deinen deinem unser unsere unseren der die das den ein",
         kinds = "neuer neue neuen nächster nächste nächsten kommender kommende kommenden jährliche jährlichen",
         nouns =
@@ -92,7 +92,9 @@ private val GERMAN =
 private val FRENCH =
     VisitLanguage(
         greetings = "bonjour bonsoir madame monsieur cher chère",
-        opening = "nous vous confirmons rappelons rappel de votre avons le plaisir confirmer que je j'ai écris pour",
+        opening =
+            "nous vous confirmons rappelons rappel de votre avons le plaisir confirmer que je j'ai " +
+                "écris pour confirme rappelle",
         determiners = "votre vos ton ta la le l' un une notre nos",
         kinds = "prochain prochaine nouveau nouvelle annuel annuelle",
         nouns =
@@ -108,7 +110,9 @@ private val FRENCH =
 private val ITALIAN =
     VisitLanguage(
         greetings = "gentile buongiorno buonasera ciao salve",
-        opening = "le ti vi la confermiamo ricordiamo promemoria siamo lieti di confermare che scrivo per",
+        opening =
+            "le ti vi la confermiamo ricordiamo promemoria siamo lieti di confermare che scrivo per " +
+                "confermo ricordo",
         determiners = "il la l' tuo suo tua sua vostro vostra un una nostro nostra",
         kinds = "prossimo prossima nuovo nuova annuale",
         nouns =

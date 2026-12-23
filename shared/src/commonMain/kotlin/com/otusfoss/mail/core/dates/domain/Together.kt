@@ -1,0 +1,86 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.text.SAME_SENTENCE
+import com.otusfoss.mail.core.text.foldedRegex
+
+/*
+ * A visit said by what its people do: the sender and the reader meet, the sender comes, or does the
+ * thing. "We" and "I" are the sender's, so nobody has to be named. Only small words may stand
+ * between what is done and its day, so "I'll come to London on" and "I'm sitting my exam on" are
+ * none. A restated booking is read the same way: "Your new time is".
+ */
+
+/** Words that say when or how, and name nobody and nowhere. */
+private const val SMALL =
+    """(?:(?:dafür|dann|also|doch|wieder|nun|erst|schon|am|den|der|diesen|nächsten|kommenden|then|on|again|""" +
+        """so|next|this|just|donc|alors|du coup|le|ce|quindi|allora|poi|il|pure|per|prochain|$WEEKDAY_WORDS)""" +
+        """[ ,]+){0,5}$"""
+
+private val MEET =
+    beforeItsDay(
+        """treffen wir uns|wir treffen uns|wir sehen uns|sehen wir uns|ich treffe (?:dich|sie|euch)|""" +
+            """on se (?:retrouve|voit)|nous nous (?:retrouvons|voyons)|retrouvons-nous|je (?:vous|te) retrouve|""" +
+            """ci (?:vediamo|troviamo|incontriamo)|we(?:'ll| will)? meet|let's meet|i(?:'ll| will) meet you""",
+    )
+
+private val COME =
+    beforeItsDay(
+        """(?:ich|wir) komm(?:e|en)|komme ich|kommen wir|je (?:passe|passerai|viens|viendrai)|""" +
+            """nous (?:passons|passerons|venons|viendrons)|passo|passerò|passiamo|passeremo|vengo|verrò|""" +
+            """veniamo|verremo|i(?:'ll| will) come|we(?:'ll| will) come|""" +
+            """i(?:'ll| will) (?:pop|drop|be) (?:round|over|by)""",
+    )
+
+private val DO = beforeItsDay("""machen wir|wir machen|on fait|on fera|we(?:'ll| will) do|facciamo|faremo""")
+
+private val RESTATED =
+    beforeItsDay(
+        """your new (?:time|date|slot) is|(?:ihr|dein) neuer (?:zeitpunkt|termin) ist|""" +
+            """votre nouvel horaire est|il (?:suo|tuo) nuovo orario è""",
+    )
+
+private fun beforeItsDay(verbs: String): Regex = foldedRegex("""(?<![\p{L}])(?:$verbs)(?![\p{L}])[ ,]+$SMALL""")
+
+/** What may follow the day when the sender comes: nothing, another clause, a purpose, or "to you". */
+private val COMING_TO_THE_READER =
+    foldedRegex(
+        """^(?: uhr)?(?:[ .!:]*$|,| \(| (?:and|und|et|e) | (?:to (?:do|see|look|collect|take|measure|$JOB_VERBS)""" +
+            """|pour (?:la|le|les|l'|faire|poser|installer)|um $SAME_SENTENCE{0,40}?zu|per (?:montar|install|""" +
+            """ripar|sostitu|il|la)|bei (?:ihnen|dir|euch)|vorbei|chez (?:vous|toi)|da (?:lei|te|voi)|round|over)""" +
+            """(?![\p{L}]))""",
+    )
+
+/** "Wir treffen uns … mit der Bank" leaves the reader out. */
+private val WITH_OTHERS = Regex("""^(?: uhr)? (?:mit|with|avec|con) """)
+
+/** "Facciamo giovedì" settles a day only when it names the visit or points at what was agreed. */
+private val AGREED =
+    foldedRegex(
+        """(?<![\p{L}])(?:as (?:you said|agreed|discussed)|wie (?:besprochen|vereinbart|abgemacht|gesagt)|""" +
+            """comme (?:convenu|prévu)|come (?:d'accordo|concordato|(?:mi |ci )?(?:ha|hai|avete) detto))""" +
+            """(?![\p{L}])""",
+    )
+
+/** Where [said] has named the old one and turns to the new one, or 0 where nothing is replaced. */
+internal fun endOfReplaced(said: String): Int = REPLACED_BY.find(said)?.let { it.range.last + 1 } ?: 0
+
+internal val REPLACED_BY =
+    foldedRegex(
+        """(?<![\p{L}])(?:replaced (?:by|with)|ersetzt durch|durch $SAME_SENTENCE{0,40}?ersetzt|""" +
+            """remplacée? par|sostituit[oa] (?:da|con))(?![\p{L}])""",
+    )
+
+/** Whether [around] states a booking again, so its day outweighs the words that took the old one. */
+internal fun restates(around: AroundDate): Boolean =
+    RESTATED.containsMatchIn(around.lead) || endOfReplaced(around.head) > 0
+
+/** Where in [around] the sentence has sender and reader together on its day, or restates a booking. */
+internal fun saidTogether(around: AroundDate): IntRange? =
+    with(around) {
+        (
+            MEET.find(lead)?.takeUnless { WITH_OTHERS.containsMatchIn(tail) }
+                ?: COME.find(lead)?.takeIf { COMING_TO_THE_READER.containsMatchIn(tail) }
+                ?: DO.find(lead)?.takeIf { VISIT_NOUN.containsMatchIn(all) || AGREED.containsMatchIn(all) }
+                ?: RESTATED.find(lead)
+        )?.range
+    }

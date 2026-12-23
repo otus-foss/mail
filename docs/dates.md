@@ -295,8 +295,13 @@ whether the sender can be trusted.
    mail about an account, an app, or a subscription, since a court holds trials too.
 10. **Visits in sentences.** A date in a sentence is a visit's when the sentence shows these,
     whatever other words stand in it (`VisitShape.kt`):
-    - what: something one is booked for, also inside a longer German word, or words such as "see
-      you" or "wir erwarten dich";
+    - what: something one is booked for, also inside a longer German word ("Zahnkontrolle"), or
+      words such as "see you" or "wir erwarten dich". Without such a word, sender and reader
+      together on the day do (`Together.kt`): they meet ("treffen wir uns", "on se retrouve", "ci
+      vediamo"), the sender comes to the reader or for a purpose ("I'll come on Monday to measure",
+      never "to London"), "we'll do" it where the sentence names a visit or what was agreed, or the
+      booking is stated again ("your new time is"). Only small words may stand between the verb and
+      the day, and meeting somebody else is none;
     - whose: it speaks to the reader ("your", "Sie", "votre", "tuo"), or it confirms, reminds, or
       invites, and it gives the visit to nobody else ("Dad has", "my appointment", "Tom's lesson",
       "your neighbour", the flat above, "sie hat", a name that "has been offered" or "hat …
@@ -306,8 +311,9 @@ whether the sender can be trusted.
       the visit as a fact ("The interview will take place …", "First lesson is …") is the reader's
       when the mail says they booked or applied (`StatedOfTheirs.kt`). A relative ("mamie", "Oma")
       who has or is given it, and "le premier cours de Julie", are somebody else's;
-    - when: the only day ahead in the sentence, with a time beside it, or a part of the day ("in
-      the morning"), which gives no time;
+    - when: the only day ahead in the sentence, not counting the old one before "replaced by",
+      with a time beside it, or a part of the day ("in the morning", "um halb fünf"), which gives
+      no time;
     - nothing against it (`VisitAgainst.kt`): a question, a condition or a "could", a "maybe", a
       proposal, a visit that is finished ("ist abgeschlossen", not a booking that is complete), a
       word for cancelled or moved, an offer, a price or free slots, a limit or a start right before
@@ -349,7 +355,7 @@ whether the sender can be trusted.
 
     Somebody of the sender's who comes to the reader is read by its parts (`ComingToYou.kt`): "our",
     "unser", "notre" or "il nostro" with a name, a coming, and where to ("in your flat", "zu Ihnen",
-    "chez vous", "da lei"). So is a sender who comes to do the job ("Vengo io a montarla"). "New" in
+    "chez vous", "da lei"). So is a sender who comes to do the job ("Vengo io a montarla", "Wir montieren Ihre Küche"). "New" in
     such a sentence advertises nothing, and "Passt Ihnen der Tag nicht?" below is small print.
 
     A sentence that stops short of its date, which stands on a line of its own, and goes on in
@@ -387,7 +393,8 @@ whether the sender can be trusted.
     the mail's other event days go. So does the present ("we are moving your appointment to", "wir
     verschieben das Gespräch auf", "spostiamo a"), "I'll come on Thursday instead", and a label such as
     "Your new appointment is:" or "Neu haben wir für Sie eingetragen:". A move in doubt ("might be moved", a question) gives no new
-    day, and a moved deadline, payment, or delivery is no visit.
+    day, and a moved deadline, payment, or delivery is no visit. A booking stated again ("your new
+    time is", "is replaced by") gives its day the same way, past words that took the old one.
 
     A day someone booked, paid, or must change by is no visit, and neither is the day a booking was
     confirmed or, without a time, the day the mail arrived. An event's time is read from right

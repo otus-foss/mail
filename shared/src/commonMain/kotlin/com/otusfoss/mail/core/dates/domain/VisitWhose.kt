@@ -141,7 +141,7 @@ private val NAMED_POSSESSOR =
     Regex(
         """(?<![Yy]our )(?<![\p{L}])(?!(?:Today|Tomorrow|Here|That|It|Let|What|There)')""" +
             """(?:\p{Lu}\p{L}{1,20}|[Mm]um|[Mm]om|[Dd]ad)'s (?:\p{Ll}{1,14} ){0,2}""" +
-            """(?:appointment|visit|lesson|class|booking|interview|table|flight|trip)|""" +
+            """(?:$ENGLISH_THING_PATTERN)|""" +
             """(?<![\p{L}])\p{Lu}(?<!\bLei |\bSie |\bVous |\bTu )\p{L}{1,20} (?:has (?:a|""" +
             """an|his|her)|hat (?:einen|ein|seine\p{L})|""" +
             """ha (?:il suo|la sua|un)|ha appuntamento|a (?:son|sa|un|une|rendez-vous)) |""" +

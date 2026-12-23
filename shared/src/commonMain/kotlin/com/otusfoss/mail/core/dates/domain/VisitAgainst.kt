@@ -10,15 +10,21 @@ import com.otusfoss.mail.core.text.wholeWords
 internal fun speaksAgainst(sentence: AroundDate): Boolean =
     with(sentence) {
         all.trimEnd().endsWith('?') ||
-            !nothingIsOff(all) ||
+            isReplaced(this) ||
+            !nothingIsOff(all.substringAfterReplaced()) ||
             isOnlyPossible(this) ||
             isAdvertised(all) ||
-            isALimit(lead) ||
+            isALimit(lead.substringAfterReplaced()) ||
             isPast(all) ||
             isFinished(all) ||
             isForSomethingElse("$head $rest") ||
             speaksOfParcels(all)
     }
+
+/** What stands before "replaced by" is the old one, and only what follows it is said of the new one. */
+private fun isReplaced(sentence: AroundDate): Boolean = REPLACED_BY.containsMatchIn(sentence.tail)
+
+private fun String.substringAfterReplaced(): String = substring(endOfReplaced(this))
 
 /** A condition or a "could" before the date, or a condition that runs on from its time. */
 private fun isOnlyPossible(sentence: AroundDate): Boolean {
@@ -48,7 +54,7 @@ private val POLITE =
         """(?<![\p{L}])(?:(?:would|should) (?:like|love) (?:you )?to (?:confirm|remind|""" +
             """invite|welcome|see|join us|celebrate)|""" +
             """(?:as|wie) (?:you )?(?:requested|gewünscht|vereinbart|besprochen|convenu|concordato|richiesto)|""" +
-            """s'il (?:vous|te) plait|se gentilmente)(?![\p{L}])""",
+            """s'il (?:vous|te) plait|se gentilmente|va bene,? come (?:mi |ci )?(?:ha|hai|avete) detto)(?![\p{L}])""",
     )
 
 private val CONDITION_OR_MAY =
@@ -150,7 +156,16 @@ private fun isAdvertised(all: String): Boolean =
     INVITES_ANYONE.containsMatchIn(all) || (praisesWares(all) && !TAKEN.containsMatchIn(all))
 
 private fun praisesWares(all: String): Boolean =
-    ADVERT_WORDS.containsMatchIn(all) || (NEWNESS.containsMatchIn(all) && !isOnTheWayToTheReader(all))
+    ADVERT_WORDS.containsMatchIn(all) ||
+        (NEWNESS.containsMatchIn(all) && !isOnTheWayToTheReader(all) && !THEIR_NEW_ONE.containsMatchIn(all))
+
+/** "Your new time" is the reader's own booking moved, and sells nothing. */
+private val THEIR_NEW_ONE =
+    foldedRegex(
+        """(?<![\p{L}])(?:your|ihr\p{L}{0,2}|dein\p{L}{0,2}|votre|ton|il (?:suo|tuo)|la (?:sua|tua)) """ +
+            """(?:new|neue\p{L}?|nouveau|nouvel(?:le)?|nuov[oa]) """ +
+            """(?:time|date|slot|zeitpunkt|horaire|créneau|orario|$THING_PATTERN)""",
+    )
 
 private val NEWNESS = wholeWords(listOf("new", "neue[rsn]?", "nouveau", "nouvelle", "nuov[oa]"))
 

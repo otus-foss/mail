@@ -70,15 +70,19 @@ private fun DateLine.shapeMention(
     val said = folded.substring(around)
     val told = time != null || DAY_PART.containsMatchIn(said)
     if (!told || !isTheOnlyDayAhead(date, around, context)) return null
-    val thing =
-        (VISIT_THING.find(said) ?: SOMEBODY_DOWN.find(said))?.takeIf {
-            isTheReadersVisit(said, text.substring(around), context) &&
-                !isDocumentDate(date) &&
-                !speaksAgainst(around(date, time, around))
-        }
-    return thing?.let {
-        val range = around.first + it.range.first..around.first + it.range.last
-        mention(date, Cue(DateKind.Event, range, time = time?.value), range.first > date.range.first, context)
+    val cut = around(date, time, around)
+    val written = text.substring(around)
+    val visit =
+        (
+            VISIT_THING.find(
+                said,
+            ) ?: SOMEBODY_DOWN.find(said)
+        )?.range?.takeIf { isTheReadersVisit(said, written, context) }
+            ?: saidTogether(cut)?.takeIf { !context.words.advert && !isSomebodyElses(said, written) }
+    return visit?.takeUnless { isDocumentDate(date) || speaksAgainst(cut) }?.let {
+        val range = around.first + it.first..around.first + it.last
+        val cue = Cue(DateKind.Event, range, time = time?.value, anew = restates(cut))
+        mention(date, cue, range.first > date.range.first, context)
     }
 }
 
@@ -88,9 +92,11 @@ private fun DateLine.isTheOnlyDayAhead(
     around: IntRange,
     context: SourceContext,
 ): Boolean {
+    // What stands before "replaced by" is the old day.
+    val from = around.first + endOfReplaced(folded.substring(around))
     val ahead =
         dates
-            .filter { it.range.first in around }
+            .filter { it.range.first in from..around.last }
             .flatMap { possibleDays(it, context.arrived, DateKind.Event).orEmpty() }
             .filter { it >= context.arrived }
             .toSet()
@@ -101,7 +107,9 @@ private fun DateLine.isTheOnlyDayAhead(
 private val DAY_PART =
     Regex(
         """(?<![\p{L}])\p{L}{0,12}(?:vormittag|nachmittag|morgens|abends|in the (?:morning|afternoon)|""" +
-            """dans la (?:matinee|apres-midi)|in mattinata|nel pomeriggio)(?![\p{L}])""",
+            """dans la (?:matinee|apres-midi)|in mattinata|nel pomeriggio|""" +
+            """um (?:halb|viertel)(?: vor| nach)? \p{L}+)""" +
+            """(?![\p{L}])""",
     )
 
 private const val CLOSING = " .!)|"

@@ -38,6 +38,11 @@ private val COMING_TO_DO_IT =
             """(?:installer|monter|poser|réparer|changer|remplacer|vérifier|régler)|""" +
             """(?:i|we)(?:'ll| will) come (?:and|to) (?:$JOB_VERBS) """ +
             """(?:it|them|the)|""" +
+            """(?:wir|ich) (?:montiere|installiere|repariere|tausche|ersetze|warte|prüfe)n? """ +
+            """(?:ihre?n?|deine?n?|eure?n?)|""" +
+            """we(?:'ll| will) (?:$JOB_VERBS) your|""" +
+            """nous (?:installerons|poserons|remplacerons|réparerons|monterons) (?:votre|vos)|""" +
+            """(?:montiamo|installiamo|sostituiamo|ripariamo) (?:il suo|la sua|il tuo|la tua|il vostro|la vostra)|""" +
             """(?:ich komme|wir kommen)$SAME_SENTENCE{0,60}? und """ +
             """(?:montiere|repariere|installiere|tausche|wechsle|prüfe)\p{L}{0,2}""" +
             """)(?![\p{L}])""",

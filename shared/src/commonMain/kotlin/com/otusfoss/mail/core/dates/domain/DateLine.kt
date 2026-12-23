@@ -113,4 +113,21 @@ private const val LONGEST_ABBREVIATION = 6
 private val SENTENCE_MARK = Regex("""[.!?](?= )""")
 private val ABBREVIATIONS =
     setOf("dr", "prof", "mr", "mrs", "ms", "st", "hr", "fr", "nr", "no", "mme", "mlle", "sig", "dott", "ing") +
-        setOf("inkl", "zzgl", "ca", "bzw", "ggf", "vgl", "tel", "art", "std", "min", "ref", "str", "chf")
+        setOf(
+            "inkl",
+            "zzgl",
+            "ca",
+            "bzw",
+            "ggf",
+            "vgl",
+            "tel",
+            "art",
+            "std",
+            "min",
+            "ref",
+            "str",
+            "chf",
+            "mag",
+            "med",
+            "dipl",
+        )
