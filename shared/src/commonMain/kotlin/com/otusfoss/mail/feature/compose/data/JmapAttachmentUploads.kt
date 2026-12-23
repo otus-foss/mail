@@ -14,9 +14,11 @@ import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
 /**
  * Uploads attachments to the account's blob endpoint (RFC 8620, section 6.1). A file larger than
  * the session's `maxSizeUpload` fails as [UploadFailure.TooLarge] before anything is sent.
+ * A download finds a stored draft's file by its newest id in [files].
  */
-class JmapAttachmentUploads(
+class JmapAttachmentUploads internal constructor(
     private val connections: JmapConnections,
+    private val files: DraftFiles,
 ) : AttachmentUploads {
     override suspend fun maxBytes(accountId: String): Int =
         try {
@@ -41,8 +43,7 @@ class JmapAttachmentUploads(
         blob: AttachmentBlob,
         type: String,
         maxBytes: Int,
-    ): Result<ByteArray> =
-        attempt(blob.accountId) { it.connection.download(it.id, blob.blobId, type, maxBytes.toLong()).bytes }
+    ): Result<ByteArray> = attempt(blob.accountId) { files.download(it, blob.blobId, type, maxBytes.toLong()) }
 
     /** What [transfer] gives on the account of [accountId]; a failed result holds an [UploadException]. */
     private suspend fun <T> attempt(

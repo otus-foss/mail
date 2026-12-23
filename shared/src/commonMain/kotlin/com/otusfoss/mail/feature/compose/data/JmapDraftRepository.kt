@@ -88,7 +88,7 @@ internal class JmapDraftRepository(
             val email = draft.copy(messageId = messageId).toEmail(drafts, html)
             val result =
                 try {
-                    copies.files.create(account, CREATION_ID, email, draft.emailId)
+                    copies.files.create(account, CREATION_ID, email)
                 } catch (refusal: JmapException.MethodError) {
                     throw refusal
                 } catch (error: JmapException) {
@@ -106,7 +106,7 @@ internal class JmapDraftRepository(
             // copy is destroyed only once the server has stored the new one.
             try {
                 val previous = draft.emailId
-                val learned = copies.files.learn(account, email, previous, id)
+                val learned = copies.files.learn(account, email, id)
                 if (previous != null && learned) account.destroyReplaced(previous)
                 copies.unanswered.destroy(account, drafts, kept = id)
             } catch (cancelled: CancellationException) {

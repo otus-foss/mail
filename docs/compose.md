@@ -238,8 +238,9 @@ Drafts with the `header` filter and destroys what it finds, other than the copy 
 
 A server may name a file by the message that holds it, as Stalwart does, so the ids Write opened a
 draft with stop working once a save destroys that copy. After each save `DraftFiles` reads the ids
-the files have in the new copy, and the next save or send uses those. They are kept while the app
-runs. When the server does not say them, the old copy stays in Drafts beside the new one.
+the files have in the new copy, and the next save, send, or download uses those. They are kept by
+account while the app runs. When the server does not say them all, the older ids stay in use and the
+old copy stays in Drafts beside the new one.
 
 ### Sending
 
