@@ -451,12 +451,12 @@ the reader's visit is not affected.
 What a sentence calls off can also be something else (`AnotherVisit.kt`): an older visit ("your last
 appointment"), somebody else's ("den Termin von Herrn Meier", "has cancelled his lesson"), an
 option, an extra, a booking fee or the shuttle bus, the sender's train, or only the room, which
-leaves the day. A visit next door or in the neighbouring house is a neighbour's, and a "request for a
-cot" is what was asked on top of the booking.
+leaves the day. A visit next door or in the neighbouring house is a neighbour's, and a "request for
+a cot" is what was asked on top of the booking.
 
 In the mail that states the visit, two more leave it (`OffBeside.kt`), each only when the mail names
-the thing nowhere else: an extra or another service (a cot, a sunshade, a parking space, breakfast, a
-blood test) beside no word for a booking or a visit, and another practitioner's whole diary ("Dr
+the thing nowhere else: an extra or another service (a cot, a sunshade, a parking space, breakfast,
+a blood test) beside no word for a booking or a visit, and another practitioner's whole diary ("Dr
 Coste is away, her appointments are cancelled"). A later mail cannot tell whether that was all the
 older one booked, so there the older date goes.
 
@@ -467,10 +467,10 @@ booking ("Tout rendez-vous annulé ou non honoré est dû"). The second is news 
 names a day, says what has happened, apologizes, says how long it holds ("this week", "bis auf
 weiteres"), or names what the reader has with the sender.
 
-A sentence that points at one session and names no day ("Dieser Kursabend fällt aus", "that evening",
-"cette séance", "questa serata") is about the one day of the sentence before, so the rest of the
-series stays (`OneSession.kt`). "Dieser Kurs", "ce cours" and "this appointment" may be all of it,
-and a day somebody wrote or signed up on is none.
+A sentence that points at one session and names no day ("Dieser Kursabend fällt aus", "that
+evening", "cette séance", "questa serata") is about the one day of the sentence before, so the rest
+of the series stays (`OneSession.kt`). "Dieser Kurs", "ce cours" and "this appointment" may be all
+of it, and a day somebody wrote or signed up on is none.
 
 A later mail also takes a visit back in these ways:
 
@@ -538,13 +538,14 @@ cannot be an hour ("die 184,30"). "Nothing to do" counts only in a mail that nam
 money that goes to the reader, a part of the sum, something on top, one thing that is free ("nothing
 to pay for delivery, the rest is as invoiced"), and another month's bill do not count.
 
-The month a bill is for need not be the month it is due in: a premium for May may be due on 30 April.
-A due date keeps that month when its mail names one (`BilledMonth.kt`: "Prämienrechnung Mai 2027",
-"your April invoice", "facture de mai"), in its subject, or as the one month of its text. A later
-mail that names another one that way ("Ihre Zahlung für den Monat April") leaves the date. There the
-month counts only beside a payment, in the sentence about paying or the one after it, so what else the
-mail sends or attaches for a month is not read. "Paid in April" and "12 April" name the day of paying,
-and a sentence about the next bill or one the reader has or gets with the mail is not counted. When either mail names no month, the later one takes the date as before.
+The month a bill is for need not be the month it is due in: a premium for May may be due on 30
+April. A due date keeps that month when its mail names one (`BilledMonth.kt`: "Prämienrechnung Mai
+2027", "your April invoice", "facture de mai"), in its subject, or as the one month of its text. A
+later mail that names another one that way ("Ihre Zahlung für den Monat April") leaves the date.
+There the month counts only beside a payment, in the sentence about paying or the one after it, so
+what else the mail sends or attaches for a month is not read. "Paid in April" and "12 April" name
+the day of paying, and a sentence about the next bill or one the reader has or gets with the mail is
+not counted. When either mail names no month, the later one takes the date as before.
 
 A deadline need not be money (`PaperSettled.kt`). A later mail also takes it back when it says that
 the paper or form **came in**, that it is **no longer needed**, or that the earlier message is

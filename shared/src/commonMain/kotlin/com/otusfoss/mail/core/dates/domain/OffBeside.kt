@@ -37,8 +37,7 @@ private fun otherDiaryIn(sentence: String): String? =
 private val EXTRA =
     foldedRegex(
         """(?<![\p{L}])(?:cot|extra bed|sunshade|parasol|parking space|car park space|breakfast|""" +
-            """blood (?:test|draw)|""" +
-            """kinderbett|zustellbett|sonnenschirm|parkplatz|stellplatz|frühstück|blutentnahme|""" +
+            """blood (?:test|draw)|kinderbett|zustellbett|sonnenschirm|parkplatz|stellplatz|frühstück|blutentnahme|""" +
             """lit (?:bébé|parapluie|d'appoint)|place de parking|petit-déjeuner|prise de sang|""" +
             """culla|letto aggiunto|ombrellone|posto auto|colazione|prelievo)(?![\p{L}])""",
     )
@@ -61,8 +60,7 @@ private val THEIR_DIARY =
     foldedRegex(
         """(?<![\p{L}])(?:his|her|their|seine[nr]?|ses|leurs|le sue|i suoi) (?:[\p{L}'-]{1,14} )?""" +
             """(?:appointments|patients|clinics|termine|patienten|sprechstunden|rendez-vous|consultations|""" +
-            """patientes|""" +
-            """appuntamenti|visite|pazienti)(?![\p{L}])""",
+            """patientes|appuntamenti|visite|pazienti)(?![\p{L}])""",
     )
 
 private val THE_READER =
