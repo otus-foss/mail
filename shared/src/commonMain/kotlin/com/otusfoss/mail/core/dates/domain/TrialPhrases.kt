@@ -16,6 +16,10 @@ private val ENDS =
             listOf("$TEST (?:endet am|endet|läuft bis)", "ende der testphase") +
             listOf("$ESSAI (?:se termine|se terminera|prend fin|prendra fin|expire)(?: le)?") +
             listOf("fin de l'essai", "fin de la période d'essai", "fine della prova(?: gratuita)?") +
+            listOf("last day of (?:your|the) (?:\\d{1,3}[ -]day )?(?:free )?trial(?: is)?") +
+            listOf("letzte tag (?:deiner|ihrer|der) (?:testphase|testversion|testzeit)(?: ist)?") +
+            listOf("dernier jour de (?:votre|ton) essai(?: gratuit)?(?: est)?") +
+            listOf("ultimo giorno (?:della (?:tua |sua )?prova|del (?:tuo |suo )?periodo di prova)(?: è)?") +
             listOf("$PROVA (?:termina|terminerà|scade|scadrà|finisce)(?: il)?"),
     )
 

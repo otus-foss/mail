@@ -129,5 +129,6 @@ private val START_LABEL =
     Regex(
         """[-*•|> ]{0,4}(?:start|starts|start time|time|""" +
             """kick-?off|departs?|departure|curtain|beginn|anpfiff|anstoss|""" +
+            """(?:doors [\d.: apm]{3,10}, )?show(?: starts)?|""" +
             """startzeit|abfahrt|uhrzeit|zeit|heure|debut|depart|ora|orario|inizio|partenza) ?[:|]? ?""",
     )

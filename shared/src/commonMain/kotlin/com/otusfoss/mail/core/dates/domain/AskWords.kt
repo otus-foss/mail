@@ -54,7 +54,8 @@ internal val THEIRS =
 internal val REQUESTS =
     wholeWords(
         listOf("please", "kindly", "we ask you to", "we kindly ask you to", "you are asked to") +
-            listOf("bitte", "wir bitten", "wir bitten sie", "wir bitten dich", "wir ersuchen sie") +
+            listOf("bitte", "wir bitten", "wir bitten sie", "wir bitten dich") +
+            listOf("(?:wir ersuchen|ich ersuche)(?: sie)?") +
             listOf(
                 "merci de(?! (?:votre|ta|ton|vos|tes) )",
                 "merci d",
@@ -142,17 +143,21 @@ internal val IMPERATIVE =
             """zahle|bezahle|überweise|begleiche|""" +
             """paga|pagate|versa|versate|salda|saldate|invia|inviate|restituisci|restituite|rispondi|conferma|""" +
             """iscriviti|effettua|effettuate|pagare|versare|saldare|payer|regler|a payer|a regler|""" +
+            """(?:rispedisci|rimanda|restituisci|consegna|riconsegna|rinvia|invia|spedisci|manda|riporta|compila|""" +
+            """firma|salda|paga|versa|trasmetti)(?:me|ce|ve)?(?:lo|la|li|le)|""" +
             """(?:lei |tu )?dev[ei])(?![\p{L}'])$NOT_THE_SENDER""",
     )
 
 /** A sender that waits for a filled-in paper asks for it. */
 internal val NEEDED =
     foldedRegex(
-        """(?<![\p{L}])(?:(?:we (?:still )?(?:need|require)|wir benötigen(?: noch)?|""" +
+        """(?<![\p{L}])(?:we need (?:both|all)?(?: of)? ?(?:them|these|it|this|the \p{L}{2,12})[^.!?]{0,20}?back|""" +
+            """wir brauchen (?:beide|alle|es|sie)[^.!?]{0,30}?zurück|""" +
+            """(?:(?:we (?:still )?(?:need|require)|wir benötigen(?: noch)?|""" +
             """il nous faut|nous avons besoin d[eu]|ci serve|ci occorre)""" +
             """ (?:the|your|das|die|ihr[e]?|le|votre|il|la)? ?""" +
             """(?:completed|signed|filled|ausgefüllte?[ns]?|unterschriebene?[ns]?|""" +
-            """(?=[^.!?]{0,30}(?:rempli|signe|compilat|firmat))))(?![\p{L}])""",
+            """(?=[^.!?]{0,30}(?:rempli|signe|compilat|firmat)))))(?![\p{L}])""",
     )
 
 /** What a bill itself must have done to it, which asks its reader all the same. */
@@ -190,7 +195,12 @@ internal val WHETHER =
 
 /** "If you could get it to me by Friday that would be grand" is a request, however it is put. */
 internal val POLITELY_IF =
-    Regex("""(?<![\p{L}])if you (?:could|would|can)(?=[^.!?]{0,120}(?:that|it)(?:'d| would) be(?![\p{L}]))""")
+    foldedRegex(
+        """(?<![\p{L}])(?:if you (?:could|would|can)(?=[^.!?]{0,120}(?:that|it)(?:'d| would) be(?![\p{L}]))|""" +
+            """(?:wäre|fände ich) (?:super|toll|nett|schön|lieb|klasse),? wenn(?= (?:du|ihr|sie)(?![\p{L}]))|""" +
+            """ce serait (?:gentil|super|parfait) si (?:vous pouviez|tu pouvais)|""" +
+            """sarebbe (?:gentile|bello|ottimo|perfetto) se (?:potesse|potessi|poteste)(?![\p{L}]))""",
+    )
 
 /** What a reader is given for acting early, which makes the day an offer's. */
 internal val REWARD =

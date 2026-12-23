@@ -200,6 +200,7 @@ whether the sender can be trusted.
    space goes on, as `format=flowed` writes it, and so does a long line that ends in a lowercase
    letter or a comma and goes on in lowercase, or in a number and more lowercase words. A blank line,
    a bullet, a label at the start, a table's cells, a quote and a signature end a paragraph. HTML
+   A long line that ends on "by", "bis" or their like, with a weekday under it, goes on too.
    read as text was never wrapped, so its widths are not looked at.
 3. **Written dates.** `2027-01-29`, dotted day first (`29.01.2027`, `29.01.`), slashed or dashed
    with a four-digit year, and month names. `10/12/2027` keeps both readings until another mention
@@ -233,7 +234,10 @@ whether the sender can be trusted.
    the subject does when the sentence opens its paragraph. The
    same holds for "pay by", "reply by", "no later than", and their kin when they are no label. In
    "let us know by Friday if you are coming" and in "whether … and if", "if" asks nothing, "if
-   possible" and "even if" are no condition, and "if you could … that would be great" asks. A
+   possible" and "even if" are no condition, and "if you could … that would be great", "wäre super,
+   wenn ihr … könntet" and their French and Italian kin ask. A paper needed back, "ich ersuche um"
+   and an Italian command with its object ("rispediscilo") ask. "You can pay …" after a question
+   instructs and answers nothing. A
    purpose ("so the kitchen can order") belongs to nothing that is asked, and a request does not
    reach past a semicolon. A parted German verb may end past a comma ("bis Freitag, 29. Januar,
    wieder mit"). A questionnaire counts when the mail says what cannot happen without it. These ask
@@ -280,7 +284,8 @@ whether the sender can be trusted.
    "auto-renews" needs "your", a word of a subscription, or a plan. A phrase about a charge ("next
    payment", "will be charged", "we'll charge your card … on") needs a word that only a
    subscription has, anywhere in the mail, or a word such as "plan" or "Tarif" in the same sentence
-   or the subject. A trial may carry its length or the product's name. "You're trying … free
+   or the subject. A trial may carry its length or the product's name. "The last day of your trial
+   is …" ends one. "You're trying … free
    until" and "Du testest … bis … gratis" end a trial too, when the clause says it costs nothing.
    "The trial ends" needs a
    mail about an account, an app, or a subscription, since a court holds trials too.
@@ -319,6 +324,9 @@ whether the sender can be trusted.
     declined, provisional, full, or reduced. Otherwise the rest has to be known: a time, a place, a
     name, a number of people, or "is confirmed". What the reader is asked not to do ("please do not eat",
     "kommen Sie nicht früher"), "non-refundable", and "full service" say nothing about the visit.
+
+    Where a mail confirms a booking, "we look forward to welcoming you on …", "nous vous attendons
+    le …" and their like give the day without a time (`EventPhrases.kt`).
 
     A sentence with a verb of coming and a phrase for the reader's home ("at your property", "bei
     Ihnen vorbei") gives its day. A parcel, a courier, or a driver is a delivery and gives nothing.
@@ -455,7 +463,8 @@ whether the sender can be trusted.
       about this booking. A mail that says it is confirmed keeps its day beside any offer;
     - from a mailing list, any event, and any deadline unless the subject speaks of a bill, a
       payment, a subscription, or a trial.
-17. **Agreement.** All mentions of a kind must fit one day. Two different times leave an event
+17. **Agreement.** All mentions of a kind must fit one day. Of two instalments, each named as one,
+    the earlier counts. Two different times leave an event
     without a time. A trial and a renewal on the same day are the trial.
 
 ### When a sentence hides a date

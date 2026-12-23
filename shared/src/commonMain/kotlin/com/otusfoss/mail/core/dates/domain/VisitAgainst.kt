@@ -36,7 +36,8 @@ private val WILL_BE = Regex("""(?<![\p{L}])i(?:'ll| will) be (?:with you|round)(
 /** "We would like to confirm", "if you like": polite words that say nothing about the visit. */
 private val POLITE =
     foldedRegex(
-        """(?<![\p{L}])(?:(?:would|should) (?:like|love) to (?:confirm|remind|invite|welcome|see)|""" +
+        """(?<![\p{L}])(?:(?:would|should) (?:like|love) (?:you )?to (?:confirm|remind|""" +
+            """invite|welcome|see|join us|celebrate)|""" +
             """(?:as|wie) (?:you )?(?:requested|gewünscht|vereinbart|besprochen|convenu|concordato|richiesto)|""" +
             """s'il (?:vous|te) plait|se gentilmente)(?![\p{L}])""",
     )

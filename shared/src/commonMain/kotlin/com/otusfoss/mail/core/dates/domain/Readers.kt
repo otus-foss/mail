@@ -33,4 +33,8 @@ internal fun DateLine.isAnswered(
 }
 
 private val ANSWER =
-    foldedRegex("""^["' ]*(?:yes|ja|oui|si|no|nein|non|you can|absolutely|of course|natürlich|certo)(?![\p{L}])""")
+    foldedRegex(
+        """^["' ]*(?:yes|ja|oui|si|no|nein|non|""" +
+            """you can(?! (?:also |either )?(?:pay|settle|transfer|send|return|do))|""" +
+            """absolutely|of course|natürlich|certo)(?![\p{L}])""",
+    )

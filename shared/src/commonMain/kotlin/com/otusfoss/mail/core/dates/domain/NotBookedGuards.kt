@@ -44,7 +44,7 @@ private fun saysStillOpen(
         (PAYMENT_FAILED.containsMatchIn(sentence) && (namesABooking(sentence) || namesABooking(title)))
 
 /** "We will confirm it" and "your request was received" confirm no booking. */
-private fun saysConfirmed(sentence: String): Boolean =
+internal fun saysConfirmed(sentence: String): Boolean =
     CONFIRMED.containsMatchIn(sentence) &&
         !NOT_YET.containsMatchIn(sentence) &&
         !sentence.endsWith('?') &&

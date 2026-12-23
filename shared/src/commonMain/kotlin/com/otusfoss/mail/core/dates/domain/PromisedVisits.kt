@@ -90,7 +90,7 @@ private val COME_AT =
             """nous vous invitons à (?:venir|passer)|i (?:can|will) show you (?:a)?round)(?![\p{L}])""",
     )
 
-private val FOR_ANYONE =
+internal val FOR_ANYONE =
     wholeWords(
         listOf("every", "each", "open (?:day|evening|house)", "all welcome", "jede[nrs]?", "tag der offenen tür") +
             listOf("chaque", "tous les", "portes ouvertes", "ogni", "porte aperte"),
@@ -108,17 +108,18 @@ private const val SAME = """(?:[^.!?]|(?<=\d)\.)"""
 
 private val PROMISED =
     wholeWords(
-        // English: booked for the reader, or coming to them.
-        listOf(
-            "we(?:'ve| have) (?:booked|arranged|scheduled) (?:an?|our|your|the) (?:\\p{L}{1,14} )?" +
-                "(?:engineer|technician|installer|fitter|surveyor|plumber|electrician|mechanic|cleaner|visit)",
-            "(?:i|we)(?:'ll| will) be (?:with you" +
-                "(?! (?:in (?!the (?:morning|afternoon|evening))|on the (?:radio|air)|every|all|throughout))|" +
-                "round(?! (?:your way|to it)))",
-            "(?:i|we)(?:'ll| will) (?:come|call|pop|drop) (?:round|over|by|in to you)(?! all)",
-            "(?:our|your) (?:engineer|technician|installer|fitter|surveyor|plumber|electrician) " +
-                "(?:will|'ll) (?:be with you(?! in (?!the (?:morning|afternoon)))|visit|arrive|come)",
-        ) +
+        WELCOMES +
+            // English: booked for the reader, or coming to them.
+            listOf(
+                "we(?:'ve| have) (?:booked|arranged|scheduled) (?:an?|our|your|the) (?:\\p{L}{1,14} )?" +
+                    "(?:engineer|technician|installer|fitter|surveyor|plumber|electrician|mechanic|cleaner|visit)",
+                "(?:i|we)(?:'ll| will) be (?:with you" +
+                    "(?! (?:in (?!the (?:morning|afternoon|evening))|on the (?:radio|air)|every|all|throughout))|" +
+                    "round(?! (?:your way|to it)))",
+                "(?:i|we)(?:'ll| will) (?:come|call|pop|drop) (?:round|over|by|in to you)(?! all)",
+                "(?:our|your) (?:engineer|technician|installer|fitter|surveyor|plumber|electrician) " +
+                    "(?:will|'ll) (?:be with you(?! in (?!the (?:morning|afternoon)))|visit|arrive|come)",
+            ) +
             // German
             listOf(
                 "wir haben (?:einen|eine|unsere?n?) [\\p{L}-]{0,20}(?:techniker|monteur|installateur)\\p{L}{0,2}" +

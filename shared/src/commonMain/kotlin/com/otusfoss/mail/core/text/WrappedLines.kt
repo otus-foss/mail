@@ -88,7 +88,10 @@ private fun isNotOver(
 ): Boolean =
     end.length in NARROWEST..WIDEST &&
         (end.last().isLowerCase() || end.last() == ',') &&
-        (start.first().isLowerCase() || (start.first().isDigit() && lowercaseWords(start) >= WORDS_GOING_ON))
+        (
+            start.first().isLowerCase() || isHungOver(end, start) ||
+                (start.first().isDigit() && lowercaseWords(start) >= WORDS_GOING_ON)
+        )
 
 private fun lowercaseWords(line: String): Int = line.split(' ').count { it.firstOrNull()?.isLowerCase() == true }
 
@@ -125,6 +128,22 @@ private const val WORDS_GOING_ON = 2
 private const val SIGNATURE = "-- "
 
 private val BULLET = Regex("""^(?:[-*•·‣◦–—|]\s|o |[-=_*#~]{3})""")
+
+/** "… reaches us by" over "Monday 1 February": the weekday was still to come. */
+private fun isHungOver(
+    end: String,
+    start: String,
+): Boolean = HANGING.containsMatchIn(end) && WEEKDAY_FIRST.containsMatchIn(start)
+
+private val WEEKDAY_FIRST =
+    Regex(
+        """^(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|""" +
+            """Sonntag)(?![\p{L}])""",
+    )
+
+/** "by", "bis", "entro": no line of prose is ended on one of these on purpose. */
+private val HANGING = Regex("""(?<![\p{L}])(?:by|on|until|before|bis|am|vor|avant|au|le|entro|il|the|den|dem)$""")
+
 private val NUMBERED = Regex("""^\d{1,2}[.)] """)
 private val LABEL = Regex("""^\p{L}[^:.!?]{0,30}:(?:\s|$)""")
 

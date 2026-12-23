@@ -64,7 +64,7 @@ private fun List<DateLine>.hasADayInReach(index: Int): Boolean =
 
 private fun DateLine.mentions(context: SourceContext): List<Mention> {
     if (dates.isEmpty()) return emptyList()
-    val before = cuesBefore()
+    val before = (cuesBefore() + awaitedCues(context)).sortedBy { it.range.first }
     val after = cuesAfter()
     return dates.indices
         .filterNot(::crowded)
@@ -147,10 +147,19 @@ internal fun DateLine.mention(
     val time = if (cue.kind == DateKind.Event) timeOf(date, cue) else null
     val words = quote(cue.range, date.range, maxOf(time?.end ?: 0, date.range.last + 1), follows)
     val oneOfALoan = cue.kind == DateKind.Due && context.words.lends && EACH_BOOK.matches(folded.substring(cue.range))
-    return Mention(cue.kind, days, time, words, cue.stay || oneOfALoan, cue.leaves, cue.anew)
+    val instalment = cue.kind == DateKind.Due && INSTALMENT.containsMatchIn(folded)
+    return Mention(cue.kind, days, time, words, cue.stay || oneOfALoan || instalment, cue.leaves, cue.anew)
 }
 
 private const val LONGEST_LINK = 10
+
+/** "II rata", "2. Rate", "Instalment 2 of 3": one of several payments of one bill. */
+private val INSTALMENT =
+    wholeWords(
+        listOf("(?:i{1,3}|iv|\\d(?:a|ª)?) rata", "rata (?:n\\.? ?)?\\d", "\\d\\. (?:teil)?rate", "rate \\d") +
+            listOf("instal?lment \\d", "\\d(?:st|nd|rd|th) instal?lment") +
+            listOf("acompte \\d", "\\d(?:er|re|e|ème) (?:acompte|échéance|tranche)"),
+    )
 
 /** The labels a library prints beside each book. */
 private val EACH_BOOK = wholeWords(listOf("due", "due date", "rückgabe bis", "rückgabedatum"))

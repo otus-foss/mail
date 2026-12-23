@@ -64,6 +64,21 @@ private val BOOKED_FOR =
 
 private val SAYS_NEW = wholeWords(listOf("new", "neue[rsn]?", "nouveau", "nouvelle", "nuov[oa]"))
 
+/** "Nous vous attendons le …": the reader is awaited on that day. */
+internal val WELCOMES =
+    listOf("look(?:ing)? forward to welcoming you", "nous (?:vous attendons|vous attendrons)(?! nombreux)") +
+        listOf("(?:la|vi|ti) aspettiamo(?! numerosi)", "wir erwarten (?:sie|dich|euch)")
+
+private val AWAITED = overlappingWords(WELCOMES)
+
+/** In a mail that confirms a booking, a welcome to no crowd gives its day. */
+internal fun DateLine.awaitedCues(context: SourceContext): List<Cue> =
+    if (!context.words.confirmed) {
+        emptyList()
+    } else {
+        cues(DateKind.Event, AWAITED).filterNot { FOR_ANYONE.containsMatchIn(folded.substring(sentence(it.range))) }
+    }
+
 /** The phrases on this line that an appointment's or a booking's day may follow. */
 internal fun DateLine.eventCues(): List<Cue> =
     bookingCues() +

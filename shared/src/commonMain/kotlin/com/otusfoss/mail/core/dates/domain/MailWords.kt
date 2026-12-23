@@ -50,6 +50,9 @@ internal class MailWords(
     /** Whether the mail says the reader has booked or applied, which makes "the lesson" theirs. */
     val taken by lazy { TAKEN_UP.containsMatchIn(whole) }
 
+    /** Whether a line confirms a booking. */
+    val confirmed by lazy { distinct.any { saysConfirmed(it.folded) } }
+
     /** A library prints "Due date:" once for each book. */
     val lends by lazy { LENDS.containsMatchIn(whole) }
 
