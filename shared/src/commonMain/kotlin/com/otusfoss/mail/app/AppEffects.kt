@@ -7,9 +7,11 @@ import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.compose.presentation.followRemovals
+import com.otusfoss.mail.feature.notifications.data.clearChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 import kotlin.time.Duration.Companion.seconds
 
 /** Everything the app loads and follows while it runs, for the page [current] shows, which [show] changes. */
@@ -82,7 +84,9 @@ private fun PageRequestEffects(
  * every [SERVER_CHECK_INTERVAL] finds while Mail is on screen, reloads the folders, the
  * automatic replies, the open list pages, and the inbox while [inboxShown]; the inbox reloads anyway when shown. While
  * Mail is off screen, pushes wait, and one reload follows when it comes back. A push often follows
- * the user's own action, so the lists keep a notice about that action's failure.
+ * the user's own action, so the lists keep a notice about that action's failure. Alerts of mail
+ * handled meanwhile go as Mail comes on screen and with each change its own check finds; a push
+ * already has the new-mail check clear them.
  */
 @Composable
 private fun ServerChangeEffects(
@@ -99,12 +103,35 @@ private fun ServerChangeEffects(
             if (inboxShown()) states.list.feed.refresh(keepReport = true)
         }
     }
+    // Each run is its own job: one that an account removal cancels must not end the collecting.
+    LaunchedEffect(services) {
+        services.visibility.shown
+            .filter { it }
+            .collect { launch { services.clearHandledAlerts() } }
+    }
     // Push may not be set up or may not reach the device, so the open lists also look for changes.
     LaunchedEffect(services) {
         checkWhileShown(services.visibility.shown, SERVER_CHECK_INTERVAL) {
-            if (services.serverStates.changed()) services.serverChanges.changed()
+            if (services.serverStates.changed()) {
+                services.serverChanges.changed()
+                launch { services.clearHandledAlerts() }
+            }
         }
     }
+}
+
+/** Ends the alerts of mail whose read or move the server just took, without asking it again. */
+internal suspend fun MailServices.endAlerts(
+    loginId: String,
+    patches: Map<String, JsonObject>,
+) {
+    host.alerts?.clearChanged(loginId, patches, mailboxes)
+}
+
+/** Clears the alerts of mail read, moved, or deleted since they were posted, where alerts show. */
+internal suspend fun MailServices.clearHandledAlerts() {
+    val alerts = host.alerts ?: return
+    newMail().clearHandled(alerts)
 }
 
 /** How often Mail on screen asks the server whether mail changed. */

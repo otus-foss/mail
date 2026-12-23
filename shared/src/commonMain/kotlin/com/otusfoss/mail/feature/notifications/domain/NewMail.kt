@@ -73,7 +73,7 @@ interface MailAlerts {
 }
 
 /** Finds mail that arrived since the last check, and alerted mail the user has handled since. */
-fun interface NewMailChecker {
+interface NewMailChecker {
     /**
      * Shows the new mail of every login, oldest first, and clears the alerts of mail that was read,
      * moved out of the inbox, or deleted, on this device or another. Then saves each login's state.
@@ -81,4 +81,11 @@ fun interface NewMailChecker {
      * the next check reports its mail.
      */
     suspend fun check(alerts: MailAlerts)
+
+    /**
+     * Asks the server about the mail that has an alert showing, and clears the alerts of what was
+     * read, moved out of the inbox, or deleted. It posts nothing and leaves the saved states alone,
+     * so it may run whenever Mail has a reason to look. It asks nothing while no alert shows.
+     */
+    suspend fun clearHandled(alerts: MailAlerts)
 }

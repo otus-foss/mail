@@ -129,7 +129,7 @@ class MailServices(
     internal val cache: MailCache get() = accountCache
 
     /** Each login's folders, the one keeper of them in the cache, which every feature reads. */
-    private val mailboxes by lazy { Mailboxes(cache) }
+    internal val mailboxes by lazy { Mailboxes(cache) }
     private val client by lazy(createClient)
     private val connections by lazy { JmapConnections(client, logins, io) }
     private val domains by lazy { PublicSuffixDomainResolver() }
@@ -153,7 +153,7 @@ class MailServices(
 
     /** Marks and moves that wait for the server; see docs/storage.md. */
     private val changes by lazy {
-        EmailChangeQueue(connections, cache, stores.waiting.changes, host.wakeOutbox, io = io)
+        EmailChangeQueue(connections, cache, stores.waiting.changes, host.wakeOutbox, io = io, sent = this::endAlerts)
     }
 
     /** Every change to emails, also for a notification's buttons, which act without opening Mail. */
