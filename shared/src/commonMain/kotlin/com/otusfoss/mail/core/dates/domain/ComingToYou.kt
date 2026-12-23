@@ -33,7 +33,10 @@ private val SENT_TO_THE_READER =
 /** "Vengo io a montarla", "je viendrai l'installer", "I'll come and fit it". */
 private val COMING_TO_DO_IT =
     foldedRegex(
-        """(?<![\p{L}])(?:(?:vengo|veniamo)(?: io| noi)? a \p{L}{3,12}(?:arla|arlo|arli|arle|erla|erlo|irla|irlo)|""" +
+        """(?<![\p{L}])(?:(?:vengo|veniamo|passo|passiamo|passeremo)(?: io| noi)? a \p{L}{3,12}""" +
+            """(?:arla|arlo|arli|arle|erla|erlo|irla|irlo)|""" +
+            """(?:je passe|nous passons|nous passerons|je passerai) (?:poser|installer|monter|réparer|remplacer) """ +
+            """(?:le|la|les|vos|votre)|""" +
             """(?:je viendrai|je passerai|je viens|nous viendrons|nous passerons) (?:l'|le |la |les )""" +
             """(?:installer|monter|poser|réparer|changer|remplacer|vérifier|régler)|""" +
             """(?:i|we)(?:'ll| will) come (?:and|to) (?:$JOB_VERBS) """ +

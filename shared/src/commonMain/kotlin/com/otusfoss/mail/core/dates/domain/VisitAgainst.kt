@@ -117,7 +117,14 @@ private val INVITES_ANYONE =
             listOf("buchen sie", "jetzt(?! am)", "melden sie sich", "melde dich", "reservieren sie", "verfügbar") +
             listOf("freie (?:termine|plätze)", "noch (?:plätze|termine)", "tag der offenen tür", "jede[nrs]?") +
             listOf("wöchentlich", "kommen sie vorbei", "reservez", "inscrivez", "disponibles?", "places restantes") +
-            listOf("portes ouvertes", "venez", "chaque", "tous les", "prenota (?:ora|subito|il|la|un)", "iscriviti") +
+            listOf(
+                "portes ouvertes",
+                "(?<!vous )venez",
+                "chaque",
+                "tous les",
+                "prenota (?:ora|subito|il|la|un)",
+                "iscriviti",
+            ) +
             listOf("disponibil[ei]", "posti (?:liberi|limitati)", "porte aperte", "vieni", "ogni"),
     )
 

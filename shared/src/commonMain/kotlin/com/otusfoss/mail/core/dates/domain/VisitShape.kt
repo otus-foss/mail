@@ -105,7 +105,8 @@ private fun DateLine.shapeMention(
                 said,
             ) ?: SOMEBODY_DOWN.find(said)
         )?.range?.takeIf { isTheReadersVisit(said, written, context) }
-            ?: saidTogether(cut)?.takeIf { !context.words.advert && !isSomebodyElses(said, written) }
+            ?: (saidTogether(cut) ?: gathering(cut))
+                ?.takeIf { !context.words.advert && !isSomebodyElses(said, written) }
     return visit?.takeUnless { isDocumentDate(date) || speaksAgainst(cut) }?.let {
         val range = around.first + it.first..around.first + it.last
         val cue = Cue(DateKind.Event, range, time = time?.value, anew = restates(cut))
@@ -130,12 +131,18 @@ private fun DateLine.isTheOnlyDayAhead(
     return ahead.size == 1 && possibleDays(date, context.arrived, DateKind.Event)?.all { it in ahead } == true
 }
 
-/** A part of the day tells a visit's time as a clock does, though no hour comes of it. */
+/**
+ * A part of the day, or an hour by another clock, tells a visit's time as an hour does, though none
+ * comes of it.
+ */
 private val DAY_PART =
     Regex(
         """(?<![\p{L}])\p{L}{0,12}(?:vormittag|nachmittag|morgens|abends|in the (?:morning|afternoon)|""" +
             """dans la (?:matinee|apres-midi)|in mattinata|nel pomeriggio|""" +
-            """um (?:halb|viertel)(?: vor| nach)? \p{L}+)""" +
+            """um (?:halb|viertel)(?: vor| nach)? \p{L}+|""" +
+            """at (?:half (?:past )?)?(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)""" +
+            """(?! (?:of|point|time|percent|%))|at (?:noon|midday)|à midi|um die mittagszeit|""" +
+            """\d{1,2}(?:[:.]\d\d)? ?(?:uhr |am |pm )?(?:mez|mesz|cet|cest|gmt|bst|eastern|pacific)(?: time)?)""" +
             """(?![\p{L}])""",
     )
 

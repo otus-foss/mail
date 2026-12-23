@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.SAME_SENTENCE
 import com.otusfoss.mail.core.text.wholeWords
 
 /*
@@ -95,7 +96,12 @@ private val VERBS =
         // The reader has been put down for it.
         listOf("(?:sie|dich|euch) (?:\\p{L}{1,10} )?(?:eingetragen|vorgemerkt|eingeplant)") +
         listOf("nous vous avons (?:inscrite?|réinscrite?|notée?)", "(?:la|l'|ti) ?abbiamo (?:segnat|inserit)[oa]") +
-        listOf("aspettiamo la (?:sua|tua) (?:auto|vettura|macchina)")
+        listOf("aspettiamo la (?:sua|tua) (?:auto|vettura|macchina)") +
+        listOf("(?:i|we)(?:'ve| have) got you (?:down|booked in)") +
+        listOf(
+            "(?:ich habe|habe ich) (?:sie|dich|euch|ihnen|dir)" +
+                "$SAME_SENTENCE{0,60}?(?:eingetragen|vorgemerkt|eingeplant)",
+        )
 
 /** [ENGLISH_THINGS] as a pattern over text as written, for "Tom's exam". */
 internal val ENGLISH_THING_PATTERN: String = ENGLISH_THINGS.joinToString("|")

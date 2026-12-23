@@ -23,12 +23,34 @@ private val MEET =
             """ci (?:vediamo|troviamo|incontriamo)|we(?:'ll| will)? meet|let's meet|i(?:'ll| will) meet you""",
     )
 
+/** "Passiamo a montarle martedì": what the sender comes for stands between the coming and the day. */
+private const val FOR_WHAT =
+    """(?: (?:a|per) (?:montar|install|ripar|sostitu|ritirar|consegnar|misurar)\p{L}{0,4}| (?:poser|installer|""" +
+        """monter|réparer|remplacer|chercher|prendre)(?: (?:les?|la|vos|votre|l') ?\p{L}+)?)?"""
+
 private val COME =
     beforeItsDay(
-        """(?:ich|wir) komm(?:e|en)|komme ich|kommen wir|je (?:passe|passerai|viens|viendrai)|""" +
+        """(?:(?:ich|wir) komm(?:e|en)|komme ich|kommen wir|je (?:passe|passerai|viens|viendrai)|""" +
             """nous (?:passons|passerons|venons|viendrons)|passo|passerò|passiamo|passeremo|vengo|verrò|""" +
             """veniamo|verremo|i(?:'ll| will) come|we(?:'ll| will) come|""" +
-            """i(?:'ll| will) (?:pop|drop|be) (?:round|over|by)""",
+            """i(?:'ll| will) (?:pop|drop|be) (?:round|over|by))$FOR_WHAT""",
+    )
+
+/** "Sie kommen am Dienstag zu uns": the reader comes to the sender. */
+private val YOU_COME =
+    beforeItsDay(
+        """(?:sie kommen|du kommst|ihr kommt|vous venez|tu viens|lei viene|vieni|venite|you(?:'re| are) coming)""" +
+            """(?:(?: donc| also| dann)? (?:zu uns|chez nous|da noi|to us))?""",
+    )
+
+private val TO_THE_SENDER = foldedRegex("""(?<![\p{L}])(?:zu uns|chez nous|da noi|to us|to see us)(?![\p{L}])""")
+
+/** "Our first class is on": the course the reader has joined begins. */
+private val OUR_FIRST =
+    beforeItsDay(
+        """(?:our|unsere?|notre|la nostra|il nostro) (?:first|erste[rns]?|premier|première|prim[ao]) """ +
+            """(?:class|lesson|session|meeting|rehearsal|stunde|lektion|probe|training|kursabend|cours|séance|""" +
+            """répétition|lezione|prova) (?:is(?: on)?|findet|ist(?: am)?|a lieu|è|sarà|will be(?: on)?)""",
     )
 
 private val DO = beforeItsDay("""machen wir|wir machen|on fait|on fera|we(?:'ll| will) do|facciamo|faremo""")
@@ -89,6 +111,8 @@ internal fun saidTogether(around: AroundDate): IntRange? =
             MEET.find(lead)?.takeUnless { WITH_OTHERS.containsMatchIn(tail) || THE_TWO_OF_US.containsMatchIn(lead) }
                 ?: COME.find(lead)?.takeIf { COMING_TO_THE_READER.containsMatchIn(tail) }
                 ?: DO.find(lead)?.takeIf { VISIT_NOUN.containsMatchIn(all) || AGREED.containsMatchIn(all) }
+                ?: YOU_COME.find(lead)?.takeIf { TO_THE_SENDER.containsMatchIn(all) }
+                ?: OUR_FIRST.find(lead)
                 ?: RESTATED.find(lead)
         )?.range
     }

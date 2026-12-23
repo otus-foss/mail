@@ -70,7 +70,7 @@ private fun tellsOfSomethingSettled(
 
 private fun statesItIsSettled(line: DateLine): Boolean =
     line.sentences().any { sentence ->
-        SETTLED_FOR_READER.containsMatchIn(sentence) &&
+        (SETTLED_FOR_READER.containsMatchIn(sentence) || gatheringIn(sentence) != null) &&
             !sentence.endsWith('?') &&
             !SUPPOSED.containsMatchIn(sentence) &&
             !OFFERED.containsMatchIn(sentence) &&
@@ -107,7 +107,7 @@ private val SETTLED_FOR_READER =
             """(?:the (?:place|spot|seat) is yours|off the waiting ?list)|""" +
             """i(?:'ve| have) (?:booked|registered|entered|put|saved|added) (?:you|your)|""" +
             """(?:i|we)(?:'ve| have) got you (?:down|booked|in)|""" +
-            """(?:ich habe|habe ich) (?:sie|dich|euch)(?![\p{L}])$SAME_SENTENCE{0,60}?(?<![\p{L}])""" +
+            """(?:ich habe|habe ich) (?:sie|dich|euch|ihnen|dir)(?![\p{L}])$SAME_SENTENCE{0,60}?(?<![\p{L}])""" +
             """(?:eingetragen|vorgemerkt|reserviert|angemeldet|(?:um)?gebucht)|""" +
             """(?:je (?:vous |t')ai|nous (?:vous|t') ?avons) (?:bien )?(?:inscrit|reserve|note|""" +
             """mis(?= (?:au|le|pour(?: le)?) (?:$NAMED_DAY|\d)))|""" +
@@ -123,7 +123,11 @@ private val SETTLED_FOR_READER =
             """wir (?:haben|freuen uns)$SAME_SENTENCE{0,60}?(?:eingetragen|vorgemerkt|reserviert|angemeldet|""" +
             """gebucht|""" +
             """eingeplant|auf (?:sie|dich|euch|ihren|deinen|euren|ihr kommen|dein kommen))|""" +
-            """laden (?:wir )?(?:sie|dich|euch)|""" +
+            """laden (?:wir )?(?:sie|dich|euch)|(?:ich lade|lade ich) (?:sie|dich|euch)|""" +
+            """on (?:vous |t')?invite|(?:lovely|great) to have you (?:in|on|with) (?:our|the|us)|""" +
+            """(?:i|we)(?:'ve| have)? booked (?:a )?(?:table|court|room|pitch) for """ +
+            """(?:the (?:\p{L}{1,10} )?of us|us)|""" +
+            """ho preso i biglietti per (?:tutti|noi)|""" +
             // French
             """(?:votre|ton|ta|vos) (?:\p{L}{1,14} )?(?:reservation|inscription|places?|table|billets?|""" +
             """rendez-vous)|""" +
@@ -139,11 +143,15 @@ private val SETTLED_FOR_READER =
 private val SUPPOSED =
     Regex("""(?<![\p{L}])(?:if|unless|once|when|falls|wenn|sobald|si|se|des que|quando|appena)(?![\p{L}])""")
 
-/** "Please note that …" and "also" turn to something beside what the mail is about. */
+/**
+ * "Please note that …" and "also" turn to something beside what the mail is about. The German
+ * "also", which means "so", is told apart by the day or the "am" that follows it.
+ */
 internal val ASIDE =
     foldedRegex(
-        """(?<![\p{L}])(?:please note|also|next door|bitte beachten|ausserdem|übrigens|veuillez noter|""" +
-            """en outre|par ailleurs|inoltre|si prega di notare)(?![\p{L}])""",
+        """(?<![\p{L}])(?:please note|also(?!:? (?:am|dann|um|\p{L}{0,6}(?:tag|woch|abend))(?![\p{L}]))|""" +
+            """next door|bitte beachten|ausserdem|übrigens|veuillez noter|en outre|par ailleurs|inoltre|""" +
+            """si prega di notare)(?![\p{L}])""",
     )
 
 /** "Book your table" names what the reader could have, not what they have. */
@@ -155,7 +163,7 @@ private val OFFERED =
             """ora|subito)|invited to (?:apply|join|register|book|enter|tender)|""" +
             """(?:place|table|seat|spot)s? (?:is |are )?(?:waiting|awaits?)|place vous attend|platz wartet|""" +
             """posto ti aspetta|weekly news|next issue|this (?:month|week):|diesen monat|ce mois-ci|questo mese|""" +
-            """(?:from|ab|des) (?:chf|eur|gbp|€|£) ?\d{1,6})""" +
+            """(?<!price )(?:from|ab|des) (?:chf|eur|gbp|€|£) ?\d{1,6})""" +
             """(?![\p{L}])""",
     )
 

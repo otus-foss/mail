@@ -167,7 +167,7 @@ private val ZONE =
     Regex(
         """ ?\(?(?:(?:ET|EST|EDT|CT|CST|CDT|MT|MST|PT|PST|PDT|GMT|UTC|WET|WEZ|BST|CET|CEST|MEZ|MESZ|IST|JST)""" +
             """(?![\p{L}])|(?:Eastern|Central|Mountain|Pacific|UK|British|London|European)""" +
-            """(?: Standard| Summer| Daylight)? [Tt]ime(?![\p{L}])|Pacific(?![\p{L}]))""",
+            """(?: Standard| Summer| Daylight)? [Tt]ime(?![\p{L}])|(?:Pacific|Eastern)(?![\p{L}]| \p{Lu}))""",
     )
 
 private const val BARE = ' '

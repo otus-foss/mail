@@ -147,7 +147,7 @@ whether the sender can be trusted.
       it, and "le premier cours de Julie", are somebody else's;
     - when: the only day ahead in the sentence, not counting the old one before "replaced by", with
       a time beside it, or a part of the day ("in the morning", "um halb fünf"), which gives no
-      time;
+      time, as a time written for another clock ("10:00 CET") gives none;
     - nothing against it (`VisitAgainst.kt`): a question, a condition or a "could", a "maybe", a
       proposal, a visit that is finished ("ist abgeschlossen", not a booking that is complete), a
       word for cancelled or moved, an offer, a price or free slots, a limit or a start right before
@@ -157,6 +157,12 @@ whether the sender can be trusted.
 
     Everything that keeps such a date from showing is in that one file, so a word it does not know
     changes nothing. A line that is only a date and a time is read as part of the sentence above.
+
+    Between people, no word for a visit is needed either (`Gathering.kt`). The sentence says that it
+    is agreed ("we're still on for", "es bleibt dabei"), that the reader is expected ("on vous
+    attend", "vi aspettiamo", "ich lade euch"), or that the sender hosts it ("dinner is at ours",
+    "wir feiern"). "Comme prévu" and its likes need a meal or a home beside them. A proposal ("at
+    mine?"), a day open to everyone, a firm's anniversary, and "on vous invite à répondre" are none.
 11. **Visits without a time.** Here the rule is strict (`VisitSentence.kt`, which reads a sentence
     with a time too). The sentence is an opening of confirming or reminding, the booking, small
     words and names, and the date (`VisitWords.kt`), or the date first ("On … you have an
@@ -194,6 +200,11 @@ whether the sender can be trusted.
     montieren Ihre Küche"). "New" in such a sentence advertises nothing, and "Passt Ihnen der Tag
     nicht?" below is small print.
 
+    Other ways to say a visit: the reader is put down for it ("we've got you down", "habe ich Sie …
+    eingetragen"), someone passes by to do the job ("je passe poser", "passeremo a ripararla"), the
+    reader comes over ("you're coming to us", "vous venez chez nous"), or the sender names the first
+    one ("our first lesson is", "unsere erste Stunde ist").
+
     A sentence that stops short of its date, which stands on a line of its own, and goes on in
     lowercase under it, is read as one.
 12. **A settled mail** (`SettledDates.kt`). When no phrase or sentence names a visit's day, the
@@ -216,7 +227,7 @@ whether the sender can be trusted.
     start on the first still to come (`SeriesDays.kt`): numbered from one, each with a time beside
     it or opening the next line, and nothing in words after the time. A date after "please note" or
     "also" is beside what the mail is about, and one whose sentence has something against it (10)
-    does not count.
+    does not count. The German "Also: Freitag" means "so" and counts.
 13. **Event labels.** "When", with a colon or as a table's cell, and its likes give only a day after
     the arrival, and only where a visit is named: in the subject, in the first three lines, or on a
     line beside it. A water cut, maintenance, and a parcel name none. They give nothing in a mail
