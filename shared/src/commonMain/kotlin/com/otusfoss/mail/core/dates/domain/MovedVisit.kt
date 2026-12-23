@@ -67,7 +67,10 @@ private fun DateLine.keepsATime(
 ): Boolean = timeAfter(date.range.last) != null || SAME_TIME.containsMatchIn(sentence)
 
 private val THE_READER =
-    foldedRegex("""(?<![\p{L}])(?:your|you|ihre[mnr]?|sie|dich|euch|vous|votre|vi|ti|il suo|la sua)(?![\p{L}])""")
+    foldedRegex(
+        """(?<![\p{L}])(?:your|you|ihre[mnr]?|sie|dich|euch|vous|votre|vi|ti|il suo|la sua|l'ho|l'abbiamo)""" +
+            """(?![\p{L}])""",
+    )
 
 /** A bare name between the move and its new day. */
 private val A_NAME_MOVED =
@@ -111,9 +114,13 @@ private const val OF_YOURS =
 private val NEW_LABEL =
     foldedRegex(
         """(?<![\p{L}])(?:(?:new|neuer?|neues|nouveau|nouvel(?:le)?|nuov[oa]) (?:appointment|date|time|termin|""" +
-            """datum|slot|zeit|créneau|rendez-vous|horaire|appuntamento|data|orario)(?: is| ist|$OF_YOURS)?|""" +
+            """datum|slot|zeit|créneau|rendez-vous|horaire|appuntamento|data|orario|""" +
+            """visit|start|beginn|besuch|visite|visita|début|inizio)(?: is| ist|$OF_YOURS)?|""" +
             """neu haben wir (?:(?:für )?(?:sie|dich|euch) )?(?:eingetragen|vorgemerkt|reserviert|""" +
-            """notiert)) ?: ?(?:\p{L}{2,12},? )?$""",
+            """notiert)) ?: ?(?:\p{L}{2,12},? )?$|""" +
+            // A table's row has no colon.
+            """^(?:new (?:visit|date|appointment)|neuer (?:termin|beginn)|nouvelle (?:date|visite)|""" +
+            """nuova (?:data|visita)) (?:\p{L}{2,12},? )?$""",
     )
 
 /** "I'll come on Thursday instead". */
@@ -157,11 +164,13 @@ private val WE_MUST = foldedRegex("""(?<![\p{L}])(?:wir müssen|müssen wir|ich 
 private val UNSETTLED =
     foldedRegex(
         """[?]|n't|(?<![\p{L}])(?:can|could|may|might|if|not|cannot|falls|wenn|kann|können|nicht|si|se|pas|non|""" +
-            """puo|peut|pouvez|vielleicht|perhaps|maybe|forse)(?![\p{L}])""",
+            """puo|peut|pouvez|vielleicht|perhaps|maybe|forse|könnte[nt]?|pourrait|pourrions|potrebbe|""" +
+            """potremmo)(?![\p{L}])""",
     )
 private val VISIT =
     foldedRegex(
         """(?<![\p{L}])(?:appointment|booking|reservation|visit|consultation|interview|lesson|class|session|""" +
             """table|flight|$TERMIN|besuch|kurs|rendez-vous|seance|cours|vol|appuntamento|prenotazione|""" +
-            """visita|lezione|volo)(?![\p{L}])""",
+            """visita|lezione|volo|concert|show|performance|konzert|vorstellung|führung|concerto|spettacolo|""" +
+            """spectacle|incontro|visite|event|veranstaltung)(?![\p{L}])""",
     )

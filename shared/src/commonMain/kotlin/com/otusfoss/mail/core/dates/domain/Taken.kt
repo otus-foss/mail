@@ -86,7 +86,8 @@ private val CALLS_OFF =
 internal val NEW_DAY =
     Regex(
         """(?<![\p{L}])(?:to|a|à|auf|au|al|all'|instead|stattdessen|new date|new time|neuer termin|neu|""" +
-            """nouvelle date|nuova data)(?: the| den| dem| le| il)?(?: [\p{L}]{1,12},?)? ?:? ?$""",
+            """nouvelle date|nuova data|put you (?:down )?for|je vous ai mis|je t'ai mis|""" +
+            """(?:vi|ti) ho messo)(?: the| den| dem| le| il)?(?: [\p{L}]{1,12},?)? ?:? ?$""",
     )
 private val SAID_ON =
     Regex(

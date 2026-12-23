@@ -78,12 +78,18 @@ private fun stated(
                     lines.distinct().any { SUBSCRIPTION.containsMatchIn(it.folded) }
             mentions(lines, context.renewing(renews))
         }
-    val all = if (said.any { it.kind == DateKind.Event }) said else said + wholeMailDates(sources, context)
+    val all = if (said.any { it.kind == DateKind.Event }) said else said + visitsOfTheMail(sources, context)
     // The blocks are read for their times only when a visit still lacks one.
     if (all.none { it.kind == DateKind.Event && it.time == null }) return all
     val times = timesUnderDays(sources.flatten(), context)
     return all.map { it.timedBy(times) }
 }
+
+/** The visit the mail as a whole tells of, or else the new day it gives one. */
+private fun visitsOfTheMail(
+    sources: List<List<DateLine>>,
+    context: SourceContext,
+): List<Mention> = wholeMailDates(sources, context).ifEmpty { newDayMentions(sources.flatten(), context) }
 
 /** The subject as the finder reads it; that of a reply or a forward reads as empty. */
 internal fun headingLines(subject: String): List<DateLine> =

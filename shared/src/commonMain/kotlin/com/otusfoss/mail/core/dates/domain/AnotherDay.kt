@@ -14,7 +14,7 @@ internal fun daysReplaced(
     sentences: List<Said>,
     arrived: LocalDate,
 ): List<Withdrawal> {
-    val agreed by lazy { sentences.any { AGREED.containsMatchIn(it.words) } }
+    val agreed by lazy { sentences.any { AGREED_ANEW.containsMatchIn(it.words) } }
     return sentences
         .filter { it.days.isNotEmpty() }
         .filter { givesAnotherDay(it.words) { agreed } }
@@ -27,7 +27,7 @@ internal fun daysReplaced(
 
 /** Whether [text], folded, may hold such a sentence, so that most mails are not read for it. */
 internal fun mayGiveAnotherDay(text: String): Boolean =
-    text.any(Char::isDigit) && (ANEW.containsMatchIn(text) || AGREED.containsMatchIn(text))
+    text.any(Char::isDigit) && (ANEW.containsMatchIn(text) || AGREED_ANEW.containsMatchIn(text))
 
 private fun givesAnotherDay(
     sentence: String,
@@ -42,7 +42,7 @@ private fun givesAnotherDay(
         !AS_WELL.containsMatchIn(sentence)
 
 /** "That works for me. So it's Thursday 11 February at 11", "we had to make a change to your visit". */
-private val AGREED =
+internal val AGREED_ANEW =
     foldedRegex(
         """(?<![\p{L}])(?:(?:works|fine|good|ok|okay) (?:for|with) (?:me|us)|passt (?:mir|uns|für mich)|""" +
             """ça me va|ça nous va|me convient|mi va bene|ci va bene|""" +
@@ -67,7 +67,7 @@ private val ANEW =
             """invece|ora|come (?:d'accordo|concordato|convenuto)|nuov[oa])(?![\p{L}])""",
     )
 
-private val MEETS =
+internal val MEETS =
     foldedRegex(
         """(?<![\p{L}])(?:(?:see|meet|expect|have|book(?:ed)?|put) you|see each other|you(?:'re| are) (?:in|down)|""" +
             """(?:sehen|treffen) (?:wir )?(?:uns|sie|dich)|erwarten? (?:wir |ich )?(?:sie|dich|euch)|""" +

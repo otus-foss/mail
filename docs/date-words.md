@@ -240,7 +240,11 @@ whether the sender can be trusted.
     ("might be moved", a question) gives no new day, and a moved deadline, payment, or delivery is
     no visit. What stands before a colon is an answer and leaves no doubt ("Sì, si può fare: vi ho
     spostati a domenica"). A booking stated again ("your new time is", "is replaced by") gives its
-    day the same way, past words that took the old one.
+    day the same way, past words that took the old one. A table's row "New visit" or "Neuer Beginn"
+    needs no colon. A mail that gives a visit one new day in words no phrase knows ("that works for
+    me, so it's Thursday at 11:00") has that day as its own (`NewDay.kt`), when it speaks of meeting
+    the reader and states no other event day. An offer ("can see you"), a day that is full, and a day
+    the mail calls off give none.
 
     A day someone booked, paid, or must change by is no visit, and neither is the day a booking was
     confirmed or, without a time, the day the mail arrived. An event's time is read from right after
