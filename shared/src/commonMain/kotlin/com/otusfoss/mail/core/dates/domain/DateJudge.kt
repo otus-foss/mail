@@ -32,12 +32,17 @@ internal fun DateJudge.datesIn(
     passages: List<Passage>,
 ): List<MailDate> =
     passages
-        .flatMap { passage ->
-            passage.days.zip(judge(passage.text)) { day, judged -> judged?.let { JudgedDay(day, it.kind) } }
-        }.filterNotNull()
+        .flatMap(::judged)
         .groupBy { it.kind }
         .map { (_, days) -> days.first().kind.let { kind -> days.map { it.day }.soonest().asDate(kind, mail) } }
         .soonestFirst()
+
+/** The [passage]'s own days that are for something. Its text can also hold the marks of days of other passages. */
+private fun DateJudge.judged(passage: Passage): List<JudgedDay> {
+    val marks = passage.text.indices.filter { passage.text[it] == DAY_AHEAD }
+    val answers = marks.zip(judge(passage.text)).toMap()
+    return passage.days.mapNotNull { day -> answers[day.place]?.let { JudgedDay(day, it.kind) } }
+}
 
 /** The earliest of these days, from the line that also tells its time when one does. */
 private fun List<MarkedDay>.soonest(): MarkedDay = minWith(compareBy<MarkedDay> { it.day }.thenBy { it.time() == null })
@@ -61,7 +66,14 @@ private fun DateMail.sentences(): List<String> = (bodies.flatten() + headingLine
 private fun MarkedDay.quote(time: EventTime?): DateSource.Words {
     val sentence = line.sentence(date.range).first
     val from = maxOf(sentence, date.range.first - WORDS_BEFORE)
-    val cut = if (from == sentence) from else line.text.indexOf(' ', from)
+    val cut =
+        if (from ==
+            sentence
+        ) {
+            from
+        } else {
+            line.text.indexOf(' ', from).takeIf { it in from..date.range.first } ?: from
+        }
     val start = (cut..date.range.first).first { !line.text[it].isWhitespace() }
     val end = maxOf(date.range.last + 1, time?.end ?: 0)
     return line.quote(start..date.range.first, date.range, end, follows = false)

@@ -3,7 +3,7 @@
 check.py <checkpoint> <model.bin> <mails.jsonl> <mails.judged>
 
 The last file holds the app's answers: a line for each passage, with "Kind:sureness" or "None" for
-each marked day. With BYTES=1, PyTorch rounds to one byte as the app does, so what is left is a
+each mark. With BYTES=1, PyTorch rounds to one byte as the app does, so what is left is a
 mistake.
 """
 
@@ -50,12 +50,15 @@ def main() -> None:
     passages = [dict(mail, passages=[p]) for mail in load(mails_path) for p in mail["passages"]]
     days = same = 0
     gaps = []
+    judged = predict(model, pieces, passages)
     with open(judged_path, encoding="utf-8") as lines:
-        for judged, line in zip(predict(model, pieces, passages), lines, strict=False):
-            for (_, chance), answer in zip(judged, line.split(), strict=False):
-                kind, colon, sureness = answer.partition(":")
+        for passage, chances, line in zip(passages, judged, lines, strict=True):
+            answers = line.split()
+            for day, (_, chance) in zip(passage["passages"][0]["days"], chances, strict=True):
+                kind, colon, sureness = answers[day["mark"]].partition(":")
                 days += 1
-                best = KINDS[int(np.argmax(chance))] if max(chance) >= asked else "None"
+                sure = chance is not None and max(chance) >= asked
+                best = KINDS[int(np.argmax(chance))] if sure else "None"
                 same += best == kind
                 if colon:
                     gaps.append(abs(float(sureness) - chance[KINDS.index(kind)]))

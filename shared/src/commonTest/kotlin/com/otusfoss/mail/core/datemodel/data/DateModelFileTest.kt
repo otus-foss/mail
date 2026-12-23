@@ -7,9 +7,12 @@ import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.files.StoredKey
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -45,11 +48,9 @@ class DateModelFileTest {
             val answers =
                 mapOf<String, MockRequestHandler>(
                     "changed" to { respond(changed) },
-                    "short" to { respond(TINY_MODEL.copyOf(500)) },
-                    "nothing" to { respond(ByteReadChannel.Empty) },
+                    "short" to { respond(TINY_MODEL.copyOf(500), headers = lengthOf(500)) },
+                    "long" to { respond(TINY_MODEL + 1, headers = lengthOf(TINY_MODEL.size + 1)) },
                     "not there" to { respond("Not found", HttpStatusCode.NotFound) },
-                    "an error page as long as the model" to
-                        { respond(ByteArray(TINY_MODEL.size), HttpStatusCode.InternalServerError) },
                 )
 
             answers.forEach { (name, answer) ->
@@ -57,6 +58,34 @@ class DateModelFileTest {
                 assertEquals(emptyList(), folder.entries(), name)
             }
         }
+
+    @Test
+    fun aDownloadThatEndsEarlyOrABusyServerFailsAsTheNetworkDoes() =
+        runTest {
+            val answers =
+                mapOf<String, MockRequestHandler>(
+                    "cut" to { respond(TINY_MODEL.copyOf(500), headers = lengthOf(TINY_MODEL.size)) },
+                    "nothing" to { respond(ByteReadChannel.Empty) },
+                    "down" to { respond("Try again", HttpStatusCode.ServiceUnavailable) },
+                    "too many" to { respond("Try again", HttpStatusCode.TooManyRequests) },
+                )
+
+            answers.forEach { (name, answer) ->
+                assertFailsWith<IOException>(name) { modelFile(folder, answer = answer).download {} }
+                assertEquals(emptyList(), folder.entries(), name)
+            }
+        }
+
+    @Test
+    fun aFileThatChangedOnTheDeviceIsNotRead() =
+        runTest {
+            val changed = TINY_MODEL.copyOf().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }
+            folder.write(StoredKey("models", tinyModel().sha256), "date-model.bin") { append -> append(changed) }
+
+            assertFailsWith<IllegalArgumentException> { modelFile(folder).read() }
+        }
+
+    private fun lengthOf(bytes: Int) = headersOf(HttpHeaders.ContentLength, "$bytes")
 
     @Test
     fun aNewModelTakesThePlaceOfTheOneBefore() =

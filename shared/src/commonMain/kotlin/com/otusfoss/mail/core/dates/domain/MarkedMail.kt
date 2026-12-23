@@ -27,7 +27,11 @@ internal fun passages(mail: DateMail): List<Passage> {
     val title = marked(headingLines(mail.subject), mail.arrived)
     val body = mail.bodies.map { marked(it, mail.arrived) }.maxByOrNull { it.days.size }
     val whole = if (body == null) title else title + body
-    return whole.takeIf { it.days.size <= MOST_DAYS }?.cut(title.text.length).orEmpty()
+    return whole
+        .takeIf { it.days.size <= MOST_DAYS }
+        ?.cut(title.text.length)
+        ?.takeIf { it.size <= MOST_PASSAGES }
+        .orEmpty()
 }
 
 private operator fun Passage.plus(other: Passage): Passage =
@@ -107,6 +111,9 @@ internal const val OTHER_DAY = '\uE001'
 
 /** A mail that names more days ahead is a calendar or a price list. */
 private const val MOST_DAYS = 12
+
+/** Days all over a long mail are a programme. Each passage also takes the model up to a second or two. */
+private const val MOST_PASSAGES = 4
 private const val LONGEST = 1200
 private const val AROUND = 550
 private const val SAME_PASSAGE = 300

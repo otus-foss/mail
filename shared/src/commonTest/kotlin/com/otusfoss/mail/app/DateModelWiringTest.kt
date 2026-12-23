@@ -121,6 +121,23 @@ class DateModelWiringTest {
         }
 
     @Test
+    fun aMailOpenedWhileFindDatesWasOffIsJudgedOnceItIsOnAgain() =
+        runTest {
+            val services = services()
+            services.turn(on = true)
+            services.dates.judgeLeftOpen()
+            read = read.copy(findDates = false)
+            cache.saveBodies(left)
+            services.dates.bodiesSaved(services.cache, "ada", listOf(left))
+
+            read = read.copy(findDates = true)
+            services.dates.readMissing()
+            services.dates.judgeLeftOpen()
+
+            assertEquals(listOf(DateKind.Event), services.kinds())
+        }
+
+    @Test
     fun withoutTheModelOrWithFindDatesOffNothingIsJudged() =
         runTest {
             cache.saveBodies(left)

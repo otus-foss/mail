@@ -56,7 +56,7 @@ class DateModelKeeper(
     private var judge: DateJudge? = null
     private var letGo: Job? = null
 
-    /** Whether the server gave no file or a wrong one. Asking again could load megabytes in vain each time. */
+    /** Whether the server had no file or a wrong one, or the disk no room. Each try could load megabytes in vain. */
     private var refused = false
 
     /**
@@ -107,6 +107,9 @@ class DateModelKeeper(
         } catch (_: IllegalStateException) {
             refused = true
             false
+        } catch (_: DownloadFolderException) {
+            refused = true
+            false
         } catch (_: Exception) {
             false
         }
@@ -143,7 +146,7 @@ class DateModelKeeper(
             } catch (expected: DownloadFolderException) {
                 null
             }
-        if (read == null) scope.launch { status = DateModelStatus.Unfinished }
+        if (read == null) scope.launch { if (status == DateModelStatus.Ready) status = DateModelStatus.Unfinished }
         return read
     }
 

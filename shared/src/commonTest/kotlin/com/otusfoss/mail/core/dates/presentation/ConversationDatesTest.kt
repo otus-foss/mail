@@ -200,4 +200,17 @@ class ConversationDatesTest {
         assertEquals("new" to 18, conversation.on(1))
         assertNull(conversation.on(19))
     }
+
+    /** On the day before the older mail's date, which then shows as long as nothing speaks for it. */
+    @Test
+    fun aDateTheModelFoundReplacesAnOlderOneButNotOneTheUserSet() {
+        val conversation = Conversation("visit" to record(0, said(12)), "reply" to record(0, said(26)).copy(judge = 1))
+        assertEquals("reply" to 26, conversation.on(11))
+
+        conversation.move("visit", said(12), to = 15)
+        assertEquals("visit" to 15, conversation.on(14))
+
+        conversation.move("reply", said(26), to = 27)
+        assertEquals("reply" to 27, conversation.on(14), "both are the user's now, and the newer one speaks")
+    }
 }

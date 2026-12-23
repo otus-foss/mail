@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.dates.data.JmapCalendarFiles
 import com.otusfoss.mail.core.dates.data.JmapDateCalendar
 import com.otusfoss.mail.core.dates.data.MailDateReader
 import com.otusfoss.mail.core.dates.domain.DateJudge
+import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.UNJUDGED
 import com.otusfoss.mail.core.dates.presentation.DateEvents
 import com.otusfoss.mail.core.dates.presentation.MailDates
@@ -88,7 +89,7 @@ class DateServices internal constructor(
             mailboxes,
             sites,
             host::aheadReach,
-            keep = { account, loginId, emails -> read(account, loginId, emails, model.judge()) },
+            keep = { account, loginId, emails -> bodiesSaved(account, loginId, emails, model.judge()) },
             host.trackForwards,
             judge = model::version,
         )
@@ -103,27 +104,20 @@ class DateServices internal constructor(
     }
 
     /**
-     * Reads [emails], whose bodies were just saved in [account]. The user may be waiting for one of
-     * them, so the days the finder leaves open wait for a quiet moment.
+     * Reads [emails], whose bodies were just saved in [account]. While the user may be waiting for one
+     * of them there is no [judge], and the days the finder leaves open wait for a quiet moment.
      */
     internal suspend fun bodiesSaved(
         account: MailCache,
         loginId: String,
         emails: List<EmailObject>,
-    ) = read(account, loginId, emails, judge = null)
-
-    private suspend fun read(
-        account: MailCache,
-        loginId: String,
-        emails: List<EmailObject>,
-        judge: DateJudge?,
+        judge: DateJudge? = null,
     ) {
         if (!enabled()) return
         // The saved records go in first, so they never replace what is read now.
         load()
         whileAccountStays {
-            val made = records.read(account, loginId, emails, judge) { showing.show(loginId, it) }
-            if (made.values.any { it.judge == UNJUDGED }) leftOpen = true
+            val made = records.read(account, loginId, emails, judge) { show(loginId, it) }
             files.read(loginId, made.filterValues { it.awaitsFile }.keys)
         }
     }
@@ -151,8 +145,16 @@ class DateServices internal constructor(
 
     private suspend fun readBodies(judge: DateJudge?) =
         connections.savedLoginsOrNull().orEmpty().forEach { login ->
-            whileAccountStays { records.readMissing(login.id, judge) { showing.show(login.id, it) } }
+            whileAccountStays { records.readMissing(login.id, judge) { show(login.id, it) } }
         }
+
+    private suspend fun show(
+        loginId: String,
+        read: Map<String, DateRecord>,
+    ) {
+        if (read.values.any { it.judge == UNJUDGED }) leftOpen = true
+        showing.show(loginId, read)
+    }
 
     /** New credentials end a load of this login under way, so its records are shown again. */
     override suspend fun connected(loginId: String) {

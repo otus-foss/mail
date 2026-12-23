@@ -5,13 +5,15 @@ import kotlinx.datetime.LocalDate
 /**
  * What one mail of a conversation says about dates, apart from which of its own may still show. The
  * mail [named] its dates, the user [removed] kinds of them, and its words take [withdrawals] back.
- * [sender] is its verified domain, which its booking numbers belong to.
+ * [sender] is its verified domain, which its booking numbers belong to. [judged] tells that the date
+ * model took its days for what they are, and the user left it at that.
  */
 data class MailStatement(
     val named: List<MailDate> = emptyList(),
     val removed: Set<DateKind> = emptySet(),
     val withdrawals: List<Withdrawal> = emptyList(),
     val sender: String? = null,
+    val judged: Boolean = false,
 )
 
 /**
@@ -22,12 +24,13 @@ data class MailStatement(
  * booked date, which [datesThatCount] sees to. A booked date the user moved also speaks for the older
  * mails' dates of its booking number on the day it was found with. An older mail that already named
  * one of the days a newer one gives is repeated by it, not replaced, and keeps its other dates of the
- * kind.
+ * kind. What the date model found speaks like words, but not against a date the user set.
  */
 internal class NewerMails {
     private val removed = mutableSetOf<DateKind>()
     private val withdrawals = mutableSetOf<Withdrawal>()
     private val inWords = Statements()
+    private val judged = Statements()
     private val booked = Statements()
 
     /** The days that booked dates were found with, before the user moved them. */
@@ -39,7 +42,7 @@ internal class NewerMails {
         mail.named.forEach { date -> date.found?.let { bookedDay(mail.sender, date, it) }?.let(moved::add) }
         mail.named.groupBy { it.kind }.forEach { (kind, dates) ->
             val days = dates.mapTo(mutableSetOf()) { it.namedDay }
-            if (dates.any { it.source is DateSource.Words }) inWords.add(kind, days)
+            if (dates.any { it.source is DateSource.Words }) (if (mail.judged) judged else inWords).add(kind, days)
             if (dates.any { it.source == DateSource.Booking }) booked.add(kind, days)
         }
     }
@@ -56,6 +59,7 @@ internal class NewerMails {
         date.kind in removed ||
             withdrawals.any { it.covers(date) } ||
             inWords.takes(date, ownDays) ||
+            (date.found == null && judged.takes(date, ownDays)) ||
             (date.booking == null && booked.takes(date, ownDays)) ||
             (date.found == null && bookedDay(sender, date, date.day) in moved)
 }

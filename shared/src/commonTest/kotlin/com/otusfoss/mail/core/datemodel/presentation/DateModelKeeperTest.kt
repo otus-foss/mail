@@ -14,6 +14,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -205,6 +206,59 @@ class DateModelKeeperTest {
 
             keeper.reaches(DateModelStatus.Ready)
             assertNotNull(keeper.judge())
+        }
+
+    @Test
+    fun turningItOffWhileADamagedFileIsReadStaysOff() =
+        runTest {
+            stored.write(StoredKey("models", tinyModel().sha256), "date-model.bin") { append -> append(ByteArray(9)) }
+            val reading = CompletableDeferred<Unit>()
+            val goOn = CompletableDeferred<Unit>()
+            val slow =
+                object : DownloadFolder by stored {
+                    override suspend fun read(key: StoredKey): ByteArray? {
+                        reading.complete(Unit)
+                        goOn.await()
+                        return stored.read(key)
+                    }
+                }
+            val keeper = started(slow)
+            keeper.follow(wanted = true, asked = false)
+            keeper.reaches(DateModelStatus.Ready)
+            val judge = backgroundScope.async { keeper.judge() }
+            reading.await()
+
+            keeper.follow(wanted = false, asked = true)
+            runCurrent()
+            goOn.complete(Unit)
+            assertNull(judge.await())
+            runCurrent()
+            keeper.retry()
+
+            keeper.reaches(DateModelStatus.Off)
+            assertEquals(0, requests)
+        }
+
+    @Test
+    fun aFullDiskIsNotTriedAgainEachTimeTheAppComesOnScreen() =
+        runTest {
+            val full =
+                object : DownloadFolder by stored {
+                    override suspend fun write(
+                        key: StoredKey,
+                        name: String,
+                        fill: suspend (append: suspend (ByteArray) -> Unit) -> Unit,
+                    ) = throw DownloadFolderException("The disk is full")
+                }
+            val keeper = started(full)
+            keeper.follow(wanted = true, asked = true)
+            keeper.reaches(DateModelStatus.Unfinished)
+
+            keeper.retry()
+            runCurrent()
+
+            assertEquals(DateModelStatus.Unfinished, keeper.status)
+            assertEquals(1, requests)
         }
 
     @Test

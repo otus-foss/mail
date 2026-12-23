@@ -22,4 +22,7 @@ data class ReadBehavior(
     val imageRoute: ImageRoute = ImageRoute.Direct,
     val findDates: Boolean = true,
     val dateModel: Boolean = false,
-)
+) {
+    /** Whether the date model is in use, which finds more only where dates are looked for at all. */
+    val usesDateModel: Boolean get() = findDates && dateModel
+}

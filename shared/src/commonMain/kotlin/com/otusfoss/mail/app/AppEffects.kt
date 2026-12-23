@@ -213,7 +213,7 @@ private fun DateEffects(
     val read = behaviorState.behavior.read
     LaunchedEffect(services) {
         // Only a change is the user's own tap; the first value is what an earlier start left.
-        snapshotFlow { behaviorState.behavior.read.dateModel }
+        snapshotFlow { behaviorState.behavior.read.usesDateModel }
             .withIndex()
             .collect { (index, wanted) -> services.dates.model.follow(wanted, asked = index > 0) }
     }

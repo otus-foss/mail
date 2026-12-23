@@ -88,7 +88,7 @@ private fun DateModelStatus.description(wanted: Boolean): String =
     when {
         !wanted -> "$READS_PEOPLE. Downloads ${sizeText(DATE_MODEL.bytes.toLong())}"
         this is DateModelStatus.Downloading -> "Downloading, $percent%"
-        this == DateModelStatus.Unfinished -> "Download didn't finish. Otus tries again on Wi-Fi"
+        this == DateModelStatus.Unfinished -> "Download didn't finish. Otus tries again later on Wi-Fi"
         else -> READS_PEOPLE
     }
 

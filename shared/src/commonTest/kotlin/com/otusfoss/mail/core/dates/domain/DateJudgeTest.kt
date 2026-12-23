@@ -47,6 +47,34 @@ class DateJudgeTest {
         )
 
     @Test
+    fun aDayOfALongMailKeepsItsOwnAnswerBesideTheDaysOfOtherPassages() {
+        val chat = "We walked along the lake and talked about the garden. "
+        val text = "Our party 27 February. ${chat.repeat(6)} The library is shut 3 February. ${chat.repeat(20)}"
+
+        assertEquals("Event 2027-02-27", read(dates(text)))
+        assertEquals("Event 2027-02-27", read(dates(text, subject = "Shut 1 February")))
+    }
+
+    @Test
+    fun aDayRightBehindALongWordHasAQuoteToo() =
+        listOf("party ${".".repeat(70)}29 January", "party ${"-".repeat(70)}29 January").forEach { text ->
+            val judge = JudgeOfAll(DateKind.Event)
+            val mail = DateMail("", listOf(text), LocalDate.parse(ARRIVED))
+
+            val words = judge.datesIn(mail, passages(mail)).single().source as DateSource.Words
+            assertEquals("29 January", words.text.substring(words.start, words.end), text)
+        }
+
+    /** Takes every day for [kind]. */
+    private class JudgeOfAll(
+        private val kind: DateKind,
+    ) : DateJudge {
+        override val version = 1
+
+        override fun judge(text: String) = text.filter { it == DAY_AHEAD }.map { Judgement(kind, 1f) }
+    }
+
+    @Test
     fun theQuoteIsTheSentenceUpToTheDay() {
         assertEquals(
             "Come to our party 29 January" to "29 January",

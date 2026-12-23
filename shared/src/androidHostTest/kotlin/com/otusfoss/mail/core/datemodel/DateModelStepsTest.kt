@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.datemodel
 
 import com.otusfoss.mail.core.datemodel.domain.DateModel
 import com.otusfoss.mail.core.dates.data.MailDateReader
+import com.otusfoss.mail.core.dates.domain.DAY_AHEAD
 import com.otusfoss.mail.core.dates.domain.DateMail
 import com.otusfoss.mail.core.dates.domain.findWrittenDates
 import com.otusfoss.mail.core.dates.domain.passages
@@ -21,6 +22,8 @@ class DateModelStepsTest {
     @Serializable
     private class MarkedDay(
         val day: String,
+        /** Which of the passage's marks it is, from 0: the passage can hold those of days judged in another one. */
+        val mark: Int,
     )
 
     @Serializable
@@ -45,7 +48,7 @@ class DateModelStepsTest {
             file.beside("jsonl").writeLines(madeUpMails(file).inParallel { Json.encodeToString(marked(it)) })
         }
 
-    /** Writes what `DATE_MODEL` says of each day in `x.jsonl` to `x.judged`. */
+    /** Writes what `DATE_MODEL` says of each mark in `x.jsonl` to `x.judged`. */
     @Test
     fun judgePassages() =
         mailFiles("jsonl").forEach { file ->
@@ -95,7 +98,7 @@ class DateModelStepsTest {
                 MarkedText(
                     it.text,
                     it.days.map { day ->
-                        MarkedDay("${day.day}")
+                        MarkedDay("${day.day}", it.text.take(day.place).count { mark -> mark == DAY_AHEAD })
                     },
                 )
             }

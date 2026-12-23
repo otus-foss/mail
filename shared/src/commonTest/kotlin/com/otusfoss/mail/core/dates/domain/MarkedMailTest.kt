@@ -56,6 +56,15 @@ class MarkedMailTest {
     }
 
     @Test
+    fun aMailWithDaysAllOverItIsAProgrammeAndHasNone() {
+        val filler = "We walked along the lake and talked about the garden. ".repeat(12)
+        val days = (1..5).map { "Lesson on $it March 2027. $filler" }
+
+        assertEquals(emptyList(), read(days.joinToString("\n")))
+        assertEquals(4, read(days.dropLast(1).joinToString("\n")).size)
+    }
+
+    @Test
     fun marksTheMailHoldsItselfAreNoDays() = assertRead("A   B @", "A \uE000 B 29 January 2027", "2027-01-29")
 
     @Test

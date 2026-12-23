@@ -24,9 +24,11 @@ class Wanted(NamedTuple):
 
 
 class Row(NamedTuple):
-    """One passage: its text, and the kind and weight of each of its days."""
+    """One passage: its text, and for each of its days which mark in the text it is, its kind and
+    its weight. The text can also hold the marks of days that belong to another passage."""
 
     text: str
+    marks: list[int]
     kinds: list[int]
     weights: list[float]
 
@@ -84,7 +86,9 @@ def rows(mails: list[dict], old_weight: float) -> list[Row]:
                 weight * (OLD_NONE_SHARE if old and kind_of and kind == "None" else 1)
                 for kind in kinds
             ]
-            result.append(Row(passage["text"], [KINDS.index(kind) for kind in kinds], weights))
+            marks = [day["mark"] for day in passage["days"]]
+            indexes = [KINDS.index(kind) for kind in kinds]
+            result.append(Row(passage["text"], marks, indexes, weights))
     return result
 
 
@@ -140,9 +144,10 @@ def batches(rows: list[Row], pieces: Pieces, size: int, train: bool) -> Iterator
     encoded = []
     for number, row in enumerate(rows):
         ids, positions = pieces.encode(noisy(row.text) if train else row.text)
-        # Left out: a text that is too long, or whose marks do not match its days.
-        if len(ids) <= MAX_LENGTH and len(positions) == len(row.kinds):
-            encoded.append(Encoded(ids, positions, row.kinds, row.weights, number))
+        # A longer text gets no answers from the app either.
+        if len(ids) <= MAX_LENGTH:
+            days = [positions[mark] for mark in row.marks]
+            encoded.append(Encoded(ids, days, row.kinds, row.weights, number))
 
     def length(item):
         return len(item.ids)

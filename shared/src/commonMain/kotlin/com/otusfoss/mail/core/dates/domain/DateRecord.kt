@@ -23,6 +23,9 @@ data class DateRecord(
     /** Whether the mail gave anything: a date, a booking it calls off, or how long its code works. */
     val hasFindings: Boolean get() = found != FoundDates()
 
+    /** Whether [found]'s dates are what a [DateJudge] took the mail's days for. */
+    val isJudged: Boolean get() = judge != null && judge != UNJUDGED
+
     /** Whether the server is still to be asked about the mail's calendar file. */
     val awaitsFile: Boolean get() = file != null && file.found == null
 
@@ -32,11 +35,7 @@ data class DateRecord(
 
     /** This record as the finder alone left it. */
     fun withoutJudge(): DateRecord =
-        if (judge == null || judge == UNJUDGED) {
-            this
-        } else {
-            copy(found = found.copy(dates = emptyList()), judge = UNJUDGED)
-        }
+        if (isJudged) copy(found = found.copy(dates = emptyList()), judge = UNJUDGED) else this
 
     /** This record once the server read its file as [read]. Only for one that [awaitsFile]. */
     fun withFile(read: FoundDates): DateRecord = copy(found = found.with(read), file = file?.copy(found = read))

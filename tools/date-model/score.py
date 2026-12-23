@@ -25,23 +25,25 @@ GROUPS = (
 
 @torch.no_grad()
 def predict(model: Model, pieces: Pieces, mails: list[dict]) -> list[list[tuple]]:
-    """For each mail, (day, chance of each kind) of every marked day."""
+    """For each mail, (day, chance of each kind) of every day to judge. A day in a text that is too
+    long for the model has None for its chances."""
     model.eval()
     passages = [passage for mail in mails for passage in mail["passages"]]
-    rows = [Row(p["text"], [0] * len(p["days"]), [1.0] * len(p["days"])) for p in passages]
+    rows = [
+        Row(p["text"], [d["mark"] for d in p["days"]], [0] * len(p["days"]), [1.0] * len(p["days"]))
+        for p in passages
+    ]
     chances = [[None] * len(p["days"]) for p in passages]
     for batch in batches(rows, pieces, 64, train=False):
         logits = model(batch.ids, batch.mask)[batch.rows, batch.positions]
         for (row, day), chance in zip(batch.owners, torch.softmax(logits, -1).numpy(), strict=True):
             chances[row][day] = chance
     answers = iter(chances)
-    # A passage that the batches left out has no chances, and none of its days is listed.
     return [
         [
             (day["day"], chance)
             for passage in mail["passages"]
             for day, chance in zip(passage["days"], next(answers), strict=True)
-            if chance is not None
         ]
         for mail in mails
     ]
@@ -51,6 +53,8 @@ def decide(judged: list[tuple], threshold: float) -> list[tuple[str, str]]:
     """The earliest day of each kind that the model is sure enough of, as (kind, day)."""
     earliest = {}
     for day, chance in judged:
+        if chance is None:
+            continue
         best = int(np.argmax(chance))
         kind = KINDS[best]
         if kind != "None" and chance[best] >= threshold:
