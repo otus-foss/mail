@@ -55,26 +55,21 @@ internal class SourceContext(
 internal fun mentions(
     lines: List<DateLine>,
     context: SourceContext,
-): List<Mention> = lines.startingAHire(written(lines, context), context)
-
-private fun written(
-    lines: List<DateLine>,
-    context: SourceContext,
-): List<Mention> =
-    lines.indices.filter(lines::hasADayInReach).flatMap {
-        val here = context.beside(lines, it)
-        val found =
-            lines[it].mentions(here) +
-                sentenceAboveMentions(lines, it, here) +
-                labeled(lines, it, here) +
-                headedRows(lines, it, here) +
-                dueBesideSum(lines, it, here)
-        // Each row of a course says its own day, and they are sessions of one thing.
-        if (lines.isUnderSessionHeadings(it)) found.map(Mention::asSession) else found
-    } + blockDates(lines, context)
-
-private fun Mention.asSession(): Mention =
-    if (kind == DateKind.Event) Mention(kind, days, time, words, earliest = true, leaves, anew) else this
+): List<Mention> {
+    val written =
+        lines.indices.filter(lines::hasADayInReach).flatMap {
+            val here = context.beside(lines, it)
+            val found =
+                lines[it].mentions(here) +
+                    sentenceAboveMentions(lines, it, here) +
+                    labeled(lines, it, here) +
+                    headedRows(lines, it, here) +
+                    dueBesideSum(lines, it, here)
+            // Each row of a course says its own day, and they are sessions of one thing.
+            if (lines.isUnderSessionHeadings(it)) found.map(Mention::asSession) else found
+        }
+    return lines.startingAHire(written + blockDates(lines, context), context)
+}
 
 /** Whether the line at [index] or a row under it writes a day, without which no rule here reads one. */
 private fun List<DateLine>.hasADayInReach(index: Int): Boolean =

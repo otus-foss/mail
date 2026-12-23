@@ -84,6 +84,10 @@ internal fun List<DateLine>.isUnderSessionHeadings(at: Int): Boolean =
 internal fun DateLine.headsSessions(): Boolean =
     cells.size > 1 && dates.isEmpty() && SESSION_HEADING.matchesAt(folded, 0)
 
+/** A visit on a row of such a table, of whose rows only the earliest speaks. */
+internal fun Mention.asSession(): Mention =
+    if (kind == DateKind.Event) Mention(kind, days, time, words, earliest = true, leaves, anew) else this
+
 /** The time a line of a day's programme opens with. */
 private fun DateLine.openingTime(): EventTime? =
     takeIf { dates.isEmpty() && BlockWords.bareTime.matchesAt(folded, 0) }?.timeFrom(0)

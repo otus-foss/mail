@@ -20,14 +20,13 @@ private fun listEndingIn(
     folded: String,
     last: WrittenDate,
 ): WrittenDate? {
-    val reading = last.readings.singleOrNull()?.takeIf { folded[last.range.first].isDigit() } ?: return null
-    val from = last.range.first
-    val head = folded.wordsBefore(from, LONGEST_LIST)
-    val list = DAYS_BEFORE.find(head) ?: return null
+    val reading = last.readings.singleOrNull()?.takeIf { folded[last.range.first].isDigit() }
+    val head = folded.wordsBefore(last.range.first, LONGEST_LIST)
     // "Between 5 and 12 May" is a stretch of days, and no list.
-    if (STRETCH.containsMatchIn(head.substring(0, list.range.first))) return null
-    val days = list.value.days() + reading.day
-    return listOfDays(from - list.value.length..last.range.last, reading, days, list.value)
+    val list = DAYS_BEFORE.find(head)?.takeUnless { STRETCH.containsMatchIn(head.substring(0, it.range.first)) }
+    if (reading == null || list == null) return null
+    val range = last.range.first - list.value.length..last.range.last
+    return listOfDays(range, reading, list.value.days() + reading.day, list.value)
 }
 
 /** Whether the days after [at] make a list with the one before, so "Jan 4, 11 and 18" has no year 11. */

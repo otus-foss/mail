@@ -21,12 +21,12 @@ internal fun List<DateLine>.startingAHire(
 /** The visit at the first timed pick-up, and the days of the timed return below it. */
 private fun List<DateLine>.hire(context: SourceContext): Pair<Mention, Set<LocalDate>>? {
     val pickUp = indices.firstNotNullOfOrNull { timedDay(it, PICK_UP) } ?: return null
-    val back = (pickUp.at + 1..lastIndex).firstNotNullOfOrNull { timedDay(it, RETURN) } ?: return null
-    val days = possibleDays(back.date, context.arrived, DateKind.Event) ?: return null
-    val time = checkNotNull(pickUp.beside)
-    return outing(pickUp, time, context)
-        ?.takeIf { context.speaksOfAHire(subList(maxOf(0, pickUp.at - ROWS_ABOVE), back.at + 1)) }
-        ?.let { it.asDeparture() to days }
+    val back =
+        (pickUp.at + 1..lastIndex)
+            .firstNotNullOfOrNull { timedDay(it, RETURN) }
+            ?.takeIf { context.speaksOfAHire(subList(maxOf(0, pickUp.at - ROWS_ABOVE), it.at + 1)) }
+    val days = back?.let { possibleDays(it.date, context.arrived, DateKind.Event) }
+    return days?.let { outing(pickUp, checkNotNull(pickUp.beside), context)?.asDeparture()?.to(days) }
 }
 
 /**
