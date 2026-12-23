@@ -18,9 +18,16 @@ internal fun calledOffForTheReader(
     mail: List<Said>,
 ): List<Said> {
     val left = calling.filterNot { isARule(it.words) }
-    if (!saysTheReadersStands(mail)) return left
-    return left.filter { it.days.isNotEmpty() || THE_READERS_OWN.containsMatchIn(it.words) }
+    if (saysTheReadersStands(mail)) return left.filter { it.days.isNotEmpty() || isOfTheReaders(it.words) }
+    if (mail.none { saysTheRestStands(it.words) }) return left
+    // Beside "the rest stays", what names another thing and no day is all that is off: a sunshade.
+    return left.filterNot { it.days.isEmpty() && !isOfTheReaders(it.words) && namesAnotherThing(it.words) }
 }
+
+private fun isOfTheReaders(sentence: String): Boolean = THE_READERS_OWN.containsMatchIn(sentence)
+
+internal fun saysTheRestStands(sentence: String): Boolean =
+    THE_REST_STANDS.containsMatchIn(sentence) && !NO_LONGER.containsMatchIn(sentence) && !NOT.containsMatchIn(sentence)
 
 /** Whether a sentence of [mail] says that the reader's own visit stands. */
 internal fun saysTheReadersStands(mail: List<Said>): Boolean = mail.any { saysTheReadersStands(it.words) }
@@ -133,6 +140,19 @@ internal val THE_READERS_OWN =
         """(?<![\p{L}])(?:your|ihre[mnrs]?|ihr|dein(?:e[mnrs]?)?|euer|eure[mnrs]?|votre|vos|ton|tes|""" +
             """(?:il|la) (?:su[oa]|tu[oa]|vostr[oa])) (?:[\p{L}'-]{1,14} ){0,2}?$CALLED_OFF_THING""",
     )
+
+/** "Everything else stays as booked", "alle anderen Abende finden statt". */
+private val THE_REST_STANDS =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:all (?:the |your )?other|the other|everything else|the rest|""" +
+            """alle (?:anderen|übrigen)|alles (?:andere|übrige)|der rest|(?:tout )?le reste|les autres|""" +
+            """(?:tutto )?il resto|(?:tutti )?gli altri|(?:tutte )?le altre)(?![\p{L}])""" +
+            """(?: [\p{L}']{1,14}){0,4}? (?:stays?|remains?|goes? ahead|unchanged|as (?:planned|booked)|""" +
+            """(?:finden|findet)(?: [\p{L}]{1,12}){0,3}? statt|bleib(?:t|en)|reste(?:nt)?|maintenue?s?|""" +
+            """(?:a|ont) lieu|rimane|rimangono|resta(?:no)?)(?![\p{L}]))""",
+    )
+
+private val NOT = foldedRegex("""(?<![\p{L}])(?:not|nicht|pas|non)(?![\p{L}])|n't""")
 
 private val OF_A_CALL_OFF = foldedRegex("""cancel|absage|abgesagt|storn|annul|disd""")
 

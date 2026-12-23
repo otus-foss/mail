@@ -451,7 +451,14 @@ the reader's visit is not affected.
 What a sentence calls off can also be something else (`AnotherVisit.kt`): an older visit ("your last
 appointment"), somebody else's ("den Termin von Herrn Meier", "has cancelled his lesson"), an
 option, an extra, a booking fee or the shuttle bus, the sender's train, or only the room, which
-leaves the day.
+leaves the day. A visit next door or in the neighbouring house is a neighbour's, and a "request for a
+cot" is what was asked on top of the booking.
+
+In the mail that states the visit, two more leave it (`OffBeside.kt`), each only when the mail names
+the thing nowhere else: an extra or another service (a cot, a sunshade, a parking space, breakfast, a
+blood test) beside no word for a booking or a visit, and another practitioner's whole diary ("Dr
+Coste is away, her appointments are cancelled"). A later mail cannot tell whether that was all the
+older one booked, so there the older date goes.
 
 A later mail also takes a visit back in these ways:
 
@@ -462,7 +469,7 @@ A later mail also takes a visit back in these ways:
   more for you to do" beside it denies nothing;
 - somebody else who **cannot come**, or an **extra** of the evening (a support act, the cloakroom),
   leaves the reader's visit (`OthersOff.kt`). A sentence with "I", "we", or a word of the reader's
-  is not such a one;
+  is not such a one, but a count of who is left ("…, so we're eight now") is no such word;
 - a **whole day** is called off ("annullare la giornata di martedì", "den Dienstag leider absagen",
   `DayFails.kt`);
 - something **on board** that is off ("the buffet car is not running on your train") leaves the
@@ -479,6 +486,9 @@ and in a later one:
   Buchung ändert sich nichts"). A call-off then counts only when it names a day or the reader's own
   visit. A plain "is confirmed" says nothing of this, since it may head a mail that goes on to
   cancel;
+- another sentence says that **the rest stands** ("everything else stays as booked", "alle anderen
+  Abende finden statt"). What then names another thing and no day takes nothing ("we have to cancel
+  the sunshade"), and trouble in the mail takes nothing either;
 - the mail says that the reader was **rebooked** and leaves no day open: the cancelled train and the
   new one may run on one day, and the new one stays. This holds for the mail's own dates only.
 

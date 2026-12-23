@@ -15,6 +15,8 @@ internal fun isAboutAnother(sentence: String): Boolean =
         SOMEBODY_ELSES.containsMatchIn(sentence) ||
         THE_SENDERS_WAY.containsMatchIn(sentence) ||
         TO_ANOTHER_ROOM.containsMatchIn(sentence) ||
+        NEXT_DOOR.containsMatchIn(sentence) ||
+        ON_TOP.containsMatchIn(sentence) ||
         STILL_ON.containsMatchIn(sentence)
 
 /** An option, an extra or the shuttle that is off is no visit. "Your bus" may be the booked trip. */
@@ -93,4 +95,21 @@ internal val PLACE_MOVED =
             """(?: (?:has|have|is|wurde|ist|a|s'est|si))?(?: (?:been|ete|e))? """ +
             """(?:moved|moving|umgezogen|verlegt|demenage|transfere|trasferit[oa])|""" +
             """we(?: have|'ve)? moved(?! your| the)|wir sind umgezogen)(?![\p{L}])""",
+    )
+
+/** "Der Termin im Nachbarhaus", "the visit next door": a neighbour's, not the reader's. */
+private val NEXT_DOOR =
+    foldedRegex(
+        """(?<![\p{L}])(?:im (?:nachbarhaus|nebenhaus)|next door|(?:immeuble|bâtiment) voisin|maison voisine|""" +
+            """(?:casa|palazzo|edificio) accanto)(?![\p{L}])""",
+    )
+
+/** "Your request for a cot": what was asked for on top of the booking. A request to change it is none. */
+private val ON_TOP =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:request|anfrage|wunsch) (?:for|nach|um|auf) (?:a|an|ein(?:e[mn]?)?) |""" +
+            """demande (?:de |d')(?:un(?:e)? )?|richiesta (?:di |d')(?:un[oa']? ?)?)""" +
+            """(?!\p{L}{0,12}(?:cancel|storn|annul|disd|refund|erstatt|rembours|rimbors|chang|modif|report|""" +
+            """rendez|termin|appuntamento|appointment|booking|reservation|réservation|prenotazione)|""" +
+            """(?:new|another|different|later|earlier|neu|ander|nouvelle|autre|nuov|altr)\p{L}{0,3} )""",
     )

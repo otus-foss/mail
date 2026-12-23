@@ -72,7 +72,7 @@ internal fun saysOff(
     // The cancelled train and the one the reader was put on may run on one day, and the new one stays.
     val replaced = saysRebooked(body) && !leavesTheDayOpen(body.map { it.words })
     val calling = if (replaced) emptyList() else heading + body.filter { saysCalledOff(it.words) }
-    return Taken.of(calledOffForTheReader(calling, body), arrived)
+    return Taken.of(callOffTheVisit(calledOffForTheReader(calling, body), title, body), arrived)
 }
 
 internal fun saysPlanEnds(sentence: String): Boolean = sentence.statesAny(PLAN_ENDS)

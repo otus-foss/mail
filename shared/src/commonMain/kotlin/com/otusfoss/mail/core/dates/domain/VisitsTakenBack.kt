@@ -58,7 +58,9 @@ private fun callsAVisitOff(
 }
 
 private fun isInTrouble(mail: List<Said>): Boolean =
-    tellsOfTrouble(mail.map { it.words }) && !saysTheReadersStands(mail)
+    tellsOfTrouble(mail.map { it.words }) &&
+        !saysTheReadersStands(mail) &&
+        mail.none { saysTheRestStands(it.words) }
 
 /** A sender who is ill names no visit, so only an order's mail is about something else. */
 private fun asksForAnotherDay(

@@ -12,7 +12,10 @@ internal fun isOffForAnother(sentence: String): Boolean =
     AN_EXTRA_OF_THE_EVENING.containsMatchIn(sentence) ||
         // "The buffet car is not running on your train" leaves the train.
         (ON_BOARD.containsMatchIn(sentence) && ABOARD.containsMatchIn(sentence)) ||
-        (ANOTHER_CANNOT.containsMatchIn(sentence) && !OF_THE_READER_TOO.containsMatchIn(sentence))
+        (ANOTHER_CANNOT.containsMatchIn(sentence) && !namesTheReader(sentence))
+
+private fun namesTheReader(sentence: String): Boolean =
+    OF_THE_READER_TOO.containsMatchIn(HEADCOUNT.replace(sentence, ""))
 
 /**
  * Whether the folded [sentences] of a mail speak of the way to the sender, so that a bus or a train
@@ -110,4 +113,17 @@ private val OF_THE_READER_TOO =
         """(?<![\p{L}])(?:i|we|i'm|i've|we've|we're|ich|wir|je|nous|you|your|ihnen|dich|dir|euch|""" +
             """ihr(?:e[mnrs]?)? (?:termin|besuch)|vous|votre|vos|toi|""" +
             """ta|ton|ti|vi|la sua|il suo)(?![\p{L}])""",
+    )
+
+private const val COUNT =
+    """(?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|zwei|drei|vier|fünf|sechs|sieben|""" +
+        """acht|neun|zehn|zu (?:zweit|dritt|viert|fünft|sechst|siebt|acht|neunt|zehnt)|deux|trois|quatre|cinq|six|""" +
+        """sept|huit|neuf|dix|due|tre|quattro|cinque|sei|sette|otto|nove|dieci)"""
+
+/** "…, so we're eight now" counts who is still coming. It does not make the sentence the sender's own. */
+private val HEADCOUNT =
+    foldedRegex(
+        """,? (?:so |also |donc |du coup |quindi |perciò )?(?:(?:we|there)(?:'re|'ll be| are| will be)|""" +
+            """wir sind(?: also)?|(?:also )?sind wir|nous (?:serons|sommes)|on (?:est|sera|ne sera)|siamo|saremo)""" +
+            """(?: (?:now|only|just|nur|noch|jetzt|plus que|in|zu)){0,3} $COUNT(?![\p{L}])[^.!?]*""",
     )
