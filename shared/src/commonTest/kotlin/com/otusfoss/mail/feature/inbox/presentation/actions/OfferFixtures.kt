@@ -11,17 +11,19 @@ import com.otusfoss.mail.core.messages.presentation.LabelChange
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarks
 import com.otusfoss.mail.core.messages.presentation.MessageMoves
+import com.otusfoss.mail.core.messages.presentation.MessageReminders
 import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 
-/** Message actions with no suggestions, rules, or Read later, for testing what bars offer. */
+/** Message actions with no suggestions, rules, or Read later, and [reminders] when given, for testing what bars offer. */
 internal fun offerActions(
     targets: (MailMessage) -> List<MoveTarget> = { emptyList() },
     onMove: (MailMessage, MoveTarget) -> Unit = { _, _ -> },
     canMark: (MailMessage, MessageFlag) -> Boolean = { _, _ -> true },
     onMark: (List<MailMessage>, MessageFlag, Boolean) -> Unit = { _, _, _ -> },
     label: (MailMessage, MoveTarget) -> LabelChange? = { _, _ -> null },
+    reminders: MessageReminders? = null,
 ) = MessageActions(
     moves =
         MessageMoves(
@@ -37,6 +39,7 @@ internal fun offerActions(
     saved = { ActionBehavior() },
     markReadOnOpen = { true },
     cleanup = null,
+    reminders = reminders,
 )
 
 /** A message from Ada in [accountId]'s Inbox, whose email id is "m" and [id]. */

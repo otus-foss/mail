@@ -67,11 +67,9 @@ import com.otusfoss.mail.feature.inbox.data.JmapAddressBook
 import com.otusfoss.mail.feature.inbox.data.JmapMailSource
 import com.otusfoss.mail.feature.inbox.data.JmapPeopleSearch
 import com.otusfoss.mail.feature.inbox.domain.MailSource
-import com.otusfoss.mail.feature.notifications.data.JmapNewMailChecker
 import com.otusfoss.mail.feature.notifications.data.PushServices
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import com.otusfoss.mail.feature.notifications.domain.MailPush
-import com.otusfoss.mail.feature.notifications.domain.NewMailChecker
 import com.otusfoss.mail.feature.read.data.AttachmentCache
 import com.otusfoss.mail.feature.read.data.AttachmentRetention
 import com.otusfoss.mail.feature.read.data.JmapAttachmentDownloads
@@ -110,7 +108,6 @@ class MailServices(
     createClient: () -> JmapClient = { JmapClient() },
 ) : PushServices {
     internal val nightly: NightlyUpdates get() = host.nightly
-
     internal val instantPush: InstantPush? get() = host.instantPush
 
     /** The screen and keyboard protections this platform can apply. */
@@ -131,7 +128,7 @@ class MailServices(
     /** Each login's folders, the one keeper of them in the cache, which every feature reads. */
     internal val mailboxes by lazy { Mailboxes(cache) }
     private val client by lazy(createClient)
-    private val connections by lazy { JmapConnections(client, logins, io) }
+    internal val connections by lazy { JmapConnections(client, logins, io) }
     private val domains by lazy { PublicSuffixDomainResolver() }
     private val serverSites by lazy { ServerSites(domains) }
     internal val avatars by lazy { avatarService(connections, domains, avatarStore) }
@@ -148,7 +145,7 @@ class MailServices(
             connections,
             logins,
             MailAccountService,
-            listOf(device, changes, compose.drafts, folderChanges, accountCache, retention, avatars),
+            listOf(device, changes, compose.drafts, folderChanges, reminders.kept, accountCache, retention, avatars),
         )
     }
 
@@ -159,6 +156,11 @@ class MailServices(
 
     /** Every change to emails, also for a notification's buttons, which act without opening Mail. */
     val writer: EmailWriter by lazy { JmapEmailWriter(connections, cache, changes, compose.drafts.list) }
+
+    /** The mail that comes back at a time; see docs/reminders.md. */
+    val reminders: ReminderServices by lazy {
+        ReminderServices(connections, cache, mailboxes, { compose.drafts.list }, stores, host, io)
+    }
 
     /** The changes a notification's buttons make to one email. */
     val byIdWriter: EmailByIdWriter by lazy { JmapEmailByIdWriter(connections, changes, mailboxes) }
@@ -171,8 +173,8 @@ class MailServices(
     }
     internal val trackForwards: Boolean get() = host.trackForwards
     internal val bodies: MessageBodies by lazy { JmapMessageBodies(connections, cache, trackForwards = trackForwards) }
-    private val compose by lazy {
-        JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox)
+    private val compose: JmapComposeMail by lazy {
+        JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox, reminders.kept)
     }
     internal val drafts: DeviceDrafts get() = compose.drafts
     internal val sender: DraftSender get() = compose.sender
@@ -182,10 +184,9 @@ class MailServices(
 
     /** Messages handed over for sending, kept until the server has them; see docs/compose.md. */
     internal val outbox by lazy {
-        val checker = JmapSendChecker(connections, changes)
         MailOutbox(
             stores.waiting.outbox,
-            OutboxServer(compose.sender, checker, compose.sender),
+            OutboxServer(compose.sender, JmapSendChecker(connections, changes), compose.sender),
             host.wakeOutbox,
             io = io,
             drafts = compose.drafts.outbox,
@@ -250,10 +251,6 @@ class MailServices(
 
     /** Each account's automatic reply, which still saves an edit after its page closed. */
     internal val outOfOffice by lazy { outOfOfficeState(connections, mailboxes, work, moveToasts.toasts) }
-
-    /** Finds mail that arrived since the last check, for notifications, on a platform that keeps their state. */
-    fun newMail(): NewMailChecker =
-        JmapNewMailChecker(connections, mailboxes, checkNotNull(stores.alerts.mailStates), phoneAlertRules(rules))
 
     /** Create one per process. */
     override fun pushSubscriptions(

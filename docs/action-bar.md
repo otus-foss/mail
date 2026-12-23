@@ -126,7 +126,7 @@ offer it:
 
 | Target | Actions | Offered on |
 | --- | --- | --- |
-| Messages | Read, Flag, Read later, Archive, Trash, Spam, Not spam, Restore, Delete forever, Move, Suggested move, Move to, Label as, Chain | Open message, selected messages |
+| Messages | Read, Flag, Read later, Remind me, Archive, Trash, Spam, Not spam, Restore, Delete forever, Move, Suggested move, Move to, Label as, Chain | Open message, selected messages |
 | One message | Rule for sender, Reply, Reply all, Forward, Follow up, Unsubscribe, Mute, Block sender, Show images | Open message |
 | List | Search, Filters, Filter, Go to, Mark all read, Select all, Empty spam or trash | Message list |
 | Draft | Send, Schedule send, Attach, Discard | Writing |
@@ -140,6 +140,8 @@ none of them can take it.
   when all have it. The label says which, such as **Mark read** or **Mark unread**.
 - **Read later** saves the messages not saved yet. Once all are saved, it offers to remove them.
   It is a choice only while Read later is on; see [Read later](folders.md#read-later).
+- **Remind me** opens the times for [a reminder](reminders.md). It is not offered on mail in
+  Scheduled, Trash, or Spam. No default bar holds it.
 - **Archive**, **Delete**, and **Spam** move each message that can take the action to its
   account's folder with the `archive`, `trash`, or `junk` role. Delete moves the message to Trash
   rather than deleting it for good. Spam is new and works like Delete:
@@ -227,7 +229,7 @@ menu does not offer it otherwise.
 Actions follow the same folder rights as before; see
 [folder pages and message actions](inbox.md#folder-pages-and-message-actions). An action the
 current messages cannot take stays in its slot, disabled with a `text3` icon, so the buttons never
-move. A swipe can be Read, Flag, Read later, Archive, Delete, Spam, Move, a Move to or Label as
+move. A swipe can be Read, Flag, Read later, Remind me, Archive, Delete, Spam, Move, a Move to or Label as
 button for one folder, or a chain; see [swipe actions](inbox.md#swipe-actions).
 
 **All actions**, under **Anywhere** in the picker, fits every bar. It shows a ⋯ icon, and tapping it

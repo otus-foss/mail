@@ -218,7 +218,7 @@ private fun InboxEmptyContent(
     // The server leaves out mail the applied filters hide, so an empty list may still be a filtered one.
     val narrowed = filters.applied != filters.home
     InboxEmptyState(
-        context.emptyTitle,
+        context,
         state.searching,
         messages.isNotEmpty() || narrowed,
         state.filtered || narrowed,

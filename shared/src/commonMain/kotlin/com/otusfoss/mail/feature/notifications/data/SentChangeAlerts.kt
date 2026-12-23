@@ -5,18 +5,21 @@ import com.otusfoss.mail.core.mail.Keywords
 import com.otusfoss.mail.core.mail.keywordPatch
 import com.otusfoss.mail.core.mail.mailboxPatch
 import com.otusfoss.mail.core.mailbox.Mailboxes
+import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import kotlinx.serialization.json.JsonObject
 
 /**
  * Clears the alerts of mail this device changed, once the server took [patches], by Email id, and
  * a patch itself says its mail was read or left the inbox, so nothing is asked of the server. A
- * change that still waits, or that the server refused, never comes here, so its alert stays.
+ * change that still waits, or that the server refused, never comes here, so its alert stays. Reading
+ * the mail of [staysRead] ends no alert.
  */
 internal suspend fun MailAlerts.clearChanged(
     loginId: String,
     patches: Map<String, JsonObject>,
     mailboxes: Mailboxes,
+    staysRead: Set<AlertedMail>,
 ) {
     val changed = showing().filter { it.loginId == loginId && it.emailId in patches }
     if (changed.isEmpty()) return
@@ -25,7 +28,7 @@ internal suspend fun MailAlerts.clearChanged(
     val handled =
         changed.filter { alert ->
             val patch = patches.getValue(alert.emailId)
-            patch.makes(read) || inboxes.any { patch.makes(mailboxPatch(it, member = false)) }
+            (alert !in staysRead && patch.makes(read)) || inboxes.any { patch.makes(mailboxPatch(it, member = false)) }
         }
     if (handled.isNotEmpty()) clear(handled)
 }

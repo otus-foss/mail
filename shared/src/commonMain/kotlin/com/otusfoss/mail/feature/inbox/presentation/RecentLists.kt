@@ -28,6 +28,10 @@ internal class RecentLists(
         lists = (listOf(key to messages) + lists.filterNot { it.first == key }).take(size)
     }
 
+    fun clear() {
+        lists = emptyList()
+    }
+
     /** Applies a change made on the device to every kept list, so none shows it undone. */
     fun edit(change: (List<MailMessage>) -> List<MailMessage>) {
         lists = lists.map { (key, messages) -> key to change(messages) }

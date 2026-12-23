@@ -212,6 +212,8 @@
     </service>
     <!-- Hears the Archive and Mark read buttons on new-mail alerts. -->
     <receiver android:name=".AlertActionReceiver" android:exported="false" />
+    <!-- Hears the alarm of the next reminder. -->
+    <receiver android:name=".ReminderAlarmReceiver" android:exported="false" />
     <!-- Lends opened attachments to the app that shows them, one file at a time. -->
     <provider
       android:name="androidx.core.content.FileProvider"

@@ -76,7 +76,7 @@ class FromSearchScreenshotTest {
                             saveDelayMillis = 60_000,
                         )
                     }
-                ComposeScreen(state, ActionBehavior(), listOf("this@companya.example"), NoExits)
+                ComposeScreen(state, ActionBehavior(), listOf("this@companya.example"), NoExits) {}
             }
         }
         compose.waitForIdle()

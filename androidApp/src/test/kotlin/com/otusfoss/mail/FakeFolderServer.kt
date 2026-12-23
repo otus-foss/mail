@@ -9,6 +9,8 @@ import com.otusfoss.mail.app.MailPickers
 import com.otusfoss.mail.app.MailPlatform
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.core.mailbox.FolderKey
+import com.otusfoss.mail.core.reminders.domain.Reminder
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.inbox.domain.SavedView
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
@@ -99,6 +101,7 @@ class FakeFolderServer {
         withBob: Boolean = false,
         views: DeviceStore<String, SavedView>? = null,
         host: MailPlatform = MailPlatform(instantPush = instantPush),
+        reminders: DeviceStore<MessageKey, Reminder>? = null,
         pickers: MailPickers = MailPickers(),
     ): MailServices {
         val store = InMemoryLoginStore()
@@ -108,7 +111,8 @@ class FakeFolderServer {
         }
         return MailServices(
             store,
-            stores = MailDeviceStores(FolderStores(colors = folderColorStore), views = views),
+            stores =
+                MailDeviceStores(FolderStores(colors = folderColorStore), reminders = reminders, views = views),
             pickers = pickers,
             host = host,
         ) {

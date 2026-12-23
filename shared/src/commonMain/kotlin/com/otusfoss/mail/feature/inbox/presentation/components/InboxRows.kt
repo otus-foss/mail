@@ -54,11 +54,19 @@ internal fun rememberInboxRows(
         isBackEnabled = selected.isNotEmpty(),
         onBackCompleted = clearSelection,
     )
+    val opensDraft = { draft: MailMessage ->
+        actions?.reminders?.opened(draft)
+        openDraft(draft)
+    }
     LaunchedEffect(opening) {
         val request = opening ?: return@LaunchedEffect
         val row = messages.openedRow(listOf(request.id))
-        if (row != null) actions?.opened(row)
-        openedIds = listOf(request.id)
+        if (row?.attributes?.draft == true) {
+            opensDraft(row)
+        } else {
+            if (row != null) actions?.opened(row)
+            openedIds = listOf(request.id)
+        }
         request.taken()
     }
     val moveChoice = rememberMoveChoice {}
@@ -71,7 +79,7 @@ internal fun rememberInboxRows(
             onSelect = { ids ->
                 if (actions.selects()) selectedIds = messages.filter { it.id in ids }.map { it.sourceRowIds }
             },
-        ) { if (it.attributes.draft) openDraft(it) else openedIds = it.sourceRowIds }
+        ) { if (it.attributes.draft) opensDraft(it) else openedIds = it.sourceRowIds }
     return InboxRows(
         rememberOpenedRow(messages, openedIds),
         selected,

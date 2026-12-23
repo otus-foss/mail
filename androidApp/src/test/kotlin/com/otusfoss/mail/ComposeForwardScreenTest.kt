@@ -72,7 +72,7 @@ class ComposeForwardScreenTest {
                             saveDelayMillis = 60_000,
                         )
                     }
-                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits)
+                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits) {}
             }
         }
         compose.waitForIdle()

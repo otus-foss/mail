@@ -33,6 +33,9 @@ import com.otusfoss.core.designsystem.shared.rows.elements.Caption
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
+import com.otusfoss.mail.core.messages.domain.MailAction
+import com.otusfoss.mail.core.messages.presentation.actions.label
+import com.otusfoss.mail.core.messages.presentation.actions.symbol
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.feature.compose.presentation.ComposeExits
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
@@ -44,6 +47,7 @@ import com.otusfoss.mail.feature.compose.presentation.components.ComposeContent
 import com.otusfoss.mail.feature.compose.presentation.components.ComposePanel
 import com.otusfoss.mail.feature.compose.presentation.components.SendLaterSheet
 import com.otusfoss.mail.feature.compose.presentation.components.SendQuestionDialog
+import com.otusfoss.mail.feature.compose.presentation.followBody
 import com.otusfoss.mail.feature.compose.presentation.recipients
 import com.otusfoss.mail.feature.compose.presentation.sendQuestions
 import kotlinx.datetime.LocalDateTime
@@ -57,8 +61,8 @@ import kotlin.time.Duration.Companion.seconds
  * [exits] and saves the draft if the user wrote anything. Schedule send only picks a time, which
  * shows above the bar; Send, after asking about a missing subject or file, hands the draft to
  * [exits] for that time or now and leaves the page. Discard stops saving and hands [exits] what
- * deletes the saved copy, to run once Undo has passed. While the keyboard is up, a formatting row
- * takes the action bar's place.
+ * deletes the saved copy, to run once Undo has passed. [onRemind] asks when the draft comes back.
+ * While the keyboard is up, a formatting row takes the action bar's place.
  */
 @Composable
 fun ComposeScreen(
@@ -66,6 +70,7 @@ fun ComposeScreen(
     actions: ActionBehavior,
     recentFrom: List<String>,
     exits: ComposeExits,
+    onRemind: () -> Unit,
 ) {
     val onClose = exits::close
     NavigationBackHandler(
@@ -110,6 +115,7 @@ fun ComposeScreen(
                         state,
                         RecipientField.Bcc in shown,
                         onSchedule = { schedulingAt = true },
+                        onRemind = onRemind,
                         onToggleBcc = { shown = shown.toggled(RecipientField.Bcc, state) },
                         onDiscard = discard,
                     ),
@@ -202,11 +208,15 @@ private fun SendLaterPrompt(
     )
 }
 
-/** The ⋯ menu: Schedule send where the server can, Bcc, the signature switch, then discard. */
+/**
+ * The ⋯ menu: Schedule send where the server can, Remind me once there is a draft, Bcc, the signature
+ * switch, then discard.
+ */
 private fun options(
     state: ComposeState,
     bcc: Boolean,
     onSchedule: () -> Unit,
+    onRemind: () -> Unit,
     onToggleBcc: () -> Unit,
     onDiscard: () -> Unit,
 ): List<OptionsItem> =
@@ -214,6 +224,9 @@ private fun options(
         OptionsItem
             .Action(UiAction("Schedule send", Res.drawable.symbol_schedule_send, onClick = onSchedule), opens = true)
             .takeIf { state.maxDelaySeconds > 0 },
+        OptionsItem
+            .Action(UiAction(MailAction.RemindMe.label, MailAction.RemindMe.symbol, onClick = onRemind), opens = true)
+            .takeIf { state.canRemind },
         OptionsItem.Action(
             UiAction(if (bcc) "Remove Bcc" else "Add Bcc", Res.drawable.symbol_visibility_off, onClick = onToggleBcc),
         ),

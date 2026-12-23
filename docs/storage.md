@@ -60,8 +60,9 @@ serves the cache, every store, and the image cache.
   stay readable, because the database finds and trims rows by them; subjects, addresses, bodies,
   contacts, sync states, and list contents do not. Each text is tied to its login, kind, and id, so
   a row copied over another does not open.
-- `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts, waiting
-  contact changes, folder settings, address pins, saved views, mail states, push subscriptions, and the image
+- `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
+  [reminders](reminders.md), waiting contact changes, folder settings, address pins, saved views,
+  mail states, push subscriptions, and the image
   relay's queue, states, and data count, whose image addresses name the recipient to senders, and
   its unspent Privacy Pass tokens, which are written at once. A store is kept as one sealed value,
   so its keys are hidden too. The own relay's static token is a credential and lives apart, like
@@ -255,6 +256,7 @@ or a send made with that id acts on the server's copy the draft replaces, if it 
   tells the user when it keeps a draft on the device without those files.
 - Removing an account drops its waiting drafts, after a question that
   [counts them](compose.md#outbox).
+- Each id a draft gets is told to a `DraftFollower`, so its [reminder](reminders.md) stays with it.
 
 Folder renames, moves, and new orders wait in `JmapFolderRepository`, in the `pending_folders`
 store, each as the `Mailbox/set` update it would have sent; see [folders](folders.md#folders).

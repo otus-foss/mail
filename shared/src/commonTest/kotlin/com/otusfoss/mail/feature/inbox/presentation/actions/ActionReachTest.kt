@@ -13,6 +13,7 @@ import com.otusfoss.mail.core.messages.presentation.FolderCleanup
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarks
 import com.otusfoss.mail.core.messages.presentation.MessageMoves
+import com.otusfoss.mail.core.messages.presentation.MessageReminders
 import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.messages.presentation.ReadLaterChange
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
@@ -163,6 +164,7 @@ class ActionReachTest {
                     onDelete = {},
                     emptying = { null },
                 ),
+            reminders = MessageReminders({ true }, { _, _ -> }, { null }, {}),
         )
 
     /** Ada's message to the user and two others, so the big button replies to all. */

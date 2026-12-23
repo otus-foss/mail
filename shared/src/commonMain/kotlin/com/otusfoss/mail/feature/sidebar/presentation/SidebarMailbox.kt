@@ -54,8 +54,8 @@ internal fun sidebarMailboxes(
 /**
  * Every mailbox the accounts can pin, in the order Settings offers them: the Inbox, counting the
  * folders [inbox] lists, Read later while it is on, Conversations once an account has a Sent
- * folder, each system folder some account has, Scheduled even before one has it, the user's saved
- * [views], then their folders, parents before their nested ones.
+ * folder, Reminders, Contacts, each system folder some account has, Scheduled even before one has it,
+ * the user's saved [views], then their folders, parents before their nested ones.
  */
 internal fun pinnableMailboxes(
     accounts: List<AccountFolders>,
@@ -74,6 +74,7 @@ internal fun pinnableMailboxes(
         if (accounts.any { account -> account.folders.any { it.role == MailboxRole.Sent } }) {
             add(pinned(SidebarPin.Conversations, emptyList()))
         }
+        add(pinned(SidebarPin.Reminders, emptyList()))
         add(pinned(SidebarPin.Contacts, emptyList()))
         val combined = combinedFolders(accounts)
         // Scheduled shows before any account has the folder, which the first scheduled send makes.

@@ -92,6 +92,8 @@ Each run calls `JmapNewMailChecker`:
   state is saved, the login starts again from the current state without notifying, and every
   showing alert of that login is checked again.
 
+Each run also checks the [reminders](reminders.md#notifications) that are due.
+
 `MailStateStore` keeps the states in app-private preferences, keyed by login id.
 
 ## Removing alerts
@@ -101,6 +103,10 @@ Mail. A message that a phone rule alerted from another folder keeps its alert wh
 the rule still speaks for it. The account's summary goes with its last alert. The summary says only
 "New mail", so it never needs correcting. Removing posts nothing, so nothing sounds, and Mail never
 posts an alert again because its message changed, such as one marked unread again.
+
+The alert of a [reminder](reminders.md#notifications) stays when its mail is only read, since that mail
+was often read long ago. It goes once the user opens the mail here, the mail is deleted, or it leaves
+the inbox it was in when it came back. Each check asks for that mail while such an alert shows.
 
 | What happens | How Mail learns it | Extra requests |
 | --- | --- | --- |

@@ -8,6 +8,7 @@ import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.notifications.data.Alerts
 import com.otusfoss.mail.feature.notifications.data.States
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
+import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.STALWART_SESSION
@@ -21,6 +22,25 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+
+/** Services of Ada's account on [server] that show their alerts in [alerts]. */
+internal fun TestScope.alertingServices(
+    server: FakeMailServer,
+    alerts: MailAlerts,
+): MailServices {
+    val scheduler = StandardTestDispatcher(testScheduler)
+    return MailServices(
+        logins = adaLogins(),
+        stores = MailDeviceStores(alerts = AlertStores(mailStates = States().typed)),
+        host = MailPlatform(alerts = alerts),
+        io = scheduler,
+        createClient = { JmapClient(stalwartLike(STALWART_SESSION, emptyMap(), server::answer, scheduler)) },
+    )
+}
+
+/** The inbox row of the email [id], which also has the device keep the folders, as the app's inbox does. */
+internal suspend fun MailServices.message(id: String): MailMessage =
+    mail.messages(MailScope.Inbox, MailQuery()).messages.single { it.emailId == id }
 
 /** What Mail itself does with mail that has an alert showing clears that alert. */
 class AlertClearingTest {
@@ -100,20 +120,7 @@ class AlertClearingTest {
             assertEquals(listOf(alerted("m2")), alerts.cleared)
         }
 
-    private fun TestScope.services(): MailServices {
-        val scheduler = StandardTestDispatcher(testScheduler)
-        return MailServices(
-            logins = adaLogins(),
-            stores = MailDeviceStores(alerts = AlertStores(mailStates = States().typed)),
-            host = MailPlatform(alerts = alerts),
-            io = scheduler,
-            createClient = { JmapClient(stalwartLike(STALWART_SESSION, emptyMap(), server::answer, scheduler)) },
-        )
-    }
-
-    /** The inbox row of the email [id], which also has the device keep the folders, as the app's inbox does. */
-    private suspend fun MailServices.message(id: String): MailMessage =
-        mail.messages(MailScope.Inbox, MailQuery()).messages.single { it.emailId == id }
+    private fun TestScope.services() = alertingServices(server, alerts)
 
     private fun alerted(id: String) = AlertedMail(ADA_LOGIN.id, id)
 

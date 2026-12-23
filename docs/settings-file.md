@@ -58,6 +58,7 @@ is in no section and has no reason to be left out.
 | Pinned addresses | `pinned_addresses` | |
 | Allowed senders | No | They would load images from hosts not allowed on the other device. |
 | Keep mail for, on the Storage page | No | How much mail fits depends on the device. |
+| Reminders | No | They name mail on one device. |
 | Saved views and their sidebar pins | No | Views are not exported yet, so an import keeps the pins of this device. |
 | Load images through | No | A relay is a host to choose on each device. |
 | Icons from, Bulwark address | No | Also hosts to choose on each device. |

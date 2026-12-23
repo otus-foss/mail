@@ -36,6 +36,7 @@ import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.core.settings.presentation.components.rememberDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.presentation.components.SortedMoveSheet
+import com.otusfoss.mail.core.reminders.presentation.components.ReminderSheet
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.components.SenderRuleSheets
 import com.otusfoss.mail.feature.inbox.presentation.components.LaunchCover
@@ -152,7 +153,10 @@ private fun AppTheme(
     }
 }
 
-/** The sheets above every page: sorting a move, a sender's rule, and installing [nightly] while it is open. */
+/**
+ * The sheets above every page: a reminder's time, sorting a move, a sender's rule, and installing
+ * [nightly] while it is open.
+ */
 @Composable
 private fun AppSheets(
     states: MailStates,
@@ -160,6 +164,7 @@ private fun AppSheets(
     scope: CoroutineScope,
     onUpdateClosed: () -> Unit,
 ) {
+    ReminderSheet(states.list.reminders.choice)
     // Outlives the page a move closed, such as the open message.
     states.folders.sorting.sorted
         ?.let { SortedMoveSheet(it, onDismiss = states.folders.sorting::dismiss) }
