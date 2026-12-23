@@ -25,7 +25,8 @@ device shows the mail as always.
   the one that comes back first on top, with the time it does.
 
 A draft gets its reminder from **Remind me** in Write's ⋯ menu, once something is written. Mail
-saves the draft first and the page stays open. A draft that cannot be saved gets no reminder and no
+saves the draft first and the page stays open. A draft that was saved offline and reached the server
+since gets the reminder on the server's copy. A draft that cannot be saved gets no reminder and no
 toast. The draft stays in Drafts; at the time it is also at the top of the Inbox, and tapping the row
 or the notification opens it in Write.
 
