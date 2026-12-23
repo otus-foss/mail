@@ -30,7 +30,7 @@ data class Withdrawal(
             (except == null || except != date.namedDay) &&
             (month == null || month == date.namedDay.month.number) &&
             // Thanks for April's payment leave May's bill. A bill that names no month may be April's.
-            (billed == null || date.billed == null || billed == date.billed)
+            (billed == null || date.billed == null || !isAnEarlierMonth(billed, date.billed))
 
     /**
      * As [covers], for what the mail's own calendar file gives. After a move that is the new time, also
@@ -64,7 +64,7 @@ internal fun withdrawals(mail: DateMail): List<Withdrawal> {
     val visits = if (callsOff) visitsOff(title, body.said(), arrived, endsAPlan = plans.isNotEmpty()) else emptyList()
     return visits +
         listOfNotNull(
-            Withdrawal(DateKind.Due, billed = paidMonth(title, sentences)).takeIf {
+            Withdrawal(DateKind.Due, billed = paidMonth(title, body.distinctSentences())).takeIf {
                 takesBackADeadline(title, lines, sentences, paidOn = saysPaidOn(mail))
             },
         ) +

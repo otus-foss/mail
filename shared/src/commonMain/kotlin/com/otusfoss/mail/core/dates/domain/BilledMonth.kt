@@ -14,30 +14,34 @@ import com.otusfoss.mail.core.text.foldedRegex
 internal fun billedMonth(
     subject: String,
     sentences: List<String>,
-): Int? = theOneMonth(subject, sentences.filterNot(ARRIVED::containsMatchIn))
+): Int? = theOneMonth(listOf(subject)) ?: toldMonth(sentences.filterNot(ARRIVED::containsMatchIn))
 
 /**
- * As [billedMonth], for the month that a payment is for: the text names it in a sentence about paying
- * or in the next one.
+ * The one month that a payment is for: the text names it in a sentence about paying or in the next one,
+ * else the [subject] does. A reply keeps the subject of the bill it answers, so there the text goes first.
  */
 internal fun paidMonth(
     subject: String,
     sentences: List<String>,
 ): Int? =
-    theOneMonth(
-        subject,
+    toldMonth(
         sentences.filterIndexed { at, sentence ->
             PAYING.containsMatchIn(sentence) || (at > 0 && PAYING.containsMatchIn(sentences[at - 1]))
         },
-    )
+    ) ?: theOneMonth(listOf(subject))
 
-private fun theOneMonth(
-    subject: String,
-    sentences: List<String>,
-): Int? =
-    monthsBilled(subject)
-        .ifEmpty { sentences.filterNot(OF_ANOTHER_BILL::containsMatchIn).flatMap(::monthsBilled).toSet() }
-        .singleOrNull()
+/** Whether [month] is one of the half year before [other]. Thanks that name a later one tell of the next bill. */
+internal fun isAnEarlierMonth(
+    month: Int,
+    other: Int,
+): Boolean = (other - month).mod(MONTHS_A_YEAR) in 1..MONTHS_A_YEAR / 2
+
+private const val MONTHS_A_YEAR = 12
+
+private fun toldMonth(sentences: List<String>): Int? =
+    theOneMonth(sentences.filterNot(OF_ANOTHER_BILL::containsMatchIn))
+
+private fun theOneMonth(texts: List<String>): Int? = texts.flatMap(::monthsBilled).toSet().singleOrNull()
 
 private fun monthsBilled(text: String): Set<Int> =
     BILLED
