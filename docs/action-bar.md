@@ -18,6 +18,12 @@ choices; see [swipe actions](inbox.md#swipe-actions).
   not apply to the screen stays in its slot, disabled. Search, for example, is disabled on an open
   message, and Archive is disabled on the message list.
 
+The main button reads its action in bold over one small line that says who, how many, or when, with a
+picture, a number, or a date at the start. The shell is neutral and only its round end is colored.
+Without such a line, as on New mail, the whole button is colored. It is gray while its action is not
+possible yet. The bar stays bright and usable while the control panel is open, and dims behind menus
+and opened cards.
+
 Switching modes keeps every saved bar, so switching back restores each screen's own bar.
 
 ### Message list
@@ -94,7 +100,7 @@ is a reply, its shell names who the reply goes to:
 
 - **Reply** shows the sender's avatar (`BarToken.Person`) and name, or address when there is no
   name. Accessibility services read it as, for example, "Reply, to Grace Hopper".
-- **Reply all** shows the sender's avatar and a count of the others (`BarToken.People`), and
+- **Reply all** shows the avatars of the first two people (`BarToken.People`), and
   "3 people" beside them. The count covers the sender, To, and Cc, each address once, without the
   account's own address. With one person, it shows that person as Reply does.
 
@@ -406,7 +412,6 @@ at 256. Emptying first pages through the folder with `Email/query` and `Email/ge
 - **Block sender** in Spam. The rule editor only files mail into folders, so blocking would need a
   new rule action; **Rule for sender** remains the way to sort a sender's mail.
 - Undo for deleting and emptying.
-- Calendar's use of the bar, such as a `BarToken.Date` context.
 - Hiding the bar while the page scrolls.
 - A split main button.
 - "Move to" in the main Move to button's accessibility label. Core's `BarAction` has one label,

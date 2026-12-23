@@ -16,21 +16,16 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_attach_file
 import com.otusfoss.core.designsystem.resources.symbol_schedule_send
 import com.otusfoss.core.designsystem.resources.symbol_send
-import com.otusfoss.core.designsystem.shared.actionbar.components.BarContext
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarMorph
-import com.otusfoss.core.designsystem.shared.actionbar.components.BarToken
 import com.otusfoss.core.designsystem.theme.tokens.overlays.ActionBarTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace
-import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
 import com.otusfoss.mail.core.messages.presentation.actions.DraftSubject
 import com.otusfoss.mail.core.messages.presentation.actions.barFor
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.MailActionBar
-import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
-import com.otusfoss.mail.core.messages.presentation.components.groupContext
 import com.otusfoss.mail.core.messages.presentation.components.presetTimeLabel
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
@@ -157,8 +152,8 @@ private fun sendDescription(
 /**
  * The compose page's bar as [actions] lays it out, with each button as [subject] offers it: Send,
  * Attach, and Schedule send stay disabled while it has none, and actions for messages, which
- * Fixed mode may place here, do not apply. The main button reads Send to, or Sends to with the
- * schedule-send symbol while a time is chosen, and names the draft's recipients once it has any.
+ * Fixed mode may place here, do not apply. The main button names the draft's recipients once it has
+ * any, and while a time is chosen its day and time too, with the schedule-send symbol.
  */
 @Composable
 private fun ComposeBar(
@@ -169,17 +164,6 @@ private fun ComposeBar(
     MailActionBar(
         actions.barFor(ActionBarPlace.Compose, role = null, ActionSubject(actions = null, draft = subject)::offer),
         onAction = { it.run() },
-        context = state.draft.recipients.barContext(if (subject.scheduled) "Sends to" else "Send to"),
+        context = sendContext(state.draft.recipients, state.sendAt, LocalDateFormatter.current),
     )
-}
-
-/** [lead], "Send to" or "Sends to", above "Grace" with her avatar; the first two avatars and a count for several. */
-private fun List<MailSender>.barContext(lead: String): BarContext? {
-    val first = firstOrNull() ?: return null
-    val name = first.shownName
-    return if (size == 1) {
-        BarContext(name.substringBefore(' '), BarToken.Person(first.chipAvatar), "to $name", lead = lead)
-    } else {
-        groupContext(this, lead)
-    }
 }

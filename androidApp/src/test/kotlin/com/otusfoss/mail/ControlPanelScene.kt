@@ -44,11 +44,13 @@ internal fun palette(base: ThemeBase): OtusPalette = ThemeChoice(base).palette
 /**
  * The inbox of [ControlPanelFixtures] in [palette], with its account stack and 33 conversations to
  * show, whose search offers [mailboxSearch]'s accounts and mailboxes, sorted into [categories]' pills.
+ * It has an action bar when it gets [actions].
  */
 internal fun AndroidComposeTestRule<*, MainActivity>.showControlInbox(
     palette: OtusPalette = OtusPalette.Otus,
     mailboxSearch: MailboxSearch = MailboxSearch(),
     categories: InboxCategories? = null,
+    actions: MessageActions? = null,
 ) {
     show {
         val scope = rememberCoroutineScope()
@@ -65,6 +67,7 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showControlInbox(
                             this.mailboxSearch = mailboxSearch
                             this.categories = categories
                         },
+                    messageActions = actions,
                 )
             }
         }

@@ -92,7 +92,7 @@ Has files, This month), the people and first three messages that match, and "Sho
 Show all or the keyboard's search key puts every result in the list under the field, with the
 People, Date, and Accounts pills. The chevron closes search. The filter panel and the account
 switcher open inside the panel the same way, over a scrim, with a grab handle; back, a tap
-outside, or a swipe up closes them. While rows are selected the header shows ✕, "N selected",
+outside, or a swipe up closes them. The action bar stays bright above the scrim and keeps working. While rows are selected the header shows ✕, "N selected",
 and Select all.
 
 ## Strips above the list

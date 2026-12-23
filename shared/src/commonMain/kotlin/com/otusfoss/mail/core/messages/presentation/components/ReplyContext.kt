@@ -37,14 +37,11 @@ private fun peopleContext(people: List<MailSender>): BarContext? =
         else -> groupContext(people)
     }
 
-/** Several [people], as the first two avatars and how many there are, under [lead] when given. */
-internal fun groupContext(
-    people: List<MailSender>,
-    lead: String? = null,
-): BarContext {
+/** Several [people], as the first two avatars and how many there are. */
+internal fun groupContext(people: List<MailSender>): BarContext {
     val count = "${people.size} people"
     val avatars = BarToken.People(people[0].chipAvatar, people.size, people[1].chipAvatar)
-    return BarContext(count, avatars, "to $count", lead = lead)
+    return BarContext(count, avatars, "to $count")
 }
 
 private fun personContext(person: MailSender): BarContext {
