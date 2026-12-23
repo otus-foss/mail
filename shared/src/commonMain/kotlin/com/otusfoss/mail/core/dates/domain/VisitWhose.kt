@@ -14,7 +14,9 @@ internal fun isTheReadersVisit(
     said: String,
     written: String,
     context: SourceContext,
-): Boolean = isBroughtByTheReader(said, written, context) || isAboutTheReader(said, written)
+): Boolean =
+    isBroughtByTheReader(said, written, context) || isAboutTheReader(said, written) ||
+        (isStatedOfTheirs(said, context) && !isSomebodyElses(said, written))
 
 private fun isAboutTheReader(
     said: String,

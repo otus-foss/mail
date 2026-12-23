@@ -20,16 +20,37 @@ internal fun sentenceAboveMentions(
     index: Int,
     context: SourceContext,
 ): List<Mention> {
-    val value = lines.getOrNull(index + 1)?.takeIf { it.isOnlyADayAndTime() } ?: return emptyList()
+    val following =
+        lines
+            .drop(index + 1)
+            .asSequence()
+            .take(MOST_BLANKS + 2)
+            .filter { it.text.isNotBlank() }
+            .take(2)
+            .toList()
+    val value = following.firstOrNull()?.takeIf { it.isOnlyADayAndTime() }
     val above = lines[index]
     val last = above.sentenceAt(above.text.lastIndex)
+    if (value == null || above.text.isBlank() || above.dates.any { it.range.first in last }) return emptyList()
     val said = above.text.substring(last).trimEnd(' ', '.', '!', ':')
-    return if (above.dates.any { it.range.first in last }) {
-        emptyList()
-    } else {
-        DateLine("$said: ${value.text}").shapeMentions(context)
+    val rest = following.elementAtOrNull(1)?.text?.takeIf { goesRound(above.text, it) }
+    return when {
+        rest != null -> DateLine("$said ${value.text} $rest").mentionsRound(context)
+        lines[index + 1] === value -> DateLine("$said: ${value.text}").shapeMentions(context)
+        else -> emptyList()
     }
 }
+
+private fun DateLine.mentionsRound(context: SourceContext): List<Mention> =
+    shapeMentions(context) + homeMentions(context)
+
+private const val MOST_BLANKS = 2
+
+/** Whether the sentence that [above] leaves open goes on in [below], after the date between them. */
+private fun goesRound(
+    above: String,
+    below: String,
+): Boolean = above.trimEnd().lastOrNull()?.isLetter() == true && below.trimStart().first().isLowerCase()
 
 private fun DateLine.sentenceAt(place: Int): IntRange = sentence(place..place)
 

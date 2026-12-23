@@ -17,7 +17,7 @@ internal fun promisedDates(
     ahead: Set<LocalDate>,
 ): List<Mention> {
     if (ahead.size != 1 || context.words.advert) return emptyList()
-    val enquired = lines.any { ENQUIRY_ANSWERED.containsMatchIn(it.folded) }
+    val enquired = lines.any { ENQUIRY_ANSWERED.containsMatchIn(it.folded) || SEE_YOU.containsMatchIn(it.folded) }
     return lines.flatMap { line ->
         line.dates.indices
             .filterNot(line::crowded)
@@ -34,26 +34,43 @@ private fun DateLine.promised(
     val said = folded.substring(around)
     val time = timeBeside(date, around)
     val written = text.substring(around)
-    val coming =
-        PROMISED.find(said)?.takeIf {
-            speaksToTheReader(said, written) && !speaksAgainst(around(date, time, around)) && !isADelivery(said) &&
-                !CHANGED.containsMatchIn(said)
-        }
-    val welcome = time?.takeIf { enquired && isWelcomed(said) && !isALimit(around(date, it, around).lead) }
+    val coming = comingIn(said, written)?.takeIf { stands(said, around(date, time, around)) }
+    val welcome =
+        time
+            ?.takeIf { enquired && isWelcomed(invitingClause(said, it.value.end - around.first)) }
+            ?.takeUnless { isALimit(around(date, it, around).lead) }
     // Of an invitation only the modal is the cue, since German puts its verb after the date.
-    val words =
-        coming?.range ?: welcome?.let {
-            MAY_COME
-                .find(said)
-                ?.groups
-                ?.get(1)
-                ?.range
-        }
+    val words = coming ?: welcome?.let { invitationIn(said) }
     return words?.takeUnless { isSomebodyElses(said, written) }?.let {
         val cue = Cue(DateKind.Event, around.first + it.first..around.first + it.last, time = time?.value)
         mention(date, cue, cue.range.first > date.range.first, context)
     }
 }
+
+/** The invitation ends with its clause: "…, so please don't be early" calls nothing off. */
+private fun invitingClause(
+    said: String,
+    timeEnd: Int,
+): String {
+    val comma = said.indexOf(", ", timeEnd.coerceIn(0, said.length))
+    return if (comma < 0) said else said.substring(0, comma)
+}
+
+/** A job's "it" says whom the sender comes for, any other coming has to name the reader. */
+private fun comingIn(
+    said: String,
+    written: String,
+): IntRange? {
+    val named = PROMISED.find(said)?.range ?: sentToTheReader(said)
+    return named?.takeIf { speaksToTheReader(said, written) || "da lei" in said } ?: comingToDoIt(said)
+}
+
+private fun stands(
+    said: String,
+    around: AroundDate,
+): Boolean = !speaksAgainst(around) && !isADelivery(said) && !CHANGED.containsMatchIn(said)
+
+private fun invitationIn(said: String): IntRange? = (MAY_COME.find(said) ?: COME_AT.find(said))?.groups?.get(1)?.range
 
 /** "You can view it on Saturday at 11" sets a time, so an enquiry it answers is settled. */
 internal fun isInvitedAtATime(sentence: String): Boolean = isWelcomed(sentence) && AT_AN_HOUR.containsMatchIn(sentence)
@@ -62,8 +79,29 @@ private val AT_AN_HOUR = Regex("""(?<![\p{L}])(?:at|um|a|alle) \d""")
 
 /** "You can view it on Saturday": an answer to an enquiry, with nothing that calls it off. */
 private fun isWelcomed(said: String): Boolean =
-    MAY_COME.containsMatchIn(said) && nothingIsOff(said) && !said.trimEnd().endsWith('?') &&
-        !UNSETTLED.containsMatchIn(said)
+    invitationIn(said) != null && nothingIsOff(said) && !said.trimEnd().endsWith('?') &&
+        !UNSETTLED.containsMatchIn(said) && !FOR_ANYONE.containsMatchIn(said)
+
+/** "Kommen Sie am Samstag", "je vous propose de venir": asked over, with no "can" about it. */
+private val COME_AT =
+    foldedRegex(
+        """(?<![\p{L}])(kommen sie|komm(?= (?:doch )?(?:am|um|bei))|venez|vieni|come (?:in|round|by|over)|""" +
+            """je vous propose de (?:venir|passer)|nous vous proposons de (?:venir|passer)|""" +
+            """nous vous invitons à (?:venir|passer)|i (?:can|will) show you (?:a)?round)(?![\p{L}])""",
+    )
+
+private val FOR_ANYONE =
+    wholeWords(
+        listOf("every", "each", "open (?:day|evening|house)", "all welcome", "jede[nrs]?", "tag der offenen tür") +
+            listOf("chaque", "tous les", "portes ouvertes", "ogni", "porte aperte"),
+    )
+
+/** "See you there": the sender counts on the visit they offer. */
+private val SEE_YOU =
+    wholeWords(
+        listOf("see you (?:there|then)", "meet me (?:at|outside|by)", "wir sehen uns (?:dort|dann)") +
+            listOf("on se voit (?:là-bas|alors)", "ci vediamo (?:lì|allora)"),
+    )
 
 /** Within a sentence: the dot of "9. März" ends none. */
 private const val SAME = """(?:[^.!?]|(?<=\d)\.)"""
@@ -118,6 +156,9 @@ private val ENQUIRY_ANSWERED =
             listOf("(?:danke|besten dank) für (?:ihre|deine) (?:anfrage|nachricht|interesse)") +
             listOf("(?:vielen|herzlichen) dank für (?:ihre|deine) (?:anfrage|nachricht|interesse)") +
             listOf("merci (?:de|pour) (?:votre|ta) (?:demande|message|interet)", "merci de l'interet") +
+            // An application is asked about as an enquiry is.
+            listOf("your application", "(?:ihre|deine) bewerbung", "votre candidature") +
+            listOf("(?:la sua|la tua) candidatura") +
             listOf(
                 "grazie (?:per|della|del) (?:la sua |la tua |sua |tua |il suo |il tuo |il vostro )?" +
                     "(?:richiesta|messaggio|interesse)",

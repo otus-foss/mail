@@ -1,0 +1,51 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.text.foldedRegex
+
+/*
+ * Somebody of the sender's comes to the reader, read by its parts: who comes, the coming, and where
+ * to. Or the sender comes to do a job, which the job's "it" shows.
+ */
+
+/** A dot after a number ends no sentence. */
+private const val SAME = """(?:[^.!?]|(?<=\d)\.)"""
+
+/** "Our contractor Safehaven", "Unser Kollege Herr Sahin", "il nostro tecnico Samuele". */
+private const val PERSON =
+    """(?:our|unser\p{L}{0,2}|notre|il nostro|la nostra) \p{L}{2,20}""" +
+        """(?:,? (?:herr|frau|mr|mrs|ms|monsieur|madame|mme|sig|signor[ae]?)\.? \p{L}{2,20}(?: \p{L}{2,20})?,?""" +
+        """| \p{L}{2,20})?"""
+
+private const val COMES =
+    """(?:(?:will|'ll) (?:be )?\p{L}{2,12}|is coming|kommt|(?:re)?passera|viendra|interviendra|verra|sara)"""
+
+private const val TO_THE_READER =
+    """(?:to you(?![\p{L}])|zu (?:ihnen|dir|euch)|bei (?:ihnen|dir|euch)|chez (?:vous|toi)|da (?:lei|te|voi)|""" +
+        """in your (?:flat|apartment|home|house)|(?:at|to) your (?:flat|home|house|property|address|premises)|""" +
+        """in (?:ihrer|deiner) wohnung|dans votre (?:appartement|logement|maison)|à votre domicile|""" +
+        """nel suo appartamento|a casa (?:sua|tua|vostra))"""
+
+private val SENT_TO_THE_READER =
+    foldedRegex("""(?<![\p{L}])$PERSON $COMES(?![\p{L}])$SAME{0,140}?(?<![\p{L}])$TO_THE_READER""")
+
+/** "Vengo io a montarla", "je viendrai l'installer", "I'll come and fit it". */
+private val COMING_TO_DO_IT =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:vengo|veniamo)(?: io| noi)? a \p{L}{3,12}(?:arla|arlo|arli|arle|erla|erlo|irla|irlo)|""" +
+            """(?:je viendrai|je passerai|je viens|nous viendrons|nous passerons) (?:l'|le |la |les )""" +
+            """(?:installer|monter|poser|réparer|changer|remplacer|vérifier|régler)|""" +
+            """(?:i|we)(?:'ll| will) come (?:and|to) (?:fit|install|mount|repair|fix|replace|check|service|tune) """ +
+            """(?:it|them|the)|""" +
+            """(?:ich komme|wir kommen)$SAME{0,60}? und """ +
+            """(?:montiere|repariere|installiere|tausche|wechsle|prüfe)\p{L}{0,2}""" +
+            """)(?![\p{L}])""",
+    )
+
+/** Where [said] sends somebody of the sender's to the reader. */
+internal fun sentToTheReader(said: String): IntRange? = SENT_TO_THE_READER.find(said)?.range
+
+/** Where [said] has the sender come to do a job. */
+internal fun comingToDoIt(said: String): IntRange? = COMING_TO_DO_IT.find(said)?.range
+
+/** Whether [said] has somebody on the way to the reader, so "the new pane" sells nothing. */
+internal fun isOnTheWayToTheReader(said: String): Boolean = sentToTheReader(said) != null || comingToDoIt(said) != null

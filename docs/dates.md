@@ -293,7 +293,9 @@ whether the sender can be trusted.
       "your neighbour", the flat above, "sie hat", a name that "has been offered" or "hat …
       bekommen"). A pet or a child is the reader's when the subject calls
       their visit booked ("Biscuit's appointment") and the mail looks forward to seeing them, or
-      confirms it and asks to bring something or to say when they cannot come;
+      confirms it and asks to bring something or to say when they cannot come. A sentence that states
+      the visit as a fact ("The interview will take place …", "First lesson is …") is the reader's
+      when the mail says they booked or applied (`StatedOfTheirs.kt`);
     - when: the only day ahead in the sentence, with a time beside it, or a part of the day ("in
       the morning"), which gives no time;
     - nothing against it (`VisitAgainst.kt`): a question, a condition or a "could", a "maybe", a
@@ -325,8 +327,17 @@ whether the sender can be trusted.
     engineer … on Wednesday", "I'll be with you", "Ich komme bei dir vorbei", "je passerai chez
     toi", "passerò da te". The whole mail must name one day ahead and no advert. A bin or a
     collection round, the weather, a later or earlier time than planned, and somebody else's home
-    give nothing. An answer to an enquiry may offer a time ("Thanks for your enquiry. You can view
-    it on … at 11am"), and that is the appointment, not something still pending.
+    give nothing. An answer to an enquiry or an application may offer a time ("Thanks for your
+    enquiry. You can view it on … at 11am", "Kommen Sie am …", "Je vous propose de venir le …", "I
+    can show you round on … See you there"), and that is the appointment, not something still pending.
+
+    Somebody of the sender's who comes to the reader is read by its parts (`ComingToYou.kt`): "our",
+    "unser", "notre" or "il nostro" with a name, a coming, and where to ("in your flat", "zu Ihnen",
+    "chez vous", "da lei"). So is a sender who comes to do the job ("Vengo io a montarla"). "New" in
+    such a sentence advertises nothing, and "Passt Ihnen der Tag nicht?" below is small print.
+
+    A sentence that stops short of its date, which stands on a line of its own, and goes on in
+    lowercase under it, is read as one.
 12. **A settled mail** (`SettledDates.kt`). When no phrase or sentence names a visit's day, the
     whole mail may. Its subject or a sentence states that the reader has a booking, a place, a
     table, or an invitation ("you're in:"), and exactly one day ahead carries a time in the mail:

@@ -133,7 +133,9 @@ private val PENDING =
         ).pattern +
             // A proposed time is asked about. "Passt Ihnen der Termin nicht, …" is small print.
             """|(?<![\p{L}])(?:would .{0,60}(?:work|suit)|passt ihnen|passt es ihnen|passt dir|vous conviendrait|""" +
-            """vous convient|le va bene|ti va bene)(?![\p{L}])[^.!?]{0,60}\?""",
+            """vous convient|(?<!non )le va bene|(?<!non )ti va bene)(?![\p{L}])""" +
+            // "Does the day not suit you? Ring us." is small print.
+            """(?![^.!?]{0,60}?(?<![\p{L}])(?:nicht|pas)(?![\p{L}]))[^.!?]{0,60}\?""",
     )
 
 private val PAYMENT_FAILED =

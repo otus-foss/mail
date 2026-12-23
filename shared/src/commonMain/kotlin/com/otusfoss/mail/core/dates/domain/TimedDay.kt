@@ -72,9 +72,14 @@ private val STARTS_AT =
 
 /** A line that is only a time or a range of them: "11:00 - 11:45" below its date. */
 private fun DateLine.onlyTime(): VisitTime? {
-    val time = timeAfter(-1)?.takeIf { dates.isEmpty() && text.firstOrNull()?.isDigit() == true }
+    val lead = TIME_LEAD.matchAt(folded, 0)
+    val opens = lead != null || text.firstOrNull()?.isDigit() == true
+    val time = timeAfter(lead?.range?.last ?: -1)?.takeIf { dates.isEmpty() && opens }
     return time?.takeIf { folded.substring(it.end).all { char -> char in " .!)|" } }?.let { VisitTime(it, 0) }
 }
+
+/** "at half past one (13:30)": the hour in words, then in figures. */
+private val TIME_LEAD = Regex("""(?:at|um|a|alle) (?:[\p{L}' ]{0,30}\()?(?=\d)""")
 
 /**
  * "Datum: 20.03.2027" with "Beginn: 20:00 Uhr" below it: the mail's only day still ahead, at the one

@@ -70,7 +70,13 @@ private val PROPOSAL =
 private val INVITES_ANYONE =
     wholeWords(
         listOf("book (?:a|an|your|now|online|early|today|here)", "to book", "booking(?:s)? (?:is |are )?now") +
-            listOf("reserve (?:a|your|now)", "register", "registration (?:is )?(?:now )?open", "sign up", "join") +
+            listOf(
+                "reserve (?:a|your|now)",
+                "register",
+                "registration (?:is )?(?:now )?open",
+                "sign up",
+                "join(?! us for (?:our|my) (?:wedding|party|birthday|christening|anniversary))",
+            ) +
             listOf("availab(?:le|ility)", "(?:free|few|last|next|more) (?:slots?|spaces?|places?|appointments?)") +
             listOf("(?:slots?|spaces?|places?) (?:left|open)", "limited", "last chance", "don't miss") +
             listOf(
@@ -112,7 +118,7 @@ private val ADVERT_WORDS =
                 "gratuit\\p{L}{0,2}",
             ) +
             listOf("open(?:s)?", "closed?", "closes", "geoffnet", "offnet", "geschlossen", "ouvert\\p{L}{0,2}") +
-            listOf("apert[oaie]", "chius[oaie]", "new", "neue[rsn]?", "nouveau", "nouvelle", "nuov[oa]"),
+            listOf("apert[oaie]", "chius[oaie]"),
     )
 
 private val TAKEN =
@@ -121,7 +127,12 @@ private val TAKEN =
     )
 
 private fun isAdvertised(all: String): Boolean =
-    INVITES_ANYONE.containsMatchIn(all) || (ADVERT_WORDS.containsMatchIn(all) && !TAKEN.containsMatchIn(all))
+    INVITES_ANYONE.containsMatchIn(all) || (praisesWares(all) && !TAKEN.containsMatchIn(all))
+
+private fun praisesWares(all: String): Boolean =
+    ADVERT_WORDS.containsMatchIn(all) || (NEWNESS.containsMatchIn(all) && !isOnTheWayToTheReader(all))
+
+private val NEWNESS = wholeWords(listOf("new", "neue[rsn]?", "nouveau", "nouvelle", "nuov[oa]"))
 
 /** Whether the words right before the date make it a limit or a start: "by", "from", "seit". */
 internal fun isALimit(lead: String): Boolean = LIMIT.containsMatchIn(lead)

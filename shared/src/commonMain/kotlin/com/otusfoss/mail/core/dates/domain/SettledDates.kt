@@ -101,6 +101,7 @@ private val SETTLED_FOR_READER =
             """(?:eingetragen|vorgemerkt|reserviert|angemeldet|gebucht)|""" +
             """je (?:vous|t') ?ai (?:inscrit|reserve|note)|(?:vi|ti) ho (?:segnat|prenotat|iscritt)\p{L}|""" +
             """(?:feiern|celebrate) with (?:you|us)|join us to celebrate|mit (?:euch|dir|ihnen) (?:zu )?feiern|""" +
+            """(?:love|like|delighted) (?:for )?you to join us|""" +
             """(?:te|vous) compter parmi nous|feter (?:ca|""" +
             """cela) (?:avec (?:toi|vous))?|festeggiare con (?:voi|te)|""" +
             // German

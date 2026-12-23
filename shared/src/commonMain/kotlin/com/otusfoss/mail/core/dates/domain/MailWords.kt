@@ -47,6 +47,9 @@ internal class MailWords(
     /** Whether the mail tells the reader how to attend: what to bring, or how to say they cannot. */
     val attends by lazy { ATTENDING.containsMatchIn(whole) }
 
+    /** Whether the mail says the reader has booked or applied, which makes "the lesson" theirs. */
+    val taken by lazy { TAKEN_UP.containsMatchIn(whole) }
+
     /** A library prints "Due date:" once for each book. */
     val lends by lazy { LENDS.containsMatchIn(whole) }
 
@@ -87,9 +90,18 @@ private val ATTENDING =
             listOf("en cas d'empêchement", "si prega di (?:portare|arrivare)", "se non (?:puo|può|puoi) venire"),
     )
 
+private val TAKEN_UP =
+    wholeWords(
+        listOf("(?:thanks|thank you) for (?:booking|your (?:booking|application|reservation|registration))") +
+            listOf("you(?:'ve| have) booked", "(?:ihre|deine) (?:buchung|anmeldung|bewerbung)") +
+            listOf("votre (?:réservation|candidature|inscription)") +
+            listOf("(?:la sua|la tua) (?:prenotazione|candidatura|iscrizione)"),
+    )
+
 private val SIGN_UP =
     wholeWords(
-        listOf("register (?:now|today|here)", "sign up", "join us", "save your (?:seat|spot|place)") +
+        listOf("register (?:now|today|here)", "sign up", "save your (?:seat|spot|place)") +
+            listOf("join us(?! for (?:our|my) (?:wedding|party|birthday|christening|anniversary))") +
             listOf("reserve your (?:seat|spot|place)", "book your (?:seat|spot|place)", "jetzt anmelden") +
             listOf("inscrivez-vous", "iscriviti", "melden sie sich (?:jetzt )?an") +
             listOf("book (?:your|an?) (?:appointment|slot|visit)", "book (?:now|online)"),
