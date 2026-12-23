@@ -22,9 +22,16 @@ enum class ListKind {
     /** The Upcoming page: mail from any folder, in the order of its dates. */
     Upcoming,
 
+    /** A saved view, which can hold any mail. */
+    View,
+
     /** Any other folder: Archive, Trash, Read later, and the user's own. */
     Folder,
     ;
+
+    /** Whether its mail comes from many folders, so the page can filter by folder. */
+    val spansFolders: Boolean
+        get() = this == Inbox || this == View
 
     /** Whether nobody received the mail here yet, so no thread, mark, or keyword tells it apart. */
     val unsent: Boolean
@@ -70,7 +77,7 @@ enum class ListKind {
     private val hiddenQuick: Set<QuickFacet>
         get() =
             when (this) {
-                Inbox -> emptySet()
+                Inbox, View -> emptySet()
 
                 // Mail not sent yet only has attachments.
                 Drafts, Scheduled -> QuickFacet.entries.toSet() - QuickFacet.Attachments
@@ -100,7 +107,7 @@ enum class ListKind {
         private val UPCOMING_PILLS = setOf(InboxPill.Filter.Unread, InboxPill.Filter.Attachments)
 
         /**
-         * Read later is a folder of its own, so only the Inbox, which spans folders, can narrow to
+         * Read later is a folder of its own, so only a page that spans folders can narrow to
          * it. The reply and conversation filters read a thread's back-and-forth.
          */
         private val NO_THREADS =

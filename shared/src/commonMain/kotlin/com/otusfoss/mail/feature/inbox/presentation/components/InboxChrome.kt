@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.filters.components.FilterShowBar
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -27,6 +29,7 @@ import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
 import com.otusfoss.mail.feature.inbox.presentation.InboxState
 import com.otusfoss.mail.feature.inbox.presentation.showLabel
+import com.otusfoss.mail.feature.inbox.presentation.viewToSave
 
 /**
  * The bar under the list: the selection's while rows are selected, none while searching, and the
@@ -41,10 +44,15 @@ internal fun inboxBar(
     actions: MessageActions?,
     page: InboxContext,
     header: InboxHeaderActions,
+    dateFormatter: DateFormatter,
 ): (@Composable () -> Unit)? =
     when {
         header.showsFilters -> {
-            { InboxFilterBar(header.overlays.filters, header::showFiltered) }
+            {
+                val filters = header.overlays.filters
+                val view = filters.draft?.let { page.viewToSave(it, filters.home, state, dateFormatter) }
+                InboxFilterBar(filters, header::showFiltered, page.views?.barActions(view, header).orEmpty())
+            }
         }
 
         header.showsSearchBar(state) -> {
@@ -72,11 +80,12 @@ internal fun inboxBar(
         }
     }
 
-/** [state]'s Show and Reset in an action bar of their own; Show runs [onApply]. */
+/** [state]'s Show, Reset, and [more] actions in an action bar of their own; Show runs [onApply]. */
 @Composable
 private fun InboxFilterBar(
     state: InboxFilterState,
     onApply: () -> Unit,
+    more: List<UiAction>,
 ) {
     // The last count stays while the next one is counted, so the label rolls from one to the other.
     var count by remember { mutableStateOf(state.count) }
@@ -86,7 +95,8 @@ private fun InboxFilterBar(
         onApply,
         state::reset,
         applyEnabled = count != FilterCount.Known(0),
-        resetEnabled = state.draft?.isDefault == false,
+        resetEnabled = state.draft != state.home,
+        more = more,
     )
 }
 

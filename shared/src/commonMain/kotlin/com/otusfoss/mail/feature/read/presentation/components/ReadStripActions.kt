@@ -35,7 +35,7 @@ internal class ReadStripActions(
 ) {
     private val toasts get() = read.effects.toasts
     private val newsletters get() = read.effects.newsletters
-    private val transfers =
+    internal val transfers =
         AttachmentTransfers(read.services.files.downloads, read.services.files.saved, toasts, read.effects.launch)
 
     /** The unsubscribe page waiting for the user to open it, if any. */

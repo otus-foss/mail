@@ -37,7 +37,11 @@ class UndoSendSettingTest {
                 Surface(Modifier.fillMaxSize(), color = OtusColors.bgRegular) {
                     Column(
                         Modifier.verticalScroll(rememberScrollState()),
-                    ) { SettingSections(listOf(SettingsSectionSpec("Writing", writingRows(state) {}))) }
+                    ) {
+                        SettingSections(
+                            listOf(SettingsSectionSpec("Writing", writingRows(state, outOfOffice = null) {})),
+                        )
+                    }
                 }
             }
         }

@@ -12,6 +12,7 @@ import com.otusfoss.mail.core.settings.domain.FilterLayout
 import com.otusfoss.mail.core.settings.domain.FilterSection
 import com.otusfoss.mail.core.settings.presentation.icon
 import com.otusfoss.mail.core.settings.presentation.label
+import com.otusfoss.mail.feature.inbox.domain.GoneFilters
 import com.otusfoss.mail.feature.inbox.domain.ListKind
 import org.jetbrains.compose.resources.DrawableResource
 
@@ -66,6 +67,8 @@ data class FilterOptions(
     val readLater: Boolean = false,
     val layout: FilterLayout = FilterLayout(),
     val kind: ListKind = ListKind.Inbox,
+    /** Tells which accounts and folders chosen earlier no longer exist. */
+    val gone: GoneFilters = GoneFilters(),
 ) {
     private val byKey: Map<FolderKey, FilterFolder> by lazy {
         accounts.flatMap { it.folders }.associateBy { it.key }
@@ -78,9 +81,8 @@ data class FilterOptions(
 
     fun account(id: String): FilterAccount? = accounts.firstOrNull { it.id == id }
 
-    /** Whether the Account row and page are offered: only while the page shows several logins. */
-    val offersAccount: Boolean
-        get() = accounts.size > 1
+    /** Whether the Account row shows: while there are several logins, or [chosen] is one that is gone. */
+    fun offersAccount(chosen: String?): Boolean = accounts.size > 1 || (chosen != null && gone.account(chosen))
 
     /** The sections the layout shows on this kind of page, in the layout's order. */
     val sections: List<FilterSection>

@@ -46,7 +46,7 @@ internal fun ComposeAttachmentList(
         shown.forEach { file ->
             val failure = attachments.failures[file.id]
             AttachmentChip(
-                file.name,
+                file.shownName,
                 detail = file.status(failure, attachments) ?: sizeText(file.size),
                 onRemove = { attachments.remove(file.id) },
                 actions = file.actions(failure, attachments),
@@ -93,5 +93,5 @@ internal fun ComposeAttachments.image(
     val painter = remember(bitmap) { bitmap?.let(::BitmapPainter) }
     val file = files.firstOrNull { it.source == source }
     if (painter == null || file == null) return null
-    return EditableImage(painter, file.name, file.status(failures[file.id], this))
+    return EditableImage(painter, file.shownName, file.status(failures[file.id], this))
 }

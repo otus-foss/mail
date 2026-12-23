@@ -45,8 +45,8 @@ class ListKindTest {
     }
 
     @Test
-    fun onlyTheInboxNarrowsToReadLater() {
-        assertEquals(listOf(ListKind.Inbox), ListKind.entries.filter { it.offers(QuickFacet.ReadLater) })
+    fun onlyPagesThatSpanFoldersNarrowToReadLater() {
+        assertEquals(listOf(ListKind.Inbox, ListKind.View), ListKind.entries.filter { it.offers(QuickFacet.ReadLater) })
     }
 
     @Test

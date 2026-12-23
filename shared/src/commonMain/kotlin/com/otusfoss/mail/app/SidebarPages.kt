@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.mailbox.presentation.READ_LATER_TITLE
 import com.otusfoss.mail.core.mailbox.sharedFolder
 import com.otusfoss.mail.core.mailbox.sharedFolders
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.presentation.SidebarPinOption
 import com.otusfoss.mail.feature.inbox.data.remindersScope
 import com.otusfoss.mail.feature.inbox.presentation.ListBase
@@ -39,15 +40,24 @@ internal fun SidebarSettingsPage(
     }
 }
 
-/** Every mailbox the sidebar can show, as Settings lists it, each folder under its own icon color. */
+/** Every mailbox and saved view the sidebar can show, as Settings lists it. */
 internal fun MailStates.sidebarPinOptions(): List<SidebarPinOption> =
-    pinnableMailboxes(folders.all.accounts, findDates = behavior.behavior.read.findDates).map { mailbox ->
+    pinnableMailboxes(
+        folders.all.accounts,
+        findDates = behavior.behavior.read.findDates,
+        views = sidebarViews,
+    ).map { mailbox ->
         val folder = mailbox.shared
         SidebarPinOption(
             mailbox.pin,
             mailbox.title,
             mailbox.icon,
-            group = if (folder == null) "Mailboxes" else "Folders",
+            group =
+                when (mailbox.pin) {
+                    is SidebarPin.View -> "Views"
+                    is SidebarPin.Folder -> "Folders"
+                    else -> "Mailboxes"
+                },
             path = folder?.path ?: listOf(mailbox.title),
             tint = folder?.let { FolderColor.named(folders.colors.groupColorOf(it)).tint },
         )

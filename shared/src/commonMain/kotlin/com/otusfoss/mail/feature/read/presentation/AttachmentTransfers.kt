@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
  * Opens, saves, and keeps a page's files. Each goes to the device first; while one downloads, a
  * toast shows how far it is, and its Cancel stops the download. After a file opens, its toast
  * offers to keep it offline, or to remove a kept copy. Work runs through [work], in the
- * process's scope, so it finishes after the page closes.
+ * process's scope, so it finishes after the page closes; a file whose page has [left] by then does
+ * not open over whatever the user does next, and its toast offers to open it instead.
  */
 internal class AttachmentTransfers(
     private val offline: OfflineAttachments?,
@@ -31,6 +32,9 @@ internal class AttachmentTransfers(
     private val work: (suspend () -> Unit) -> Unit,
 ) {
     private val kept = mutableStateMapOf<String, Boolean>()
+
+    /** Whether the page whose files these are has closed. */
+    var left: Boolean = false
 
     /** Whether [file] is kept offline, once [loadKept] or a keep has said. */
     fun isKept(
@@ -61,10 +65,16 @@ internal class AttachmentTransfers(
         work {
             val group = Any()
             val stored = download(message, listOf(file), "Downloading ${file.name}", group).single()
-            when {
-                stored == null -> toasts.show(ToastMessage("Couldn't download ${file.name}", group = group))
-                !saved.open(stored) -> toasts.show(ToastMessage("Couldn't open ${file.name}", group = group))
-                else -> toasts.show(opened(message, file, stored, group))
+            if (stored == null) return@work toasts.show(ToastMessage("Couldn't download ${file.name}", group = group))
+            val open =
+                suspend {
+                    val opened = saved.open(stored)
+                    toasts.show(if (opened) opened(message, file, stored, group) else notOpened(file, group))
+                }
+            if (left) {
+                toasts.show(ToastMessage("Downloaded ${file.name}", UiAction("Open") { work(open) }, group))
+            } else {
+                open()
             }
         }
     }
@@ -177,6 +187,11 @@ internal class AttachmentTransfers(
         file: MailAttachment,
     ) = "${message.location.accountId}/${file.blobId}/${file.name}"
 }
+
+private fun notOpened(
+    file: MailAttachment,
+    group: Any,
+) = ToastMessage("Couldn't open ${file.name}", group = group)
 
 /** [received] of [total] bytes in whole percent, at most 100. */
 private fun percent(

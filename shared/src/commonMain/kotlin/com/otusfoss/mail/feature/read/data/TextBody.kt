@@ -42,6 +42,7 @@ internal fun EmailObject.toMessageContent(
         truncated = values.drop(maxOf(lastText, 0)).any { it.isTruncated },
         html = html,
         attachments = files(html?.html),
+        forwardFiles = forwardFiles(html?.html),
         unsubscribe = unsubscribe(),
         listName = listName(listId),
         signInCode = findSignInCode(CodeMail(subject.orEmpty(), sources, fromList = listId != null)),

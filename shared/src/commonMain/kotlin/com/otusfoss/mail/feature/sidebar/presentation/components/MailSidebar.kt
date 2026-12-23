@@ -38,9 +38,10 @@ internal fun MailSidebar(
     val layout = content.behavior.sidebar.layout
     val inbox = content.behavior.list.inbox
     val findDates = content.behavior.read.findDates
+    val views = content.views
     val mailboxes =
-        remember(folders, inbox, layout, findDates) {
-            sidebarMailboxes(folders, inbox, layout, findDates)
+        remember(folders, inbox, layout, findDates, views) {
+            sidebarMailboxes(folders, inbox, layout, findDates, views)
         }
     val shared = remember(folders) { sharedFolders(folders) }
     val pick = rememberSidebarPick(current, mailboxes, onSelect)

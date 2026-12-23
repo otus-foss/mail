@@ -114,7 +114,8 @@ delivery and the new-mail check, [One-time codes](codes.md) for finding and copy
 codes, [Dates in mail](dates.md) for due dates, bookings, and appointments, with
 [the words they are read from](date-words.md),
 [Package tracking](tracking.md) for shipping mail, and [Settings](settings.md) for subpages and
-JMAP account setup, and [JMAP](jmap.md) for the protocol client.
+JMAP account setup, [Settings file](settings-file.md) for exporting and importing settings,
+[Out of office](out-of-office.md) for automatic replies, and [JMAP](jmap.md) for the protocol client.
 
 See [image relay](image-relay.md) for loading remote images in the background through a blind
 relay, so senders see neither the device's IP address nor when a message is read.

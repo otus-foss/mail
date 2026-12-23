@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -19,19 +20,31 @@ import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.InboxTokens
 import com.otusfoss.mail.core.messages.presentation.ListNudge
+import com.otusfoss.mail.core.messages.presentation.ListStrip
 
 /**
- * The [notice] and the [nudge] card above the first row, which scroll with the rows. With neither it has no
- * height, and the list keeps it all the same: a row keeps its number, so a saved place comes back to the same
- * row after one of the two has come or gone, and a list at its top stays there and shows what arrives.
+ * The [notice], the [strips], and the [nudge] card above the first row, which scroll with the rows. With none
+ * of them it has no height, and the list keeps it all the same: a row keeps its number, so a saved place comes
+ * back to the same row after one of them has come or gone, and a list at its top stays there and shows what
+ * arrives.
  */
 @Composable
 internal fun AboveRows(
     notice: String?,
+    strips: List<ListStrip>,
     nudge: ListNudge?,
 ) {
+    // Every strip so far, so one that goes has a place to fade out in.
+    val seen = remember { LinkedHashSet<String>() }.apply { strips.mapTo(this) { it.id } }
     Column {
         Fading(notice) { ListNotice(it) }
+        seen.forEach { id ->
+            key(id) {
+                Fading(strips.firstOrNull { it.id == id }) {
+                    ListStripBanner(it, Modifier.padding(top = EntryTokens.gap))
+                }
+            }
+        }
         Fading(nudge) { ListNudgeCard(it, Modifier.padding(top = EntryTokens.gap)) }
     }
 }

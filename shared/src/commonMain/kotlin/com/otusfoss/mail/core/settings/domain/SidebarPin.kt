@@ -53,6 +53,13 @@ sealed interface SidebarPin {
         override val storageValue = FOLDER_PREFIX + key.joinToString(PATH_SEPARATOR) { it.escaped() }
     }
 
+    /** The user's saved view with [id]; its name lives with the view. */
+    data class View(
+        val id: String,
+    ) : SidebarPin {
+        override val storageValue = "$VIEW_PREFIX$id"
+    }
+
     companion object {
         /**
          * Inbox, Read later, Conversations and Reminders, then the system folders in the order the
@@ -92,6 +99,7 @@ sealed interface SidebarPin {
                 value == Upcoming.storageValue -> Upcoming
                 value.startsWith(ROLE_PREFIX) -> MailboxRole.of(value.removePrefix(ROLE_PREFIX))?.let(::Role)
                 value.startsWith(FOLDER_PREFIX) -> folder(value.removePrefix(FOLDER_PREFIX))
+                value.startsWith(VIEW_PREFIX) -> View(value.removePrefix(VIEW_PREFIX))
                 else -> null
             }
 
@@ -106,6 +114,7 @@ sealed interface SidebarPin {
         private const val PATH_SEPARATOR = "/"
         private const val ROLE_PREFIX = "role:"
         private const val FOLDER_PREFIX = "folder:"
+        private const val VIEW_PREFIX = "view:"
     }
 }
 

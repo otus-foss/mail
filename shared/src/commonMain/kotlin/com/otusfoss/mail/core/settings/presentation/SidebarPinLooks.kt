@@ -4,6 +4,7 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_bookmark
 import com.otusfoss.core.designsystem.resources.symbol_contacts
 import com.otusfoss.core.designsystem.resources.symbol_event
+import com.otusfoss.core.designsystem.resources.symbol_filter_list
 import com.otusfoss.core.designsystem.resources.symbol_folder
 import com.otusfoss.core.designsystem.resources.symbol_forum
 import com.otusfoss.core.designsystem.resources.symbol_notifications
@@ -14,8 +15,8 @@ import com.otusfoss.mail.core.settings.domain.SidebarPin
 import org.jetbrains.compose.resources.DrawableResource
 
 /**
- * What the sidebar, Start page, and the pin's own page call [this]; null for a folder pin, which
- * takes its folder's name.
+ * What the sidebar, Start page, and the pin's own page call [this]; null for a folder or
+ * view pin, which takes its folder's or view's name.
  */
 val SidebarPin.title: String?
     get() =
@@ -27,7 +28,7 @@ val SidebarPin.title: String?
             SidebarPin.Contacts -> "Contacts"
             SidebarPin.Upcoming -> "Upcoming"
             is SidebarPin.Role -> role.title
-            is SidebarPin.Folder -> null
+            is SidebarPin.Folder, is SidebarPin.View -> null
         }
 
 val SidebarPin.symbol: DrawableResource
@@ -41,4 +42,5 @@ val SidebarPin.symbol: DrawableResource
             SidebarPin.Upcoming -> Res.drawable.symbol_event
             is SidebarPin.Role -> role.symbol
             is SidebarPin.Folder -> Res.drawable.symbol_folder
+            is SidebarPin.View -> Res.drawable.symbol_filter_list
         }

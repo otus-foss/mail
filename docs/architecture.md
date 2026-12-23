@@ -53,6 +53,8 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
 - `core/calendars`: the user's calendars, for invitations and for any other event Mail saves: the
   calendar as pickers name it in `domain`, in `data` whether a login has calendars and which of them
   an event can go to, and in `presentation` the sheet that chooses one.
+- `core/settingsfile`: the [settings file](settings-file.md): its format, its limits, and
+  `SettingsPart`, one section of it, which the feature that owns the settings implements.
 - `core/categories`: the Inbox's categories that the list, the Read view, and settings share: the
   categories, a message's verdict and its reasons, the user's category settings, and their labels.
   The classifier that makes verdicts stays in `inbox`; see [categories](categories.md).
@@ -97,6 +99,8 @@ Features:
 - `read`: the Read view, bodies and HTML, headers, unsubscribe, newsletters, invitations, CID
   images, and attachment downloads. The inbox shows it through a `ReadView` the app supplies.
 - `compose`: drafts, sending, the outbox, signatures, and inline images.
+- `outofoffice`: each account's automatic reply. The folders feature keeps the rules running beside
+  it through core's `RulesBesideReply`, and `app` puts its strip in the inbox as a `ListStrip`.
 - `mailsettings`: the Mail settings screens and the rows they declare once for the screens and
   settings search.
 - `sidebar`: sidebar mailboxes, counts, and the folder tree; destinations are `SidebarPin`s, which

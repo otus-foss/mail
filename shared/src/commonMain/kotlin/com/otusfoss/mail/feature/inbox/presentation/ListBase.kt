@@ -15,6 +15,7 @@ import com.otusfoss.mail.core.settings.presentation.title
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.ListKind
+import com.otusfoss.mail.feature.inbox.domain.SavedView
 import org.jetbrains.compose.resources.DrawableResource
 
 /**
@@ -35,6 +36,8 @@ data class ListBase(
     val searchPrompt: String = "Search $title",
     val emptyHint: String = NEW_MAIL_HINT,
     val emptyIcon: DrawableResource = Res.drawable.symbol_inbox,
+    /** What Reset and Clear return the filters to. */
+    val homeFilters: InboxFilters = InboxFilters(),
 ) {
     companion object {
         /**
@@ -101,6 +104,14 @@ data class ListBase(
                 emptyHint = "Dates from your mail will appear here.",
                 emptyIcon = Res.drawable.symbol_event,
             )
+
+        /** The page of the saved [view], which opens on its filters and search text and returns to them. */
+        fun view(
+            view: SavedView,
+            pills: List<InboxPill>,
+        ): ListBase =
+            folder(view.name, pills, ListKind.View, view.filters)
+                .copy(defaultSearch = view.search, homeFilters = view.filters)
 
         private const val SEARCH_MAIL = "Search mail"
     }

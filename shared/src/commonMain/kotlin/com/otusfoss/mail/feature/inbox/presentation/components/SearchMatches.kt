@@ -154,7 +154,7 @@ private fun SearchMail(
                 item(key = EMPTY_KEY) {
                     Box(
                         Modifier.padding(horizontal = SheetTokens.inset - InboxTokens.pageInset),
-                    ) { PageNote("No matching mail") }
+                    ) { PageNote(if (room.loading) "Searching mail" else "No matching mail") }
                 }
             }
             itemsIndexed(hits, key = { _, message -> message.id }) { index, message ->

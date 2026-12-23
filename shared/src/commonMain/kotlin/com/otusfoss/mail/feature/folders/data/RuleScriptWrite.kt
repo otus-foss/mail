@@ -23,7 +23,7 @@ internal fun scriptSet(
     val blob = "blobId" to JsonPrimitive(blobId)
     val activate =
         buildMap<String, JsonElement> {
-            if (target?.isActive != true) put("onSuccessActivateScript", JsonPrimitive(target?.id ?: "#$CREATION_ID"))
+            if (target?.isActive != true) put(ACTIVATE, JsonPrimitive(target?.id ?: "#$CREATION_ID"))
         }
     return if (target == null) {
         val script = JsonObject(mapOf("name" to JsonPrimitive(RULES_SCRIPT), blob))
@@ -45,6 +45,13 @@ internal fun scriptSet(
     }
 }
 
+/** `SieveScript/set` that only makes the stored script [scriptId] the one that runs. */
+internal fun scriptActivation(
+    accountId: String,
+    scriptId: String,
+): SetMethod = SetMethod(SieveScriptType, accountId, extra = mapOf(ACTIVATE to JsonPrimitive(scriptId)))
+
+private const val ACTIVATE = "onSuccessActivateScript"
 private const val CREATION_ID = "rules"
 
 /**

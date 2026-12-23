@@ -65,6 +65,30 @@ class ComposeSendTest {
         }
 
     @Test
+    fun sendWaitsWhileALineHoldsANameWithoutAnAddress() =
+        runTest {
+            val state = state()
+            state.recipients.type(RecipientField.To, "ada@example.com, grac")
+            assertNull(state.handOff(), "Grace would not get the message")
+            state.recipients.type(RecipientField.To, "grace@example.com")
+            assertEquals(2, assertNotNull(state.handOff()).ready().to.size)
+        }
+
+    @Test
+    fun leavingWhileAChipIsBeingEditedSavesItsPerson() =
+        runTest {
+            val drafts = FakeDrafts(listOf(me))
+            val state = state(drafts)
+            state.recipients.type(RecipientField.To, "ada@example.com, bob@example.com,")
+            state.recipients.edit(RecipientField.To, 0)
+            state.close()
+            runCurrent()
+            assertEquals(setOf("ada@example.com", "bob@example.com"), drafts.saved.single().addresses())
+        }
+
+    private fun Draft.addresses() = to.map { it.address }.toSet()
+
+    @Test
     fun aReplyIsHandedOverAsWrittenWithItsOriginal() =
         runTest {
             val reply = ComposeRequest.Reply(original(), all = false)

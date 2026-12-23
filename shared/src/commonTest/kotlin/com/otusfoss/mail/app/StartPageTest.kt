@@ -52,6 +52,12 @@ class StartPageTest {
     }
 
     @Test
+    fun aViewNeedsNoAccountToBeTheStartPage() {
+        assertEquals(MailPage.View("v"), startPage(SidebarPin.View("v"), emptyList()))
+        assertEquals(SidebarPin.View("v"), MailPage.View("v").pin)
+    }
+
+    @Test
     fun aRoleMailDoesNotCombineOpensTheInbox() {
         assertEquals(MailPage.Inbox, launchPage(SidebarPin.Role(MailboxRole.Inbox)))
     }

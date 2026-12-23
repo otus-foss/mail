@@ -30,17 +30,25 @@ internal data class SidebarMailbox(
     val size: PinSize = PinSize.Small,
 )
 
+/** A saved view as the sidebar lists it. App wiring names them, because views live in the inbox feature. */
+internal data class SidebarView(
+    val id: String,
+    val name: String,
+)
+
 /**
- * Each pin of [layout] that some account has, in the user's order and at its size. The Inbox counts
- * the folders [inbox] lists: each account's inbox, and the other folders chosen for it.
+ * Each pin of [layout] that some account or saved view has, in the user's order and at its size.
+ * The Inbox counts the folders [inbox] lists: each account's inbox, and the other folders chosen
+ * for it.
  */
 internal fun sidebarMailboxes(
     accounts: List<AccountFolders>,
     inbox: InboxContents = InboxContents(),
     layout: SidebarLayout = SidebarLayout(),
     findDates: Boolean = true,
+    views: List<SidebarView> = emptyList(),
 ): List<SidebarMailbox> {
-    val pinnable = pinnableMailboxes(accounts, inbox, findDates).associateBy { it.pin }
+    val pinnable = pinnableMailboxes(accounts, inbox, findDates, views).associateBy { it.pin }
     return layout.pinned.mapNotNull { pin -> pinnable[pin]?.copy(size = layout.sizeOf(pin)) }
 }
 
@@ -48,12 +56,14 @@ internal fun sidebarMailboxes(
  * Every mailbox the accounts can pin, in the order Settings offers them: the Inbox, counting the
  * folders [inbox] lists, Read later while it is on, Conversations once an account has a Sent
  * folder, Reminders, Contacts, each system folder some account has, Scheduled even before one has it,
- * Upcoming while [findDates] is on, then the user's folders, parents before their nested ones.
+ * Upcoming while [findDates] is on, the user's saved [views], then their folders, parents before their
+ * nested ones.
  */
 internal fun pinnableMailboxes(
     accounts: List<AccountFolders>,
     inbox: InboxContents = InboxContents(),
     findDates: Boolean = true,
+    views: List<SidebarView> = emptyList(),
 ): List<SidebarMailbox> =
     buildList {
         val inboxFolders =
@@ -75,6 +85,11 @@ internal fun pinnableMailboxes(
             .filter { it in combined || it == MailboxRole.Scheduled }
             .forEach { role -> add(pinned(SidebarPin.Role(role), combined[role].orEmpty())) }
         if (findDates) add(pinned(SidebarPin.Upcoming, emptyList()))
+        // A view filters mail rather than holding it, so like Conversations it shows no count.
+        views.forEach { view ->
+            val pin = SidebarPin.View(view.id)
+            add(SidebarMailbox(view.name, pin.symbol, pin, folders = emptyList()))
+        }
         sharedFolders(accounts).flatMap { it.flatten() }.forEach { folder ->
             add(
                 SidebarMailbox(

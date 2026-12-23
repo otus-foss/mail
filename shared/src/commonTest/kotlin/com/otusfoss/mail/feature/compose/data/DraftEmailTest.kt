@@ -106,6 +106,21 @@ class DraftEmailTest {
     }
 
     @Test
+    fun aFileWithoutANameIsWrittenWithoutOne() {
+        val file = DraftAttachment("f1", "", "text/calendar", 512, AttachmentBlob("a1", "b9"))
+        val email = Draft("a1", attachments = listOf(file)).toEmail("dr")
+        val (_, part) =
+            email
+                .getValue("bodyStructure")
+                .jsonObject
+                .getValue("subParts")
+                .jsonArray
+                .map { it.jsonObject }
+        assertEquals("text/calendar", part.type)
+        assertFalse("name" in part.keys)
+    }
+
+    @Test
     fun aFileStillUploadingToTheDraftsAccountWaitsForALaterSave() {
         val moved = DraftAttachment("f1", "plan.pdf", "application/pdf", 2048, AttachmentBlob("a2", "b9"))
         val email = Draft("a1", body = "See attached.", attachments = listOf(moved)).toEmail("dr")

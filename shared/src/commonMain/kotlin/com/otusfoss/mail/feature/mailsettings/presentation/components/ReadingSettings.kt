@@ -18,10 +18,13 @@ import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 
 /**
- * The Mail behavior page's Reading rows: marking mail read, quoted text, downloading mail ahead, and
- * finding the dates in it.
+ * The Mail behavior page's Reading rows: marking mail read, quoted text, downloading mail ahead,
+ * finding the dates in it, and [storage], the page of what stays on the device.
  */
-internal fun readingRows(state: MailBehaviorState): List<SettingRowSpec> {
+internal fun readingRows(
+    state: MailBehaviorState,
+    storage: SettingRowSpec,
+): List<SettingRowSpec> {
     val read = state.behavior.read
     return listOf(
         ToggleRowSpec(
@@ -54,6 +57,7 @@ internal fun readingRows(state: MailBehaviorState): List<SettingRowSpec> {
             description = "Due dates, tickets, and expiring codes, found on this device",
             keywords = listOf("Deadlines", "Bills", "Reminders"),
         ),
+        storage,
     )
 }
 

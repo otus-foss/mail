@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.read.data
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.cache.TrimCutoffs
 import com.otusfoss.mail.core.mail.EmailAddress
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.receivedAt
@@ -186,7 +187,7 @@ class JmapMessageBodiesTest {
             val again = bodies.content(opened).last()
             assertEquals("Kept text", again?.text)
             assertEquals(1, requests.size, "The second open sends nothing")
-            cache.trim(CacheKind.Body, Instant.parse("2026-10-05T00:00:00Z").toEpochMilliseconds())
+            cache.trim(CacheKind.Body, TrimCutoffs(Instant.parse("2026-10-05T00:00:00Z").toEpochMilliseconds()))
             assertTrue(cache.readAll("ada", CacheKind.Body).isEmpty(), "Older bodies can be trimmed")
         }
 

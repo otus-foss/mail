@@ -32,6 +32,8 @@ import com.otusfoss.mail.feature.folders.domain.FolderChangeStore
 import com.otusfoss.mail.feature.folders.domain.FolderColorStore
 import com.otusfoss.mail.feature.folders.domain.FolderNudgeStore
 import com.otusfoss.mail.feature.folders.domain.ReadLaterStore
+import com.otusfoss.mail.feature.inbox.domain.SavedView
+import com.otusfoss.mail.feature.inbox.domain.SavedViewStore
 import com.otusfoss.mail.feature.notifications.domain.MailStateStore
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviewStore
 import com.otusfoss.mail.feature.notifications.domain.forgetAccount
@@ -41,8 +43,9 @@ import kotlinx.serialization.json.JsonObject
  * App-private settings and mail kept on this device only; null where a platform keeps none. The
  * [cache], the [downloads] folder of attachments, and the relay route's [images] stay in memory
  * where a platform has no database, folder, or stores. [relayTokens] holds each image relay's
- * unspent Privacy Pass tokens, which no account owns. [reminders] bring mail back at a time; see
- * docs/reminders.md. [dates] holds what the user made of a mail's dates; see docs/dates.md.
+ * unspent Privacy Pass tokens, and [views] the saved views, which no account owns. [reminders] bring
+ * mail back at a time; see docs/reminders.md. [dates] holds what the user made of a mail's dates;
+ * see docs/dates.md.
  */
 class MailDeviceStores(
     val folders: FolderStores = FolderStores(),
@@ -56,6 +59,7 @@ class MailDeviceStores(
     val relayTokens: DeviceStore<String, RelayTokenRecord>? = null,
     val reminders: DeviceStore<MessageKey, Reminder>? = null,
     val dates: DeviceStore<MessageKey, DateDecision>? = null,
+    val views: DeviceStore<String, SavedView>? = null,
 ) {
     /**
      * What each store keeps of one login, dropped when its account is removed. Every store that
@@ -113,6 +117,7 @@ class MailDeviceStores(
                 opened(RelayTokenStore),
                 opened(ReminderStore),
                 opened(MailDateStore),
+                opened(SavedViewStore),
             )
         }
     }

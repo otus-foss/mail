@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.relay.data.platformRelayHttp
 import com.otusfoss.mail.core.relay.domain.RelayHealth
 import com.otusfoss.mail.core.relay.domain.RelayTokenStore
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
+import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import kotlin.time.Instant
@@ -29,7 +30,9 @@ import kotlin.time.Instant
  * run from a timer while the process lives. [relayHealth] answers Settings' Test connection; null
  * asks the relay itself, over a connection of its own. [wakeReminders] runs
  * [ReminderServices.check] at a time, even with the app closed, where the platform can. [calendar]
- * opens the phone's calendar app; null where the platform offers none.
+ * opens the phone's calendar app; null where the platform offers none. [savedBehavior] is the
+ * settings the process keeps, which say how long each account's mail stays and drop a removed
+ * account's choice.
  */
 class MailPlatform(
     internal val nightly: NightlyUpdates = NightlyUpdates(),
@@ -46,6 +49,7 @@ class MailPlatform(
     internal val trackForwards: Boolean = false,
     internal val wakeReminders: (Instant) -> Unit = {},
     internal val calendar: PhoneCalendar? = null,
+    internal val savedBehavior: () -> MailBehaviorState? = { null },
 ) {
     /** Answers Settings' Test connection; nothing of it is built before the first tap. */
     internal val relayHealth: RelayHealth by lazy { relayHealth ?: RelayHttpHealth(platformRelayHttp()) }
