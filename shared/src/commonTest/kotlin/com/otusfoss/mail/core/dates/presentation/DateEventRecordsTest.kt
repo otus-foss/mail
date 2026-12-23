@@ -123,7 +123,7 @@ class DateEventRecordsTest {
         save(12)
         val row = offerMessage("ticket").copy(emailId = "ticket")
 
-        val undo = dates.putAwayTickets(row, today = LocalDate(2027, 3, 12))
+        val undo = checkNotNull(dates.putAwayTickets(row, today = LocalDate(2027, 3, 12)))
         assertEquals("u12", uid(12))
         assertEquals(LocalDate(2027, 3, 12), dates.decisions[mail]?.putAway)
         undo()

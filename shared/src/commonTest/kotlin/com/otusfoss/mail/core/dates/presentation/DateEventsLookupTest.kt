@@ -75,6 +75,28 @@ class DateEventsLookupTest {
         }
 
     @Test
+    fun anOlderLookupAnsweredLastChangesNothing() =
+        runTest {
+            val events = scene.events(this)
+            val slow = CompletableDeferred<Unit>()
+            scene.calendar.held = slow
+            scene.open(this, events).cancel()
+            runCurrent()
+
+            // Meanwhile another device saved the event, and the date is opened again.
+            scene.calendar.held = null
+            scene.calendar.answer = FakeDateCalendar.found(EventState.AtDate)
+            val view = scene.open(this, events)
+            scene.calendar.answer = FakeDateCalendar.found(EventState.Missing)
+            slow.complete(Unit)
+            runCurrent()
+
+            assertTrue(events.isSaved(scene.ticket))
+            assertEquals(FakeDateCalendar.found(EventState.AtDate), events.lookUp(scene.ticket))
+            view.cancel()
+        }
+
+    @Test
     fun nothingIsAskedWhileTheSwitchIsOff() =
         runTest {
             val events = scene.events(this)

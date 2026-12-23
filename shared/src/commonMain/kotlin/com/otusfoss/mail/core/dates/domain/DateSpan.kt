@@ -8,18 +8,26 @@ import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /** When a date goes into a calendar, on the device's clock. */
 sealed interface DateSpan {
     /** The day it starts. */
     val firstDay: LocalDate
 
-    /** From [start], a clock time of [zone], for [minutes] of real time. */
+    /**
+     * From [starts], shown on the clock of [zone], for [minutes] of real time. The clock alone would
+     * not do, since it shows one hour twice on the night it goes back.
+     */
     data class Timed(
-        val start: LocalDateTime,
+        val starts: Instant,
         val zone: TimeZone,
         val minutes: Int,
     ) : DateSpan {
+        constructor(start: LocalDateTime, zone: TimeZone, minutes: Int) : this(start.toInstant(zone), zone, minutes)
+
+        val start: LocalDateTime get() = starts.toLocalDateTime(zone)
+
         override val firstDay: LocalDate get() = start.date
     }
 
@@ -37,8 +45,10 @@ fun DateSpan.movedTo(
 ): DateSpan =
     when (this) {
         is DateSpan.Days -> copy(firstDay = day)
-        is DateSpan.Timed -> copy(start = LocalDateTime(day, time ?: start.time).shownIn(zone))
+        is DateSpan.Timed -> LocalDateTime(day, time ?: start.time).let { if (it == start) this else startingAt(it) }
     }
+
+private fun DateSpan.Timed.startingAt(clock: LocalDateTime): DateSpan = copy(starts = clock.toInstant(zone))
 
 /**
  * Where this date falls on the clock of [zone]. A deadline, like a date without a time, takes whole
@@ -60,13 +70,10 @@ fun MailDate.span(zone: TimeZone): DateSpan {
         }
     // A clock that a change skips can leave nothing between the two.
     val lasts = (ends - starts).inWholeMinutes.toInt().takeIf { it > 0 } ?: length
-    return DateSpan.Timed(starts.toLocalDateTime(zone), zone, lasts)
+    return DateSpan.Timed(starts, zone, lasts)
 }
 
 private fun MailDate.wholeDays(): Int = minutes?.let { (it + A_DAY - 1) / A_DAY }?.coerceAtLeast(1) ?: 1
-
-/** This clock as [zone] shows it, which differs for a time that a clock change skips. */
-private fun LocalDateTime.shownIn(zone: TimeZone): LocalDateTime = toInstant(zone).toLocalDateTime(zone)
 
 private const val AN_HOUR = 60
 private const val A_DAY = 24 * 60

@@ -1,7 +1,9 @@
 package com.otusfoss.mail.core.dates.presentation
 
+import com.otusfoss.mail.core.dates.domain.DateDecision
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.Withdrawal
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.LocalDate
 
@@ -18,6 +20,10 @@ internal fun MailDates.datesFrom(day: LocalDate): Map<MessageKey, List<MailDate>
         .mapValues { (_, dates) -> dates.filter { it.day >= day } }
         .filterValues { it.isNotEmpty() }
 
+/** What each mail takes back from the older mail of its conversation, for those that do. */
+internal val MailDates.withdrawing: Map<MessageKey, List<Withdrawal>>
+    get() = shown.records.mapValues { it.value.found.withdrawals }.filterValues { it.isNotEmpty() }
+
 /**
  * What the user chose about each mail's dates that can move its row. An event found in the calendar
  * or saved to it is no such choice, so looking one up does not load the list again.
@@ -28,11 +34,12 @@ internal val MailDates.rowChoices: Map<MessageKey, Pair<List<MailDate>?, LocalDa
             .filterValues { it.dates != null || it.awayUntil != null }
             .mapValues { (_, decision) -> decision.dates to decision.awayUntil }
 
-/** The last day that [named], the dates of [mail] as found, or an earlier decision know of. */
+/** The last day that [named], the dates of [mail] as found, or the decision [before] know of. */
 internal fun MailDates.lastDay(
     mail: MessageKey,
     named: List<MailDate>,
+    before: DateDecision?,
 ): LocalDate? {
     val found = shown.records[mail]?.found?.dates
-    return (named + found.orEmpty()).map { it.day }.plus(listOfNotNull(current[mail]?.until)).maxOrNull()
+    return (named + found.orEmpty()).map { it.day }.plus(listOfNotNull(before?.until)).maxOrNull()
 }

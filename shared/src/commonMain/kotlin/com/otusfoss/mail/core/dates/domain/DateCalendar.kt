@@ -2,10 +2,12 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.calendars.domain.CalendarChoice
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import kotlinx.datetime.LocalTime
 
 /** A mail's date, as the calendar is asked about it. */
 data class CalendarDate(
     val mail: MessageKey,
+    /** With the uid of a calendar file that only another mail about its booking has. */
     val date: MailDate,
     /** The registrable domain of the mail's verified sender, which a booking number belongs to. */
     val sender: String? = null,
@@ -13,6 +15,8 @@ data class CalendarDate(
     val uid: String? = null,
     /** Whether the mail holds another date of the same booking, as for a trip there and back. */
     val sharesBooking: Boolean = false,
+    /** The time the mail names, when the day alone would name two of its dates, as two sessions. */
+    val session: LocalTime? = null,
     /** The time zone of the event this device saved, which the date's own times are of. */
     val zone: String? = null,
     /**

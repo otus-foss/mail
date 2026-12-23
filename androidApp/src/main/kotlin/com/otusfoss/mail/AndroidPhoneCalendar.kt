@@ -10,7 +10,6 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
-import kotlinx.datetime.toInstant
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -61,7 +60,6 @@ class AndroidPhoneCalendar(
 private fun DateSpan.bounds(): Pair<Long, Long> =
     when (this) {
         is DateSpan.Timed -> {
-            val starts = start.toInstant(zone)
             starts.toEpochMilliseconds() to (starts + minutes.minutes).toEpochMilliseconds()
         }
 

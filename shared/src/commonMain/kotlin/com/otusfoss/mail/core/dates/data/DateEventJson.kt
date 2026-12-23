@@ -11,6 +11,8 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.format.char
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -78,7 +80,14 @@ private fun updating(
 private fun DateSpan.written(): Map<String, JsonElement> =
     when (this) {
         is DateSpan.Timed -> {
-            times(start, JsonPrimitive(zone.id), allDay = false, duration = minutes.minutes.toIsoString())
+            // The clock of the zone names the first of an hour that comes twice, so the second is written in UTC.
+            val clock = zone.takeIf { start.toInstant(it) == starts } ?: UTC
+            times(
+                starts.toLocalDateTime(clock),
+                JsonPrimitive(clock.id),
+                allDay = false,
+                duration = minutes.minutes.toIsoString(),
+            )
         }
 
         is DateSpan.Days -> {
@@ -119,3 +128,6 @@ private val JSCALENDAR =
 private val QUIET = mapOf("sendSchedulingMessages" to JsonPrimitive(false))
 
 private const val CREATION = "date"
+
+/** UTC by its name in the time zone database, which is what JSCalendar takes. */
+private val UTC = TimeZone.of("Etc/UTC")

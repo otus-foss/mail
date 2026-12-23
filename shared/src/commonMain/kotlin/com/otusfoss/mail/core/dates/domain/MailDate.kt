@@ -49,6 +49,8 @@ data class MailDate(
     val source: DateSource,
     /** The day the mail itself names, once the user chose another. It tells the date from the mail's others. */
     val found: LocalDate? = null,
+    /** The time the mail itself names, once the user chose another. It tells two sessions on one day apart. */
+    val foundTime: LocalTime? = null,
     /** The uid the mail's calendar file gives the event, which its calendar event takes. */
     val uid: String? = null,
     /** The month a bill is for, when its mail names one, which need not be the month it is due in. */
@@ -61,9 +63,12 @@ internal val MailDate.bookingNumber: String? get() = booking?.substringBefore('|
 /** The day the mail names, which is not [MailDate.day] once the user chose another. */
 internal val MailDate.namedDay: LocalDate get() = found ?: day
 
+/** The time the mail names, which is not [MailDate.time] once the user chose another. */
+internal val MailDate.namedTime: LocalTime? get() = foundTime ?: time
+
 /**
- * This date on [day] at [time], as the user chose them on a device in [zone]. [MailDate.found] holds
- * the day the mail names while [day] is another one.
+ * This date on [day] at [time], as the user chose them on a device in [zone]. [MailDate.found] and
+ * [MailDate.foundTime] hold the day and the time the mail names while these are others.
  */
 fun MailDate.movedTo(
     day: LocalDate,
@@ -74,7 +79,8 @@ fun MailDate.movedTo(
         day = day,
         time = time,
         offset = offsetOn(day, time, zone),
-        found = (found ?: this.day).takeIf { it != day },
+        found = namedDay.takeIf { it != day },
+        foundTime = namedTime.takeIf { it != time },
     )
 
 /**
@@ -103,12 +109,18 @@ private fun TimeZone.has(
     time: LocalTime?,
 ): Boolean = offset != null && time != null && offsetAt(LocalDateTime(day, time).toInstant(offset)) == offset
 
-/** Whether [other] is this date of its mail, whatever day and time the user gave one of them. */
+/**
+ * Whether [other] is this date of its mail, whatever day and time the user gave one of them. A time
+ * that only one of them names tells nothing, since a later reading can add it.
+ */
 internal fun MailDate.isSameDateAs(other: MailDate): Boolean =
-    kind == other.kind &&
-        booking == other.booking &&
-        title == other.title &&
-        (found ?: day) == (other.found ?: other.day)
+    kind == other.kind && booking == other.booking && title == other.title && isNamedWith(other)
+
+/** Whether the mail names both for one day and time, as far as it gives both a time. */
+internal fun MailDate.isNamedWith(other: MailDate): Boolean {
+    val times = listOfNotNull(namedTime, other.namedTime)
+    return namedDay == other.namedDay && times.distinct().size < 2
+}
 
 /** By day, then time, a day without a time first. */
 internal fun List<MailDate>.soonestFirst(): List<MailDate> =

@@ -6,9 +6,12 @@ import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.SavedDate
+import com.otusfoss.mail.core.dates.domain.isNamedWith
 import com.otusfoss.mail.core.dates.domain.isSameDateAs
 import com.otusfoss.mail.core.dates.domain.namedDay
+import com.otusfoss.mail.core.dates.domain.namedTime
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import kotlinx.datetime.LocalDate
 
 /** The event that this device knows holds [date] of [mail]; null when it knows of none. */
 fun MailDates.event(
@@ -62,8 +65,13 @@ private fun DateRecord?.cardEvent(
             ?.firstOrNull()
     val added =
         filed?.let { file ->
-            val named = asRead.namedDay.takeIf { it != file.day }
-            asRead.copy(day = file.day, time = file.time, offset = file.offset, found = named)
+            asRead.copy(
+                day = file.day,
+                time = file.time,
+                offset = file.offset,
+                found = asRead.namedDay.takeIf { it != file.day },
+                foundTime = asRead.namedTime.takeIf { it != file.time },
+            )
         } ?: asRead
     val apart = date.day != asRead.day || date.time != asRead.time
     return SavedDate(uid, added, zone, written = true, apart = apart)
@@ -71,17 +79,37 @@ private fun DateRecord?.cardEvent(
 
 /** [dated] as the calendar is asked about it. */
 internal fun MailDates.calendarDate(dated: DatedMail): CalendarDate {
-    val sender = shown.records[dated.mail]?.sender
-    val saved = event(dated.mail, dated.date)
+    val (mail, date) = dated
+    val sender = shown.records[mail]?.sender
+    val saved = event(mail, date)
+    val namings = namings(dated, sender)
+    val shared = date.booking != null && namings.any { it.size > 1 }
+    // A reminder has no file, and its event may be the one of the confirmation's file.
+    val filed = date.copy(uid = date.uid ?: fileUid(dated, namings, shared))
     return CalendarDate(
-        dated.mail,
-        dated.date,
+        mail,
+        filed,
         sender,
         uid = saved?.uid,
-        sharesBooking = sharesBooking(dated.mail.loginId, sender, dated.date.booking),
+        sharesBooking = shared,
+        session = date.namedTime.takeIf { namings.any { it.hasTwoOn(date.namedDay) } },
         zone = saved?.zone,
-        written = added(dated.mail.loginId, dated.date.uid),
+        written = added(mail.loginId, filed.uid),
     )
+}
+
+/**
+ * The uid of the calendar file that came with one of these [namings] of the booking of [dated], if
+ * any one this device added. A booking [shared] by several dates has a file for each.
+ */
+private fun MailDates.fileUid(
+    dated: DatedMail,
+    namings: List<List<MailDate>>,
+    shared: Boolean,
+): String? {
+    if (dated.date.booking == null) return null
+    val uids = namings.flatten().filter { !shared || it.isNamedWith(dated.date) }.mapNotNull { it.uid }
+    return uids.firstOrNull { added(dated.mail.loginId, it) } ?: uids.firstOrNull()
 }
 
 /** Whether this device added the event of a file's [uid], from any mail of the login. */
@@ -95,20 +123,32 @@ private fun MailDates.added(
         }
 
 /**
- * Whether a mail of this login and [sender] gives [booking] two dates, as a confirmation of a trip
- * there and back does. A reminder of one of them then shares it too.
+ * What each mail that can name the event of [dated] gives under its name. For a booking that is every
+ * mail of this login and [sender] about it: when a confirmation gives it two dates, as of a trip there
+ * and back, a reminder of one of them shares it too. Any other date is its own mail's alone.
  */
-private fun MailDates.sharesBooking(
-    loginId: String,
+private fun MailDates.namings(
+    dated: DatedMail,
     sender: String?,
-    booking: String?,
-): Boolean =
-    booking != null &&
-        shown.records.any { (mail, record) ->
-            mail.loginId == loginId &&
-                record.sender == sender &&
-                record.found.dates.count { it.booking == booking } > 1
-        }
+): List<List<MailDate>> {
+    val (own, date) = dated
+    val booking = date.booking
+    if (booking == null || sender == null) {
+        val dates =
+            shown.records[own]
+                ?.found
+                ?.dates
+                .orEmpty()
+        return listOf(dates.filter { it.kind == date.kind && it.booking == booking && it.title == date.title })
+    }
+    return shown.records
+        .filter { (mail, record) -> mail.loginId == own.loginId && record.sender == sender }
+        .map { (_, record) -> record.found.dates.filter { it.booking == booking } }
+}
+
+/** Whether two of these are on [day], at different times or one at none. */
+private fun List<MailDate>.hasTwoOn(day: LocalDate): Boolean =
+    filter { it.namedDay == day }.distinctBy { it.namedTime }.size > 1
 
 private fun MailDates.recordEvent(
     mail: MessageKey,
@@ -124,7 +164,7 @@ private fun MailDates.recordEvent(
     val kept = entry?.let { new -> new.copy(written = new.written || saved.any { it.written && it.uid == new.uid }) }
     val events = others.take(at) + listOfNotNull(kept) + others.drop(at)
     if (events == saved) return
-    val until = lastDay(mail, listOf(date)) ?: return
+    val until = lastDay(mail, listOf(date), before) ?: return
     val next = before?.copy(events = events, until = until) ?: DateDecision(null, until, events = events)
     write(mapOf(mail to next))
 }
