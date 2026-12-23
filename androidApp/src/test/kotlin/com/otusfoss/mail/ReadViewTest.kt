@@ -19,6 +19,7 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
@@ -44,6 +45,7 @@ class ReadViewTest {
         pages: List<MailMessage> = listOf(row),
         newFolder: NewFolderSheet? = null,
         showQuotes: Boolean = false,
+        theme: ThemeBase = ThemeBase.Otus,
         onClose: () -> Unit = {},
     ) {
         val own = OwnAddresses(mapOf("acc" to listOf(fixtures.alex.address)))
@@ -51,7 +53,7 @@ class ReadViewTest {
             fixtures.read(pages, writer, { unsubscribed++ }, newFolder, own, toasts) {
                 if (showQuotes) display = quotesShown(display)
             }
-        compose.showRead(row, fixtures.actions(), context, onClose = onClose)
+        compose.showRead(row, fixtures.actions(), context, palette(theme), onClose)
     }
 
     /** [display] with replies showing their quotes, as the "Show quotes" setting does. */
@@ -184,6 +186,14 @@ class ReadViewTest {
             "Mute conversation",
         ).forEach { assertTrue(it, exists(it)) }
         compose.screenshot("read/menu")
+    }
+
+    @Test
+    fun theMenuInLight() {
+        show(fixtures.threadRow, fixtures.thread, theme = ThemeBase.Light)
+        compose.waitForShown("6 messages")
+        openMenu()
+        compose.screenshot("read/menu_light")
     }
 
     @Test

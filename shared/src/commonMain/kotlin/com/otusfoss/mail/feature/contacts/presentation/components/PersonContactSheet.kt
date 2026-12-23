@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_group_add
 import com.otusfoss.core.designsystem.resources.symbol_person_add
@@ -67,7 +68,12 @@ internal fun PersonContactSheet(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            Text(person.address, Modifier.sheetInset(), color = OtusColors.text2)
+            Text(
+                person.address,
+                Modifier.sheetInset().fillMaxWidth(),
+                color = OtusColors.text2,
+                textAlign = TextAlign.Center,
+            )
             val create = {
                 state.prefill = newDraft(person)
                 onNew()
