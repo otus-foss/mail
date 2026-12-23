@@ -47,5 +47,5 @@ internal fun rememberCategoryView(
     val tabs = categories?.let { CategoryTabs(it, tab, unread) { picked -> selected = picked.storageValue } }
     val shown = remember(messages, categories, tab) { tabs?.shown(messages) ?: messages }
     val paging = rememberCategoryPaging(tabs?.selected, shown.size, status, page.onLoadMore)
-    return CategoryView(tabs, shown, ListedMail(shown, filters.applied), paging)
+    return CategoryView(tabs, shown, ListedMail(shown, filters.applied, tabs?.selected), paging)
 }

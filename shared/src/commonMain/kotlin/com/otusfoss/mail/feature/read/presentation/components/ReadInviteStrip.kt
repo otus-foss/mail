@@ -42,7 +42,7 @@ internal fun pageInvite(
     actions: ReadStripActions,
 ): InviteCardState? {
     val file = files.firstOrNull { it.isInvite } ?: return null
-    LaunchedEffect(page.id, file.blobId) { actions.invites.load(InviteFile(page, file)) }
+    LaunchedEffect(actions.invites, page.id, file.blobId) { actions.invites.load(InviteFile(page, file)) }
     return actions.invites.of(page.id)
 }
 

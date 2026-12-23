@@ -146,9 +146,12 @@ gives back, does not open the message again.
 
 The Inbox then shows its own mail, without a folder pill's, and loads again. The row that lists
 the message, alone or in its conversation, opens as a tap would, so Mark read on open applies.
+When the Inbox's filters hide the message, they come off.
 When "Show mail from" hides the message's account, the pages show that account. A message that
 left the inbox or was deleted since the alert, on this device or another, is not listed any more,
-so a toast says so and the Inbox stays.
+so a toast says so and the Inbox stays. An Inbox that could not load shows its own notice instead,
+since the message may still be there. An alert for mail in another folder, which only a phone rule
+can cause, does not open its message yet: the Inbox does not list it.
 
 ### Buttons
 

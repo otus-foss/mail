@@ -29,6 +29,15 @@ internal class DeviceSavedDrafts(
     }
 }
 
-/** The draft with its signature and quote as part of its text and HTML, as a saved copy holds them. */
+/**
+ * The draft with its signature and quote as part of its text and HTML, as a saved copy holds them.
+ * The signature's images become the draft's own inline images.
+ */
 private fun Draft.whole(): Draft =
-    copy(body = textContent(), html = htmlContent().orEmpty(), quote = "", signature = Signature())
+    copy(
+        body = textContent(),
+        html = htmlContent().orEmpty(),
+        quote = "",
+        signature = Signature(),
+        attachments = (attachments + signature.images).distinctBy { it.id },
+    )
