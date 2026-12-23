@@ -116,7 +116,8 @@ whether the sender can be trusted.
    avant le", "Consegna entro"), with the date after it or in the next cell. It has at most two
    words before the limit, or a colon after it, which a sentence has not. One of an offer, a
    delivery, opening hours, validity, an order, a job application, or a contract's term is none, and
-   neither is one that says who did something.
+   neither is one that says who did something. A day until which the reader may cancel for free is
+   never a day to pay or to keep ("Kostenlos stornierbar bis", "Cancellazione gratuita entro").
 8. **Dates a phrase never takes.** A date that its sentence gives as an example ("for example", "per
    esempio") is none. A phrase followed by a term ("due within 14 days", "zahlbar innert 30 Tagen",
    "due upon receipt") gives nothing. A document's own date ("invoice date", "Rechnungsdatum",

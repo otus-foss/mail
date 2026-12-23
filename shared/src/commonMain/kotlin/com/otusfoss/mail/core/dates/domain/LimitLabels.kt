@@ -21,6 +21,7 @@ internal fun DateLine.limitLabelCues(): List<Cue> {
                 label.length <= LONGEST_LABEL &&
                 label.none { it in ".!?,%" } &&
                 !NOT_A_LIMIT.containsMatchIn(label) &&
+                !FREE_TO_CANCEL.containsMatchIn(label) &&
                 !SPOKEN.containsMatchIn(label) &&
                 !LURES.containsMatchIn(label)
         }

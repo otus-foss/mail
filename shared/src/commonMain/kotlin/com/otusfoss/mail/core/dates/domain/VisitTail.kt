@@ -70,7 +70,18 @@ private val CONDITIONAL =
         """(?<![\p{L}])(?:if|unless|in case|falls|wenn|sollten?|sofern|si|se|s'il|qualora)""" +
             """(?![\p{L}])[^,;:!?]*""",
     )
-private val FREE_TO_CANCEL = Regex("""(?:free|kostenlose) (?:cancellation|stornierung)\p{L}{0,4}""")
+
+/** A day until which the reader may cancel for free takes nothing back and is no limit to keep. */
+internal val FREE_TO_CANCEL =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:free|kostenlose[rn]?|kostenfreie[rn]?|gratis) """ +
+            """(?:cancell?ation|storn|abmeld)\p{L}{0,9}|""" +
+            """(?:kostenlos|kostenfrei|gratis) (?:storn|annullier)\p{L}{0,9}|stornierbar|annullierbar|""" +
+            """cancel (?:for )?(?:free|at no (?:cost|charge))(?: of charge)?|""" +
+            """(?:storn|abmeld|cancell?ation|annulation|annuler|cancellazione|annullamento|disdetta)\p{L}{0,9} """ +
+            """(?:kostenlos|kostenfrei|gratis|free(?: of charge)?|gratuite?|gratuitement|sans frais|""" +
+            """gratuit[ao]|senza (?:costi|spese|penali))(?= :?(?:bis|until|before|jusqu|avant|entro|fino)))""",
+    )
 
 /** What a reader is asked not to do, and words of money or size that say nothing of the visit. */
 private val HARMLESS =
