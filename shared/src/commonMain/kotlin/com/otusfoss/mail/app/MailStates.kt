@@ -18,6 +18,7 @@ import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.core.settings.presentation.AddressPinsState
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
+import com.otusfoss.mail.feature.inbox.presentation.SavedViewsState
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
 import com.otusfoss.mail.feature.mailsettings.presentation.StorageState
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
@@ -75,6 +76,8 @@ internal class MailStates(
                     .toSet()
             },
         ) { list.refreshAll() }
+
+    val views = SavedViewsState(services.stores.views)
 
     val addressPins = AddressPinsState(services.stores.addressPins)
 

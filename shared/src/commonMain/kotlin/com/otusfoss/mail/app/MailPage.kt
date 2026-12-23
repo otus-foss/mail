@@ -24,6 +24,9 @@ internal sealed interface MailPage {
     /** A page of Settings, which the settings routing draws. */
     sealed interface SettingsPage : MailPage
 
+    /** A list of the mail in some folders, which the folder routing draws. */
+    sealed interface FolderMail : MailPage
+
     data object Inbox : Fixed
 
     data object Settings : Fixed, SettingsPage
@@ -138,15 +141,15 @@ internal sealed interface MailPage {
     data class Folder(
         val accountId: String,
         val folderId: String,
-    ) : MailPage
+    ) : FolderMail
 
     /** One system folder of every account, such as the Trash of all of them. */
     data class Combined(
         val role: MailboxRole,
-    ) : MailPage
+    ) : FolderMail
 
     /** Every account's Read later folder. */
-    data object ReadLater : Fixed
+    data object ReadLater : Fixed, FolderMail
 
     /** Every thread where the user and someone else both wrote, across accounts. */
     data object Conversations : Fixed
@@ -154,7 +157,19 @@ internal sealed interface MailPage {
     /** One of the user's folders, merged across accounts; [key] is its lower-case path. */
     data class Shared(
         val key: List<String>,
+    ) : FolderMail
+
+    /** The saved view with [id]. */
+    data class View(
+        val id: String,
     ) : MailPage
+
+    /** The editor of the saved view with [id]. */
+    data class ViewEditor(
+        val id: String,
+    ) : MailPage {
+        override val parent = View(id)
+    }
 
     /** Every login's contacts. */
     data object Contacts : Fixed

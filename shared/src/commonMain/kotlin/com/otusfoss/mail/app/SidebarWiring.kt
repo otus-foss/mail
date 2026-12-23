@@ -42,6 +42,7 @@ internal fun AppSidebar(
             SidebarCounter(scope.accountId, layout.counts),
             states.folders.colors::groupColorOf,
             coloring::open,
+            states.sidebarViews,
         ),
         footer,
         onPickScope = { picking = true },

@@ -368,6 +368,29 @@ header; search still shows its own filters.
 - `MailBehaviorStore` saves the row as one value with a pill per line. Lines this version doesn't
   know are skipped.
 
+## Saved views
+
+A view is a list the user saved under a name: its filters, sort order, and search text.
+
+- While every filter shows, the bar holds **Save view** beside Reset. It waits, disabled, until a
+  filter or search text narrows the list. The save sheet suggests a name from the first three
+  filters, in the words of their pills. Saving opens the view and pins it last in the sidebar.
+- A view saved from the Inbox reads what **Inbox shows** picks. One saved from a search of the Inbox
+  reads every folder but Spam and Trash, and one saved from a folder's page keeps that page's folders
+  as its folder filter. A search's people, days, and account become filters. A search of several
+  accounts cannot be saved, because the filters hold one account.
+- The view's page (`MailPage.View`) is a list page like any other. Changing its filters narrows it
+  for now; Reset and **Clear search and filters** return to the view's own. The search field starts
+  with the view's text. That text matches loaded mail, as every search does.
+- **Edit view** in the same bar opens the editor: the name, every filter whatever the panel's
+  settings leave out, the sort order, and **Delete view**. Save needs one filter or search text.
+- A folder or account that no longer exists narrows nothing, so the other filters keep working. It
+  reads "Missing folder" or "Missing account" until the user picks another.
+- Views are kept on this device by `SavedViewStore`, each as JSON with a version. Fields and choices
+  a version does not know are left out when it reads a view. `StoredFilters` is that form, and
+  `InboxFiltersSaver` uses it too.
+- Views cannot nest filters, choose a layout, sync, or be exported yet.
+
 ## Categories
 
 With **Mail behavior › Inbox › Categories** on, the pill row starts with the category pills:

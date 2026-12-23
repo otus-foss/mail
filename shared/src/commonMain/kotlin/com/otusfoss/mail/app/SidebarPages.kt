@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.mailbox.presentation.READ_LATER_TITLE
 import com.otusfoss.mail.core.mailbox.sharedFolder
 import com.otusfoss.mail.core.mailbox.sharedFolders
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.presentation.SidebarPinOption
 import com.otusfoss.mail.feature.inbox.presentation.ListBase
 import com.otusfoss.mail.feature.inbox.presentation.conversationsScope
@@ -25,9 +26,8 @@ internal fun SidebarSettingsPage(
     navigation: MailNavigation,
     onBack: () -> Unit,
 ) {
-    val accounts = states.folders.all.accounts
     // Not remembered: folder colors change apart from the accounts.
-    val options = sidebarPinOptions(accounts, states.folders.colors::groupColorOf)
+    val options = states.sidebarPinOptions()
     if (page == MailPage.PinnedSettings) {
         PinnedSettingsScreen(states.behavior, options, onBack)
     } else {
@@ -40,20 +40,22 @@ internal fun SidebarSettingsPage(
     }
 }
 
-/** Every mailbox the sidebar can show, as Settings lists it; [colorOf] names a folder's icon color. */
-internal fun sidebarPinOptions(
-    accounts: List<AccountFolders>,
-    colorOf: (SharedFolder) -> String?,
-): List<SidebarPinOption> =
-    pinnableMailboxes(accounts).map { mailbox ->
+/** Every mailbox and saved view the sidebar can show, as Settings lists it. */
+internal fun MailStates.sidebarPinOptions(): List<SidebarPinOption> =
+    pinnableMailboxes(folders.all.accounts, views = sidebarViews).map { mailbox ->
         val folder = mailbox.shared
         SidebarPinOption(
             mailbox.pin,
             mailbox.title,
             mailbox.icon,
-            group = if (folder == null) "Mailboxes" else "Folders",
+            group =
+                when (mailbox.pin) {
+                    is SidebarPin.View -> "Views"
+                    is SidebarPin.Folder -> "Folders"
+                    else -> "Mailboxes"
+                },
             path = folder?.path ?: listOf(mailbox.title),
-            tint = folder?.let { FolderColor.named(colorOf(it)).tint },
+            tint = folder?.let { FolderColor.named(folders.colors.groupColorOf(it)).tint },
         )
     }
 

@@ -10,6 +10,7 @@ import com.otusfoss.mail.app.MailPlatform
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.feature.inbox.domain.SavedView
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -96,6 +97,7 @@ class FakeFolderServer {
         instantPush: InstantPush? = null,
         folderColorStore: DeviceStore<FolderKey, String>? = null,
         withBob: Boolean = false,
+        views: DeviceStore<String, SavedView>? = null,
         host: MailPlatform = MailPlatform(instantPush = instantPush),
         pickers: MailPickers = MailPickers(),
     ): MailServices {
@@ -106,7 +108,7 @@ class FakeFolderServer {
         }
         return MailServices(
             store,
-            stores = MailDeviceStores(FolderStores(colors = folderColorStore)),
+            stores = MailDeviceStores(FolderStores(colors = folderColorStore), views = views),
             pickers = pickers,
             host = host,
         ) {

@@ -24,7 +24,7 @@ internal fun accountValue(
     draft: InboxFilters,
     options: FilterOptions,
 ): FilterRowValue =
-    draft.account?.let { id -> FilterRowValue(options.account(id)?.name ?: id, set = true) }
+    draft.account?.let { id -> FilterRowValue(options.accountName(id), set = true) }
         ?: FilterRowValue("All", set = false)
 
 /**
@@ -66,6 +66,10 @@ internal fun dateValue(
     dateFormatter: DateFormatter,
 ): String = (date as? DateFilter.Range)?.let { rangeLabel(it, dateFormatter) } ?: date.label
 
+/** A chosen account's name, or its id while the page does not list it. */
+internal fun FilterOptions.accountName(id: String): String =
+    account(id)?.name ?: if (gone.account(id)) "Missing account" else id
+
 /** A chosen folder's label, telling it apart from folders of the same name. */
 internal fun FilterOptions.folderLabel(ref: FolderRef): FolderLabel =
-    labels[ref.key] ?: FolderLabel(folder(ref.key)?.name ?: "Folder")
+    labels[ref.key] ?: FolderLabel(if (gone.folder(ref)) "Missing folder" else "Folder")

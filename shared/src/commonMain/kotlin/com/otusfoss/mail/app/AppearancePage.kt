@@ -87,7 +87,7 @@ internal fun MailBehaviorPage(
         states.behavior,
         rememberFolderPills(states),
         // Not remembered: folder colors change apart from the accounts.
-        sidebarPinOptions(states.folders.all.accounts, states.folders.colors::groupColorOf),
+        states.sidebarPinOptions(),
         rememberSharedFolders(states).map { FolderOption(it.path, states.folders.colors.groupColorOf(it)) },
         pages,
         storageRow(states.storage, states.accounts.accounts, pages.storage),

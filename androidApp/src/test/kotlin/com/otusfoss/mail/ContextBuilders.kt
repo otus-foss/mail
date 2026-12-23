@@ -22,6 +22,7 @@ import com.otusfoss.mail.feature.inbox.presentation.MailboxSearch
 import com.otusfoss.mail.feature.inbox.presentation.OpenRequest
 import com.otusfoss.mail.feature.inbox.presentation.QuickViewContext
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
+import com.otusfoss.mail.feature.inbox.presentation.ViewActions
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
@@ -79,6 +80,7 @@ internal class InboxContextBuilder {
     var categories: InboxCategories? = null
     var searchPrompt: String? = null
     var searchFolders: Set<FolderRef> = emptySet()
+    var views: ViewActions? = null
     var strips: List<ListStrip> = emptyList()
 
     fun build(): InboxContext =
@@ -102,6 +104,7 @@ internal class InboxContextBuilder {
             categories = categories,
             searchPrompt = searchPrompt ?: if (title == "Inbox") "Search mail" else "Search $title",
             searchFolders = searchFolders,
+            views = views,
             strips = strips,
         )
 }

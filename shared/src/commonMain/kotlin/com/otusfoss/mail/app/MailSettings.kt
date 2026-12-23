@@ -80,7 +80,7 @@ internal fun mailSettingsIndex(
             Res.drawable.symbol_tune,
             summary = "Inbox, sidebar, swipes, reading, and writing",
         ) {
-            val startPages = sidebarPinOptions(states.folders.all.accounts, states.folders.colors::groupColorOf)
+            val startPages = states.sidebarPinOptions()
             val storage = storageRow(states.storage, states.accounts.accounts, behaviorPages.storage)
             sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, behaviorPages, storage))
         }

@@ -10,7 +10,11 @@ import com.otusfoss.mail.core.settings.domain.AvatarBehavior
 import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.core.settings.domain.ListBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehavior
+import com.otusfoss.mail.core.settings.domain.PinSize
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
+import com.otusfoss.mail.core.settings.domain.SidebarBehavior
+import com.otusfoss.mail.core.settings.domain.SidebarLayout
+import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.domain.WriteBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.settingsfile.domain.SettingsFile
@@ -135,6 +139,21 @@ class BehaviorPartTest {
         val file = pills(InboxPill.Folder(old.ada, old.folderId("Clients"))).exported()
         assertEquals(listOf(clients, archive), pills(archive).importing(file).list.pills)
         assertEquals(listOf(clients), pills(archive).importing(file, SettingsImportMode.Replace).list.pills)
+    }
+
+    @Test
+    fun pinnedViewsStayThoseOfTheDevice() {
+        val theirs = SidebarPin.View("theirs")
+        val mine = SidebarPin.View("mine")
+        val file =
+            MailBehavior(
+                sidebar = SidebarBehavior(SidebarLayout(pinned = listOf(theirs, SidebarPin.Inbox)), startPage = theirs),
+            ).exported()
+        val layout = SidebarLayout(pinned = listOf(mine, SidebarPin.Contacts), sizes = mapOf(mine to PinSize.Wide))
+        val after = MailBehavior(sidebar = SidebarBehavior(layout, startPage = mine)).importing(file).sidebar
+        assertEquals(listOf(SidebarPin.Inbox, mine), after.layout.pinned)
+        assertEquals(PinSize.Wide, after.layout.sizeOf(mine))
+        assertEquals(mine, after.startPage)
     }
 
     @Test

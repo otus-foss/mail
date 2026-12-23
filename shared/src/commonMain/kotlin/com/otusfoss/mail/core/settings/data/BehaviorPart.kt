@@ -4,6 +4,8 @@ import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.core.settings.domain.MailBehavior
+import com.otusfoss.mail.core.settings.domain.SidebarBehavior
+import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.domain.UNDO_SEND_CHOICES
 import com.otusfoss.mail.core.settingsfile.domain.FileIds
 import com.otusfoss.mail.core.settingsfile.domain.ImportTarget
@@ -60,6 +62,7 @@ private class BehaviorPart(
         return KeyValueMailBehaviorStore(jsonOf(this).with(saved, section.keys))
             .read()
             .let { file -> file.withPills(pills?.let { list.pills.replacedBy(it, target) } ?: list.pills) }
+            .let { file -> if (SIDEBAR in section.keys) file.withViewsOf(this) else file }
             .withSendersOf(this, target.mode)
             .withUndoSendOf(this)
             .staysAsClosedAs(this)
@@ -89,6 +92,22 @@ private fun List<InboxPill>.replacedBy(
 ): List<InboxPill> {
     val folders = filterIsInstance<InboxPill.Folder>().associateBy { it }
     return (file.renamed(target::folder) + target.kept(folders) { it.accountId }.values).distinct()
+}
+
+/**
+ * These settings with the pinned saved views of [here] in place of the file's. A settings file holds
+ * no views, so its pins of them name nothing on this device.
+ */
+private fun MailBehavior.withViewsOf(here: MailBehavior): MailBehavior {
+    val own = here.sidebar.layout
+    val file = sidebar.layout
+    val layout =
+        file.copy(
+            pinned = file.pinned.filter { it !is SidebarPin.View } + own.pinned.filterIsInstance<SidebarPin.View>(),
+            sizes = file.sizes.filterKeys { it !is SidebarPin.View } + own.sizes.filterKeys { it is SidebarPin.View },
+        )
+    val startPage = sidebar.startPage.takeUnless { it is SidebarPin.View } ?: here.sidebar.startPage
+    return copy(sidebar = SidebarBehavior(layout, startPage))
 }
 
 private fun MailBehavior.withSendersOf(
