@@ -66,7 +66,10 @@ private val IF_THEY_CAN =
 private val COMMANDS =
     foldedRegex(
         """(?:^|[;:!?,.] )[-*•|>· ]{0,4}((?!$GRANTING)(?:\p{L}{3,20}(?:en|ern|eln) sie|""" +
-            """(?!chez|assez|nez|rez)\p{L}{3,20}ez)(?![\p{L}]))""",
+            """(?!chez|assez|nez|rez)\p{L}{3,20}ez|""" +
+            // "Faites" ends in "es". Only a paper or a payment is made by a day.
+            """faites(?= (?:votre|vos) (?:déclaration|demande|inscription|paiement|virement|versement)))""" +
+            """(?![\p{L}]))""",
     )
 
 private const val GRANTING =

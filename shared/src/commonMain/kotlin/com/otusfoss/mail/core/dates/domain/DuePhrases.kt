@@ -102,6 +102,19 @@ private val FIRST_ON =
     )
 private val OTHER_SENTENCE_PART = Regex("""[;:]""")
 
+/** An office fixes the day for a paper of the reader's, not for anybody's application or offer. */
+private val FIXED_ON =
+    overlappingWords(
+        listOf(
+            """(?:délai|date limite) pour (?:déposer|retourner|renvoyer|envoyer|remettre|transmettre|rendre) """ +
+                """(?:(?:votre|vos|ta|ton|tes) (?:déclaration|formulaire|dossier|attestation)s?|""" +
+                """la déclaration|le formulaire|l'attestation)$A_FEW_WORDS est (?:fixée?|le)""",
+            """(?:termine|scadenza) per (?:presentare|inviare|restituire|consegnare|compilare) """ +
+                """(?:(?:la (?:tua|sua|vostra)|il (?:tuo|suo|vostro)) (?:dichiarazione|modulo|domanda)|""" +
+                """la dichiarazione|il modulo)$A_FEW_WORDS è fissat[oa]""",
+        ),
+    )
+
 private val ITALIAN = overlappingWords(listOf("scadenza", "data di scadenza", "scade il"))
 
 /** French drops its article before a weekday: "avant vendredi". */
@@ -156,6 +169,7 @@ internal fun DateLine.dueCues(): List<Cue> =
         spanCues(DateKind.Due, FALLS_DUE, FIRST_ON, 1, OTHER_SENTENCE_PART) +
         spanCues(DateKind.Due, LAST_DAY_TO, ITS_COLON, MOST_TO_SEND, OTHER_PART) +
         cues(DateKind.Due, UNTIL, follows = UNTIL_WHAT) +
+        cues(DateKind.Due, FIXED_ON) +
         cues(DateKind.Due, ENDS, Need.Bill) +
         cues(DateKind.Due, ASKED, Need.Ask) +
         cues(DateKind.Due, ITALIAN, Need.Bill) +
@@ -178,6 +192,9 @@ private fun DateLine.meansTwo(range: IntRange): Boolean =
     folded.substring(range) == "due" && ITALIAN_TWO.containsMatchIn(wordBefore(range))
 
 private fun DateLine.wordBefore(range: IntRange): String = folded.wordsBefore(range.first, WORD_BEFORE)
+
+/** "Votre déclaration d'impôt 2026". */
+private const val A_FEW_WORDS = """(?: [^ .,;:!?]{1,20}){0,3}?"""
 
 private const val WORD_BEFORE = 20
 private const val MOST_BETWEEN = 4

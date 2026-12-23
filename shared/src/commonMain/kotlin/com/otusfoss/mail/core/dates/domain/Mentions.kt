@@ -177,6 +177,8 @@ private val INSTALMENT =
     wholeWords(
         listOf("(?:i{1,3}|iv|\\d(?:a|ª)?) rata", "rata (?:n\\.? ?)?\\d", "\\d\\. (?:teil)?rate", "rate \\d") +
             listOf("instal?lment \\d", "\\d(?:st|nd|rd|th) instal?lment") +
+            listOf("(?:prima|seconda|terza|quarta|ultima) rata", "(?:first|second|third|final) instal?lment") +
+            listOf("(?:erste|zweite|dritte|letzte) (?:teil)?rate", "(?:première|deuxième|troisième) échéance") +
             listOf("acompte \\d", "\\d(?:er|re|e|ème) (?:acompte|échéance|tranche)"),
     )
 

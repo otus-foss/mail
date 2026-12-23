@@ -103,7 +103,11 @@ whether the sender can be trusted.
    a day, also after "si ricorda che". One that is nobody's ("nessun modulo"), a firm's, or coming
    back to the reader ("a voi") is none, and neither is a parcel that "va consegnato".
 7. **Something due.** "due", "payable", "fällig", and their kin need a word for a bill or a form
-   unless they label, since a baby and a version are due too. A sum earlier in the sentence names
+   unless they label, since a baby and a version are due too. A day fixed for the reader's own paper is due ("le délai pour
+   déposer votre déclaration est fixé au", "il termine per presentare la dichiarazione è fissato
+   al"), one for a candidature or an offer is not. "Faites votre déclaration avant le" commands, and
+   "senden Sie uns den Fragebogen bis … zurück" asks for a form back, unless the mail seeks an
+   opinion. A sum earlier in the sentence names
    what is due ("£40 for February, due on"), and a sum beside "Échéance" makes it a bill's.
    "deadline" needs something to hand in or answer, also with words between ("the deadline to enroll
    is"). "return by", "register by", and "sign up by" need something borrowed, filled in, or
@@ -410,8 +414,8 @@ whether the sender can be trusted.
     option or an add-on that ended, or a price list below an appointment. A booking the reader
     started and never finished gives nothing, and neither does another person's rent ("Sarah's rent
     is due"), also when "just so you know" or "comme tu sais" comes before it.
-17. **Agreement.** All mentions of a kind must fit one day. Of two instalments, each named as one,
-    the earlier counts. Two different times leave an event without a time. A trial and a renewal on
+17. **Agreement.** All mentions of a kind must fit one day. Of two instalments, each named as one
+    ("Prima rata" over "Seconda rata"), the earlier counts. Two different times leave an event without a time. A trial and a renewal on
     the same day are the trial.
 
 Each date keeps the words it was read from, at most about 120 characters, with the place of the date

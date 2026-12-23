@@ -101,6 +101,7 @@ private val HANDED_BACK =
         """(?<![\p{L}])(?:abgeben|zurückgeben|hand (?:it|them) in|hand in|""" +
             """geben sie (?:ihn|es)$SAME_SENTENCE{0,60}?(?<![\p{L}])ab|""" +
             """(?:à|de) (?:nous )?(?:rendre|remettre)|rendez-le|remettez-le|riconsegn\p{L}{0,6}|""" +
+            """(?:senden|schicken) sie (?:ihn|es|den|das|uns)$SAME_SENTENCE{0,80}?(?<![\p{L}])zurück|""" +
             """(?:va|deve essere) (?:consegnat|restituit)[oa])(?![\p{L}])""",
     )
 
@@ -109,6 +110,7 @@ private val OPINION =
     foldedRegex(
         """(?<![\p{L}])(?:feedback|opinion\p{L}{0,2}|meinung|zufrieden\p{L}{0,4}|avis|satisfaction|gradimento|""" +
             """research|recherche|ricerca|forschung|improve|besser|améliorer|migliorare|win|gagner|vinc\p{L}{1,4}|""" +
+            """gefallen|gefällt|bewert\p{L}{0,6}|\p{L}{0,12}zufriedenheit|""" +
             """prize|premio|befragung)(?![\p{L}])""",
     )
 
