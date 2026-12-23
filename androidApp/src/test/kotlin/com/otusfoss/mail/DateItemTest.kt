@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class DateLineTest {
+class DateItemTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val fixtures = ReadViewFixtures
     private val bill = DateScene.bill
@@ -54,14 +54,14 @@ class DateLineTest {
     }
 
     @Test
-    fun theLineInLight() {
+    fun theItemInLight() {
         showBill(mailDates("bill" to DateScene.due), palette = palette(ThemeBase.Light))
         shows("Due Fri 29 Jan")
         compose.screenshot("read/date_due_light")
     }
 
     @Test
-    fun theLineInBlack() {
+    fun theItemInBlack() {
         showBill(mailDates("bill" to DateScene.due), palette = palette(ThemeBase.Black))
         shows("Due Fri 29 Jan")
         compose.screenshot("read/date_due_black")
@@ -92,18 +92,18 @@ class DateLineTest {
     }
 
     @Test
-    fun aConversationShowsTheNewestDateUnderItsHistoryOnEveryPage() {
+    fun aConversationShowsTheNewestDateOverItsWordsOnEveryPage() {
         val dates = mailDates("extended" to DateScene.extended, "invoiced" to DateScene.due)
         val context = dateContext(DateScene.thread, dates)
         compose.showDated(DateScene.threadRow, context, actions = ScreenReminders().actions)
         compose.waitForShown("In 19 days")
-        val history = compose.waitForShown("3 of 3 messages").getBoundsInRoot()
+        val messages = compose.waitForShown("3 messages").getBoundsInRoot()
         val date = compose.waitForShown("Due Fri 12 Feb").getBoundsInRoot()
-        assertTrue("The date at $date is under the history at $history", date.top >= history.bottom)
+        assertTrue("The date at $date is over the messages at $messages", date.bottom <= messages.top)
         compose.screenshot("read/date_conversation")
 
         compose.onRoot().performTouchInput { swipeLeft() }
-        compose.waitForShown("2 of 3 messages")
+        compose.waitForShown("2 of 3")
         compose.waitForShown("Due Fri 12 Feb")
     }
 
@@ -115,23 +115,7 @@ class DateLineTest {
     }
 
     @Test
-    fun aDateTakesTheNewslettersPlace() {
-        val dates = mailDates(fixtures.digest.emailId to DateScene.due)
-        compose.showDated(fixtures.digest, dateContext(listOf(fixtures.digest), dates))
-        shows("Due Fri 29 Jan")
-        absent("Unsubscribe")
-    }
-
-    @Test
-    fun aDateTakesTheOtherFoldersPlace() {
-        val dates = mailDates(fixtures.invoice.emailId to DateScene.due)
-        compose.showDated(fixtures.invoice, dateContext(listOf(fixtures.invoice), dates))
-        shows("Due Fri 29 Jan")
-        absent("Also in")
-    }
-
-    @Test
-    fun theLineCountsDownAtMidnightAndGoesOnceTheDayIsOver() {
+    fun theItemCountsDownAtMidnightAndGoesOnceTheDayIsOver() {
         var today by mutableStateOf(DateScene.today)
         val invoice = fixtures.invoice
         val dates = mailDates(invoice.emailId to DateScene.due)
@@ -144,11 +128,10 @@ class DateLineTest {
         shows("Today")
         compose.runOnUiThread { today = LocalDate(2027, 1, 30) }
         absent("Due Fri 29 Jan")
-        shows("Also in")
     }
 
     @Test
-    fun aDateReadAfterTheBodySlidesTheTextDownByItsLine() {
+    fun aDateReadAfterTheBodySlidesTheTextDownByItsCard() {
         val dates = mailDates()
         showBill(dates)
         shows("Betrag")
@@ -163,11 +146,11 @@ class DateLineTest {
             .onNodeWithText(
                 "Betrag",
                 substring = true,
-            ).assertTopPositionInRootIsEqualTo(body.top + ReadTokens.lineHeight)
+            ).assertTopPositionInRootIsEqualTo(body.top + ReadTokens.itemMargin + ReadTokens.itemHeight)
     }
 
     @Test
-    fun theLineGoesWhileTheSwitchIsOff() {
+    fun theItemGoesWhileTheSwitchIsOff() {
         var on by mutableStateOf(true)
         showBill(mailDates("bill" to DateScene.due, enabled = { on }))
         shows("Due Fri 29 Jan")

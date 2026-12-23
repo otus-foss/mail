@@ -30,7 +30,7 @@ import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.domain.LinkCheck
-import com.otusfoss.mail.feature.read.presentation.ArchivedNewsletters
+import com.otusfoss.mail.feature.read.presentation.CopiedCodes
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
 import com.otusfoss.mail.feature.read.presentation.ReadEffects
@@ -124,7 +124,7 @@ internal val demoLinks = LinkCheck(PublicSuffixDomainResolver { "com\nexample" }
 @ContextDsl
 internal class ReadContextBuilder {
     var pages = ConversationMessages { null }
-    var folders = ReadFolders(of = { emptyList() }, cameFrom = { emptySet() }, newFolder = null)
+    var folders = ReadFolders(of = { emptyList() }, newFolder = null)
     var privacy =
         ReadPrivacy(
             setting = { RemoteImages.Always },
@@ -142,7 +142,7 @@ internal class ReadContextBuilder {
             categories = null,
             sender = ReadSender(blocks = null),
         )
-    var effects = ReadEffects(ToastState(), launch = {}, ArchivedNewsletters())
+    var effects = ReadEffects(ToastState(), launch = {}, CopiedCodes())
     var display =
         ReadDisplay(showQuotes = { false })
     var own = OwnAddresses(emptyMap())

@@ -60,7 +60,7 @@ class InviteLineTest {
             OtusTheme(palette(theme)) {
                 ProvideTextStyle(panelTextStyle()) {
                     val actions = ReadViewFixtures.actions()
-                    MessageScreen(InviteFixtures.mail, actions, null, read.value, setOf("in"), onClose = {})
+                    MessageScreen(InviteFixtures.mail, actions, read.value, onClose = {})
                 }
             }
         }
@@ -69,7 +69,7 @@ class InviteLineTest {
         return invites
     }
 
-    /** The grown line covers the one in the page, so the last is on top. */
+    /** The grown card covers the one in the page, so the last is on top. */
     private fun tap(label: String) {
         val nodes = compose.onAllNodesWithText(label)
         nodes[nodes.fetchSemanticsNodes().lastIndex].performClick()
@@ -84,7 +84,9 @@ class InviteLineTest {
         compose.onNodeWithText("Free").assertIsDisplayed()
         compose.screenshot("read/invite")
         tap("Accept")
-        compose.onNodeWithText("Accepted").assertIsSelected()
+        // The answered invitation needs no more than a word.
+        compose.waitForShown("Accepted").assertIsDisplayed()
+        compose.waitForNoNode(hasText("Decline"))
         compose.screenshot("read/invite_accepted")
         assertEquals(listOf("work ${InviteAnswer.Accepted}"), invites.sent)
     }
@@ -100,7 +102,7 @@ class InviteLineTest {
     }
 
     @Test
-    fun tappingTheLineOpensTheDayWhereItCanBeAnsweredToo() {
+    fun tappingTheItemOpensTheDayWhereItCanBeAnsweredToo() {
         val invites = show(invite)
         // Without a touch, whose ripple fades in real time under the card's edge.
         compose.onNodeWithText("Free").performSemanticsAction(SemanticsActions.OnClick)
@@ -153,7 +155,8 @@ class InviteLineTest {
         compose.screenshot("read/invite_unsent")
         invites.online = true
         tap("Try again")
-        compose.onNodeWithText("Maybe").assertIsSelected()
+        compose.waitForShown("Maybe").assertIsDisplayed()
+        compose.waitForNoNode(hasText("Decline"))
     }
 
     @Test
@@ -173,6 +176,7 @@ class InviteLineTest {
     fun aShortScreenKeepsTheHeaderAndTheAnswers() {
         show(invite)
         compose.onNodeWithText("Free").performClick()
+        compose.onAllNodesWithText("Decline").onLast().assertIsDisplayed()
         compose.screenshot("read/invite_open_short")
         val header = compose.onAllNodesWithText("Wed Oct 14, 14:00 to 15:30").onLast().fetchSemanticsNode()
         assertEquals("the date is cut off", header.size.height.toFloat(), header.boundsInRoot.height, 1f)

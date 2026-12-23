@@ -2,7 +2,6 @@ package com.otusfoss.mail.feature.inbox.presentation
 
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.mail.inbox.components.RowLine
-import com.otusfoss.core.designsystem.mail.inbox.components.RowTextPart
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.mail.core.dates.presentation.pillWords
@@ -34,13 +33,12 @@ internal val MailMessage.showsDate: Boolean get() = placedBy?.shows != null
 /** This line behind [reason], why the mail came back, when there is one. */
 private fun RowLine.after(reason: String?): RowLine {
     if (reason == null) return this
-    val lead = listOf(RowTextPart(reason), RowTextPart(" · ", quiet = true))
-    return RowLine(lead + parts, icon = Res.drawable.symbol_notifications)
+    return RowLine("$reason · $text", icon = Res.drawable.symbol_notifications)
 }
 
 /** Who did not reply, which stands in place of the row's people until the mail is opened; null for any other row. */
 internal val MailMessage.awaitedLine: RowLine?
-    get() = returnedLine?.takeIf { awaited != null }?.let { RowLine(listOf(RowTextPart(it))) }
+    get() = returnedLine?.takeIf { awaited != null }?.let { RowLine(it, icon = Res.drawable.symbol_notifications) }
 
 /** The second line, behind why the mail came back unless [people] already says it. */
 internal fun MailMessage.secondLine(
@@ -50,7 +48,7 @@ internal fun MailMessage.secondLine(
     preview: String,
 ): RowLine =
     when {
-        !layout.showSender -> RowLine(listOf(RowTextPart(preview)))
+        !layout.showSender -> RowLine(preview)
         layout.order == ListOrder.SenderFirst -> subject
         else -> people
     }.after(returnedLine.takeIf { awaitedLine == null || !layout.showSender })

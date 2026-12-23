@@ -1,14 +1,14 @@
 # Package tracking
 
-The Read view shows the parcel in one line above the text: the delivery stage and the estimated
+The Read view shows the parcel on a card above the text: the delivery stage and the estimated
 arrival. Tap it to open the tracking number with a copy button, **Open tracking**, and the parcel's
-earlier updates. **Open tracking** and the parcel shortcut in the inbox visit the carrier's site.
+earlier updates. A delivered parcel is only a word until it is tapped. **Open tracking** and the parcel shortcut in the inbox visit the carrier's site.
 Some carriers ask you to paste the number into a form. Mail keeps the dot in [Planzer Paket](https://www.planzer-paket.ch/de/empfangen/)
 numbers such as `12345.0012345678`.
 
 The stage shows what the email reported when it arrived. Mail recognizes four stages,
 from label creation through transit and local delivery to delivery confirmation. If the stage is
-unclear, the line says **Parcel** and keeps any estimate. Mail never advances the stage based
+unclear, the card says **Parcel** and keeps any estimate. Mail never advances the stage based
 on an estimated date or a later message.
 
 ## Delivery estimates
@@ -68,7 +68,7 @@ sender as spam apply to the current email. Mute is available for server conversa
   parts make identification unreliable, Mail leaves out the shortcut and shows the email as usual.
 - Mail checks the digit when it knows how. Other formats require a known shop or carrier.
   Numbers that fit several carriers also need the carrier's name, domain or tracking link.
-  Conflicting carriers or different parcel numbers hide the line. See the
+  Conflicting carriers or different parcel numbers hide the card. See the
   [coverage and test examples](tracking-coverage.md).
 
 ## What the checks mean

@@ -21,6 +21,7 @@ import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /**
@@ -78,12 +79,9 @@ class InboxFeedState(
     val showsOwnMail: Boolean
         get() = mailScope == defaultScope && query == MailQuery() && lists
 
-    internal val rows = FeedRows({ mailScope }, { request }, recent)
+    internal val rows =
+        FeedRows({ mailScope }, { request }, recent).apply { messages = recent.of(defaultScope, query).orEmpty() }
     override val messages: List<MailMessage> get() = rows.messages
-
-    init {
-        rows.messages = recent.of(defaultScope, query).orEmpty()
-    }
 
     private var listLoading by mutableStateOf(false)
     val loading: Boolean get() = listLoading || search.loading
@@ -116,6 +114,8 @@ class InboxFeedState(
 
     /** Keeps an action failure visible through the current load, until the next refresh by the user. */
     override fun report(text: String) = notices.report(text)
+
+    override val failures: Flow<String> get() = notices.failures
 
     /** Shows edits in this list before the server saves them. */
     internal val edits: EditObserver = FeedEdits(rows, onMoved = { refresh(keepReport = true) }) { mailScope }

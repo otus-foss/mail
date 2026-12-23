@@ -33,7 +33,7 @@ class ReadPeopleSheetTest {
         val own = OwnAddresses(mapOf("acc" to listOf(fixtures.alex.address)))
         val message = fixtures.thread.first()
         val context =
-            fixtures.read(listOf(message), setOf("in"), own = own) {
+            fixtures.read(listOf(message), own = own) {
                 services =
                     with(services) {
                         ReadServices(newsletters, headers, edits, PersonSheet { _, _ -> }, files, categories, sender)
@@ -43,7 +43,7 @@ class ReadPeopleSheetTest {
             OtusTheme {
                 ProvideTextStyle(panelTextStyle()) {
                     Box(Modifier.fillMaxSize()) {
-                        MessageScreen(message, fixtures.actions(), null, context, setOf("in"), onClose = {})
+                        MessageScreen(message, fixtures.actions(), context, onClose = {})
                     }
                 }
             }

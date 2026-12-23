@@ -4,20 +4,12 @@ import com.otusfoss.core.designsystem.mail.folders.components.FolderName
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.mail.core.mailbox.presentation.symbol
 import com.otusfoss.mail.core.messages.domain.MessageFolder
-import com.otusfoss.mail.core.messages.domain.displayPaths
 
-/** [folder] as a line or details row names it, showing [path]: its own color, or its role's outlined icon. */
-internal fun folderName(
-    folder: MessageFolder,
-    path: List<String> = folder.path,
-): FolderName =
+/** [folder] as the details name it, by its full path: its own color, or its role's outlined icon. */
+internal fun folderName(folder: MessageFolder): FolderName =
     FolderName(
-        path,
+        folder.path,
         folder.color?.let(FolderColor::named),
         folder.system,
         folder.role?.symbol,
     )
-
-/** [folders] named as a line names several: leaves only, or full paths where leaves clash. */
-internal fun folderNames(folders: List<MessageFolder>): List<FolderName> =
-    folders.zip(folders.displayPaths(full = false), ::folderName)

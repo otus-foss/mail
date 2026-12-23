@@ -86,7 +86,7 @@ import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.Newsletters
 import com.otusfoss.mail.feature.read.domain.SenderMails
-import com.otusfoss.mail.feature.read.presentation.ArchivedNewsletters
+import com.otusfoss.mail.feature.read.presentation.CopiedCodes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -243,8 +243,8 @@ class MailServices(
     internal val moveToasts by lazy { MoveToasts(ToastState(), work) }
     val requests by lazy { MailRequests(work) }
 
-    /** Each newsletter strip's step while the process runs, so a reopened message shows it. */
-    internal val archivedNewsletters = ArchivedNewsletters()
+    /** The mails whose code the user copied while the process runs. */
+    internal val copiedCodes = CopiedCodes()
 
     /** Lives as long as the process, so its lock also covers the loads of a recreated activity. */
     internal val readLater by lazy { ReadLaterFolders(folders, stores.folders.readLater) }

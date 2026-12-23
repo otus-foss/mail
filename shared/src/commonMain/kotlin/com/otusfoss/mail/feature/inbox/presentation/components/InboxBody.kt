@@ -28,7 +28,6 @@ import com.otusfoss.core.designsystem.resources.symbol_search
 import com.otusfoss.core.designsystem.shared.feedback.components.EmptyState
 import com.otusfoss.core.designsystem.shared.feedback.elements.RefreshIndicator
 import com.otusfoss.core.designsystem.shared.rows.components.dragToSelect
-import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
 import com.otusfoss.core.designsystem.shared.rows.components.rowSelection
 import com.otusfoss.core.designsystem.shared.swipe.components.SwipeActions
 import com.otusfoss.core.designsystem.theme.motion.motionTween
@@ -101,7 +100,6 @@ private fun ConversationList(
                 top = InboxTokens.pageInset + frame.topInset - EntryTokens.gap,
                 bottom = InboxTokens.pageInset + frame.bottomInset,
             ),
-        verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
     ) {
         item(key = ABOVE_ROWS_KEY) { AboveRows(status.notice, frame.strips, frame.nudge) }
         itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
@@ -152,8 +150,8 @@ private fun LazyItemScope.ConversationItem(
         startToEnd = swipes?.let { subject?.swipe(it.startToEnd, onDone) },
         endToStart = swipes?.let { subject?.swipe(it.endToStart, onDone) },
         modifier = Modifier.animateItem(motionTween(), motionTween(), motionTween()),
-        // The swipe insets the row itself, so its accent band reaches the screen edges.
-        edgeInset = PaddingValues(horizontal = InboxTokens.pageInset),
+        // The swipe insets the row itself, so its accent band reaches the screen edges and the rows around it.
+        edgeInset = PaddingValues(InboxTokens.pageInset, EntryTokens.gap / 2),
         // A swiped row the list keeps, such as one moved but still matching a search, settles once it changes.
         settledBy = message,
         group = selectionSwipe.group.takeIf { selected },
@@ -163,7 +161,6 @@ private fun LazyItemScope.ConversationItem(
             model,
             Modifier.placesPreview(gestures.preview, message),
             selection = selection,
-            neighbors = entryNeighbors(index, ids.size),
             hold = gestures.hold(message),
             onCodeCopied = { gestures.codeCopied(message, model.read) },
             onDate = { gestures.onDate(message, it) },

@@ -6,13 +6,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.otusfoss.core.dateformat.currentLocalDate
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactRowText
-import com.otusfoss.core.designsystem.mail.inbox.components.RowMark
+import com.otusfoss.core.designsystem.mail.inbox.components.RowEnd
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DatedMail
+import com.otusfoss.mail.core.dates.presentation.SHOW_DATE
 import com.otusfoss.mail.core.dates.presentation.pillWords
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.components.LocalMailClock
@@ -46,21 +47,18 @@ internal fun rememberRowDatePill(
     return pill
 }
 
-/**
- * This row with [pill] in place of its folders, which [onClick] opens. Its marks stay, except an
- * invitation's beside an event's pill: both draw the same calendar.
- */
+/** This row with [pill] in place of its mark or folder, which [onClick] opens. */
 internal fun CompactRowText.withDate(
     pill: RowDatePill,
     onClick: () -> Unit,
 ): CompactRowText {
     val event = pill.dated.date.kind == DateKind.Event
     return copy(
-        quickUse = UiAction(pill.words, Res.drawable.symbol_event.takeIf { event }, onClick = onClick),
-        quickUseDescription = SHOW_DATE,
-        marks = if (event) marks - RowMark.Invite else marks,
+        end =
+            RowEnd.QuickUse(
+                UiAction(pill.words, Res.drawable.symbol_event.takeIf { event }, onClick = onClick),
+                SHOW_DATE,
+            ),
         description = "$description ${if (event) "Event ${pill.words}" else pill.words}.",
     )
 }
-
-private const val SHOW_DATE = "Show the date"

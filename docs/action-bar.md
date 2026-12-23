@@ -51,11 +51,11 @@ Actions that need a message, such as Archive in **Same everywhere** mode, are di
 ### Open message
 
 Tapping a row opens the message as a page over the list (`MessageScreen`), and the back chevron and
-system Back close it. See [Read view](read-view.md) for the header and the lines above the text. The
+system Back close it. See [Read view](read-view.md) for the header and what is above the text. The
 text body shows at once. Its text can be selected, and web and mail addresses in it are links
 (`LinkedText`), which open at once. When the message has an HTML body, it replaces the text in the
-shared `HtmlView`, which scrolls on its own. Remote images stay hidden until the user taps **Show** on
-the images line. A tap on a blocked image's placeholder only asks, with an "Images blocked" toast
+shared `HtmlView`, which scrolls on its own. Remote images stay hidden until the user taps
+**Show images** above the text. A tap on a blocked image's placeholder only asks, with an "Images blocked" toast
 whose **Show** loads them, since the placeholder sits inside the message's own HTML. While the page is
 open, accessibility services skip the list under it.
 
@@ -161,13 +161,13 @@ none of them can take it.
 - **Unsubscribe**, **Mute**, **Block sender**, and **Show images** come from the Read view
   (`PageExtras`), so only the open message's bar offers them, and each is disabled where the page
   cannot take it.
-  - **Unsubscribe** leaves the mailing list the page came from, as the mailing list line does, with
-    the same Undo toast. It also works on a page of a conversation, which shows no
-    mailing list line. It is disabled for mail from no list, mail in Spam, and a list already left.
+  - **Unsubscribe** leaves the mailing list the page came from, with an Undo toast. More actions
+    lists it first under the sender, with the list's name. Once the list took the request and has older
+    mail, a second toast offers to archive it, such as **Archive 23**. It is disabled for mail from no list, mail in Spam, and a list already left.
   - **Mute** stops alerts for the conversation, and reads **Unmute conversation** while it is
     muted. It is disabled until the page knows whether the conversation is muted.
   - **Block sender** sends the sender's mail to Spam from now on. The user's own message has none.
-  - **Show images** shows the page's blocked remote images this time, as the banner's Show does,
+  - **Show images** shows the page's blocked remote images this time, as the word above the text does,
     and reads **Hide images** once they show. It is disabled when the page has no remote images or
     its sender may already show them.
 - **Schedule send** opens the Send later sheet, and reads **Change send time** once a time is

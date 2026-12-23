@@ -40,7 +40,7 @@ import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.MessagePrinter
 import com.otusfoss.mail.feature.read.domain.Newsletters
-import com.otusfoss.mail.feature.read.presentation.ArchivedNewsletters
+import com.otusfoss.mail.feature.read.presentation.CopiedCodes
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
 import com.otusfoss.mail.feature.read.presentation.ReadEdits
 import com.otusfoss.mail.feature.read.presentation.ReadEffects
@@ -172,11 +172,10 @@ internal object ReadViewFixtures {
     /**
      * The Read view of [pages] for a user who owns [own], whose changes reach [writer], on behalf of
      * a list that shows none. Its toasts show in [toasts], and [launch] runs the work they wait for.
-     * A mailing list has [older] mails waiting. [block] changes the rest, such as the display.
+     * A mailing list has [older] mails waiting, which go to [archived]. [block] changes the rest, such as the display.
      */
     fun read(
         pages: List<MailMessage>,
-        cameFrom: Set<String> = emptySet(),
         writer: RecordingWriter = RecordingWriter(),
         unsubscribed: () -> Unit = {},
         newFolder: NewFolderSheet? = null,
@@ -184,10 +183,11 @@ internal object ReadViewFixtures {
         toasts: ToastState = ToastState(),
         launch: (suspend () -> Unit) -> Unit = {},
         older: Int = OLDER,
+        archived: MutableList<String> = mutableListOf(),
         block: ReadContextBuilder.() -> Unit = {},
     ) = readContext {
         this.pages = ConversationMessages { ConversationPages(pages, complete = true) }
-        folders = ReadFolders(of = { ReadViewFixtures.folders }, cameFrom = { cameFrom }, newFolder = newFolder)
+        folders = ReadFolders(of = { ReadViewFixtures.folders }, newFolder = newFolder)
         privacy =
             ReadPrivacy(
                 { RemoteImages.Known },
@@ -197,7 +197,7 @@ internal object ReadViewFixtures {
             )
         services =
             ReadServices(
-                newsletters = FakeNewsletters(older, unsubscribed),
+                newsletters = FakeNewsletters(older, archived, unsubscribed),
                 headers = MessageHeaders { emptyList() },
                 edits = edits(writer, toasts),
                 person = null,
@@ -205,7 +205,7 @@ internal object ReadViewFixtures {
                 categories = null,
                 sender = ReadSender(SenderBlocks { BlockOutcome.Blocked }),
             )
-        effects = ReadEffects(toasts, launch, ArchivedNewsletters())
+        effects = ReadEffects(toasts, launch, CopiedCodes())
         display =
             ReadDisplay(display.showQuotes, today = { LocalDate(2026, 10, 19) })
         this.own = own
@@ -246,6 +246,7 @@ internal object ReadViewFixtures {
 
     private class FakeNewsletters(
         private val older: Int,
+        private val archived: MutableList<String>,
         private val unsubscribed: () -> Unit,
     ) : Newsletters {
         override suspend fun list(message: MailMessage) = MailingList("Sentry weekly digest", List(older) { "old$it" })
@@ -261,7 +262,7 @@ internal object ReadViewFixtures {
         override suspend fun archive(
             accountId: String,
             emailIds: List<String>,
-        ) = true
+        ) = archived.addAll(emailIds)
     }
 
     private object NoMail : MailSource {

@@ -222,7 +222,7 @@ internal fun DatedScreen(
             ProvideTextStyle(panelTextStyle()) {
                 Box(Modifier.fillMaxSize()) {
                     if (open) {
-                        MessageScreen(message, actions, null, context, setOf("in"), onClose = {})
+                        MessageScreen(message, actions, context, onClose = {})
                     }
                     ToastHost(context.effects.toasts, Modifier.align(Alignment.BottomCenter))
                 }

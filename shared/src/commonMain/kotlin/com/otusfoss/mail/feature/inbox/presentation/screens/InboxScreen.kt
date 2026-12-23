@@ -116,7 +116,7 @@ fun InboxScreen(
                 }
             },
         ) {
-            page.readView.Show(OpenedMessage(it, status.notice, state.mixesFolders(filters, page), rows.close))
+            page.readView.Show(OpenedMessage(it, rows.close))
         }
         InboxLayers(page, state, headerActions, rows, messageActions, dateFormatter)
     }
@@ -225,9 +225,3 @@ private fun InboxEmptyContent(
 /** This page naming an empty category pill, and paging for the pill's share of the mail. */
 private fun InboxContext.sortedInto(view: CategoryView): InboxContext =
     copy(emptyTitle = view.tabs?.emptyTitle ?: emptyTitle, onLoadMore = view.onLoadMore)
-
-/** Whether search, folder filters, or a folder pill mix folders, so an opened row names none it came from. */
-private fun InboxState.mixesFolders(
-    filters: InboxFilterState,
-    page: InboxContext,
-): Boolean = searching || filters.applied.hasFolderOverride || page.folderPill != null

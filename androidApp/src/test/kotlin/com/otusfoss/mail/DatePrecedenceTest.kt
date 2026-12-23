@@ -34,7 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** What shows instead of the date line, and what a date that comes late costs the page under it. */
+/** What the card shows instead of the date, and what a date that comes late costs the page under it. */
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [CountingWebView::class])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -44,7 +44,7 @@ class DatePrecedenceTest {
 
     private fun shows(text: String) = compose.waitForNode(hasText(text, substring = true))
 
-    private fun assertNoDateLine() {
+    private fun assertNoDate() {
         compose.waitForIdle()
         compose.onAllNodes(hasText("Due Fri", substring = true)).fetchSemanticsNodes().let { assertEquals(0, it.size) }
     }
@@ -57,11 +57,11 @@ class DatePrecedenceTest {
             }
         compose.showDated(bill, context)
         shows("123 456")
-        assertNoDateLine()
+        assertNoDate()
     }
 
     @Test
-    fun aDateUnderAnotherLineStillBringsTheDayBefore() {
+    fun aDateThatGaveWayStillBringsTheDayBefore() {
         val reminding = ScreenReminders()
         val context =
             dateContext(listOf(bill), mailDates("bill" to DateScene.due)) {
@@ -69,7 +69,7 @@ class DatePrecedenceTest {
             }
         compose.showDated(bill, context, actions = reminding.actions)
         shows("123 456")
-        assertNoDateLine()
+        assertNoDate()
 
         compose.onNode(hasContentDescription("More actions") and hasClickAction()).performClick()
         compose
@@ -98,7 +98,7 @@ class DatePrecedenceTest {
             }
         compose.showDated(parcel, context)
         shows("Out for delivery")
-        assertNoDateLine()
+        assertNoDate()
     }
 
     @Test
@@ -109,12 +109,12 @@ class DatePrecedenceTest {
         compose.show {
             OtusTheme {
                 ProvideTextStyle(panelTextStyle()) {
-                    MessageScreen(mail, ReadViewFixtures.actions(), null, context, setOf("in"), onClose = {})
+                    MessageScreen(mail, ReadViewFixtures.actions(), context, onClose = {})
                 }
             }
         }
         shows("Accept")
-        assertNoDateLine()
+        assertNoDate()
     }
 
     private val filed = DateScene.concert.copy(booking = "ics:t-1", uid = "t-1")
@@ -126,7 +126,7 @@ class DatePrecedenceTest {
         compose.showDated(mail, read.withDates(mailDates(mail.emailId to filed)))
     }
 
-    private fun assertNoConcertLine() {
+    private fun assertNoConcert() {
         compose.waitForIdle()
         compose.onAllNodes(hasText("Fri 12 Mar", substring = true)).assertCountEquals(0)
     }
@@ -136,7 +136,7 @@ class DatePrecedenceTest {
         val answer = CompletableDeferred<Invite?>()
         openFiled(HeldInvites(answer))
         shows("print?")
-        assertNoConcertLine()
+        assertNoConcert()
 
         compose.runOnUiThread { answer.complete(null) }
 
@@ -144,12 +144,12 @@ class DatePrecedenceTest {
     }
 
     @Test
-    fun aDateOfTheMailsCalendarFileHasNoLineBesideItsCard() {
+    fun aDateOfTheMailsCalendarFileDoesNotShowBesideItsCard() {
         openFiled(FakeInvites(InviteFixtures.invite))
 
         shows("Accept")
 
-        assertNoConcertLine()
+        assertNoConcert()
     }
 
     @Test
