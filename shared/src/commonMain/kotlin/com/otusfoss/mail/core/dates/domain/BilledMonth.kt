@@ -8,10 +8,30 @@ import com.otusfoss.mail.core.text.foldedRegex
  */
 
 /**
- * The one month that the folded [subject] names a bill or a payment for, else the one that the
- * [sentences] name; null for none or several.
+ * The one month that a bill is for, by its folded [subject], else by its [sentences]; null for none or
+ * several. A sentence that thanks for a payment tells of the bill before.
  */
 internal fun billedMonth(
+    subject: String,
+    sentences: List<String>,
+): Int? = theOneMonth(subject, sentences.filterNot(ARRIVED::containsMatchIn))
+
+/**
+ * As [billedMonth], for the month that a payment is for: the text names it in a sentence about paying
+ * or in the next one.
+ */
+internal fun paidMonth(
+    subject: String,
+    sentences: List<String>,
+): Int? =
+    theOneMonth(
+        subject,
+        sentences.filterIndexed { at, sentence ->
+            PAYING.containsMatchIn(sentence) || (at > 0 && PAYING.containsMatchIn(sentences[at - 1]))
+        },
+    )
+
+private fun theOneMonth(
     subject: String,
     sentences: List<String>,
 ): Int? =
@@ -46,9 +66,22 @@ private val BILLED =
         """(?<![\p{L}])(?:month of|für den monat|mois de|mese di) (\p{L}{3,12})(?![\p{L}])""",
     ).map(::foldedRegex)
 
-/** The next bill, or one the reader has already: not what this mail is about. */
+/** The next bill, or one the reader has or gets with this mail: not what was paid. */
 private val OF_ANOTHER_BILL =
     foldedRegex(
-        """(?<![\p{L}])(?:next|upcoming|following|already|nächste[rsmn]?|kommende[rsmn]?|bereits|prochaine?|""" +
-            """suivante?|déjà|prossim[oa]|successiv[oa]|già)(?![\p{L}])""",
+        """(?<![\p{L}])(?:next|upcoming|following|already|attached|nächste[rsmn]?|kommende[rsmn]?|bereits|anbei|""" +
+            """anhang|prochaine?|suivante?|déjà|ci-joint|prossim[oa]|successiv[oa]|già|allegat[oa])(?![\p{L}])""",
+    )
+
+private val ARRIVED =
+    foldedRegex(
+        """(?<![\p{L}])(?:received|thank(?:s| you)|erhalten|eingegangen|danke\p{L}{0,2}|gutgeschrieben|""" +
+            """reçue?|merci|ricevut[oa]|grazie)(?![\p{L}])""",
+    )
+
+private val PAYING =
+    foldedRegex(
+        """(?<![\p{L}])(?:paid|payment|received|settles?|credited|applied|\p{L}{0,12}zahlung(?:seingang)?|""" +
+            """bezahlt|überwiesen|überweisung|gutgeschrieben|beglichen|paiement|règlement|réglée?|payée?|""" +
+            """pagamento|pagat[oa]|versamento|saldat[oa])(?![\p{L}])""",
     )

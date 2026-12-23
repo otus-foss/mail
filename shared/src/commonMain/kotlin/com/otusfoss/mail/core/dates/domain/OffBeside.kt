@@ -47,7 +47,7 @@ private val BOOKED =
     foldedRegex(
         """(?<![\p{L}])(?:booking|reservation|appointment|visit|stay|room|table|\p{L}{0,20}buchung|""" +
             """\p{L}{0,20}reservierung|\p{L}{0,20}termine?|zimmer|tisch|aufenthalt|réservation|rendez-vous|visite|""" +
-            """séjour|chambre|prenotazione|appuntamento|visita|soggiorno|camera(?! non)|tavolo)(?![\p{L}])""",
+            """séjour|chambre|prenotazione|appuntamento|visita|soggiorno|camera|tavolo)(?![\p{L}])""",
     )
 
 private val PRACTITIONER =

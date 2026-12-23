@@ -464,7 +464,8 @@ In a later mail, a condition and a rule for any one of them are no news (`NoNews
 sentence that opens with its verb and goes on after a comma ("Wird das Zimmer anderweitig vergeben,
 entfällt die Gebühr"), and "every", "any", "each", "jeder", "ogni" or "tout" before a visit or a
 booking ("Tout rendez-vous annulé ou non honoré est dû"). The second is news all the same when it
-names a day, says what has happened, or apologizes.
+names a day, says what has happened, apologizes, says how long it holds ("this week", "bis auf
+weiteres"), or names what the reader has with the sender.
 
 A sentence that points at one session and names no day ("Dieser Kursabend fällt aus", "this lesson",
 "cette séance", "questa serata") is about the one day of the sentence before, so the rest of the
@@ -540,9 +541,10 @@ to pay for delivery, the rest is as invoiced"), and another month's bill do not 
 The month a bill is for need not be the month it is due in: a premium for May may be due on 30 April.
 A due date keeps that month when its mail names one (`BilledMonth.kt`: "Prämienrechnung Mai 2027",
 "your April invoice", "facture de mai"), in its subject, or as the one month of its text. A later
-mail that names another one that way ("Ihre Zahlung für den Monat April") leaves the date. "Paid in
-April" and "12 April" name the day of paying, and a sentence about the next bill or one the reader
-has already is not counted. When either mail names no month, the later one takes the date as before.
+mail that names another one that way ("Ihre Zahlung für den Monat April") leaves the date. There the
+month counts only beside a payment, in the sentence about paying or the one after it, so what else the
+mail sends or attaches for a month is not read. "Paid in April" and "12 April" name the day of paying,
+and a sentence about the next bill or one the reader has or gets with the mail is not counted. When either mail names no month, the later one takes the date as before.
 
 A deadline need not be money (`PaperSettled.kt`). A later mail also takes it back when it says that
 the paper or form **came in**, that it is **no longer needed**, or that the earlier message is

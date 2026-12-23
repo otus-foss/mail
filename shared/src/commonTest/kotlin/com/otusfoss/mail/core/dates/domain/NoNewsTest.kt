@@ -34,5 +34,7 @@ class NoNewsTest {
             "Wird leider nichts, Ihr Termin wurde gestrichen.",
             "Ogni lezione di giovedì è annullata.",
             "Toute la séance est annulée.",
+            "Any appointment you have with us is cancelled.",
+            "Every lesson this week is off.",
         )
 }

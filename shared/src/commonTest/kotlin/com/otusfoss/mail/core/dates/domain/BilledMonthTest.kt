@@ -25,6 +25,8 @@ class BilledMonthTest {
             "Your invoice" to "Your April payment" to "Thank you, we have received your payment.",
             "Your invoice for May" to "Payment received" to
                 "Thank you for your payment. Your next bill for June follows.",
+            "Your invoice for May" to "Your receipt" to
+                "We have your payment. Your premium for June is attached.",
         ).forEach { (subjects, thanks) -> assertEquals(true, takes(subjects.first, subjects.second, thanks), thanks) }
 
     /** Whether the later mail takes back the date of the bill whose mail is headed [bill]. */

@@ -64,7 +64,7 @@ internal fun withdrawals(mail: DateMail): List<Withdrawal> {
     val visits = if (callsOff) visitsOff(title, body.said(), arrived, endsAPlan = plans.isNotEmpty()) else emptyList()
     return visits +
         listOfNotNull(
-            Withdrawal(DateKind.Due, billed = billedMonth(title, sentences)).takeIf {
+            Withdrawal(DateKind.Due, billed = paidMonth(title, sentences)).takeIf {
                 takesBackADeadline(title, lines, sentences, paidOn = saysPaidOn(mail))
             },
         ) +

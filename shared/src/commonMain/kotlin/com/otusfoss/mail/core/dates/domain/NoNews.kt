@@ -46,7 +46,9 @@ private val TOLD_AS_NEWS =
     foldedRegex(
         """(?<![\p{L}])(?:(?:has|have)(?: (?!not )\p{L}{1,14})? been|we(?:'ve| have)|wurden?|(?:a|ont) été|""" +
             """(?:è|sono) stat[oaie]|avons|abbiamo|wir müssen|müssen wir|nous devons|dobbiamo|leider|""" +
-            """unfortunately|sorry|malheureusement|purtroppo)(?![\p{L}])""",
+            """unfortunately|sorry|malheureusement|purtroppo|you have with|this (?:week|month|morning|afternoon)|""" +
+            """diese (?:woche)|cette semaine|questa settimana|until further notice|bis auf weiteres)""" +
+            """(?![\p{L}])""",
     )
 
 private val A_DAY = foldedRegex("""(?<![\p{L}])$NAMED_DAY(?![\p{L}])""")
