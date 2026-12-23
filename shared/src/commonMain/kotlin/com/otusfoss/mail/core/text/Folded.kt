@@ -8,6 +8,12 @@ package com.otusfoss.mail.core.text
 internal fun String.folded(): String = CharArray(length) { plainLetter(this[it].lowercaseChar()) }.concatToString()
 
 /**
+ * A regex piece for one character of the same sentence: the dot of "9. März" ends none. Only
+ * repeat it a bounded number of times.
+ */
+internal const val SAME_SENTENCE = """(?:[^.!?]|(?<=\d)\.)"""
+
+/**
  * A pattern for any of [phrases] as whole words of [folded] text, the longest first. A phrase may
  * hold regex groups but no repetition of them. Its umlauts also match their two-letter spelling,
  * as in "faellig".

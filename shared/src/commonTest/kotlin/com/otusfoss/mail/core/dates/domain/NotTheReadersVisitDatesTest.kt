@@ -18,6 +18,22 @@ class NotTheReadersVisitDatesTest {
         )
 
     @Test
+    fun aRelativesOrANamedPersonsVisitIsNotTheReaders() =
+        check(
+            tuesday("mamie", "Mamie a obtenu un rendez-vous confirmé le vendredi 22 janvier à 8h."),
+            tuesday("julie", "Merci pour votre inscription. Le premier cours de Julie est le 22 janvier à 16h."),
+            tuesday(
+                "lena",
+                "Danke für deine Anmeldung. Lena hat die erste Stunde am 22. Januar um 16 Uhr bekommen.",
+            ),
+            tuesday(
+                "yoga",
+                "Merci pour votre inscription. Le premier cours de yoga est le 22 janvier à 16h.",
+                "Event 2027-01-22 16:00",
+            ),
+        )
+
+    @Test
     fun aFinishedVisitIsNoneButABookingThatIsCompleteStands() =
         check(
             tuesday("done", "Ihr Servicetermin am Freitag, 22. Januar um 7:30 Uhr ist abgeschlossen."),

@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.SAME_SENTENCE
 import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
@@ -107,12 +108,15 @@ private val SOMEBODY_ELSES_THING =
             """ (?:\p{L}{1,14} ){0,2}(?:${THING_PATTERN})""",
     )
 
+private const val RELATIVE =
+    "gran|granny|grandma|grandpa|grandad|oma|opa|mama|papa|mutti|vati|maman|mamie|papi|nonna|nonno|mamma"
+
 /** "Dad has an appointment", "Anna hat einen Termin", and the sender's own: "I'm booked on". */
 private val SOMEBODY_HAS_IT =
     Regex(
         """(?<![\p{L}])(?:(?:he|she|mum|mom|dad|er|elle|""" +
             // The reader is "Sie haben", so "sie hat" is somebody else.
-            """lui) (?:has|hat|a|ha)|sie hat|i(?:'m| am) (?:booked|flying)(?! you)|""" +
+            """lui|$RELATIVE) (?:has|hat|a|ha)|sie hat|i(?:'m| am) (?:booked|flying)(?! you)|""" +
             """ich bin (?:gebucht|angemeldet|eingeladen)|je suis (?:inscrit|convoque)\p{L}{0,2})(?![\p{L}])""",
     )
 
@@ -144,7 +148,10 @@ private val NAMED_POSSESSOR =
             // A name that has just been given something: "Samuele ha ottenuto", "Lena hat … bekommen".
             """(?<![\p{L}])\p{Lu}(?<!\bLei |\bSie |\bVous |\bTu )\p{L}{1,20} (?:has (?:got|received|""" +
             """landed|been (?:given|offered))|ha (?:ottenuto|ricevuto|avuto)|a (?:obtenu|reçu|décroché)|""" +
-            """hat (?:den|die|das|einen|eine|ein) [^.!?]{0,40}?(?:bekommen|erhalten|gekriegt))(?![\p{L}])|""" +
+            """hat (?:den|die|das|einen|eine|ein) $SAME_SENTENCE{0,60}?(?:bekommen|erhalten|gekriegt))(?![\p{L}])|""" +
+            // "Le premier cours de Julie est": activities are written small in French and Italian.
+            """(?<![\p{L}])(?:cours|leçon|lezione|entretien|colloquio|[Ss]tunde|[Uu]nterricht) (?:de |di |d'|von )""" +
+            """\p{Lu}\p{Ll}{1,20} (?:est|a lieu|aura lieu|è|si terrà|sarà|ist|findet)(?![\p{L}])|""" +
             """(?<![\p{L}])(?:dass|que|che) (?:(?:Herr|Frau|Monsieur|Madame) )?""" +
             """(?!(?:Sie|Ihr|Vous|Lei|La|Il|Le)(?![\p{L}]))\p{Lu}\p{Ll}{1,20} (?:am|um|einen|eine|ein|a|ha) """,
     )

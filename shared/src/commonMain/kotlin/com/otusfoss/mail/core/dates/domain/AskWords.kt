@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.SAME_SENTENCE
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
@@ -151,8 +152,11 @@ internal val IMPERATIVE =
 /** A sender that waits for a filled-in paper asks for it. */
 internal val NEEDED =
     foldedRegex(
-        """(?<![\p{L}])(?:we need (?:both|all)?(?: of)? ?(?:them|these|it|this|the \p{L}{2,12})[^.!?]{0,20}?back|""" +
-            """wir brauchen (?:beide|alle|es|sie)[^.!?]{0,30}?zurück|""" +
+        """(?<![\p{L}])(?:we need (?:both|all)?(?: of)? ?(?:them|these|it|this|the \p{L}{2,12})""" +
+            """$SAME_SENTENCE{0,30}?back|""" +
+            """wir brauchen (?:beide|alle|es|sie)$SAME_SENTENCE{0,50}?zurück|""" +
+            """(?:nous avons besoin|il nous faut) (?:des|les) deux$SAME_SENTENCE{0,30}?en retour|""" +
+            """ci servono entrambi$SAME_SENTENCE{0,30}?(?:firmati|indietro)|""" +
             """(?:(?:we (?:still )?(?:need|require)|wir benötigen(?: noch)?|""" +
             """il nous faut|nous avons besoin d[eu]|ci serve|ci occorre)""" +
             """ (?:the|your|das|die|ihr[e]?|le|votre|il|la)? ?""" +

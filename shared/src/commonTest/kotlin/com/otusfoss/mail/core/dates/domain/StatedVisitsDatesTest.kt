@@ -37,6 +37,26 @@ class StatedVisitsDatesTest {
         )
 
     @Test
+    fun theSenderMayShowTheReaderOverOrSayToCome() =
+        check(
+            tuesday(
+                "zeigen",
+                "Danke für Ihre Nachricht. Ich kann Ihnen den Raum am 22. Januar um 10 Uhr zeigen.",
+                AT_TEN,
+            ),
+            tuesday("venga", "Grazie per il suo messaggio. Venga venerdì 22 gennaio alle 10:00.", AT_TEN),
+            tuesday("fit", "I'll come and fit it on Friday 22 January at 10am.", AT_TEN),
+        )
+
+    @Test
+    fun aChoiceOrAnOrderStillToMakeIsNoVisit() =
+        check(
+            tuesday("choice", "Merci pour votre message. Venez le jeudi 21 à 18h ou le vendredi 22 janvier à 10h."),
+            tuesday("back", "Merci pour votre message. Je vous propose de venir le 22 janvier à 10h, ça vous va ?"),
+            tuesday("order", "Book in now and our fitter will come to you on Friday 22 January at 10am."),
+        )
+
+    @Test
     fun theVisitIsTheReadersWhenTheyBookedOrApplied() =
         check(
             tuesday(

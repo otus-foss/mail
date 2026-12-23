@@ -27,8 +27,17 @@ private fun isOnlyPossible(sentence: AroundDate): Boolean {
     val head = POLITE.replace(promised, " ")
     return CONDITION_OR_MAY.containsMatchIn(head) ||
         CONDITION_OR_MAY.containsMatchIn(sentence.rest) ||
-        PROPOSAL.containsMatchIn(POLITE.replace(sentence.all, " "))
+        PROPOSAL.containsMatchIn(POLITE.replace(sentence.all, " ")) ||
+        ORDER_FIRST.containsMatchIn(sentence.all)
 }
+
+/** "Book in now and our fitter will come": the visit is what an order would bring. */
+private val ORDER_FIRST =
+    foldedRegex(
+        """^ ?(?:(?:just|simply) )?(?:(?:book|order|reserve|sign up|call|reply|register)|""" +
+            """(?:buchen|bestellen|reservieren|melden) sie|réservez|commandez|appelez|prenoti|chiami)""" +
+            """(?![\p{L}])[^.!?,;]{0,40}?(?<![\p{L}])(?:and|und|et|e) """,
+    )
 
 private val CAN_DO = Regex("""(?<![\p{L}])i can (?:do|make|fit)(?![\p{L}])""")
 private val WILL_BE = Regex("""(?<![\p{L}])i(?:'ll| will) be (?:with you|round)(?![\p{L}])""")
@@ -87,7 +96,17 @@ private val INVITES_ANYONE =
                 "(?:grand )?opening",
                 "open (?:day|evening|house)",
             ) +
-            listOf("walk-?in", "every", "each", "weekly", "monthly", "discover", "enjoy", "win", "come (?:and|along)") +
+            listOf(
+                "walk-?in",
+                "every",
+                "each",
+                "weekly",
+                "monthly",
+                "discover",
+                "enjoy",
+                "win",
+                "come (?:and(?! (?:$JOB_VERBS) )|along)",
+            ) +
             listOf("(?:come|visit) (?:us|in)", "our (?:new|next open)") +
             listOf("buchen sie", "jetzt", "melden sie sich", "melde dich", "reservieren sie", "verfügbar") +
             listOf("freie (?:termine|plätze)", "noch (?:plätze|termine)", "tag der offenen tür", "jede[nrs]?") +

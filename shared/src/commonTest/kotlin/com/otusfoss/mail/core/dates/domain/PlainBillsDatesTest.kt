@@ -19,6 +19,8 @@ class PlainBillsDatesTest {
     fun whatIsNeededBackPutFormallyOrCommandedAsks() =
         check(
             tuesday("back", "We need all of these back, filled in, by 29 January.", DUE),
+            tuesday("ordinal", "Wir brauchen beide bis Freitag, 29. Januar unterschrieben zurück.", DUE),
+            tuesday("deux", "Nous avons besoin des deux, signés, en retour avant le 29 janvier.", DUE),
             tuesday("ersuche", "Ich ersuche um Begleichung bis 29. Januar 2027.", DUE),
             tuesday("clitic", "Riconsegnalo entro il 29 gennaio 2027 in segreteria.", DUE),
             tuesday("you can", "Could you pay this by Friday 29 January, please? You can pay at the desk.", DUE),

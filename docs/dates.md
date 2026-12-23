@@ -300,14 +300,16 @@ whether the sender can be trusted.
       their visit booked ("Biscuit's appointment") and the mail looks forward to seeing them, or
       confirms it and asks to bring something or to say when they cannot come. A sentence that states
       the visit as a fact ("The interview will take place …", "First lesson is …") is the reader's
-      when the mail says they booked or applied (`StatedOfTheirs.kt`);
+      when the mail says they booked or applied (`StatedOfTheirs.kt`). A relative ("mamie", "Oma")
+      who has or is given it, and "le premier cours de Julie", are somebody else's;
     - when: the only day ahead in the sentence, with a time beside it, or a part of the day ("in
       the morning"), which gives no time;
     - nothing against it (`VisitAgainst.kt`): a question, a condition or a "could", a "maybe", a
       proposal, a visit that is finished ("ist abgeschlossen", not a booking that is complete), a
       word for cancelled or moved, an offer, a price or free slots, a limit or a start right before
       the date ("by", "until", "from"), the past tense, a day given to something else (a call, an
-      email, a payment, a draw), or a parcel.
+      email, a payment, a draw), an order asked first ("Book now and our fitter will come"), or a
+      parcel.
 
     Everything that keeps such a date from showing is in that one file, so a word it does not know
     changes nothing. A line that is only a date and a time is read as part of the sentence above.
@@ -338,6 +340,8 @@ whether the sender can be trusted.
     give nothing. An answer to an enquiry or an application may offer a time ("Thanks for your
     enquiry. You can view it on … at 11am", "Kommen Sie am …", "Je vous propose de venir le …", "I
     can show you round on … See you there"), and that is the appointment, not something still pending.
+    A time that asks back, or offers a second day ("jeudi à 18h ou le samedi"), is a proposal and
+    gives nothing.
 
     Somebody of the sender's who comes to the reader is read by its parts (`ComingToYou.kt`): "our",
     "unser", "notre" or "il nostro" with a name, a coming, and where to ("in your flat", "zu Ihnen",

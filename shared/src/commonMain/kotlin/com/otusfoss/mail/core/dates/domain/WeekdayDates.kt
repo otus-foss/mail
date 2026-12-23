@@ -40,6 +40,9 @@ private const val ROMANCE =
     "lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|" +
         "lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica"
 
+/** Every weekday as folded text writes it. */
+internal const val WEEKDAY_WORDS = "$ENGLISH|$GERMAN|$ROMANCE"
+
 /** English says "the 29th", German "den 29.", French and Italian the number before an hour or an end. */
 private val FORMS =
     listOf(

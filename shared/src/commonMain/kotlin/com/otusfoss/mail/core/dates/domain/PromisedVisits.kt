@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.SAME_SENTENCE
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
@@ -37,8 +38,10 @@ private fun DateLine.promised(
     val coming = comingIn(said, written)?.takeIf { stands(said, around(date, time, around)) }
     val welcome =
         time
-            ?.takeIf { enquired && isWelcomed(invitingClause(said, it.value.end - around.first)) }
-            ?.takeUnless { isALimit(around(date, it, around).lead) }
+            ?.takeIf {
+                enquired && !said.trimEnd().endsWith('?') &&
+                    isWelcomed(invitingClause(said, it.value.end - around.first))
+            }?.takeUnless { isALimit(around(date, it, around).lead) }
     // Of an invitation only the modal is the cue, since German puts its verb after the date.
     val words = coming ?: welcome?.let { invitationIn(said) }
     return words?.takeUnless { isSomebodyElses(said, written) }?.let {
@@ -87,7 +90,10 @@ private val COME_AT =
     foldedRegex(
         """(?<![\p{L}])(kommen sie|komm(?= (?:doch )?(?:am|um|bei))|venez|vieni|come (?:in|round|by|over)|""" +
             """je vous propose de (?:venir|passer)|nous vous proposons de (?:venir|passer)|""" +
-            """nous vous invitons à (?:venir|passer)|i (?:can|will) show you (?:a)?round)(?![\p{L}])""",
+            """nous vous invitons à (?:venir|passer)|i (?:can|will) show you (?:a)?round|""" +
+            """ich (?:kann|zeige) (?:ihnen|dir|euch)(?=$SAME_SENTENCE{0,80}?zeigen)|""" +
+            """je (?:peux|pourrai) vous (?:faire visiter|montrer)|posso (?:mostrarle|farle vedere)|""" +
+            """venga(?= (?:pure )?(?:il \d|$WEEKDAY_WORDS)))(?![\p{L}])""",
     )
 
 internal val FOR_ANYONE =
@@ -102,9 +108,6 @@ private val SEE_YOU =
         listOf("see you (?:there|then)", "meet me (?:at|outside|by)", "wir sehen uns (?:dort|dann)") +
             listOf("on se voit (?:là-bas|alors)", "ci vediamo (?:lì|allora)"),
     )
-
-/** Within a sentence: the dot of "9. März" ends none. */
-private const val SAME = """(?:[^.!?]|(?<=\d)\.)"""
 
 private val PROMISED =
     wholeWords(
@@ -123,15 +126,15 @@ private val PROMISED =
             // German
             listOf(
                 "wir haben (?:einen|eine|unsere?n?) [\\p{L}-]{0,20}(?:techniker|monteur|installateur)\\p{L}{0,2}" +
-                    "$SAME{0,60}?(?:gebucht|eingeplant|vereinbart|reserviert|aufgeboten)",
-                "(?:ich komme|wir kommen)(?![\\p{L}])$SAME{0,50}?(?:bei (?:ihnen|dir|euch)|vorbei)",
+                    "$SAME_SENTENCE{0,60}?(?:gebucht|eingeplant|vereinbart|reserviert|aufgeboten)",
+                "(?:ich komme|wir kommen)(?![\\p{L}])$SAME_SENTENCE{0,50}?(?:bei (?:ihnen|dir|euch)|vorbei)",
                 "(?:unser|der) [\\p{L}-]{0,20}(?:techniker|monteur|installateur)\\p{L}{0,2} kommt",
             ) +
             // French
             listOf(
                 "nous avons (?:reserve|programme|prevu|planifie|mandate) (?:un|une|notre) " +
                     "(?:technicien|intervention|installateur|passage|monteur)",
-                "(?:je passerai|nous passerons|je viendrai|nous viendrons)(?=$SAME{0,50}chez (?:vous|toi))",
+                "(?:je passerai|nous passerons|je viendrai|nous viendrons)(?=$SAME_SENTENCE{0,50}chez (?:vous|toi))",
                 "(?:je passerai|nous passerons) (?:le |ce )?(?=lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)",
                 "notre (?:technicien|installateur|monteur) (?:passera|viendra|interviendra)",
             ) +
@@ -169,10 +172,14 @@ private val ENQUIRY_ANSWERED =
 private val MAY_COME =
     foldedRegex(
         """(?<![\p{L}])(sie können|du kannst|ihr könnt|you can|you are welcome to|you're welcome to|""" +
-            """vous pouvez|tu peux|puo|puoi|potete)(?![\p{L}])$SAME{0,90}?(?<![\p{L}])""" +
+            """vous pouvez|tu peux|puo|puoi|potete)(?![\p{L}])$SAME_SENTENCE{0,90}?(?<![\p{L}])""" +
             """(?:anschauen|ansehen|besichtigen|vorbeikommen|view|come (?:and see|round|by|over)|""" +
             """visiter|venir(?: voir)?|passer|visitar(?:e|l[oa])|vederl[oa]|vedere|passare|venire)(?![\p{L}])""",
     )
 
 private val UNSETTLED =
-    Regex("""(?<![\p{L}])(?:if|unless|falls|wenn|sofern|si|se|qualora)(?![\p{L}])""")
+    Regex(
+        """(?<![\p{L}])(?:if|unless|falls|wenn|sofern|si|se|qualora|""" +
+            // "Jeudi à 18h ou le samedi" is a choice still to make.
+            """(?:or|oder|ou|oppure) (?:(?:on|am|le|il) )?(?:$WEEKDAY_WORDS))(?![\p{L}])""",
+    )
