@@ -33,6 +33,7 @@ private fun dottedQuad(numbers: List<Long>): String {
 private fun ipv4Number(part: String): Long? =
     when {
         HEX_NUMBER.matches(part) -> part.drop(2).ifEmpty { "0" }.toLongOrNull(HEX)
+        part.any { it !in '0'..'9' } -> null
         part.length > 1 && part.startsWith('0') -> part.toLongOrNull(OCTAL)
         else -> part.toLongOrNull()
     }

@@ -46,7 +46,9 @@ class WebAddressTest {
         listOf("192.0.2.7", "3221225991", "0xC0000207", "0300.0.02.7", "192.0.519", "192.0.2.7.").forEach {
             assertEquals("192.0.2.7", host("http://$it/"), it)
         }
-        listOf("192.0.2.300", "1.2.3.4.5", "company.1", "09.1").forEach { assertNull(host("http://$it/"), it) }
+        listOf("192.0.2.300", "1.2.3.4.5", "company.1", "09.1", "-1.0.0.1", "+192.0.2.7", "0x-1.1", "0-7.1").forEach {
+            assertNull(host("http://$it/"), it)
+        }
         assertEquals("[2001:db8::1]", host("https://[2001:DB8::1]:8443/a"))
         assertEquals("[::1]", host("https://user:pw@[::1]/"))
         assertNull(host("https://[::1/"))
@@ -63,6 +65,9 @@ class WebAddressTest {
         assertNull(host("https://evil%2Fcompanya.example/"))
         assertNull(host("https://%FF.example/"))
         assertNull(host("https://b\uD83Dcher.example/"))
+        assertNull(host("https://evil%00.example/"))
+        assertNull(host("https://evil%7F.example/"))
+        assertNull(host("https://evil\u0001.example/"))
         assertNull(host("https://${"\u00FC".repeat(100_000)}.example/"))
     }
 }

@@ -47,12 +47,15 @@ private fun percentDecoded(host: String): String? {
     return runCatching { bytes.toByteArray().decodeToString(throwOnInvalidSequence = true) }.getOrNull()
 }
 
-/** [char] as a host name spells it: full-width forms become ASCII, and characters without a shape go. */
+/**
+ * [char] as a host name spells it: full-width forms become ASCII, and characters without a shape
+ * go. Control characters stay, because a browser refuses a host that has one.
+ */
 private fun hostChar(char: Char): Char? =
     when {
         isDot(char) -> '.'
         char in FULL_WIDTH -> char - FULL_WIDTH_SHIFT
-        isInvisible(char) -> null
+        isInvisible(char) && !char.isISOControl() -> null
         else -> char
     }
 
