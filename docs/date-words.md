@@ -87,6 +87,10 @@ whether the sender can be trusted.
 
    "can" and its kin grant when no question mark ends the sentence, and silence a date only when
    they govern the verb asked for.
+
+   An Italian bill may say what can be done: "Può pagare con bonifico entro il" asks, when a word
+   for how or what stands before "entro" and no discount comes with it. Papers that are "à renvoyer"
+   or "da inviare" by a day are due, also those of an application that the reader's own title names.
 7. **Something due.** "due", "payable", "fällig", and their kin need a word for a bill or a form
    unless they label, since a baby and a version are due too. A sum earlier in the sentence names
    what is due ("£40 for February, due on"), and a sum beside "Échéance" makes it a bill's.

@@ -25,6 +25,7 @@ internal fun asks(
     return !refused &&
         (
             isRequested(sentence, place) || POLITELY_IF.containsMatchIn(sentence) ||
+                ASKED_TO_PAY.containsMatchIn(sentence) ||
                 isQuestion(sentence, place) || isObliged(sentence) ||
                 owesWhatWasNamed(sentence, before) || NEEDED.containsMatchIn(sentence) ||
                 isTold(sentence, place) || VERB_THEN_READER.containsMatchIn(sentence)
@@ -35,7 +36,8 @@ internal fun asks(
 internal fun DateLine.isGranted(range: IntRange): Boolean {
     val around = sentence(range)
     val said = folded.substring(around)
-    return isMayGoverning(range) && !POLITELY_IF.containsMatchIn(said) && !isQuestion(said, range.first - around.first)
+    return isMayGoverning(range) && !POLITELY_IF.containsMatchIn(said) && !ASKED_TO_PAY.containsMatchIn(said) &&
+        !isQuestion(said, range.first - around.first)
 }
 
 /**
@@ -103,6 +105,17 @@ private fun negatesAnAct(words: String): Boolean =
         val before = words.wordsBefore(it.range.first, BEFORE_ACT)
         NEGATION.containsMatchIn(before + it.value + words.wordsAfter(it.range.last + 1, AFTER_ACT))
     }
+
+/**
+ * How an Italian bill asks: "Può pagare con bonifico entro il", with a word for how or what between
+ * the verb and the day, and no discount for doing so. A bare "Puoi pagare entro il" only allows it.
+ */
+private val ASKED_TO_PAY =
+    foldedRegex(
+        """^(?![^.!?]{0,120}sconto)[^.!?]{0,80}?(?<![\p{L}])(?:può|puoi|potete) (?:(?:pagare|versare|saldare)""" +
+            """(?! entro(?![\p{L}]))|effettuare il (?:pagamento|versamento|bonifico))(?![\p{L}])""" +
+            """[^.!?]{0,80}?(?<![\p{L}])entro(?![\p{L}])""",
+    )
 
 /** "Could you send the following by Monday:" asks as a question does, with its list to come. */
 private val QUESTION_ENDS = listOf("?", ":")

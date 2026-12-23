@@ -64,6 +64,12 @@ private val ENDS =
 private val DEADLINE_TO = overlappingWords(listOf("deadline to", "deadline for"))
 private val IS = overlappingWords(listOf("is"))
 
+/** "Dernier délai pour nous transmettre vos pièces : le", with what to send between. */
+private val LAST_DAY_TO = overlappingWords(listOf("dernier délai pour", "date limite pour"))
+private val ITS_COLON = Regex("""(?=( ?:))""")
+private val OTHER_PART =
+    Regex("""[;.!?%]|(?<![\p{L}])(?:profit|command|reserv|réserv|gagn|particip|vot|benefic|bénéfic|achet)""")
+
 /** "You have until … to pay": the verb behind the date says what is due by then. */
 private val UNTIL =
     overlappingWords(
@@ -103,7 +109,19 @@ private const val BEFORE_A_DAY = "(?= (?:lundi|mardi|mercredi|jeudi|vendredi|sam
 
 private val PREPOSITIONS =
     overlappingWords(
-        listOf("by", "before", "bis", "bis am", "bis zum", "avant le", "d'ici au", "d'ici le", "entro", "pour le") +
+        listOf(
+            "by",
+            "before",
+            "bis",
+            "bis am",
+            "bis zum",
+            "avant le",
+            "d'ici au",
+            "d'ici le",
+            "entro",
+            "pour le",
+            "non oltre il",
+        ) +
             listOf("avant$BEFORE_A_DAY", "d'ici$BEFORE_A_DAY"),
     )
 
@@ -136,6 +154,7 @@ internal fun DateLine.dueCues(): List<Cue> =
         places(LABELS).filter(::isLabel).map { Cue(DateKind.Due, it, labelNeed(it)) } +
         spanCues(DateKind.Due, DEADLINE_TO, IS, MOST_BETWEEN, OTHER_CLAUSE) +
         spanCues(DateKind.Due, FALLS_DUE, FIRST_ON, 1, OTHER_SENTENCE_PART) +
+        spanCues(DateKind.Due, LAST_DAY_TO, ITS_COLON, MOST_TO_SEND, OTHER_PART) +
         cues(DateKind.Due, UNTIL, follows = UNTIL_WHAT) +
         cues(DateKind.Due, ENDS, Need.Bill) +
         cues(DateKind.Due, ASKED, Need.Ask) +
@@ -162,4 +181,5 @@ private fun DateLine.wordBefore(range: IntRange): String = folded.wordsBefore(ra
 
 private const val WORD_BEFORE = 20
 private const val MOST_BETWEEN = 4
+private const val MOST_TO_SEND = 6
 private val OTHER_CLAUSE = Regex("""[,;:]""")

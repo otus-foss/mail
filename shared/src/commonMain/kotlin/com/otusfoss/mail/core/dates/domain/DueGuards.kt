@@ -117,7 +117,7 @@ internal fun isJobAdvert(
     title: String,
     lines: List<DateLine>,
 ): Boolean =
-    JOB.containsMatchIn(title) ||
+    (JOB.containsMatchIn(title) && !THE_READERS_APPLICATION.containsMatchIn(title)) ||
         lines
             .asSequence()
             .distinct()
@@ -229,6 +229,13 @@ private val BILL_SUBJECT =
     )
 
 private val EXPIRES = wholeWords(listOf("contratto", "patente", "carta", "polizza", "documento", "passaporto"))
+
+/** "Votre dossier de candidature" is the reader's own application, with papers to send. */
+private val THE_READERS_APPLICATION =
+    foldedRegex(
+        """(?<![\p{L}])(?:your application|(?:votre|ton) (?:dossier de )?candidature|""" +
+            """(?:ihre|deine) bewerbung|(?:la sua|la tua) candidatura)(?![\p{L}])""",
+    )
 
 /** Words that only mail about a job has. */
 private val JOB =

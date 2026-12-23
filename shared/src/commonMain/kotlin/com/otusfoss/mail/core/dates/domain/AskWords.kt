@@ -7,7 +7,20 @@ import com.otusfoss.mail.core.text.wholeWords
 /** What a request or an obligation asks for: paying or handing in, as a verb or a noun. */
 internal val ACTS =
     wholeWords(
-        listOf("pay", "payment", "settle", "transfer", "submit", "return", "send", "hand in", "reply", "respond") +
+        listOf(
+            "überweis",
+            "bezahl",
+            "pay",
+            "payment",
+            "settle",
+            "transfer",
+            "submit",
+            "return",
+            "send",
+            "hand in",
+            "reply",
+            "respond",
+        ) +
             listOf("register", "rsvp", "sign", "confirm", "upload", "complete", "let us know") +
             listOf("\\p{L}{0,12}zahlen", "zahle", "zahlt", "überweisen", "überweise", "begleichen", "begleiche") +
             listOf("einreichen", "retournieren", "zurücksenden", "einsenden", "abgeben", "anmelden", "antworten") +
@@ -55,7 +68,15 @@ internal val THEIRS =
 /** Asks the reader, or says what the reader must do; the act follows in the same clause. */
 internal val REQUESTS =
     wholeWords(
-        listOf("please", "kindly", "we ask you to", "we kindly ask you to", "you are asked to") +
+        listOf(
+            "per favore",
+            "per piacere",
+            "please",
+            "kindly",
+            "we ask you to",
+            "we kindly ask you to",
+            "you are asked to",
+        ) +
             listOf("bitte", "wir bitten", "wir bitten sie", "wir bitten dich") +
             listOf("(?:wir ersuchen|ich ersuche)(?: sie)?") +
             listOf(
@@ -151,7 +172,8 @@ internal val IMPERATIVE =
             """tell (?:me|us)|drop (?:me|us) a line|let (?:me|us) know|""" +
             """dites-(?:moi|nous)|dis-(?:moi|nous)|(?:faites|fais)[- ](?:moi|nous) savoir|""" +
             """fatemi sapere|fateci sapere|fammi sapere|""" +
-            """zahle|bezahle|überweise|begleiche|""" +
+            """zahle|bezahle|überweise|begleiche|überweis|bezahl|""" +
+            """(?:envoie|verse|vire|paie|paye|règle|renvoie)(?:-(?:moi|nous|les?|la))?|""" +
             """paga|pagate|versa|versate|salda|saldate|invia|inviate|restituisci|restituite|rispondi|conferma|""" +
             """iscriviti|effettua|effettuate|pagare|versare|saldare|payer|regler|a payer|a regler|""" +
             """(?:rispedisci|rimanda|restituisci|consegna|riconsegna|rinvia|invia|spedisci|manda|riporta|compila|""" +
@@ -190,9 +212,12 @@ internal val BILL_MUST =
             """(?:muss|müssen)(?![\p{L}])[^!?]{0,80}(?:eingehen|eintreffen|erfolgen)|""" +
             """(?:ist|sind)(?![\p{L}])[^!?]{0,80}zu (?:bezahlen|zahlen|begleichen|überweisen)|""" +
             """doit (?:etre (?:reglee?|payee?|versee?|effectuee?)|nous parvenir)|""" +
-            """(?:est|sont) à (?:payer|régler)|""" +
+            """(?:est|sont) à (?:payer|régler|verser|renvoyer|retourner|remettre|envoyer|transmettre|déposer)|""" +
+            """(?:è|sono) da (?:effettuare|pagare|versare|saldare|consegnare|inviare|restituire)|""" +
+            """(?:vanno|devono essere) (?:pagat|effettuat|saldat|versat|restituit|consegnat|rispedit|compilat|""" +
+            """inviat)[aeio]|""" +
             """(?:va|deve essere) (?:pagat|effettuat|saldat|""" +
-            """versat|restituit|consegnat|rispedit|compilat)[oa])(?![\p{L}])""",
+            """versat|restituit|consegnat|rispedit|compilat|inviat)[oa])(?![\p{L}])""",
     )
 
 /** Paying as a noun that opens its clause: "Payment is required by", "Zahlung bis". */
@@ -200,7 +225,10 @@ internal val PAYING_NOUN =
     foldedRegex(
         """[-*•|>· ]{0,4}(?:(?:your|full|final|the|ihre|die|votre|le|il|la) )?""" +
             """(?:payment|zahlung|überweisung|paiement|reglement|pagamento|versement)(?: in full)?""" +
-            """(?: (?:is required|is requested|is expected|must be made|must reach us))?(?: no later than)? ?""",
+            """(?: (?:is required|is requested|is expected|must be made|must reach us))?(?: no later than)? ?|""" +
+            // "Saldo: € 120,00 entro il": what is left, with its sum, is asked for.
+            """[-*•|>· ]{0,4}(?:(?:il|le|the) )?(?:saldo|solde|balance|restbetrag)(?: (?:di|de|of|von))?(?: ?:)? ?""" +
+            """(?:${MONEY.pattern})?,? ?""",
     )
 
 /** "Let us know by Friday if you are coming" asks whether, which is no condition. */
@@ -243,7 +271,14 @@ internal val NO_CONDITION =
     wholeWords(
         listOf("don't forget", "do not forget", "no later than", "not later than", "nicht später als") +
             listOf("vergessen sie nicht", "nicht vergessen", "n'oubliez pas", "pas plus tard que") +
-            listOf("entro e non oltre", "non dimenticare", "non dimentichi", "si prega", "s'il vous plaît") +
+            listOf(
+                "entro e non oltre",
+                "non oltre",
+                "non dimenticare",
+                "non dimentichi",
+                "si prega",
+                "s'il vous plaît",
+            ) +
             listOf("grateful if you (?:could|would)", "(?:dankbar|froh),? wenn (?:sie|du)", "saremmo grati se") +
             listOf("s'il te plaît", "if (?:at all )?possible", "wenn (?:es )?möglich", "si possible", "se possibile") +
             listOf("even (?:if|though|when)", "auch wenn", "selbst wenn", "même si", "anche se"),
