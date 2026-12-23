@@ -270,7 +270,8 @@ whether the sender can be trusted.
    in the next cell. It has at most two words before the limit, or a colon after it, which a
    sentence has not. One of an offer, a delivery, opening hours, validity, an order, a job
    application, or a contract's term is none, and neither is one that says who did something.
-8. **Dates a phrase never takes.** A phrase followed by a term ("due within 14 days", "zahlbar
+8. **Dates a phrase never takes.** A date that its sentence gives as an example ("for example",
+   "per esempio") is none. A phrase followed by a term ("due within 14 days", "zahlbar
    innert 30 Tagen", "due upon receipt") gives nothing. A document's own date ("invoice date",
    "Rechnungsdatum", "émise le", "Invoice #1021 (20 January 2027)") is never used. A date led by a
    start or a last day ("from", "since", "until", "bis", "à partir du", "dal") is no renewal and
@@ -289,13 +290,14 @@ whether the sender can be trusted.
       you" or "wir erwarten dich";
     - whose: it speaks to the reader ("your", "Sie", "votre", "tuo"), or it confirms, reminds, or
       invites, and it gives the visit to nobody else ("Dad has", "my appointment", "Tom's lesson",
-      "your neighbour", the flat above). A pet or a child is the reader's when the subject calls
+      "your neighbour", the flat above, "sie hat", a name that "has been offered" or "hat …
+      bekommen"). A pet or a child is the reader's when the subject calls
       their visit booked ("Biscuit's appointment") and the mail looks forward to seeing them, or
       confirms it and asks to bring something or to say when they cannot come;
     - when: the only day ahead in the sentence, with a time beside it, or a part of the day ("in
       the morning"), which gives no time;
     - nothing against it (`VisitAgainst.kt`): a question, a condition or a "could", a "maybe", a
-      proposal, a
+      proposal, a visit that is finished ("ist abgeschlossen", not a booking that is complete), a
       word for cancelled or moved, an offer, a price or free slots, a limit or a start right before
       the date ("by", "until", "from"), the past tense, a day given to something else (a call, an
       email, a payment, a draw), or a parcel.

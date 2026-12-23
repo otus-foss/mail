@@ -109,7 +109,8 @@ private val SOMEBODY_ELSES_THING =
 private val SOMEBODY_HAS_IT =
     Regex(
         """(?<![\p{L}])(?:(?:he|she|mum|mom|dad|er|elle|""" +
-            """lui) (?:has|hat|a|ha)|i(?:'m| am) (?:booked|flying)(?! you)|""" +
+            // The reader is "Sie haben", so "sie hat" is somebody else.
+            """lui) (?:has|hat|a|ha)|sie hat|i(?:'m| am) (?:booked|flying)(?! you)|""" +
             """ich bin (?:gebucht|angemeldet|eingeladen)|je suis (?:inscrit|convoque)\p{L}{0,2})(?![\p{L}])""",
     )
 
@@ -138,6 +139,10 @@ private val NAMED_POSSESSOR =
             """(?<![\p{L}])\p{Lu}(?<!\bLei |\bSie |\bVous |\bTu )\p{L}{1,20} (?:has (?:a|""" +
             """an|his|her)|hat (?:einen|ein|seine\p{L})|""" +
             """ha (?:il suo|la sua|un)|ha appuntamento|a (?:son|sa|un|une|rendez-vous)) |""" +
+            // A name that has just been given something: "Samuele ha ottenuto", "Lena hat … bekommen".
+            """(?<![\p{L}])\p{Lu}(?<!\bLei |\bSie |\bVous |\bTu )\p{L}{1,20} (?:has (?:got|received|""" +
+            """landed|been (?:given|offered))|ha (?:ottenuto|ricevuto|avuto)|a (?:obtenu|reçu|décroché)|""" +
+            """hat (?:den|die|das|einen|eine|ein) [^.!?]{0,40}?(?:bekommen|erhalten|gekriegt))(?![\p{L}])|""" +
             """(?<![\p{L}])(?:dass|que|che) (?:(?:Herr|Frau|Monsieur|Madame) )?""" +
             """(?!(?:Sie|Ihr|Vous|Lei|La|Il|Le)(?![\p{L}]))\p{Lu}\p{Ll}{1,20} (?:am|um|einen|eine|ein|a|ha) """,
     )

@@ -15,6 +15,7 @@ internal fun speaksAgainst(sentence: AroundDate): Boolean =
             isAdvertised(all) ||
             isALimit(lead) ||
             isPast(all) ||
+            isFinished(all) ||
             isForSomethingElse("$head $rest") ||
             speaksOfParcels(all)
     }
@@ -143,6 +144,23 @@ private val PAST =
             """reserviert|vereinbart|confirmee?|reservee?|fixee?|prenotat|confermat|fissat))|""" +
             """(?:took place|fand statt|a eu lieu|si e tenut[oa]|attending|attended|missed|verpasst|""" +
             """manquee?|for (?:coming|your visit)|last (?:visit|appointment))(?![\p{L}]))""",
+    )
+
+/** "Your service appointment is complete": done. A booking that is complete has been made. */
+private fun isFinished(all: String): Boolean = FINISHED.containsMatchIn(all) && !MADE.containsMatchIn(all)
+
+private val FINISHED =
+    wholeWords(
+        listOf("is (?:now )?completed?", "has been completed", "ist (?:nun |jetzt )?abgeschlossen") +
+            listOf("est (?:désormais |maintenant )?terminée?", "è (?:stato )?(?:concluso|completato|terminato)"),
+    )
+
+/** What is complete once it is made. */
+private val MADE =
+    wholeWords(
+        listOf("booking", "reservation", "registration", "order", "\\p{L}{0,12}buchung", "reservierung") +
+            listOf("anmeldung", "bestellung", "réservation", "inscription", "commande", "prenotazione") +
+            listOf("iscrizione", "ordine"),
     )
 
 /** Whether the words that lead to the date give it to something else than the visit. */

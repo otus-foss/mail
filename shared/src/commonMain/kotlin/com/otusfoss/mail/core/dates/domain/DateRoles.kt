@@ -1,9 +1,14 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
+import com.otusfoss.mail.core.text.wholeWords
 
 /** Whether [date] is a document's own, such as an invoice's, which is never what a mail is about. */
 internal fun DateLine.isDocumentDate(date: WrittenDate): Boolean = DOCUMENT.containsMatchIn(headOf(date))
+
+/** "You get a text, for example: 'Appointment confirmed: …'" shows what one looks like. */
+internal fun DateLine.isAnExample(date: WrittenDate): Boolean =
+    EXAMPLE.containsMatchIn(folded.substring(sentence(date.range).first, date.range.first))
 
 /** Whether "vom", "of" or "since" leads to [date], so a phrase after it speaks of something dated then. */
 internal fun DateLine.isDatedFrom(date: WrittenDate): Boolean = DATED_FROM.containsMatchIn(headOf(date))
@@ -46,4 +51,10 @@ private val START_OR_LIMIT =
             """ab|bis|spätestens|seit|beginnt|begonnen|avant|a partir du|a compter du|depuis|""" +
             """jusqu'au|commence|entro|dal|a partire dal|fino al|inizia|iniziato)""" +
             """(?: (?:on|am|dem|den|zum|le|il|the|der|giorno))? ?:? ?$""",
+    )
+
+private val EXAMPLE =
+    wholeWords(
+        listOf("for example", "for instance", "zum beispiel", "beispielsweise", "par exemple") +
+            listOf("per esempio", "ad esempio"),
     )

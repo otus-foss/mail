@@ -142,7 +142,8 @@ internal fun DateLine.mention(
 ): Mention? {
     val around = minOf(cue.range.first, date.range.first)..maxOf(cue.range.last, date.range.last)
     val possible = possibleDays(date, context.arrived, cue.kind)
-    val days = possible?.takeIf { allows(cue, date, sentenceText(around), context) } ?: return null
+    val days = possible?.takeIf { !isAnExample(date) && allows(cue, date, sentenceText(around), context) }
+    if (days == null) return null
     val time = if (cue.kind == DateKind.Event) timeOf(date, cue) else null
     val words = quote(cue.range, date.range, maxOf(time?.end ?: 0, date.range.last + 1), follows)
     val oneOfALoan = cue.kind == DateKind.Due && context.words.lends && EACH_BOOK.matches(folded.substring(cue.range))
