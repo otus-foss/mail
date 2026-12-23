@@ -69,6 +69,7 @@ private fun EmailAccountsPage(
         EMAIL_ACCOUNTS_TITLE,
         MailAccountService,
         onBack = back,
+        removalLoss = { states.compose.lostWithAccount(it.id) },
     ) { SenderNameRows(names.identities(it.id), names::save) }
 }
 

@@ -24,6 +24,7 @@ import com.otusfoss.mail.core.cache.AccountMailCache
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.RecoveringMailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
+import com.otusfoss.mail.core.messages.data.DeviceDrafts
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.JmapEmailByIdWriter
 import com.otusfoss.mail.core.messages.data.JmapEmailWriter
@@ -32,7 +33,6 @@ import com.otusfoss.mail.core.messages.data.ServerStateCheck
 import com.otusfoss.mail.core.messages.data.WaitingMail
 import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
-import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.DraftSender
 import com.otusfoss.mail.core.messages.domain.EmailByIdWriter
 import com.otusfoss.mail.core.messages.domain.EmailWriter
@@ -186,7 +186,7 @@ class MailServices(
     private val compose by lazy {
         JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox)
     }
-    internal val drafts: DraftRepository get() = compose.drafts
+    internal val drafts: DeviceDrafts get() = compose.drafts
     internal val sender: DraftSender get() = compose.sender
     internal val scheduled: ScheduledSends get() = compose.sender
     internal val savedDrafts: SavedDrafts get() = compose.saved
