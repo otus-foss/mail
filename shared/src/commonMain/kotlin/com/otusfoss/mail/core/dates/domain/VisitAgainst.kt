@@ -68,7 +68,7 @@ private val CONDITION_OR_MAY =
                 listOf("probably", "eventually", "wahrscheinlich", "probablement", "probabilmente") +
                 listOf("if all", "wenn alles", "si tout", "se tutto"),
         ).pattern +
-            """|(?<![\p{L}])(?<!\d )(?<!in )may(?! ?\d)(?![\p{L}])""" +
+            """|(?<![\p{L}])$MAY_VERB(?![\p{L}])""" +
             """|(?<![\p{L}])(?:si (?:vous|tu|votre|ton|ta|on)|s'il|""" +
             """se (?:vuole|vuoi|volete|desidera|preferisce|il|lo|non))(?![\p{L}])""",
     )

@@ -123,7 +123,7 @@ private val NEGATED =
 
 private val MAYBE =
     foldedRegex(
-        """(?<![\p{L}])(?:might|may|could|könnten?|vielleicht|pourrions|pourrait|peut-être|potremmo|forse|""" +
+        """(?<![\p{L}])(?:might|$MAY_VERB|could|könnten?|vielleicht|pourrions|pourrait|peut-être|potremmo|forse|""" +
             """si quelque|se qualcosa)""" +
             """(?![\p{L}])""",
     )

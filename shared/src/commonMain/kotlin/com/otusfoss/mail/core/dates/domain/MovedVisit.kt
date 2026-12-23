@@ -163,8 +163,8 @@ private val WE_MUST = foldedRegex("""(?<![\p{L}])(?:wir müssen|müssen wir|ich 
 /** A change that may happen, or did not, or is only offered. */
 private val UNSETTLED =
     foldedRegex(
-        """[?]|n't|(?<![\p{L}])(?:can|could|may|might|if|not|cannot|falls|wenn|kann|können|nicht|si|se|pas|non|""" +
-            """puo|peut|pouvez|vielleicht|perhaps|maybe|forse|könnte[nt]?|pourrait|pourrions|potrebbe|""" +
+        """[?]|n't|(?<![\p{L}])(?:can|could|$MAY_VERB|might|if|not|cannot|falls|wenn|kann|können|nicht|si|""" +
+            """se|pas|non|puo|peut|pouvez|vielleicht|perhaps|maybe|forse|könnte[nt]?|pourrait|pourrions|potrebbe|""" +
             """potremmo)(?![\p{L}])""",
     )
 private val VISIT =

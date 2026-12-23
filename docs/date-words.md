@@ -40,7 +40,9 @@ whether the sender can be trusted.
    days that writes its month once ("5, 12 et 19 mai", "March 4, 11 and 18", `ListedDays.kt`) is one
    date whose days come one after another: the first still to come speaks, and never the last. A
    sentence that calls such days off takes back each of them. Two days need "and" or its like, and a
-   stretch ("between 5 and 12 May") is no list.
+   stretch ("between 5 and 12 May") is no list. "May" is the month before a number and behind "for",
+   "in", "your" and their like ("your May invoice is due"), and else the verb, as it is wherever
+   "be", "have" or "not" follows (`MAY_VERB`).
 4. **Phrases.** Each kind has its own phrases, in `DuePhrases.kt`, `LimitLabels.kt`,
    `RenewalPhrases.kt`, `TrialPhrases.kt`, `EventPhrases.kt`, `TravelLabels.kt`, and
    `ComingPhrases.kt`. Only a colon, a dash, a weekday, an amount, a time, and up to three small
@@ -564,21 +566,23 @@ the account is clear or even, with or without its number, the reader is up to da
 regola", `UpToDate.kt`; with something other than payments only in a mail that names money), nothing
 is owed, a credit note covers the whole sum, or the bill was a mistake and can be ignored. A sum may
 stand behind an article ("die 640 Franken"), also without its currency when it cannot be an hour
-("die 184,30"). "Nothing to do" counts only in a mail that names money. "Not yet", money that goes
-to the reader, a part of the sum, a sum that is wrong ("but it is 20 short"), something on top, one
-thing that is free ("nothing to pay for delivery, the rest is as invoiced"), and another month's
-bill do not count.
+("die 184,30"). "Nothing to do" counts only in a mail that names money. A payment that is only
+supposed ("may have been paid already", "vielleicht wurde Ihre Rechnung bezahlt"), "not yet", money
+that goes to the reader, a part of the sum, a sum that is wrong ("but it is 20 short"), something on
+top, one thing that is free ("nothing to pay for delivery, the rest is as invoiced"), and another
+month's bill do not count.
 
 The month a bill is for need not be the month it is due in: a premium for May may be due on 30
 April. A due date keeps that month when its mail names one (`BilledMonth.kt`: "Prämienrechnung Mai
-2027", "your April invoice", "facture de mai"), in its subject, or as the one month of its text. A
-later mail that names one of the six months before it that way ("Ihre Zahlung für den Monat April")
-leaves the date. A later month is the next bill's, so the thanks are for this one.
-There the month counts only beside a payment, in the sentence about paying or the one after it, so
-what else the mail sends or attaches for a month is not read. Its subject counts only when no such
-sentence names a month, since a reply keeps the subject of the bill. "Paid in April" and "12 April"
-name the day of paying, and a sentence about the next bill or one the reader has or gets with the
-mail is not counted. When either mail names no month, the later one takes the date as before.
+2027", "your April invoice", "facture de mai", "invoice of £38 for May"), in its subject, or as the
+one month of its text. A later mail that names one of the six months before it that way ("Ihre
+Zahlung für den Monat April") leaves the date. A later month is the next bill's, so the thanks are
+for this one. There the month counts only beside a payment, in the sentence about paying or the one
+after it, so what else the mail sends or attaches for a month is not read. Its subject counts only
+when no such sentence names a month, since a reply keeps the subject of the bill. "Paid in April"
+and "12 April" name the day of paying, and a sentence about the next bill or one the reader has or
+gets with the mail is not counted. When either mail names no month, the later one takes the date as
+before.
 
 A deadline need not be money (`PaperSettled.kt`). A later mail also takes it back when it says that
 the paper or form **came in**, that it is **no longer needed**, or that the earlier message is

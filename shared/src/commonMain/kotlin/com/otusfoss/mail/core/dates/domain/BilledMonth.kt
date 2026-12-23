@@ -59,6 +59,8 @@ private const val NOUN =
         """\p{L}{0,20}prämie|\p{L}{0,12}beitrag|miete|facture|paiement|règlement|prime|cotisation|loyer|""" +
         """fattura|pagamento|bolletta|premio|rata|affitto|canone)"""
 
+private const val BILL = """(?:invoice|bill|\p{L}{0,20}rechnung|facture|fattura|bolletta)"""
+
 private val BILLED =
     listOf(
         // "Bill for April", "facture d'avril", and not "a payment of April 12".
@@ -67,7 +69,10 @@ private val BILLED =
         """(?<![\p{L}])$NOUN (\p{L}{3,12}) (?=(?:19|20)\d\d)""",
         // "Your April invoice", and not "12 April payment" or "we may invoice you".
         """(?<![\p{L}\d])(?<!\d[ .])(?<!(?:we|you|i|they) )(\p{L}{3,12})[ -]$NOUN(?![\p{L}])""",
-        """(?<![\p{L}])(?:month of|für den monat|mois de|mese di) (\p{L}{3,12})(?![\p{L}])""",
+        """(?<![\p{L}])(?:(?:month of|für den monat|mois de|mese di) |mois d')(\p{L}{3,12})(?![\p{L}])""",
+        // "Invoice of £38 for May", "the bill for your lessons in May".
+        """(?<![\p{L}])$BILL (?:of|for|über|von|de|pour|di|per) [^.!?,;]{1,30}? """ +
+            """(?:for|in|für|pour|per|di) (\p{L}{3,12})(?![\p{L}])(?! ?\d{1,2}(?!\d))""",
     ).map(::foldedRegex)
 
 /** The next bill, or one the reader has or gets with this mail: not what was paid. */

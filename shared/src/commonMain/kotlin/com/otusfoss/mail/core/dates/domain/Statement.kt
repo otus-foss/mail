@@ -138,8 +138,7 @@ private val WISHED =
                 listOf("si prega", "la preghiamo", "assicur\\p{L}{0,6}", "controll\\p{L}{0,4}", "verific\\p{L}{0,4}") +
                 listOf("può", "puoi", "possono", "potete", "deve", "devi", "devono", "dovr\\p{L}{1,4}"),
         ).pattern +
-            // "May" is also a month: "on 8 May", "May 2027".
-            """|(?<![\p{L}])(?<!\d[ .])(?<!\d(?:st|nd|rd|th) )may(?![\p{L}]| \d)""" +
+            """|(?<![\p{L}])(?<!\d\.)$MAY_VERB(?![\p{L}])""" +
             """|'ll(?! (?:need|have) to)(?![\p{L}])|^(?:confirm|check)(?![\p{L}])""",
     )
 
@@ -241,8 +240,8 @@ private val PART =
 /** "Has invoice 88213 been paid", "Ist Ihr Flug annulliert": the verb opens the question. */
 private val VERB_FIRST =
     foldedRegex(
-        """^(?:(?:has|have|had|was|were|is|are|did|does|do|can|could|will|would|should|may) """ +
-            """(?:you|your|the|this|that|it|we|my|our|there|invoice|bill|payment)|""" +
+        """^(?:(?:has|have|had|was|were|is|are|did|does|do|can|could|will|would|should) """ +
+            """(?:you|your|the|this|that|it|we|my|our|there|invoice|bill|payment)|may (?:you|i|we|it|the|this)|""" +
             """(?:wurde|wurden|ist|sind|hat|haben|hast|war|waren|wird|werden|kann|können|könnte) """ +
             """(?:die|der|das|ihre?[mnrs]?|deine?[mnrs]?|unsere?|wir|sie|du|er|es|diese[rs]?|eine?|""" +
             """\p{L}{0,20}rechnung))(?![\p{L}])""",

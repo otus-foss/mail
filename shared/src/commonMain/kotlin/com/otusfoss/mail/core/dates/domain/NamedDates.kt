@@ -12,6 +12,14 @@ internal fun namedDates(
     DAY_MONTH.findAll(folded).mapNotNull { dayFirst(line, folded, it) }.toList() +
         MONTH_DAY.findAll(folded).mapNotNull { monthFirst(folded, it) }
 
+/**
+ * "May" as a verb. Behind "for", "in" or "your" it is the month, as in "your May invoice", unless a
+ * verb follows, and before a number it always is.
+ */
+internal const val MAY_VERB =
+    """(?:may(?= (?:be|have|not|need|also|only)(?![\p{L}]))|(?<!(?:for|in|of|your|the|our|since|until|till|from|""" +
+        """by|during|last|next|early|late|mid|\d|\d(?:st|nd|rd|th)) )may(?! ?\d))"""
+
 /** Whether [word] of folded text names a month. */
 internal fun isMonth(word: String): Boolean = word in MONTH_NUMBERS
 

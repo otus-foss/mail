@@ -78,6 +78,18 @@ class MoneyArrivedTest {
         )
 
     @Test
+    fun aPaymentThatIsOnlySupposedLeavesTheBill() =
+        billStays(
+            "Your invoice may have been paid already.",
+            "Your bill may already have been paid.",
+            "Your invoice might have been paid already.",
+            "Perhaps your invoice has been paid already.",
+            "Vielleicht wurde Ihre Rechnung schon bezahlt.",
+            "Votre facture a peut-être déjà été payée.",
+            "Forse la sua fattura è già stata pagata.",
+        )
+
+    @Test
     fun aSumOrAnAccountThatIsNotInOrderLeavesTheBill() =
         billStays(
             "The 14.30 has arrived late, sorry if I sounded short on the phone.",

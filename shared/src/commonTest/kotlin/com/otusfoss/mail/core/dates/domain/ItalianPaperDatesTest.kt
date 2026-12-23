@@ -42,6 +42,11 @@ class ItalianPaperDatesTest {
                 "Il modulo deve essere presentato dal datore di lavoro entro il 15 febbraio 2027, " +
                     "lei non deve fare nulla.",
             ),
+            tuesday(
+                "named above",
+                "Va compilato dal medico entro il 15 febbraio 2027.",
+                subject = "Certificato medico",
+            ),
             tuesday("parents", "Il modulo va consegnato dai genitori entro il 15 febbraio 2027.", DUE),
             tuesday("from nine", "Il modulo va consegnato dalle ore 9 entro il 15 febbraio 2027.", DUE),
         )

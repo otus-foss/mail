@@ -85,6 +85,7 @@ private fun DateLine.isMayGoverning(range: IntRange): Boolean {
 private fun isObliged(sentence: String): Boolean =
     namesWhatIsOwed(sentence) &&
         !NOT_THE_READERS_DUTY.containsMatchIn(sentence) &&
+        !HANDED_IN_BY_ANOTHER.containsMatchIn(sentence) &&
         (BILL_MUST.containsMatchIn(sentence) || (FILING.containsMatchIn(sentence) && THEIRS.containsMatchIn(sentence)))
 
 /** Whether "it" must be paid, and the sentence [before] names the bill that it stands for. */
@@ -166,7 +167,7 @@ private val OTHER_CLAUSE =
 
 private val MAY =
     foldedRegex(
-        """(?<![\p{L}])(?<!\d )(?:can|may(?! ?\d)|could|kann|kannst|können|könnt|pouvez|peux|peut|pourrez|""" +
+        """(?<![\p{L}])(?:can|$MAY_VERB|could|kann|kannst|können|könnt|pouvez|peux|peut|pourrez|""" +
             """puoi|puo|potete|potrai)(?![\p{L}])""",
     )
 
@@ -183,16 +184,19 @@ private const val SENDS_IT_IN =
 private const val NO_PERSON =
     "ore|sito|portale|ricev|giorno|mese|prim|luned|marted|mercoled|gioved|venerd|sabat|domenic"
 
-/**
- * "Nessun modulo va consegnato", a firm's paper, one that comes to the reader, or one that somebody else
- * hands in: "va compilato dal medico". Parents and members may be the readers.
- */
+/** "Va compilato dal medico": somebody else hands it in. Parents and members may be the readers. */
+internal val HANDED_IN_BY_ANOTHER =
+    foldedRegex(
+        """(?<![\p{L}])(?:va|vanno|essere|viene|vengono) \p{L}{2,14}[tsr][oaie] """ +
+            """(?:[\p{L}']{1,10} ){0,2}?(?:(?:dal|dallo|dalla|dai|dagli|dalle) |dall')""" +
+            """(?!\d|$SENDS_IT_IN|$NO_PERSON)""",
+    )
+
+/** "Nessun modulo va consegnato", a firm's paper, or one that comes to the reader. */
 private val NOT_THE_READERS_DUTY =
     foldedRegex(
-        """(?<![\p{L}])(?:(?:nessun[oa]?|(?:delle|dalle) (?:imprese|aziende|ditte)|(?:dall|dell)'impresa|""" +
-            """a (?:voi|te))(?![\p{L}])|(?:va|vanno|essere|viene|vengono) \p{L}{2,14}[tsr][oaie] """ +
-            """(?:[\p{L}']{1,10} ){0,2}?(?:(?:dal|dallo|dalla|dai|dagli|dalle) |dall')""" +
-            """(?!\d|$SENDS_IT_IN|$NO_PERSON))""",
+        """(?<![\p{L}])(?:nessun[oa]?|(?:delle|dalle) (?:imprese|aziende|ditte)|(?:dall|dell)'impresa|""" +
+            """a (?:voi|te))(?![\p{L}])""",
     )
 
 private val CONDITION =

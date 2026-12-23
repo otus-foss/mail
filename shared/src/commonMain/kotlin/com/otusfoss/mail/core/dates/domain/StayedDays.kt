@@ -187,8 +187,7 @@ private val HELD =
 /** What may be done, had or paid between two days is a term, not a stay. */
 private val TERMS =
     foldedRegex(
-        // "7 May" and "May 7" are days and give no leave.
-        """%|(?<![\p{L}])(?:(?<!\d |\d(?:st|nd|rd|th) )may(?! \d)|""" +
+        """%|(?<![\p{L}])(?:$MAY_VERB|""" +
             """can|kann|können|peut|pouvez|può|potete|free|gratis|gratuite?|kostenlos|""" +
             """möglich|possible|possibile|available|verfügbar|disponibles?|indisponibles?|disponibil[ei]|open|""" +
             """offen|geöffnet|ouverte?s?|apert[oaie]|closed|geschlossen|fermée?s?|chius[oaie]|valid|gültig|""" +

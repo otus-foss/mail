@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
+
 /**
  * Whether the mail says its bill is paid. A mail that asks for money keeps its bill, unless a
  * sentence states that this bill is paid. News of a payment counts only in a mail that asks for
@@ -88,11 +90,22 @@ private fun saysItsPaymentArrivedOrIsSet(
 private fun saysItsStateIsPaid(sentence: String): Boolean =
     (says(sentence, STATE_OF_PAYMENT) || sentence.statesAny(NO_PAYMENT)) && !EARLIER_BILL.containsMatchIn(sentence)
 
-/** Stated, and not turned round: "has not been paid", "non réglée". */
+/** Stated, and not turned round or only supposed: "has not been paid", "may have been paid". */
 internal fun says(
     sentence: String,
     paid: Regex,
-): Boolean = paid.findAll(sentence).any { !sentence.negates(it.range) && sentence.states(it.range) }
+): Boolean =
+    paid.findAll(sentence).any {
+        !sentence.negates(it.range) &&
+            !PERHAPS.containsMatchIn(sentence.take(it.range.last + 1)) &&
+            sentence.states(it.range)
+    }
+
+private val PERHAPS =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:may|might|could)(?: \p{L}{1,10})? have|perhaps|maybe|possibly|vielleicht|""" +
+            """eventuell|womöglich|peut-être|forse|magari)(?![\p{L}])""",
+    )
 
 /** "Last month", "on 28 December", "your January payment": not the payment this bill asks for. */
 internal fun namesAnotherTime(sentence: String): Boolean =

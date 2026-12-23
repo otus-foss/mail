@@ -23,6 +23,7 @@ internal fun DateLine.isNotTheReaders(
         (said == "einsendeschluss" && !HANDED_IN.containsMatchIn(sentence)) ||
         (context.words.order && SENT_BACK.containsMatchIn(sentence)) ||
         takenOn(cue, context) ||
+        HANDED_IN_BY_ANOTHER.containsMatchIn(sentence) ||
         isAnothersRent(cue) ||
         asksForNothingOwed("${context.subject} $sentence", "$folded ${context.below}") ||
         (context.words.deposit && said.isAMaturity())

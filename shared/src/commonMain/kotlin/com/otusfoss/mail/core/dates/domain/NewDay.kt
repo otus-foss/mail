@@ -61,6 +61,6 @@ private val TAKEN_BY_NOW =
 /** "I could see you on Tuesday instead" offers a day and gives none. */
 private val ONLY_POSSIBLE =
     foldedRegex(
-        """(?<![\p{L}])(?:can|could|may|might|kann|können|könnte[nt]?|peut|pouvons|pourrait|pourrions|""" +
+        """(?<![\p{L}])(?:can|could|$MAY_VERB|might|kann|können|könnte[nt]?|peut|pouvons|pourrait|pourrions|""" +
             """può|posso|possiamo|potrei|potremmo)(?![\p{L}])""",
     )

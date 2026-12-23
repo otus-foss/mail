@@ -62,7 +62,7 @@ internal fun isSettledVisit(sentence: String): Boolean = nothingIsOff(sentence) 
 
 private val PROPOSED =
     foldedRegex(
-        """\?|(?<![\p{L}])(?:can|could|may|might|would you like|kann|können|könnte|könnten|peut|pouvons|""" +
+        """\?|(?<![\p{L}])(?:can|could|$MAY_VERB|might|would you like|kann|können|könnte|könnten|peut|pouvons|""" +
             """pouvez|puo|possiamo|potremmo|potete)(?![\p{L}])""",
     )
 

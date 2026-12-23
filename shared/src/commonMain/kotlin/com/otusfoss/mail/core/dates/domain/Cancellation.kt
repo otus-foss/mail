@@ -183,4 +183,6 @@ private val BOOKED_ANEW =
             """reprotege|riprotett[oa])(?![\p{L}])""",
     )
 private val OFFER =
-    foldedRegex("""(?<![\p{L}])(?:can|may|if|können|kannst|falls|wenn|pouvez|peux|puoi|puo|potete|se)(?![\p{L}])""")
+    foldedRegex(
+        """(?<![\p{L}])(?:can|$MAY_VERB|if|können|kannst|falls|wenn|pouvez|peux|puoi|puo|potete|se)(?![\p{L}])""",
+    )

@@ -17,6 +17,9 @@ class BilledMonthTest {
             "Your invoice for May" to "Re: Your invoice for May" to "Thank you for your April payment.",
             "Ihre Rechnung Mai 2027" to "AW: Ihre Rechnung Mai 2027" to
                 "Danke für Ihre Zahlung für den Monat April.",
+            "Your invoice of £38 for May" to "Payment received" to "Thank you for your April payment.",
+            "Votre facture de 38 € pour mai" to "Paiement reçu" to
+                "Merci pour votre paiement du mois d'avril.",
         ).forEach { (subjects, thanks) -> assertEquals(false, takes(subjects.first, subjects.second, thanks), thanks) }
 
     @Test
