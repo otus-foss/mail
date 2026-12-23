@@ -32,7 +32,7 @@ internal fun tableDays(
             val date = row.dates.singleOrNull { it.range.first in row.cells[dayColumn] } ?: return@mapNotNull null
             val cell = row.cells[timeColumn]
             val arrives = BlockWords.arrivalTime.containsMatchIn(row.folded.substring(cell))
-            val time = row.timeIn(cell).takeUnless { arrives }
+            val time = headings.timeUnder(timeColumn, row).takeUnless { arrives }
             time?.let {
                 val day = Day(at, date, date.range)
                 lines.visit(day, it, table, context, journey = journey)?.markedIfMovedTo(lines, at, context)
@@ -55,6 +55,19 @@ private fun DateLine.dayAndTimeColumns(first: DateLine?): Pair<Int, Int>? {
                     first?.cells?.getOrNull(it)?.let(first::timeIn) != null
             }
     return time?.takeIf { day >= 0 }?.let { day to it }
+}
+
+/**
+ * The time of [row] under the heading at [column]. Where the next heading is only "Time", its cell
+ * belongs to this one, as in "Départ | Heure" over "Paris | 09:12".
+ */
+internal fun DateLine.timeUnder(
+    column: Int,
+    row: DateLine,
+): EventTime? {
+    val hasItsOwn = cells.getOrNull(column + 1)?.let { BlockWords.onlyTime.matches(folded.substring(it)) } == true
+    val last = row.cells.getOrNull(column + 1)?.takeIf { hasItsOwn } ?: row.cells[column]
+    return row.timeIn(row.cells[column].first..last.last)
 }
 
 /** Whether these headings say where a trip leaves from and where it goes. */

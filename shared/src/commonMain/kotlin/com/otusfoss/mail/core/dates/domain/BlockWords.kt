@@ -6,8 +6,8 @@ import com.otusfoss.mail.core.text.wholeWords
 /** The labels of a block's day and times, and what a mail that prints one speaks of. All folded. */
 internal object BlockWords {
     private const val LEAVING =
-        """departure|departs?|abfahrt|abflug|abflugzeit|abfahrtszeit|abfahrtzeit|heure de depart|depart|""" +
-            """decollage|ora di partenza|partenza|decollo|sailing"""
+        """departure(?: time)?|departs?|abfahrt|abflug|abflugzeit|abfahrtszeit|abfahrtzeit|heure de depart|""" +
+            """depart|decollage|ora di partenza|partenza|decollo|sailing"""
     private const val ANEW = """(?:(?:new|neue[rns]?|nouveau|nouvelle|nuov[oa]) )?"""
     private const val STARTS =
         """start time|starts?|beginn|debut|heure de debut|inizio|ora di inizio|anpfiff|kick-off|""" +
@@ -48,6 +48,7 @@ internal object BlockWords {
     val timeLabel = foldedRegex("""(?:^[ *•-]{0,3}|[,;|·(/] ?)$ANEW($STARTS|$TIMES|$DOOR_TIMES)(?![\p{L}])""")
     val dateHeading = foldedRegex("""$ANEW(?:$DATES):?""")
     val timeHeading = foldedRegex("""(?:$STARTS|$TIMES|$DOOR_TIMES):?""")
+    val onlyTime = foldedRegex("""(?:time|uhrzeit|zeit|heure|orario|ore|ora):?""")
     val start = foldedRegex("""^(?:$STARTS)""")
     val leaving = foldedRegex(LEAVING)
     val tripEnd = foldedRegex("""(?:$TRIP_ENDS):?""")
