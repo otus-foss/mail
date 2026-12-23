@@ -119,7 +119,7 @@ internal fun DateLine.mentionsOf(
     val date = dates[index]
     if (isDocumentDate(date)) return emptyList()
     val found =
-        before.filter { reaches(it, date) }.map { it to false } +
+        before.filter { reaches(it, date, context.words.advert) }.map { it to false } +
             after.filter { reachesBack(it, index) }.map { it to true }
     return found
         .filterNot { (cue, _) -> cue.kind in NOT_AT_A_START && isStartOrLimit(date, cue.range) }
@@ -131,9 +131,10 @@ internal fun DateLine.mentionsOf(
 private fun DateLine.reaches(
     cue: Cue,
     date: WrittenDate,
+    advert: Boolean,
 ): Boolean =
     cue.range.last < date.range.first &&
-        (leadsTo(cue.range.last + 1, date.range.first, cue.kind) || namesStationOrTime(cue, date)) &&
+        (leadsTo(cue.range.last + 1, date.range.first, cue.kind) || namesStationOrTime(cue, date, advert)) &&
         cue.follows?.matchesAt(folded, date.range.last + 1) != false &&
         !(cue.amount && date.readings.any { it.year == null })
 

@@ -25,18 +25,23 @@ internal object BlockWords {
             """rückfahrt|depart|arrivee|retour|aller|prise en charge|restitution|partenza|arrivo|ritiro|""" +
             """riconsegna|restituzione|andata|ritorno"""
 
+    private const val NEAR_A_TIME = """[^:]{0,40}?\d{1,2}[:.h]\d\d"""
+
     // "Horaire" and "Arrival" only as a whole label: "Horaires d'ouverture" are the house's.
     private const val TIMES =
         """appointment time|entry time|time|uhrzeit|zeitfenster|zeit|heure de passage|heure de rendez-vous|""" +
             """heure|orario|ore|ora|""" +
             """treffpunkt|meeting point|meeting time|meet at|ritrovo|fascia oraria|creneau|plage horaire|""" +
             """ankunftszeit|ankunftsfenster|arrivee du technicien|""" +
-            """(?:horaires?|arrival(?: window| time)?|passage)(?= ?(?:[:|]|$))"""
+            """(?:horaires?|arrival(?: window| time)?|passage|ab)(?= ?(?:[:|]|$))"""
     private const val SETTING_OFF =
         """$LEAVING|outbound|outward|hinflug|hinfahrt|hinreise|abholung|anmietung|übernahme|pick-?up|""" +
             """collect(?:ion)?|aller|andata|ritiro|prise en charge"""
     private const val DOOR_TIMES =
         """doors(?: open)?|gates(?: open)?|admission|einlass|ouverture des portes|apertura (?:delle )?porte"""
+
+    /** The day a trip or a hire sets off on. */
+    val departingLabel = foldedRegex("""^[ *•-]{0,3}((?:$SETTING_OFF))(?![\p{L}])""")
 
     /** A label opens a cell, and a time's label may also follow a comma. */
     val dateLabel = foldedRegex("""^[ *•-]{0,3}$ANEW($DATES)(?![\p{L}])""")
@@ -48,9 +53,14 @@ internal object BlockWords {
     val tripEnd = foldedRegex("""(?:$TRIP_ENDS):?""")
     val doors = foldedRegex("""^(?:$DOOR_TIMES)""")
     val arrivalTime = foldedRegex("""^(?:an|arr\.?|arrival|arrivee|arrivo) """)
+
+    /** A leaving and an arriving label over their times, in one run of rows. */
+    val leavesAt = foldedRegex("""(?<![\p{L}])(?:$LEAVING|ab) ?:""" + NEAR_A_TIME)
+    val arrivesAt = foldedRegex("""(?<![\p{L}])(?:ankunft|arrival|arrives|arrivee|arrivo|an) ?:""" + NEAR_A_TIME)
     val bareTime = foldedRegex("""(?:(?:ab|dep\.?|$LEAVING):? )?\d{1,2}[:.h]\d\d(?: ?(?:uhr|am|pm))?""")
     val departing = foldedRegex("""(?:$SETTING_OFF):?""")
     val fromHeading = foldedRegex("""(?:von|from|ab|da|de):?""")
+    val toHeading = foldedRegex("""(?:nach|to|an|a):?""")
     val leavingColumn = foldedRegex("""(?:dep\.?|ab|$LEAVING):?""")
     val arrivalColumn = foldedRegex("""(?:arr\.?|an|arrival|arrives|ankunft|arrivee|arrivo):?""")
 
@@ -107,6 +117,7 @@ internal object BlockWords {
         wholeWords(
             listOf("invoice", "\\p{L}{0,14}rechnung", "facture", "fattura", "delivery", "\\p{L}{0,14}lieferung") +
                 listOf("parcel", "paket", "colis", "pacco", "livraison", "consegna", "shipment", "sendung") +
+                listOf("freight", "cargo", "fracht\\p{L}{0,14}") +
                 listOf("payment", "zahlung", "paiement", "pagamento", "sign-?in", "log-?in", "password") +
                 listOf("passwort", "survey", "umfrage", "sondage", "sondaggio", "maintenance") +
                 listOf("wartung\\p{L}{0,14}", "manutenzione", "book now", "register now", "jetzt anmelden") +

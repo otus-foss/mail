@@ -115,15 +115,20 @@ private val PARCELS =
     )
 internal val ORDERS = wholeWords(listOf("order", "bestellung", "commande", "ordine"))
 
-/** A station, a time or both may stand between a trip's label and its date: "Departs: 09:30, Saturday". */
+/**
+ * A station, a time or both may stand between a trip's label and its date: "Departs: 09:30, Saturday".
+ * So may both ends of a leg, "Rosscarrow to Cherville", unless the mail is an [advert] for it.
+ */
 internal fun DateLine.namesStationOrTime(
     cue: Cue,
     date: WrittenDate,
+    advert: Boolean,
 ): Boolean {
     val from = cue.range.last + 1
     return cue.stay &&
         date.range.first - from in 0..LONGEST_STOP &&
-        STOP.matches(text.substring(from, date.range.first))
+        hasColonAfter(cue.range) &&
+        STOP.matchEntire(text.substring(from, date.range.first))?.let { it.groups[1] == null || !advert } == true
 }
 
 /** The time after [date], or for a trip's label the one that stands before it. */
@@ -134,7 +139,7 @@ internal fun DateLine.timeOf(
     cue.time
         ?: timeAfter(date.range.last)
         ?: timeAfterList(date).takeIf { date.inTurn }
-        ?: (timeBetween(cue.range, date) ?: legTime(date)).takeIf { cue.stay }
+        ?: (timeBetween(cue.range, date) ?: legTime(date) ?: timeOfLeaving(date)).takeIf { cue.stay }
 
 /** "Departs: 09:30, Saturday": the time that stands between the label and its date. */
 private fun DateLine.timeBetween(
@@ -145,10 +150,18 @@ private fun DateLine.timeBetween(
     return timeAfter(digit - 1)?.takeIf { it.end <= date.range.first }
 }
 
+/** "Monday 2 August, departs 09:00". */
+private fun DateLine.timeOfLeaving(date: WrittenDate): EventTime? =
+    LEAVES_AT.matchAt(folded, date.range.last + 1)?.let { timeAfter(it.range.last, labelled = true) }
+
+private val LEAVES_AT =
+    Regex(""",? (?:departs?|departure|leaves|dep\.?|abfahrt|abflug|depart|partenza)(?: at| um| a| alle)? ?:? ?(?=\d)""")
+
 private const val LONGEST_STOP = 60
 private const val WORD = """\p{Lu}[\p{L}.'-]{0,20}"""
+private const val PLACE = """$WORD(?: $WORD){0,3}"""
 private val STOP =
     Regex(
-        """ ?: ?(?:\d{1,2}[:.h]\d\d(?: ?(?:[AaPp][Mm]|Uhr|h))?,? )?(?:$WORD(?: $WORD){0,3},? )?""" +
-            """(?:\p{L}{2,10},? )?""",
+        """(?: ?:)? ?(?:\d{1,2}[:.h]\d\d(?: ?(?:[AaPp][Mm]|Uhr|h))?,? )?""" +
+            """(?:$PLACE( (?:to|nach|vers|per|->|→|-|–) $PLACE)?,? )?(?:\p{L}{2,10},? )?""",
     )

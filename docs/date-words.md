@@ -336,7 +336,11 @@ whether the sender can be trusted.
     `BlockWords.kt`): "Date" with a time within six lines, in any order, one per line, side by side,
     or as headings over rows, with a form's row of dots or a part of the day ("vormittags") between
     a label and its value. "Start", "Beginn", "Début", "Inizio" and "Departure" beat "Time", and
-    both beat "Doors" or "Einlass". A time beside the day or alone under it counts too, under a
+    both beat "Doors" or "Einlass". A trip's line may name its two ends and its weekday before the day ("Outward: A to B, Monday
+    2 August, departs 09:00"), and an advert's line that does is none. "Abflug: Zürich, 11:50" and
+    "Ab: Freiburg Hbf 15:36" give the time of leaving. A total under a table of trips hides no leg,
+    and a freight's departure is no trip. A time beside the day or alone under it counts too, under
+    a
     start's label or in a mail about a ticket or a journey, where it stands after the arrival day. A
     "Departure" time also goes with the one day a mail names, but a receipt prints the day it
     arrives: a day with no label, or with a time only beside it, says nothing when it is that day.

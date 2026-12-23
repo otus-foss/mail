@@ -22,6 +22,7 @@ internal fun tableDays(
                 val cells = lines.getOrNull(it)?.cells?.size ?: 0
                 cells == headings.cells.size || (it == index + 1 && cells > maxOf(dayColumn, timeColumn))
             }
+    val journey = headings.namesBothEnds()
     // The whole table says what it is about, not the rows that happen to stand beside one.
     val table = index..(rows.lastOrNull() ?: index)
     return rows
@@ -33,13 +34,9 @@ internal fun tableDays(
             val arrives = BlockWords.arrivalTime.containsMatchIn(row.folded.substring(cell))
             val time = row.timeFrom(cell.first).takeUnless { arrives }
             time?.let {
-                lines
-                    .visit(
-                        Day(at, date, date.range),
-                        it,
-                        table,
-                        context,
-                    )?.markedIfMovedTo(lines, at, context)
+                val day = Day(at, date, date.range)
+                val found = if (journey) lines.outing(day, it, context) else lines.visit(day, it, table, context)
+                found?.markedIfMovedTo(lines, at, context)
             }
         }.firstOfEachDay()
 }
@@ -59,6 +56,11 @@ private fun DateLine.dayAndTimeColumns(first: DateLine?): Pair<Int, Int>? {
                     first?.cells?.getOrNull(it)?.let { cell -> first.timeFrom(cell.first) } != null
             }
     return time?.takeIf { day >= 0 }?.let { day to it }
+}
+
+private fun DateLine.namesBothEnds(): Boolean {
+    val names = cells.map { folded.substring(it) }
+    return names.any(BlockWords.fromHeading::matches) && names.any(BlockWords.toHeading::matches)
 }
 
 internal fun List<Mention>.firstOfEachDay(): List<Mention> = distinctBy { it.days }.map { it.asDeparture() }

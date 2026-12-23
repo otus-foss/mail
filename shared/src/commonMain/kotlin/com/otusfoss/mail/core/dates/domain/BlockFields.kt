@@ -140,5 +140,5 @@ private const val PART_OF_DAY =
 
 /** Separators and one weekday before the day. */
 private val DAY_GAP = Regex("""[ :|,*=-]{0,4}$DOTS(?:\p{L}{2,10}[.']?,? )?""")
-private val TIME_GAP = Regex("""[ :|=*-]{0,4}$DOTS$PART_OF_DAY(?:\p{Lu}[\p{L}.'-]{0,20} ){0,3}""")
+private val TIME_GAP = Regex("""[ :|=*-]{0,4}$DOTS$PART_OF_DAY(?:\p{Lu}[\p{L}.'-]{0,20},? ){0,3}""")
 private val CELL_END = Regex("""[ |.,)]{0,4}(?:\([^()]{1,25}\))?[ |.]{0,4}""")

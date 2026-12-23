@@ -60,7 +60,7 @@ internal fun timesUnderDays(
     context: SourceContext,
 ): Map<Set<LocalDate>, EventTime> =
     lines.indices
-        .flatMap(lines::daysAt)
+        .flatMap { lines.daysAt(it) + lines.daysAt(it, BlockWords.departingLabel) }
         .mapNotNull { day ->
             val hour =
                 (day.at + 1..minOf(day.at + 2, lines.lastIndex))
@@ -108,11 +108,23 @@ private fun SourceContext.speaksOfAGathering(
 ): Boolean {
     val said = "$subject ${words.opening} $rows"
     return when {
-        words.advert || listOf(subject, rows).any(BlockWords.anotherMatter::containsMatchIn) -> false
-        BlockWords.showOrTrip.containsMatchIn(said) -> true
-        else -> !showsOnly && BlockWords.visit.containsMatchIn(said) && !BlockWords.orderOrSum.containsMatchIn(said)
+        words.advert || listOf(subject, rows).any(BlockWords.anotherMatter::containsMatchIn) -> {
+            false
+        }
+
+        BlockWords.showOrTrip.containsMatchIn(said) -> {
+            true
+        }
+
+        else -> {
+            !showsOnly && BlockWords.visit.containsMatchIn(said) &&
+                (isJourney(rows) || !BlockWords.orderOrSum.containsMatchIn(said))
+        }
     }
 }
+
+private fun isJourney(rows: String): Boolean =
+    BlockWords.leavesAt.containsMatchIn(rows) && BlockWords.arrivesAt.containsMatchIn(rows)
 
 private const val REACH_LINES = 6
 private const val ROWS_AROUND = 2
