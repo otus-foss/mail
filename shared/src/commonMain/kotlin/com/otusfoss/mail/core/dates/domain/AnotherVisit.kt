@@ -22,7 +22,8 @@ private val AN_EXTRA =
     foldedRegex(
         """(?<![\p{L}])(?:l'option|l'opzione|the option|(?:die|das) (?:zusatz)?(?:option|extra)|the add-on|""" +
             """the optional [\p{L}-]{1,20}|le supplément|il supplemento|""" +
-            """(?:the|le|la|der|il) (?:shuttle(?: bus)?|bus|navette|navetta|pendelbus|shuttlebus))(?![\p{L}])""",
+            """(?:the|le|la|der|il) (?:shuttle(?: bus)?|bus|navette|navetta|pendelbus|shuttlebus)|""" +
+            """(?:the|die) (?:booking|admin|buchungs|service)[ -]?(?:fee|charge|gebühr))(?![\p{L}])""",
     )
 
 /** "We are sorry your last appointment had to be cancelled", "last Tuesday's class". */
@@ -42,6 +43,7 @@ private const val SOMEBODY = """(?:herrn?|frau|mr\.?|mrs\.?|ms\.?|m\.|mme|monsie
 private val SOMEBODY_ELSES =
     foldedRegex(
         """(?<![\p{L}])(?:(?:cancel|call off|move|postpone|reschedule) (?:my|his|her|their)|""" +
+            """(?:cancell?ed|called off|postponed|rescheduled) (?:his|her|their)|""" +
             """(?:mein|sein)e?n? \p{L}{0,20}(?:termin|kurs)|(?:annuler|reporter|déplacer) (?:mon|ma|son|sa|leur)|""" +
             """(?:il (?:mio|loro)|la (?:mia|loro)) (?:appuntamento|visita|lezione|prenotazione)|""" +
             """(?:von|of|de|di|del|della) $SOMEBODY)(?![\p{L}])""",
@@ -58,7 +60,8 @@ private val THE_SENDERS_WAY =
 
 private val TO_ANOTHER_ROOM =
     foldedRegex(
-        """(?<![\p{L}])(?:(?:to|into) (?:a|an|the|another|our|room) (?:[\p{L}\d]{1,14} )?""" +
+        """(?<![\p{L}])(?:(?:to|into) (?:studio|hall|court) (?:\d{1,3}|[a-z])|""" +
+            """(?:to|into) (?:a|an|the|another|our|room) (?:[\p{L}\d]{1,14} )?""" +
             """(?:room|studio|hall|court|floor|building|branch|table|seat|\d{1,4})|""" +
             """(?:in|auf) (?:einen?|den|die|das|ein) (?:[\p{L}\d]{1,14} )?(?:raum|saal|halle|studio|stock|gebäude|""" +
             """tisch)|""" +

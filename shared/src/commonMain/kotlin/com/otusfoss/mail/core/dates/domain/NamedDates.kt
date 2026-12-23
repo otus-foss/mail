@@ -61,7 +61,7 @@ private fun monthFirst(
         ?.takeUnless { open || beforeMonth || (year.isEmpty() && DAY_BEFORE.containsMatchIn(head)) }
 }
 
-private val MONTH_NUMBERS: Map<String, Int> =
+internal val MONTH_NUMBERS: Map<String, Int> =
     MESSAGE_MONTHS
         .flatMapIndexed { index, names -> names.map { it.folded() to index + 1 } }
         .toMap()

@@ -35,7 +35,7 @@ private fun cancelsIt(sentence: String): Boolean =
         !THE_OLD_ONE.containsMatchIn(sentence) &&
         !CANCELLED_AND_MOVED.containsMatchIn(sentence)
 
-private fun leavesTheDayOpen(mail: List<String>): Boolean =
+internal fun leavesTheDayOpen(mail: List<String>): Boolean =
     saysNeedsNewDay(mail) ||
         mail.any { NEW_ONE.containsMatchIn(it) && STILL_TO_COME.containsMatchIn(it) && !it.isSupposed() }
 

@@ -90,7 +90,22 @@ private val STEMS =
         listOf("another", "new ", "nuova", "autre", "nouvelle", "anderen", "neuen", "salta", "someone else") +
         listOf("there ", "there's", "kein", "pas de", "non c", "operat", "diary", "calendar", "status") +
         listOf("statut", "stato", " off", "pushed", "put back", "losch", "loesch", "disdir", "rimand") +
-        listOf("abzusag", "streich", "verleg", "ausfall", "wahrnehm", "einhalt", "durchfu", "anbieten", "decal") +
+        listOf(
+            "abzusag",
+            "streich",
+            "avanc",
+            "nichts",
+            " sag",
+            "instead",
+            "invece",
+            "verleg",
+            "ausfall",
+            "wahrnehm",
+            "einhalt",
+            "durchfu",
+            "anbieten",
+            "decal",
+        ) +
         listOf("maintenir", "assurer", "rispett", "manten", "garantir", "rearrang", "cannot", "can't", "able to") +
         listOf("can not", "can no", "svolger", "tenersi", "vederl", "vederti", "happen", "klappt") +
         listOf("kommen", "venir", "sospes", "schaff", "no class", "halten") +

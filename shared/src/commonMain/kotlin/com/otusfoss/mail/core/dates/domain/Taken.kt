@@ -52,9 +52,27 @@ private fun Said.takenDays(arrived: LocalDate): Taken {
     val read = off.map { possibleDays(it.date, arrived, DateKind.Event) }
     val named = read.mapNotNull { it?.singleOrNull() }
     val undated = named.isEmpty() && stays.isEmpty() && read.none { it == null }
-    val months = if (undated) monthsIn(words) else emptyList()
-    return Taken(named, undated && months.isEmpty(), months, all = undated && !ONE_WAY.containsMatchIn(words))
+    val months = if (undated) monthsCalledOff(words) else emptyList()
+    val any = undated && months.isEmpty()
+    return Taken(named, any, months, all = any && !ONE_WAY.containsMatchIn(words))
 }
+
+/** A month named as a time: "in June", "the May session", and not "we may have to". */
+private fun monthsCalledOff(words: String): List<Int> =
+    AS_A_TIME
+        .findAll(words)
+        .map { it.groupValues[1] }
+        .filter { it.length > SEA || it == "mai" || it == "may" }
+        .mapNotNull { MONTH_NUMBERS[it] }
+        .toList()
+
+/** "Al mar" is by the sea, so a month of three letters counts only as May. */
+private const val SEA = 3
+
+private val AS_A_TIME =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:in|im|en|the|den|der|die|das|of|de|di|a|für|zum|mois de|mese di) |d')(\p{L}{3,12})""",
+    )
 
 private val CALLS_OFF =
     foldedRegex(
@@ -67,8 +85,8 @@ private val CALLS_OFF =
 /** The words between a day and a new one or the one it was said on, at the end of what leads to it. */
 internal val NEW_DAY =
     Regex(
-        """(?<![\p{L}])(?:to|auf|au|al|all'|instead|stattdessen|new date|new time|neuer termin|neu|""" +
-            """nouvelle date|nuova data)(?: the| den| dem| le| il)?(?: [\p{L}]{1,10},)? ?:? ?$""",
+        """(?<![\p{L}])(?:to|a|à|auf|au|al|all'|instead|stattdessen|new date|new time|neuer termin|neu|""" +
+            """nouvelle date|nuova data)(?: the| den| dem| le| il)?(?: [\p{L}]{1,12},?)? ?:? ?$""",
     )
 private val SAID_ON =
     Regex(

@@ -183,7 +183,7 @@ private val A_RULE_FOR_THE_READER =
 /**
  * A condition that only the word order or the verb shows, a habit, and a rule with its notice.
  */
-private val NOT_THIS_ONE =
+internal val NOT_THIS_ONE =
     foldedRegex(
         """^ ?(?:muss|müssen|musste|mussten) (?:wir|ich|sie)(?![\p{L}])|""" +
             """(?<![\p{L}])(?:(?:should|were) (?:we|i)|""" +

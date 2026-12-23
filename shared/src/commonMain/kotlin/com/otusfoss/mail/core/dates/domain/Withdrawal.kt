@@ -4,11 +4,13 @@ import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
 import kotlinx.serialization.Serializable
 
 /**
  * A date that a mail's words take back from the older mail of its conversation: a visit that is off, a
- * bill that is paid, or a plan that ended. [day] is the one they name, null when they name none.
+ * bill that is paid, or a plan that ended. [day] is the one they name, and [month] a month they name
+ * without one; both null when they name neither.
  * [moved] says that the visit goes ahead at another time, which the mail has.
  */
 @Serializable
@@ -16,9 +18,13 @@ data class Withdrawal(
     val kind: DateKind,
     val day: LocalDate? = null,
     val moved: Boolean = false,
+    val month: Int? = null,
 ) {
     /** A date the user moved is still the one its mail stated. */
-    fun covers(date: MailDate): Boolean = date.kind == kind && (day == null || day == date.namedDay)
+    fun covers(date: MailDate): Boolean =
+        date.kind == kind &&
+            (day == null || day == date.namedDay) &&
+            (month == null || month == date.namedDay.month.number)
 
     /**
      * As [covers], for what the mail's own calendar file gives. After a move that is the new time, also
@@ -79,18 +85,22 @@ private fun visitsOff(
     val booked = once.any { namesAVisit(it.words) }
     // "Subscription cancelled" heads news of a plan, which is no visit.
     val cancelledAbove = heading.filter { saysInASubject(it.words) && (booked || !endsAPlan) }
-    val said =
+    val calling =
         once.filter {
             val words = asDone(it.words)
-            saysCalledOff(words) && (namesAVisit(words) || (booked && saysItsStateIsOff(words)))
+            val known = saysCalledOff(words) && (namesAVisit(words) || (booked && saysItsStateIsOff(words)))
+            known || mayBeOff(it.words)
         } + cancelledAbove
+    val said = calledOffForTheReader(calling, all)
     val taken = Taken.of(said, arrived)
     val moved = movesIt(said, all)
-    return when {
-        taken.days.isNotEmpty() -> taken.days.map { Withdrawal(DateKind.Event, it, moved) }
-        taken.all || asksForAnotherDay(all, body) -> listOf(Withdrawal(DateKind.Event, moved = moved))
-        else -> emptyList()
-    }
+    val named =
+        daysGivenUp(once, arrived).map { Withdrawal(DateKind.Event, it, moved = true) } +
+            taken.days.map { Withdrawal(DateKind.Event, it, moved) } +
+            taken.months.map { Withdrawal(DateKind.Event, moved = moved, month = it) }
+    // Asking for another day speaks of the visit, unless a sentence says that it stands.
+    val asks = said.size == calling.size && asksForAnotherDay(all, body)
+    return named.ifEmpty { listOfNotNull(Withdrawal(DateKind.Event, moved = moved).takeIf { taken.all || asks }) }
 }
 
 /** A sender who is ill names no visit, so only an order's mail is about something else. */
@@ -180,7 +190,7 @@ private val CHANGED =
             listOf("gewechselt", "umgestellt", "êtes passée? à", "a été modifiée?", "sei passat[oa]"),
     )
 
-private val ORDER_WORDS = Regex("""(?<![\p{L}])(?:order|\p{L}{0,20}bestellung|commande|ordine)(?![\p{L}])""")
+internal val ORDER_WORDS = Regex("""(?<![\p{L}])(?:order|\p{L}{0,20}bestellung|commande|ordine)(?![\p{L}])""")
 private val MEANS_A_VISIT =
     Regex(
         """(?<![\p{L}])(?:(?:host|seat|accommodate) you(?![\p{L}])|(?:have|had) to cancel[.!]?$|""" +

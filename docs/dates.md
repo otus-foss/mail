@@ -551,8 +551,20 @@ rule with its notice ("24 hours", "vorher", "without a deposit"), a denial, or a
 the reader's visit is not affected.
 
 What a sentence calls off can also be something else (`AnotherVisit.kt`): an older visit ("your last
-appointment"), somebody else's ("den Termin von Herrn Meier"), an option, an extra or the shuttle
-bus, the sender's train, or only the room, which leaves the day.
+appointment"), somebody else's ("den Termin von Herrn Meier", "has cancelled his lesson"), an
+option, an extra, a booking fee or the shuttle bus, the sender's train, or only the room, which
+leaves the day.
+
+A call-off can also leave the reader's visit where it is (`Standing.kt`), in the mail that states it
+and in a later one:
+
+- it is a **rule** for a holiday ("während der Herbstferien findet kein Unterricht statt") or for bad
+  weather ("nur bei Sturm müssten wir absagen");
+- another sentence says that the **reader's own stands** ("yours is still confirmed", "für Ihre
+  Buchung ändert sich nichts"). A call-off then counts only when it names a day or the reader's own
+  visit. A plain "is confirmed" says nothing of this, since it may head a mail that goes on to cancel;
+- the mail says that the reader was **rebooked** and leaves no day open: the cancelled train and the
+  new one may run on one day, and the new one stays. This holds for the mail's own dates only.
 
 ### Paid
 
@@ -631,7 +643,7 @@ A newer mail speaks for older dates of a kind:
 | names a date of the kind in words, also one that is over | all |
 | names a date of the kind from booking data, with a number or without | those without a booking number |
 | had its dates of the kind removed by the user | all, until Undo |
-| takes a date back in words (`Withdrawal`) | those on the day it names, or all when it names none |
+| takes a date back in words (`Withdrawal`) | those on the day or in the month it names, or all when it names neither |
 
 **A reminder is no replacement.** When a newer mail gives a day that an older mail also has for that
 kind, it repeats the older mail, which then keeps its other dates of the kind: "Your flight is on 12
@@ -671,6 +683,21 @@ A day the sentence says stays, moves to, or was cancelled on is not it, and two 
 A day without a year is read as the finder reads it, and a day gone by is another day. Without a day
 it can mean, every event goes. In a later mail, one leg of a trip goes only by its day, a cancelled
 order takes no visit, and a mail that ends a plan takes none by its subject.
+
+**In doubt, the older date goes** (`InDoubt.kt`). A conversation must not show a date that may be
+gone, and a sender has more ways to say so than any list holds. So in a later mail a sentence with a
+word for calling off or moving takes the visit back, when it is the sender's news (first person, or
+the thing done) and nothing clears it. A mail's own date does not ask here. It is cleared by:
+
+- a condition, a rule for anybody, an offer to the reader ("you can cancel online"), a possibility,
+  a denial and a question;
+- **another thing** (`OtherThing.kt`): the word is done to something named with "the", "my", "our"
+  and the like that is no visit ("I moved the sofa", "we are postponing the fence"). The reader's own
+  ("your check"), a name and a pronoun are none. A bill, a payment or an order takes no visit with it;
+- somebody else's, an extra, or one of the cases above under
+  [when a sender calls a visit off](#when-a-sender-calls-a-visit-off).
+
+A day given up for another is taken back too: "I've put you down for 18 instead of 11 February".
 
 A newer mail also takes back:
 
