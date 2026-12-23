@@ -452,7 +452,8 @@ removed kinds (`DateDecision.removed`), so this holds after a newer finder reads
 mail, and the decision then lasts five years past the last day it took.
 
 `MailDates` saves both decisions before they show, and a later read of the mail or a newer finder
-does not undo them. One that cannot be saved leaves the date as it was, without a toast.
+does not undo them. One that cannot be saved, as on a full device, leaves the date as it was and
+says "Couldn't save the change." So does an Undo that cannot be saved, which leaves the date off.
 
 ## The Upcoming page
 
