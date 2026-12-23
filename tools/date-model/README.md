@@ -135,4 +135,32 @@ there, so a published one never changes. A new one takes the next number.
 
 ## Results
 
-TODO
+### Date model 1
+
+Measured once, on 360 made-up mails that were written apart from the work on the model and kept
+closed until it was done: 160 with a date to find and 200 without, a quarter in each language. The
+app's own code read them, first with the finder alone and then with the model behind it. The model
+has to pass point 8 of [decision
+0026](https://github.com/otus-foss/core/blob/main/docs/decisions/0026-date-model.md).
+
+| | Finder alone | With the model |
+|---|---|---|
+| Dates found | 82 of 160 (51 %) | 136 of 160 (85 %) |
+| In mail from people | 38 of 112 (34 %) | 89 of 112 (79 %) |
+| In mail from companies | 44 of 48 (92 %) | 47 of 48 (98 %) |
+| Wrong date in a mail without one | 0 of 200 | 1 of 200 |
+
+| Where the finder found nothing | Has to be | Is |
+|---|---|---|
+| Dates found | at least half | 54 of 77 (70 %) |
+| Wrong date in a mail without one | under 4 in 100 | 1 of 200 (0.5 %) |
+
+No date that was found fell on the wrong day, and one had the wrong time. English, German, French
+and Italian each have 33 to 35 of 40.
+
+Of the 24 dates still missed, 6 are appointments and visits at home, 6 are matches, rehearsals and
+meetings of a group, 6 are people who ask for something back by a day, and 4 are arrivals and stays.
+In mail longer than one part the model finds fewer: 60 of 114 where the finder found nothing, with 1
+wrong date in 116 mails, on mails written for the training and held out from it.
+
+These are made-up mails. How the model does on real ones is not measured.

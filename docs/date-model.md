@@ -5,7 +5,7 @@ again and again; people do not. "I've kept Thursday the 4th free for you, just b
 names a visit in no phrase a list could hold. **Find more dates** in Settings › Mail behavior
 downloads a small model that judges the days such a mail names. It is off by default. The model runs
 on the device, and no mail leaves it. Core's [decision
-0025](https://github.com/otus-foss/core/blob/main/docs/decisions/0025-date-model.md) says why.
+0026](https://github.com/otus-foss/core/blob/main/docs/decisions/0026-date-model.md) says why.
 
 ## What it does
 
@@ -13,7 +13,7 @@ The finder still reads every written day, by its own rules for what a day is. Ea
 becomes one mark in the text, and every other day another mark. The model says for each marked day
 whether it is a due date, an event, a renewal, the end of a trial, or nothing (`DateJudge`). It
 never sees or writes a day itself, so it cannot name one that the mail does not have. What it finds
-is a `MailDate` like any other: the strip, the sheet, the calendar and Upcoming treat it the same,
+is a `MailDate` like any other: the line, the sheet, the calendar and Upcoming treat it the same,
 and the sheet quotes the sentence it came from.
 
 `passages` in `core/dates/domain/MarkedMail.kt` marks a mail. A long mail is cut into parts of at
@@ -49,7 +49,7 @@ the user does something. A step is one mail. A tap does not wait for it, but the
 on one core.
 
 A mail that is opened gets its dates from the finder at once. When its body was not on the device
-before, the model reads it after the next list load, so no strip opens above a text the user has
+before, the model reads it after the next list load, so no line opens above a text the user has
 begun to read.
 
 Mail that is read ahead for its dates alone goes to the model as it comes, since its body is not
