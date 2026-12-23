@@ -22,7 +22,6 @@ import com.otusfoss.core.designsystem.shared.contacts.components.LetterIndexStat
 import com.otusfoss.core.designsystem.shared.contacts.components.letterIndexHandle
 import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
 import com.otusfoss.core.designsystem.shared.rows.components.EntryTaps
-import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
 import com.otusfoss.core.designsystem.shared.rows.components.rowSelection
 import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
@@ -174,7 +173,7 @@ private fun ContactListContent.letterPositions(sections: Map<String, List<Contac
 
 /**
  * The group or person at [index] in its run of [keys]: a tap opens it, or toggles it while a
- * selection is on; a hold toggles it. It joins selected neighbors and groups with the run.
+ * selection is on; a hold toggles it. It joins selected neighbors.
  */
 @Composable
 private fun ListRow(
@@ -194,7 +193,6 @@ private fun ListRow(
         avatar,
         EntryTaps({ if (selection != null) actions.onToggle(key) else actions.onOpen(key) }, { actions.onToggle(key) }),
         selection = selection,
-        neighbors = entryNeighbors(index, keys.size),
         end = end,
     )
 }

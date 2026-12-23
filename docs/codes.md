@@ -49,7 +49,7 @@ Copy puts the code on the clipboard without its spaces, marked sensitive, and th
 the preview alone, since it has no body.
 
 A row in a mail list finds its code the same way, from the subject and the preview, and ends its
-second line with the code as Core's `MailboxQuickUse`, in place of its marks and folder glyphs,
+second line with the code as Core's `MailboxQuickUse`, in place of its mark or folder glyph,
 so the row keeps its height under every row setting. A tap copies the code, marks the mail read as the
 alert's Copy code does, and says "Copied" for two seconds.
 
