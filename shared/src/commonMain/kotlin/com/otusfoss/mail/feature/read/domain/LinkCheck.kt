@@ -30,7 +30,8 @@ class LinkCheck(
      * Where the link to [url] with the visible [text] goes, in a mail from [sender]. The text
      * claims another site when all of it is a web address on another registrable domain. It may do
      * so when it names the sender's own site and the user's server confirmed the sender, since
-     * newsletters count clicks through another domain.
+     * newsletters count clicks through another domain. A site of [SHARED_MAIL_PROVIDERS] is no
+     * sender's own.
      */
     suspend fun report(
         url: String,
@@ -48,7 +49,10 @@ class LinkCheck(
     private suspend fun isOwnSite(
         sender: MailSender,
         claimed: String,
-    ): Boolean = sender.isVerified && siteOf(sender.address.substringAfterLast('@').lowercase()) == claimed
+    ): Boolean =
+        sender.isVerified &&
+            claimed !in SHARED_MAIL_PROVIDERS &&
+            siteOf(sender.address.substringAfterLast('@').lowercase()) == claimed
 
     /** The registrable domain of [host], or all of it when it has none, such as an IP address. */
     private suspend fun siteOf(host: String): String {
