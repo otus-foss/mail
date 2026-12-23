@@ -31,9 +31,9 @@ jobs:
           BRANCH: ${{ github.head_ref || github.ref_name }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
-          for branch in "$BRANCH" "$BASE_BRANCH"; do
-            if git rev-parse --verify --quiet "origin/$branch" > /dev/null; then
-              git checkout --quiet --detach "origin/$branch"
+          for name in "$BRANCH" "$BASE_BRANCH"; do
+            if git rev-parse --verify --quiet "origin/$name" > /dev/null; then
+              git checkout --quiet --detach "origin/$name"
               break
             fi
           done
