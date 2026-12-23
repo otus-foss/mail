@@ -139,7 +139,12 @@ internal fun DateLine.timeOf(
     cue.time
         ?: timeAfter(date.range.last)
         ?: timeAfterList(date).takeIf { date.inTurn }
-        ?: (timeBetween(cue.range, date) ?: legTime(date) ?: timeOfLeaving(date)).takeIf { cue.stay }
+        // "Monday 2 August, departs 09:00".
+        ?: (
+            timeBetween(cue.range, date) ?: legTime(date) ?: LEAVES_AT
+                .matchAt(folded, date.range.last + 1)
+                ?.let { timeAfter(it.range.last, labelled = true) }
+        ).takeIf { cue.stay }
 
 /** "Departs: 09:30, Saturday": the time that stands between the label and its date. */
 private fun DateLine.timeBetween(
@@ -149,10 +154,6 @@ private fun DateLine.timeBetween(
     val digit = (label.last + 1 until date.range.first).firstOrNull { folded[it].isDigit() } ?: return null
     return timeAfter(digit - 1)?.takeIf { it.end <= date.range.first }
 }
-
-/** "Monday 2 August, departs 09:00". */
-private fun DateLine.timeOfLeaving(date: WrittenDate): EventTime? =
-    LEAVES_AT.matchAt(folded, date.range.last + 1)?.let { timeAfter(it.range.last, labelled = true) }
 
 private val LEAVES_AT =
     Regex(""",? (?:departs?|departure|leaves|dep\.?|abfahrt|abflug|depart|partenza)(?: at| um| a| alle)? ?:? ?(?=\d)""")
