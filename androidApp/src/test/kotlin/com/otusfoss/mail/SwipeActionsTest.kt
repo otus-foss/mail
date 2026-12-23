@@ -5,7 +5,6 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -119,7 +118,7 @@ class SwipeActionsTest {
         compose.onNodeWithText("Delete").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Swipe left").performScrollTo().performClick()
         compose.onNodeWithText("Archive").performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Archive").assertIsDisplayed()
         compose.onNodeWithText("Mark as read when opened").performScrollTo().performClick()
 

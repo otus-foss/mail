@@ -52,8 +52,11 @@ internal fun ImportSettingsSheet(state: SettingsFileState) {
     SheetFrame(
         IMPORT_SETTINGS_TITLE,
         state::dismiss,
-        done = UiAction("Import", onClick = state::confirm).takeIf { step is SettingsImport.Preview },
-        closeButton = true,
+        done =
+            when (step) {
+                is SettingsImport.Refused -> UiAction("Done", onClick = state::dismiss)
+                is SettingsImport.Preview -> UiAction("Import", onClick = state::confirm)
+            },
     ) {
         when (step) {
             is SettingsImport.Refused -> RefusedBody(step.problem)

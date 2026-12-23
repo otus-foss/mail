@@ -34,7 +34,7 @@ internal fun LabelsSheet(
     onDismiss: () -> Unit,
 ) {
     var deleting by remember { mutableStateOf<String?>(null) }
-    SheetFrame("Labels", onDismiss, done = null, closeButton = true) {
+    SheetFrame("Labels", onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()

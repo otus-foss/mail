@@ -46,7 +46,7 @@ internal fun ThreadSheet(
     thread: ReplyThread,
     onDismiss: () -> Unit,
 ) {
-    SheetFrame("Earlier in this thread", onDismiss, done = null, closeButton = true) {
+    SheetFrame("Earlier in this thread", onDismiss) {
         Column(
             Modifier.sheetBodyInset(),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),

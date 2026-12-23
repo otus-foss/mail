@@ -1,8 +1,6 @@
 package com.otusfoss.mail
 
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -31,7 +29,7 @@ class MailPreviewTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val server = FakeFolderServer()
 
-    private val preview get() = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Preview"))
+    private val preview get() = compose.onNode(previewPane)
 
     private fun openPreview() {
         server.folders += """{"id": "t", "name": "Deleted", "role": "trash"}"""

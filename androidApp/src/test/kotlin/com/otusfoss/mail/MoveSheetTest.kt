@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -140,7 +139,7 @@ class MoveSheetTest {
         compose.screenshot("messages/move_sheet_conditions")
         compose.onNodeWithText("Anyone at this company").performClick()
         // The condition sheet opened last, so its Done is the last one.
-        compose.onAllNodesWithContentDescription("Done").onLast().performClick()
+        compose.onAllNodesWithText("Done").onLast().performClick()
         compose.waitForNoNode(hasText("Sort mail that…"))
         compose.onNodeWithText("Amazon").performClick()
         moveUpdate()
