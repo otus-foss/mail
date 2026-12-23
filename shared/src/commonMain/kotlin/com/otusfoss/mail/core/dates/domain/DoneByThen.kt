@@ -19,7 +19,10 @@ internal fun isDoneByThen(
     val german = UNTIL_OR_BY.matchesAt(said, place)
     // Only German puts its verb behind the limit, where the others start another clause.
     val act = if (german || request.first > place) asked else said.substring(request.first, place)
-    return (!GOES_ON.containsMatchIn(act) || ACTS.containsMatchIn(act)) && (!german || DONE_ONCE.containsMatchIn(asked))
+    // "Meldet euch bitte bis …": the verb opens the clause, before the "bitte".
+    val clause = said.substring(clauseStart(said, minOf(request.first, place)), end)
+    return (!GOES_ON.containsMatchIn(act) || ACTS.containsMatchIn(act)) &&
+        (!german || DONE_ONCE.containsMatchIn(clause))
 }
 
 private val UNTIL_OR_BY = foldedRegex("""(?<!spätestens )bis(?![\p{L}])(?! spätestens)""")

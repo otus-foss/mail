@@ -32,7 +32,17 @@ private fun asksFor(
     val from = minOf(request.first, place)
     val toLimit = said.substring(from, maxOf(request.last + 1, place))
     val clause = CLAUSE_STOP.find(said, maxOf(request.last + 1, place))?.range?.first ?: said.length
-    val whole = said.substring(from, clause)
+    // A "please" behind the limit asks for a verb that stands before both.
+    val verb = if (request.first > place) clauseStart(said, place) else from
+    val whole =
+        said.substring(
+            verb,
+            IF_THEY_CAN
+                .find(said, place)
+                ?.range
+                ?.first
+                ?.coerceAtMost(clause) ?: clause,
+        )
     val between = if (request.first < place) said.substring(request.last + 1, maxOf(request.last + 1, place)) else ""
     // A semicolon ends the request, and what follows it says something else.
     return ';' !in between &&
@@ -41,6 +51,16 @@ private fun asksFor(
         !SENDER_ACTS.containsMatchIn(toLimit) &&
         !REFUSES.containsMatchIn(between)
 }
+
+/** Where the clause that holds [place] starts. */
+internal fun clauseStart(
+    said: String,
+    place: Int,
+): Int = said.lastIndexOfAny(charArrayOf(',', ';', ':'), place) + 1
+
+/** "Let us know by Friday if you can come": what the reader may do is no lure. */
+private val IF_THEY_CAN =
+    Regex(""" (?:(?:if|whether) you(?: can| could| will|'ll| are|'re)|ob (?:du|ihr|sie)) """)
 
 /** German puts "Sie" behind the verb and French ends it in "ez"; "können Sie" grants. */
 private val COMMANDS =

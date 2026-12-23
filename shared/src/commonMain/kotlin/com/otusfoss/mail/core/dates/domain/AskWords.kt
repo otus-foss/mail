@@ -65,6 +65,9 @@ internal val THEIRS =
             listOf("slip", "formular", "formulaire", "modulo", "dossier"),
     )
 
+/** Not "I need your luck: the results are out by …". */
+private const val THEN_BY = """(?=[^.!?:]{0,80}?(?<![\p{L}])(?:by|before|bis|avant|entro)(?![\p{L}]))"""
+
 /** Asks the reader, or says what the reader must do; the act follows in the same clause. */
 internal val REQUESTS =
     wholeWords(
@@ -121,6 +124,9 @@ internal val REQUESTS =
                 "(?:conferma|di|fa|manda|invia|scriva)te(?:mi|ci)",
             ) +
             listOf("we need you to", "we(?:'d| would) like you to", "be sure to", "è gradit[oa]") +
+            // "I need your choices", "mi serve il modulo": a holiday one needs is nobody's duty.
+            listOf("i need your$THEN_BY", "ich brauche (?:deine|eure|ihre)[nrs]?$THEN_BY") +
+            listOf("il me faut (?:ta|ton|tes|votre|vos)$THEN_BY", "mi serv(?:e|ono) (?:il|la|lo|i|gli|le)$THEN_BY") +
             listOf(
                 "si prega",
                 "(?:sono|siete) pregat[io] di",

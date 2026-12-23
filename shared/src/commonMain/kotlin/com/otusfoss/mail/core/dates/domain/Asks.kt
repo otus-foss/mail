@@ -37,7 +37,7 @@ internal fun DateLine.isGranted(range: IntRange): Boolean {
     val around = sentence(range)
     val said = folded.substring(around)
     return isMayGoverning(range) && !POLITELY_IF.containsMatchIn(said) && !ASKED_TO_PAY.containsMatchIn(said) &&
-        !isQuestion(said, range.first - around.first)
+        !asksWithPlease(said) && !isQuestion(said, range.first - around.first)
 }
 
 /**
@@ -59,6 +59,13 @@ private fun isQuestion(
         !NO_ASKING.containsMatchIn(sentence.substring(asked + 1)) &&
         !LURES.containsMatchIn(sentence.substring(asked + 1))
 }
+
+/** "Could you settle it by Friday please.": the "please" asks, whatever mark ends the sentence. */
+private fun asksWithPlease(sentence: String): Boolean =
+    COULD_YOU.containsMatchIn(sentence) &&
+        PLEASE.containsMatchIn(NOTE.replace(sentence, " ")) &&
+        !NOTHING_DUE.containsMatchIn(sentence) &&
+        !LURES.containsMatchIn(sentence)
 
 private fun DateLine.isMayGoverning(range: IntRange): Boolean {
     val before = folded.wordsBefore(range.first, CLAUSE)
@@ -130,10 +137,13 @@ private val CLAUSE_OPENING = Regex("""^|[;:!?,.] """)
 /** A comma or a word such as "so" or "damit" starts another clause, with its own "can". */
 private val CLAUSE_END = Regex("""[,;!?]|\. (?!\d)| (?:so|damit|afin|pour que|cosi|perche|whether|if|ob) """)
 
+private val PLEASE =
+    wholeWords(listOf("please", "bitte", "s'il (?:vous|te) plaît", "per favore", "per piacere"))
+
 /** Questions a sender would like answered, and no deadline. */
 private val NOTHING_DUE =
     wholeWords(
-        listOf("survey", "feedback", "review", "demo", "call", "umfrage", "bewertung", "sondage", "avis") +
+        listOf("survey", "feedback", "review", "demo", "call", "rate us", "umfrage", "bewertung", "sondage", "avis") +
             listOf("sondaggio", "recensione", "quiz"),
     )
 

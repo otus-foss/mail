@@ -89,6 +89,10 @@ whether the sender can be trusted.
    - a question that the mail answers right after it, or one about a survey, feedback, a review, a
      demo, or a call.
 
+   "Could you … by … please." asks with a full stop too, and "please let us know by … if you can
+   come" asks. "I need your", "ich brauche eure", "il me faut votre", and "mi serve il" ask when a
+   word for the limit follows in the same sentence. A wish to be rated and a lure ask nothing.
+
    "can" and its kin grant when no question mark ends the sentence, and silence a date only when
    they govern the verb asked for.
 
