@@ -405,11 +405,15 @@ whether the sender can be trusted.
     au", or "spostato al" with a day gives that day, also in a mail that says the visit is off, and
     the mail's other event days go. So does the present ("we are moving your appointment to", "wir
     verschieben das Gespräch auf", "spostiamo a"), "I'll come on Thursday instead", and a label such as
-     "Your new appointment is:" or "Neu haben wir für Sie eingetragen:". So does a day alone on the
-     line under "Dafür kommen wir …:" and its kin, when the text above it calls something off. A
-     move in doubt ("might be moved", a question) gives no new day, and a moved deadline, payment,
-     or delivery is no visit. A booking stated again ("your new time is", "is replaced by") gives
-     its day the same way, past words that took the old one.
+    "Your new appointment is:" or "Neu haben wir für Sie eingetragen:". So does a day alone on the
+    line under "Dafür kommen wir …:" and its kin, when the text above it calls something off. "Wir
+    müssen Ihren Termin auf … verschieben" counts too. A move needs no word for a visit when the
+    sentence says that it is the reader's ("your check", "spostiamo Pepe") and keeps a time of day or
+    "same time", while "we've moved our newsletter to Thursday" is none. A move in doubt ("might be
+    moved", a question) gives no new day, and a moved deadline, payment, or delivery is no visit. What
+    stands before a colon is an answer and leaves no doubt ("Sì, si può fare: vi ho spostati a
+    domenica"). A booking stated again ("your new time is", "is replaced by") gives its day the same
+    way, past words that took the old one.
 
     A day someone booked, paid, or must change by is no visit, and neither is the day a booking was
     confirmed or, without a time, the day the mail arrived. An event's time is read from right

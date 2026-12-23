@@ -32,10 +32,15 @@ private fun DateLine.movedCue(
             ?: return null
     val about = "${context.subject} $sentence"
     // "I'll come on Thursday instead and work late if that's all right": the doubt is about the second.
-    val doubt = if (itself == null) sentence else SECOND_THOUGHT.split(sentence, limit = 2).first()
+    // What stands before a colon is an answer: "Sì, si può fare: vi ho spostati a domenica".
+    val said = sentence.substringAfterLast(": ")
+    val doubt = if (itself == null) said else SECOND_THOUGHT.split(said, limit = 2).first()
     val settled =
         !UNSETTLED.containsMatchIn(doubt) &&
-            (itself != null || VISIT_NOUN.containsMatchIn(about) || VISIT.containsMatchIn(about)) &&
+            (
+                itself != null || VISIT_NOUN.containsMatchIn(about) || VISIT.containsMatchIn(about) ||
+                    (keepsATime(date, sentence) && isTheReaders(sentence))
+            ) &&
             !NO_VISIT.containsMatchIn(about)
     val range = start + found.range.first until date.range.first
     return Cue(DateKind.Event, range, anew = true).takeIf { settled }
@@ -44,11 +49,32 @@ private fun DateLine.movedCue(
 /** Whether [words] leave a move open: a question, a "might" or a "not". */
 internal fun leavesTheMoveOpen(words: String): Boolean = UNSETTLED.containsMatchIn(words)
 
-/** German puts the verb behind the day: "auf den 28. Januar verschoben". */
+/** German puts the verb behind the day: "auf den 28. Januar verschoben", "müssen wir … verschieben". */
 private fun DateLine.movedAfter(date: WrittenDate): Boolean {
     val after = timeAfter(date.range.last)?.end ?: (date.range.last + 1)
-    return MOVED_AFTER.matchesAt(folded, after)
+    return MOVED_AFTER.matchesAt(folded, after) ||
+        (MOVING_AFTER.matchesAt(folded, after) && WE_MUST.containsMatchIn(folded))
 }
+
+/** "We've moved your check", "we moved you", "spostiamo Pepe": the reader's, and no newsletter of the sender's. */
+private fun isTheReaders(sentence: String): Boolean =
+    (THE_READER.containsMatchIn(sentence) || A_NAME_MOVED.containsMatchIn(sentence)) && !namesAnotherThing(sentence)
+
+/** A move to a time of day, or to the same one, is a move of an appointment. */
+private fun DateLine.keepsATime(
+    date: WrittenDate,
+    sentence: String,
+): Boolean = timeAfter(date.range.last) != null || SAME_TIME.containsMatchIn(sentence)
+
+private val THE_READER =
+    foldedRegex("""(?<![\p{L}])(?:your|you|ihre[mnr]?|sie|dich|euch|vous|votre|vi|ti|il suo|la sua)(?![\p{L}])""")
+
+/** A bare name between the move and its new day. */
+private val A_NAME_MOVED =
+    foldedRegex("""(?<![\p{L}])(?:spostiamo|sposto|moved|moving|wir verschieben) \p{L}{2,20} (?:a|to|auf)(?![\p{L}])""")
+
+private val SAME_TIME =
+    foldedRegex("""same time|gleiche (?:zeit|uhrzeit)|wie immer um|même heure|stessa ora|sempre alle""")
 
 /** What the sender does to a visit, in the present: "we are moving", "nous déplaçons", "spostiamo". */
 private const val MOVING =
@@ -64,7 +90,8 @@ internal val MOVING_YOURS =
 private val MOVED_TO =
     Regex(
         """(?<![\p{L}])(?:rescheduled|moved|postponed|changed|brought forward|put back|verlegt|verschoben|""" +
-            """reportee?|deplacee?|avancee?|decalee?|spostat[oa]|rinviat[oa]|anticipat[oa]|posticipat[oa]|$MOVING)""" +
+            """reportee?|deplacee?|avancee?|decalee?|""" +
+            """spostat[oaie]|rinviat[oaie]|anticipat[oaie]|posticipat[oaie]|$MOVING)""" +
             """(?![\p{L}])[^!?;]{0,60}?(?<![\p{L}])(?:to|for|auf|au|al|a)(?: den| the)?,? (?:\p{L}{2,12},? )?$""",
     )
 
@@ -111,6 +138,8 @@ private val NO_VISIT =
     )
 private val ON_THE = Regex("""(?<![\p{L}])auf(?: den)?,? (?:\p{L}{2,12},? )?$""")
 private val MOVED_AFTER = Regex("""(?: um [\d:. ]{1,8}(?:uhr)?)? (?:verschoben|verlegt)(?![\p{L}])""")
+private val MOVING_AFTER = Regex("""(?: um [\d:. ]{1,8}(?:uhr)?)? (?:verschieben|verlegen)(?![\p{L}])""")
+private val WE_MUST = foldedRegex("""(?<![\p{L}])(?:wir müssen|müssen wir|ich muss|muss ich)(?![\p{L}])""")
 
 /** A change that may happen, or did not, or is only offered. */
 private val UNSETTLED =
