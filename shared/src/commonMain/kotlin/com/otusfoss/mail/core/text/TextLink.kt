@@ -15,7 +15,8 @@ fun textLinks(text: String): List<TextLink> =
         .findAll(text)
         .map { match ->
             val shown = match.value.withoutSentenceEnd()
-            TextLink(match.range.first until match.range.first + shown.length, shown.toUrl())
+            val isMail = match.groupValues[1].isNotEmpty()
+            TextLink(match.range.first until match.range.first + shown.length, shown.toUrl(isMail))
         }.toList()
 
 private fun String.withoutSentenceEnd(): String {
@@ -23,17 +24,21 @@ private fun String.withoutSentenceEnd(): String {
     return trimEnd { it in ends }
 }
 
-private fun String.toUrl(): String =
+private fun String.toUrl(isMail: Boolean): String =
     when {
-        startsWith("http", ignoreCase = true) -> this
+        isMail -> "mailto:$this"
         startsWith("www.", ignoreCase = true) -> "https://$this"
-        else -> "mailto:$this"
+        else -> this
     }
 
-/** Every part of a mail address has a most length, so a long run of letters is read in one pass. */
+/**
+ * The first group holds a mail address. It is tried before the web addresses, since a mail address
+ * can start with `www.` too. Every part of it has a most length, so a long run of letters is read in
+ * one pass.
+ */
 private val ADDRESS =
     Regex(
-        """\bhttps?://[^\s<>"]+|\bwww\.[^\s<>"]+|\b[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+""",
+        """\b([\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+)|\bhttps?://[^\s<>"]+|\bwww\.[^\s<>"]+""",
         RegexOption.IGNORE_CASE,
     )
 

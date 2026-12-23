@@ -30,18 +30,33 @@ fun MailSender.recipientText(): String {
 private fun parseRecipient(part: String): List<MailSender> {
     val open = part.lastIndexOf('<')
     val close = part.lastIndexOf('>')
-    if (open >= 0 && close > open) {
-        val address = part.substring(open + 1, close).trim()
-        return listOf(MailSender(part.substring(0, open).unquoted(), address)).filter { it.address.isNotEmpty() }
-    }
-    return BARE_PERSON
+    if (open < 0 || close < open) return barePeople(part)
+    val address = part.substring(open + 1, close).trim()
+    val before = part.substring(0, open)
+    val nameStart = before.nameStart(address)
+    val named = MailSender(before.substring(nameStart).unquoted(), address)
+    return barePeople(before.substring(0, nameStart)) + listOf(named).filter { it.address.isNotEmpty() }
+}
+
+/**
+ * Where the name of [address] starts in the text before its `<`: after the last other address. An
+ * address inside quotes is part of the name, and [address] itself can be the name.
+ */
+private fun String.nameStart(address: String): Int =
+    QUOTED_OR_ADDRESS
+        .findAll(this)
+        .lastOrNull { !it.value.startsWith('"') && !it.value.equals(address, ignoreCase = true) }
+        ?.let { it.range.last + 1 }
+        ?: 0
+
+private fun barePeople(part: String): List<MailSender> =
+    BARE_PERSON
         .findAll(part)
         .map { match ->
             val (name, address) = match.destructured
             if (address.isEmpty()) MailSender("", match.value.unquoted()) else MailSender(name.unquoted(), address)
         }.filter { it.address.isNotEmpty() }
         .toList()
-}
 
 private fun String.unquoted(): String = trim().trim('"').trim()
 
@@ -79,4 +94,7 @@ private const val SEPARATORS = ",;\n"
 
 /** An address without brackets and any words before it, its name; or words without an address. */
 private val BARE_PERSON = Regex("""(.*?)(\S*@\S*)|.+""")
-private const val NEEDS_QUOTES = ",;<>\""
+
+/** Text in quotes, or an address outside them. */
+private val QUOTED_OR_ADDRESS = Regex(""""[^"]*"|[^\s"@]+@[^\s"@]+""")
+private const val NEEDS_QUOTES = ",;<>\"@"

@@ -29,6 +29,28 @@ class RecipientTextTest {
     }
 
     @Test
+    fun aBareAddressBeforeANamedOneIsItsOwnPerson() {
+        val bob = MailSender("Bob", "bob@example.com")
+        val ada = MailSender("", "ada@example.com")
+        assertEquals(listOf(ada, bob), parseRecipients("ada@example.com Bob <bob@example.com>"))
+        assertEquals(listOf(ada, bob), parseRecipients("ada@example.com \"Bob\" <bob@example.com>"))
+        assertEquals(
+            listOf(ada, MailSender("", "cy@example.com"), bob),
+            parseRecipients("ada@example.com cy@example.com Bob <bob@example.com>"),
+        )
+        assertEquals(listOf(ada, bob.copy(name = "")), parseRecipients("ada@example.com <bob@example.com>"))
+    }
+
+    @Test
+    fun anAddressCanBeTheNameWhenItIsQuotedOrTheSame() {
+        val itself = listOf(MailSender("bob@example.com", "bob@example.com"))
+        assertEquals(itself, parseRecipients("bob@example.com <bob@example.com>"))
+        val named = listOf(MailSender("ada@example.com for Bob", "bob@example.com"))
+        assertEquals(named, parseRecipients("\"ada@example.com for Bob\" <bob@example.com>"))
+        assertEquals(named, parseRecipients(named.recipientText()))
+    }
+
+    @Test
     fun wordsWithoutAnAddressStayTogether() {
         assertEquals(listOf(MailSender("", "grace hop")), parseRecipients("grace hop"))
         assertEquals(

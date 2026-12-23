@@ -19,6 +19,28 @@ class TextLinksTest {
     }
 
     @Test
+    fun aMailAddressThatStartsLikeAWebAddressOpensAsMail() {
+        assertEquals(
+            listOf(
+                "http-support@otus.test" to "mailto:http-support@otus.test",
+                "www.info@otus.test" to "mailto:www.info@otus.test",
+            ),
+            links("Mail http-support@otus.test or www.info@otus.test"),
+        )
+    }
+
+    @Test
+    fun aWebAddressWithAnAtSignStaysAWebAddress() {
+        assertEquals(
+            listOf(
+                "https://ada@otus.test/a" to "https://ada@otus.test/a",
+                "www.otus.test/?to=ada@home.test" to "https://www.otus.test/?to=ada@home.test",
+            ),
+            links("https://ada@otus.test/a and www.otus.test/?to=ada@home.test"),
+        )
+    }
+
+    @Test
     fun whatSurroundsAnAddressIsNotPartOfIt() {
         listOf("<%s>", "(%s)", "\"%s\"", "%s!", "*%s*", "[%s]").forEach { frame ->
             val url = "https://otus.test/login"
