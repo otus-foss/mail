@@ -169,8 +169,8 @@ private val TRIP =
     )
 private val LENDS =
     wholeWords(
-        listOf("loans?", "borrowed", "librar(?:y|ies)", "ausgeliehen", "ausleihe", "\\p{L}{0,12}bibliothek") +
-            listOf("emprunts?", "empruntée?s?", "médiathèque", "prestito", "biblioteca"),
+        listOf("loans?", "borrowed", "librar(?:y|ies)", "ausgeliehen", "ausleihen?", "\\p{L}{0,12}bibliothek") +
+            listOf("emprunts?", "empruntée?s?", "médiathèque", "prestit[oi]", "biblioteca"),
     )
 private val PREGNANCY =
     wholeWords(

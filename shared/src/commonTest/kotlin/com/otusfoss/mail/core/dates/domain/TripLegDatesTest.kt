@@ -60,6 +60,21 @@ class TripLegDatesTest {
             mail("Il tuo volo", flights("Volo|Data|Da|A"), out),
         )
 
+    @Test
+    fun aHireWithItsWayBackIsBookedAndATimeMaySayItLeaves() =
+        check(
+            mail("Transporter gebucht", "ABHOLUNG\n03.04.2027\n11:25 Uhr\nDepot\nRÜCKGABE\n05.04.2027", out),
+            mail("Furgone prenotato", "RITIRO\n3 aprile 2027\n11:25\nDeposito\nRICONSEGNA\n5 aprile 2027", out),
+            mail("Your e-ticket", "Outward: 3 April 2027\nStation\tTime\nAadorf\tdep 11:25", out),
+        )
+
+    @Test
+    fun aDayWithAPriceAndAnOrderToBookIsSoldNotBooked() =
+        check(
+            mail("Spring season", "Departure\n3 April 2027\n11:25\nFrom £49. Book now."),
+            mail("Voyages de printemps", "Départ\n3 avril 2027\n11h25\nDès 49 €. Réservez vite."),
+        )
+
     private fun flights(headings: String) =
         listOf(headings, "AX 418|3.4.2027|Aadorf 11:25|Buchs 13:10")
             .joinToString("", "<table>", "</table>") { row ->

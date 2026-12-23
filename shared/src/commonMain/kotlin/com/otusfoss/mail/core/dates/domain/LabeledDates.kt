@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
+import com.otusfoss.mail.core.text.wholeWords
 
 /** A date on the next line belongs to a label only when nothing else could claim it. */
 internal fun labeled(
@@ -14,6 +15,7 @@ internal fun labeled(
         ?.takeIf { lines[index].cells.count { cell -> !cell.isEmpty() } < 2 }
         ?.takeIf { it.isValueOf(lines[index]) && !inColumns(lines, index) }
         ?.takeIf { lines.getOrNull(index + 2)?.startsWithDate() != true }
+        ?.takeIf { (index + 2..index + LINES_TO_A_PITCH).none { at -> lines.getOrNull(at)?.isSalesPitch() == true } }
         ?.let { labelOverDate(lines[index], it, context) }
         .orEmpty()
 
@@ -66,6 +68,15 @@ private fun DateLine.isLoneDate(): Boolean {
     return (text.substring(0, date.range.first) + text.substring(end)).all { it in AROUND_A_DATE }
 }
 
+/** "From £49. Book now." under a heading and its day sells them, and nobody has booked. */
+private fun DateLine.isSalesPitch(): Boolean = PRICE_FROM.containsMatchIn(folded) && BOOK_NOW.containsMatchIn(folded)
+
+private val PRICE_FROM =
+    foldedRegex("""(?<![\p{L}])(?:from|ab|dès|da) (?:(?:chf|eur|gbp|€|£) ?\d|\d{1,6}(?:[.,]\d\d)? ?(?:chf|eur|€|£))""")
+private val BOOK_NOW =
+    wholeWords(listOf("book now", "jetzt buchen", "réservez(?: vite)?", "prenota(?: ora| subito)?"))
+
+private const val LINES_TO_A_PITCH = 4
 private const val AROUND_A_DATE = " .,;|*-()"
 private const val LINES_DOWN = 8
 private const val LONGEST_LABEL = 30

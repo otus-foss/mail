@@ -13,7 +13,7 @@ internal object BlockWords {
         """visit date|date of (?:your )?(?:visit|appointment)|appointment date|event date|date of travel|""" +
             """travel date|besuchsdatum|termindatum|veranstaltungsdatum|reisedatum|date de la visite|""" +
             """date du rendez-vous|date du voyage|data della visita|data dell'appuntamento|data del viaggio|""" +
-            """date|datum|data|jour|giorno|eintritt|appointment|termin|rendez-vous|appuntamento|""" +
+            """date|datum|data|day|tag|jour|giorno|eintritt|appointment|termin|rendez-vous|appuntamento|""" +
             """when|wann|quand|quando|$STARTS"""
     private const val TRIP_ENDS =
         """pick-?up|drop-?off|collection|return|check-?in|check-?out|departure|arrival|outbound|abholung|""" +
@@ -37,7 +37,7 @@ internal object BlockWords {
     val tripEnd = foldedRegex("""(?:$TRIP_ENDS):?""")
     val doors = foldedRegex("""^(?:$DOOR_TIMES)""")
     val arrivalTime = foldedRegex("""^(?:an|arr\.?|arrival|arrivee|arrivo) """)
-    val bareTime = foldedRegex("""(?:ab )?\d{1,2}[:.h]\d\d(?: ?(?:uhr|am|pm))?""")
+    val bareTime = foldedRegex("""(?:(?:ab|dep\.?) )?\d{1,2}[:.h]\d\d(?: ?(?:uhr|am|pm))?""")
     val departing = foldedRegex("""(?:$SETTING_OFF):?""")
     val fromHeading = foldedRegex("""(?:von|from|ab|da|de):?""")
 
@@ -47,7 +47,11 @@ internal object BlockWords {
             listOf("check-?in", "boarding", "arrival", "ankunft", "arrivee", "arrivo", "doors", "einlass") +
                 listOf("enregistrement", "embarquement", "imbarco"),
         )
-    val homeward = foldedRegex("""(?:return|retour|rückflug|rückfahrt|rückreise|ritorno|inbound):?""")
+    val homeward =
+        foldedRegex(
+            """(?:return|drop-?off|retour|restitution|rückflug|rückfahrt|rückreise|rückgabe|ritorno|""" +
+                """riconsegna|inbound):?""",
+        )
     val outbound =
         wholeWords(
             listOf("outbound", "outward", "hinflug", "hinfahrt", "hinreise", "aller", "andata") +

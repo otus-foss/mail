@@ -206,7 +206,7 @@ private val PREPOSITIONS =
 private val LEAD =
     Regex(
         """[ ,(|·•-]{0,4}""" +
-            """(?:(?:um|at|a|alle|ore|h|from|von|de|dalle|ab|partir|between|zwischen|entre|tra|fra|le|""" +
+            """(?:(?:um|at|a|alle|ore|h|from|von|de|dalle|ab|dep|dep\.|partir|between|zwischen|entre|tra|fra|le|""" +
             """around|gegen|vers|verso) ){0,3}""",
     )
 private val RANGE = Regex(""" ?(?:-|(?:bis|to|alle|a|until)(?![\p{L}])) ?""")
