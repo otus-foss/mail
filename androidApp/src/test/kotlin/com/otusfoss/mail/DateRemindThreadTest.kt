@@ -103,8 +103,8 @@ class DateRemindThreadTest {
         server.alsoIn += "j"
         compose.onNodeWithText("Welcome").performClick()
         compose.waitForNode(hasText("Hello", substring = true))
-        compose.waitForIdle()
-        compose.onNodeWithText("In 5 days").assertDoesNotExist()
+        // The line goes once the server says that the mail is in Junk too.
+        compose.waitForNoNode(hasText("In 5 days"))
         app.remindMeInTheMenu()
 
         compose.waitForNode(hasText("Tomorrow morning"))
