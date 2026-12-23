@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.compose.material.ProvideTextStyle
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -13,38 +12,35 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.otusfoss.core.designsystem.theme.OtusTheme
-import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
-import com.otusfoss.mail.core.messages.presentation.MoveTarget
-import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
+import com.otusfoss.mail.feature.read.presentation.ReadFolders
+import com.otusfoss.mail.feature.read.presentation.components.NewFolderSheet
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The Read view's panel pulled down: the quick view with Move to, then every detail. */
+/** The Read view's panel pulled down: who the mail is from and to and its folders, then everything else. */
 @RunWith(RobolectricTestRunner::class)
 class ReadQuickViewTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val fixtures = ReadViewFixtures
-    private val targets =
-        listOf(
-            MoveTarget("in", listOf("Inbox"), MailboxRole.Inbox),
-            MoveTarget("ar", listOf("Archive"), MailboxRole.Archive),
-            MoveTarget("tr", listOf("Trash"), MailboxRole.Trash),
-            MoveTarget("pr", listOf("Projects"), own = true),
-        )
 
-    private fun showThread(row: MailMessage = fixtures.threadRow) {
+    private fun showThread(
+        row: MailMessage = fixtures.threadRow,
+        oneFolderEach: Boolean = false,
+    ) {
         val context =
             fixtures.read(
                 fixtures.thread,
                 own = OwnAddresses(mapOf("acc" to listOf(fixtures.alex.address))),
-            )
-        compose.showRead(row, fixtures.actions(targets = targets), context)
+            ) {
+                folders =
+                    ReadFolders({ fixtures.folders }, NewFolderSheet { _, _ -> }, { oneFolderEach })
+            }
+        compose.showRead(row, fixtures.actions(), context)
     }
 
     private fun pull(distance: Dp) {
@@ -59,41 +55,47 @@ class ReadQuickViewTest {
         compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test
-    fun pullingDownShowsTheQuickViewThenEveryDetail() {
+    fun pullingDownShowsThePeopleAndFoldersThenEverythingElse() {
         showThread()
         compose.waitFor { exists("Let's lock it in") }
         compose.screenshot("read/quick_view_regular")
         pull(QUICK_PULL)
         compose.screenshot("read/quick_view_quick")
-        compose.onNodeWithText("Archive").assertIsDisplayed()
-        compose.onNodeWithContentDescription("All folders").assertIsDisplayed()
+        compose.onNodeWithText("Oct 12, 2026, 09:14").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Add to a folder").assertIsDisplayed()
         pull(DETAILS_PULL)
         compose.onNodeWithText("Show original").assertIsDisplayed()
         compose.screenshot("read/quick_view_details")
     }
 
     @Test
-    fun allFoldersOpensTheMoveSheet() {
+    fun theAddButtonOpensTheFolders() {
         showThread()
         compose.waitFor { exists("Let's lock it in") }
         pull(QUICK_PULL)
-        compose.onNodeWithContentDescription("All folders").performClick()
-        compose.waitFor { exists("Projects") && !exists("Show original") }
-        compose.onNodeWithText("This message has no headers", substring = true).assertDoesNotExist()
-        compose.screenshot("read/quick_view_move_sheet")
+        compose.onNodeWithContentDescription("Add to a folder").performClick()
+        compose.onNodeWithContentDescription("New folder").assertIsDisplayed()
     }
 
-    /** Moving it would leave its send running, so it would go out from another folder. */
     @Test
-    fun scheduledMailOffersNoFolderToMoveTo() {
+    fun aServerWithOneFolderPerMailOffersNoAddButton() {
+        showThread(oneFolderEach = true)
+        compose.waitFor { exists("Let's lock it in") }
+        pull(QUICK_PULL)
+        compose.onNodeWithText("Inbox").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Add to a folder").assertDoesNotExist()
+        compose.screenshot("read/quick_view_one_folder")
+    }
+
+    /** Another folder would leave its send running, so it would go out from there. */
+    @Test
+    fun scheduledMailOffersNoFolderToAdd() {
         val row = fixtures.threadRow
         showThread(row.copy(location = row.location.copy(mailboxRole = MailboxRole.Scheduled)))
         compose.waitFor { exists("Let's lock it in") }
         pull(QUICK_PULL)
         compose.onNodeWithText("From").assertIsDisplayed()
-        compose.onNodeWithText("Archive").assertDoesNotExist()
-        compose.onNodeWithContentDescription("All folders").assertDoesNotExist()
-        compose.screenshot("read/quick_view_scheduled")
+        compose.onNodeWithContentDescription("Add to a folder").assertDoesNotExist()
     }
 
     private companion object {

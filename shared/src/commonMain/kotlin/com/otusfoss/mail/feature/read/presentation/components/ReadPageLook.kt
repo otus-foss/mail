@@ -8,18 +8,14 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_hide_image
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
-import com.otusfoss.core.designsystem.shared.rows.components.DetailLine
-import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.orderedFolders
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSwitch
-import com.otusfoss.mail.core.messages.presentation.fullLabel
 import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
-import com.otusfoss.mail.feature.read.presentation.ReadSheet
 import com.otusfoss.mail.feature.read.presentation.ReadState
 
 /**
@@ -143,16 +139,8 @@ internal class ReadPageLook(
      */
     fun hidesQuote(index: Int): Boolean = !read.display.showQuotes() && index < state.messageCount(row) - 1
 
-    /** [page]'s full record, with every folder it is in, the one shown included. */
-    @Composable
-    fun detailLines(page: MailMessage): List<DetailLine> =
-        messageDetailLines(
-            page,
-            LocalDateFormatter.current.fullLabel(page.received),
-            orderedFolders(page.location.mailboxIds, folders),
-            onFolders = { state.sheet = ReadSheet.Folders },
-            onPerson = read.services.person?.let { { person -> state.sheet = ReadSheet.Person(person) } },
-        )
+    /** Every folder [page] is in, the one shown included. */
+    fun foldersOf(page: MailMessage): List<MessageFolder> = orderedFolders(page.location.mailboxIds, folders)
 }
 
 private const val SHOW_IMAGES = "Show images"
