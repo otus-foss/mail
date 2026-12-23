@@ -131,7 +131,7 @@ private fun InboxBar(
 }
 
 /**
- * Row taps, long presses, drags, and swipes: opening marks a message read as the saved behavior
+ * Row taps, holds, drags, and swipes: opening marks a message read as the saved behavior
  * asks, and a Move swipe picks its folder through [chooseFolder].
  */
 internal fun rowGestures(
@@ -140,9 +140,10 @@ internal fun rowGestures(
     chooseFolder: ChooseFolder,
     onToggle: (MailMessage) -> Unit,
     onSelect: (Set<String>) -> Unit,
+    preview: PreviewHold,
     onOpen: (MailMessage) -> Unit,
 ): RowGestures =
-    RowGestures(actions, selected, chooseFolder, onToggle, onSelect) { message ->
+    RowGestures(actions, selected, chooseFolder, onToggle, onSelect, preview) { message ->
         actions?.opened(message)
         onOpen(message)
     }

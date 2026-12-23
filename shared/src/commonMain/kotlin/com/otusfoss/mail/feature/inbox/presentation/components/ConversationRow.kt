@@ -8,6 +8,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import com.otusfoss.core.avatar.ui.presentation.toChipAvatar
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactContentRow
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactRowText
@@ -37,7 +40,7 @@ import kotlin.time.Duration.Companion.seconds
  * place of the sender's avatar and its badge; a null [selection] means the list is not selecting.
  * [neighbors] rounds the card less where other rows touch it. A row with a one-time code ends its
  * second line with the code as a quick use; a tap copies it, says "Copied" for a moment, and runs
- * [onCodeCopied]. A shipping notice can use the same spot to open tracking.
+ * [onCodeCopied]. Holding the row does what [hold] says. A shipping notice can use the same spot to open tracking.
  */
 @Composable
 fun ConversationRow(
@@ -46,7 +49,7 @@ fun ConversationRow(
     modifier: Modifier = Modifier,
     selection: RowSelection? = null,
     neighbors: EntryNeighbors = EntryNeighbors(),
-    onLongClick: (() -> Unit)? = null,
+    hold: RowHold? = null,
     onCodeCopied: () -> Unit = {},
     onClick: () -> Unit,
 ) {
@@ -79,17 +82,34 @@ fun ConversationRow(
         text = text,
         read = model.read,
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.selectAction(hold?.onSelect),
         selection = selection,
         neighbors = neighbors,
         size = model.size,
-        onLongClick = onLongClick,
+        onLongClick = hold?.onHold,
+        onLongClickLabel = hold?.label,
     ) {
         BadgedAvatar(model.badge?.let { badge -> { PersonBadge(badge.toChipAvatar()) } }) {
             SenderAvatar(message.pictured, size = model.size.avatarSize)
         }
     }
 }
+
+/** Offers [onSelect] to screen readers, for a row whose hold does something else. */
+private fun Modifier.selectAction(onSelect: (() -> Unit)?): Modifier =
+    if (onSelect == null) {
+        this
+    } else {
+        semantics {
+            customActions =
+                listOf(
+                    CustomAccessibilityAction(SELECT) {
+                        onSelect()
+                        true
+                    },
+                )
+        }
+    }
 
 @Composable
 private fun CompactRowText.withTracking(shipment: Shipment): CompactRowText {

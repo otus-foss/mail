@@ -12,6 +12,7 @@ import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.ListKind
 import com.otusfoss.mail.feature.inbox.domain.SavedView
+import com.otusfoss.mail.feature.inbox.presentation.components.PreviewBody
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -95,6 +96,7 @@ class ViewToSaveTest {
         nudge = null,
         onLoadMore = {},
         readView = ReadView {},
+        previewBody = PreviewBody { _, _ -> },
         scope = null,
         quick = QuickViewContext(emptyList(), emptyList()),
         opening = null,
