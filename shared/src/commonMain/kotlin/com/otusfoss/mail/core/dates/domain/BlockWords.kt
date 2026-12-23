@@ -8,7 +8,7 @@ internal object BlockWords {
     private const val LEAVING =
         """departure|departs?|abfahrt|abflug|abflugzeit|abfahrtszeit|abfahrtzeit|heure de depart|depart|""" +
             """decollage|ora di partenza|partenza|decollo|sailing"""
-    private const val ANEW = """(?:(?:new|neue[rn]?|nouveau|nouvelle|nuov[oa]) )?"""
+    private const val ANEW = """(?:(?:new|neue[rns]?|nouveau|nouvelle|nuov[oa]) )?"""
     private const val STARTS =
         """start time|starts?|beginn|debut|heure de debut|inizio|ora di inizio|anpfiff|kick-off|""" +
             """coup d'envoi|calcio d'inizio|first session|show|$LEAVING"""
@@ -38,9 +38,9 @@ internal object BlockWords {
         """doors(?: open)?|gates(?: open)?|admission|einlass|ouverture des portes|apertura (?:delle )?porte"""
 
     /** A label opens a cell, and a time's label may also follow a comma. */
-    val dateLabel = foldedRegex("""^[ *•-]{0,3}($DATES)(?![\p{L}])""")
+    val dateLabel = foldedRegex("""^[ *•-]{0,3}$ANEW($DATES)(?![\p{L}])""")
     val timeLabel = foldedRegex("""(?:^[ *•-]{0,3}|[,;|·(/] ?)$ANEW($STARTS|$TIMES|$DOOR_TIMES)(?![\p{L}])""")
-    val dateHeading = foldedRegex("""(?:$DATES):?""")
+    val dateHeading = foldedRegex("""$ANEW(?:$DATES):?""")
     val timeHeading = foldedRegex("""(?:$STARTS|$TIMES|$DOOR_TIMES):?""")
     val start = foldedRegex("""^(?:$STARTS)""")
     val leaving = foldedRegex(LEAVING)

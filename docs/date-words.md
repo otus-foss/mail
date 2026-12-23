@@ -258,7 +258,9 @@ whether the sender can be trusted.
     Saturday"), and the date line under a trip's heading may run on to a station. A block's hour may
     also stand under "Horaire", "Treffpunkt", "Meeting point", "Gates open", "Ritrovo", "Fascia
     oraria" or "Arrival window" and their likes; a window gives its start. "Horaire" and "Arrival"
-    count only as the whole label, so "Horaires d'ouverture" are none. A day under a
+    count only as the whole label, so "Horaires d'ouverture" are none. A day
+    label may say that it is new ("New appointment", "Neuer Termin", "Nouvelle date"), so a moved
+    visit takes the hour under it. A day under a
     heading with "From £49. Book now." below it is sold, not booked. An "order" silences no trip in
     a mail that speaks of a ticket, a seat, a train, or a flight. A date alone under a name counts
     in a mail about tickets, a booking, or a registration, or one that names the reader's seat, when
