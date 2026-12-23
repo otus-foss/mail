@@ -18,10 +18,20 @@ internal fun calledOffForTheReader(
     mail: List<Said>,
 ): List<Said> {
     val left = calling.filterNot { isARule(it.words) }
-    if (saysTheReadersStands(mail)) return left.filter { it.days.isNotEmpty() || isOfTheReaders(it.words) }
-    if (mail.none { saysTheRestStands(it.words) }) return left
-    // Beside "the rest stays", what names another thing and no day is all that is off: a sunshade.
-    return left.filterNot { it.days.isEmpty() && !isOfTheReaders(it.words) && namesAnotherThing(it.words) }
+    return when {
+        saysTheReadersStands(mail) -> {
+            left.filter { it.days.isNotEmpty() || isOfTheReaders(it.words) }
+        }
+
+        // Beside "the rest stays", what names another thing and no day is all that is off: a sunshade.
+        mail.any { saysTheRestStands(it.words) } -> {
+            left.filterNot { it.days.isEmpty() && !isOfTheReaders(it.words) && namesAnotherThing(it.words) }
+        }
+
+        else -> {
+            left
+        }
+    }
 }
 
 private fun isOfTheReaders(sentence: String): Boolean = THE_READERS_OWN.containsMatchIn(sentence)
