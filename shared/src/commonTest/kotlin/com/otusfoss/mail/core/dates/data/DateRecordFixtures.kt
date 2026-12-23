@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.mail.allObjects
 import com.otusfoss.mail.core.mail.putObject
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.receivedMillis
+import com.otusfoss.mail.core.remoteimages.data.TestClock
 import com.otusfoss.mail.testing.ADA_LOGIN
 import kotlinx.datetime.TimeZone
 
@@ -56,7 +57,7 @@ internal fun dateRecords(
     cache: MailCache,
     sites: ServerSites = ServerSites(testSuffixes()),
     login: suspend (String) -> JmapLogin? = { ADA_LOGIN },
-): DateRecords = DateRecords(cache, MailDateReader(zone = { TimeZone.UTC }), sites, login)
+): DateRecords = DateRecords(cache, MailDateReader({ TimeZone.UTC }, clock = TestClock(NOW)), sites, login)
 
 internal suspend fun MailCache.saveBodies(
     vararg emails: EmailObject,

@@ -4,7 +4,6 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.MailCache
-import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.MailAccount
@@ -26,6 +25,8 @@ internal class AheadReader(
     private val reach: () -> AheadReach,
     private val keep: suspend (account: MailCache, loginId: String, emails: List<EmailObject>) -> Unit,
     time: TimeSource,
+    /** The version of the judge that is there now; null for none. */
+    private val judge: () -> Int?,
     /** What is worth reading of a login's mail; null while its server's domain is unknown. */
     private val rulesFor: suspend (JmapLogin) -> AheadRules?,
 ) {
@@ -173,13 +174,13 @@ internal class AheadReader(
             }
         }
 
-    /** Which of [ids] this finder has read already. */
+    /** Which of [ids] this finder and its judge have read already. */
     private suspend fun MailCache.readIds(
         loginId: String,
         ids: List<String>,
     ): Set<String> =
         objects(loginId, CacheKind.Dates, DateRecord.serializer(), ids)
-            .filterValues { it.version == DATE_FINDER_VERSION }
+            .filterValues { it.isReadBy(judge()) }
             .keys
 
     private companion object {

@@ -32,6 +32,18 @@ private fun slashedDate(match: MatchResult): WrittenDate? {
     return writtenDate(match.range, listOf(Reading(year, right, left), Reading(year, left, right)))
 }
 
+/**
+ * The days written as "26/08", with no year. They are too close to a fraction or a house number for a
+ * rule to trust, so only the date model gets them, which judges the words around.
+ */
+internal fun shortSlashedDates(folded: String): List<WrittenDate> =
+    SHORT_SLASHED
+        .findAll(folded)
+        .mapNotNull { match ->
+            val (left, right) = match.numbers()
+            writtenDate(match.range, listOf(Reading(null, right, left), Reading(null, left, right)))
+        }.toList()
+
 /** The numbers a pattern captured, without its separators and the groups that matched nothing. */
 private fun MatchResult.numbers(): List<Int> = groupValues.drop(1).mapNotNull { it.trim().toIntOrNull() }
 
@@ -59,6 +71,8 @@ private val ISO =
 /** A two-digit year sticks to its dot, so "29.01. 14 Uhr" has no year. */
 private val DOTTED = Regex("""(\d{1,2})\. ?(\d{1,2})\.(?:( ?(?:19|20)\d\d)|(\d\d))?""")
 private val SLASHED = Regex("""(\d{1,2})([/-])(\d{1,2})\2((?:19|20)\d\d)""")
+
+private val SHORT_SLASHED = Regex("""(\d{1,2})/(\d\d)(?![/\d])""")
 
 private val MONEY_BEFORE = Regex("""(?:chf|eur|usd|gbp|€|\$|£) ?$""")
 private val MONEY_AFTER = Regex(""" ?(?:chf|eur|usd|gbp|€|\$|£|euros?|franken)""")

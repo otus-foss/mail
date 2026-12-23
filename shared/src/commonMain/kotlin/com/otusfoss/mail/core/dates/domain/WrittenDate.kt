@@ -47,12 +47,16 @@ internal fun writtenDate(
         .takeIf { it.isNotEmpty() }
         ?.let { WrittenDate(range, it) }
 
-/** The dates on a line, in order; [folded] is the line as [com.otusfoss.mail.core.text.folded] gives it. */
+/**
+ * The dates on a line, in order; [folded] is the line as [com.otusfoss.mail.core.text.folded] gives it.
+ * [others] are read as dates too.
+ */
 internal fun writtenDates(
     line: String,
     folded: String,
+    others: List<WrittenDate> = emptyList(),
 ): List<WrittenDate> {
-    val dated = withListedDays(folded, numericDates(folded) + namedDates(line, folded))
+    val dated = withListedDays(folded, numericDates(folded) + namedDates(line, folded) + others)
     // "martedi 2, 9 e 16 febbraio" opens a list, and its first two words are no date of their own.
     val lists = dated.filter { it.inTurn }
     val byWeekday =

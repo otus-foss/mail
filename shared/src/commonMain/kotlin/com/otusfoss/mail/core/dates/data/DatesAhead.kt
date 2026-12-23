@@ -30,7 +30,8 @@ enum class AheadReach {
  * Reads new mail for its dates before any list shows it, one record per mail as for a saved body,
  * without keeping the body. [keep] reads the bodies it is given and keeps their records beside
  * [cache], which also says where each login stands, so a pass cut short goes on from there.
- * [reach] is asked again before each login, each page of a listing and each batch. A login whose
+ * [reach] is asked again before each login, each page of a listing and each batch. [judge] is the
+ * version of the judge [keep] has now, if any: a new one has the earlier mail read again. A login whose
  * server or cache fails is left for the next pass. See docs/dates.md.
  */
 class DatesAhead(
@@ -41,12 +42,13 @@ class DatesAhead(
     private val reach: () -> AheadReach,
     keep: suspend (account: MailCache, loginId: String, emails: List<EmailObject>) -> Unit,
     trackForwards: Boolean = false,
+    judge: () -> Int? = { null },
     private val clock: Clock = Clock.System,
     time: TimeSource = TimeSource.Monotonic,
 ) {
-    private val follower = AheadFollower(connections, mailboxes, reach, clock)
+    private val follower = AheadFollower(connections, mailboxes, reach, clock, judge)
     private val reader =
-        AheadReader(connections, mailboxes, reach, keep, time) { login ->
+        AheadReader(connections, mailboxes, reach, keep, time, judge) { login ->
             sites.listed(login)?.let { AheadRules(it, clock.lookBackStart(), trackForwards) }
         }
     private val passing = Mutex()

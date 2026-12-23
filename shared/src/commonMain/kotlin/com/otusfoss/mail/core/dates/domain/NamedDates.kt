@@ -88,8 +88,12 @@ private val DAY_MONTH =
 private val MONTH_DAY =
     Regex("""(?<![\p{L}\p{N}])(\p{L}{3,12})\.? (\d{1,2})(?:st|nd|rd|th)?(?![\d\p{L}:])(?:,? ?((?:19|20)\d\d)(?!\d))?""")
 
-/** A two-digit number that could be the year, "29 Jan 27", rather than a time, "29 Jan 14:00". */
-private val SHORT_YEAR = Regex(""",?[ -]'?\d\d(?![\d:h]|\.\d| ?(?:uhr|h\b|am\b|pm\b))""")
+/**
+ * A two-digit number that could be the year, "29 Jan 27", rather than a time, "29 Jan 14:00". Behind a
+ * comma it is none when a word follows, as in "3 October, 10 till 1" and "15 juin, 36 euros".
+ */
+private val SHORT_YEAR =
+    Regex("""(?:,(?![ -]'?\d\d\.? ?\p{L}))?[ -]'?\d\d(?![\d:h]|\.\d| ?(?:uhr|h\b|am\b|pm\b))""")
 
 /** A long number where the year stands that is none, "3 March 9999", and no time such as "1400 hrs". */
 private val NO_YEAR =
