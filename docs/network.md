@@ -7,7 +7,8 @@ services the operating system runs on its own.
 
 Android requests the `INTERNET` permission for this
 ([manifest](../androidApp/src/main/AndroidManifest.xml)), and `ACCESS_NETWORK_STATE` to tell
-whether the network is metered or Data Saver is on before it downloads mail ahead. The nightly
+whether the network is metered or Data Saver is on before it downloads mail ahead or goes on with
+an unfinished download of the date model. The nightly
 build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 
 | Destination | Contacted | Default | Can be turned off |
@@ -28,6 +29,7 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | A UnifiedPush app's server | Android push with that app chosen | Off | Notifications › Off |
 | The APNs bridge and Apple | iOS push with Apple Push chosen | Off | Notifications › Off |
 | `api.github.com` and GitHub downloads | Nightly app launch and update | Nightly only | No; other builds never check |
+| GitHub downloads, for the date model | Turning on Find more dates | Off | Find more dates switch |
 | A list's one-click unsubscribe address | A tap on Unsubscribe, when no mail can be sent; never for listing | — | Not tapping |
 | Links the user taps | Only on a tap, in another app | — | Not tapping |
 
@@ -318,6 +320,21 @@ Only the Android nightly build checks for updates. Other builds never do
 - **Sends:** the device's IP address and the HTTP client's default headers. No token, account, or
   installed version leaves the device; the comparison runs locally.
 - **Off:** not a setting. Install a non-nightly build. See [nightly builds](nightly.md).
+
+## The date model
+
+**Find more dates** in Settings › Mail behavior downloads the [date model](date-model.md), one file
+of 13.2 MB.
+
+- **Host:** `github.com`, for a release asset of this repository, which GitHub redirects to its
+  download host. The address and the file's SHA-256 are in
+  [`DateModelRelease.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/datemodel/data/DateModelRelease.kt).
+- **When:** once, when the switch is turned on, and again when a new version of the app brings a new
+  model. A download that failed is tried again at the next start and when the app comes on screen,
+  only on an unmetered network with Data Saver off.
+- **Sends:** the device's IP address and the HTTP client's default headers. No mail, account, or
+  setting leaves the device; the model runs on it.
+- **Off:** **Find more dates**, which is off by default.
 
 ## Links
 

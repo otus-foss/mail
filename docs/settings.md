@@ -59,8 +59,10 @@ left, the control on the right, and large section titles. Search covers every pa
   - **Reading**: **Mark as read when opened**, **Show quoted text**, **Download mail ahead**,
     which opens a `ChoiceSheet` and also decides whether mail is
     [read ahead for its dates](dates.md#reading-ahead) with its
-    [calendar files](dates.md#calendar-files), the **Find dates in mail** switch (see [dates](dates.md)),
-    and **Storage**, which opens its page.
+    [calendar files](dates.md#calendar-files), the **Find dates in mail** switch (see
+    [dates](dates.md)), the **Find more dates** switch, which downloads the [date
+    model](date-model.md#the-switch-and-the-file), says how far it is, and waits while Find dates in
+    mail is off, and **Storage**, which opens its page.
   - **Writing**: **Undo send** opens a `ChoiceSheet`. **Signatures** opens its page, which has
     **Add to replies** and one signature for each address the user sends from. **Templates** says
     how many are saved and opens their page (see [Templates](compose.md#templates)). **Out of

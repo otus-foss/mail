@@ -15,7 +15,6 @@ import com.otusfoss.mail.core.mailbox.sharedFolders
 import com.otusfoss.mail.feature.inbox.presentation.components.MailListPreview
 import com.otusfoss.mail.feature.mailsettings.presentation.components.FolderOption
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailListRow
-import com.otusfoss.mail.feature.mailsettings.presentation.components.storageRow
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.ActionBarSettingsScreen
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.AllowedSendersScreen
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.MailBehaviorScreen
@@ -90,7 +89,7 @@ internal fun MailBehaviorPage(
         states.sidebarPinOptions(),
         rememberSharedFolders(states).map { FolderOption(it.path, states.folders.colors.groupColorOf(it)) },
         pages,
-        storageRow(states.storage, states.accounts.accounts, pages.storage),
+        readingSources(states, pages),
         onBack = back,
     )
 }

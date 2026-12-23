@@ -16,10 +16,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
+import com.otusfoss.mail.core.datemodel.presentation.DateModelStatus
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.mailsettings.presentation.StorageState
 import com.otusfoss.mail.feature.mailsettings.presentation.components.BehaviorPages
 import com.otusfoss.mail.feature.mailsettings.presentation.components.OutOfOfficeRow
+import com.otusfoss.mail.feature.mailsettings.presentation.components.ReadingSources
 import com.otusfoss.mail.feature.mailsettings.presentation.components.TemplatesRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.storageRow
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.MailBehaviorScreen
@@ -51,8 +53,8 @@ class OutOfOfficeScreenshotTest {
             val behavior = remember { MailBehaviorState() }
             val scope = rememberCoroutineScope()
             val sizes = remember { StorageState(behavior, { null }, {}, scope) }
-            val storage = storageRow(sizes, emptyList(), pages.storage)
-            MailBehaviorScreen(behavior, emptyList(), emptyList(), emptyList(), pages, storage, onBack = {})
+            val reading = ReadingSources(DateModelStatus.Off, storageRow(sizes, emptyList(), pages.storage))
+            MailBehaviorScreen(behavior, emptyList(), emptyList(), emptyList(), pages, reading, onBack = {})
         }
         compose.onNodeWithText("Company A until Nov 13").performScrollTo()
         compose.screenshot("out_of_office/settings_row")

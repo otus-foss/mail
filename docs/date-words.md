@@ -9,7 +9,7 @@ a date only beside a phrase or a sentence that says what the date is for, or for
 whole mail says the reader has something (point 12). Words match without case or accents, and an
 umlaut also as "ae", "oe" or "ue" (`foldedRegex` and `wholeWords` in `core/text`). It gives the
 soonest first and at most one of each kind. A wrong date is worse than none, so any doubt gives
-nothing.
+nothing. A mail that gives nothing here can still go to the optional [date model](date-model.md).
 
 The caller passes the sender's own words. It leaves out quoted mail and forwards, and decides
 whether the sender can be trusted.

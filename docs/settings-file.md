@@ -49,7 +49,7 @@ is in no section and has no reason to be left out.
 | Mail behavior: inbox, pills, filter panel, list, categories and their senders, Read later | `inbox` | |
 | Mail behavior: sidebar, start page, letter index side | `sidebar` | |
 | Mail behavior: swipes and action bars | `actions` | |
-| Mail behavior: mark as read, quotes, download ahead, find dates | `reading` | |
+| Mail behavior: mark as read, quotes, download ahead, find dates and find more | `reading` | |
 | Mail behavior: signature in replies, undo send | `writing` | |
 | Mail behavior: load images, photo details, avatars, screen, keyboard | `privacy` | |
 | Mail behavior: alert buttons, update toasts | `alerts` | |
@@ -99,12 +99,14 @@ A folder is found by its path, ignoring case. A color or pill of a folder that i
 skipped. A value this version cannot read keeps the one here.
 
 Import changes stored settings only. It sends no mail, touches no Sieve script, and signs in to
-nothing. Three settings have a limit:
+nothing. Four settings have a limit:
 
 - **Read later** stays off when it is off here, because turning it on creates a folder on the
   server. Its pill, swipes, and buttons are left out with it.
 - **Load images** takes the file's choice only when it loads the same or less than the one here.
 - **Website icons** stays off when it is off here.
+- **Find more dates** stays off when it is off here, because turning it on downloads the
+  [date model](date-model.md).
 
 If a store refuses a change, the changes before it are undone and a toast says that nothing changed.
 

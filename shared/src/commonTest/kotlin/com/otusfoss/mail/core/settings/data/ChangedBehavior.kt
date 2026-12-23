@@ -74,6 +74,7 @@ internal val changedBehavior =
                 allowedSenders = listOf("grace@example.org"),
                 imageRoute = ImageRoute.OwnRelay("https://relay.example.org:8443"),
                 findDates = false,
+                dateModel = true,
             ),
         write = WriteBehavior(listOf("me@example.org"), signatureInReplies = false, 0, PhotoCleaning.Always),
         actions =

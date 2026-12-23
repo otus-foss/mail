@@ -4,6 +4,7 @@ import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.datemodel.data.DateModelFile
 import com.otusfoss.mail.core.dates.domain.DateDecision
 import com.otusfoss.mail.core.dates.domain.MailDateStore
 import com.otusfoss.mail.core.files.DownloadFolder
@@ -50,7 +51,8 @@ import kotlin.time.Instant
  * where a platform has no database, folder, or stores. [relayTokens] holds each image relay's
  * unspent Privacy Pass tokens. No account owns [views], the saved views, or [templates]. [reminders]
  * bring mail back at a time; see docs/reminders.md. [dates] holds what the user made of a mail's
- * dates; see docs/dates.md.
+ * dates, and [dateModel] is the optional model that finds more of them, which no account owns
+ * either; see docs/dates.md.
  */
 class MailDeviceStores(
     val folders: FolderStores = FolderStores(),
@@ -67,6 +69,7 @@ class MailDeviceStores(
     val views: DeviceStore<String, SavedView>? = null,
     val unsubscribed: DeviceStore<SubscriptionKey, Instant> = DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
     val templates: DeviceStore<String, String>? = null,
+    val dateModel: DateModelFile = DateModelFile(InMemoryDownloadFolder()),
 ) {
     /** The mailing lists the user left, which the Read view and the Subscriptions page share. */
     internal val unsubscriptions by lazy { Unsubscriptions(unsubscribed) }
@@ -102,6 +105,7 @@ class MailDeviceStores(
             open: (name: String, commit: Boolean) -> StringMapStore,
             cache: MailCache,
             downloads: DownloadFolder,
+            models: DownloadFolder,
             notificationPreviews: NotificationPreviewStore? = null,
             imageCache: RemoteImageCache? = null,
         ): MailDeviceStores {
@@ -131,6 +135,7 @@ class MailDeviceStores(
                 opened(SavedViewStore),
                 opened(UnsubscribedStore),
                 opened(TemplateStore),
+                DateModelFile(models),
             )
         }
     }

@@ -10,7 +10,8 @@ import com.otusfoss.mail.core.messages.domain.RemoteImages
  * a message loads images from other servers, and [allowedSenders] are the lowercase addresses whose
  * images always load. [prefetch] decides when the Inbox downloads its first messages ahead, so
  * they open without waiting. [imageRoute] decides how the images [remoteImages] allows travel.
- * [findDates] lets the device look for due dates, tickets, and expiring codes in the mail it has.
+ * [findDates] lets the device look for due dates, tickets, and expiring codes in the mail it has, and
+ * [dateModel] has it download a model that finds dates in mail whose words the finder does not know.
  */
 data class ReadBehavior(
     val markReadOnOpen: Boolean = true,
@@ -20,4 +21,5 @@ data class ReadBehavior(
     val prefetch: BodyPrefetch = BodyPrefetch.Always,
     val imageRoute: ImageRoute = ImageRoute.Direct,
     val findDates: Boolean = true,
+    val dateModel: Boolean = false,
 )

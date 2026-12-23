@@ -66,6 +66,7 @@ open class OtusMailApplication :
             SealedMailCache(SqlMailCache(mailCacheDriver(this, CACHE_DATABASE)), storageCipher),
             // Matches the `files-path` in `res/xml/shared_files.xml`, so Open can lend these files.
             FileDownloadFolder(File(filesDir, "attachments").absolutePath),
+            FileDownloadFolder(File(filesDir, "date-model").absolutePath),
             AndroidNotificationPreviewStore(this),
             imageCache = remoteImageCache,
         )
