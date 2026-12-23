@@ -7,6 +7,8 @@ import com.otusfoss.core.accounts.data.SignInClient
 import com.otusfoss.core.accounts.data.fastmail
 import com.otusfoss.core.avatar.FileAvatarStore
 import com.otusfoss.core.jmap.login.AndroidLoginStore
+import com.otusfoss.core.jmap.login.AppLoginOffers
+import com.otusfoss.core.jmap.login.OtusApp
 import com.otusfoss.core.jmap.push.PushSubscriptions
 import com.otusfoss.core.storage.KeystoreTextCipher
 import com.otusfoss.core.storage.PreferenceMap
@@ -70,7 +72,7 @@ open class OtusMailApplication :
     }
 
     /** Names kept from the first release so saved accounts keep working. */
-    private val logins: AndroidLoginStore by lazy {
+    internal val logins: AndroidLoginStore by lazy {
         AndroidLoginStore(this, preferencesName = "otus_accounts", keyAlias = "otus.account.credentials")
     }
 
@@ -121,6 +123,7 @@ open class OtusMailApplication :
                     wakeImages = { ImagePrefetchWorker.wake(this, it) },
                     wakeReminders = { ReminderWorker.wake(this, it) },
                     trackForwards = BuildConfig.CHANNEL == ReleaseChannel.Dev.name,
+                    calendarLogins = AppLoginOffers(this, OtusApp.Calendar),
                     savedBehavior = { behavior },
                     signIn = browserSignIn(),
                 ),

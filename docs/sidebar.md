@@ -2,9 +2,9 @@
 
 Implemented in common Compose code for Mail. `Sidebar`, `SidebarHeader`, and `ListSheet` live in
 the shared design system's `components` (`com.otusfoss.core.designsystem`, from core), and
-`SidebarMailboxGrid`, `SidebarInboxEntry`, and `SidebarMailboxTile` in its `mail/sidebar`
-group. `SidebarEntry`, `SidebarFolderEntry`,
-`SectionCaption`, and `SidebarDivider` are elements. None of them knows about Mail: the caller
+`SidebarMailboxGrid` and `SidebarMailboxTile` in its `mail/sidebar` group. `SidebarCardEntry`
+draws the Inbox row, and `SidebarEntry`, `SidebarFolderEntry`, `SectionCaption`, and
+`SidebarDivider` are elements. None of them knows about Mail: the caller
 supplies the header, the rows, and a `SidebarState`. App wiring owns the current page, the chosen
 "Show mail from" scope, and the `SidebarState`.
 `SidebarSwipeArea` wraps the page and handles swipe-to-open; `ContextPanel` marks the bottom of

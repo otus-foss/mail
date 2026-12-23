@@ -12,7 +12,7 @@ so a retry uses a code above every existing release, including unfinished drafts
 The version job resolves both commits. The build checks out those exact revisions and publishes
 them in `provenance.json` beside the APK. Notes include only `feat`, `fix`, and `perf` commits from
 Mail and Core since the preceding recorded revisions. When a paired pull request lands in both Mail
-and Core from a branch with the same name, `tools/nightly_notes.py` keeps only the Mail entry and
+and Core from a branch with the same name, Core's `tools/nightly_notes.py` keeps only the Mail entry and
 omits the Core one so the change is listed once. Internal changes such as `refactor`, `docs`, `test`, `build`, `ci`, and `chore`
 are omitted from both the release notes and the in-app changelog. When the preceding release has no
 recorded revision, the notes list the commits since it was published instead. Only a published release can make an unchanged pair skip scheduled and manual runs.
@@ -69,6 +69,8 @@ address, so it catches a changed or broken download, not a changed release.
    keytool -genkeypair -keystore otus-nightly.p12 -storetype PKCS12 -alias otus-nightly \
      -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Otus Mail Nightly"
    ```
+
+   Calendar's nightly is signed with the same key, because the two apps offer each other their sign-ins only then.
 
 2. Add the key and its password to mail. The workflow publishes with its own token, and
    core is public, so it needs no other secret:

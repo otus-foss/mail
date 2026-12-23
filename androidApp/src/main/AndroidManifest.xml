@@ -3,6 +3,18 @@
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Copies a saved login from Calendar's build of the same channel, once the user picks it. -->
+  <uses-permission android:name="com.otusfoss.calendar.permission.COPY_LOGINS" />
+  <uses-permission android:name="com.otusfoss.calendar.dev.permission.COPY_LOGINS" />
+  <uses-permission android:name="com.otusfoss.calendar.nightly.permission.COPY_LOGINS" />
+  <!-- Calendar asks for this to copy a saved login; Android gives it only to apps signed with the same key. -->
+  <permission android:name="${applicationId}.permission.COPY_LOGINS" android:protectionLevel="signature" />
+  <!-- Android hides other apps from this one unless they are named. Calendar offers its logins. -->
+  <queries>
+    <package android:name="com.otusfoss.calendar" />
+    <package android:name="com.otusfoss.calendar.dev" />
+    <package android:name="com.otusfoss.calendar.nightly" />
+  </queries>
   <application
     android:name=".OtusMailApplication"
     android:allowBackup="false"
@@ -219,6 +231,16 @@
     </service>
     <!-- Hears the Archive and Mark read buttons on new-mail alerts. -->
     <receiver android:name=".AlertActionReceiver" android:exported="false" />
+    <!--
+      Offers the saved logins to Calendar, so its user signs in with one tap. The provider also checks that the
+      caller is Calendar's build of this channel.
+    -->
+    <provider
+      android:name=".CalendarLoginProvider"
+      android:authorities="${applicationId}.logins"
+      android:exported="true"
+      android:permission="${applicationId}.permission.COPY_LOGINS"
+    />
     <!-- Hears the alarm of the next reminder. -->
     <receiver android:name=".ReminderAlarmReceiver" android:exported="false" />
     <!-- Lends opened attachments to the app that shows them, one file at a time. -->

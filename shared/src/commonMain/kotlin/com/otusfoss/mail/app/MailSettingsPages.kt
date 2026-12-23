@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.otusfoss.core.accounts.presentation.screens.AccountSetupScreen
 import com.otusfoss.core.avatar.ui.presentation.components.OwnAvatarEditor
+import com.otusfoss.core.designsystem.shared.feedback.components.InfoText
 import com.otusfoss.core.settings.presentation.components.SettingSpecRow
 import com.otusfoss.core.settings.presentation.screens.SettingsScreen
 import com.otusfoss.mail.feature.compose.presentation.components.SenderNameRows
@@ -69,6 +70,7 @@ private fun EmailAccountsPage(
         EMAIL_ACCOUNTS_TITLE,
         MailAccountService,
         onBack = back,
+        avatarsInfo = AvatarsInfo,
         removalLoss = { states.compose.lostWithAccount(it.id) },
     ) { SenderNameRows(names.identities(it.id), names::save) }
 }
@@ -113,3 +115,9 @@ private fun NotificationPages(
 
 /** The accounts page's title, which the settings home and search also show. */
 internal const val EMAIL_ACCOUNTS_TITLE = "Email accounts"
+
+private val AvatarsInfo =
+    InfoText(
+        "Address avatars",
+        "Otus shows it wherever it marks which address a message was sent to.",
+    )

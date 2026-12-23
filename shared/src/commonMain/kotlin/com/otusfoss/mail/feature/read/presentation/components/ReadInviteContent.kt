@@ -1,17 +1,17 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import com.otusfoss.core.dateformat.clockTime
-import com.otusfoss.core.designsystem.mail.read.components.DayBlock
 import com.otusfoss.core.designsystem.mail.read.components.InviteAnswerOption
 import com.otusfoss.core.designsystem.mail.read.components.InviteAnswers
 import com.otusfoss.core.designsystem.mail.read.components.InviteCalendarLabel
 import com.otusfoss.core.designsystem.mail.read.components.InviteContent
-import com.otusfoss.core.designsystem.mail.read.components.InviteDay
 import com.otusfoss.core.designsystem.mail.read.components.InviteFit
 import com.otusfoss.core.designsystem.mail.read.components.InviteFooter
 import com.otusfoss.core.designsystem.mail.read.components.InviteLine
 import com.otusfoss.core.designsystem.mail.read.components.InviteStep
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
+import com.otusfoss.core.designsystem.shared.day.components.DayBlock
+import com.otusfoss.core.designsystem.shared.day.components.InviteDay
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.mail.feature.read.domain.DayEvent
 import com.otusfoss.mail.feature.read.domain.DayFit

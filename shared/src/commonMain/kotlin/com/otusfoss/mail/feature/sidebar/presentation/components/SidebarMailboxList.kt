@@ -3,9 +3,9 @@ package com.otusfoss.mail.feature.sidebar.presentation.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import com.otusfoss.core.designsystem.mail.sidebar.components.SidebarMailboxGrid
-import com.otusfoss.core.designsystem.mail.sidebar.elements.SidebarInboxEntry
 import com.otusfoss.core.designsystem.mail.sidebar.elements.SidebarMailboxTile
 import com.otusfoss.core.designsystem.shared.controls.elements.LocalIconTint
+import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarCardEntry
 import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarDetail
 import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarEntry
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
@@ -48,7 +48,7 @@ internal fun SidebarMailboxList(
         MailboxStyle.Rows -> {
             mailboxes.forEach { mailbox ->
                 if (mailbox.pin == SidebarPin.Inbox) {
-                    SidebarInboxEntry(
+                    SidebarCardEntry(
                         mailbox.title,
                         mailbox.icon,
                         selected = current == mailbox.pin,

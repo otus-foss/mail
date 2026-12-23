@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.otusfoss.core.designsystem.mail.inbox.components.InboxPhoneScreen
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingStepBody
 import com.otusfoss.core.designsystem.shared.pages.components.PageSection
@@ -46,7 +47,7 @@ internal fun ColumnScope.LookStep(
             )
         },
     ) {
-        ThemePhonePreview(preview, phone)
+        ThemePhonePreview(preview, phone) { InboxPhoneScreen(preview, phone) }
         PageSection("Any color you like") { controls { trying = it } }
         PageSection("Themes") { ThemePicker(theme.choice, theme::select, columns = THEME_COLUMNS) }
     }
