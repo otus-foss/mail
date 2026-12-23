@@ -36,6 +36,7 @@ import com.otusfoss.mail.feature.inbox.presentation.components.InboxLayers
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxPanel
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxPanelActions
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxResults
+import com.otusfoss.mail.feature.inbox.presentation.components.LoadedMail
 import com.otusfoss.mail.feature.inbox.presentation.components.OpenedMessage
 import com.otusfoss.mail.feature.inbox.presentation.components.PanelLook
 import com.otusfoss.mail.feature.inbox.presentation.components.PanelOpens
@@ -75,7 +76,8 @@ fun InboxScreen(
     val activeFilters = rememberActiveFilters(filters, page.filterOptions, messages, dateFormatter)
     var panelHeight by remember { mutableStateOf(0.dp) }
     val measuredPanel = panelSize { panelHeight = it }
-    val headerActions = rememberHeaderActions(state, page, filters, messages, rows, onOpenNavigation, dateFormatter)
+    val mail = LoadedMail(messages, status.busy)
+    val headerActions = rememberHeaderActions(state, page, filters, mail, rows, onOpenNavigation, dateFormatter)
     val selecting = rows.panelSelection(sorted.listed.messages)
     val unreadCount = rememberUnreadCount(sorted.listed, status.loading)
     ProvideTextStyle(panelTextStyle()) {

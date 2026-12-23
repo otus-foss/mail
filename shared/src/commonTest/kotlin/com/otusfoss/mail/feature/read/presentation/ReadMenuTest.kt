@@ -74,6 +74,14 @@ class ReadMenuTest {
     }
 
     @Test
+    fun mailFromADiscussionListStillOffersAReplyToTheSender() {
+        val list = MailSender("Garden", "garden@lists.test")
+        val menu = readMenu(ReadPage(message().copy(to = listOf(me, list)), own, newsletter = true))
+        assertTrue(ReadMenuEntry.Act(MailAction.Reply) in menu.first())
+        assertEquals(emptySet(), menu.withheld)
+    }
+
+    @Test
     fun aNewsletterWithholdsRepliesAndOffersImagesWhileBlocked() {
         val menu = readMenu(ReadPage(message(), own, newsletter = true, imagesBlocked = true))
         assertEquals(setOf(MailAction.Reply, MailAction.ReplyAll), menu.withheld)

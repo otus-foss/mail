@@ -48,6 +48,26 @@ fun List<FilterPerson>.typed(text: String): FilterPerson? {
         ?: FilterPerson("", listOf(address))
 }
 
+/**
+ * Picks who the text still in the field names out of the [people] listed for it, with [onPick], and
+ * empties the field: a typed address, or the one person a name matches. False, with the matches
+ * listed again, when the name fits nobody or several people.
+ */
+internal fun FilterPeopleSearch.pickTyped(
+    people: List<FilterPerson>,
+    onPick: (FilterPerson) -> Unit,
+): Boolean {
+    if (text.isBlank()) return true
+    val person = people.typed(text) ?: people.singleOrNull()
+    if (person == null) {
+        search(text)
+    } else {
+        onPick(person)
+        clear()
+    }
+    return person != null
+}
+
 /** The listed person a chosen sender stands for, to show their avatar; null when none is listed. */
 fun List<FilterPerson>.personOf(key: SenderKey): FilterPerson? = firstOrNull { it.key.overlaps(key) }
 

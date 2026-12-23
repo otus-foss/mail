@@ -121,7 +121,9 @@ the thumbnail of an image without a size, so a thumbnail never downloads more th
   a cancel, or a server that sends too much deletes it and keeps any earlier copy. One file
   downloads once at a time, so a thumbnail and an Open of one file share one download.
 - The Read view shows a sticky toast with the share received, such as "Downloading report.pdf ·
-  42%", once bytes arrive. Its Cancel stops the download. After a file opens, its toast offers
+  42%", once bytes arrive. Its Cancel stops the download. A file that arrives after the user left the
+  message does not open over what they do now: a "Downloaded report.pdf" toast offers **Open**
+  instead. After a file opens, its toast offers
   **Keep offline**, or **Remove** for a kept file, and a kept file's row says "Offline" after its
   size.
 - Android keeps the folder in `files/attachments`, in the app's private files, which the backup
@@ -251,7 +253,8 @@ or a send made with that id acts on the server's copy the draft replaces, if it 
   remembered for the life of the process.
 - Files attached while offline are not uploaded, so they are not part of the waiting draft; Write
   tells the user when it keeps a draft on the device without those files.
-- Removing an account drops its waiting drafts.
+- Removing an account drops its waiting drafts, after a question that
+  [counts them](compose.md#outbox).
 
 Folder renames, moves, and new orders wait in `JmapFolderRepository`, in the `pending_folders`
 store, each as the `Mailbox/set` update it would have sent; see [folders](folders.md#folders).

@@ -14,6 +14,7 @@ import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.respondError
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
@@ -71,6 +72,9 @@ class FakeFolderServer {
     /** Whether the account offers JMAP for Sieve; without it the app runs no rules. */
     var sieve = true
 
+    /** When set, the server answers no request. */
+    var down = false
+
     /** When set, every `Email/set` update is refused as forbidden. */
     var refuseUpdates = false
 
@@ -113,10 +117,11 @@ class FakeFolderServer {
         MockEngine { request ->
             check(request.headers[HttpHeaders.Authorization] in SIGN_INS)
             val adaSignedIn = request.headers[HttpHeaders.Authorization] == SIGN_INS.first()
-            when (request.url.encodedPath) {
-                "/jmap/session" -> json(session(adaSignedIn))
-                "/upload/d1/" -> upload(request)
-                "/download/S1" -> downloadScript()
+            when {
+                down -> respondError(HttpStatusCode.ServiceUnavailable)
+                request.url.encodedPath == "/jmap/session" -> json(session(adaSignedIn))
+                request.url.encodedPath == "/upload/d1/" -> upload(request)
+                request.url.encodedPath == "/download/S1" -> downloadScript()
                 else -> json(api((request.body as TextContent).text))
             }
         }

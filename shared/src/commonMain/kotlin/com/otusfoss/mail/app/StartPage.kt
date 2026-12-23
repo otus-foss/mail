@@ -2,8 +2,11 @@ package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -28,6 +31,19 @@ internal fun launchPage(choice: SidebarPin): MailPage =
         is SidebarPin.Folder -> MailPage.Shared(choice.key)
         is SidebarPin.View -> MailPage.View(choice.id)
     }
+
+/**
+ * The page on screen, which Mail opens as [launchPage] of [start]. A recreated activity, as after a
+ * rotation, goes on with the same page, a draft included. When the system ended the app in between,
+ * the page is what [MailPageSaver] restores.
+ */
+@Composable
+internal fun rememberPage(start: SidebarPin): MutableState<MailPage> {
+    var saved by rememberSaveable(stateSaver = MailPageSaver) { mutableStateOf(launchPage(start)) }
+    val page = retain { mutableStateOf(saved) }
+    SideEffect { saved = page.value }
+    return page
+}
 
 /**
  * The page Mail opens on for [choice] once [accounts] have loaded: the sidebar mailbox's page, or

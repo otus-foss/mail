@@ -7,8 +7,9 @@ import kotlin.io.encoding.Base64
  * Uploads the `data:` image each `<img>` element of [html] shows (RFC 8620, section 6.1) and points
  * the element at its part with a `cid:` URI instead, so the message carries the image rather than
  * linking to it (RFC 2392). Only an element's `src` changes: the same text anywhere else, as in a
- * quote, stays as written, and so does a `data:` URI that is not valid base64. [uploads] reuses an
- * image uploaded before. Null [html] stays null.
+ * quote, stays as written, and so does a `data:` URI that is not valid base64. A new part never
+ * takes the `cid` of one [html] already shows, as a reopened draft does. [uploads] reuses an image
+ * uploaded before. Null [html] stays null.
  */
 internal suspend fun MailAccount.inlineImages(
     html: String?,
@@ -27,9 +28,9 @@ private suspend fun MailAccount.uploaded(
             .mapNotNull(::dataImage)
             .toList()
     val images =
-        found.mapIndexed { index, image ->
+        found.zip(html.freeCids().take(found.size).toList()) { image, cid ->
             val upload = uploads.upload(this, image)
-            image.uri to InlineImage("image$index@otus.mail", upload.blobId, upload.type.ifBlank { image.type })
+            image.uri to InlineImage(cid, upload.blobId, upload.type.ifBlank { image.type })
         }
     val cids = images.associate { (uri, image) -> uri to "cid:${image.cid}" }
     val rewritten =
@@ -39,6 +40,12 @@ private suspend fun MailAccount.uploaded(
         }
     return EmailHtml(rewritten, images.map { it.second })
 }
+
+/** The names for new image parts that this HTML does not use yet. */
+private fun String.freeCids(): Sequence<String> =
+    generateSequence(0) { it + 1 }
+        .map { "image$it@otus.mail" }
+        .filterNot { "cid:$it" in this }
 
 /** A `data:` image [uri] and the [bytes] of [type] it holds. */
 internal class DataImage(

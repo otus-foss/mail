@@ -161,6 +161,10 @@ or end the new request's loading state. Empty loading and failed loads have sepa
 failed empty load offers Try again. Searching covers only the loaded pages, with no full server
 search; scrolling a search near its end loads more pages of the same mailboxes.
 
+A search, filter, or category that matches nothing loaded so far loads older pages by itself, since
+an empty list has nothing to scroll (`IdlePaging`). It stops after three pages in a row that add
+nothing, and says the list is empty only then.
+
 ## Folder pages and message actions
 
 A folder opened from the sidebar uses the same screen. `InboxContext` gives it its default scope
