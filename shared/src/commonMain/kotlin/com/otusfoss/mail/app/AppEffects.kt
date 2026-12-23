@@ -6,8 +6,8 @@ import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
-import com.otusfoss.mail.feature.notifications.data.clearChanged
 import com.otusfoss.mail.feature.compose.presentation.followRemovals
+import com.otusfoss.mail.feature.notifications.data.clearChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
