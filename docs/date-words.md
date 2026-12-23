@@ -467,7 +467,7 @@ booking ("Tout rendez-vous annulé ou non honoré est dû"). The second is news 
 names a day, says what has happened, apologizes, says how long it holds ("this week", "bis auf
 weiteres"), or names what the reader has with the sender.
 
-A sentence that points at one session and names no day ("Dieser Kursabend fällt aus", "this lesson",
+A sentence that points at one session and names no day ("Dieser Kursabend fällt aus", "that evening",
 "cette séance", "questa serata") is about the one day of the sentence before, so the rest of the
 series stays (`OneSession.kt`). "Dieser Kurs", "ce cours" and "this appointment" may be all of it,
 and a day somebody wrote or signed up on is none.

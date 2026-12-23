@@ -15,6 +15,7 @@ class OneSessionTest {
         listOf(
             "Am 23. Februar brauchen wir den Saal selber. Dieser Kursabend fällt aus.",
             "The hall is taken on 23 February. This session is cancelled.",
+            "The boiler is replaced on 23 February. That evening is cancelled.",
             "Le 23 février, la mairie occupe la salle. Cette séance est annulée.",
             "Il 23 febbraio la palestra è occupata. Questa lezione è annullata.",
             "Am 23. Februar ist Elternabend. Diese Stunde fällt aus. Alle anderen Abende finden statt.",

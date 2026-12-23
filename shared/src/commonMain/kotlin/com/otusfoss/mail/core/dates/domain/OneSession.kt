@@ -30,7 +30,7 @@ private fun Said.dayToPointAt(arrived: LocalDate): NamedDay? =
 private val THIS_SESSION =
     foldedRegex(
         """(?<![\p{L}])(?:diese[rsmn]? (?:kursabend|abend|kurstag|stunde|lektion|training|probe|einheit)|""" +
-            """this (?:session|evening(?!')|lesson|rehearsal)|cette (?:séance|soirée|leçon|répétition)|""" +
+            """(?:this|that) (?:session|evening(?!')|lesson|rehearsal)|cette (?:séance|soirée|leçon|répétition)|""" +
             """(?:questa|quella) (?:lezione|serata|prova)|quest[oa] incontro)(?![\p{L}])""",
     )
 
