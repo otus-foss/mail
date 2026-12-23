@@ -66,7 +66,9 @@ than the link opens, a tap or a hold shows "This link opens another site" with b
   punctuation around it. Text without `http` must end in a real top-level domain, and a bare name
   such as `README.md` counts as a file.
 - A confirmed sender may name their own site (see [avatars](avatars.md)), since newsletters count
-  clicks through another domain. Holding such a link still shows the address it opens.
+  clicks through another domain. A provider where anyone can get an address, such as gmail.com, is
+  no sender's own site (`SHARED_MAIL_PROVIDERS`). Holding such a link still shows the address it
+  opens.
 - A web link that the message's markup hides from `HtmlView`, so its text is unknown, shows the
   **Link** sheet on a tap too.
 
