@@ -1,8 +1,11 @@
 package com.otusfoss.mail.core.reminders.data
 
+import com.otusfoss.core.jmap.GetResult
+import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.QueryMethod
+import com.otusfoss.core.jmap.QueryResult
 import com.otusfoss.core.jmap.anyOf
 import com.otusfoss.core.jmap.getFound
 import com.otusfoss.core.jmap.isTemporary
@@ -80,12 +83,17 @@ class JmapReplyLookup(
     private suspend fun MailAccount.naming(messageId: String?): List<EmailObject> {
         if (messageId == null) return emptyList()
         val filter = anyOf(headerFilter("In-Reply-To", messageId), headerFilter("References", messageId))
+        lateinit var query: JmapCall<QueryResult>
+        lateinit var found: JmapCall<GetResult<EmailObject>>
         return try {
-            connection
-                .request {
-                    val query = call(QueryMethod(EmailType, id, filter))
-                    getFound(query, EmailType, PROPERTIES)
-                }.list
+            val response =
+                connection.send {
+                    query = call(QueryMethod(EmailType, id, filter))
+                    found = getFound(query, EmailType, PROPERTIES)
+                }
+            // The query's own error says why; the lookup that depends on it would only fail its reference.
+            response[query]
+            response[found].list
         } catch (error: JmapException.MethodError) {
             if (error.isTemporary) throw error
             emptyList()

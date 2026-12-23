@@ -128,8 +128,10 @@ class JmapReplyLookupTest {
             ["Email/query", {"queryState": "q", "ids": ["e11"], "position": 0, "canCalculateChanges": false}, "c0"],
             ["Email/get", {"state": "e", "list": [${emails.joinToString()}]}, "c1"]]}"""
 
+    /** The query fails with [type], and the lookup that names its ids for that reason (RFC 8620, section 3.7). */
     private fun failed(type: String) =
-        """{"methodResponses": [["error", {"type": "$type"}, "c0"], ["error", {"type": "$type"}, "c1"]]}"""
+        """{"methodResponses": [["error", {"type": "$type"}, "c0"],
+            ["error", {"type": "invalidResultReference"}, "c1"]]}"""
 
     private fun email(
         id: String,
