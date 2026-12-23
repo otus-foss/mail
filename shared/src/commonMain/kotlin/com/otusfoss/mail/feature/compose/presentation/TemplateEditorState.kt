@@ -19,6 +19,7 @@ private const val SAVE_DELAY_MILLIS = 1_000L
  * The template with [id] as the user edits it, or a new one while [templates] has none with that
  * id. Like a signature, it saves a pause after the last edit and as the page closes. A blank or
  * taken name is not saved: the template keeps the name it had, and a new one waits for a name.
+ * Emptied text is not saved either: the template keeps the text it had.
  */
 class TemplateEditorState(
     private val templates: TemplatesState,
@@ -72,7 +73,14 @@ class TemplateEditorState(
         // A blank or taken name keeps the old one, and a new template needs a name and text.
         val usable = !needsName && (before != null || text.text.isNotBlank())
         val keptName = if (usable) name.trim() else before?.name
-        val next = keptName?.let { MailTemplate(id, it, text.htmlWithoutImages, text.text) }
+        val next =
+            keptName?.let {
+                if (before != null && text.text.isBlank()) {
+                    before.copy(name = it)
+                } else {
+                    MailTemplate(id, it, text.htmlWithoutImages, text.text)
+                }
+            }
         return if (next == null) text.text.isBlank() else keep(next)
     }
 

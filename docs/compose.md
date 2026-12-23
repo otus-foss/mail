@@ -225,7 +225,7 @@ ignoring case and outer spaces.
 Settings › Mail behavior › **Templates** lists the templates. The plus button and each row open
 the editor, with **Name** and **Text**. Like the signature editor, it saves a second after the
 last change and when the page closes. A blank or taken name is not saved: the template keeps the
-name it had. On a new template without a usable name, the first Back stays and focuses **Name**,
+name it had. Emptied text is not saved either: the template keeps the text it had. On a new template without a usable name, the first Back stays and focuses **Name**,
 and the next one discards it. **Delete template** acts at once, returns to the list, and shows
 "Template deleted" with Undo, which puts the template back in its place. A save that fails says
 "Couldn't save the template." under the name and keeps what was typed.
