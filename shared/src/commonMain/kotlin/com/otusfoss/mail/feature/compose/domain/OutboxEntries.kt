@@ -39,12 +39,6 @@ internal class OutboxEntries(
 
     suspend fun removeIf(predicate: (OutboxEntry) -> Boolean) = save(all().filterNot(predicate))
 
-    /** Keeps [entry] with [problem], for the user. */
-    suspend fun fail(
-        entry: OutboxEntry,
-        problem: OutboxProblem,
-    ) = replace(entry.copy(problem = problem))
-
     /**
      * [result] of a step on message [id] whose caller shows its failure. A message that failure
      * left for the user counts as offered, since that caller tells them.
@@ -53,17 +47,30 @@ internal class OutboxEntries(
         id: String,
         result: Result<T>,
     ): Result<T> {
-        if (result.isFailure && find(id)?.problem != null) offered = offered + id
+        if (result.isFailure && find(id)?.problem != null) offer(id)
         return result
     }
 
+    /** Counts message [id] as offered, since the caller tells the user what is left of it. */
+    fun offer(id: String) {
+        offered = offered + id
+    }
+
     /**
-     * The messages that need the user and were not offered before in this process, now offered. One
-     * that may have gone waits for its lookup first.
+     * The messages that need the user and were not offered before in this process, now offered:
+     * those with a problem, and those whose reminder could not be set. One that may have gone waits
+     * for its lookup first.
      */
     suspend fun unoffered(): List<OutboxEntry> {
-        val found = all().filter { it.problem != null && !it.mayHaveGone && it.id !in offered }
+        val found =
+            all().filter { ((it.problem != null && !it.mayHaveGone) || it.onlyReminds) && it.id !in offered }
         offered = offered + found.map { it.id }
         return found
     }
 }
+
+/** Keeps [entry] with [problem], for the user. */
+internal suspend fun OutboxEntries.fail(
+    entry: OutboxEntry,
+    problem: OutboxProblem,
+) = replace(entry.copy(problem = problem))

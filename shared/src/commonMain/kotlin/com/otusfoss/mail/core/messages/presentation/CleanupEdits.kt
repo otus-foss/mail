@@ -31,7 +31,7 @@ internal fun MailEdits.delete(
     feed: EditedList,
     messages: List<MailMessage>,
 ) {
-    val shown = messages.associateWith { show(leaveEdit(feed, it)) }
+    val shown = messages.associateWith { show(leaveEdit(feed, it, discards = true)) }
     scope.launch {
         val deleted = writer.delete(messages)
         settle(shown.entries.associate { (message, edit) -> edit to (message.id in deleted) })
@@ -58,7 +58,7 @@ internal fun MailEdits.empty(
         feed.messages
             .filter { message ->
                 emptied.any { it.accountId == message.location.accountId && it.id == message.location.mailboxId }
-            }.associateWith { show(leaveEdit(feed, it)) }
+            }.associateWith { show(leaveEdit(feed, it, discards = true)) }
     scope.launch {
         val results = emptied.map { it.accountId to writer.empty(it.accountId, it.id) }
         val removed = results.flatMap { (account, deletion) -> deletion.emailIds.map { account to it } }.toSet()

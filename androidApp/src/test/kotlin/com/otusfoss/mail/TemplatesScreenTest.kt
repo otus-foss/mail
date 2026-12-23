@@ -101,7 +101,7 @@ class TemplatesScreenTest {
                     saveDelayMillis = 60_000,
                 )
             }
-        ComposeScreen(state, ActionBehavior(), listOf("this@companya.example"), NoExits, templates)
+        ComposeScreen(state, ActionBehavior(), listOf("this@companya.example"), NoExits, templates) {}
     }
 
     private fun openTemplates() {

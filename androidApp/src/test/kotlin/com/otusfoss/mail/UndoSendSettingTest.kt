@@ -16,6 +16,7 @@ import com.otusfoss.core.settings.presentation.components.SettingSections
 import com.otusfoss.core.settings.presentation.components.SettingsSectionSpec
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.mailsettings.presentation.components.BehaviorPages
+import com.otusfoss.mail.feature.mailsettings.presentation.components.TemplatesRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.writingRows
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -43,7 +44,7 @@ class UndoSendSettingTest {
                             listOf(
                                 SettingsSectionSpec(
                                     "Writing",
-                                    writingRows(state, BehaviorPages({}, {}, {}, {}, {}, {}, templateCount = 0)),
+                                    writingRows(state, BehaviorPages({}, {}, {}, {}, {}, TemplatesRow(0) {}, {})),
                                 ),
                             ),
                         )

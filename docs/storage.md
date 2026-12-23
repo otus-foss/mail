@@ -20,6 +20,7 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   each contacts account's name, sharing, and `AddressBook` and `ContactCard` states.
 - The Inbox category of each listed email, with its reasons and the classifier's version; see
   [categories](categories.md).
+- The newsletter mail the last [Subscriptions](subscriptions.md) load found, replaced by each one.
 - Each login's identities with their signatures, so Write offers the From addresses and signs a
   message offline, and Settings › Signatures lists them. A load that the server answers replaces
   them; one it does not answer returns the kept ones.
@@ -41,8 +42,8 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   use stays.
 - Tests, previews, and any platform without a driver use `InMemoryMailCache`.
 
-The device stores beside the cache, such as the outbox, waiting mail and contact changes, and
-folder settings, use the same split. Android keeps them in shared preferences, which the backup
+The device stores beside the cache, such as the outbox, waiting mail and contact changes, folder
+settings, and the newsletters the user left (account, list or sender, and when), use the same split. Android keeps them in shared preferences, which the backup
 rules leave out. iOS keeps each in a JSON file, `FileMapStore`, in `Application Support/stores`.
 That folder is marked to stay out of backups and its files take the protection class
 `NSFileProtectionCompleteUntilFirstUserAuthentication`. User defaults would be backed up, so the
@@ -60,9 +61,10 @@ serves the cache, every store, and the image cache.
   stay readable, because the database finds and trims rows by them; subjects, addresses, bodies,
   contacts, sync states, and list contents do not. Each text is tied to its login, kind, and id, so
   a row copied over another does not open.
-- `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts, waiting
-  contact changes, folder settings, address pins, mail states, templates, push subscriptions, and
-  the image relay's queue, states, and data count, whose image addresses name the recipient to senders, and
+- `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
+  [reminders](reminders.md), waiting contact changes, folder settings, address pins, saved views,
+  mail states, templates, push subscriptions, a sign-in that waits for the browser, and the image
+  relay's queue, states, and data count, whose image addresses name the recipient to senders, and
   its unspent Privacy Pass tokens, which are written at once. A store is kept as one sealed value,
   so its keys are hidden too. The own relay's static token is a credential and lives apart, like
   login passwords: in preferences of its own sealed by a Keystore key on Android, and as a Keychain
@@ -255,6 +257,7 @@ or a send made with that id acts on the server's copy the draft replaces, if it 
   tells the user when it keeps a draft on the device without those files.
 - Removing an account drops its waiting drafts, after a question that
   [counts them](compose.md#outbox).
+- Each id a draft gets is told to a `DraftFollower`, so its [reminder](reminders.md) stays with it.
 
 Folder renames, moves, and new orders wait in `JmapFolderRepository`, in the `pending_folders`
 store, each as the `Mailbox/set` update it would have sent; see [folders](folders.md#folders).
@@ -288,9 +291,27 @@ already in the target book counts as that card, like a matching address.
 
 ## Retention and removal
 
-At each start the app removes cached bodies and Inbox categories of mail received more than 90 days
-ago (`trimCache` in `app/MailCacheUpkeep.kt`). Opening such a message fetches its body again, and a
-list that shows it sorts it again. The other kinds stay until sync replaces or destroys them.
+Mail stays on the server. Settings › Mail behavior › **Storage** sets, for each account, how long the
+device keeps message bodies after the server received them: 30 days, 90 days (the default), 1 year,
+or everything. The choice is saved with the other Mail behavior settings under `keep_mail`, one line
+per login, and only when it differs from the default. Removing the account drops it.
+
+At each start the app removes the cached bodies and Inbox categories of mail older than its account
+keeps (`trimCache` in `app/MailCacheUpkeep.kt`). Choosing a shorter time does the same when the
+choice sheet closes. A longer time keeps from then on and downloads nothing. Opening a trimmed
+message fetches its body again, and a list that shows it sorts it again.
+
+What a trim leaves:
+
+- Every other kind: mailboxes, list rows, threads, contacts, and sync states stay until sync
+  replaces or destroys them, so lists still open offline.
+- Mail without a received time, and mail dated in the future, since neither is known to be old.
+- The body of a mail with a file the user keeps offline, since the file opens only from its mail.
+  It goes at the next trim after the file is removed.
+- The bodies of an account with such files while the cipher's key lasts only this process, since
+  what they hold cannot be read then.
+- The bodies a list saves ahead for its first 20 rows, even when they are older. They come back
+  when that list loads, and go again at the next trim.
 
 The same start-up trim, `AttachmentRetention.trim`, deletes `.partial` files that an earlier process left, and downloaded
 attachments that are not kept offline and were last used more than 7 days ago. Opening or
@@ -309,6 +330,22 @@ starts a new generation and keeps its cached mail.
 If credential deletion or its preceding cleanup fails, the retained login can start new cache
 operations again. Requests from before the attempted removal remain canceled and cannot write
 into the restored account generation. A completed removal stays inactive.
+
+## What Storage counts
+
+The page shows each account's **Mail** and **Attachments**, measured off the main thread when it
+opens and after a trim (`storageUse` in `app/MailStorage.kt`). A count that fails, also because the
+saved logins cannot be read, keeps the sizes shown before.
+
+- **Mail** is the bytes of the account's cached objects and values as they are stored, which is
+  sealed, plus its relay images.
+- **Attachments** is the size of its downloaded files, kept or not. How long mail stays does not
+  change them; they follow the rules above.
+
+The database file itself does not shrink when rows go: SQLite keeps the free pages and fills them
+again. So the page adds up the stored rows instead, which falls as soon as they are removed. The
+count leaves out keys, indexes, free pages, and the small device stores, so Android's own app size
+reads higher.
 
 ## Storage failures
 

@@ -60,6 +60,15 @@ internal class MailAccountLists(
     }
 
     /**
+     * Brings the login's cached mail up to date, as [refresh] does, and the emails [ids] with their
+     * threads. Gives those of [ids] the server does not have.
+     */
+    suspend fun bring(ids: Set<String>): Set<String> {
+        store(emptyMap(), ids, account.mailChanges(mailboxes, cache))
+        return ids - held(CacheKind.Email, ids)
+    }
+
+    /**
      * Each of [queries] with its next page. A page starts after the list's last row the cache
      * still holds in the list's mailbox, so moving loaded rows away skips none. When no row is
      * left, or the server no longer finds it in the list, the list loads again from the start with

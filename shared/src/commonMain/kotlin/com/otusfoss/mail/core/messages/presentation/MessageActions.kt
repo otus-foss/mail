@@ -19,6 +19,18 @@ class ReadLaterChange(
 )
 
 /**
+ * Reminders for the messages of a list. [choose] opens the times for messages that [can] have one
+ * and runs its callback once the user picked. [putAway] takes a message off the list that is there
+ * only because it came back, and is null for any other. [opened] hears that the user opened one.
+ */
+class MessageReminders(
+    val can: (MailMessage) -> Boolean,
+    val choose: (List<MailMessage>, onChosen: () -> Unit) -> Unit,
+    val putAway: (MailMessage) -> (() -> Unit)?,
+    val opened: (MailMessage) -> Unit,
+)
+
+/**
  * A folder a message can move to; [folderPath] names it from the top level down and [name] is its own name. [shortcut]
  * marks the account's Inbox, Archive, Spam, or Trash, which one action files into: found by role
  * because servers name these folders differently. [own] marks the user's own folders, which the move
@@ -62,6 +74,8 @@ class MessageActions(
     val markReadOnOpen: () -> Boolean,
     /** Not spam, Restore, Delete forever, and emptying; null where the page has no folders. */
     val cleanup: FolderCleanup?,
+    /** Remind me, and what became of the mail that came back; null where the app keeps no reminders. */
+    val reminders: MessageReminders? = null,
 ) {
     /** The folder [shortcut] files the message into; null when there is none or it is already there. */
     fun shortcutTarget(
@@ -69,8 +83,9 @@ class MessageActions(
         shortcut: MailboxRole,
     ): MoveTarget? = moves.targets(message).firstOrNull { it.shortcut == shortcut }
 
-    /** Marks an unread message read as it opens, when [markReadOnOpen] asks for it. */
+    /** Marks an unread message read as it opens, when [markReadOnOpen] asks for it, and one that came back as seen. */
     fun opened(message: MailMessage) {
+        reminders?.opened(message)
         val markRead = markReadOnOpen() && message.attributes.unread
         if (markRead && marks.can(message, MessageFlag.Read)) marks.opened(message)
     }

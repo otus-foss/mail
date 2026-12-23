@@ -79,7 +79,7 @@ class ReplyThreadScreenTest {
                             saveDelayMillis = 60_000,
                         )
                     }
-                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits, TemplatesState())
+                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits, TemplatesState()) {}
             }
         }
         compose.waitForIdle()

@@ -66,6 +66,12 @@ internal class InboxHeaderActions(
         expansion.expandTo(Int.MAX_VALUE)
     }
 
+    /** Drops the panel's draft and brings the panel back to its usual height. */
+    fun closeFilters() {
+        expansion.collapse()
+        overlays.filters.close()
+    }
+
     /**
      * Shows the mail the panel's filters pick and brings the panel back to its usual height, unless
      * a name typed in From or To still fits nobody or several people.

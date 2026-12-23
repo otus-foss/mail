@@ -6,6 +6,7 @@ import com.otusfoss.core.jmap.allOf
 import com.otusfoss.core.jmap.anyOf
 import com.otusfoss.core.jmap.filterCondition
 import com.otusfoss.core.json.types.toUtcDateSeconds
+import com.otusfoss.mail.core.mail.FROM_A_LIST
 import com.otusfoss.mail.core.mail.Keywords
 import com.otusfoss.mail.core.mail.inMailbox
 import com.otusfoss.mail.core.messages.data.receivedAt
@@ -41,7 +42,7 @@ internal fun emailConditions(
         val status = filters.status.condition()
         if (status != null) add(status)
         filters.quick.sortedBy { it.ordinal }.mapNotNullTo(this) { it.condition(query, loginId) }
-        if (TypeFacet.Newsletters in filters.types) add(anyOf(LIST_HEADERS.map { header(it) }))
+        if (TypeFacet.Newsletters in filters.types) add(FROM_A_LIST)
         val from = filters.fromAddresses
         if (from.isNotEmpty()) add(anyOf(from.sorted().map { filterCondition("from", JsonPrimitive(it)) }))
         val recipient = recipientCondition(query, loginId)
@@ -121,13 +122,7 @@ internal fun mailFilter(
 internal fun receivedOrder(sort: FilterSort): List<JmapSort> =
     listOf(JmapSort("receivedAt", isAscending = sort == FilterSort.OldestFirst))
 
-/** Whether the email has [name] at all: `header` with only a name (RFC 8621, section 4.4.1). */
-private fun header(name: String): JmapFilter = filterCondition("header", JsonArray(listOf(JsonPrimitive(name))))
-
 private fun keyword(
     name: String,
     keyword: String,
 ): JmapFilter = filterCondition(name, JsonPrimitive(keyword))
-
-/** Headers lists and newsletters add (RFC 2919, RFC 2369); `header` with only a name asks whether it is there. */
-private val LIST_HEADERS = listOf("List-Id", "List-Unsubscribe")

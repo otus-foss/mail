@@ -6,10 +6,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
@@ -19,7 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Selecting inbox rows with a long press, and the selection's bar. */
+/** Selecting inbox rows from a held row's preview, and the selection's bar. */
 @RunWith(RobolectricTestRunner::class)
 class MessageSelectionTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
@@ -27,13 +25,13 @@ class MessageSelectionTest {
 
     private val selectionBar get() = compose.onNode(hasContentDescription(SHELL) and hasClickAction())
 
-    /** Opens the inbox once folders and rules have loaded, then long-presses the one message. */
+    /** Opens the inbox once folders and rules have loaded, then selects the one message from its preview. */
     private fun selectWelcome() {
         compose.showInbox(
             server,
             MailBehaviorState(initial = MailBehavior(read = ReadBehavior(markReadOnOpen = false))),
         )
-        compose.onNodeWithText("Welcome").performTouchInput { longClick() }
+        compose.startSelecting("Welcome")
     }
 
     private fun assertNothingSelected() {
@@ -44,7 +42,7 @@ class MessageSelectionTest {
     }
 
     @Test
-    fun aLongPressSelectsTheRowAndShowsTheSelectionBar() {
+    fun selectInThePreviewSelectsTheRowAndShowsTheSelectionBar() {
         selectWelcome()
         compose.onNode(hasText("Welcome") and isSelected()).assertIsDisplayed()
         selectionBar.assertIsDisplayed()

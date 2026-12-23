@@ -8,8 +8,9 @@ import com.otusfoss.core.avatar.avatarEmailKey
 import com.otusfoss.core.avatar.generatedAvatar
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.core.messages.domain.isUsableAddress
+import com.otusfoss.mail.core.messages.domain.pictured
 import com.otusfoss.mail.core.messages.presentation.avatar
+import com.otusfoss.mail.core.messages.presentation.avatarRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -18,7 +19,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * The avatars of a feed's senders and accounts. Local images come back before a load shows, and
+ * The avatars of the people a feed's rows show and of its accounts. Local images come back before a load shows, and
  * network photos follow without blocking mail or showing errors.
  */
 internal class FeedAvatars(
@@ -33,7 +34,7 @@ internal class FeedAvatars(
     }
 
     /**
-     * [incoming] with the local images of its senders, and the account avatars [shown] already has.
+     * [incoming] with the local images of the people it shows, and the account avatars [shown] already has.
      * Avatars found with other [options], such as website icons since turned off, are not carried over.
      */
     suspend fun restored(
@@ -43,26 +44,26 @@ internal class FeedAvatars(
     ): List<MailMessage> {
         val avatars = service ?: return incoming
         val kept = shown.takeIf { options == shownOptions }.orEmpty()
-        val previous = kept.associate { it.sender.key() to it.sender.avatar }
+        val previous = kept.map { it.pictured }.associate { it.key() to it.avatar }
         val accounts = kept.associate { it.location.accountId to it.location.accountAvatar }
         val restored = mutableMapOf<SenderKey, ResolvedAvatar?>()
         return incoming.map { message ->
-            val sender = message.sender
-            val key = sender.key()
+            val person = message.pictured
+            val key = person.key()
             if (key !in restored) {
                 restored[key] =
-                    sender
+                    person
                         .avatarRequest()
                         ?.let { keepIdenticalImage(avatars.cached(it, options), previous[key]) }
             }
-            val avatar = restored[key]?.copy(fallback = generatedAvatar(sender.name, sender.address))
+            val avatar = restored[key]?.copy(fallback = generatedAvatar(person.name, person.address))
             val location = message.location.copy(accountAvatar = accounts[message.location.accountId])
-            message.copy(sender = sender.copy(avatar = avatar), location = location)
+            message.withPictured(person.copy(avatar = avatar)).copy(location = location)
         }
     }
 
     /**
-     * Resolves the senders and accounts of [messages] and applies the results with [edit] while
+     * Resolves the people [messages] show and their accounts, and applies the results with [edit] while
      * [isCurrent] says the load that asked is still the newest. Results that arrive within
      * [AVATAR_BATCH_WINDOW] of each other go in one [edit], so the list changes once for them, and
      * whatever is left applies as soon as every lookup is done.
@@ -78,7 +79,7 @@ internal class FeedAvatars(
             val batch = AvatarBatch(this, isCurrent, edit)
             coroutineScope {
                 launch { resolveAccounts(avatars, messages, options, isCurrent, batch::add) }
-                resolveSenders(avatars, messages, options, isCurrent, batch::add)
+                resolvePeople(avatars, messages, options, isCurrent, batch::add)
             }
             batch.flush()
         }
@@ -109,7 +110,7 @@ internal class FeedAvatars(
         }
     }
 
-    private suspend fun resolveSenders(
+    private suspend fun resolvePeople(
         service: AvatarService,
         messages: List<MailMessage>,
         options: AvatarOptions,
@@ -118,15 +119,15 @@ internal class FeedAvatars(
     ) {
         coroutineScope {
             messages
-                .map { it.sender }
+                .map { it.pictured }
                 .distinctBy { it.key() }
-                .forEach { sender ->
-                    val request = sender.avatarRequest() ?: return@forEach
+                .forEach { person ->
+                    val request = person.avatarRequest() ?: return@forEach
                     launch {
                         val resolved = service.resolve(request, options)
                         if (!isCurrent()) return@launch
-                        val avatar = keepIdenticalImage(resolved, sender.avatar) ?: resolved
-                        edit { message -> message.withSenderAvatar(sender, avatar) }
+                        val avatar = keepIdenticalImage(resolved, person.avatar) ?: resolved
+                        edit { message -> message.withAvatarOf(person, avatar) }
                     }
                 }
         }
@@ -182,10 +183,6 @@ private data class SenderKey(
 
 private fun MailSender.key() = SenderKey(accountKey, avatarEmailKey(address), brandDomain)
 
-/** Null for an address that is not usable, so it never loads another person's photo or website icon. */
-private fun MailSender.avatarRequest() =
-    AvatarRequest(accountKey, address, name, brandDomain).takeIf { address.isUsableAddress() }
-
 /** Disk restoration may allocate new bytes. Keep a displayed image's identity when its content matches. */
 private fun keepIdenticalImage(
     current: ResolvedAvatar?,
@@ -200,12 +197,17 @@ private fun MailMessage.withAccountAvatar(
     avatar: ResolvedAvatar,
 ): MailMessage = if (location.accountId == accountId) copy(location = location.copy(accountAvatar = avatar)) else this
 
-private fun MailMessage.withSenderAvatar(
+private fun MailMessage.withAvatarOf(
     person: MailSender,
     avatar: ResolvedAvatar,
 ): MailMessage =
-    if (sender.key() == person.key()) {
-        copy(sender = sender.copy(avatar = avatar.copy(fallback = generatedAvatar(sender.name, sender.address))))
+    if (pictured.key() == person.key()) {
+        withPictured(
+            pictured.copy(avatar = avatar.copy(fallback = generatedAvatar(pictured.name, pictured.address))),
+        )
     } else {
         this
     }
+
+private fun MailMessage.withPictured(person: MailSender): MailMessage =
+    if (awaited == null) copy(sender = person) else copy(awaited = person)

@@ -38,11 +38,11 @@ internal fun PageSubject.offer(action: MailAction): OfferedAction? =
     }
 
 private fun PageSubject.offerReply(action: MailAction): OfferedAction? {
+    if (action == MailAction.Forward) return plainOffer(action, onForward)
     val request =
         when (action) {
             MailAction.Reply -> ComposeRequest.Reply(message.original(), all = false)
             MailAction.ReplyAll -> ComposeRequest.Reply(message.original(), all = true)
-            MailAction.Forward -> ComposeRequest.Forward(message.original(), files)
             MailAction.FollowUp -> ComposeRequest.FollowUp(message.original()).takeIf { role == MailboxRole.Sent }
             else -> null
         }

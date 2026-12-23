@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.otusfoss.mail.app.App
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
@@ -91,7 +92,7 @@ class FolderRulesUiTest {
         start()
         compose.onNodeWithText("Welcome").performClick()
         compose.onNodeWithContentDescription("More actions").performClick()
-        compose.onNodeWithText("Rule for sender").performClick()
+        compose.onNodeWithText("Rule for sender").performScrollTo().performClick()
         compose.onNodeWithText("Sort mail from Grace Hopper into").assertExists()
         compose.onNode(hasText("Receipts") and isSelectable()).performClick()
         compose.onNodeWithText("Sort into Receipts").assertExists()

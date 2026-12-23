@@ -95,6 +95,14 @@ switcher open inside the panel the same way, over a scrim, with a grab handle; b
 outside, or a swipe up closes them. While rows are selected the header shows ✕, "N selected",
 and Select all.
 
+## Strips above the list
+
+While an account's [automatic reply](out-of-office.md) goes out, the Inbox shows a strip above its
+first row, such as "Out of office until Nov 13", with **Turn off**. It scrolls with the rows, shows
+above an empty inbox too, and hides during a search. Several accounts away get one strip each,
+which names the account. An account outside the chosen "Show mail from" has none. Folder pages show
+no strips. The list draws any `ListStrip` that `app` gives it in `InboxContext.strips`.
+
 ## Page width
 
 The control panel runs edge to edge; the page content below it has an 8 dp inset and full-width elements, such as
@@ -179,7 +187,7 @@ system roles, and [shared folders](folders.md#shared-folders) load each account'
 path. Messages keep their server and mailbox IDs so actions use the correct account.
 
 An open message or a selection can offer **Mark read**/**Mark unread**, **Flag**/**Unflag**,
-**Read later**, **Archive**, **Delete**, **Spam**, **Move**, and **Rule for sender** through
+**Read later**, **Remind me**, **Archive**, **Delete**, **Spam**, **Move**, and **Rule for sender** through
 `MessageActions`, which app wiring builds from the loaded folders and rules. The action bar and
 the open message's **More actions** menu show them; see [action bar](action-bar.md).
 
@@ -216,6 +224,8 @@ the open message's **More actions** menu show them; see [action bar](action-bar.
 - **Read later**, when it is on, adds the account's Read later folder and keeps the message where
   it is; a saved message offers **Remove from Read later**. See
   [Folders and rules](folders.md#read-later).
+- **Remind me** hides the message from the Inbox list on this device until a time the user picks.
+  See [Reminders](reminders.md).
 - Actions follow the rights of the folder the message is shown in (RFC 8621, section 2):
   `maySetSeen` for the read mark, `maySetKeywords` for the flag, and `mayRemoveItems` for
   Archive, Trash, Spam, Move, Not spam, Restore, and deleting for good. The target must allow `mayAddItems`. The server still checks every
@@ -245,19 +255,42 @@ Tapping a row opens the message as a page over the list, with a back chevron, th
 the bottom shows the user's chosen actions, and **More actions** lists the rest. An action that
 takes the message out of the list closes the page first; marks keep it open.
 
-Long-pressing a row selects it, and dragging up or down before lifting selects every row passed.
-While rows are selected, a tap toggles a row instead of opening it, selected rows show a check in place of the avatar, and system Back clears the selection. The
+Holding a row opens its [preview](#preview), whose **Select** selects the row. While rows are
+selected, holding a row toggles it, and dragging up or down before lifting does so for every row
+passed. A tap toggles a row instead of opening it, selected rows show a check in place of the avatar, and system Back clears the selection. The
 selection bar shows the number of selected messages beside its main button, and each action ends
 the selection. With nothing selected, the list shows its own bar with **New mail**, **Search**,
 **Filters**, and **Mark all read**. See [action bar](action-bar.md) for the actions, settings, and
 storage.
+
+### Preview
+
+Holding a row in a list, or a hit in the search room, opens a look at the mail over the dimmed
+list: the sender, subject, and date, then the body, in Core's `PreviewOverlay`. It never marks the
+mail read. The card is as tall as its content up to a limit, then the body scrolls. A tap on the
+card opens the mail as a tap on its row does. A tap outside, Back, or a drag down closes it. A mail
+that leaves the list takes its preview along, and the preview survives a recreated screen.
+
+The body is the Read view's own, `MessagePreviewBody`, which `app` passes in as
+`InboxContext.previewBody`. It uses the body on the device when there is one, blocks remote images by
+the same rule, and shows the row's text until the page has drawn. Links and image placeholders in
+it take no taps. When the body cannot load, the row's text stays with the note the Read view shows.
+
+The menu under the card offers **Reply**, **Mark read** or **Mark unread**, **Archive**, **Delete**,
+and **Move**, as far as the mail can take them, and **Select** last. In the search room Select is
+left out, since the list it would select in is covered. A draft has no preview, because a tap opens
+it in Write, and holding it selects it. Holding a row in Scheduled does nothing.
+
+Screen readers call the hold "Preview" and offer "Select" as an action of the row.
 
 ## Message rows
 
 Each row is Core's `CompactContentRow`. The first line is the subject, bold while unread, with when the
 message arrived: the time today, "Yesterday", the weekday within the last week, and the saved date
 format before that (`receivedLabel`). The second line is the sender's name, or the address when
-the message has none.
+the message has none. Mail that a [reminder](reminders.md) brought back shows and sorts by the time it
+came back, and its second line starts with "Reminder" until it is opened. Sent mail
+[without a reply](reminders.md#mail-without-a-reply) shows who did not reply there.
 
 Read rows step back through weight and color, not opacity: regular weight, with the text, icons,
 and count in text3. Rows touching each other in a list form a group, rounding 4 dp where they meet
@@ -293,7 +326,7 @@ remote images only when the setting is Always, and offers no block or sorting ru
 
 Each inbox and folder row is wrapped in Core's `SwipeActions`. Mail behavior chooses what
 a swipe right and a swipe left do: **Read / unread**, **Flag / unflag**, **Read later** (while it
-is on), **Archive**, **Delete**, **Spam**, **Move**, **Move to folder…**, **Label as folder…**,
+is on), **Remind me**, **Archive**, **Delete**, **Spam**, **Move**, **Move to folder…**, **Label as folder…**,
 **Chain of actions…**, or **Nothing**. Delete moves the message to Trash. The defaults are mark read or unread on a swipe right and delete on a
 swipe left. Right-to-left layouts mirror the directions.
 
@@ -359,6 +392,29 @@ header; search still shows its own filters.
   under the pill. A message in two of the folders is listed once.
 - `MailBehaviorStore` saves the row as one value with a pill per line. Lines this version doesn't
   know are skipped.
+
+## Saved views
+
+A view is a list the user saved under a name: its filters, sort order, and search text.
+
+- While every filter shows, the bar holds **Save view** beside Reset. It waits, disabled, until a
+  filter or search text narrows the list. The save sheet suggests a name from the first three
+  filters, in the words of their pills. Saving opens the view and pins it last in the sidebar.
+- A view saved from the Inbox reads what **Inbox shows** picks. One saved from a search of the Inbox
+  reads every folder but Spam and Trash, and one saved from a folder's page keeps that page's folders
+  as its folder filter. A search's people, days, and account become filters. A search of several
+  accounts cannot be saved, because the filters hold one account.
+- The view's page (`MailPage.View`) is a list page like any other. Changing its filters narrows it
+  for now; Reset and **Clear search and filters** return to the view's own. The search field starts
+  with the view's text. That text matches loaded mail, as every search does.
+- **Edit view** in the same bar opens the editor: the name, every filter whatever the panel's
+  settings leave out, the sort order, and **Delete view**. Save needs one filter or search text.
+- A folder or account that no longer exists narrows nothing, so the other filters keep working. It
+  reads "Missing folder" or "Missing account" until the user picks another.
+- Views are kept on this device by `SavedViewStore`, each as JSON with a version. Fields and choices
+  a version does not know are left out when it reads a view. `StoredFilters` is that form, and
+  `InboxFiltersSaver` uses it too.
+- Views cannot nest filters, choose a layout, sync, or be exported yet.
 
 ## Categories
 

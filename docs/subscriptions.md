@@ -1,0 +1,55 @@
+# Subscriptions
+
+**Subscriptions** is a sidebar destination that lists the newsletters in the user's mail, one row
+each, with a button to leave each one. It is pinnable and arranged in Sidebar settings like the
+other destinations.
+
+## What counts as a newsletter
+
+Mail with a `List-Unsubscribe` header or a `List-Id`. Rows are grouped per account by list id,
+and by sender address when the mail has no list id. The same newsletter in two accounts is two
+rows, since each account leaves it on its own.
+
+A row shows the sender's name, or the list's name when several people write to the list, with the
+initials of that name when there is no picture, and the date of its newest mail. Rows are ordered
+by that date, newest first. When the rows shown come from several accounts, a small account avatar
+on each row says which, as in the [inbox](inbox.md), and screen readers hear the account's name.
+Tapping a row opens that newsletter's mail: the list filtered to the sender's addresses, across
+folders. A row whose mail names no sender address opens nothing, since there is nothing to filter by.
+
+## Where the list comes from
+
+Each account's server is asked for mail with a list header (`Email/query` with a `header`
+condition). RFC 8621 lets a server ignore that condition, and Stalwart does, finding nothing. Mail
+then reads every mail in the same range and picks out the newsletters on the device.
+
+The result is kept in the [mail cache](storage.md), so the page shows it at once and offline, and
+adds the newsletter mail synced since. Opening the page or pulling it down reads the server again. New
+rows show at once when the list is at its top.
+
+Limits, per account:
+
+- Mail from the last 365 days.
+- At most 20 pages of 100 mails, newest first. On a server that ignores `header`, that is the
+  newest 2,000 mails of any kind, so a newsletter whose last mail is older than that is missing.
+- Mail only in Spam or Trash does not count.
+- A row keeps at most 20 sender addresses and 120 characters of its name.
+
+With several accounts, a row appears once every account has been read back to its date. A later
+page then only adds rows below the ones shown.
+
+## Leaving one
+
+**Unsubscribe** does what the newsletter strip of an open mail does, with the same routes, checks,
+toast, and errors; see [network destinations](network.md#unsubscribing). It acts on the newest mail
+of the row that names a way out, read from the server at that moment, since the cached list rows do
+not hold every header it needs. A row whose mail names no way out has no button, and neither has
+one whose only way is an address Mail would never write to: the sender is not confirmed, the address
+is on another domain, or it is on the account's own. A list that only offers a web page opens it and
+stays subscribed, because Mail cannot tell what happened there.
+
+A row reads **Unsubscribed** once tapped. The device remembers the request after it went out, so it
+survives a restart, and the strip of the list's open mail offers no second one. Undo, a failed
+request, or closing the app before the toast closes leaves the list subscribed. Lists get 14 days to
+stop, which covers the ten business days US law gives them. Mail that arrives later than that shows
+the row as subscribed again. Removing the account forgets what it left.

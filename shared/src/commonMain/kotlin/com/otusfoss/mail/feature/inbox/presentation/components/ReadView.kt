@@ -14,6 +14,18 @@ class OpenedMessage(
     val close: () -> Unit,
 )
 
+/**
+ * The body of a held row's preview, which the app supplies. It gives `onLoaded` the mail with its
+ * full text once that has loaded.
+ */
+fun interface PreviewBody {
+    @Composable
+    fun Show(
+        message: MailMessage,
+        onLoaded: (MailMessage) -> Unit,
+    )
+}
+
 /** The Read view a list shows over itself for an opened row; the app supplies it. */
 fun interface ReadView {
     @Composable

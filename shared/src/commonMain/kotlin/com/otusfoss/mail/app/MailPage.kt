@@ -27,6 +27,9 @@ internal sealed interface MailPage {
     /** A page under Writing in Mail behavior, which the writing routing draws. */
     sealed interface WritingPage : MailPage
 
+    /** A list of the mail in some folders, which the folder routing draws. */
+    sealed interface FolderMail : MailPage
+
     data object Inbox : Fixed
 
     data object Settings : Fixed, SettingsPage
@@ -75,6 +78,10 @@ internal sealed interface MailPage {
         override val parent = Behavior
     }
 
+    data object Storage : Fixed, SettingsPage {
+        override val parent = Behavior
+    }
+
     data object Privacy : Fixed {
         override val parent = Settings
     }
@@ -120,6 +127,18 @@ internal sealed interface MailPage {
         override val parent = Templates
     }
 
+    /** The accounts' automatic replies, or an only account's reply itself. */
+    data object OutOfOffice : Fixed {
+        override val parent = Behavior
+    }
+
+    /** Edits the automatic reply of the login [accountId], one of several. */
+    data class OutOfOfficeReply(
+        val accountId: String,
+    ) : MailPage {
+        override val parent = OutOfOffice
+    }
+
     /**
      * One folder's settings from Settings › Folders & rules: [accountId] is the login, [folderId]
      * the mailbox id, and [sharedIn] the JMAP account of a mailbox shared with the login, else null.
@@ -136,23 +155,50 @@ internal sealed interface MailPage {
     data class Folder(
         val accountId: String,
         val folderId: String,
-    ) : MailPage
+    ) : FolderMail
 
     /** One system folder of every account, such as the Trash of all of them. */
     data class Combined(
         val role: MailboxRole,
-    ) : MailPage
+    ) : FolderMail
 
     /** Every account's Read later folder. */
-    data object ReadLater : Fixed
+    data object ReadLater : Fixed, FolderMail
 
     /** Every thread where the user and someone else both wrote, across accounts. */
     data object Conversations : Fixed
 
+    /** The mail that waits to come back to the Inbox. */
+    data object Reminders : Fixed
+
     /** One of the user's folders, merged across accounts; [key] is its lower-case path. */
     data class Shared(
         val key: List<String>,
+    ) : FolderMail
+
+    /** The saved view with [id]. */
+    data class View(
+        val id: String,
     ) : MailPage
+
+    /** The editor of the saved view with [id]. */
+    data class ViewEditor(
+        val id: String,
+    ) : MailPage {
+        override val parent = View(id)
+    }
+
+    /** Every account's newsletters. */
+    data object Subscriptions : Fixed
+
+    /** One newsletter's mail: what [addresses] sent to [accountId], under its [name]. */
+    data class SubscriptionMail(
+        val accountId: String,
+        val name: String,
+        val addresses: List<String>,
+    ) : MailPage {
+        override val parent = Subscriptions
+    }
 
     /** Every login's contacts. */
     data object Contacts : Fixed
@@ -192,14 +238,18 @@ internal sealed interface MailPage {
                 ThemeSettings,
                 MailListSettings,
                 ActionBarSettings,
+                Storage,
                 Privacy,
                 AllowedSenders,
                 Folders,
                 Rules,
                 Signatures,
                 Templates,
+                OutOfOffice,
                 ReadLater,
                 Conversations,
+                Reminders,
+                Subscriptions,
                 Contacts,
             )
         }

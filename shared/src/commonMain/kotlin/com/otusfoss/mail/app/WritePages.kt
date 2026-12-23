@@ -16,6 +16,7 @@ import com.otusfoss.mail.feature.compose.presentation.OutgoingDraft
 import com.otusfoss.mail.feature.compose.presentation.SignatureEditorState
 import com.otusfoss.mail.feature.compose.presentation.TEMPLATE_NOT_SAVED
 import com.otusfoss.mail.feature.compose.presentation.TemplateEditorState
+import com.otusfoss.mail.feature.compose.presentation.key
 import com.otusfoss.mail.feature.compose.presentation.reopening
 import com.otusfoss.mail.feature.compose.presentation.reopeningSaved
 import com.otusfoss.mail.feature.compose.presentation.screens.ComposeScreen
@@ -78,8 +79,11 @@ internal fun ComposePage(
                 }
             }
         }
-    val write = states.behavior.behavior.write
-    ComposeScreen(compose, states.behavior.behavior.actions, write.recentFrom, exits, states.templates)
+    val behavior = states.behavior.behavior
+    ComposeScreen(compose, behavior.actions, behavior.write.recentFrom, exits, states.templates) {
+        states.list.reminders.choice
+            .choose({ compose.stored?.key }, compose::withSaved)
+    }
 }
 
 /** Signatures, templates, and their editors. */

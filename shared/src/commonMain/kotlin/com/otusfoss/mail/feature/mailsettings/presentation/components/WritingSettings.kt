@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.mailsettings.presentation.components
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_beach_access
 import com.otusfoss.core.designsystem.resources.symbol_notes
 import com.otusfoss.core.designsystem.resources.symbol_schedule_send
 import com.otusfoss.core.designsystem.resources.symbol_signature
@@ -21,14 +22,14 @@ import com.otusfoss.mail.core.settings.presentation.icon
 /**
  * The Mail behavior page's Writing rows: how long a sent message waits on the device so Undo can
  * stop it, or Off to send at once, then the pages of the signatures and templates, which [pages]
- * opens.
+ * opens, and the Out of office page where an account's server can reply automatically.
  */
 fun writingRows(
     state: MailBehaviorState,
     pages: BehaviorPages,
 ): List<SettingRowSpec> {
     val write = state.behavior.write
-    return listOf(
+    return listOfNotNull(
         ChoiceRowSpec(
             "Undo send",
             write.undoSendSeconds.undoLabel,
@@ -45,10 +46,19 @@ fun writingRows(
         ) { signaturesSettings(state) },
         PageRowSpec(
             "Templates",
-            pages.templates,
-            description = templatesSummary(pages.templateCount),
+            pages.templates.open,
+            description = templatesSummary(pages.templates.count),
             icon = Res.drawable.symbol_notes,
         ),
+        pages.outOfOffice?.let {
+            PageRowSpec(
+                "Out of office",
+                it.open,
+                description = it.summary,
+                icon = Res.drawable.symbol_beach_access,
+                keywords = listOf("Automatic reply", "Away", "Vacation", "Holiday"),
+            )
+        },
     )
 }
 
