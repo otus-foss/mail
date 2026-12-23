@@ -97,7 +97,8 @@ class DateStripTest {
     @Test
     fun aConversationShowsTheNewestDateOverTheThreadStripOnEveryPage() {
         val dates = mailDates("extended" to DateScene.extended, "invoiced" to DateScene.due)
-        compose.showDated(DateScene.threadRow, dateContext(DateScene.thread, dates))
+        val context = dateContext(DateScene.thread, dates)
+        compose.showDated(DateScene.threadRow, context, actions = ScreenReminders().actions)
         shows("Due Fri 12 Feb")
         compose.onNodeWithText("In 19 days").assertIsDisplayed()
         val thread = latest().onFirst().getBoundsInRoot()

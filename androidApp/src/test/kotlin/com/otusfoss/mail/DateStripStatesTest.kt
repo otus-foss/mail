@@ -24,7 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Each state of the strip in frames 10 and 16 of the designs that has no button. */
+/** Each state of the strip in frames 10 and 16 of the designs. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DateStripStatesTest {
@@ -37,7 +37,7 @@ class DateStripStatesTest {
     fun aDueDateCountsDownToItsDayAndARenewalAndATrialAreNamed() {
         val bill = DateScene.bill
         val dates = mailDates("bill" to DateScene.due)
-        compose.showDated(bill, dateContext(listOf(bill), dates, { today }))
+        compose.showDated(bill, dateContext(listOf(bill), dates, { today }), actions = ScreenReminders().actions)
 
         compose.runOnUiThread { today = LocalDate(2027, 1, 28) }
         shows("Tomorrow")
@@ -52,12 +52,14 @@ class DateStripStatesTest {
         }
         shows("Renews Wed 3 Feb")
         shows("In 10 days")
+        shows("Remind me")
         compose.screenshot("read/date_renewal")
         compose.runOnUiThread {
             dates.keep("bill", MailDate(DateKind.TrialEnd, LocalDate(2027, 2, 1), source = DateSource.Booking))
         }
         shows("Trial ends Mon 1 Feb")
         shows("In 8 days")
+        shows("Remind me")
         compose.screenshot("read/date_trial")
     }
 
