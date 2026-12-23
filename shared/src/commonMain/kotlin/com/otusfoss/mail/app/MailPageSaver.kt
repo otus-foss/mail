@@ -12,7 +12,7 @@ import com.otusfoss.mail.feature.contacts.domain.CardKey
 internal val MailPageSaver: Saver<MailPage, List<String>> =
     Saver(save = { saved(it) }, restore = { restored(it) })
 
-/** A draft's request holds a whole message, so a restored app returns to the page that opened it. */
+/** A draft's request holds a whole message, so an app the system ended returns to the page that opened it. */
 private fun saved(page: MailPage): List<String> =
     when (page) {
         is MailPage.Fixed -> listOf(page.toString())

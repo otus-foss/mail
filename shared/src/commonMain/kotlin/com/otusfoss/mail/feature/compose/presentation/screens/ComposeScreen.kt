@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEventInfo
@@ -35,9 +36,9 @@ import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.core.settings.presentation.TemplatesState
-import com.otusfoss.mail.feature.compose.presentation.ComposeAttachments
 import com.otusfoss.mail.feature.compose.presentation.ComposeExits
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
+import com.otusfoss.mail.feature.compose.presentation.HeaderField
 import com.otusfoss.mail.feature.compose.presentation.RecipientField
 import com.otusfoss.mail.feature.compose.presentation.SendQuestion
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeBottom
@@ -76,12 +77,9 @@ fun ComposeScreen(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
         onBackCompleted = onClose,
     )
-    LaunchedEffect(state) { state.loadIdentities() }
-    LaunchedEffect(state) { state.followBody() }
-    LaunchedEffect(state) { state.attachments.follow() }
-    // Leaving the page by any route, Back or another page, saves what is new.
-    DisposableEffect(state) { onDispose { state.close() } }
-    var shown by remember { mutableStateOf(state.draft.copyLines()) }
+    DraftEffects(state)
+    val draft = state.draft
+    var shown by retain(state) { mutableStateOf(draft.copyLines()) }
     var asking by remember { mutableStateOf(emptyList<SendQuestion>()) }
     var schedulingAt by remember { mutableStateOf(false) }
     var showingTemplates by remember { mutableStateOf(false) }
@@ -92,6 +90,7 @@ fun ComposeScreen(
         if (questions.isEmpty()) sendNow(state.sendAt)
         asking = questions
     }
+    val send = { if (state.recipients.finish()) sendAfter(state.sendQuestions()) }
     PageSurface {
         ActionBarHost(
             bar = {
@@ -99,7 +98,7 @@ fun ComposeScreen(
                     state,
                     actions,
                     keyboardUp = isKeyboardUp(),
-                    onSend = { sendAfter(state.sendQuestions()) }.takeIf { state.canSend },
+                    onSend = send.takeIf { state.canSend },
                     onDiscard = discard,
                     onChangeSchedule = { schedulingAt = true },
                 )
@@ -125,11 +124,21 @@ fun ComposeScreen(
             )
         }
     }
-    SendPrompt(asking, state.attachments, onSend = sendAfter, onDismiss = { asking = emptyList() })
+    SendPrompt(asking, state, onSend = sendAfter, onDismiss = { asking = emptyList() })
     if (schedulingAt) {
         SendLaterPrompt(state.maxDelaySeconds, state.sendAt, { state.sendAt = it }) { schedulingAt = false }
     }
     if (showingTemplates) TemplatesSheet(templates, state.body) { showingTemplates = false }
+}
+
+/** Loads what the draft of [state] needs and follows its changes while the page shows. */
+@Composable
+private fun DraftEffects(state: ComposeState) {
+    LaunchedEffect(state) { state.loadIdentities() }
+    LaunchedEffect(state) { state.followBody() }
+    LaunchedEffect(state) { state.attachments.follow() }
+    // Leaving the page by any route, Back or another page, saves what is new.
+    DisposableEffect(state) { onDispose { state.close() } }
 }
 
 /** The panel, any notice, and the page's lines and body; [shown] says which copy lines show. */
@@ -165,7 +174,7 @@ private fun ComposePage(
 @Composable
 private fun SendPrompt(
     questions: List<SendQuestion>,
-    attachments: ComposeAttachments,
+    state: ComposeState,
     onSend: (List<SendQuestion>) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -173,7 +182,8 @@ private fun SendPrompt(
     SendQuestionDialog(
         question,
         onSend = { onSend(questions.drop(1)) },
-        onAttach = attachments::attach.takeIf { attachments.canAttach },
+        onAddSubject = { state.focus.next = HeaderField.Subject },
+        onAttach = state.attachments::attach.takeIf { state.attachments.canAttach },
         onDismiss = onDismiss,
     )
 }

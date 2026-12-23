@@ -51,6 +51,9 @@ data class OutboxEntry(
     /** Whether the server holds it and the user asked nothing more of it, so it goes by itself. */
     val goesByItself: Boolean get() = held != null && !withdrawn && !sendNow
 
+    /** Whether the device still has to send it, so dropping the entry loses the message. */
+    val onlyOnDevice: Boolean get() = !withdrawn && !goesByItself
+
     /** Whether its send failed in a way that may hide a lost answer, so only a lookup tells whether it went. */
     val mayHaveGone: Boolean get() = attempted && problem == OutboxProblem.Refused
 

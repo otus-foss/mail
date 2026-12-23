@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -177,6 +178,31 @@ class ComposeScreenTest {
         compose.onNodeWithText("Send without a subject?").assertExists()
         compose.onNode(hasText("Add subject") and hasClickAction()).performClick()
         assertTrue(sent.isEmpty())
+        compose.onNodeWithContentDescription("Subject").assertIsFocused()
+    }
+
+    @Test
+    fun tappingAChipPutsTheCursorBehindItsAddress() {
+        open()
+        type("To", "ada@example.co,")
+        type("Subject", "Lunch")
+        compose.onNodeWithText("ada@example.co").performClick()
+        compose.onNodeWithContentDescription("To").assertIsFocused().performTextInput("m")
+        button("Send").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("To").performImeAction()
+        button("Send, to ada@example.com").assertIsEnabled()
+    }
+
+    @Test
+    fun sendGoesToANameWithoutAnAddressInsteadOfDroppingIt() {
+        open()
+        type("To", "ada@example.com,")
+        type("To", "grac")
+        type("Subject", "Lunch")
+        button("Send, to ada@example.com").performClick()
+        compose.onNodeWithContentDescription("To").assertIsFocused()
+        compose.onNodeWithText("grac").assertExists()
+        assertFalse(closed)
     }
 
     @Test
