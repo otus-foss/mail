@@ -23,12 +23,19 @@ internal object BlockWords {
             """übernahme|anmietung|rückgabe|abgabe|anreise|abreise|abfahrt|ankunft|hinflug|rückflug|hinfahrt|""" +
             """rückfahrt|depart|arrivee|retour|aller|prise en charge|restitution|partenza|arrivo|ritiro|""" +
             """riconsegna|restituzione|andata|ritorno"""
-    private const val TIMES = """appointment time|entry time|time|uhrzeit|zeitfenster|zeit|heure|orario|ore|ora"""
+
+    // "Horaire" and "Arrival" only as a whole label: "Horaires d'ouverture" are the house's.
+    private const val TIMES =
+        """appointment time|entry time|time|uhrzeit|zeitfenster|zeit|heure de passage|heure de rendez-vous|""" +
+            """heure|orario|ore|ora|""" +
+            """treffpunkt|meeting point|meeting time|meet at|ritrovo|fascia oraria|creneau|plage horaire|""" +
+            """ankunftszeit|ankunftsfenster|arrivee du technicien|""" +
+            """(?:horaires?|arrival(?: window| time)?|passage)(?= ?(?:[:|]|$))"""
     private const val SETTING_OFF =
         """$LEAVING|outbound|outward|hinflug|hinfahrt|hinreise|abholung|anmietung|übernahme|pick-?up|""" +
             """collect(?:ion)?|aller|andata|ritiro|prise en charge"""
     private const val DOOR_TIMES =
-        """doors(?: open)?|admission|einlass|ouverture des portes|apertura (?:delle )?porte"""
+        """doors(?: open)?|gates(?: open)?|admission|einlass|ouverture des portes|apertura (?:delle )?porte"""
 
     /** A label opens a cell, and a time's label may also follow a comma. */
     val dateLabel = foldedRegex("""^[ *•-]{0,3}($DATES)(?![\p{L}])""")
@@ -90,7 +97,9 @@ internal object BlockWords {
                 listOf("\\p{L}{0,14}termin", "\\p{L}{0,14}buchung", "reservierung", "besuch", "tisch", "reise") +
                 listOf("kurs", "rendez-vous", "réservation", "visite", "voyage", "cours", "séjour") +
                 listOf("terminbestätigung", "terminerinnerung", "spitaleintritt", "eintritt ins") +
-                listOf("appuntamento", "prenotazione", "visita", "viaggio", "corso", "soggiorno", "tavolo"),
+                listOf("appuntamento", "prenotazione", "visita", "viaggio", "corso", "soggiorno", "tavolo") +
+                listOf("inscription", "\\p{L}{0,14}anmeldung", "iscrizione", "enrolment", "enrollment") +
+                listOf("angemeldet", "iscritt[oa]", "inscrite?"),
         )
 
     val anotherMatter =
@@ -101,13 +110,16 @@ internal object BlockWords {
                 listOf("passwort", "survey", "umfrage", "sondage", "sondaggio", "maintenance") +
                 listOf("wartung\\p{L}{0,14}", "manutenzione", "book now", "register now", "jetzt anmelden") +
                 listOf("jetzt buchen", "réservez vite", "prenota ora") +
+                listOf("(?:book|buy|get) your tickets", "tickets (?:are )?on sale") +
                 // A numbered ticket is a support case.
                 listOf("ticket ?#?[0-9]{2,}", "support", "incident", "helpdesk"),
         )
 
     val orderOrSum =
         wholeWords(
-            listOf("order", "bestellung", "commande", "ordine", "total", "amount", "betrag", "summe", "montant") +
+            // "Vous l'aviez commandé" is a verb and no order.
+            listOf("order", "bestellung", "(?<!avez |aviez |a |ont )commande", "ordine", "total", "amount") +
+                listOf("betrag", "summe", "montant") +
                 listOf("importo", "totale", "account", "konto"),
         )
 }

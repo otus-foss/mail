@@ -253,7 +253,10 @@ whether the sender can be trusted.
     leaves and arrives on one day, the time of leaving or checking in counts. A return is no start.
     "Departure:" and "Arrival:" need a word of a trip or a stay, or a second label, and "Pick-up:"
     needs a car. A time or a station may stand between a trip's label and its date ("Departs: 09:30,
-    Saturday"), and the date line under a trip's heading may run on to a station. A day under a
+    Saturday"), and the date line under a trip's heading may run on to a station. A block's hour may
+    also stand under "Horaire", "Treffpunkt", "Meeting point", "Gates open", "Ritrovo", "Fascia
+    oraria" or "Arrival window" and their likes; a window gives its start. "Horaire" and "Arrival"
+    count only as the whole label, so "Horaires d'ouverture" are none. A day under a
     heading with "From £49. Book now." below it is sold, not booked. An "order" silences no trip in
     a mail that speaks of a ticket, a seat, a train, or a flight. A date alone under a name counts
     in a mail about tickets, a booking, or a registration, or one that names the reader's seat, when
