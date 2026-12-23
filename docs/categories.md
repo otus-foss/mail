@@ -115,8 +115,8 @@ classifies the listed rows it has no verdict for on `Dispatchers.Default`. A ver
 the classifier's `CLASSIFIER_VERSION` and the sender list's `version`, so bumping either sorts
 everything again. A verdict stays as it was first listed while Mail runs, so opening a message
 never moves it to another pill. Opening drops the saved verdict, so the body's markup counts from
-the next start. Verdicts of mail received more than 90 days ago are trimmed with the bodies at
-start, and sorted again when a list shows that mail. Removing an account removes its verdicts with
+the next start. Verdicts are trimmed with the bodies, after as long as their account keeps mail (see
+[storage](storage.md#retention-and-removal)), and sorted again when a list shows that mail. Removing an account removes its verdicts with
 the rest of its cache. While categories are off, the mail source reads nothing for them and
 nothing new is sorted. The platform entry point hands the switch to `MailServices` through
 `MailPlatform.categoriesOn`, so lists read before any screen is shown sort as well.

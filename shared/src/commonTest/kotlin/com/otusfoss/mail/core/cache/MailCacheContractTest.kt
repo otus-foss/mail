@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** What every [MailCache] promises. Each implementation's test runs these against a new cache. */
 abstract class MailCacheContractTest {
@@ -109,12 +110,90 @@ abstract class MailCacheContractTest {
                 }
             }
 
-            cache.trim(CacheKind.Body, epochMillis = 2_000)
+            cache.trim(CacheKind.Body, TrimCutoffs(2_000))
 
             listOf("ada", "bob").forEach { login ->
                 assertEquals(setOf("edge", "new", "undated"), cache.readAll(login, CacheKind.Body).keys)
                 assertEquals(setOf("old"), cache.readAll(login, CacheKind.Email).keys)
             }
+        }
+
+    @Test
+    fun trimGivesALoginItsOwnCutoffAndSparesOneWithNone() =
+        runTest {
+            val cache = newCache()
+            listOf("ada", "bob", "cyd").forEach { login ->
+                cache.write(login) {
+                    put(CacheKind.Body, "1", "1", receivedMillis = 1_000)
+                    put(CacheKind.Body, "2", "2", receivedMillis = 2_000)
+                    put(CacheKind.Body, "3", "3", receivedMillis = 3_000)
+                }
+            }
+
+            cache.trim(CacheKind.Body, TrimCutoffs(2_000, mapOf("ada" to 3_000L, "bob" to null)))
+
+            assertEquals(setOf("3"), cache.readAll("ada", CacheKind.Body).keys)
+            assertEquals(setOf("1", "2", "3"), cache.readAll("bob", CacheKind.Body).keys)
+            assertEquals(setOf("2", "3"), cache.readAll("cyd", CacheKind.Body).keys)
+        }
+
+    @Test
+    fun trimLeavesTheOldObjectsItsLoginSpares() =
+        runTest {
+            val cache = newCache()
+            listOf("ada", "bob", "cyd").forEach { login ->
+                cache.write(login) {
+                    put(CacheKind.Body, "1", "kept file", receivedMillis = 1_000)
+                    put(CacheKind.Body, "2", "no file", receivedMillis = 1_000)
+                    put(CacheKind.Body, "3", "no file", receivedMillis = 3_000)
+                }
+            }
+            val spares: SparedObject = { _, json -> json == "kept file" }
+
+            val cutoffs = TrimCutoffs(2_000, mapOf("bob" to 4_000L))
+            cache.trim(CacheKind.Body, cutoffs, mapOf("ada" to spares, "bob" to spares))
+
+            assertEquals(setOf("1", "3"), cache.readAll("ada", CacheKind.Body).keys)
+            assertEquals(setOf("1"), cache.readAll("bob", CacheKind.Body).keys)
+            assertEquals(setOf("3"), cache.readAll("cyd", CacheKind.Body).keys)
+        }
+
+    @Test
+    fun sizesCountEachLoginsObjectsAndValuesInBytes() =
+        runTest {
+            val cache = newCache()
+            // Each euro sign takes three bytes, so a count of characters would fall short.
+            val euros = "€".repeat(1_000)
+            cache.write("ada") {
+                put(CacheKind.Body, "1", euros, receivedMillis = 1_000)
+                putValue("Email", "s1")
+            }
+            cache.write("bob") { put(CacheKind.Email, "1", "b") }
+
+            val sizes = cache.sizes()
+
+            assertEquals(setOf("ada", "bob"), sizes.keys)
+            assertTrue(sizes.getValue("ada") >= 3_002, "ada ${sizes.getValue("ada")}")
+            assertTrue(sizes.getValue("bob") < 1_000, "bob ${sizes.getValue("bob")}")
+        }
+
+    @Test
+    fun aTrimAndAForgetLowerTheSizes() =
+        runTest {
+            val cache = newCache()
+            listOf("ada", "bob").forEach { login ->
+                cache.write(login) {
+                    put(CacheKind.Body, "1", "x".repeat(1_000), receivedMillis = 1_000)
+                    putValue("Email", "s1")
+                }
+            }
+            val before = cache.sizes().getValue("ada")
+
+            cache.trim(CacheKind.Body, TrimCutoffs(2_000, mapOf("bob" to null)))
+            cache.forget("bob")
+
+            assertTrue(cache.sizes().getValue("ada") <= before - 1_000)
+            assertNull(cache.sizes()["bob"])
         }
 
     @Test

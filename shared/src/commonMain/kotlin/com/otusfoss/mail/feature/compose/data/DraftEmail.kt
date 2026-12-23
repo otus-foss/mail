@@ -111,7 +111,7 @@ private fun DraftAttachment.part(): JsonObject =
     buildJsonObject {
         put("blobId", blob?.blobId)
         put("type", type)
-        put("name", name)
+        if (name.isNotBlank()) put("name", name)
         put("disposition", "attachment")
     }
 

@@ -1,5 +1,6 @@
 package com.otusfoss.mail
 
+import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
@@ -9,6 +10,7 @@ import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.messages.presentation.ListNudge
+import com.otusfoss.mail.core.messages.presentation.ListStrip
 import com.otusfoss.mail.core.messages.presentation.components.MailScopeSwitch
 import com.otusfoss.mail.core.settings.domain.QuickViewModule
 import com.otusfoss.mail.core.settings.presentation.InboxPills
@@ -24,6 +26,7 @@ import com.otusfoss.mail.feature.inbox.presentation.ViewActions
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
+import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
@@ -78,6 +81,7 @@ internal class InboxContextBuilder {
     var searchPrompt: String? = null
     var searchFolders: Set<FolderRef> = emptySet()
     var views: ViewActions? = null
+    var strips: List<ListStrip> = emptyList()
 
     fun build(): InboxContext =
         InboxContext(
@@ -101,8 +105,12 @@ internal class InboxContextBuilder {
             searchPrompt = searchPrompt ?: if (title == "Inbox") "Search mail" else "Search $title",
             searchFolders = searchFolders,
             views = views,
+            strips = strips,
         )
 }
+
+/** Checks links against the endings the demo mails use, without reading the bundled list. */
+internal val demoLinks = LinkCheck(PublicSuffixDomainResolver { "com\nexample" }::site)
 
 @ContextDsl
 internal class ReadContextBuilder {
@@ -134,7 +142,7 @@ internal class ReadContextBuilder {
 
     fun build(): ReadContext =
         ReadContext(
-            ReadLoads(pages, loadContent),
+            ReadLoads(pages, loadContent, demoLinks),
             folders,
             privacy,
             services,

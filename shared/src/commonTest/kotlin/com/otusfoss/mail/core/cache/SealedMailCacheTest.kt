@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.cache
 
+import com.otusfoss.core.storage.KeyLife
 import com.otusfoss.core.storage.MarkingTextCipher
 import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.core.storage.isSealedText
@@ -52,6 +53,20 @@ class SealedMailCacheTest : MailCacheContractTest() {
             assertEquals(emptyMap(), cache.read("ada", CacheKind.Email, listOf("e2", "e3")))
             assertEquals(emptyMap(), cache.readAll("bob", CacheKind.Email))
             assertNull(cache.value("ada", "Thread"))
+        }
+
+    @Test
+    fun trimLeavesARowThatMayOpenAgainOnlyWhileTheKeyIsForThisProcess() =
+        runTest {
+            kept.write("ada") { put(CacheKind.Body, "1", "sealed by another key", receivedMillis = 1_000) }
+            val spared = mapOf<String, SparedObject>("ada" to { _, _ -> false })
+
+            SealedMailCache(kept, MarkingTextCipher(KeyLife.ProcessOnly))
+                .trim(CacheKind.Body, TrimCutoffs(2_000), spared)
+            assertEquals(setOf("1"), kept.readAll("ada", CacheKind.Body).keys)
+
+            SealedMailCache(kept, cipher).trim(CacheKind.Body, TrimCutoffs(2_000), spared)
+            assertEquals(emptySet(), kept.readAll("ada", CacheKind.Body).keys)
         }
 
     @Test

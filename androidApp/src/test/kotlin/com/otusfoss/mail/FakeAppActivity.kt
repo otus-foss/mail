@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.otusfoss.mail.app.App
@@ -19,23 +20,24 @@ import org.robolectric.Shadows.shadowOf
 internal fun launchApp(
     services: MailServices,
     behavior: MailBehaviorState = MailBehaviorState(),
-): ActivityScenario<FakeAppActivity> {
+): ActivityScenario<FakeAppActivity> = launchContent { App(services = services, behaviorState = behavior) }
+
+/** Launches [content] in an activity a test can recreate. */
+internal fun launchContent(content: @Composable () -> Unit): ActivityScenario<FakeAppActivity> {
     val context = ApplicationProvider.getApplicationContext<Application>()
     shadowOf(context.packageManager).addActivityIfNotPresent(ComponentName(context, FakeAppActivity::class.java))
-    FakeAppActivity.services = services
-    FakeAppActivity.behavior = behavior
+    FakeAppActivity.content = content
     return ActivityScenario.launch(FakeAppActivity::class.java)
 }
 
-/** The app as [launchApp] shows it. */
+/** Shows what [launchContent] was given. */
 internal class FakeAppActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { App(services = services, behaviorState = behavior) }
+        setContent { content() }
     }
 
     companion object {
-        lateinit var services: MailServices
-        lateinit var behavior: MailBehaviorState
+        lateinit var content: @Composable () -> Unit
     }
 }

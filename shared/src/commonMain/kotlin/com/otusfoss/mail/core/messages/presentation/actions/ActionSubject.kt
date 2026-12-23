@@ -6,7 +6,6 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.BarButton
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailAction
-import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageFlag
@@ -39,18 +38,18 @@ internal class MoveOptions(
 )
 
 /**
- * The open [message] replies answer, in a folder of [role]; drafts start through [onCompose], and
- * a message in Scheduled is edited or sent through [scheduled]. [zen] turns zen mode on or off.
- * A forward carries the message's [files]. [extras] is what only its screen can do with it, such
- * as muting its conversation.
+ * The open [message] replies answer, in a folder of [role]; replies start through [onCompose] and
+ * a forward through [onForward], which may first load the message. A message in Scheduled is
+ * edited or sent through [scheduled]. [zen] turns zen mode on or off. [extras] is what only its
+ * screen can do with it, such as muting its conversation.
  */
 internal class PageSubject(
     val message: MailMessage,
     val role: MailboxRole?,
     val onCompose: (ComposeRequest) -> Unit,
+    val onForward: () -> Unit,
     val scheduled: ScheduledActions? = null,
     val zen: ZenSwitch? = null,
-    val files: List<MailAttachment> = emptyList(),
     val extras: PageExtras = PageExtras(),
 )
 

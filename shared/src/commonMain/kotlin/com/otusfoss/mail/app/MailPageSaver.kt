@@ -18,6 +18,7 @@ private fun saved(page: MailPage): List<String> =
         is MailPage.Fixed -> listOf(page.toString())
         is MailPage.Compose -> saved(page.parent)
         is MailPage.SignatureEditor -> listOf(SIGNATURE_EDITOR, page.accountId, page.identityId)
+        is MailPage.OutOfOfficeReply -> listOf(OUT_OF_OFFICE_REPLY, page.accountId)
         is MailPage.FolderDetail -> listOf(FOLDER_DETAIL, page.accountId, page.folderId, page.sharedIn.orEmpty())
         is MailPage.Folder -> listOf(FOLDER, page.accountId, page.folderId)
         is MailPage.Combined -> listOf(COMBINED, page.role.wire)
@@ -41,6 +42,7 @@ private fun restored(saved: List<String>): MailPage {
         CONTACT -> MailPage.Contact(restoredKey(args))
         CONTACT_EDITOR -> MailPage.ContactEditor(args.takeIf { it.isNotEmpty() }?.let(::restoredKey))
         SIGNATURE_EDITOR -> MailPage.SignatureEditor(args[0], args[1])
+        OUT_OF_OFFICE_REPLY -> MailPage.OutOfOfficeReply(args[0])
         else -> MailPage.fixed.firstOrNull { it.toString() == name } ?: MailPage.Inbox
     }
 }
@@ -61,4 +63,5 @@ private const val VIEW = "View"
 private const val VIEW_EDITOR = "ViewEditor"
 private const val CONTACT = "Contact"
 private const val CONTACT_EDITOR = "ContactEditor"
+private const val OUT_OF_OFFICE_REPLY = "OutOfOfficeReply"
 private const val SIGNATURE_EDITOR = "SignatureEditor"

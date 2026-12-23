@@ -81,7 +81,7 @@ internal class ReadWiring(
         onCompose: (ComposeRequest) -> Unit,
     ): ReadContext =
         ReadContext(
-            loads = ReadLoads(services.conversationMessages, services.bodies::content),
+            loads = ReadLoads(services.conversationMessages, services.bodies::content, services.links),
             folders =
                 readFolders(
                     folders.all::account,

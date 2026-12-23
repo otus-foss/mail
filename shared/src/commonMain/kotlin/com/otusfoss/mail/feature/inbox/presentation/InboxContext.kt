@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.FolderRef
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.ListNudge
+import com.otusfoss.mail.core.messages.presentation.ListStrip
 import com.otusfoss.mail.core.messages.presentation.components.MailScopeSwitch
 import com.otusfoss.mail.core.settings.presentation.FolderPillOption
 import com.otusfoss.mail.core.settings.presentation.InboxPills
@@ -57,6 +58,8 @@ data class InboxContext(
     val searchFolders: Set<FolderRef> = emptySet(),
     /** Saves what the list shows as a view; null where views are not kept. */
     val views: ViewActions? = null,
+    /** Strips above the first row, such as one for each account that is out of office. */
+    val strips: List<ListStrip> = emptyList(),
 ) {
     val allowsMailboxSelection: Boolean
         get() = folderPill == null && defaultSearch.mailboxes.isNotEmpty()

@@ -19,21 +19,24 @@ internal class States(
     val typed = DeviceStore(this, MailStateStore)
 }
 
-/** The alerts a check showed and cleared, with [alerted] already showing. */
+/** The device's alerts, with [alerted] already showing, and what was shown and cleared since. */
 internal class Alerts(
-    val alerted: Set<AlertedMail> = emptySet(),
+    alerted: Set<AlertedMail> = emptySet(),
 ) : MailAlerts {
+    private var current = alerted
     val shown = mutableListOf<NewMail>()
     val cleared = mutableListOf<AlertedMail>()
 
-    override fun showing() = alerted
+    override fun showing() = current
 
     override fun show(mail: List<NewMail>) {
         shown += mail
+        current = current + mail.map { AlertedMail(it.loginId, it.emailId) }
     }
 
     override fun clear(mail: List<AlertedMail>) {
         cleared += mail
+        current = current - mail.toSet()
     }
 }
 

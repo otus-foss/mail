@@ -2,13 +2,9 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.core.accounts.data.JmapAccountRepository
 import com.otusfoss.core.accounts.domain.AccountRepository
-import com.otusfoss.core.avatar.AvatarCacheConfig
 import com.otusfoss.core.avatar.AvatarOptions
-import com.otusfoss.core.avatar.AvatarService
 import com.otusfoss.core.avatar.AvatarStore
 import com.otusfoss.core.avatar.EmptyAvatarStore
-import com.otusfoss.core.avatar.HttpAvatarImageLoader
-import com.otusfoss.core.avatar.JmapContactAvatarSource
 import com.otusfoss.core.avatar.JmapOwnAvatars
 import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
@@ -42,7 +38,6 @@ import com.otusfoss.mail.core.messages.domain.PeopleSearch
 import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
-import com.otusfoss.mail.feature.compose.data.JmapAttachmentUploads
 import com.otusfoss.mail.feature.compose.data.JmapComposeMail
 import com.otusfoss.mail.feature.compose.data.JmapIdentities
 import com.otusfoss.mail.feature.compose.data.JmapSendChecker
@@ -89,6 +84,7 @@ import com.otusfoss.mail.feature.read.data.JmapMessageHeaders
 import com.otusfoss.mail.feature.read.data.JmapNewsletters
 import com.otusfoss.mail.feature.read.data.JmapSenderMails
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.Newsletters
 import com.otusfoss.mail.feature.read.domain.SenderMails
@@ -133,27 +129,20 @@ class MailServices(
     internal val cache: MailCache get() = accountCache
 
     /** Each login's folders, the one keeper of them in the cache, which every feature reads. */
-    private val mailboxes by lazy { Mailboxes(cache) }
+    internal val mailboxes by lazy { Mailboxes(cache) }
     private val client by lazy(createClient)
     private val connections by lazy { JmapConnections(client, logins, io) }
-    private val avatarImages by lazy { HttpAvatarImageLoader() }
     private val domains by lazy { PublicSuffixDomainResolver() }
     private val serverSites by lazy { ServerSites(domains) }
-    internal val avatars by lazy {
-        AvatarService(
-            JmapContactAvatarSource(connections, avatarImages),
-            avatarImages,
-            domains = domains,
-            cacheConfig = AvatarCacheConfig(store = avatarStore),
-        )
-    }
+    internal val avatars by lazy { avatarService(connections, domains, avatarStore) }
 
     /** The avatar of each of the user's own addresses, read with [options] like any sender's. */
     internal fun ownAvatars(options: () -> AvatarOptions): JmapOwnAvatars =
         JmapOwnAvatars(connections, avatars, options)
 
     internal val accounts: AccountRepository by lazy {
-        val device = DeviceAccountData(stores, outbox, instantPush, host.alerts) { remoteImages.forget(it) }
+        val device =
+            DeviceAccountData(stores, outbox, instantPush, host.alerts, host.savedBehavior) { remoteImages.forget(it) }
         JmapAccountRepository(
             client,
             connections,
@@ -165,7 +154,7 @@ class MailServices(
 
     /** Marks and moves that wait for the server; see docs/storage.md. */
     private val changes by lazy {
-        EmailChangeQueue(connections, cache, stores.waiting.changes, host.wakeOutbox, io = io)
+        EmailChangeQueue(connections, cache, stores.waiting.changes, host.wakeOutbox, io = io, sent = this::endAlerts)
     }
 
     /** Every change to emails, also for a notification's buttons, which act without opening Mail. */
@@ -189,6 +178,7 @@ class MailServices(
     internal val sender: DraftSender get() = compose.sender
     internal val scheduled: ScheduledSends get() = compose.sender
     internal val savedDrafts: SavedDrafts get() = compose.saved
+    internal val uploads: AttachmentUploads get() = compose.uploads
 
     /** Messages handed over for sending, kept until the server has them; see docs/compose.md. */
     internal val outbox by lazy {
@@ -203,7 +193,6 @@ class MailServices(
     }
     internal val identities: JmapIdentities by lazy { JmapIdentities(connections) }
     internal val threads: ThreadHistory by lazy { JmapThreadHistory(connections) }
-    internal val uploads: AttachmentUploads by lazy { JmapAttachmentUploads(connections) }
     internal val addressBook: AddressBook by lazy { JmapAddressBook(connections) }
     internal val contacts: ContactRepository by lazy { JmapContactRepository(connections, cache) }
 
@@ -233,6 +222,7 @@ class MailServices(
     internal val newsletters: Newsletters by lazy {
         JmapNewsletters(connections, drafts, sender, writer, mailboxes, domains)
     }
+    internal val links by lazy { LinkCheck(domains::site) }
     internal val senderMails: SenderMails by lazy { JmapSenderMails(connections, mailboxes) }
     internal val headers: MessageHeaders by lazy { JmapMessageHeaders(connections) }
     internal val deliveries by lazy { JmapDeliveries(connections) }
@@ -257,6 +247,9 @@ class MailServices(
         JmapFolderRuleRepository(connections, mailboxes, changes, cache)
     }
     internal val folderRules by lazy { FolderRulesState(rules, work) }
+
+    /** Each account's automatic reply, which still saves an edit after its page closed. */
+    internal val outOfOffice by lazy { outOfOfficeState(connections, mailboxes, work, moveToasts.toasts) }
 
     /** Finds mail that arrived since the last check, for notifications, on a platform that keeps their state. */
     fun newMail(): NewMailChecker =
