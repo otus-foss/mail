@@ -128,8 +128,6 @@ class SqlMailCache(
         }
     }
 
-    private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { cacheStorage(block) }
-
     /** Runs each change at once, inside the transaction [write] opened. */
     private inner class SqlWrite(
         private val loginId: String,
@@ -170,3 +168,5 @@ class SqlMailCache(
         const val MAX_IDS_PER_QUERY = 500
     }
 }
+
+private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { cacheStorage(block) }
