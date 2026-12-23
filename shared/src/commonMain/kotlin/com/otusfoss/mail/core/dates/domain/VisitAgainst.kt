@@ -166,12 +166,15 @@ private fun praisesWares(all: String): Boolean =
     ADVERT_WORDS.containsMatchIn(all) ||
         (NEWNESS.containsMatchIn(all) && !isOnTheWayToTheReader(all) && !THEIR_NEW_ONE.containsMatchIn(all))
 
-/** "Your new time" is the reader's own booking moved, and sells nothing. */
+/** "Your new time" is the reader's own booking moved, "the fitting of your new suit" a visit: neither sells. */
 private val THEIR_NEW_ONE =
     foldedRegex(
-        """(?<![\p{L}])(?:your|ihr\p{L}{0,2}|dein\p{L}{0,2}|votre|ton|il (?:suo|tuo)|la (?:sua|tua)) """ +
+        """(?<![\p{L}])(?:(?:your|ihr\p{L}{0,2}|dein\p{L}{0,2}|votre|ton|il (?:suo|tuo)|la (?:sua|tua)) """ +
             """(?:new|neue\p{L}?|nouveau|nouvel(?:le)?|nuov[oa]) """ +
-            """(?:time|date|slot|zeitpunkt|horaire|créneau|orario|$THING_PATTERN)""",
+            """(?:time|date|slot|zeitpunkt|horaire|créneau|orario|$THING_PATTERN)|""" +
+            """(?:fitting|adjustment|anprobe|anpassung|essayage|ajustement|prova) """ +
+            """(?:of |for |de |del(?:la|lo|l')? ?|dei |degli |delle )?""" +
+            """(?:your|ihre[rs]?|deine[rs]?|votre|vos|ton|tes|su[oaie]i?|tu[oaie]i?))(?![\p{L}])""",
     )
 
 private val NEWNESS = wholeWords(listOf("new", "neue[rsn]?", "nouveau", "nouvelle", "nuov[oa]"))

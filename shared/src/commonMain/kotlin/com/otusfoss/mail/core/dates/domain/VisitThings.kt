@@ -101,6 +101,7 @@ private val VERBS =
         listOf(
             "(?:ich habe|habe ich) (?:sie|dich|euch|ihnen|dir)" +
                 "$SAME_SENTENCE{0,60}?(?:eingetragen|vorgemerkt|eingeplant)",
+            "(?:sie sind|du bist|ihr seid) $SAME_SENTENCE{0,60}?(?:angemeldet|eingetragen|vorgemerkt|eingeplant)",
         )
 
 /** [ENGLISH_THINGS] as a pattern over text as written, for "Tom's exam". */

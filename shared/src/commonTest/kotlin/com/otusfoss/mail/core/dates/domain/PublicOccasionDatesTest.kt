@@ -48,4 +48,35 @@ class PublicOccasionDatesTest {
                 ELEVEN,
             ),
         )
+
+    @Test
+    fun whoComesToAShopForAThingOfTheirOwnHasAnAppointment() =
+        check(
+            tuesday("dress", "See you in our shop on Saturday 23 January at 11am to try on your dress.", ELEVEN),
+            tuesday(
+                "Rad",
+                "Wir erwarten Sie am Samstag, 23. Januar um 11 Uhr im Laden zur Anprobe Ihres Rads.",
+                ELEVEN,
+            ),
+            tuesday("robe", "Nous vous attendons samedi 23 janvier à 11h en magasin pour ajuster votre robe.", ELEVEN),
+            tuesday("bici", "La aspettiamo sabato 23 gennaio alle 11 in negozio per la prova della sua bici.", ELEVEN),
+            tuesday(
+                "Brille",
+                "Wir erwarten Sie am Samstag, 23. Januar um 11 Uhr zur Anprobe Ihrer neuen Brille.",
+                ELEVEN,
+            ),
+            tuesday("gift", "See you in our store on Saturday 23 January at 11am to pick up your free gift."),
+            tuesday("cadeau", "Nous vous attendons samedi 23 janvier à 11h en magasin pour vous offrir votre cadeau."),
+            tuesday("saldi", "Vi aspettiamo sabato 23 gennaio alle 11 in negozio per i saldi e il vostro sconto."),
+        )
+
+    @Test
+    fun whoIsPutDownForATastingKeepsItsDay() =
+        check(
+            tuesday(
+                "Degustation",
+                "Sie sind für die Degustation am Samstag, 23. Januar um 11 Uhr angemeldet. Wir erwarten Sie im Laden.",
+                ELEVEN,
+            ),
+        )
 }

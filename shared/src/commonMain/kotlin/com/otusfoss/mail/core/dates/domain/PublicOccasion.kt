@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.SAME_SENTENCE
 import com.otusfoss.mail.core.text.foldedRegex
 
 /*
@@ -15,7 +16,8 @@ internal fun isPublicOccasion(said: String): Boolean =
 /**
  * Whether [said] waits for or invites its reader to such an occasion, named there or in the folded
  * [subject], in a [mail] that speaks of no booking of the reader's own. A gift for the first
- * customers makes it one wherever the mail says it.
+ * customers makes it one wherever the mail says it, and a reader who comes to a shop for a thing of
+ * their own has an appointment there.
  */
 internal fun waitsForWhoeverComes(
     said: String,
@@ -24,7 +26,12 @@ internal fun waitsForWhoeverComes(
 ): Boolean =
     WAITS.containsMatchIn(said) &&
         (isPublicOccasion(said) || isPublicOccasion(subject) || FIRST_COMERS.containsMatchIn(mail)) &&
-        !OWN_BOOKING.containsMatchIn(mail)
+        !OWN_BOOKING.containsMatchIn(mail) &&
+        !comesForTheirOwn(said)
+
+/** "For the fitting of your dress", "um Ihr Velo abzuholen", and not "to pick up your free gift". */
+private fun comesForTheirOwn(said: String): Boolean =
+    FOR_THEIR_OWN.containsMatchIn(said) && !PUBLIC.containsMatchIn(said) && !LURE.containsMatchIn(said)
 
 private val PUBLIC =
     foldedRegex(
@@ -56,7 +63,7 @@ private val SHOPS_PLACE_OR_DAY =
     foldedRegex(
         """(?<![\p{L}])(?:(?:our|unser\p{L}{0,2}|notre|nos|nostr\p{L}) (?:\p{L}{1,14} )?(?:\p{L}{1,14} )?""" +
             """(?:$VENUE|$OCCASION|geschäft|laden|atelier)|""" +
-            """(?:in|im|at|à|au|al|allo|nel|nella) (?:the |der |dem |la |le )?(?:\p{L}{1,14} )?(?:$VENUE)|""" +
+            """(?:in|im|en|at|à|au|al|allo|nel|nella) (?:the |der |dem |la |le )?(?:\p{L}{1,14} )?(?:$VENUE)|""" +
             """(?:zur|zum|for|to|per|pour|à|alla|all') ?(?:the |die |den |der |das |la |le |l')?""" +
             """(?:\p{L}{1,14} )?(?:$OCCASION))(?![\p{L}])""",
     )
@@ -66,6 +73,21 @@ private val SENDERS_HOME =
     foldedRegex(
         """(?<![\p{L}])(?:bei mir|zu mir|chez moi|à la maison(?! d)|da me|at mine|at my (?:place|flat|house))""" +
             """(?![\p{L}])""",
+    )
+
+private val FOR_THEIR_OWN =
+    foldedRegex(
+        """(?<![\p{L}])(?:to|for|zur|zum|für|um(?! \d)|pour|per)(?![\p{L}])$SAME_SENTENCE{0,40}?""" +
+            """(?<![\p{L}])(?:your|ihre?[mnrs]?|deine?[mnrs]?|eure?[mnrs]?|votre|vos|ton|ta|tes|""" +
+            """su[oaie]i?|tu[oaie]i?|vostr[oaie]) \p{L}""",
+    )
+
+/** What brings whoever comes to a shop, though it is said to be theirs. */
+private val LURE =
+    foldedRegex(
+        """(?<![\p{L}])(?:$OCCASION|gifts?|vouchers?|treats?|friends|offers?|geschenk\p{L}{0,2}|gutscheine?|""" +
+            """schnäppchen|freunden?|familien?|angebote?|cadeaux?|bons?|ami(?:e|es|s)?|famille|offres?|""" +
+            """omaggi?o?|regal[oi]|buon[oi]|amic(?:i|he)|famiglia|offert[ae]|family)(?![\p{L}])""",
     )
 
 private val WAITS =
@@ -85,8 +107,11 @@ private val OWN_BOOKING =
             """il (?:tuo|suo)|i (?:tuoi|suoi)) (?:\p{L}{1,14} )?(?:booking|appointment|reservation|""" +
             """registration|tickets|buchung|termin|reservierung|anmeldung|rendez-vous|inscription|billets|""" +
             """prenotazione|appuntamento|iscrizione|biglietti)|""" +
-            """(?:you're|you are|you have been|you've been) (?:booked|registered|confirmed|signed up)|""" +
+            """(?:you're|you are|you have been|you've been) """ +
+            """(?:booked|registered|confirmed|signed up|down for)|""" +
             """booked you|you(?: have|'ve)? (?:booked|registered|signed up)|""" +
-            """(?:du bist|sie sind|ihr seid) (?:\p{L}{1,10} )?(?:angemeldet|eingetragen|vorgemerkt|gebucht)|""" +
-            """vous (?:êtes|avez été) inscrit\p{L}{0,2}|(?:sei|siete) (?:iscritt|prenotat)\p{L})(?![\p{L}])""",
+            """(?:du bist|sie sind|ihr seid)(?![\p{L}])$SAME_SENTENCE{0,70}?(?<![\p{L}])""" +
+            """(?:angemeldet|eingetragen|vorgemerkt|gebucht)|""" +
+            """vous (?:êtes|avez été) (?:bien )?inscrit\p{L}{0,2}|""" +
+            """(?:è|sei|siete) (?:iscritt|prenotat)\p{L})(?![\p{L}])""",
     )
