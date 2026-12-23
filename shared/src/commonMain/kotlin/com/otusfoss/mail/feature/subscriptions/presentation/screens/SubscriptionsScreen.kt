@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.shared.feedback.components.PullToRefresh
@@ -21,7 +22,7 @@ import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.newsletters.presentation.components.UnsubscribeWebPrompt
-import com.otusfoss.mail.feature.subscriptions.domain.Subscription
+import com.otusfoss.mail.feature.subscriptions.domain.within
 import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionsNavigation
 import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionsState
 import com.otusfoss.mail.feature.subscriptions.presentation.components.SubscriptionList
@@ -45,7 +46,8 @@ internal fun SubscriptionsScreen(
     val scope = rememberCoroutineScope()
     val reload: () -> Unit = { scope.launch { state.load() } }
     val left by state.left.collectAsState()
-    val rows = state.subscriptions?.filter { mailScope.shows(it.newest.message) }
+    val found = state.subscriptions
+    val rows = remember(found, mailScope) { found?.within(mailScope) }
     ProvideTextStyle(panelTextStyle()) {
         Column(Modifier.fillMaxSize().belowControlPanel()) {
             ContextPanel(
