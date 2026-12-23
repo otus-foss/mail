@@ -14,14 +14,14 @@ internal fun dueBesideSum(
     context: SourceContext,
 ): List<Mention> {
     val line = lines[index]
-    val under = lines.getOrNull(index - 1)?.asksForASum() == true
     val found =
         if (line.dates.isEmpty()) {
             lines.getOrNull(index + 1)?.let { line.columnUnder(it) }
         } else {
+            // The word is looked for first, since the line above is only read for one that has it.
             line.cells
                 .firstOrNull { !it.isEmpty() }
-                ?.takeIf { under && line.isBareLimit(it) }
+                ?.takeIf { line.isBareLimit(it) && lines.getOrNull(index - 1)?.asksForASum() == true }
                 ?.let { label -> line.dates.singleOrNull()?.let { Triple(line, label, it) } }
         }
     val (value, label, date) = found ?: return emptyList()
@@ -37,15 +37,10 @@ private fun DateLine.columnUnder(row: DateLine): Triple<DateLine, IntRange, Writ
     }
     val place = cells.indexOfFirst { isBareLimit(it) }.takeIf { it >= 0 } ?: return null
     val date = row.dates.singleOrNull { it.range.first in row.cells[place] } ?: return null
-    val said = "${text.substring(cells[place])}: ${text(row, date)}"
+    val said = "${text.substring(cells[place])}: ${row.text.substring(date.range)}"
     val value = DateLine(said)
     return value.dates.singleOrNull()?.let { Triple(value, 0 until cells[place].count(), it) }
 }
-
-private fun text(
-    row: DateLine,
-    date: WrittenDate,
-): String = row.text.substring(date.range)
 
 private fun DateLine.isBareLimit(cell: IntRange): Boolean =
     !cell.isEmpty() && BARE_LIMIT.matches(folded.substring(cell).trim(' ', ':'))
