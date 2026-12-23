@@ -6,7 +6,8 @@ import com.otusfoss.mail.core.text.wholeWords
  * Whether the mail asks for a booking, offers one or waits for a yes, so that a day in its words is
  * no event. It takes the subject or heading, or a sentence about this booking: one stray word such as
  * "our offers" in a footer says nothing. A mail that says it is confirmed keeps its day, whatever
- * else it offers. [title] is the folded subject and [lines] are all lines of the mail.
+ * else it offers. A shop that waits for whoever comes books nobody either. [title] is the folded
+ * subject and [lines] are all lines of the mail.
  */
 internal fun saysNotBooked(
     title: String,
@@ -20,10 +21,13 @@ internal fun saysNotBooked(
             .orEmpty()
     val headings = listOf(title, opening)
     val sentences = lines.distinctSentences()
+    val mail = "$title ${sentences.joinToString(" ")}"
+    val forAnyone = sentences.any { waitsForWhoeverComes(it, title, mail) }
     val pending =
         headings.any(::headsSomethingOpen) ||
             sentences.any { saysStillOpen(it, title) && !it.isSupposed() }
-    return pending && (headings + sentences).none(::saysConfirmed) && sentences.none(::isInvitedAtATime)
+    return forAnyone ||
+        (pending && (headings + sentences).none(::saysConfirmed) && sentences.none(::isInvitedAtATime))
 }
 
 /** "Your quote" heads an offer, and "Your quote visit" an appointment. A "pre-book" heads an advert. */

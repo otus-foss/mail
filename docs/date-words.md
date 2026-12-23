@@ -375,6 +375,10 @@ whether the sender can be trusted.
     - an event from a request, an offer, a quote, a price alert, a basket, a booking left unfinished
       or one that waits for a yes. The subject or heading must say so, or a sentence about this
       booking. A mail that says it is confirmed keeps its day beside any offer;
+    - an event that a shop or a host waits for anybody at (`PublicOccasion.kt`): an opening, a sale,
+      a tasting for customers, an open day, a webinar, a stand at a fair, a gift for the first ones.
+      The reader's own booking ("your appointment", "you're registered") keeps its day, and a shop's
+      word in passing ("after I close the shop") is no occasion;
     - from a mailing list, any event, and any deadline unless the subject speaks of a bill, a
       payment, a subscription, or a trial.
 
