@@ -11,6 +11,7 @@ The lines come in this order, and a mail shows only the ones it has:
 | Line | Says | Tap or button |
 | --- | --- | --- |
 | Messages | "5 of 6 messages", with the conversation's other folders, else "Latest" on the newest | Grows into the list of messages over the page |
+| No reply | "No reply yet" and "Sent a week ago", on mail a [reminder](reminders.md#mail-without-a-reply) brought back | |
 | Failed delivery | "Not delivered to Anna Berg and 2 others" | Opens the server's reply |
 | What it is about | One of a [one-time code](codes.md), a [parcel](tracking.md), an [invitation](jmap.md#invitations), a mailing list, or "Also in Invoices" | Copy, open, answer, Unsubscribe, or the Folders sheet |
 | Attachments | One file by name and size, or the count and their total size | **Save**, or opens a row for each file and **Save all** |

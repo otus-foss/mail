@@ -17,15 +17,17 @@ import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.domain.OwnAddress
 import com.otusfoss.mail.core.settings.domain.FilterLayout
+import com.otusfoss.mail.feature.inbox.domain.GoneFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.ListKind
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.folderIds
+import com.otusfoss.mail.feature.inbox.domain.without
 
 /**
  * What the filter panel offers on a page of the [accounts] "Show mail from" picks, [choice]: their
  * [addresses], or only the picked one, and their folders in [colorOf]. The page's [kind] decides
- * which filters it offers; only the Inbox filters by folder, as a folder's page already shows one.
+ * which filters it offers; only pages that span folders filter by folder.
  */
 fun filterOptions(
     accounts: List<AccountFolders>,
@@ -39,17 +41,19 @@ fun filterOptions(
     return FilterOptions(
         addresses = filterAddresses(addresses, choice),
         accounts = shown.map { it.filterAccount(colorOf) },
-        folders = kind == ListKind.Inbox,
+        folders = kind.spansFolders,
         readLater = shown.any { it.readLaterId != null },
         layout = layout,
         kind = kind,
+        gone = GoneFilters(accounts),
     )
 }
 
 /**
  * What the server needs to run [filters]: chosen folders of [accounts] with their subfolders, each
  * account's Read later folder, the user's [addresses], and the [logins] "Show mail from" picks.
- * Default filters need none of it, so they never load the list again.
+ * Default filters need none of it, so they never load the list again. An account or folder that is
+ * gone narrows nothing, so the other filters of a saved view keep working.
  */
 fun mailQuery(
     filters: InboxFilters,
@@ -57,14 +61,15 @@ fun mailQuery(
     addresses: List<AccountAddresses>,
     logins: Set<String>?,
 ): MailQuery {
-    if (filters.isDefault) return MailQuery()
+    val present = filters.without(GoneFilters(accounts))
+    if (present.isDefault) return MailQuery()
     val descendants = { login: String, id: String ->
         val account = accounts.firstOrNull { it.accountId == login }
         account?.folder(id)?.let { subtreeIds(account.folders, it) - id }.orEmpty()
     }
     return MailQuery(
-        filters = filters,
-        folderIds = folderIds(filters.folders, descendants),
+        filters = present,
+        folderIds = folderIds(present.folders, descendants),
         readLaterIds = accounts.mapNotNull { account -> account.readLaterId?.let { account.accountId to it } }.toMap(),
         addresses = addresses.associate { it.accountId to it.addresses.toSet() },
         logins = logins,

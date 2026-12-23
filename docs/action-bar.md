@@ -47,11 +47,31 @@ Actions that need a message, such as Archive in **Same everywhere** mode, are di
 Tapping a row opens the message as a page over the list (`MessageScreen`), and the back chevron and
 system Back close it. See [Read view](read-view.md) for the header and the lines above the text. The
 text body shows at once. Its text can be selected, and web and mail addresses in it are links
-(`LinkedText`). When the message has an HTML body, it replaces the text in the shared `HtmlView`,
-which scrolls on its own. Remote images stay hidden until the user taps **Show** on the images line.
-A tap on a blocked image's placeholder only asks, with an "Images blocked" toast whose **Show** loads
-them, since the placeholder sits inside the message's own HTML. A tapped link opens in the browser or
-mail app. While the page is open, accessibility services skip the list under it.
+(`LinkedText`), which open at once. When the message has an HTML body, it replaces the text in the
+shared `HtmlView`, which scrolls on its own. Remote images stay hidden until the user taps **Show** on
+the images line. A tap on a blocked image's placeholder only asks, with an "Images blocked" toast
+whose **Show** loads them, since the placeholder sits inside the message's own HTML. While the page is
+open, accessibility services skip the list under it.
+
+In HTML, a tapped link opens in the browser or mail app, and holding a web link shows its whole address in the
+**Link** sheet, with **Copy** and **Open link**. When a link's text is a web address on another site
+than the link opens, a tap or a hold shows "This link opens another site" with both addresses first.
+`LinkCheck` decides this on the device and never opens or looks up the link:
+
+- The site is the registrable domain, from the bundled Public Suffix List, and the sheets show it in
+  bold. An IP address has none, so the whole host counts.
+- `webAddress` finds the host by the WHATWG URL rules, as the browser does, so
+  `https://companya.example@evil.example/` belongs to `evil.example`.
+- `shownAddress` reads the link's whole visible text without invisible characters, quotes, and
+  punctuation around it. Text without `http` must end in a real top-level domain, and a bare name
+  such as `README.md` counts as a file.
+- A confirmed sender may name their own site (see [avatars](avatars.md)), since newsletters count
+  clicks through another domain. Holding such a link still shows the address it opens.
+- A web link that the message's markup hides from `HtmlView`, so its text is unknown, shows the
+  **Link** sheet on a tap too.
+
+Email and phone links open at once. The check does not see text that a style sheet hides, letters of
+other scripts that look like Latin ones, or text that the markup shows in reverse.
 
 The bar shows the **Open message** layout. **More actions** opens a menu in sections: what acts on
 the page's own message (the other reply, Forward, Mark read or unread, Flag, View details, Print),
@@ -83,8 +103,9 @@ This page replaced the Material `AlertDialog` preview and its `MessageActionRow`
 
 ### Selection
 
-Long-pressing a row selects it. While any row is selected, tapping a row adds or removes it
-instead of opening it, and long-pressing toggles it too. Dragging up or down after a long press,
+**Select** in a held row's [preview](inbox.md#preview) selects the row. Holding a draft selects it at
+once, since it has no preview. While any row is selected, tapping a row adds or removes it
+instead of opening it, and holding toggles it too. Dragging up or down after that hold,
 without lifting the finger, gives every row passed the pressed row's new state: drag from a newly
 selected row to select a run of messages, or from a deselected row to clear them. Dragging back
 restores the rows the finger leaves, and holding near the list's top or bottom edge scrolls it.
@@ -104,7 +125,7 @@ offer it:
 
 | Target | Actions | Offered on |
 | --- | --- | --- |
-| Messages | Read, Flag, Read later, Archive, Trash, Spam, Not spam, Restore, Delete forever, Move, Suggested move, Move to, Label as, Chain | Open message, selected messages |
+| Messages | Read, Flag, Read later, Remind me, Archive, Trash, Spam, Not spam, Restore, Delete forever, Move, Suggested move, Move to, Label as, Chain | Open message, selected messages |
 | One message | Rule for sender, Reply, Reply all, Forward, Follow up, Unsubscribe, Mute, Block sender, Show images | Open message |
 | List | Search, Filters, Filter, Go to, Mark all read, Select all, Empty spam or trash | Message list |
 | Draft | Send, Schedule send, Attach, Discard | Writing |
@@ -118,6 +139,8 @@ none of them can take it.
   when all have it. The label says which, such as **Mark read** or **Mark unread**.
 - **Read later** saves the messages not saved yet. Once all are saved, it offers to remove them.
   It is a choice only while Read later is on; see [Read later](folders.md#read-later).
+- **Remind me** opens the times for [a reminder](reminders.md). It is not offered on mail in
+  Scheduled, Trash, or Spam. No default bar holds it.
 - **Archive**, **Delete**, and **Spam** move each message that can take the action to its
   account's folder with the `archive`, `trash`, or `junk` role. Delete moves the message to Trash
   rather than deleting it for good. Spam is new and works like Delete:
@@ -205,7 +228,7 @@ menu does not offer it otherwise.
 Actions follow the same folder rights as before; see
 [folder pages and message actions](inbox.md#folder-pages-and-message-actions). An action the
 current messages cannot take stays in its slot, disabled with a `text3` icon, so the buttons never
-move. A swipe can be Read, Flag, Read later, Archive, Delete, Spam, Move, a Move to or Label as
+move. A swipe can be Read, Flag, Read later, Remind me, Archive, Delete, Spam, Move, a Move to or Label as
 button for one folder, or a chain; see [swipe actions](inbox.md#swipe-actions).
 
 **All actions**, under **Anywhere** in the picker, fits every bar. It shows a ⋯ icon, and tapping it

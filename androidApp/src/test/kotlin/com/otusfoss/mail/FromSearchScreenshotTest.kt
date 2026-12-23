@@ -16,6 +16,7 @@ import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.core.messages.domain.SendCancel
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
+import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.compose.presentation.ComposeAccount
 import com.otusfoss.mail.feature.compose.presentation.ComposeExits
 import com.otusfoss.mail.feature.compose.presentation.ComposeOrigin
@@ -76,7 +77,7 @@ class FromSearchScreenshotTest {
                             saveDelayMillis = 60_000,
                         )
                     }
-                ComposeScreen(state, ActionBehavior(), listOf("this@companya.example"), NoExits)
+                ComposeScreen(state, ActionBehavior(), listOf("this@companya.example"), NoExits, TemplatesState()) {}
             }
         }
         compose.waitForIdle()

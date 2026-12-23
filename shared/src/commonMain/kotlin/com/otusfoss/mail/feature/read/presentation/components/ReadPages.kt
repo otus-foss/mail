@@ -53,6 +53,7 @@ internal fun ReadPages(
             page,
             body,
             look.images(page, body, relayImages),
+            look.links,
             turning,
             state.scroll(page),
             quotes,

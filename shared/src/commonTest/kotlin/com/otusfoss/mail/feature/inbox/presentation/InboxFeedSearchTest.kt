@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MessageFlag
 import com.otusfoss.mail.core.messages.domain.ReadStatus
+import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.domain.withFlag
 import com.otusfoss.mail.core.text.TYPING_PAUSE_MILLIS
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
@@ -20,6 +21,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -95,6 +97,21 @@ class InboxFeedSearchTest {
             runCurrent()
             feed.show(MailScope.AllMail, plans)
             assertEquals(listOf("a"), feed.ids)
+        }
+
+    @Test
+    fun aSearchOfAllMailPlacesARemindedMailByWhenItArrived() =
+        searchTest {
+            val waiting =
+                feedMessage(
+                    "a",
+                ).copy(placedBy = RowPlacement(LocalDateTime(2030, 1, 1, 9, 0), upcoming = true))
+            val feed = InboxFeedState(mailSourceOf { InboxSnapshot(listOf(waiting)) }, this)
+            feed.refresh()
+            runCurrent()
+            assertNotNull(feed.messages.single().placedBy)
+            feed.show(MailScope.AllMail, plans)
+            assertNull(feed.messages.single().placedBy)
         }
 
     @Test

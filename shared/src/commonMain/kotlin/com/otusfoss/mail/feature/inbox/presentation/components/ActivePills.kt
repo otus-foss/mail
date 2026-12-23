@@ -66,14 +66,20 @@ internal fun folderFilterPill(
     options: FilterOptions,
 ): ActivePill {
     if (filters.folders.isNotEmpty()) return foldersPill(filters.folders.toList(), options)
-    val label =
-        when {
-            filters.includedBins.isEmpty() -> "All folders"
-            filters.allFolders -> "All + ${filters.binNames}"
-            else -> "+ ${filters.binNames}"
-        }
-    return symbolPill(label, Res.drawable.symbol_folder)
+    return symbolPill(folderFilterLabel(filters, options), Res.drawable.symbol_folder)
 }
+
+/** The folder filter in words: the chosen folders, such as "Clients +4", or else as [folderFilterPill] says. */
+internal fun folderFilterLabel(
+    filters: InboxFilters,
+    options: FilterOptions,
+): String =
+    when {
+        filters.folders.isNotEmpty() -> foldersValue(filters, options).text
+        filters.includedBins.isEmpty() -> "All folders"
+        filters.allFolders -> "All + ${filters.binNames}"
+        else -> "+ ${filters.binNames}"
+    }
 
 /** The chosen folders: overlapping folder glyphs, the first one's name, and how many others. */
 internal fun foldersPill(

@@ -129,12 +129,19 @@ private fun newsletter(
 ): PageFact.Newsletter? {
     val act = lines.act
     val list by produceState<MailingList?>(null, page.id) { value = act.list(page) }
-    val step = act.step(page)
+    val step = act.step(page, how)
     val older = list?.olderIds?.size ?: 0
     val left = step != NewsletterStep.Subscribed
     if (step == NewsletterStep.Archived || (left && older == 0)) return null
     val title = listName ?: list?.name ?: page.sender.shownName
     return PageFact.Newsletter(title, left, older) {
-        if (left) list?.let { act.archiveOlder(page, it) } else act.unsubscribe(page, how)
+        when {
+            // The line stays on screen while it closes, when a tap must not run its action again.
+            act.step(page, how) != step -> Unit
+
+            left -> list?.let { act.archiveOlder(page, it) }
+
+            else -> act.unsubscribe(page, how)
+        }
     }
 }

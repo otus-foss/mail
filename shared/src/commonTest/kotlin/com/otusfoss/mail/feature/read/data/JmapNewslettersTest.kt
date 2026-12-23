@@ -16,7 +16,7 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
-import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribeResult
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeDrafts
 import com.otusfoss.mail.testing.emailWriter

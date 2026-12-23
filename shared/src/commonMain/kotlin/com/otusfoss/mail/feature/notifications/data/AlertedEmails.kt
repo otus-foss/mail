@@ -1,20 +1,55 @@
 package com.otusfoss.mail.feature.notifications.data
 
+import com.otusfoss.core.jmap.GetMethod
+import com.otusfoss.core.jmap.GetResult
+import com.otusfoss.core.jmap.JmapCall
+import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.mail.core.codes.domain.CodeMail
 import com.otusfoss.mail.core.codes.domain.findSignInCode
 import com.otusfoss.mail.core.mail.EmailObject
+import com.otusfoss.mail.core.mail.EmailType
+import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.isSeen
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.domain.displayAddress
 import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.displayText
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.feature.notifications.domain.AlertFacts
+import com.otusfoss.mail.feature.notifications.domain.AlertRules
+import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import kotlin.time.Clock
+
+/**
+ * The alerted [ids] of [account]'s login whose mail would no longer alert: read, out of every
+ * mailbox it alerts from, or gone. It asks nothing for no ids.
+ */
+internal suspend fun Mailboxes.handledAlerts(
+    account: MailAccount,
+    ids: List<String>,
+    rules: AlertRules,
+): List<AlertedMail> {
+    if (ids.isEmpty()) return emptyList()
+    lateinit var emails: JmapCall<GetResult<EmailObject>>
+    val (folders, response) =
+        send(account) { emails = call(GetMethod(EmailType, account.id, JmapIds.Of(ids), ALERTED_PROPERTIES)) }
+    val inboxes = inboxIds(folders)
+    val alertable = alertableIds(folders)
+    val waiting =
+        response[emails]
+            .list
+            .filter { it.waitsIn(alertable) && rules.level(it.alertFacts(account.login.id, inboxes)) != null }
+            .map { it.id }
+            .toSet()
+    return ids
+        .filterNot { it in waiting }
+        .map { AlertedMail(account.login.id, it) }
+}
 
 internal fun inboxIds(folders: List<MailFolder>): Set<String> =
     folders
@@ -48,6 +83,9 @@ internal fun EmailObject.alertFacts(
         listId = listId,
         keywords = keywords.filterValues { it }.keys,
     )
+
+private val ALERTED_PROPERTIES =
+    listOf("id", "mailboxIds", "keywords", "receivedAt", "from", "to", "cc", "subject", LIST_ID_PROPERTY)
 
 private val QUIET_ROLES =
     setOf(MailboxRole.Sent, MailboxRole.Drafts, MailboxRole.Scheduled, MailboxRole.Junk, MailboxRole.Trash)

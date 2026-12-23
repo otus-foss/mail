@@ -22,6 +22,7 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.TypeFacet
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.InboxStorage
@@ -61,6 +62,7 @@ class JmapMailSource(
     private val clock: Clock = Clock.System
     private val counts = JmapMailCounts(connections, mailboxes, zone, clock)
     private val finder = JmapMailSearch(connections, cache, waiting, mailboxes, zone, sites, clock)
+    private val rows = JmapMailRows(connections, cache, waiting, mailboxes, zone, sites)
 
     override suspend fun messages(scope: MailScope): InboxSnapshot = messages(scope, MailQuery())
 
@@ -90,7 +92,7 @@ class JmapMailSource(
         query: MailQuery,
     ): InboxSnapshot =
         cacheErrors {
-            snapshot(
+            rows.listed(
                 connections.loginsReading(scope),
                 scope,
                 query,
@@ -114,6 +116,11 @@ class JmapMailSource(
             finder.find(connections.loginsReading(scope), ServerSearch(scope, query, search, limit))
         }
 
+    override suspend fun rowsOf(
+        mails: Set<MessageKey>,
+        cached: Boolean,
+    ): InboxSnapshot = cacheErrors { rows.of(connections.loginsReading(MailScope.AllMail), mails, cached) }
+
     /** Runs [sync] for each login [scope] reads, then reads the lists from the cache. */
     private suspend fun load(
         scope: MailScope,
@@ -131,7 +138,7 @@ class JmapMailSource(
                             async { syncLogin(login, scope, query, now, refreshDrafts, sync) }
                         }.awaitAll()
                 }
-            snapshot(selected, scope, query, now, failures.filterNotNull(), sites::find)
+            rows.listed(selected, scope, query, now, failures.filterNotNull(), sites::find)
         }
 
     /** Why [login] could not be brought up to date, or null when it was or the query reads none of it. */
@@ -171,36 +178,6 @@ class JmapMailSource(
         } catch (error: JmapException) {
             UnavailableAccount(login.name, error.toMailFailure(), cache.syncedAt(login.id))
         }
-    }
-
-    /**
-     * The cached rows of every selected login, merged so no list shows rows past where another
-     * list with more stops. A thread can be in several chosen mailboxes; it is listed once, with
-     * all of their emails.
-     */
-    private suspend fun snapshot(
-        selected: List<JmapLogin>,
-        scope: MailScope,
-        query: MailQuery,
-        now: Instant,
-        unavailable: List<UnavailableAccount>,
-        siteOf: suspend (JmapLogin) -> String,
-    ): InboxSnapshot {
-        val local = zone()
-        val pages =
-            coroutineScope {
-                selected
-                    .map { login ->
-                        async {
-                            val folders = mailboxes.cached(login.id)
-                            val view = CachedView(now, local, siteOf(login))
-                            val drafts = waiting.draftsOf(login.id)
-                            cache.withAccount(login.id) { it.cachedPages(login, folders, scope, query, view, drafts) }
-                        }
-                    }.awaitAll()
-                    .flatten()
-            }
-        return pages.toSnapshot(query, unavailable, selected.count { query.reads(it.id) })
     }
 
     private companion object {
@@ -258,6 +235,11 @@ internal suspend fun <T> cacheErrors(operation: suspend () -> T): T =
         throw InboxStorageException(error, InboxStorage.Cache)
     }
 
-private suspend fun WaitingMail.draftsOf(loginId: String): List<WaitingDraft> = drafts?.list?.waiting(loginId).orEmpty()
-
 private suspend fun WaitingMail.draftIds(loginId: String): Set<String> = draftsOf(loginId).map { it.id }.toSet()
+
+/** The drafts of [loginId] that wait on the device. */
+internal suspend fun WaitingMail.draftsOf(loginId: String): List<WaitingDraft> =
+    drafts
+        ?.list
+        ?.waiting(loginId)
+        .orEmpty()

@@ -152,13 +152,8 @@ private fun List<ListingPage<ListedRow>>.withWaiting(
     val own =
         waiting
             .filterNot { it.discarded }
-            .mapNotNull {
-                HeldMail(
-                    mapOf(it.id to it.toEmail(list.mailbox.id)),
-                    emptyMap(),
-                    emptyMap(),
-                ).row(it.id, list)
-            }.filter { check?.invoke(it) ?: true }
+            .mapNotNull { it.row(list) }
+            .filter { check?.invoke(it) ?: true }
     val others = map { page -> ListingPage(page.rows.filter { it.message.id !in replaced }, page.hasMore) }
     return others + ListingPage(own, hasMore = false)
 }

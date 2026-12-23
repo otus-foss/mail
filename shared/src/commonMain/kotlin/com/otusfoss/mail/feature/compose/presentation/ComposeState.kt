@@ -3,28 +3,25 @@ package com.otusfoss.mail.feature.compose.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.core.designsystem.mail.compose.elements.RichText
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftException
 import com.otusfoss.mail.core.messages.domain.DraftFailure
-import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.Signature
 import com.otusfoss.mail.core.messages.domain.answered
 import com.otusfoss.mail.core.messages.domain.answeredOriginal
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
-import com.otusfoss.mail.core.text.escapeHtml
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.compose.domain.preferredIdentity
 import com.otusfoss.mail.feature.compose.domain.startDraft
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -49,6 +46,7 @@ class ComposeState(
     private val drafts = services.drafts
     private val addressBook = services.addressBook
     private val scheduled = services.scheduled
+    private val follower = services.follower
     val accounts: List<ComposeAccount> get() = origin.accounts
 
     private val start = request.startDraft(origin.accountId, origin.ownAddresses)
@@ -109,6 +107,10 @@ class ComposeState(
     /** When Send has the server send the draft, as chosen in Send later; null sends it now. */
     var sendAt by mutableStateOf((request as? ComposeRequest.Resume)?.sendAt)
 
+    /** Whether and when the mail comes back without a reply, as chosen in Remind if no reply. */
+    val reminder =
+        DraftReminder((request as? ComposeRequest.Resume)?.replyWait, { sendAt }, origin.now)
+
     /** How far ahead the draft's account may schedule it, in seconds; 0 hides Schedule send. */
     val maxDelaySeconds: Long get() = delayLimits[draft.accountId] ?: 0L
 
@@ -127,10 +129,17 @@ class ComposeState(
     val edited: Boolean
         get() = draft.withTyped(recipients).content() != unwritten.content()
 
+    /** Whether there is a draft to come back to: one with something written, which is no edit of a scheduled mail. */
+    val canRemind: Boolean
+        get() = (request as? ComposeRequest.Resume)?.held == null && (edited || stored != null)
+
     /** Held while a save runs, so a reopen or send waits for the copy it writes. */
     internal val saving = Mutex()
     private var pending: Job? = null
-    private var stored by mutableStateOf(start.takeIf { it.emailId != null })
+
+    /** The copy saved last; null before the first save. */
+    internal var stored by mutableStateOf(start.takeIf { it.emailId != null })
+        private set
 
     // Undo can resume unsaved content with the id of an older copy.
     private var savedHere = false
@@ -167,13 +176,6 @@ class ComposeState(
         }
     }
 
-    /** Copies every change of [body] into [draft], which saves it. Runs until cancelled. */
-    suspend fun followBody() {
-        snapshotFlow { body.text to body.html }
-            .drop(1)
-            .collect { (text, html) -> edit { it.copy(body = text, html = html) } }
-    }
-
     fun edit(change: (Draft) -> Draft) {
         draft = change(draft)
         scheduleSave()
@@ -193,10 +195,18 @@ class ComposeState(
         scheduleSave()
     }
 
+    /** Saves what is new and hands the stored copy to [use] before a later save can replace it. */
+    suspend fun withSaved(use: suspend (MessageKey) -> Unit = {}) {
+        saving.withLock {
+            store()
+            stored?.key?.let { use(it) }
+        }
+    }
+
     /** Saves what is new without waiting; for leaving the page. */
     fun close() {
         pending?.cancel()
-        scope.launch { save() }
+        scope.launch { withSaved() }
     }
 
     /**
@@ -245,56 +255,40 @@ class ComposeState(
                 delay(saveDelayMillis)
                 // A later change, close, or discard cancels only the wait. The server may already hold
                 // the new copy, so a started save finishes and keeps its id for the next one to replace.
-                withContext(NonCancellable) { save() }
+                withContext(NonCancellable) { withSaved() }
             }
     }
 
-    private suspend fun save() =
-        saving.withLock {
-            val savedId = stored?.takeIf { it.accountId == draft.accountId }?.emailId
-            val current = draft.withTyped(recipients).copy(emailId = savedId, signature = signature)
-            val unchanged =
-                if (stored == null) {
-                    !edited
-                } else {
-                    savedHere && current.copy(emailId = null) == stored?.copy(emailId = null)
+    /** Saves what is new, while [saving] is held. */
+    private suspend fun store() {
+        val savedId = stored?.takeIf { it.accountId == draft.accountId }?.emailId
+        val current = draft.withTyped(recipients).copy(emailId = savedId, signature = signature)
+        val unchanged =
+            if (stored == null) {
+                !edited
+            } else {
+                savedHere && current.copy(emailId = null) == stored?.copy(emailId = null)
+            }
+        if (finished || unchanged || asOpened) return
+        drafts.save(current).fold(
+            onSuccess = { id ->
+                val previous = stored
+                stored = current.copy(emailId = id)
+                savedHere = true
+                // The user may have moved the draft to another account while it saved.
+                if (draft.accountId == current.accountId) draft = draft.copy(emailId = id)
+                val unuploaded = current.attachments.any { !it.uploadedTo(current.accountId) }
+                notice = waitingDraftNotice(unuploaded).takeIf { isDeviceDraftId(id) }
+                previous?.takeIf { it.accountId != current.accountId }?.let {
+                    it.key?.let { from -> follower.moved(from, MessageKey(current.accountId, id)) }
+                    it.discardCopy(drafts)
                 }
-            if (finished || unchanged || asOpened) return@withLock
-            drafts.save(current).fold(
-                onSuccess = { id ->
-                    val previous = stored
-                    stored = current.copy(emailId = id)
-                    savedHere = true
-                    // The user may have moved the draft to another account while it saved.
-                    if (draft.accountId == current.accountId) draft = draft.copy(emailId = id)
-                    val unuploaded = current.attachments.any { !it.uploadedTo(current.accountId) }
-                    notice = waitingDraftNotice(unuploaded).takeIf { isDeviceDraftId(id) }
-                    previous?.takeIf { it.accountId != current.accountId }?.discardCopy(drafts)
-                },
-                onFailure = {
-                    notice = ((it as? DraftException)?.failure ?: DraftFailure.Mail(MailFailure.ServerProblem)).notice
-                },
-            )
-        }
-}
-
-private suspend fun Draft.discardCopy(drafts: DraftRepository) {
-    val savedId = emailId ?: return
-    drafts.discard(accountId, savedId)
-}
-
-/**
- * What the user wrote, without the sending identity, the account, the stored copy's id, or the
- * signature, which follows the identity.
- */
-private fun Draft.content(): Draft = copy(from = null, accountId = "", emailId = null, signature = Signature())
-
-/** Plain text as paragraphs, for a body that starts without formatting. */
-private fun String.plainHtml(): String =
-    if (isEmpty()) {
-        ""
-    } else {
-        lines().joinToString("") { "<p>" + it.escapeHtml() + "</p>" }
+            },
+            onFailure = {
+                notice = ((it as? DraftException)?.failure ?: DraftFailure.Mail(MailFailure.ServerProblem)).notice
+            },
+        )
     }
+}
 
 private const val SAVE_DELAY_MILLIS = 2_000L

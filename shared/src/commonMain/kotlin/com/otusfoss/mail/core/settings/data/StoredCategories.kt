@@ -42,6 +42,6 @@ private fun senderCategory(line: String): Pair<String, MailCategory>? {
     return (address to category).takeIf { address.isNotEmpty() }
 }
 
-private const val CATEGORIES = "inbox_categories"
-private const val HIDDEN_CATEGORIES = "hidden_inbox_categories"
-private const val SENDER_CATEGORIES = "sender_categories"
+internal const val CATEGORIES = "inbox_categories"
+internal const val HIDDEN_CATEGORIES = "hidden_inbox_categories"
+internal const val SENDER_CATEGORIES = "sender_categories"

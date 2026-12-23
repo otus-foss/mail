@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.threadKey
+import com.otusfoss.mail.core.reminders.domain.unreminded
 import com.otusfoss.mail.feature.inbox.domain.FoundMail
 
 /**
@@ -31,11 +32,14 @@ internal class FeedRows(
         return kept
     }
 
-    /** The shown rows a search of [scope] starts with. */
+    /**
+     * The shown rows a search of [scope] starts with. A search of all mail places them by when they
+     * arrived, not by a reminder, as it does the ones it finds.
+     */
     fun coveredBy(scope: MailScope): List<MailMessage> =
         when (scope) {
             mailScope() -> messages
-            MailScope.AllMail -> messages.filterNot { it.location.mailboxRole?.isBin == true }
+            MailScope.AllMail -> messages.filterNot { it.location.mailboxRole?.isBin == true }.map { it.unreminded() }
             else -> emptyList()
         }
 

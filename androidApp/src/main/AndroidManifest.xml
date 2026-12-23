@@ -35,6 +35,13 @@
         <category android:name="android.intent.category.DEFAULT" />
         <data android:scheme="mailto" />
       </intent-filter>
+      <!-- The browser's way back from a provider's sign-in page; AndroidSignInBrowser.kt reads it. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="${applicationId}" />
+      </intent-filter>
     </activity>
     <!-- One launcher entry per app icon; LauncherIcon.kt enables the one the settings pick. -->
     <activity-alias
@@ -212,6 +219,8 @@
     </service>
     <!-- Hears the Archive and Mark read buttons on new-mail alerts. -->
     <receiver android:name=".AlertActionReceiver" android:exported="false" />
+    <!-- Hears the alarm of the next reminder. -->
+    <receiver android:name=".ReminderAlarmReceiver" android:exported="false" />
     <!-- Lends opened attachments to the app that shows them, one file at a time. -->
     <provider
       android:name="androidx.core.content.FileProvider"

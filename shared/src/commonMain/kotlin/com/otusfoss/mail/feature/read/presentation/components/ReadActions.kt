@@ -30,7 +30,7 @@ internal class ReadActions(
 
 /**
  * The Read view's actions on the [parts]' row, with the bar's big button replying to all of the
- * [page]'s people or to its sender. A forward carries the page's files.
+ * [page]'s people or to its sender.
  * [extras] is what only this view can do with the page.
  */
 @Composable
@@ -42,7 +42,7 @@ internal fun rememberReadActions(
     val row = parts.row
     val actions = parts.actions
     val replies = parts.read.replies
-    val files = parts.content(page)?.attachments.orEmpty()
+    val forward = rememberForward(parts, page)
     val role = actions?.cleanup?.role?.invoke(row)
     val saved = actions?.saved()
     val wanted = saved?.showsSuggestedMove(ActionBarPlace.Message, role) == true
@@ -52,7 +52,8 @@ internal fun rememberReadActions(
             actions,
             listOf(row),
             moves = MoveOptions(parts.moveChoice::choose, suggestion),
-            page = PageSubject(page, role, replies.onCompose, replies.scheduled, files, extras),
+            page = PageSubject(page, role, replies.onCompose, forward, replies.scheduled, extras),
+            onChosen = parts::close,
         )
     return ReadActions(
         subject,

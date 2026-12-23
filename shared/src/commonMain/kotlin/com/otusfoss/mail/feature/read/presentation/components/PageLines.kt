@@ -73,6 +73,7 @@ internal class PageLines(
         val files = content?.attachments.orEmpty()
         return listOf(
             line to conversation,
+            line to (act.reminders != null),
             line * DELIVERY_ROOM to inSent(page),
             // An invite with its answers, or a parcel with its number and the mails about it.
             line * 2 to true,
@@ -95,8 +96,8 @@ internal fun ReadState.messageCount(row: MailMessage): Int =
 
 /**
  * Everything the app knows about the page at [index], a line each on one surface: the message
- * history, a failed delivery, what the mail is about, its files, and its images. A line opens its
- * room as it comes and closes it as it goes, so the text slides.
+ * history, that nobody replied, a failed delivery, what the mail is about, its files, and its
+ * images. A line opens its room as it comes and closes it as it goes, so the text slides.
  */
 @Composable
 internal fun ReadLines(
@@ -116,6 +117,7 @@ internal fun ReadLines(
     }
     ContextLines {
         LineSlot(index.takeIf { lines.conversation }) { HistoryLine(lines, it) }
+        lines.act.reminders?.let { NoReplyLine(page, it, lines.source.today) }
         DeliveryLine(lines, page)
         LineSlot(pageFact(lines, page, index, body)) { FactLine(lines, page, it) }
         LineSlot(pageFiles(lines, page, content)) { FilesLine(lines, page, it) }

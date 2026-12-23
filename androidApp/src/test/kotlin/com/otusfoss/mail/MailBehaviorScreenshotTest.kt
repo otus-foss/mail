@@ -3,10 +3,16 @@ package com.otusfoss.mail
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.mail.app.App
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehavior
+import com.otusfoss.mail.core.settings.domain.MailTemplate
+import com.otusfoss.mail.core.settings.domain.TemplateStore
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.core.settings.presentation.TemplatesState
+import com.otusfoss.mail.core.storage.DeviceStore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,6 +36,19 @@ class MailBehaviorScreenshotTest {
         compose.showSettingsPage(MailBehaviorState(initial = changed), "Mail behavior")
         compose.onNodeWithText("Show quoted text").performScrollTo()
         compose.screenshot("settings/mail_behavior_swipes")
+    }
+
+    @Test
+    fun writingRowsWithTemplates() {
+        val saved = DeviceStore(InMemoryStringMapStore(), TemplateStore)
+        TemplatesState(saved).apply { repeat(3) { save(MailTemplate("$it", "Template $it", "<p>Hi</p>", "Hi")) } }
+        compose.show {
+            App(services = FakeFolderServer().services(templates = saved), behaviorState = behavior)
+        }
+        compose.openSettings()
+        compose.tapRow("Mail behavior")
+        compose.onNodeWithText("3 saved on this device").performScrollTo()
+        compose.screenshot("settings/mail_behavior_writing")
     }
 
     @Test

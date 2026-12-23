@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.inbox.domain
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlin.time.Instant
 
 /** An account that could not be loaded; [syncedAt] is when its cached mail last matched the server. */
@@ -20,6 +21,8 @@ data class InboxSnapshot(
     val hasMore: Boolean = false,
     /** How many accounts this load asked, so [unavailable] can tell some of them from all. */
     val accounts: Int = 1,
+    /** Mail [MailSource.rowsOf] was asked for that the server no longer has. */
+    val gone: Set<MessageKey> = emptySet(),
 )
 
 interface MailSource {
@@ -65,6 +68,16 @@ interface MailSource {
         query: MailQuery,
         search: InboxSearch,
         limit: Int,
+    ): InboxSnapshot = InboxSnapshot(emptyList())
+
+    /**
+     * The rows of the conversations that hold [mails], from whatever folder they are in; only what
+     * the device has while [cached]. Mail in Trash or Spam alone gives no row. A failed request says
+     * nothing about the mail it asked for.
+     */
+    suspend fun rowsOf(
+        mails: Set<MessageKey>,
+        cached: Boolean,
     ): InboxSnapshot = InboxSnapshot(emptyList())
 
     /** How many messages of [scope] [query] keeps; null when the source cannot count them. */

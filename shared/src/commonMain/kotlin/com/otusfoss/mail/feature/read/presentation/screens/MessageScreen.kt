@@ -44,6 +44,7 @@ import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.rememberMoveChoice
 import com.otusfoss.mail.core.messages.presentation.shortLabel
+import com.otusfoss.mail.core.newsletters.presentation.components.UnsubscribeWebPrompt
 import com.otusfoss.mail.feature.read.presentation.HeaderShrink
 import com.otusfoss.mail.feature.read.presentation.PageScroll
 import com.otusfoss.mail.feature.read.presentation.ReadContext
@@ -61,7 +62,6 @@ import com.otusfoss.mail.feature.read.presentation.components.ReadQuickView
 import com.otusfoss.mail.feature.read.presentation.components.ReadSheets
 import com.otusfoss.mail.feature.read.presentation.components.ReadTop
 import com.otusfoss.mail.feature.read.presentation.components.ReadTopText
-import com.otusfoss.mail.feature.read.presentation.components.UnsubscribeWebPrompt
 import com.otusfoss.mail.feature.read.presentation.components.pageExtras
 import com.otusfoss.mail.feature.read.presentation.components.readDetailsHeight
 import com.otusfoss.mail.feature.read.presentation.components.rememberLineActions
@@ -103,7 +103,7 @@ fun MessageScreen(
     val page = state.pages[index].withContent(parts.content(state.pages[index]))
     SideEffect { state.shownId = page.id }
     val confirmation = rememberConfirmation()
-    val look = rememberPageLook(parts)
+    val look = rememberPageLook(read, state, message)
     val act = rememberLineActions(read)
     val readActions = rememberReadActions(parts, page, parts.pageExtras(page, look, act))
     val menu =
@@ -197,7 +197,7 @@ private fun ReadLayout(
             collapse::value,
         )
     }
-    lines.act.UnsubscribeWebPrompt()
+    lines.act.leaving?.let { UnsubscribeWebPrompt(it, lines.act.openLink) }
 }
 
 /** The header's [HeaderShrink] as the page follows [scroll]; another page starts with the full header. */

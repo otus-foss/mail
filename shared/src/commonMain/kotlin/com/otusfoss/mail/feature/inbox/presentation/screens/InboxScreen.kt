@@ -41,6 +41,7 @@ import com.otusfoss.mail.feature.inbox.presentation.components.OpenedMessage
 import com.otusfoss.mail.feature.inbox.presentation.components.PanelLook
 import com.otusfoss.mail.feature.inbox.presentation.components.PanelOpens
 import com.otusfoss.mail.feature.inbox.presentation.components.PanelOverList
+import com.otusfoss.mail.feature.inbox.presentation.components.SaveViewLayer
 import com.otusfoss.mail.feature.inbox.presentation.components.SearchFieldActions
 import com.otusfoss.mail.feature.inbox.presentation.components.grownWith
 import com.otusfoss.mail.feature.inbox.presentation.components.inboxBar
@@ -74,7 +75,6 @@ fun InboxScreen(
     val page = shownPage(state, context, filters).sortedInto(sorted).copy(rowLook = inbox.look)
     val activeFilters = rememberActiveFilters(filters, page.filterOptions, messages, dateFormatter)
     var panelHeight by remember { mutableStateOf(0.dp) }
-    val measuredPanel = panelSize { panelHeight = it }
     val loaded = LoadedMail(messages, sorted.listed, status)
     val headerActions = rememberHeaderActions(state, page, filters, loaded, rows, onOpenNavigation, dateFormatter)
     val selecting = rows.panelSelection(sorted.listed.messages)
@@ -85,7 +85,7 @@ fun InboxScreen(
             Modifier.fillMaxSize(),
             base = {
                 ActionBarHost(
-                    bar = inboxBar(loaded, state, rows, messageActions, context, headerActions),
+                    bar = inboxBar(loaded, state, rows, messageActions, page, headerActions, dateFormatter),
                     Modifier
                         .fillMaxSize()
                         // The control panel draws behind the status bar and pads itself.
@@ -108,7 +108,7 @@ fun InboxScreen(
                                 dateFormatter,
                                 headerActions,
                                 PanelLook(collapse, unreadCount, activeFilters, sorted.tabs, selecting),
-                                measuredPanel.then(modifier),
+                                panelSize { panelHeight = it }.then(modifier),
                             )
                         },
                     ) { topInset, collapse ->
@@ -124,7 +124,8 @@ fun InboxScreen(
         ) {
             page.readView.Show(OpenedMessage(it, status.notice, state.mixesFolders(filters, page), rows.close))
         }
-        InboxLayers(page, panelHeight, headerActions.overlays, rows.moveChoice, messageActions)
+        InboxLayers(page, panelHeight, headerActions.overlays, rows, messageActions, dateFormatter)
+        SaveViewLayer(page, state, headerActions)
     }
 }
 
@@ -215,16 +216,16 @@ private fun InboxEmptyContent(
     onRefresh: () -> Unit,
 ) {
     // The server leaves out mail the applied filters hide, so an empty list may still be a filtered one.
-    val narrowed = !filters.applied.isDefault
+    val narrowed = filters.applied != filters.home
     InboxEmptyState(
-        context.emptyTitle,
+        context,
         state.searching,
         messages.isNotEmpty() || narrowed,
         state.filtered || narrowed,
         status,
         onReset = {
             state.reset()
-            filters.update(InboxFilters())
+            filters.update(filters.home)
         },
         onRefresh = onRefresh,
     )

@@ -18,6 +18,7 @@ import com.otusfoss.mail.core.settings.domain.FilterLayout
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.core.settings.domain.InboxContents
 import com.otusfoss.mail.core.settings.domain.InboxPill
+import com.otusfoss.mail.core.settings.domain.KeepMail
 import com.otusfoss.mail.core.settings.domain.ListBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehaviorStore
@@ -55,6 +56,7 @@ class KeyValueMailBehaviorStore(
                 lettersAtEnd = flag(LETTERS_AT_END, MailBehavior().lettersAtEnd),
                 // A device that never saved it has not finished the first run.
                 onboarded = flag(ONBOARDED, false),
+                keepMail = KeepMail.decode(string(KEEP_MAIL)?.let(TextCodec.Lines.decode).orEmpty()),
             )
         }
 
@@ -71,6 +73,7 @@ class KeyValueMailBehaviorStore(
             put(UPDATE_TOASTS, behavior.updateToasts)
             put(LETTERS_AT_END, behavior.lettersAtEnd)
             put(ONBOARDED, behavior.onboarded)
+            put(KEEP_MAIL, TextCodec.Lines.encode(KeepMail.encode(behavior.keepMail)))
         }
     }
 }
@@ -186,24 +189,25 @@ private const val OTUS_ROUTE = "otus"
 private const val OWN_ROUTE = "own:"
 private const val IMAGE_ROUTE = "image_route"
 
-private const val MARK_READ_ON_OPEN = "mark_read_on_open"
-private const val READ_LATER = "read_later"
-private const val QUICK_VIEW = "quick_view_modules"
-private const val PILLS = "inbox_pills"
+internal const val MARK_READ_ON_OPEN = "mark_read_on_open"
+internal const val READ_LATER = "read_later"
+internal const val QUICK_VIEW = "quick_view_modules"
+internal const val PILLS = "inbox_pills"
 
-private const val SHOW_QUOTES = "show_quotes"
-private const val UPDATE_TOASTS = "update_toasts"
-private const val LETTERS_AT_END = "contact_letters_at_end"
+internal const val SHOW_QUOTES = "show_quotes"
+internal const val UPDATE_TOASTS = "update_toasts"
+internal const val LETTERS_AT_END = "contact_letters_at_end"
 private const val ONBOARDED = "onboarded"
-private const val PHOTO_CLEANING = "photo_cleaning"
+private const val KEEP_MAIL = "keep_mail"
+internal const val PHOTO_CLEANING = "photo_cleaning"
 private const val RECENT_FROM = "recent_from"
-private const val SIGNATURE_IN_REPLIES = "signature_in_replies"
-private const val UNDO_SEND_SECONDS = "undo_send_seconds"
-private const val INBOX = "inbox_contents"
-private const val FILTERS = "filter_layout"
-private const val LIST = "mail_list"
-private const val REMOTE_IMAGES = "remote_images_setting"
-private const val PREFETCH = "body_prefetch"
+internal const val SIGNATURE_IN_REPLIES = "signature_in_replies"
+internal const val UNDO_SEND_SECONDS = "undo_send_seconds"
+internal const val INBOX = "inbox_contents"
+internal const val FILTERS = "filter_layout"
+internal const val LIST = "mail_list"
+internal const val REMOTE_IMAGES = "remote_images_setting"
+internal const val PREFETCH = "body_prefetch"
 
 // The keys the setting had while images loaded always, and before that, by default.
 private const val ALWAYS_REMOTE_IMAGES = "load_remote_images"

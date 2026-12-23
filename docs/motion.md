@@ -13,9 +13,9 @@ choosing a speed and a curve are in [AGENTS.md](../AGENTS.md#motion).
 | Toggle switch, reorder shift, action bar collapse | `Fast`, 160 ms | Standard |
 | Outgoing text | `Fast`, 160 ms | Exit |
 | Context panel modes, inbox search mode, row selection, swipe flash, list item changes | `Normal`, 240 ms | Standard |
-| Sheet and incoming text | `Normal`, 240 ms | Enter |
+| Sheet, mail preview, and incoming text | `Normal`, 240 ms | Enter |
 | Read view page turn, swiped or picked in the message list | `Normal`, 240 ms | Enter |
-| Sheet and sidebar closing | `Normal`, 240 ms | Exit |
+| Sheet, mail preview, and sidebar closing | `Normal`, 240 ms | Exit |
 | Sidebar opening | `Relaxed`, 300 ms | Enter |
 | Swiped row settling | `Relaxed`, 300 ms | Standard |
 

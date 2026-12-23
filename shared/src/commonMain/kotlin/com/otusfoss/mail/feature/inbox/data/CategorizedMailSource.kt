@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.categories.domain.CategoryVerdict
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
@@ -44,6 +45,11 @@ class CategorizedMailSource(
         search: InboxSearch,
         limit: Int,
     ): InboxSnapshot = source.search(scope, query, search, limit).sorted()
+
+    override suspend fun rowsOf(
+        mails: Set<MessageKey>,
+        cached: Boolean,
+    ): InboxSnapshot = source.rowsOf(mails, cached).sorted()
 
     private suspend fun InboxSnapshot.sorted(): InboxSnapshot {
         if (!records.active) return this

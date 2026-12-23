@@ -35,10 +35,8 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
   lists each address once. A reply to mail the account sent goes to that mail's recipients.
 - **Forward** gets "Fwd: " unless the subject already starts with "Fwd:" or "Fw:". The quote
   holds a "Forwarded message" block with From, Date, Subject, To, and Cc when present, then the
-  original text, which ends with the same note when only its start was loaded. The original's
-  files, without the images its HTML shows inline, attach as chips that ✕ removes. The draft
-  names their existing blobs, so nothing downloads or uploads again (RFC 8621, section 4.6). A
-  forward moved to another account cannot carry them, as with a reopened draft's files.
+  original text, which ends with the same note when only its start was loaded. It carries the
+  original's files; see [Forwarded files](#forwarded-files).
 
 ### Sending from
 
@@ -96,9 +94,10 @@ chevron returns there. The floating panel shows the title, **New message**, **Re
   field for the next address returns once it opens. A line that holds text, or that the user typed
   in, stays open.
 
-The ⋯ menu holds **Add Bcc**, which turns into **Remove Bcc** and then clears Bcc, and
-**Discard draft**. A new message or forward starts with the cursor in To; a reply starts with
-nothing focused.
+The ⋯ menu holds **Add Bcc**, which turns into **Remove Bcc** and then clears Bcc, **Templates**,
+which opens the [Templates](#templates) sheet, and **Discard draft**. Once something is written it
+also holds **Remind me**; see [Reminders](reminders.md). A new message or forward starts with the
+cursor in To; a reply starts with nothing focused.
 
 ### Bottom bar
 
@@ -155,7 +154,8 @@ upload" rather than going with it. **Ask each time**, the default, shows a sheet
 details** attach without asking. Other files, such as GIF, attach unchanged. A file larger than this limit
 says "File is too large"; any other failure says "Couldn't upload", and tapping the chip
 offers Retry. ✕ removes a file. Choosing an identity of another account uploads every file again there,
-because a blob belongs to one account.
+because a blob belongs to one account. A file only the server holds, such as one of a forward or
+of a reopened draft, downloads first.
 
 A save or send puts each file uploaded to the draft's account after the body in
 `multipart/mixed`, by its `blobId`, with its name and `disposition: attachment`. A file still
@@ -176,6 +176,21 @@ tag. Deleting the image with Backspace right after it removes the file too.
 The signature editor uses the same image bar, with Small, Medium, and Large and Remove image. A save or send puts each inline image beside the HTML in
 `multipart/related` with its `cid` and `disposition: inline`, so the mail shows it where it
 sits; the plain-text part leaves it out.
+
+### Forwarded files
+
+A forward starts with the original's files as chips that ✕ removes; a reply and a reply to all
+start without them. The images the original shows in its body attach too, after the files, since
+the quote is text and cannot show them.
+
+The draft names the blobs the account already holds, so nothing downloads or uploads while it
+stays in that account (RFC 8621, section 4.6). The upload limit counts only when the draft moves
+to another account, and moving back uses the first blobs again. A file without a name shows as
+"Attachment" and is sent without one.
+
+Read opens a forward once the message's body has loaded. When the body cannot load, as offline
+for a message never opened, the forward quotes the preview, ends with the note that the rest is
+missing, and carries no files.
 
 ### Signatures
 
@@ -210,6 +225,36 @@ The server keeps an upload that nothing uses yet for at least an hour (RFC 8620,
 **Copy signature** copies from one other address, which needs a signature, to this one, or from
 this one to several others, and shows "Signature copied".
 
+### Templates
+
+A template is a named piece of formatted text, such as a reply the user sends often. It has no
+subject, attachments, inline images, or placeholders.
+
+The ⋯ menu's **Templates** opens a sheet with each template's name and the start of its text.
+Choosing one inserts it at the cursor and leaves the cursor after it. Nothing is replaced: with a
+selection, the template goes after it. At the end of a line that holds text, it starts its own
+paragraph, so a template inserted after "Hi Mara," sits below the greeting. In the middle of a
+line or on an empty line it goes in as is. If the body never had focus, it goes after the last
+text. One undo removes it.
+
+**Save this text as a template** shows once the body has text. It asks for a name and saves the
+body without the quote, the signature, and images. A name is taken when another template has it,
+ignoring case and outer spaces.
+
+Settings › Mail behavior › **Templates** lists the templates. The plus button and each row open
+the editor, with **Name** and **Text**. Like the signature editor, it saves a second after the
+last change and when the page closes. A blank or taken name is not saved: the template keeps the
+name it had. Emptied text is not saved either: the template keeps the text it had. On a new template without a usable name, the first Back stays and focuses **Name**,
+and the next one discards it. **Delete template** acts at once, returns to the list, and shows
+"Template deleted" with Undo, which puts the template back in its place. A save that fails says
+"Couldn't save the template." under the name and keeps what was typed.
+
+Templates are kept on the device, for every account, and stay when an account is removed.
+`TemplateStore` ("templates") holds them in saved order as one value, sealed like the other
+[device stores](storage.md#encryption) and left out of backups. `TemplatesState` reads and writes
+it. A value that no longer reads moves to the store's `unreadable` value before anything is saved
+over it.
+
 ### Saving
 
 `ComposeState` saves the draft two seconds after the last change, and again when the page
@@ -225,6 +270,12 @@ offline. The draft is kept on this device and saves to Drafts when you're back o
 copy gets its own Message-ID. A save that gets no answer may still have stored its copy, so while
 the app runs it remembers that Message-ID, and the next save in that account looks for it in
 Drafts with the `header` filter and destroys what it finds, other than the copy it just stored.
+
+A server may name a file by the message that holds it, as Stalwart does, so the ids Write opened a
+draft with stop working once a save destroys that copy. After each save `DraftFiles` reads the ids
+the files have in the new copy, and the next save, send, or download uses those. They are kept by
+account while the app runs. When the server does not say them all, the older ids stay in use and the
+old copy stays in Drafts beside the new one.
 
 ### Sending
 
@@ -365,6 +416,48 @@ A server refuses a hold in the past. So a message whose time has passed before i
 server, or is less than 2 seconds ahead, goes at once, and its toast says "Sent". That happens on
 a device that was offline over the time, and when Write stays open past it.
 
+### Remind if no reply
+
+The ⋯ menu's **Remind if no reply** picks when the mail comes back if nobody answered it: **In 3
+days**, **In a week**, **In two weeks**, each at 8:00, or **Pick date and time** within a year. A
+notice above the bar, under the scheduled one, says "Reminds Fri Nov 6 if no reply" with Change,
+which opens the sheet again. There the time in use has a check, and **Don't remind** takes it off.
+
+`ReplyWait` keeps the choice as days after sending or as a picked time, so `DraftReminder` counts
+again when the schedule changes. A picked time that a later schedule passes becomes three days after
+the new time. Undo, Edit of a scheduled mail, and an offer to open an unsent mail bring the choice
+back in Write. Drafts do not store it, as they do not store a scheduled time.
+
+`OutboxEntry.replyWait` carries the choice to the send, and `OutboxReminders` sets a `Reminder` whose
+reason is `ReminderReason.NoReply` in the device's `Reminders`:
+
+- A message that went sets it before the outbox forgets the message. One whose answer was lost sets
+  it once the lookup finds that it went, counted from the try that sent it.
+- A message the server holds, for Undo or for its scheduled time, sets it as soon as the server has
+  it, since the message then goes without the app. A scheduled mail waits from its scheduled time.
+- A send that Undo, Edit, Send now, or Cancel send stopped drops it. `RemindedSends` does that for
+  scheduled mail. Send now and Edit set it again with the next send. A cancel that came too late
+  leaves it, since the mail went. A reminder the user asked for on the same mail stays.
+- When it cannot be set, the message stays in the outbox with only its reminder left and never goes
+  again. A "Sent, but couldn't set the reminder" toast offers Retry, which sets only the reminder. For
+  a scheduled mail, which has not gone, the toast says "Couldn't set the reminder" beside the one
+  with Undo. The outbox tries again when Mail starts, and the toast shows again if that fails.
+
+When the time comes, `ReminderRules` asks `JmapReplyLookup` whether anyone answered. A reply, or a
+mail that is a draft again or was deleted, drops the reminder without a word. No reply brings the mail
+back, and an answer that could not be read is asked for again. `RepliedReminders` asks the same when new
+mail arrives, in the background or while Mail is open, for mail with such a reminder only. A reply then
+ends the reminder while it waits and after the mail came back.
+
+Another person's message counts as a reply when it arrived in the thread after the mail went out, or
+when its `In-Reply-To` or `References` names the mail. Mail from any of the user's own addresses,
+automatic replies (RFC 3834), and delivery and read reports do not count. A lookup that fails is
+`Unknown`, never "no reply", and so is a possible reply while the user's own addresses cannot be read. A
+server that cannot search headers leaves the answer to the thread.
+
+Once the mail came back, its page in the Read view shows "No reply yet" and how long ago it went out
+above the bar. The strip stays after the mail was opened and folds away when somebody replies.
+
 ### Scheduled folder
 
 Mail finds the Scheduled folder by the `scheduled` role only (IANA IMAP Mailbox Name Attributes).
@@ -459,14 +552,15 @@ it saves over that copy like any other draft.
 - A file that cannot upload, such as one too large, keeps Send disabled until it is removed.
 - The total size is not checked against the server's `maxSizeAttachmentsPerEmail`; the server
   refuses such a message when it is sent.
-- A forward does not carry the original's attachments, and received attachments cannot be
-  opened yet ([Mail #25](https://github.com/otus-foss/mail/issues/25)).
+- A draft moved to another account deletes the old copy once the new one is saved, also while a
+  file is still on its way. If a reopened draft's upload then fails, Retry may find nothing to
+  download.
 - Crop and rotate, shown on the image options board, is not built.
 - Some keyboards send no Backspace key at the start of a line, so deleting an image that way may
   not work; its chip's ✕ always does.
 - Photos larger than 4096 px on a side show no preview, though they still send.
 - Picked files are read again for each upload while the app runs; a draft reopened after the app
-  closed cannot upload its files to another account.
+  closed downloads them from its saved copy instead.
 - iOS does not open `mailto:` links yet; it would need Mail registered for the `mailto` URL
   scheme and the link handed to `MailRequests.compose`.
 - iOS has no background job for the outbox, so a message the device held, or one waiting for
@@ -509,13 +603,18 @@ reading the submissions after a refused or lost cancel. `ScheduledChangesTest` c
 and `ScheduledFilingTest` filing scheduled mail between Drafts, Sent, and Scheduled.
 `ComposeAttachmentsTest` covers uploading a picked file, retrying a failed upload, uploading again
 after a move to another account, and removing a file. `ComposeAttachmentScreenTest` renders the
-chips under the body. `ComposeRecipientsTest` covers
+chips under the body. `ForwardTest`, `MessageExtrasTest`, and `ReadForwardTest` cover what a
+forward takes from the message, `ComposeForwardedFilesTest` its files as the draft changes account,
+and `ComposeForwardScreenTest` renders them. `ComposeRecipientsTest` covers
 chips, editing a chip, and suggestions. `ComposeScreenTest` types a draft into chips, checks that
 Send names its recipients, sends a draft, asks about a missing subject, saves on Back, chooses an
 identity of another account from the dropdown, adds Bcc and discards from the ⋯ menu, and opens
 a forward's quote. `ReplyThreadScreenTest` covers the thread rows, the folded thread, the folded
 To line, and the quote choice in the sheet; `JmapThreadHistoryTest` the thread request and
 `ReplyQuoteTest` the quote modes. `SignatureTest`, `SignaturesStateTest`, and `SignatureScreensTest` cover the
-signature HTML and images, copying and failed saves, `SendLaterTest` the Send later times,
+signature HTML and images, copying and failed saves, `PresetTimeTest` the Send later times,
+`ReplyWaitTest` and `DraftReminderTest` when a mail without a reply comes back, `OutboxRemindersTest`
+setting and dropping its reminder on each way a send can end, `ReminderToastsTest` the toasts,
+`JmapReplyLookupTest` finding a reply, `RemindIfNoReplyScreenTest` the menu row, sheet, and notice,
 `OutgoingMailTest` the Undo window on the server and on the device, sending early with a swipe, and turning it off, `OfflineUndoTest` Undo and the swipe without a network, `HeldOutboxTest` Undo and the swipe finished after a restart, `SendNowAgainTest` sending a held message early a second time, `UndoSendSettingTest` the delay setting, Retry, and undoing a scheduled message, the list, the editor with its size list,
 and the copy sheet. Their screenshots of each state are written to `androidApp/build/reports/compose/`.

@@ -207,5 +207,11 @@ private class SecretlessStore(
         secret: String,
     ) = Unit
 
+    override fun replaceSecret(
+        id: String,
+        expected: String,
+        secret: String,
+    ): Boolean = false
+
     override fun remove(id: String) = Unit
 }

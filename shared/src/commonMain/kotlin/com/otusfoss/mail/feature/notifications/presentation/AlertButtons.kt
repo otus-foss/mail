@@ -75,8 +75,9 @@ private fun MailAction.alertRun(): AlertRun? =
 
         MailAction.Reply -> AlertRun.OpensReply
 
-        MailAction.ReadLater, MailAction.NotSpam, MailAction.Restore, MailAction.DeleteForever, MailAction.Move,
-        MailAction.SuggestedMove, MailAction.RuleForSender, MailAction.ReplyAll, MailAction.Forward,
+        MailAction.ReadLater, MailAction.RemindMe, MailAction.NotSpam, MailAction.Restore,
+        MailAction.DeleteForever, MailAction.Move, MailAction.SuggestedMove, MailAction.RuleForSender,
+        MailAction.ReplyAll, MailAction.Forward,
         MailAction.FollowUp, MailAction.NewMail, MailAction.Search, MailAction.Filters, MailAction.MarkAllRead,
         MailAction.EmptyFolder, MailAction.Send, MailAction.Attach, MailAction.Discard, MailAction.AllActions,
         MailAction.EditScheduled, MailAction.SendNow, MailAction.Unsubscribe, MailAction.BlockSender,

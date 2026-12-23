@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.notifications.data
 
+import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,5 +57,32 @@ class NewMailChangePagesTest {
                 }
             assertEquals(emptyList(), shown.map { it.emailId })
             assertEquals(mapOf("ada" to "e9"), states.saved)
+        }
+
+    @Test
+    fun aLoginTooFarBehindStillClearsTheAlertsOfReadMail() =
+        runTest {
+            val alerts = Alerts(setOf(AlertedMail("ada", "m1"), AlertedMail("ada", "m2")))
+            checkMail(States(mapOf("ada" to "s0")), alerts) { body ->
+                when {
+                    "Email/changes" in body -> {
+                        """{"methodResponses": [["Email/changes", {"oldState": "s0", "newState": "s0",
+                           "hasMoreChanges": true}, "c0"]]}"""
+                    }
+
+                    "Mailbox/get" in body -> {
+                        """{"methodResponses": [
+                           ["Mailbox/get", {"state": "b1", "list": [{"id": "i", "role": "inbox"}]}, "c0"],
+                           ["Email/get", {"state": "e9", "list": [
+                             ${emailJson("m1", "i", "{\"\$seen\": true}")}, ${emailJson("m2", "i", "{}")}]}, "c1"]]}"""
+                    }
+
+                    else -> {
+                        """{"methodResponses": [["Email/get", {"state": "e9", "list": []}, "c0"]]}"""
+                    }
+                }
+            }
+            assertEquals(listOf(AlertedMail("ada", "m1")), alerts.cleared)
+            assertEquals(emptyList(), alerts.shown)
         }
 }

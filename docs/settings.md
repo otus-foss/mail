@@ -49,16 +49,24 @@ left, the control on the right, and large section titles. Search covers every pa
     folder (see [Read later](folders.md#read-later)).
   - **Panels**: **Start page** opens a `ChoiceSheet` of the page Mail opens on: **Inbox** (the
     default, alone at the top), then every mailbox the sidebar can pin, such as Read later,
-    Convos, **Contacts**, a combined system folder like Sent, or one of the user's folders shared
-    across accounts. **Sidebar** and **Filter panel** open their pages. The sidebar is a way
+    Convos, **Contacts**, a combined system folder like Sent, a saved view, or one of the user's
+    folders shared across accounts. **Sidebar** and **Filter panel** open their pages. The sidebar is a way
     around Mail, not a look, so it lives here rather than on Appearance.
   - **Actions**: **Swipe right** and **Swipe left** open a `ChoiceSheet` of message actions, whose
     **Move to folder…**, **Label as folder…**, and **Chain of actions…** rows each open a second
     sheet, and **Action bar** opens its page.
-  - **Reading**: **Mark as read when opened**, **Show quoted text**, and the Read view's
-    **Quick view**, which opens an ordered sheet.
-  - **Writing**: **Undo send** opens a `ChoiceSheet`, and **Signatures** opens its page, which
-    has **Add to replies** and one signature for each address the user sends from.
+  - **Reading**: **Mark as read when opened**, **Show quoted text**, **Download mail ahead**, and
+    **Storage**, which opens its page.
+  - **Writing**: **Undo send** opens a `ChoiceSheet`. **Signatures** opens its page, which has
+    **Add to replies** and one signature for each address the user sends from. **Templates** says
+    how many are saved and opens their page (see [Templates](compose.md#templates)). **Out of
+    office** opens the accounts' [automatic replies](out-of-office.md). It shows only when an
+    account's server can send one, and says who is away and until when.
+- **Storage** (`StorageScreen`), under Mail behavior, says that all mail stays on the server, then
+  has a **Keep mail for** row for each account: 30 days, 90 days, 1 year, or everything, in a
+  `ChoiceSheet`. Under each row is what the account's mail and attachments take on the device. With
+  one account the row is called **Keep mail for**; with several, that is the heading and the rows
+  carry the accounts' names. See [storage](storage.md#retention-and-removal).
 - **Sidebar** (`SidebarSettingsScreen`), under Mail behavior, arranges the sidebar for every
   account: drag a section's handle to move it, or switch it off to hide it. **Mailboxes and
   folders** opens the Pinned page; it waits, disabled, while the Pinned section is off, since
@@ -67,8 +75,8 @@ left, the control on the right, and large section titles. Search covers every pa
 - **Pinned** (`PinnedSettingsScreen`) starts with **Show as**, Grid or Rows, and shows only the
   editor for that style. Grid edits like Control Center: hold a tile to move it, drag its corner
   to resize it, or tap its minus to unpin it. Rows have no sizes, so each pin is a row with a drag
-  handle and a remove button. Below, each group of the other mailboxes and folders lists what can
-  be pinned.
+  handle and a remove button. Below, each group of the other mailboxes, saved views, and folders
+  lists what can be pinned.
 - **Filter panel** (`FilterPanelSettingsScreen`), under Mail behavior, picks the panel's
   **Sections** and their order, its **Quick filters**, and under **Pull down** the modules of its
   **Quick view**, each in an ordered sheet. Quick filters waits, disabled, until the panel shows
@@ -105,6 +113,12 @@ left, the control on the right, and large section titles. Search covers every pa
     `DevicePrivacy` names the protections a platform offers; iOS offers neither yet. The keyboard
     setting moved to a new key when this default returned; from the keys before it, only Never
     carries over.
+  - Where the platform can open and save files, today Android, **This device** ends with **Export
+    settings** and **Import settings**, two rows that act on tap (`ActionRowSpec`). Export opens the
+    system's save dialog; its row says that the file can contain addresses and folder names. Import
+    picks a file and opens a sheet that names what the file holds, shows which account here gets
+    each account's settings, and offers **Merge** or **Replace**. Nothing changes before **Import**.
+    See [settings file](settings-file.md).
 - **Folders & rules** lists every account's folders, or one account's through the account picker,
   as trees. Dragging a folder's handle moves it, holding a folder opens quick actions (Rename,
   Move into, Color, Delete), and a plus button creates a folder. Tapping a folder opens its page:
@@ -129,6 +143,7 @@ Every setting is one of a few kinds, so each kind reads and behaves the same on 
 - **Page**: `SettingPageRow`, which ends in a chevron and names the page's value or contents
   under the title. A page holds a setting that needs room of its own, such as the theme cards,
   action bar previews, or the pinned tile editor.
+- **Action**: a row without a control that does one thing on tap, such as Export settings.
 - **Arranged in place**: the only settings edited on the page itself, because what they arrange
   is the page's content: the sidebar's sections (switches with drag handles) and the Pinned
   editors.
@@ -219,13 +234,14 @@ load also cancels the fallback. `StartPageTest` covers the resolution and fallba
 The settings home searches `mailSettingsIndex` in `app/MailSettings.kt`. Each Mail page declares
 its rows once in `feature/mailsettings/presentation/components`, as Core's `SettingsSectionSpec`
 values built from the current state: `mailListSettings`, `mailBehaviorSettings`,
-`sidebarSettings`, `pinnedSettings`, `filterPanelSettings`, `actionBarSettings`, and
-`privacySettings`, with `mailListRow` for Appearance and `alertButtonsRow` for Notifications. The
+`sidebarSettings`, `pinnedSettings`, `filterPanelSettings`, `actionBarSettings`,
+`storageSettings`, and `privacySettings`, with `mailListRow` for Appearance and `alertButtonsRow` for Notifications. The
 screen shows that list with `SettingSections`, and the index walks the same list with `sections`,
 so titles, values, options, icons, and disabled reasons cannot drift apart. Previews, the Pinned
 editors, the action bar cards, and the Sidebar's reorderable sections stay in the screens around
 the list. The Signatures page belongs to the compose feature, so its Add to replies switch is
-repeated in `writingRows` for search. The top-level pages and the Notifications page's other
+repeated in `writingRows` for search. The Out of office page belongs to the `outofoffice` feature
+and `app` hands its row in through `BehaviorPages`. The top-level pages and the Notifications page's other
 rows are listed by hand in `app/MailSettings.kt`.
 
 A search finds a page, setting, option, or keyword, such as "Dark mode" for Theme, "drawer" for

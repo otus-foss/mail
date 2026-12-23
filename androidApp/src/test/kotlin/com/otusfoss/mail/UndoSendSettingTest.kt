@@ -15,6 +15,8 @@ import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.settings.presentation.components.SettingSections
 import com.otusfoss.core.settings.presentation.components.SettingsSectionSpec
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.feature.mailsettings.presentation.components.BehaviorPages
+import com.otusfoss.mail.feature.mailsettings.presentation.components.TemplatesRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.writingRows
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -37,7 +39,16 @@ class UndoSendSettingTest {
                 Surface(Modifier.fillMaxSize(), color = OtusColors.bgRegular) {
                     Column(
                         Modifier.verticalScroll(rememberScrollState()),
-                    ) { SettingSections(listOf(SettingsSectionSpec("Writing", writingRows(state) {}))) }
+                    ) {
+                        SettingSections(
+                            listOf(
+                                SettingsSectionSpec(
+                                    "Writing",
+                                    writingRows(state, BehaviorPages({}, {}, {}, {}, {}, TemplatesRow(0) {}, {})),
+                                ),
+                            ),
+                        )
+                    }
                 }
             }
         }

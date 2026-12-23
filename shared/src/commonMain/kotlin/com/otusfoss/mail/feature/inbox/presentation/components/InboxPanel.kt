@@ -72,7 +72,7 @@ fun InboxPanel(
         placement = if (railShown) ChipPlacement.Overlapping else ChipPlacement.None,
         navigation = {
             PanelNavigation(
-                if (searching) "Back to inbox" else "Open navigation",
+                if (searching) "Back to inbox" else context.navigationLabel,
                 if (searching) ({ actions.onSearchingChange(false) }) else actions.opens.onOpenNavigation,
             )
         },

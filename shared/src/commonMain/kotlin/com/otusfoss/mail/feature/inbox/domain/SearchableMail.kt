@@ -4,8 +4,9 @@ import com.otusfoss.mail.core.messages.domain.FilterSort
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.QuickFacet
 import com.otusfoss.mail.core.messages.domain.ReadStatus
+import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.domain.TypeFacet
-import com.otusfoss.mail.core.messages.domain.lastReceived
+import com.otusfoss.mail.core.messages.domain.listedAt
 import com.otusfoss.mail.core.messages.domain.threadKey
 
 /**
@@ -18,14 +19,14 @@ class SearchableMail(
 ) {
     private val newestFirst by lazy {
         messages
-            .sortedWith(
-                compareByDescending<MailMessage> { it.lastReceived.date }.thenByDescending { it.lastReceived.time },
-            ).map(::SearchableMessage)
+            .sortedByDescending { it.listedAt }
+            .map(::SearchableMessage)
     }
     private var last: Pair<Triple<InboxSearch, InboxFilters, FoundMail?>, List<MailMessage>>? = null
 
     /**
-     * The messages that match [search], in the order [filters] set. All of its terms must match, and
+     * The messages that match [search], in the order [filters] set, after the upcoming rows, which
+     * come first and the soonest first; see [RowPlacement]. All of its terms must match, and
      * each can match a different field. A conversation the server [found] for this search matches
      * too, even where the text the device holds does not show why. The [filters] the loaded data can
      * tell, such as Unread or Flagged, apply here too, so mail changed since it loaded and mail
@@ -40,15 +41,16 @@ class SearchableMail(
         last?.let { (key, matches) -> if (key == asked) return matches }
         val terms = search.terms.map { it.lowercase() }
         val onServer = found?.takeIf { it.appliesTo(search) }?.threads.orEmpty()
-        val matches =
+        val (upcoming, listed) =
             newestFirst
                 .filter {
                     it.message.meets(search) &&
                         it.message.passes(filters) &&
                         (it.holds(terms, search.field) || (onServer.isNotEmpty() && it.message.threadKey in onServer))
                 }.map { it.message }
-        return (if (filters.sort == FilterSort.NewestFirst) matches else matches.asReversed())
-            .also { last = asked to it }
+                .partition { it.placedBy?.upcoming == true }
+        val ordered = if (filters.sort == FilterSort.NewestFirst) listed else listed.asReversed()
+        return (upcoming.sortedBy { it.placedBy?.at } + ordered).also { last = asked to it }
     }
 }
 

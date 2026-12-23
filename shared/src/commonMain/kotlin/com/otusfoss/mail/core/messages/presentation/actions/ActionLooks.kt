@@ -23,6 +23,7 @@ import com.otusfoss.core.designsystem.resources.symbol_label
 import com.otusfoss.core.designsystem.resources.symbol_mail
 import com.otusfoss.core.designsystem.resources.symbol_mark_email_read
 import com.otusfoss.core.designsystem.resources.symbol_more_horiz
+import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_notifications_off
 import com.otusfoss.core.designsystem.resources.symbol_reply
 import com.otusfoss.core.designsystem.resources.symbol_reply_all
@@ -52,6 +53,7 @@ internal val BarButton.label: String
             MailAction.Read -> "Read / unread"
             MailAction.Flag -> "Flag / unflag"
             MailAction.ReadLater -> "Read later"
+            MailAction.RemindMe -> "Remind me"
             MailAction.Archive -> "Archive"
             MailAction.Trash -> "Delete"
             MailAction.Spam -> "Spam"
@@ -124,6 +126,7 @@ internal val BarButton.symbol: DrawableResource
             MailAction.Read -> Res.drawable.symbol_mark_email_read
             MailAction.Flag -> Res.drawable.symbol_flag
             MailAction.ReadLater -> Res.drawable.symbol_bookmark
+            MailAction.RemindMe -> Res.drawable.symbol_notifications
             MailAction.Archive -> Res.drawable.symbol_archive
             MailAction.Trash -> Res.drawable.symbol_delete
             MailAction.Spam -> Res.drawable.symbol_report

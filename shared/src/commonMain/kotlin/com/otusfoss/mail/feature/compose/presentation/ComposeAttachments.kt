@@ -1,8 +1,5 @@
 package com.otusfoss.mail.feature.compose.presentation
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.core.designsystem.mail.compose.elements.RichText
 import com.otusfoss.mail.core.files.AttachmentFiles
@@ -13,10 +10,7 @@ import com.otusfoss.mail.core.messages.domain.DraftAttachment
 import com.otusfoss.mail.core.settings.domain.PhotoCleaning
 import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -27,8 +21,9 @@ import kotlin.uuid.Uuid
 /**
  * The files attached to a draft of [accountId]. Each picked file uploads at once, and again when
  * the draft moves to another account; [attachments] and [change] read and edit the draft's list.
- * A picked image goes into [body] at the cursor; it can switch to a file and back, and deleting it
- * from the text removes it. Without [files] and [uploads], nothing can be attached. Photos lose their
+ * A file only the server holds, as one a forward carries, downloads from there first. A picked
+ * image goes into [body] at the cursor; it can switch to a file and back, and deleting it from the
+ * text removes it. Without [files] and [uploads], nothing can be attached. Photos lose their
  * metadata and names as the services' cleaning choice says, which [cleaning] may ask about first.
  */
 class ComposeAttachments(
@@ -47,26 +42,19 @@ class ComposeAttachments(
     /** Whether picked photos lose their metadata and names, which may ask the user first. */
     val cleaning = PhotoCleaningQuestion(services.cleaning)
 
-    /** Why each attachment's last upload failed, by its id; its chip offers Retry. */
-    var failures by mutableStateOf<Map<String, UploadFailure>>(emptyMap())
-        private set
+    private val transfers =
+        AttachmentTransfers(uploads, scope, accountId, attachments, change, initialSources)
 
-    /** Each picked file by its attachment's id, kept to upload it again and to draw it. */
-    private val picked = initialSources.toMutableMap()
-    private val jobs = mutableMapOf<String, Job>()
+    /** Why each attachment's last upload failed, by its id; its chip offers Retry. */
+    val failures: Map<String, UploadFailure> get() = transfers.failures
 
     /** Sources stay available to Undo, without copying their file bytes into the draft. */
-    val sourceFiles: Map<String, PickedFile> get() = picked.toMap()
+    val sourceFiles: Map<String, PickedFile> get() = transfers.pickedFiles
 
     /** A closed composer must not publish upload results into a later editing session. */
-    fun stop() {
-        jobs.values.forEach { it.cancel() }
-        jobs.clear()
-    }
+    fun stop() = transfers.stop()
 
-    // One file uploads at a time, so its bytes stay in memory until the server has them. Drawing
-    // reads separately, so an inline image shows while uploads are still queued.
-    private val uploadLock = Mutex()
+    // Drawing reads apart from the upload queue, so an inline image shows while uploads wait.
     private val drawLock = Mutex()
 
     /** Whether [attachment] is still on its way to the draft's account. */
@@ -82,9 +70,7 @@ class ComposeAttachments(
     fun remove(id: String) {
         val attachment = attachments().firstOrNull { it.id == id }
         if (attachment?.inline == true) body.images.remove(attachment.source)
-        jobs.remove(id)?.cancel()
-        picked -= id
-        failures -= id
+        transfers.forget(id)
         change { list -> list.filterNot { it.id == id } }
     }
 
@@ -106,21 +92,19 @@ class ComposeAttachments(
             val file = cleaning.cleanedAsChosen(listOf(chosen)).single()
             val old = attachments().firstOrNull { it.id == id } ?: return@launch
             val new = newAttachment(file).copy(inline = true)
-            jobs.remove(id)?.cancel()
-            picked -= id
-            failures -= id
-            picked[new.id] = file
+            transfers.forget(id)
+            transfers.keep(new.id, file)
             change { list -> list.map { if (it.id == id) new else it } }
             body.images.replace(old.source, new.source)
             retry(new.id)
         }
     }
 
-    /** The bytes of the file whose image the body shows at [source], while the app still has them. */
+    /** The bytes of the file whose image the body shows at [source], while they can be read. */
     suspend fun bytes(source: String): ByteArray? =
         attachments()
             .firstOrNull { it.source == source }
-            ?.let { picked[it.id] }
+            ?.let(transfers::source)
             ?.let { file ->
                 drawLock.withLock {
                     try {
@@ -139,7 +123,9 @@ class ComposeAttachments(
         coroutineScope {
             launch {
                 snapshotFlow(accountId).collect { account ->
-                    attachments().filterNot { it.uploadedTo(account) }.forEach { retry(it.id) }
+                    val (there, missing) = attachments().partition { it.uploadedTo(account) }
+                    there.forEach { transfers.end(it.id) }
+                    missing.forEach { retry(it.id) }
                 }
             }
             snapshotFlow { body.images.sources }.drop(1).collect { sources ->
@@ -150,42 +136,14 @@ class ComposeAttachments(
     private fun add(file: PickedFile) {
         val attachment = newAttachment(file)
         val shown = attachment.copy(inline = attachment.image)
-        picked[shown.id] = file
+        transfers.keep(shown.id, file)
         change { it + shown }
         if (shown.inline) body.images.insert(shown.source)
         retry(shown.id)
     }
 
-    /** Uploads the picked file again, replacing any earlier attempt. */
-    fun retry(id: String) {
-        val file = picked[id] ?: return
-        val to = uploads ?: return
-        val account = accountId()
-        failures -= id
-        jobs.remove(id)?.cancel()
-        jobs[id] =
-            scope.launch {
-                val result =
-                    uploadLock.withLock {
-                        if (account != accountId() || id !in picked) return@launch
-                        try {
-                            val limit = to.maxBytes(account)
-                            to.upload(account, file.read(limit), file.type)
-                        } catch (failed: UploadException) {
-                            Result.failure(failed)
-                        }
-                    }
-                currentCoroutineContext().ensureActive()
-                // A draft moved on during the upload needs the file in its new account instead.
-                if (accountId() != account) return@launch
-                result.fold(
-                    onSuccess = { blob ->
-                        change { list -> list.map { if (it.id == id) it.copy(blob = blob) else it } }
-                    },
-                    onFailure = { failures += id to ((it as? UploadException)?.failure ?: UploadFailure.Failed) },
-                )
-            }
-    }
+    /** Uploads the file again, replacing any earlier attempt. */
+    fun retry(id: String) = transfers.start(id)
 }
 
 @OptIn(ExperimentalUuidApi::class)

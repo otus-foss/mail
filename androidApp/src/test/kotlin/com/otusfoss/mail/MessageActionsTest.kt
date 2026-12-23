@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso
 import com.otusfoss.mail.app.App
 import com.otusfoss.mail.core.settings.domain.MailBehavior
@@ -55,7 +56,7 @@ class MessageActionsTest {
         compose.onNodeWithContentDescription("More actions").performClick()
         // Background syncs can reload the message, so its read state may settle a moment late.
         compose.waitFor { compose.onAllNodesWithText(label).fetchSemanticsNodes().size == 1 }
-        compose.onNodeWithText(label).performClick()
+        compose.onNodeWithText(label).performScrollTo().performClick()
     }
 
     private fun lastUpdate(): String {

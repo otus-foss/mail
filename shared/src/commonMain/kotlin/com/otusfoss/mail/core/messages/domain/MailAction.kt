@@ -33,6 +33,9 @@ enum class MailAction(
     Read("read", ActionTarget.Messages, swipeable = true),
     Flag("flag", ActionTarget.Messages, swipeable = true),
     ReadLater("read_later", ActionTarget.Messages, swipeable = true),
+
+    /** Brings the mail back to the top of the Inbox at a time the user picks. */
+    RemindMe("remind_me", ActionTarget.Messages, swipeable = true),
     Archive("archive", ActionTarget.Messages, swipeable = true),
     Trash("trash", ActionTarget.Messages, swipeable = true),
     Spam("spam", ActionTarget.Messages, swipeable = true),

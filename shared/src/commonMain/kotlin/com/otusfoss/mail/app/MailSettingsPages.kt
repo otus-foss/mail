@@ -11,6 +11,7 @@ import com.otusfoss.mail.feature.compose.presentation.components.SenderNameRows
 import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButtonsRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.updateToastRow
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.FilterPanelSettingsScreen
+import com.otusfoss.mail.feature.mailsettings.presentation.screens.StorageScreen
 import com.otusfoss.mail.feature.notifications.presentation.screens.NotificationOverridesScreen
 import com.otusfoss.mail.feature.notifications.presentation.screens.NotificationsScreen
 import com.otusfoss.mail.feature.theme.presentation.screens.MailThemeScreen
@@ -33,7 +34,7 @@ internal fun SettingsPageContent(
         MailPage.SidebarSettings, MailPage.PinnedSettings -> SidebarSettingsPage(page, states, navigation, back)
         MailPage.ThemeSettings -> MailThemeScreen(settings.theme, onBack = back)
         MailPage.ActionBarSettings -> ActionBarSettingsPage(states, back)
-        MailPage.FilterPanelSettings -> FilterPanelSettingsScreen(states.behavior, onBack = back)
+        MailPage.FilterPanelSettings, MailPage.Storage -> FilterAndStoragePages(page, states, back)
         MailPage.MailListSettings -> MailListSettingsPage(states, back)
         MailPage.Folders -> FoldersPage(states, navigation, back)
         MailPage.Rules -> RulesPage(states, back)
@@ -70,6 +71,20 @@ private fun EmailAccountsPage(
         onBack = back,
         removalLoss = { states.compose.lostWithAccount(it.id) },
     ) { SenderNameRows(names.identities(it.id), names::save) }
+}
+
+/** The Filter panel and Storage pages of Mail behavior, which open no page of their own. */
+@Composable
+private fun FilterAndStoragePages(
+    page: MailPage,
+    states: MailStates,
+    back: () -> Unit,
+) {
+    if (page == MailPage.Storage) {
+        StorageScreen(states.storage, states.accounts.accounts, onBack = back)
+    } else {
+        FilterPanelSettingsScreen(states.behavior, onBack = back)
+    }
 }
 
 /** Notifications and its page of account and address previews; neither shows where pushes are unavailable. */

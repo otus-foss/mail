@@ -27,7 +27,13 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
+import com.otusfoss.mail.core.messages.domain.Unsubscribe
 import com.otusfoss.mail.core.messages.presentation.MoveTarget
+import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
+import com.otusfoss.mail.core.newsletters.domain.Unsubscriptions
+import com.otusfoss.mail.feature.read.presentation.ArchivedNewsletters
+import com.otusfoss.mail.feature.read.presentation.ReadContext
+import com.otusfoss.mail.feature.read.presentation.ReadEffects
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -48,6 +54,7 @@ class ReadPageActionsTest {
     private val fixtures = ReadViewFixtures
     private val writer = RecordingWriter()
     private val toasts = ToastState()
+    private val left = Unsubscriptions()
     private var unsubscribed = 0
 
     private fun show(
@@ -63,8 +70,9 @@ class ReadPageActionsTest {
                 { unsubscribed++ },
                 own = OWN,
                 toasts = toasts,
-                launch = { work -> runBlocking { work() } },
-            )
+            ) {
+                effects = ReadEffects(toasts, { work -> runBlocking { work() } }, ArchivedNewsletters(), left)
+            }
         val actions = fixtures.actions(targets = listOf(MoveTarget("tr", listOf("Trash"), MailboxRole.Trash)))
         compose.show {
             OtusTheme {
@@ -169,6 +177,14 @@ class ReadPageActionsTest {
         compose.waitForIdle()
         assertEquals(0, unsubscribed)
         compose.onNode(hasText("Unsubscribe") and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test
+    fun aListLeftOnTheSubscriptionsPageOffersNoSecondUnsubscribe() {
+        left.confirmed(SubscriptionKey.of(fixtures.digest, Unsubscribe()))
+        show(fixtures.digest, listOf(fixtures.digest))
+        compose.waitForNode(hasText("Archive", substring = true) and hasClickAction())
+        compose.onNode(hasText("Unsubscribe") and hasClickAction()).assertDoesNotExist()
     }
 
     private fun unsubscribe() {

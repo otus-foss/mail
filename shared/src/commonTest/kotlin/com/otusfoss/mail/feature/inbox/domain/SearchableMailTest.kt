@@ -1,8 +1,11 @@
 package com.otusfoss.mail.feature.inbox.domain
 
+import com.otusfoss.mail.core.messages.domain.FilterSort
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.ReadStatus
+import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.feature.inbox.presentation.feedMessage
+import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -39,6 +42,23 @@ class SearchableMailTest {
         assertFalse(found.appliesTo(lake.copy(query = "plans")))
         assertFalse(found.appliesTo(lake.copy(field = SearchField.Subject)))
     }
+
+    @Test
+    fun upcomingRemindersComeFirstAndSoonestFirstWhateverTheSort() {
+        val rows = listOf(message("a", "Lake"), upcoming("late", day = 9), upcoming("soon", day = 2))
+        val sorts = FilterSort.entries.map { InboxFilters(sort = it) }
+        sorts.forEach { filters ->
+            assertEquals(
+                listOf("soon", "late", "a"),
+                SearchableMail(rows).matching(InboxSearch(), filters).map { it.id },
+            )
+        }
+    }
+
+    private fun upcoming(
+        id: String,
+        day: Int,
+    ) = message(id, "Lake").copy(placedBy = RowPlacement(LocalDateTime(2030, 1, day, 9, 0), upcoming = true))
 
     @Test
     fun askingTheSameAgainKeepsTheAnswer() {

@@ -64,10 +64,49 @@ class SqlMailCache(
 
     override suspend fun trim(
         kind: CacheKind,
-        epochMillis: Long,
+        cutoffs: TrimCutoffs,
+        spared: Map<String, SparedObject>,
     ) {
-        io { objects.trim(kind.name, epochMillis) }
+        io {
+            database.transaction {
+                val alone = cutoffs.byLogin.keys + spared.keys
+                objects.trimOthers(kind.name, cutoffs.default, alone)
+                alone.forEach { loginId ->
+                    val before = cutoffs.of(loginId)
+                    if (before != null) trimLogin(loginId, kind, before, spared[loginId])
+                }
+            }
+        }
     }
+
+    private fun trimLogin(
+        loginId: String,
+        kind: CacheKind,
+        before: Long,
+        spares: SparedObject?,
+    ) {
+        if (spares == null) {
+            objects.trimLogin(loginId, kind.name, before)
+        } else {
+            objects
+                .readOlder(loginId, kind.name, before) { id, json -> id to spares(id, json) }
+                .executeAsList()
+                .filterNot { (_, spared) -> spared }
+                .map { (id, _) -> id }
+                .chunked(MAX_IDS_PER_QUERY)
+                .forEach { objects.deleteByIds(loginId, kind.name, it) }
+        }
+    }
+
+    override suspend fun sizes(): Map<String, Long> =
+        io {
+            database.transactionWithResult {
+                val rows =
+                    objects.sizes { loginId, bytes -> loginId to bytes }.executeAsList() +
+                        values.sizes { loginId, bytes -> loginId to bytes }.executeAsList()
+                rows.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+            }
+        }
 
     override suspend fun forget(loginId: String) {
         io {

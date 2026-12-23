@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftException
 import com.otusfoss.mail.core.messages.domain.DraftFailure
+import com.otusfoss.mail.core.messages.domain.DraftFollower
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.HandedDrafts
 import com.otusfoss.mail.core.messages.domain.SendIdentity
@@ -12,6 +13,7 @@ import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.messages.domain.WaitingDraftList
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 import com.otusfoss.mail.core.messages.domain.newDeviceDraftId
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -29,7 +31,7 @@ import kotlin.time.Instant
  * and written on [io]. Without a store, waiting drafts last as long as the process.
  *
  * Each login's saves, discards, and flushes take turns, so a flush and the page that edits the same
- * draft never store it twice. Lists never wait for them.
+ * draft never store it twice. Lists never wait for them. [follower] hears of each id a draft gets.
  */
 class DeviceDrafts(
     private val server: DraftRepository,
@@ -38,6 +40,7 @@ class DeviceDrafts(
     now: () -> Instant = { Clock.System.now() },
     private val newId: () -> String = ::newDeviceDraftId,
     io: CoroutineContext = Dispatchers.IO,
+    private val follower: DraftFollower = DraftFollower { _, _ -> },
 ) : DraftRepository,
     LoginLifecycle {
     private val shelf = WaitingDraftShelf(store, io, now, wake)
@@ -72,10 +75,13 @@ class DeviceDrafts(
                 ).then { server.save(copy.copy(emailId = it)) }
             when {
                 result.isUnreachable -> {
-                    Result.success(shelf.keep(waiting?.id ?: newId(), copy.withoutUnuploaded()))
+                    val kept = shelf.keep(waiting?.id ?: newId(), copy.withoutUnuploaded())
+                    follower.follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), kept)
+                    Result.success(kept)
                 }
 
                 result.isSuccess -> {
+                    follower.follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), result.getOrThrow())
                     if (waiting != null) shelf.arrive(waiting.id, result.getOrThrow())
                     result
                 }
@@ -130,8 +136,18 @@ class DeviceDrafts(
                     }
                 }
             when {
-                result.isUnreachable -> return true
-                result.isSuccess || waiting.discarded -> shelf.arrive(waiting.id, result.getOrNull())
+                result.isUnreachable -> {
+                    return true
+                }
+
+                result.isSuccess || waiting.discarded -> {
+                    follower.follow(
+                        waiting.loginId,
+                        setOfNotNull(waiting.id, waiting.draft.emailId),
+                        result.getOrNull(),
+                    )
+                    shelf.arrive(waiting.id, result.getOrNull())
+                }
             }
         }
         return false
@@ -149,6 +165,7 @@ class DeviceDrafts(
     ): Result<Unit> {
         val replaced = shelf.serverCopy(id, waiting)
         val entry = waiting?.id ?: newId()
+        follower.follow(loginId, setOfNotNull(id, replaced), to = null)
         if (replaced != null) shelf.keep(entry, Draft(loginId, emailId = replaced), discarded = true)
         val result =
             replacedCopy(loginId, replaced, waiting, id).then { copy ->
@@ -176,6 +193,13 @@ private suspend fun DeviceDrafts.replacedCopy(
     } else {
         isDraft(loginId, replaced).map { draft -> replaced.takeIf { draft } }
     }
+
+/** Tells this follower that the draft [loginId] had under each of [ids] is now [to], or gone for null. */
+private suspend fun DraftFollower.follow(
+    loginId: String,
+    ids: Set<String>,
+    to: String?,
+) = (ids - setOfNotNull(to)).forEach { id -> moved(MessageKey(loginId, id), to?.let { MessageKey(loginId, it) }) }
 
 private inline fun <T, R> Result<T>.then(next: (T) -> Result<R>): Result<R> = fold(next) { Result.failure(it) }
 

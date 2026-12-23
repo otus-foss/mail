@@ -158,7 +158,9 @@ private fun SearchMail(
                 ConversationRow(
                     message,
                     model,
+                    Modifier.placesPreview(room.gestures.preview, message, inSearch = true),
                     neighbors = entryNeighbors(index, hits.size),
+                    hold = room.gestures.hold(message, inSearch = true),
                     onCodeCopied = { room.gestures.codeCopied(message, model.read) },
                 ) {
                     // The message opens over the room, without the keyboard.
