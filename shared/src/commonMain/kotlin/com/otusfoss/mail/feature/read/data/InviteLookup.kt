@@ -5,7 +5,6 @@ import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.EventParticipant
 import com.otusfoss.core.jmap.calendars.ParticipantIdentity
 import com.otusfoss.mail.core.calendars.data.isCancellation
-import com.otusfoss.mail.core.calendars.data.isCancelled
 import com.otusfoss.mail.core.calendars.data.isPublished
 import com.otusfoss.mail.core.calendars.data.preferred
 import com.otusfoss.mail.core.calendars.data.writable

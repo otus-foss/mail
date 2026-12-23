@@ -7,7 +7,7 @@ total. The launch animation does not play over it.
 | Step | What it does |
 | --- | --- |
 | 1. Welcome | Names the app, and links to which servers work. |
-| 2. Connect | Signs in to a JMAP account with the shared account form, by password or [with a provider](#sign-in-with-a-provider). The run cannot go on without one. |
+| 2. Connect | Signs in to a JMAP account with Core's `ConnectStep`, by password, [with a provider](#sign-in-with-a-provider), or in one tap when Calendar has it. The run cannot go on without one. |
 | 3. Privacy | Picks a preset, Full privacy or Convenient, which fills in the privacy settings. |
 | 4. Notifications | Picks how new mail reaches the device, then asks for the permission to show alerts. |
 | 5. Look | Picks a shipped theme, or colors made from one hue. |
@@ -22,6 +22,12 @@ counts as finished at the next launch, because an account exists.
 `MailBehavior.onboarded` is false until the run finishes. A store that never saved it reads false;
 a `MailBehavior()` that was never saved reads true, so tests and hosts without storage open on the
 Inbox. `rememberOnboarding` starts the run once the saved accounts have loaded and there are none.
+
+On Android, Mail and Calendar offer each other's accounts in their first runs, and copy the logins the user picks.
+`CalendarLoginProvider` hands Mail's to Calendar, and `MailPlatform.calendarLogins` reads Calendar's. Both work only
+between builds of the same channel, signed with the same key. See Core's
+[decision 0023](https://github.com/otus-foss/core/blob/main/docs/decisions/0023-copy-sign-in.md).
+
 A device with an account was set up before the first run existed, so it is marked finished without
 seeing it.
 

@@ -2,15 +2,11 @@ package com.otusfoss.mail.feature.mailsettings.presentation.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.input.elements.InputKind
@@ -33,8 +29,6 @@ internal fun WriteToSheet(
 ) {
     var text by rememberSaveable { mutableStateOf(current?.addresses?.joinToString(", ").orEmpty()) }
     val addresses = parseRecipients(text).map { it.address }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(focus) { focus.requestFocus() }
     SheetFrame(
         CustomKind.WriteTo.title,
         onDismiss,
@@ -49,9 +43,9 @@ internal fun WriteToSheet(
                 "Addresses",
                 text,
                 { text = it },
-                Modifier.focusRequester(focus),
                 placeholder = "ada@example.org, team@example.org",
                 kind = InputKind.Email,
+                startsFocused = true,
             )
         }
     }

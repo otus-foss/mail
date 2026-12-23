@@ -153,7 +153,7 @@ private fun LazyItemScope.ConversationItem(
         endToStart = swipes?.let { subject?.swipe(it.endToStart, onDone) },
         modifier = Modifier.animateItem(motionTween(), motionTween(), motionTween()),
         // The swipe insets the row itself, so its accent band reaches the screen edges.
-        edgeInset = InboxTokens.pageInset,
+        edgeInset = PaddingValues(horizontal = InboxTokens.pageInset),
         // A swiped row the list keeps, such as one moved but still matching a search, settles once it changes.
         settledBy = message,
         group = selectionSwipe.group.takeIf { selected },

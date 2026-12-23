@@ -21,8 +21,6 @@ internal fun List<CalendarEvent>.singleEvent(): CalendarEvent? =
 /** Whether the file only tells of an event, so nobody is asked anything. */
 internal val CalendarEvent.isPublished: Boolean get() = method == "publish"
 
-internal val CalendarEvent.isCancelled: Boolean get() = status == "cancelled"
-
 /** Whether the file calls an event off. */
 internal val CalendarEvent.isCancellation: Boolean get() = method == "cancel"
 

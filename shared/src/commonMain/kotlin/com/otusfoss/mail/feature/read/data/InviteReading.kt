@@ -3,7 +3,6 @@ package com.otusfoss.mail.feature.read.data
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.period
 import com.otusfoss.mail.core.calendars.data.asChoice
-import com.otusfoss.mail.core.calendars.data.isCancelled
 import com.otusfoss.mail.core.calendars.data.repeats
 import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.shownName

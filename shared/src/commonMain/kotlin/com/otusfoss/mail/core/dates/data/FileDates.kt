@@ -3,7 +3,6 @@ package com.otusfoss.mail.core.dates.data
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.period
 import com.otusfoss.mail.core.calendars.data.isCancellation
-import com.otusfoss.mail.core.calendars.data.isCancelled
 import com.otusfoss.mail.core.calendars.data.isToKeep
 import com.otusfoss.mail.core.calendars.data.singleEvent
 import com.otusfoss.mail.core.dates.domain.CalledOff

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,8 +12,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_filter_alt
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
@@ -60,8 +57,6 @@ internal fun NewFolderSheet(
     var ruleSheet by remember { mutableStateOf<RuleSheetDraft?>(null) }
     var coloring by remember { mutableStateOf(false) }
     val known = actions.ruleAddresses(account.accountId)
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(focus) { focus.requestFocus() }
     val problem = folderNameProblem(name, parentId, account)?.message()
     SheetFrame(
         parent?.let { "New folder in ${it.name}" } ?: "New folder",
@@ -80,8 +75,8 @@ internal fun NewFolderSheet(
                 "Name",
                 name,
                 { name = it },
-                Modifier.focusRequester(focus),
                 note = problem.takeIf { name.isNotEmpty() }?.let(::InputNote),
+                startsFocused = true,
             )
             SetupControls(
                 setup,

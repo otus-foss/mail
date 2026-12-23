@@ -76,7 +76,7 @@ class MailClockScreenTest {
     }
 
     @Test
-    fun aLongListWorksOutItsRowsAgainAtMidnightAndAtNoOtherTick() {
+    fun aListWorksOutItsShownRowsAgainAtMidnightAndAtNoOtherTick() {
         val lookups = CountingFolders()
         val messages = (1..ROWS).map { message(it, clock.today) }
         compose.show {
@@ -94,7 +94,7 @@ class MailClockScreenTest {
         assertEquals(worked, lookups.count)
 
         tick("2026-11-01T00:00:00Z")
-        assertEquals(worked + ROWS, lookups.count)
+        assertEquals(2 * worked, lookups.count)
         compose.onAllNodesWithText("Yesterday")[0].assertExists()
     }
 

@@ -2,7 +2,7 @@
 
 Mail can name a day that matters: a bill's due date, a renewal, the end of a free trial, a ticket,
 or an appointment. The device reads it from the mail. Core's [decision
-0023](https://github.com/otus-foss/core/blob/main/docs/decisions/0023-dates-in-mail.md) says why,
+0025](https://github.com/otus-foss/core/blob/main/docs/decisions/0025-dates-in-mail.md) says why,
 and what counts. `core/dates/domain` holds what such a date is (`MailDate`). The device keeps the
 dates it finds, and the open mail shows them.
 

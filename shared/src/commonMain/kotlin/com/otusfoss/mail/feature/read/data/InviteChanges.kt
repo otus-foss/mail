@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.read.data
 import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.CalendarEventType
+import com.otusfoss.core.jmap.calendars.storableProperties
 import com.otusfoss.core.jmap.jmapPatch
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
 import kotlinx.serialization.json.JsonElement
@@ -25,7 +26,7 @@ internal fun InviteLookup.saving(
     val arguments = mapOf("sendSchedulingMessages" to JsonPrimitive(answer != null))
     val id = stored?.id
     if (id == null) {
-        val event = JsonObject(parsed.json - PARSED_ONLY + withAnswer(answer) + ("calendarIds" to target))
+        val event = JsonObject(parsed.storableProperties + withAnswer(answer) + ("calendarIds" to target))
         return SetMethod(CalendarEventType, accountId, create = mapOf(CREATION to event), extra = arguments)
     }
     val moved = if (calendarId in stored.calendarIds) emptyMap() else mapOf("calendarIds" to target)
@@ -56,7 +57,7 @@ private fun InviteLookup.answerPatch(answer: InviteAnswer?): JsonObject =
 
 /** What the file changes in the [stored] event, leaving the user's own settings, such as alerts, alone. */
 private fun InviteLookup.changedProperties(stored: CalendarEvent): Map<String, JsonElement> {
-    val changed = (parsed.json - PARSED_ONLY - USERS_OWN).filter { (name, value) -> stored.json[name] != value }
+    val changed = (parsed.storableProperties - USERS_OWN).filter { (name, value) -> stored.json[name] != value }
     val removed = CLEARABLE.filter { it in stored.json && it !in parsed.json }
     return changed + removed.associateWith { JsonNull }
 }
@@ -70,9 +71,6 @@ internal val InviteAnswer.status: String
         }
 
 private const val CREATION = "invite"
-
-/** What `CalendarEvent/parse` adds that `/set` refuses. */
-private val PARSED_ONLY = setOf("id", "baseEventId", "calendarIds", "isDraft", "isOrigin", "method")
 
 /** What names a stored event, or is the user's to choose, so a new version from the organizer keeps it. */
 private val USERS_OWN =
