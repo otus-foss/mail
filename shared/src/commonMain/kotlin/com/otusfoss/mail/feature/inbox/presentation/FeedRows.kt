@@ -25,9 +25,46 @@ internal class FeedRows(
     /** Whether a search's rows are from before its filters or a refresh, so the next ones replace them. */
     var poolIsOld = false
 
+    /** The conversations of the last list shown, to tell them from those a search added; null before one shows. */
+    private var listedThreads: Set<String>? = null
+
+    /** The shown rows that the list holds, without the ones only a search found. */
+    val listed: List<MailMessage>
+        get() = listedThreads?.let { threads -> messages.filter { it.threadKey in threads } } ?: messages
+
+    /** Says that the shown rows are not of the list that loads next, as under a new scope or filter. */
+    fun startList(poolIsOld: Boolean) {
+        listedThreads = null
+        this.poolIsOld = poolIsOld
+    }
+
+    /** Shows the [list] that [load] gave, and the conversations the server [found] besides it. */
+    fun showList(
+        list: List<MailMessage>,
+        load: FeedLoad,
+        found: FoundMail?,
+    ) {
+        val edited = pending.publish(list, load.number, load.scope)
+        messages = edited.withOthers(of(found))
+        recent.keep(load.scope, load.query, edited)
+        listedThreads = list.map { it.threadKey }.toSet()
+        poolIsOld = false
+    }
+
+    /** Shows [incoming], what [load] read of a search's mail, with the rows the search keeps. */
+    fun showPool(
+        incoming: List<MailMessage>,
+        load: FeedLoad,
+        found: FoundMail?,
+    ) {
+        messages = pending.publish(incoming.withOthers(kept(found)), load.number, load.scope)
+    }
+
+    private fun of(found: FoundMail?): List<MailMessage> = messages.filter { it.threadKey in found?.threads.orEmpty() }
+
     /** The rows a search keeps as more arrive: all of them, or once they are old, only those [found]. */
     fun kept(found: FoundMail?): List<MailMessage> {
-        val kept = if (poolIsOld) messages.filter { it.threadKey in found?.threads.orEmpty() } else messages
+        val kept = if (poolIsOld) of(found) else messages
         poolIsOld = false
         return kept
     }

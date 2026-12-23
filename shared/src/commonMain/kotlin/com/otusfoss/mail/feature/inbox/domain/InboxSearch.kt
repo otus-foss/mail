@@ -30,6 +30,10 @@ fun InboxSearch.toggled(only: SearchField): InboxSearch =
 val InboxSearch.terms: List<String>
     get() = query.split(WHITESPACE).filter(String::isNotEmpty)
 
+/** The same search with one space between its words, so however they are typed the server gets one question. */
+val InboxSearch.spaced: InboxSearch
+    get() = copy(query = terms.joinToString(" "))
+
 private val WHITESPACE = Regex("\\s+")
 
 /**
