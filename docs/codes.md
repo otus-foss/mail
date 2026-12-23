@@ -75,10 +75,10 @@ posted after that day offers no copy either.
 
 Screens take the lifetime from the text at hand. When a list's preview leaves it out, they take it
 from the saved record of the mail ([dates](dates.md)). The arrival is the moment the server received
-the mail (`MailMessage.arrived`), not the clock time the list wrote down, so a change of time zone or
-the hour that repeats in autumn moves no end. The device's zone only decides how the end is written.
-A phone clock that runs ahead makes a fresh code read as expired; the code still stands in the mail's
-text. While **Find dates in mail** is off, no code ends anywhere.
+the mail (`MailMessage.arrived`), not the clock time the list wrote down, so a change of time zone
+or the hour that repeats in autumn moves no end. The device's zone only decides how the end is
+written. A phone clock that runs ahead makes a fresh code read as expired; the code still stands in
+the mail's text. While **Find dates in mail** is off, no code ends anywhere.
 
 ## Where it shows
 
@@ -93,8 +93,8 @@ button then. Core's `InfoStrip` keeps a press to the button it began on, so neit
 Copy as the code ends nor a quick second tap runs Delete.
 
 A row in a mail list finds its code the same way, from the subject and the preview, and ends its
-second line with the code as Core's `MailboxQuickUse`, in place of its marks and folder glyphs,
-so the row keeps its height under every row setting. A tap copies the code, marks the mail read as the
+second line with the code as Core's `MailboxQuickUse`, in place of its marks and folder glyphs, so
+the row keeps its height under every row setting. A tap copies the code, marks the mail read as the
 alert's Copy code does, and says "Copied" for two seconds. Once the code ends, the row shows its
 marks and folders like any other row. A parcel that the same mail names stays hidden.
 

@@ -111,7 +111,8 @@ See [First run](onboarding.md) for the setup a new device opens on,
 [Sidebar](sidebar.md) for page navigation, [Reminders](reminders.md) for mail that comes back at a
 time, [Notifications](notifications.md) for instant
 delivery and the new-mail check, [One-time codes](codes.md) for finding and copying sign-in
-codes, [Dates in mail](dates.md) for due dates, bookings, and appointments,
+codes, [Dates in mail](dates.md) for due dates, bookings, and appointments, with
+[the words they are read from](date-words.md),
 [Package tracking](tracking.md) for shipping mail, and [Settings](settings.md) for subpages and
 JMAP account setup, and [JMAP](jmap.md) for the protocol client.
 
