@@ -75,7 +75,6 @@ fun InboxScreen(
     val page = shownPage(state, context, filters).sortedInto(sorted).copy(rowLook = inbox.look)
     val activeFilters = rememberActiveFilters(filters, page.filterOptions, messages, dateFormatter)
     var panelHeight by remember { mutableStateOf(0.dp) }
-    val measuredPanel = panelSize { panelHeight = it }
     val mail = LoadedMail(messages, status.busy)
     val headerActions = rememberHeaderActions(state, page, filters, mail, rows, onOpenNavigation, dateFormatter)
     val selecting = rows.panelSelection(sorted.listed.messages)
@@ -109,7 +108,7 @@ fun InboxScreen(
                                 dateFormatter,
                                 headerActions,
                                 PanelLook(collapse, unreadCount, activeFilters, sorted.tabs, selecting),
-                                measuredPanel.then(modifier),
+                                panelSize { panelHeight = it }.then(modifier),
                             )
                         },
                     ) { topInset, collapse ->
