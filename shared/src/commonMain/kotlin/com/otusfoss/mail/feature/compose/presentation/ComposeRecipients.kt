@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.isAddress
 import com.otusfoss.mail.core.messages.domain.parseRecipients
 import com.otusfoss.mail.core.messages.domain.recipientText
 import com.otusfoss.mail.core.messages.presentation.empty
@@ -16,17 +17,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** A line of people a draft goes to. */
-enum class RecipientField { To, Cc, Bcc }
-
 /**
  * The address each recipient line is typing, before it becomes a chip, and the people
  * [addressBook] suggests for it. [people] and [change] read and replace a line's chips in the
- * draft of [accountId].
+ * draft of [accountId]. [focus] takes the cursor to a line whose text needs the user.
  */
 class ComposeRecipients(
     private val addressBook: AddressBook,
     private val scope: CoroutineScope,
+    private val focus: HeaderFocus,
     private val accountId: () -> String,
     private val people: (RecipientField) -> List<MailSender>,
     private val change: (RecipientField, List<MailSender>) -> Unit,
@@ -55,29 +54,42 @@ class ComposeRecipients(
      */
     fun commit(field: RecipientField) {
         if (suggestions.field == field) dismissSuggestions()
-        val (valid, invalid) = parseRecipients(typed.getValue(field)).partition { '@' in it.address }
+        val (valid, invalid) = typed.getValue(field).typedPeople()
         if (valid.isEmpty()) return
         add(field, valid)
         typed += field to invalid.recipientText()
     }
 
-    /** Commits every line, so Send sees what was typed but not yet a chip. */
-    fun commitAll() = RecipientField.entries.forEach(::commit)
+    /**
+     * Commits every line, so Send sees what was typed but not yet a chip. False when a line keeps
+     * text that is not an address, which would not get the message; the cursor goes there.
+     */
+    fun finish(): Boolean {
+        RecipientField.entries.forEach(::commit)
+        focus.next = RecipientField.entries.firstOrNull { typed.getValue(it).isNotBlank() } ?: return true
+        return false
+    }
 
     fun choose(
         field: RecipientField,
         person: MailSender,
     ) = add(field, listOf(person))
 
-    /** Takes the chip at [index] back into the line's text to edit it. */
+    /**
+     * Takes the chip at [index] back into the line's text to edit it, with the cursor. What was typed
+     * there becomes chips first; text that is not an address stays in front of it.
+     */
     fun edit(
         field: RecipientField,
         index: Int,
     ) {
+        commit(field)
         val line = people(field)
         val person = line.getOrNull(index) ?: return
         change(field, line - person)
-        typed += field to person.recipientText()
+        typed += field to
+            listOf(typed.getValue(field), person.recipientText()).filter(String::isNotBlank).joinToString(", ")
+        focus.next = field
     }
 
     fun removeLast(field: RecipientField) = change(field, people(field).dropLast(1))
@@ -97,7 +109,7 @@ class ComposeRecipients(
         field: RecipientField,
         found: List<MailSender>,
     ) {
-        change(field, (people(field) + found).distinctBy { EmailAddressKey(it.address) })
+        change(field, people(field).plusPeople(found))
         typed += field to ""
         dismissSuggestions()
     }
@@ -133,6 +145,19 @@ class ComposeRecipients(
     }
 }
 
+/** This draft with the addresses still typed in [lines], so a save keeps a chip taken back to edit. */
+internal fun Draft.withTyped(lines: ComposeRecipients): Draft =
+    lines.typed.entries.fold(this) { whole, (field, text) ->
+        whole.withRecipients(field, whole.recipients(field).plusPeople(text.typedPeople().first))
+    }
+
+/** The people this typed text names, and what of it is not an address. */
+private fun String.typedPeople(): Pair<List<MailSender>, List<MailSender>> =
+    parseRecipients(this).partition { isAddress(it.address) }
+
+private fun List<MailSender>.plusPeople(more: List<MailSender>): List<MailSender> =
+    (this + more).distinctBy { EmailAddressKey(it.address) }
+
 internal fun Draft.recipients(field: RecipientField): List<MailSender> =
     when (field) {
         RecipientField.To -> to
@@ -152,4 +177,4 @@ internal fun Draft.withRecipients(
 
 /** Every recipient once, in line order, for the bar's context. */
 val Draft.recipients: List<MailSender>
-    get() = (to + cc + bcc).distinctBy { EmailAddressKey(it.address) }
+    get() = to.plusPeople(cc + bcc)

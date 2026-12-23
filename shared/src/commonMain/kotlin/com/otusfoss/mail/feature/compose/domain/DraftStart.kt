@@ -112,7 +112,8 @@ private fun OriginalMessage.reply(
     val kept =
         (recipients + if (all) cc else emptyList())
             .distinctBy { EmailAddressKey(it.address) }
-            .filterNot { EmailAddressKey(it.address) in own }
+            // Mail without a From header still has a sender, with no address.
+            .filterNot { it.address.isBlank() || EmailAddressKey(it.address) in own }
     val toAddresses = recipients.map { EmailAddressKey(it.address) }.toSet()
     return Draft(
         accountId,

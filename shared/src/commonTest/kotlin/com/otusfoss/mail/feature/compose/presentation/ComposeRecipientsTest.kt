@@ -8,17 +8,21 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ComposeRecipientsTest {
     private val ada = MailSender("Ada", "ada@example.com")
     private val grace = MailSender("Grace Hopper", "grace@example.com")
     private var line = emptyList<MailSender>()
+    private val focus = HeaderFocus()
 
     private fun TestScope.recipients() =
         ComposeRecipients(
             { _, query -> listOf(ada, grace).filter { query in it.name.lowercase() || query in it.address } },
             backgroundScope,
+            focus,
             accountId = { "a1" },
             people = { line },
             change = { _, people -> line = people },
@@ -44,8 +48,38 @@ class ComposeRecipientsTest {
             recipients.edit(RecipientField.To, 0)
             assertEquals(listOf(grace), line)
             assertEquals("Ada <ada@example.com>", recipients.typed.getValue(RecipientField.To))
+            assertEquals(RecipientField.To, focus.next, "The cursor follows, so typing changes the address")
             recipients.removeLast(RecipientField.To)
             assertEquals(emptyList(), line)
+        }
+
+    @Test
+    fun tappingAnotherChipKeepsTheOneBeingEditedAndWhatWasTyped() =
+        runTest {
+            val recipients = recipients()
+            line = listOf(ada, grace)
+            recipients.edit(RecipientField.To, 0)
+            recipients.edit(RecipientField.To, 0)
+            assertEquals(listOf(ada), line, "Ada is a chip again")
+            assertEquals("Grace Hopper <grace@example.com>", recipients.typed.getValue(RecipientField.To))
+
+            recipients.type(RecipientField.To, "bob")
+            recipients.edit(RecipientField.To, 0)
+            assertEquals("bob, Ada <ada@example.com>", recipients.typed.getValue(RecipientField.To))
+        }
+
+    @Test
+    fun textThatIsNoAddressStopsSendAndGetsTheCursor() =
+        runTest {
+            val recipients = recipients()
+            recipients.type(RecipientField.To, "ada@example.com")
+            recipients.type(RecipientField.Cc, "grac")
+            assertFalse(recipients.finish())
+            assertEquals(RecipientField.Cc, focus.next)
+            assertEquals(listOf("ada@example.com"), line.map { it.address })
+
+            recipients.type(RecipientField.Cc, "")
+            assertTrue(recipients.finish())
         }
 
     @Test

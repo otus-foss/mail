@@ -3,11 +3,16 @@ package com.otusfoss.mail.core.messages.domain
 import kotlinx.serialization.Serializable
 import kotlin.io.encoding.Base64
 
-/** An identity's signature, as JMAP stores it on the Identity: formatted [html] and plain [text]. */
+/**
+ * An identity's signature, as JMAP stores it on the Identity: formatted [html] and plain [text]. One
+ * read back from a saved draft shows its images by `cid:` instead of as `data:` URIs, and [images]
+ * are the parts it names, so they go wherever the signature goes and are no files of the draft.
+ */
 @Serializable
 data class Signature(
     val html: String = "",
     val text: String = "",
+    val images: List<DraftAttachment> = emptyList(),
 ) {
     val isEmpty: Boolean get() = html.isBlank() && text.isBlank()
 
