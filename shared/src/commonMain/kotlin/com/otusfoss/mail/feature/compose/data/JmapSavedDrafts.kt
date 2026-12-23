@@ -125,9 +125,12 @@ private fun String.renamed(
 /** Whether [html] shows this part by its `cid`, as an inline image. */
 private fun EmailBodyPart.shows(html: String): Boolean = cid != null && "cid:$cid" in html
 
-/** A part of the body itself, its text or HTML, rather than a file. */
+/** A part of the body itself, its text or HTML. An attached text file has a name or says it is attached. */
 private val EmailBodyPart.isBody: Boolean
-    get() = type.equals("text/plain", ignoreCase = true) || isHtml
+    get() =
+        (type.equals("text/plain", ignoreCase = true) || isHtml) &&
+            name == null &&
+            !disposition.equals("attachment", ignoreCase = true)
 
 /** The file's draft id, which its `cid` is made from; Write's own inline images keep theirs. */
 private val EmailBodyPart.draftId: String

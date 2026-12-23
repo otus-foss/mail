@@ -1,6 +1,7 @@
 package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.otusfoss.core.designsystem.mail.brand.elements.MailAppIcon
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
@@ -71,8 +72,8 @@ internal fun MailListSettingsPage(
 }
 
 /**
- * Mail behavior, whose Sidebar, Filter panel, Action bar, Signatures, and Storage rows open their
- * own pages, and whose swipes can move mail to any shared folder.
+ * Mail behavior, whose Sidebar, Filter panel, Action bar, Signatures, Out of office, and Storage
+ * rows open their own pages, and whose swipes can move mail to any shared folder.
  */
 @Composable
 internal fun MailBehaviorPage(
@@ -80,7 +81,8 @@ internal fun MailBehaviorPage(
     navigation: MailNavigation,
     back: () -> Unit,
 ) {
-    val pages = behaviorPages { page -> { navigation.go(page) } }
+    LaunchedEffect(states) { states.outOfOffice.refresh() }
+    val pages = behaviorPages(states) { page -> { navigation.go(page) } }
     MailBehaviorScreen(
         states.behavior,
         rememberFolderPills(states),
@@ -111,6 +113,7 @@ internal fun PrivacyPage(
             onBack = back,
             device = states.devicePrivacy,
             onPreset = states::applyAlertPreset,
+            files = states.settingsFile,
         )
     }
 }

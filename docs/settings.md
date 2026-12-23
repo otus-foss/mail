@@ -58,7 +58,9 @@ left, the control on the right, and large section titles. Search covers every pa
   - **Reading**: **Mark as read when opened**, **Show quoted text**, **Download mail ahead**, and
     **Storage**, which opens its page.
   - **Writing**: **Undo send** opens a `ChoiceSheet`, and **Signatures** opens its page, which
-    has **Add to replies** and one signature for each address the user sends from.
+    has **Add to replies** and one signature for each address the user sends from. **Out of
+    office** opens the accounts' [automatic replies](out-of-office.md). It shows only when an
+    account's server can send one, and says who is away and until when.
 - **Storage** (`StorageScreen`), under Mail behavior, says that all mail stays on the server, then
   has a **Keep mail for** row for each account: 30 days, 90 days, 1 year, or everything, in a
   `ChoiceSheet`. Under each row is what the account's mail and attachments take on the device. With
@@ -110,6 +112,12 @@ left, the control on the right, and large section titles. Search covers every pa
     `DevicePrivacy` names the protections a platform offers; iOS offers neither yet. The keyboard
     setting moved to a new key when this default returned; from the keys before it, only Never
     carries over.
+  - Where the platform can open and save files, today Android, **This device** ends with **Export
+    settings** and **Import settings**, two rows that act on tap (`ActionRowSpec`). Export opens the
+    system's save dialog; its row says that the file can contain addresses and folder names. Import
+    picks a file and opens a sheet that names what the file holds, shows which account here gets
+    each account's settings, and offers **Merge** or **Replace**. Nothing changes before **Import**.
+    See [settings file](settings-file.md).
 - **Folders & rules** lists every account's folders, or one account's through the account picker,
   as trees. Dragging a folder's handle moves it, holding a folder opens quick actions (Rename,
   Move into, Color, Delete), and a plus button creates a folder. Tapping a folder opens its page:
@@ -134,6 +142,7 @@ Every setting is one of a few kinds, so each kind reads and behaves the same on 
 - **Page**: `SettingPageRow`, which ends in a chevron and names the page's value or contents
   under the title. A page holds a setting that needs room of its own, such as the theme cards,
   action bar previews, or the pinned tile editor.
+- **Action**: a row without a control that does one thing on tap, such as Export settings.
 - **Arranged in place**: the only settings edited on the page itself, because what they arrange
   is the page's content: the sidebar's sections (switches with drag handles) and the Pinned
   editors.
@@ -230,7 +239,8 @@ screen shows that list with `SettingSections`, and the index walks the same list
 so titles, values, options, icons, and disabled reasons cannot drift apart. Previews, the Pinned
 editors, the action bar cards, and the Sidebar's reorderable sections stay in the screens around
 the list. The Signatures page belongs to the compose feature, so its Add to replies switch is
-repeated in `writingRows` for search. The top-level pages and the Notifications page's other
+repeated in `writingRows` for search. The Out of office page belongs to the `outofoffice` feature
+and `app` hands its row in through `BehaviorPages`. The top-level pages and the Notifications page's other
 rows are listed by hand in `app/MailSettings.kt`.
 
 A search finds a page, setting, option, or keyword, such as "Dark mode" for Theme, "drawer" for

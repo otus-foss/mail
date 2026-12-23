@@ -21,6 +21,7 @@ import com.otusfoss.mail.feature.folders.presentation.components.folderActions
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
 import com.otusfoss.mail.feature.mailsettings.presentation.StorageState
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
+import com.otusfoss.mail.feature.outofoffice.presentation.OutOfOfficeState
 import com.otusfoss.mail.feature.read.presentation.ReadRelay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.first
  */
 internal class MailStates(
     private val services: MailServices,
+    settings: SharedSettings,
     scope: CoroutineScope,
     val behavior: MailBehaviorState,
     private val chosenScope: () -> MailScopeChoice,
@@ -94,9 +96,12 @@ internal class MailStates(
             list.refreshAll()
         }
 
+    val outOfOffice: OutOfOfficeState get() = services.outOfOffice
+
     val accounts: AccountsState =
         AccountsState(services.accounts, scope) {
             list.refreshAll()
+            outOfOffice.refresh()
             contacts.reload()
             folders.reload()
             addressPins.reload()
@@ -106,6 +111,12 @@ internal class MailStates(
     val notifications =
         services.instantPush?.let {
             NotificationSettingsState(it, scope, services.stores.alerts.previews) { accounts.accounts }
+        }
+
+    /** Null where the platform cannot open or save files, which hides both of its rows. */
+    val settingsFile =
+        services.settingsFileState(settingsParts(settings, behavior, folders, addressPins, notifications), folders) {
+            accounts.accounts
         }
 
     val compose =

@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.FolderRef
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.ListNudge
+import com.otusfoss.mail.core.messages.presentation.ListStrip
 import com.otusfoss.mail.core.messages.presentation.components.MailScopeSwitch
 import com.otusfoss.mail.core.settings.presentation.FolderPillOption
 import com.otusfoss.mail.core.settings.presentation.InboxPills
@@ -54,6 +55,8 @@ data class InboxContext(
     val searchPrompt: String = "Search $title",
     /** Folders a search starts scoped to on this page; empty on Inbox to search all non-bin mail. */
     val searchFolders: Set<FolderRef> = emptySet(),
+    /** Strips above the first row, such as one for each account that is out of office. */
+    val strips: List<ListStrip> = emptyList(),
 ) {
     val allowsMailboxSelection: Boolean
         get() = folderPill == null && defaultSearch.mailboxes.isNotEmpty()

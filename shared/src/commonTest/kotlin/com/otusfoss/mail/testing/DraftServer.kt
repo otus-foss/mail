@@ -89,11 +89,19 @@ internal class DraftServer {
         return """{"blobId": "B${uploads.size}", "type": "", "size": 3}"""
     }
 
+    /** The last save's blob ids as `Email/get` lists them, unchanged, as a server that names files by content does. */
+    private fun storedFiles(): String {
+        val files = parts.joinToString { """{"blobId": "${it.blobId}"}""" }
+        val email = """{"id": "e9", "receivedAt": "2026-11-10T10:00:00Z", "attachments": [$files]}"""
+        return """{"methodResponses": [["Email/get", {"state": "e2", "list": [$email]}, "c0"]]}"""
+    }
+
     private fun answer(body: String): String =
         when {
             "Mailbox/get" in body -> FOLDERS
             "\"create\"" in body -> CREATED.also { created += body }
             "\"destroy\"" in body -> DESTROYED
+            "Email/get" in body -> storedFiles()
             else -> error("Unexpected call: $body")
         }
 
