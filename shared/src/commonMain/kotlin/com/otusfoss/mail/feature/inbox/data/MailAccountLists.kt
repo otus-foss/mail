@@ -192,13 +192,14 @@ internal class MailAccountLists(
             } else {
                 cache.objects(loginId, CacheKind.Thread, ThreadObject.serializer(), rowThreads - threads.changed)
             }
-        val memberIds = heldThreads.values.flatMap { it.emailIds }.toSet() - emails.changed
-        val heldMembers = held(CacheKind.Member, memberIds) + held(CacheKind.Email, memberIds)
+        // A thread mostly holds its own row, which was just read.
+        val memberIds = heldThreads.values.flatMap { it.emailIds }.toSet() - emails.changed - held.keys
+        val unheldMembers = memberIds - held(CacheKind.Member, memberIds)
         val changedThreads = if (threads.reset) emptySet() else held(CacheKind.Thread, threads.changed)
         return WantedMail(
             rows = rowIds - held.keys + held(CacheKind.Email, emails.changed),
             threads = rowThreads - heldThreads.keys + changedThreads,
-            members = memberIds - heldMembers + held(CacheKind.Member, emails.changed),
+            members = unheldMembers - held(CacheKind.Email, unheldMembers) + held(CacheKind.Member, emails.changed),
         )
     }
 

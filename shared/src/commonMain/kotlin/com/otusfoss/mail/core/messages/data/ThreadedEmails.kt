@@ -15,7 +15,6 @@ import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_PROPERTY
 import com.otusfoss.mail.core.mail.ThreadObject
 import com.otusfoss.mail.core.mail.ThreadType
 import com.otusfoss.mail.core.mail.putObject
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mail.unlessRefused
 
 /**

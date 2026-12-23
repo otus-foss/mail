@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
  * Loaded messages of the unified inbox or one folder, or of the mailboxes a search or a folder
  * pill shows in their place. A refresh or a next page replaces any load still in flight. Each load
  * looks up avatars with the [avatarOptions] of that moment, so a changed setting applies on the
- * next one.
+ * next one. A page opened again starts with the list [RecentLists] kept of it.
  */
 class InboxFeedState(
     private val source: MailSource,
@@ -36,6 +36,7 @@ class InboxFeedState(
     private val avatarOptions: () -> AvatarOptions = { avatarOptions(websiteIcons = true) },
     defaultScope: MailScope = MailScope.Inbox,
     private val dates: () -> DateFormatter = { DateFormatter() },
+    recent: RecentLists = RecentLists(),
 ) : EditedList {
     /**
      * The page's own messages, such as the inbox with Spam and Trash as the user chose. A new one
@@ -75,8 +76,13 @@ class InboxFeedState(
     val showsOwnMail: Boolean
         get() = mailScope == defaultScope && query == MailQuery() && search.asked == null
 
-    internal val rows = FeedRows({ mailScope }, { request })
+    internal val rows = FeedRows({ mailScope }, { request }, recent)
     override val messages: List<MailMessage> get() = rows.messages
+
+    init {
+        rows.messages = recent.of(defaultScope, query).orEmpty()
+    }
+
     private var listLoading by mutableStateOf(false)
     val loading: Boolean get() = listLoading || search.loading
 

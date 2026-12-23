@@ -198,6 +198,11 @@ A new filter shows mail in three steps, each replacing the one before.
 
 ## Folder pages and message actions
 
+A page opened again, such as Trash, shows the list of its last visit in its first frame. The
+device's copy and then the server's answer replace it. The app keeps the last eight lists of all
+pages, in memory only (`RecentLists`). A row that leaves a closed page's folder leaves its kept list
+too, and adding or removing an account drops every kept list.
+
 A folder opened from the sidebar uses the same screen. `InboxContext` gives it its default scope
 (every message of that folder, not the Inbox scope), its search prompt ("Search <folder>"), and its
 empty-state title. Closing search and clearing filters return to that default. Folder pages offer

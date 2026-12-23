@@ -11,14 +11,15 @@ import com.otusfoss.mail.feature.inbox.domain.FoundMail
 /**
  * The rows a feed shows, with the changes made to them on the device, and the lists it showed
  * before. [mailScope] is what the feed shows now, and [request] the number of its newest load.
+ * [recent] outlives the feed when the app shares it.
  */
 internal class FeedRows(
     private val mailScope: () -> MailScope,
     private val request: () -> Int,
+    val recent: RecentLists,
 ) {
     var messages by mutableStateOf(emptyList<MailMessage>())
     val pending = PendingChanges()
-    val recent = RecentLists()
 
     /** Whether a search's rows are from before its filters or a refresh, so the next ones replace them. */
     var poolIsOld = false
@@ -57,7 +58,7 @@ internal class FeedRows(
         val before = messages.firstOrNull { it.id == id }
         val previousScope = mailScope()
         messages = messages.filterNot { it.id == id }
-        recent.edit { list -> list.filterNot { it.id == id } }
+        recent.remove(previousScope, id)
         return tracked(pending.add(id, previousScope) { null }) {
             // Put it back after the server refused the move, unless a reload already did.
             if (mailScope() == previousScope && before != null && messages.none { it.id == before.id }) {

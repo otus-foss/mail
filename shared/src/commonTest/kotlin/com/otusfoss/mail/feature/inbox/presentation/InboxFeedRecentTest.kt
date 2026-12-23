@@ -1,6 +1,9 @@
 package com.otusfoss.mail.feature.inbox.presentation
 
+import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.ReadStatus
+import com.otusfoss.mail.core.messages.presentation.MailEdit
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -8,6 +11,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class InboxFeedRecentTest {
@@ -37,6 +41,39 @@ class InboxFeedRecentTest {
         }
 
     @Test
+    fun aPageOpenedAgainShowsItsListAtOnce() =
+        runTest {
+            val recent = RecentLists()
+            recent.keep(TRASH, MailQuery(), snapshot("a", "b").messages)
+            val source = GatedSource()
+            val reopened = InboxFeedState(source, this, defaultScope = TRASH, recent = recent)
+            assertEquals(listOf("a", "b"), reopened.messages.map { it.id }, "Before any read")
+            reopened.refresh(cachedFirst = true)
+            runCurrent()
+            source.cachedReads.single().complete(snapshot("b"))
+            runCurrent()
+            assertEquals(listOf("b"), reopened.messages.map { it.id }, "The device's copy is newer")
+            source.loads.single().complete(snapshot("b", "c"))
+            runCurrent()
+            assertEquals(listOf("b", "c"), reopened.messages.map { it.id })
+            assertEquals(listOf("b", "c"), recent.of(TRASH, MailQuery())?.map { it.id })
+        }
+
+    @Test
+    fun aRowThatLeavesAClosedPageDoesNotComeBackWithIt() =
+        runTest {
+            val recent = RecentLists()
+            recent.keep(TRASH, MailQuery(), snapshot("a", "b").messages)
+            recent.keep(MailScope.AllMail, MailQuery(), snapshot("a").messages)
+            val inbox = InboxFeedState(GatedSource(), this, recent = recent)
+            inbox.edits.shown(MailEdit(snapshot("a").messages.single(), emptySet(), leaves = TRASH))
+            assertEquals(listOf("b"), recent.of(TRASH, MailQuery())?.map { it.id })
+            assertEquals(listOf("a"), recent.of(MailScope.AllMail, MailQuery())?.map { it.id }, "It left only Trash")
+            recent.clear()
+            assertNull(recent.of(TRASH, MailQuery()))
+        }
+
+    @Test
     fun aFilterShowsTheMatchingRowsAtOnce() =
         runTest {
             val source = GatedSource()
@@ -54,4 +91,8 @@ class InboxFeedRecentTest {
             assertEquals(listOf("b"), state.messages.map { it.id }, "The list never blanks first")
             source.answerRest()
         }
+
+    private companion object {
+        val TRASH = MailScope.Role(MailboxRole.Trash)
+    }
 }

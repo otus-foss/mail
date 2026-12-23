@@ -59,7 +59,8 @@ serves the cache, every store, and the image cache.
   before it is written, and opens them when they are read. Logins, kinds, ids, and received times
   stay readable, because the database finds and trims rows by them; subjects, addresses, bodies,
   contacts, sync states, and list contents do not. Each text is tied to its login, kind, and id, so
-  a row copied over another does not open.
+  a row copied over another does not open. A list's rows are opened and decoded in chunks that run
+  in parallel, off the UI thread (`mapInParallel`).
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts, waiting
   contact changes, folder settings, address pins, mail states, push subscriptions, and the image
   relay's queue, states, and data count, whose image addresses name the recipient to senders, and

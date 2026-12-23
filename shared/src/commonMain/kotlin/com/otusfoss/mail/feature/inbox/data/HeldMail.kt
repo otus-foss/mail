@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.ThreadObject
+import com.otusfoss.mail.core.mail.mapInParallel
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mail.receivedTime
 import com.otusfoss.mail.core.mailbox.MailFolder
@@ -53,7 +54,7 @@ internal class HeldMail(
      * [listing]'s rows that pass [check]; it has more when it does and [more] allows. A row in several
      * of the listed mailboxes, [lists], shows under each, for the caller to merge.
      */
-    fun page(
+    suspend fun page(
         listing: Listing,
         lists: List<ListedMailbox>,
         check: ((ListedRow) -> Boolean)? = null,
@@ -61,8 +62,9 @@ internal class HeldMail(
     ): ListingPage<ListedRow> =
         ListingPage(
             listing.ids
-                .flatMap { id -> lists.mapNotNull { row(id, it) } }
-                .filter { check?.invoke(it) ?: true },
+                .mapInParallel(Dispatchers.Default) { id ->
+                    lists.mapNotNull { row(id, it) }.filter { check?.invoke(it) ?: true }
+                }.flatten(),
             listing.hasMore && more,
         )
 
@@ -97,7 +99,10 @@ internal class HeldMail(
     }
 }
 
-/** Thread emails come from the member objects, or from row objects for emails that are rows too. */
+/**
+ * Thread emails come from the member objects, or from row objects for emails that are rows too. A
+ * thread mostly holds its own row, so the [rowIds] just read are not read again.
+ */
 internal suspend fun MailCache.heldMail(
     loginId: String,
     rowIds: Set<String>,
@@ -111,8 +116,8 @@ internal suspend fun MailCache.heldMail(
     val threads = objects(loginId, CacheKind.Thread, ThreadObject.serializer(), threadIds)
     val memberIds = threads.values.flatMap { it.emailIds }.toSet()
     val members = objects(loginId, CacheKind.Member, EmailObject.serializer(), memberIds)
-    val rowMembers = objects(loginId, CacheKind.Email, EmailObject.serializer(), memberIds - members.keys)
-    return HeldMail(rows, threads, rowMembers + members)
+    val rowMembers = objects(loginId, CacheKind.Email, EmailObject.serializer(), memberIds - members.keys - rows.keys)
+    return HeldMail(rows, threads, rows + rowMembers + members)
 }
 
 /** How a thread of [login] counts in a list of the [chosen] ones of its [mailboxes]. */

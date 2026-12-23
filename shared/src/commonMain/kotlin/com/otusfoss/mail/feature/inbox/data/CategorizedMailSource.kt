@@ -1,11 +1,8 @@
 package com.otusfoss.mail.feature.inbox.data
 
-import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.categories.domain.CategoryVerdict
-import com.otusfoss.mail.core.mail.EmailObject
-import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
@@ -62,15 +59,14 @@ class CategorizedMailSource(
         return copy(messages = messages.map { row -> verdicts[row.id]?.let { row.copy(category = it) } ?: row })
     }
 
-    /** The verdict of each of [rows] by [MailMessage.id], from their cached emails. */
+    /** The verdict of each of [rows] by [MailMessage.id]. */
     private suspend fun verdictsOf(
         loginId: String,
         rows: List<MailMessage>,
     ): Map<String, CategoryVerdict> =
         cache.withAccount(loginId) { account ->
-            val emails = account.objects(loginId, CacheKind.Email, EmailObject.serializer(), rows.map { it.emailId })
             val verified = rows.filter { it.sender.brandDomain != null }.map { it.emailId }.toSet()
-            val verdicts = records.verdicts(account, loginId, emails.values, verified)
+            val verdicts = records.verdicts(account, loginId, rows.map { it.emailId }, verified)
             rows.mapNotNull { row -> verdicts[row.emailId]?.let { row.id to it } }.toMap()
         }
 }

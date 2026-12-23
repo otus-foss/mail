@@ -5,7 +5,6 @@ import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.isAnswered
 import com.otusfoss.mail.core.mail.isFlagged
 import com.otusfoss.mail.core.mail.isSeen
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mail.receivedTime
 import com.otusfoss.mail.core.messages.domain.MailConversation
 import com.otusfoss.mail.core.messages.domain.MailMessage

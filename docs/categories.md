@@ -35,7 +35,8 @@ Primary.
   `presentation` holds the labels, descriptions, and reason sentences.
 - `feature/inbox/domain/category`: the classifier, its word lists, the sender list parser, and the
   schema.org scan. `feature/inbox/data`: `CategoryRecords`, which keeps verdicts in the cache, and
-  `CategorizedMailSource`, which sorts each list read. `feature/inbox/presentation`: the pills,
+  `CategorizedMailSource`, which sorts each list the Inbox reads; folder pages read
+  `MailServices.folderMail`, which sorts nothing. `feature/inbox/presentation`: the pills,
   `CategoryTabs`, and the paging of a quiet pill.
 - `feature/read`: the ⋯ menu entries and `CategorySheet`, through `ReadCategories`, which the app
   wires only for a list whose `ListBase` has categories, the Inbox.

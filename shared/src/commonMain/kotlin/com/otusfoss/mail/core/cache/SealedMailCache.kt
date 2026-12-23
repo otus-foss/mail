@@ -1,8 +1,8 @@
 package com.otusfoss.mail.core.cache
 
 import com.otusfoss.core.storage.TextCipher
+import com.otusfoss.mail.core.mail.mapInParallel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
@@ -58,14 +58,10 @@ class SealedMailCache(
         if (sealed.isEmpty()) {
             emptyMap()
         } else {
-            withContext(opening) {
-                sealed
-                    .mapNotNull { (id, json) ->
-                        // A list left while it loads stops opening its rows.
-                        ensureActive()
-                        cipher.open(json, objectContext(loginId, kind, id))?.let { id to it }
-                    }.toMap()
-            }
+            sealed.entries
+                .mapInParallel(opening) { (id, json) ->
+                    cipher.open(json, objectContext(loginId, kind, id))?.let { id to it }
+                }.toMap()
         }
 
     private inner class SealedWrite(

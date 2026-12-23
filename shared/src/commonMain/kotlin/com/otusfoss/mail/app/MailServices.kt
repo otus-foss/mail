@@ -174,11 +174,12 @@ class MailServices(
     /** The changes a notification's buttons make to one email. */
     val byIdWriter: EmailByIdWriter by lazy { JmapEmailByIdWriter(connections, changes, mailboxes) }
     internal val mail: MailSource by lazy {
-        CategorizedMailSource(
-            JmapMailSource(connections, cache, WaitingMail(changes, compose.drafts), mailboxes, sites = serverSites),
-            cache,
-            CategoryRecords(::senderCategories, host.categoriesOn),
-        )
+        CategorizedMailSource(folderMail, cache, CategoryRecords(::senderCategories, host.categoriesOn))
+    }
+
+    /** [mail] without the Inbox's categories, for folder pages, which show none; see docs/categories.md. */
+    internal val folderMail: MailSource by lazy {
+        JmapMailSource(connections, cache, WaitingMail(changes, compose.drafts), mailboxes, sites = serverSites)
     }
     internal val trackForwards: Boolean get() = host.trackForwards
     internal val bodies: MessageBodies by lazy { JmapMessageBodies(connections, cache, trackForwards = trackForwards) }
