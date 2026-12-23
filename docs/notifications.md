@@ -128,7 +128,7 @@ address cannot reveal mail of an account set to "New mail only".
 The earlier choices carry over: Always and When unlocked become Use device setting, Never becomes
 New mail only. Address choices saved before they were kept per login stay under their old
 `address:` keys. Until the app has loaded the accounts, they count only when they say New mail
-only. Once the accounts load, each moves to every login that lists the address, and choices no
+only. Once every account's addresses are known, each moves to every login that lists the address, and choices no
 login lists are dropped.
 
 Apple alerts never show message content, so iOS has no Previews setting.

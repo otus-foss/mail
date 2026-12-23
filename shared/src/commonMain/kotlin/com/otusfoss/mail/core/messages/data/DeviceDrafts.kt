@@ -52,6 +52,8 @@ class DeviceDrafts(
 
     override suspend fun identities(accountId: String): List<SendIdentity> = server.identities(accountId)
 
+    override suspend fun keptIdentities(accountId: String): List<SendIdentity> = server.keptIdentities(accountId)
+
     override suspend fun isDraft(
         accountId: String,
         emailId: String,

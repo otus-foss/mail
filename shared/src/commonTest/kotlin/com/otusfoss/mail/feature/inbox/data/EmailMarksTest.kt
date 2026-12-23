@@ -13,6 +13,8 @@ import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.conversationOf
 import com.otusfoss.mail.testing.emailWriter
 import com.otusfoss.mail.testing.mailMessage
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,6 +40,9 @@ class EmailMarksTest {
 
     private val sent = mutableListOf<String>()
 
+    /** Accounts send at the same time, on the server's threads. */
+    private val recording = Mutex()
+
     /** A writer for Ada and [work] whose server records each request in [sent] and answers it with [reply]. */
     private fun marker(
         session: String = STALWART_SESSION,
@@ -45,7 +50,7 @@ class EmailMarksTest {
     ): JmapEmailWriter =
         emailWriter(
             adaConnections(session, adaLogins(work)) {
-                sent += it
+                recording.withLock { sent += it }
                 reply(it)
             },
         )

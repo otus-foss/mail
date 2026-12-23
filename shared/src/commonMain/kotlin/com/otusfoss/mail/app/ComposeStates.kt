@@ -95,7 +95,7 @@ internal class ComposeStates(
 
     /** Moves scheduled mail the server has sent to Sent, in every account, in the process's scope. */
     fun fileScheduled() {
-        services.work.launch { accounts.accounts.forEach { services.scheduled.fileSent(it.id) } }
+        accounts.accounts.forEach { services.work.launch { services.scheduled.fileSent(it.id) } }
     }
 
     /**

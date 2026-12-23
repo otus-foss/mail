@@ -66,7 +66,9 @@ class NotificationSettingsState(
         scope.launch { load() }
         if (previews?.unclaimed.orEmpty().isNotEmpty()) {
             scope.launch {
-                val owners = snapshotFlow(accounts).first { it.isNotEmpty() }.associate { it.id to it.addresses }
+                // A choice no login lists is dropped, so every login's addresses must be known first.
+                val known = snapshotFlow(accounts).first { all -> all.isNotEmpty() && all.none { it.addressesMissing } }
+                val owners = known.associate { it.id to it.addresses }
                 choosePreviews { it.claim(owners) }
             }
         }

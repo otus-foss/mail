@@ -28,6 +28,8 @@ internal class AvatarAddressBook(
             person.copy(avatar = person.request(accountId)?.let { avatars.cached(it, options()) })
         }
 
+    override suspend fun prepare(accountId: String) = book.prepare(accountId)
+
     override suspend fun withAvatars(people: List<MailSender>): List<MailSender> =
         coroutineScope {
             people

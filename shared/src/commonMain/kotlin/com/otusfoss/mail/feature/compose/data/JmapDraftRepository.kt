@@ -62,6 +62,13 @@ internal class JmapDraftRepository(
             }
         }
 
+    override suspend fun keptIdentities(accountId: String): List<SendIdentity> =
+        try {
+            cache.withAccount(accountId) { it.identities(accountId) }
+        } catch (expected: CacheStorageException) {
+            emptyList()
+        }
+
     private suspend fun loadIdentities(accountId: String): List<SendIdentity> =
         connections
             .mailAccount(accountId)

@@ -23,8 +23,6 @@ import com.otusfoss.mail.feature.compose.domain.startDraft
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -49,6 +47,7 @@ class ComposeState(
     private val saveDelayMillis: Long = SAVE_DELAY_MILLIS,
 ) {
     private val drafts = services.drafts
+    private val addressBook = services.addressBook
     private val scheduled = services.scheduled
     val accounts: List<ComposeAccount> get() = origin.accounts
 
@@ -66,7 +65,7 @@ class ComposeState(
 
     val recipients =
         ComposeRecipients(
-            services.addressBook,
+            addressBook,
             scope,
             accountId = { draft.accountId },
             people = { draft.recipients(it) },
@@ -139,23 +138,26 @@ class ComposeState(
     /** Nothing saves once set: the draft was discarded or sent, or it edits a send that still waits. */
     private var finished = (request as? ComposeRequest.Resume)?.held != null
 
-    /** Loads every account's identities and picks the one to send from, unless the user already chose. */
+    /**
+     * Offers the identities of every account and picks the one to send from, unless the one already
+     * chosen is still among them. The thread and the people to suggest load meanwhile.
+     */
     fun loadIdentities() {
+        thread?.load()
+        scope.launch { delayLimits = accounts.loadEach { it to (scheduled?.maxDelaySeconds(it) ?: 0L) }.toMap() }
         scope.launch {
-            val limits =
-                accounts.map { account ->
-                    async { account.id to (scheduled?.maxDelaySeconds(account.id) ?: 0L) }
+            drafts.identitiesOf(accounts).collect { loaded ->
+                val found = loaded.map(origin::withOwnAvatar)
+                val chosen = identities.firstOrNull { it.sender == draft.from }
+                if (identities.isEmpty()) signatureOn = request.startsSigned(origin.signatureInReplies, found)
+                identities = found
+                if (draft.from == null || chosen != null) {
+                    val preferred = request.preferredIdentity(found.map { it.sender }, origin.recentFrom)
+                    val identity =
+                        found.firstOrNull { it.key == chosen?.key } ?: found.firstOrNull { it.sender == preferred }
+                    if (identity != null && identity.sender != draft.from) chooseFrom(identity)
                 }
-            val loaded = accounts.map { async { drafts.identities(it.id) } }.awaitAll().flatten()
-            val found = loaded.map(origin::withOwnAvatar)
-            thread?.load()
-            identities = found
-            signatureOn = request.startsSigned(origin.signatureInReplies, found)
-            delayLimits = limits.awaitAll().toMap()
-            if (draft.from == null) {
-                val preferred = request.preferredIdentity(found.map { it.sender }, origin.recentFrom)
-                val identity = found.firstOrNull { it.sender == preferred }
-                if (identity != null) chooseFrom(identity)
+                launch { addressBook.prepare(draft.accountId) }
             }
         }
     }

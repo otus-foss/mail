@@ -42,7 +42,9 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
 
 ### Sending from
 
-The From pill offers the identities of every account (RFC 8621, `Identity/get`). A reply or
+The From pill offers the identities of every account (RFC 8621, `Identity/get`). Once every account
+has identities kept on the device, Write shows those at once and the server's when they come. An
+identity the server renamed takes its new name, and an address the user chose stays. A reply or
 forward is sent from the address the original went to, preferring the original's account, and
 a follow-up from the one that sent it. A new message from one account's inbox comes from that
 account. A new message from all accounts comes from the address used last, which Mail keeps in
@@ -69,7 +71,9 @@ chevron returns there. The floating panel shows the title, **New message**, **Re
   or leaving the line turns typed addresses into chips; text without an `@` stays to fix.
   Tapping a chip puts it back into the text to edit, and Backspace in an empty line removes the
   last chip. Typing two or more characters suggests people from JMAP contacts and from the From
-  and To of the account's newest matching mail (`JmapAddressBook`).
+  and To of the account's newest matching mail (`JmapAddressBook`). Write loads both lists when it
+  opens, so the first letters find people at once. Lists older than five minutes still answer
+  while new ones load.
 - **Subject** shows a "Subject" placeholder.
 - The body is formatted text (`RichTextBody`), with "Write your message" while it is empty.
 - A forward ends with the original behind a "Forwarded message" chip. Tapping it shows the
@@ -370,7 +374,8 @@ When the accounts load or change, on pull to refresh, and on a push, or when Mai
 one, Mail files scheduled mail by its submissions (RFC 8621, section 7). Only one filing runs at a
 time. It reads every submission of each copy without `$draft`, taking pending over sent over
 canceled, and queries every pending submission with its `sendAt`, which finds copies another
-client filed:
+client filed. All of this but the states of single copies fits one request, which is the only one
+when nothing waits to be filed:
 
 - A copy whose send is pending further ahead than an Undo hold can be moves from Drafts or Sent
   to Scheduled. Other clients often file scheduled mail in Sent. That limit is the longest Undo
