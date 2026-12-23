@@ -102,8 +102,10 @@ private val BILL_WAS_CANCELLED =
             """(?:we(?:'ve| have)?|has|have|nous avons|abbiamo)(?: \p{L}{1,14})? """ +
             """(?:cancell?ed|voided|withdrawn|annule|annullato|stornato)""" +
             """(?: (?:your|the|this|la|votre))? $BILL_NOUN|""" +
-            // "Wir haben die Rechnung storniert".
-            """(?:haben|hat)(?: [^ .,;:!?]{1,20}){0,4}? $BILL_NOUN$NAMED (?:storniert|annulliert|aufgehoben)""" +
+            // "Wir haben die Rechnung storniert", "die Rechnung habe ich storniert".
+            """(?:habe|haben|hat)(?: [^ .,;:!?]{1,20}){0,4}? $BILL_NOUN$NAMED (?:storniert|annulliert|aufgehoben)|""" +
+            """$BILL_NOUN(?: \S{0,8}\d\S{0,8})? (?:habe ich|haben wir)""" +
+            """(?: \p{L}{1,14}){0,2} (?:storniert|annulliert|aufgehoben)""" +
             """)(?![\p{L}])""",
     )
 
@@ -114,6 +116,7 @@ private val NOTHING_TO_PAY =
         """(?<![\p{L}])(?:no longer needs? to be paid|""" +
             """(?:you )?(?:don't|do not) need to pay(?!(?: anything)? (?:until|before|yet|now|today))|""" +
             """(?:muss|braucht) nicht (?:mehr )?(?:be)?zahlt(?: werden)?|""" +
+            """(?:sie müssen|du musst|ihr müsst) nichts (?:mehr )?(?:be)?zahlen(?! (?:bis|bevor))|""" +
             """(?:muss|braucht) nicht mehr bezahlt werden|""" +
             """n'est plus a (?:payer|regler)|non va piu pagat[ao])(?![\p{L}])""",
     )

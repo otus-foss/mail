@@ -71,6 +71,8 @@ internal val THIS_BILL_PAID =
             listOf("(?:haben sie|sie haben) bereits(?: (?:per|mit) \\p{L}{1,12})? bezahlt") +
             listOf("(?:ihre|diese) rechnung (?:wurde|ist)(?: \\p{L}{1,12}){0,2} (?:bezahlt|beglichen)") +
             listOf("(?:cette|votre) facture (?:a(?: bien)? été|est)(?: \\p{L}{1,12})? $PAID_FR") +
+            // "La facture de mars est donc réglée", named by its month.
+            listOf("la facture (?:de |d')\\p{L}{3,12} (?:a(?: bien)? été|est)(?: \\p{L}{1,12})? $PAID_FR") +
             listOf("facture (?:payée|acquittée|soldée)", "fattura (?:pagata|saldata)") +
             listOf("betrag dankend erhalten", "la (?:bolletta|fattura) è(?: stata)? (?:già )?(?:pagata|saldata)") +
             listOf(
