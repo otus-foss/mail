@@ -55,6 +55,11 @@ internal class SourceContext(
 internal fun mentions(
     lines: List<DateLine>,
     context: SourceContext,
+): List<Mention> = lines.startingAHire(written(lines, context), context)
+
+private fun written(
+    lines: List<DateLine>,
+    context: SourceContext,
 ): List<Mention> =
     lines.indices.filter(lines::hasADayInReach).flatMap {
         val here = context.beside(lines, it)

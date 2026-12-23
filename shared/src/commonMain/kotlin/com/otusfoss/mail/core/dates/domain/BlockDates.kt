@@ -28,7 +28,7 @@ private fun labelledDays(
 ): List<Mention> {
     val hours = lines.indices.flatMap(lines::hoursAt) + lines.indices.mapNotNull(lines::timetableHour)
     val days =
-        lines.indices.flatMap(lines::daysAt).ifEmpty {
+        lines.indices.flatMap { lines.daysAt(it) }.ifEmpty {
             // "Departure: 07.00" under a sentence that names the day.
             listOfNotNull(lines.onlyDay(context).takeIf { hours.any { it.rank == Rank.Start } })
         }

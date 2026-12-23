@@ -35,10 +35,13 @@ internal fun List<DateLine>.onlyDay(context: SourceContext): Day? {
     return dated.first().let { (at, date) -> Day(at, date, date.range) }
 }
 
-/** The days that the labels on the line [at] head, on that line or at the start of the next. */
-internal fun List<DateLine>.daysAt(at: Int): List<Day> {
+/** The days that the [labels] on the line [at] head, on that line or at the start of the next. */
+internal fun List<DateLine>.daysAt(
+    at: Int,
+    labels: Regex = BlockWords.dateLabel,
+): List<Day> {
     val line = get(at)
-    return line.labels(BlockWords.dateLabel).mapNotNull { (label, said) ->
+    return line.labels(labels).mapNotNull { (label, said) ->
         val rest = line.folded.substring(label.last + 1)
         val below = rest.all { it in BETWEEN }
         val value = if (below) getOrNull(at + 1) else line
