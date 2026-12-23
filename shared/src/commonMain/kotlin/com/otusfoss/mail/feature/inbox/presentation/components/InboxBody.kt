@@ -1,15 +1,20 @@
 package com.otusfoss.mail.feature.inbox.presentation.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -57,9 +62,13 @@ internal fun InboxBody(
 ) {
     val mixed = rememberMixedAddresses(messages, frame.look.own, frame.narrowed)
     if (messages.isEmpty()) {
-        Box(
-            Modifier.padding(start = InboxTokens.pageInset, top = frame.topInset, end = InboxTokens.pageInset),
-        ) { emptyContent() }
+        Column(Modifier.padding(top = frame.topInset)) {
+            Column(Modifier.animateContentSize(motionTween())) {
+                if (frame.strips.isNotEmpty()) Spacer(Modifier.height(InboxTokens.pageInset))
+                frame.strips.forEach { ListStripBanner(it) }
+            }
+            Box(Modifier.padding(horizontal = InboxTokens.pageInset)) { emptyContent() }
+        }
     } else {
         ConversationList(messages, listState, dateFormatter, gestures, frame, status, mixed)
     }
@@ -121,6 +130,9 @@ private fun LazyListScope.listNotices(
                 fontSize = InboxTokens.metadataSize,
             )
         }
+    }
+    items(frame.strips, key = { "$STRIP_KEY${it.id}" }) { strip ->
+        ListStripBanner(strip, Modifier.animateItem(motionTween(), motionTween(), motionTween()))
     }
     val nudge = frame.nudge
     if (nudge != null) {
@@ -184,6 +196,7 @@ private fun LazyItemScope.ConversationItem(
     }
 }
 
+private const val STRIP_KEY = "strip-"
 private const val NUDGE_KEY = "folder-color-nudge"
 private const val NOTICE_KEY = "load-notice"
 private const val LOADING_MORE_KEY = "loading-more"
@@ -198,8 +211,7 @@ internal fun InboxEmptyState(
     onReset: () -> Unit,
     onRefresh: () -> Unit,
 ) {
-    if (status.loading || status.loadingMore) {
-        // A filtered list keeps searching later pages, so an empty one is not a final answer yet.
+    if (status.busy) {
         if (filtered) {
             EmptyState("Searching mail", null, Res.drawable.symbol_search)
         } else {

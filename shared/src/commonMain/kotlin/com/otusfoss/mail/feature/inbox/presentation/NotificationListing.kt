@@ -8,7 +8,8 @@ import kotlinx.coroutines.flow.first
 /**
  * The row that lists the email [emailId] of [loginId], as a tapped notification asks: the feed goes
  * back to the page's own mail and loads again, and the row is looked up once neither the feed nor
- * [busy] still loads. Null when the message left every inbox or was deleted meanwhile.
+ * [busy] still loads. Null when the message left every inbox or was deleted meanwhile, when a filter
+ * hides it, and when the load failed, which leaves a [InboxFeedState.notice].
  */
 suspend fun InboxFeedState.reloadedListing(
     loginId: String,

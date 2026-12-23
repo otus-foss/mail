@@ -12,6 +12,7 @@ import com.otusfoss.mail.core.settings.presentation.title
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.ListKind
+import com.otusfoss.mail.feature.inbox.domain.SavedView
 
 /**
  * What a list page calls itself, by [title], [searchPrompt], and when it is empty by [emptyTitle] and
@@ -30,6 +31,8 @@ data class ListBase(
     val categories: InboxCategories? = null,
     val searchPrompt: String = "Search $title",
     val emptyHint: String = NEW_MAIL_HINT,
+    /** What Reset and Clear return the filters to. */
+    val homeFilters: InboxFilters = InboxFilters(),
 ) {
     companion object {
         /**
@@ -88,6 +91,14 @@ data class ListBase(
                 emptyHint = "Mail you set a reminder for will appear here.",
                 searchPrompt = SEARCH_MAIL,
             )
+
+        /** The page of the saved [view], which opens on its filters and search text and returns to them. */
+        fun view(
+            view: SavedView,
+            pills: List<InboxPill>,
+        ): ListBase =
+            folder(view.name, pills, ListKind.View, view.filters)
+                .copy(defaultSearch = view.search, homeFilters = view.filters)
 
         private const val SEARCH_MAIL = "Search mail"
     }

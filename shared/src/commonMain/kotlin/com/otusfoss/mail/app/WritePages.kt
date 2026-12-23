@@ -3,6 +3,7 @@ package com.otusfoss.mail.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
@@ -20,10 +21,11 @@ import com.otusfoss.mail.feature.compose.presentation.screens.SignaturesScreen
 import kotlinx.datetime.LocalDateTime
 
 /**
- * A draft for the page's request; without an account there is nothing to write from. A discarded
- * draft offers Undo, which opens it again, and its saved copy is deleted once the toast leaves; a
- * discarded edit of a scheduled mail keeps that mail and its send. The toasts can outlive this
- * composition, so they open the draft through [MailStates.requests].
+ * A draft for the page's request, kept as the user left it while the activity is recreated; without
+ * an account there is nothing to write from. A discarded draft offers Undo, which opens it again,
+ * and its saved copy is deleted once the toast leaves; a discarded edit of a scheduled mail keeps
+ * that mail and its send. The toasts can outlive this composition, so they open the draft through
+ * [MailStates.requests].
  */
 @Composable
 internal fun ComposePage(
@@ -31,7 +33,7 @@ internal fun ComposePage(
     states: MailStates,
     onClose: () -> Unit,
 ) {
-    val compose = remember(page) { states.compose.draft(page.request) } ?: return LaunchedEffect(page) { onClose() }
+    val compose = retain(page) { states.compose.draft(page.request) } ?: return LaunchedEffect(page) { onClose() }
     val resumed = page.request as? ComposeRequest.Resume
     val exits =
         remember(compose) {

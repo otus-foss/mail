@@ -37,7 +37,6 @@ import com.otusfoss.core.settings.presentation.components.rememberDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.presentation.components.SortedMoveSheet
 import com.otusfoss.mail.core.reminders.presentation.components.ReminderSheet
-import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.components.SenderRuleSheets
 import com.otusfoss.mail.feature.inbox.presentation.components.LaunchCover
@@ -63,10 +62,10 @@ fun App(
     val currentDates = rememberUpdatedState(dateFormatter)
     // The start page is read once per launch; changing it in settings applies at the next launch.
     val start = remember(behaviorState) { behaviorState.behavior.sidebar.startPage }
-    var page by rememberSaveable(stateSaver = MailPageSaver) { mutableStateOf(launchPage(start)) }
+    var page by rememberPage(start)
     val sidebar = rememberSidebarState()
     val scope = rememberCoroutineScope()
-    val states = rememberMailStates(services, behaviorState, scope) { currentDates.value }
+    val states = rememberMailStates(services, settings, behaviorState, scope) { currentDates.value }
     val nightly = rememberNightlyUpdate(services, build)
     var updateOpen by rememberSaveable { mutableStateOf(false) }
     // Each page keeps its own saved state, such as an inbox search, while another page is shown.
@@ -74,8 +73,8 @@ fun App(
     val navigation = rememberMailNavigation({ page = it }) { scope.launch { sidebar.open() } }
     AppEffects(services, states, behaviorState, start, navigation, current = { page }) { page = it }
     val onboarding = rememberOnboarding(states, behaviorState)
-    // A launch that may open on the first run plays no launch animation over it.
-    val firstRun = remember(behaviorState) { !behaviorState.behavior.onboarded }
+    // A launch that may open on the first run plays no launch animation, over it or after a rotation.
+    val firstRun = rememberSaveable { !behaviorState.behavior.onboarded }
     val iconStyle = settings.appIcon?.style ?: AppIconStyle.Accent
     AppTheme(settings, dateFormatter) {
         Box(Modifier.fillMaxSize()) {
@@ -112,7 +111,7 @@ fun App(
                 LaunchCover(
                     states.list.feed,
                     iconStyle,
-                    inbox = start == SidebarPin.Inbox,
+                    inbox = page == MailPage.Inbox,
                 )
             }
         }
@@ -124,6 +123,7 @@ fun App(
 @Composable
 private fun rememberMailStates(
     services: MailServices,
+    settings: SharedSettings,
     behaviorState: MailBehaviorState,
     scope: CoroutineScope,
     dates: () -> DateFormatter,
@@ -132,7 +132,7 @@ private fun rememberMailStates(
         mutableStateOf<MailScopeChoice>(MailScopeChoice.All)
     }
     return remember(services, behaviorState) {
-        MailStates(services, scope, behaviorState, { chosenScope }, { chosenScope = it }, dates)
+        MailStates(services, settings, scope, behaviorState, { chosenScope }, { chosenScope = it }, dates)
     }
 }
 

@@ -4,6 +4,7 @@ import com.otusfoss.core.avatar.isPublicHttpsUrl
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.domain.MailAttachment
+import com.otusfoss.mail.core.messages.domain.UNNAMED_FILE
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
 import com.otusfoss.mail.core.messages.domain.displayLine
 
@@ -17,7 +18,26 @@ internal fun EmailObject.files(html: String?): List<MailAttachment> {
         .orEmpty()
         .filterNot { it.cid?.lowercase() in shown }
         .mapNotNull { part -> part.blobId?.let { part.toAttachment(it) } }
+        .map { it.copy(name = it.name.ifBlank { UNNAMED_FILE }) }
 }
+
+/**
+ * What a forward of the message attaches: every file, then the images its body shows, since a
+ * forward quotes the text alone. Images a mixed body shows between its text, which RFC 8621 leaves
+ * out of `attachments`, come too. A part without a name keeps none.
+ */
+internal fun EmailObject.forwardFiles(html: String?): List<MailAttachment> {
+    val shown = cidReferences(html)
+    val media = (textBody.orEmpty() + htmlBody.orEmpty()).filter { it.isMedia }
+    return (attachments.orEmpty() + media)
+        .distinctBy { it.partId ?: it.blobId }
+        .sortedBy { it.cid?.lowercase() in shown }
+        .mapNotNull { part -> part.blobId?.let { part.toAttachment(it) } }
+}
+
+/** Whether the part is an image, sound, or video, which a body may show between its text. */
+private val EmailBodyPart.isMedia: Boolean
+    get() = type?.substringBefore('/')?.lowercase() in MEDIA_TYPES
 
 /** The `cid:` parts of [html] and its attachments that the HTML refers to, each once. */
 internal fun EmailObject.inlineParts(html: String?): List<EmailBodyPart> {
@@ -73,7 +93,7 @@ internal fun cidReferences(html: String?): Set<String> =
 
 private fun EmailBodyPart.toAttachment(blobId: String) =
     MailAttachment(
-        name = name.orEmpty().displayLine().ifBlank { "Attachment" },
+        name = name.orEmpty().displayLine(),
         type = type ?: GENERIC_TYPE,
         size = size,
         blobId = blobId,
@@ -83,3 +103,5 @@ private fun EmailBodyPart.toAttachment(blobId: String) =
 internal val CID_URI = Regex("""cid:([^"'\s)>]+)""", RegexOption.IGNORE_CASE)
 
 private const val GENERIC_TYPE = "application/octet-stream"
+
+private val MEDIA_TYPES = setOf("image", "audio", "video")

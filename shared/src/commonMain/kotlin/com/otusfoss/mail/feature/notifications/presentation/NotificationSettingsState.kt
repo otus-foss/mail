@@ -34,11 +34,12 @@ class NotificationSettingsState(
     var previews: PreviewChoices? by mutableStateOf(previewStore?.read())
         private set
 
+    /** Saves the choice before showing it, so one the store refuses never shows as made. */
     fun choosePreviews(change: (PreviewChoices) -> PreviewChoices) {
         val store = previewStore ?: return
         val chosen = change(previews ?: PreviewChoices())
-        previews = chosen
         store.write(chosen)
+        previews = chosen
     }
 
     var distributors: List<PushDistributor> by mutableStateOf(emptyList())
