@@ -36,6 +36,17 @@ private val NEW_DATES =
             listOf("nouvelle date", "nouveau rendez-vous", "nuova data", "nuovo appuntamento"),
     )
 
+/** A trip's new time of leaving. A colleague leaves and new stock comes on a day alone. */
+private val NEW_DEPARTURES =
+    overlappingWords(
+        listOf("new departure", "new train", "new flight", "neue abfahrt", "neuer abflug", "neuer zug") +
+            listOf("neuer flug", "nouveau départ", "nouveau train", "nouveau vol", "nuova partenza") +
+            listOf("nuovo treno", "nuovo volo"),
+    )
+
+private val A_TIME =
+    Regex("""[,|]? (?:at |um |a |alle )?\d{1,2}(?:[:.h]\d\d| ?uhr(?![\p{L}])|h(?![\p{L}])| ?[ap]\.?m(?![\p{L}]))""")
+
 private val WHEN_WORDS =
     listOf("when", "date and time", "date & time", "wann", "datum und uhrzeit", "quand", "date et heure") +
         listOf("quando", "data e ora")
@@ -87,6 +98,9 @@ internal fun DateLine.eventCues(): List<Cue> =
         places(COURSE_STARTS).filter { hasColonAfter(it) && isLabel(it) }.map { Cue(DateKind.Event, it) } +
         enteredCues() +
         places(NEW_DATES).filter { hasColonAfter(it) }.map { Cue(DateKind.Event, it, anew = true) } +
+        places(NEW_DEPARTURES)
+            .filter { hasColonAfter(it) }
+            .map { Cue(DateKind.Event, it, follows = A_TIME, anew = true) } +
         places(WHEN)
             .filter { isCell(it) || (hasColonAfter(it) && isLabel(it)) }
             .map { Cue(DateKind.Event, it, Need.Moment) } +

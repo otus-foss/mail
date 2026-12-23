@@ -5,7 +5,10 @@ import com.otusfoss.mail.core.text.wholeWords
 
 /** The labels of a block's day and times, and what a mail that prints one speaks of. All folded. */
 internal object BlockWords {
-    private const val LEAVING = """departure|departs?|abfahrt|abflug|depart|decollage|partenza|decollo|sailing"""
+    private const val LEAVING =
+        """departure|departs?|abfahrt|abflug|abflugzeit|abfahrtszeit|abfahrtzeit|heure de depart|depart|""" +
+            """decollage|ora di partenza|partenza|decollo|sailing"""
+    private const val ANEW = """(?:(?:new|neue[rn]?|nouveau|nouvelle|nuov[oa]) )?"""
     private const val STARTS =
         """start time|starts?|beginn|debut|heure de debut|inizio|ora di inizio|anpfiff|kick-off|""" +
             """coup d'envoi|calcio d'inizio|first session|$LEAVING"""
@@ -29,7 +32,7 @@ internal object BlockWords {
 
     /** A label opens a cell, and a time's label may also follow a comma. */
     val dateLabel = foldedRegex("""^[ *•-]{0,3}($DATES)(?![\p{L}])""")
-    val timeLabel = foldedRegex("""(?:^[ *•-]{0,3}|[,;|·(/] ?)($STARTS|$TIMES|$DOOR_TIMES)(?![\p{L}])""")
+    val timeLabel = foldedRegex("""(?:^[ *•-]{0,3}|[,;|·(/] ?)$ANEW($STARTS|$TIMES|$DOOR_TIMES)(?![\p{L}])""")
     val dateHeading = foldedRegex("""(?:$DATES):?""")
     val timeHeading = foldedRegex("""(?:$STARTS|$TIMES|$DOOR_TIMES):?""")
     val start = foldedRegex("""^(?:$STARTS)""")
@@ -40,6 +43,8 @@ internal object BlockWords {
     val bareTime = foldedRegex("""(?:(?:ab|dep\.?|$LEAVING):? )?\d{1,2}[:.h]\d\d(?: ?(?:uhr|am|pm))?""")
     val departing = foldedRegex("""(?:$SETTING_OFF):?""")
     val fromHeading = foldedRegex("""(?:von|from|ab|da|de):?""")
+    val leavingColumn = foldedRegex("""(?:dep\.?|ab|$LEAVING):?""")
+    val arrivalColumn = foldedRegex("""(?:arr\.?|an|arrival|arrives|ankunft|arrivee|arrivo):?""")
 
     /** A line that names the time of something else than leaving. */
     val notLeaving =

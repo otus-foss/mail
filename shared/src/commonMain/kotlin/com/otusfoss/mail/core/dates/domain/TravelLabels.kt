@@ -71,7 +71,13 @@ private fun DateLine.opensRowOfATrip(label: IntRange): Boolean {
     val date = dates.firstOrNull { it.range.first > label.last } ?: return false
     return folded.substring(0, label.first).isBlank() &&
         folded.substring(label.last + 1, date.range.first).isBlank() &&
-        timeAfter(date.range.last) != null
+        (timeAfter(date.range.last) ?: legTime(date)) != null
+}
+
+/** "Sat 27 Mar, SK 418, Manchester 07:05 to Lisbon": a flight's number and place before its time. */
+private fun DateLine.legTime(date: WrittenDate): EventTime? {
+    val leg = LEG.matchAt(text, date.range.last + 1) ?: return null
+    return timeAfter(leg.range.last, labelled = true)?.takeIf { ON_TO.matchesAt(text, it.end) }
 }
 
 internal fun travelHeading(
@@ -133,7 +139,7 @@ internal fun DateLine.timeOf(
 ): EventTime? =
     cue.time
         ?: timeAfter(date.range.last)
-        ?: timeBetween(cue.range, date).takeIf { cue.stay }
+        ?: (timeBetween(cue.range, date) ?: legTime(date)).takeIf { cue.stay }
 
 /** "Departs: 09:30, Saturday": the time that stands between the label and its date. */
 private fun DateLine.timeBetween(
@@ -143,6 +149,9 @@ private fun DateLine.timeBetween(
     val digit = (label.last + 1 until date.range.first).firstOrNull { folded[it].isDigit() } ?: return null
     return timeAfter(digit - 1)?.takeIf { it.end <= date.range.first }
 }
+
+private val LEG = Regex(""",? [A-Z]{2} ?\d{2,4},? (?:\p{Lu}[\p{L}.'-]{0,20},? ){1,3}(?=\d)""")
+private val ON_TO = Regex(""" ?(?:to|nach|vers|per|->|→|-) \p{Lu}""")
 
 private const val LONGEST_STOP = 60
 private const val WORD = """\p{Lu}[\p{L}.'-]{0,20}"""

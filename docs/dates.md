@@ -445,13 +445,21 @@ whether the sender can be trusted.
     three lines, under a flight number or a table's headings; or a word for leaving, such as
     "Depart", "Collect" or "Andata", over a day of its own and then its time. Where a table has no
     column of times, the column of the place a trip leaves from ("Von", "From", "Da") has it.
-    Where the way back is headed the same way, or two ends stand side by side, as "Pick-up" and
-    "Drop-off", that is a trip whatever the mail says of orders. The subject, the first lines or
+    Where the way back is headed the same way, also with its own day in the same cell, or
+    two ends stand side by side, as "Pick-up" and "Drop-off", that is a trip whatever the mail says
+    of orders. Where the departures stand in one column beside a column of arrivals, the first row
+    under them gives the time of the day the mail names. A flight's number and place may stand
+    between its day and its time ("Sat 27 Mar, SK 418, Manchester 07:05 to Lisbon"). "New
+    departure", "Your new train" and their kin give the new day when a time stands with it, and
+    "New departure time" the new time. A line ruled under headings ends no table, and a first row
+    that a break inside a cell cut short is still read. The subject, the first lines or
     the rows must name a visit, a trip or a show, and speak of no goods, payment, sign-in, survey,
     maintenance or numbered support ticket, nor be a mail that asks its reader to sign up. A gift
     voucher ("billet cadeau") is no ticket. An order or a total counts against it unless a ticket,
     a seat, a venue or the like stands there too. Headings over rows are judged with the whole table,
     not with the rows beside one, and a row that says it is off gives nothing.
+
+    Of a table that sets "Before" beside "Now", only the "Now" column is read (`FormerColumns.kt`).
 
     A status (`Statuses.kt`) speaks of its own row. A row is left out when its "Status" cell, or a
     cell that is one such word, says paid, complete, refunded, or cancelled, and "not paid" or

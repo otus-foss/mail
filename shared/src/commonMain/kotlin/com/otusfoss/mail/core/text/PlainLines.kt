@@ -66,6 +66,11 @@ private fun String.rows(): List<PlainRow> {
     val cells = (if ('\t' in line || "  " in line) line.split(CELL_END) else listOf(line)).map { it.words() }
     val text = cells.filter { it.isNotEmpty() }.joinToString(" ")
     if (text.length > MAX_LINE) return text.pieces().map { PlainRow(it) }
+    return listOf(plainRow(cells))
+}
+
+/** A row of these [cells] as its one text, each cell placed in it, the empty ones included. */
+internal fun plainRow(cells: List<String>): PlainRow {
     var end = 0
     val places =
         cells.map { cell ->
@@ -73,7 +78,7 @@ private fun String.rows(): List<PlainRow> {
             end = start + cell.length
             start until end
         }
-    return listOf(PlainRow(text, places))
+    return PlainRow(cells.filter { it.isNotEmpty() }.joinToString(" "), places)
 }
 
 private fun String.words(): String = SPACES.replace(replace(LINK, " "), " ").trim()

@@ -69,7 +69,15 @@ private fun DateLine.timeToLeave(): EventTime? {
     return cell?.let { timeFrom(it.first) }
 }
 
-private fun DateLine.headsTheWayBack(): Boolean = BlockWords.homeward.matches(folded.substring(cells.first()))
+private fun DateLine.headsTheWayBack(): Boolean =
+    BlockWords.homeward.matches(folded.substring(cells.first())) || headsADatedWayBack()
+
+/** "Retour dimanche 13 juin": the word for the way back and its day, in one cell or in two. */
+private fun DateLine.headsADatedWayBack(): Boolean {
+    val word = BlockWords.homeward.matchAt(folded, 0) ?: return false
+    val date = dates.singleOrNull()?.takeIf { it.range.first > word.range.last } ?: return false
+    return folded.substring(word.range.last + 1, date.range.first).isBlank()
+}
 
 private fun DateLine.isTwoTripEnds(): Boolean {
     val names = cells.filterNot { it.isEmpty() }.map { folded.substring(it) }

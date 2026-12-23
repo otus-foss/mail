@@ -17,7 +17,11 @@ internal fun tableDays(
     val (dayColumn, timeColumn) = headings.dayAndTimeColumns(lines.getOrNull(index + 1)) ?: return emptyList()
     val rows =
         (index + 1..index + MOST_TABLE_ROWS)
-            .takeWhile { lines.getOrNull(it)?.cells?.size == headings.cells.size }
+            // A break inside a cell cuts the first row short after its day and time.
+            .takeWhile {
+                val cells = lines.getOrNull(it)?.cells?.size ?: 0
+                cells == headings.cells.size || (it == index + 1 && cells > maxOf(dayColumn, timeColumn))
+            }
     // The whole table says what it is about, not the rows that happen to stand beside one.
     val table = index..(rows.lastOrNull() ?: index)
     return rows

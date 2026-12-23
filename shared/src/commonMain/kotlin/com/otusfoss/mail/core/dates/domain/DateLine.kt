@@ -61,6 +61,8 @@ internal fun dateLines(source: String): List<DateLine> {
         source
             .partRead()
             .plainRows(MAX_CHARS)
+            // A line ruled under headings would end their table before its first row.
+            .filterNot { row -> row.text.length >= SHORTEST_RULE && row.text.all { it in RULE_MARKS } }
             .map { row -> readOnce.getOrPut(row.text to row.cells) { DateLine(row.text, row.cells) } }
     return lines.takeIf { found -> found.sumOf { it.dates.size } <= MAX_DATES }.orEmpty()
 }
@@ -109,6 +111,8 @@ private const val MAX_CHARS = 64_000
 private const val MAX_DATES = 100
 private const val REACH = 400
 private const val LONGEST_ABBREVIATION = 6
+private const val SHORTEST_RULE = 3
+private const val RULE_MARKS = "-=_* "
 
 private val SENTENCE_MARK = Regex("""[.!?](?= )""")
 private val ABBREVIATIONS =

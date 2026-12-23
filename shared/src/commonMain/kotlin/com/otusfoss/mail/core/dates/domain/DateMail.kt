@@ -23,7 +23,7 @@ class DateMail(
     internal val bodies: List<List<DateLine>> by lazy {
         this.texts
             .partsRead()
-            .map(::dateLines)
+            .map { dateLines(it).withoutFormerColumns() }
             .withoutSettledItems()
     }
 

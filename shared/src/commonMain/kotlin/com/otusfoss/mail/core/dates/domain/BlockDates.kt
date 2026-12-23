@@ -25,7 +25,7 @@ private fun labelledDays(
     lines: List<DateLine>,
     context: SourceContext,
 ): List<Mention> {
-    val hours = lines.indices.flatMap(lines::hoursAt)
+    val hours = lines.indices.flatMap(lines::hoursAt) + lines.indices.mapNotNull(lines::timetableHour)
     val days =
         lines.indices.flatMap(lines::daysAt).ifEmpty {
             // "Departure: 07.00" under a sentence that names the day.

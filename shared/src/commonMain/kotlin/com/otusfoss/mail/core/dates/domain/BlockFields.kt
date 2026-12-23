@@ -80,6 +80,19 @@ internal fun List<DateLine>.hoursAt(at: Int): List<Hour> {
     }
 }
 
+/** A timetable's first row: the time under its departures, when a column of arrivals stands beside them. */
+internal fun List<DateLine>.timetableHour(at: Int): Hour? {
+    val heads = get(at)
+    val names = heads.cells.map { heads.folded.substring(it) }
+    val from = names.indexOfFirst { BlockWords.leavingColumn.matches(it) }
+    val row =
+        getOrNull(at + 1)?.takeIf {
+            from >= 0 && heads.dates.isEmpty() && it.cells.size == names.size &&
+                names.any(BlockWords.arrivalColumn::matches)
+        }
+    return row?.timeFrom(row.cells[from].first)?.let { Hour(at + 1, it, Rank.Start) }
+}
+
 /** The labels of [pattern] on this line, each opening a cell or following a comma, with their words. */
 private fun DateLine.labels(pattern: Regex): List<Pair<IntRange, String>> =
     cells.filterNot { it.isEmpty() }.flatMap { cell ->
