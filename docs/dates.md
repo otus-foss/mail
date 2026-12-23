@@ -386,7 +386,8 @@ whether the sender can be trusted.
 
     A block of labels and values gives a visit, a trip or a show (`BlockDates.kt`, its words in
     `BlockWords.kt`): "Date" with a time within six lines, in any order, one per line, side by side,
-    or as headings over rows. "Start", "Beginn", "Début", "Inizio" and "Departure" beat "Time", and
+    or as headings over rows, with a form's row of dots or a part of the day ("vormittags") between a
+    label and its value. "Start", "Beginn", "Début", "Inizio" and "Departure" beat "Time", and
     both beat "Doors" or "Einlass". A time beside the day or alone under it counts too, under a
     start's label or in a mail about a ticket or a journey, where it stands after the arrival day.
     A "Departure" time also goes with the one day a mail names, but a receipt prints the day it

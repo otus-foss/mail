@@ -107,10 +107,18 @@ internal fun rank(label: String): Rank =
         else -> Rank.Time
     }
 
-private const val BETWEEN = " :|*-•>"
+private const val BETWEEN = " :.|*-•>"
 private const val AFTER_A_DAY = " ,|"
 
+/** A form leads the eye from a label to its value with a row of dots. */
+private const val DOTS = """(?:\.{3,60} ?)?"""
+
+/** A window of the day may be said before its hours. */
+private const val PART_OF_DAY =
+    """(?:(?:[Vv]ormittags?|[Nn]achmittags?|[Mm]orgens|[Mm]orning|[Aa]fternoon|[Mm]atin(?:ée)?|[Aa]près-midi|""" +
+        """[Mm]attina|[Pp]omeriggio),? )?"""
+
 /** Separators and one weekday before the day. */
-private val DAY_GAP = Regex("""[ :|,*=-]{0,4}(?:\p{L}{2,10}\.?,? )?""")
-private val TIME_GAP = Regex("""[ :|=*-]{0,4}(?:\p{Lu}[\p{L}.'-]{0,20} ){0,3}""")
+private val DAY_GAP = Regex("""[ :|,*=-]{0,4}$DOTS(?:\p{L}{2,10}[.']?,? )?""")
+private val TIME_GAP = Regex("""[ :|=*-]{0,4}$DOTS$PART_OF_DAY(?:\p{Lu}[\p{L}.'-]{0,20} ){0,3}""")
 private val CELL_END = Regex("""[ |.,)]{0,4}(?:\([^()]{1,25}\))?[ |.]{0,4}""")

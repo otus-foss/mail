@@ -5,6 +5,31 @@ import kotlin.test.Test
 /** A day and its time set out as labels and values, however the rows are ordered. */
 class BlockDatesTest {
     @Test
+    fun aFormsLabelsDotsAndPartOfTheDayAreRead() =
+        check(
+            mail(
+                "Promemoria di prenotazione",
+                "Data .............. LUNEDI' 22 FEBBRAIO 2027\nOra ............... 11:50",
+                "Event 2027-02-22 11:50",
+            ),
+            mail(
+                "Fiche de rendez-vous",
+                "Jour\tLundi 22 février 2027\nHeure\t08 h 45",
+                "Event 2027-02-22 08:45",
+            ),
+            mail(
+                "Terminbestätigung",
+                "Datum\tMontag, 22. Februar 2027\nZeitfenster\tvormittags, 08.00 - 12.00 Uhr",
+                "Event 2027-02-22 08:00 240m",
+            ),
+            mail(
+                "Ihr Eintritt ins Spital",
+                "Eintritt\tMontag, 22. Februar 2027\tZeit\t07.30 Uhr",
+                "Event 2027-02-22 07:30",
+            ),
+        )
+
+    @Test
     fun aReceiptNamesTheDayItArrivesWithNoLabel() =
         check(
             mail("Your receipt", "Ride of Wednesday 20 January 2027\nDeparture: 06:12\nArrival: 06:39\nTotal 43.50"),

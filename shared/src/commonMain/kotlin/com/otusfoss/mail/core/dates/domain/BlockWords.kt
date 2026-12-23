@@ -13,7 +13,8 @@ internal object BlockWords {
         """visit date|date of (?:your )?(?:visit|appointment)|appointment date|event date|date of travel|""" +
             """travel date|besuchsdatum|termindatum|veranstaltungsdatum|reisedatum|date de la visite|""" +
             """date du rendez-vous|date du voyage|data della visita|data dell'appuntamento|data del viaggio|""" +
-            """date|datum|data|appointment|termin|rendez-vous|appuntamento|when|wann|quand|quando|$STARTS"""
+            """date|datum|data|jour|giorno|eintritt|appointment|termin|rendez-vous|appuntamento|""" +
+            """when|wann|quand|quando|$STARTS"""
     private const val TRIP_ENDS =
         """pick-?up|drop-?off|collection|return|check-?in|check-?out|departure|arrival|outbound|abholung|""" +
             """übernahme|anmietung|rückgabe|abgabe|anreise|abreise|abfahrt|ankunft|hinflug|rückflug|hinfahrt|""" +
@@ -79,6 +80,7 @@ internal object BlockWords {
             listOf("appointment", "reservation", "booking", "booked", "visit", "table", "trip", "class", "lesson") +
                 listOf("\\p{L}{0,14}termin", "\\p{L}{0,14}buchung", "reservierung", "besuch", "tisch", "reise") +
                 listOf("kurs", "rendez-vous", "réservation", "visite", "voyage", "cours", "séjour") +
+                listOf("terminbestätigung", "terminerinnerung", "spitaleintritt", "eintritt ins") +
                 listOf("appuntamento", "prenotazione", "visita", "viaggio", "corso", "soggiorno", "tavolo"),
         )
 
