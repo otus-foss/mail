@@ -6,19 +6,20 @@ import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmDialog
 import com.otusfoss.mail.feature.compose.presentation.SendQuestion
 
 /**
- * Asks [question] before sending. [onSend] goes on without what is missing. [onAttach] lets the
- * user pick the file, and is null where the platform has no picker. [onDismiss] closes the dialog,
- * also before either of them runs.
+ * Asks [question] before sending. [onSend] goes on without what is missing. [onAddSubject] takes
+ * the user to the subject. [onAttach] lets them pick the file, and is null where the platform has
+ * no picker. [onDismiss] closes the dialog, also before any of them runs.
  */
 @Composable
 internal fun SendQuestionDialog(
     question: SendQuestion,
     onSend: () -> Unit,
+    onAddSubject: () -> Unit,
     onAttach: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     when (question) {
-        SendQuestion.MissingSubject -> MissingSubjectDialog(onSend, onDismiss)
+        SendQuestion.MissingSubject -> MissingSubjectDialog(onSend, onAddSubject, onDismiss)
         is SendQuestion.MissingAttachment -> MissingAttachmentDialog(question.mention, onSend, onAttach, onDismiss)
     }
 }
@@ -26,6 +27,7 @@ internal fun SendQuestionDialog(
 @Composable
 private fun MissingSubjectDialog(
     onSend: () -> Unit,
+    onAddSubject: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ConfirmDialog(
@@ -34,7 +36,7 @@ private fun MissingSubjectDialog(
         "Send",
         onConfirm = onSend,
         onDismiss = onDismiss,
-        dismissLabel = "Add subject",
+        alternative = UiAction("Add subject", onClick = onAddSubject),
     )
 }
 

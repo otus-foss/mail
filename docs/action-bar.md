@@ -48,12 +48,14 @@ Tapping a row opens the message as a page over the list (`MessageScreen`). The h
 `ContextPanel` without pills: a back chevron, the subject, and a **More actions** button. The
 chevron and system Back close the page. `MessageBody` shows the sender, the body, a note when only
 its start was loaded, and the attachment names, and stays clear of the bar. The text body shows at
-once. When the message has an HTML body, it replaces the text in the shared `HtmlView`, which
+once. Its text can be selected, and web and mail addresses in it are links (`LinkedText`), which open
+at once. When the message has an HTML body, it replaces the text in the shared `HtmlView`, which
 scrolls on its own. Remote images stay hidden until the user taps **Show** on the banner above the
 message. A tap on a blocked image's placeholder only asks, with an "Images blocked" toast whose
-**Show** loads them, since the placeholder sits inside the message's own HTML. While the page is open, accessibility services skip the list under it.
+**Show** loads them, since the placeholder sits inside the message's own HTML. While the page is
+open, accessibility services skip the list under it.
 
-A tapped link opens in the browser or mail app, and holding a web link shows its whole address in the
+In HTML, a tapped link opens in the browser or mail app, and holding a web link shows its whole address in the
 **Link** sheet, with **Copy** and **Open link**. When a link's text is a web address on another site
 than the link opens, a tap or a hold shows "This link opens another site" with both addresses first.
 `LinkCheck` decides this on the device and never opens or looks up the link:
@@ -95,6 +97,9 @@ is a reply, its shell names who the reply goes to:
 - **Reply all** shows the sender's avatar and a count of the others (`BarToken.People`), and
   "3 people" beside them. The count covers the sender, To, and Cc, each address once, without the
   account's own address. With one person, it shows that person as Reply does.
+
+Mail from a discussion list offers **Reply** to the sender in **More actions** when the bar's reply
+goes to the list. A newsletter, whose only reply goes to the sender, offers none.
 
 This page replaced the Material `AlertDialog` preview and its `MessageActionRow`.
 

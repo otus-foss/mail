@@ -3,11 +3,11 @@ package com.otusfoss.mail.feature.inbox.presentation.components
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** A category pill stops paging once pages stop adding to it, and starts again when one does. */
-class CategoryPagingTest {
+/** A list stops paging on its own once pages stop adding to it, and starts again when one does. */
+class IdlePagingTest {
     @Test
     fun loadingStopsAfterThreePagesThatAddNothing() {
-        val paging = CategoryPaging()
+        val paging = IdlePaging()
         var loads = 0
         repeat(5) {
             paging.load(2) { loads++ }
@@ -18,7 +18,7 @@ class CategoryPagingTest {
 
     @Test
     fun aPageThatAddsRowsStartsTheCountAgain() {
-        val paging = CategoryPaging()
+        val paging = IdlePaging()
         var loads = 0
         listOf(2 to 2, 2 to 2, 2 to 5, 5 to 5, 5 to 5, 5 to 5, 5 to 5).forEach { (before, after) ->
             paging.load(before) { loads++ }
