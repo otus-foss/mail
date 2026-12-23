@@ -4,8 +4,9 @@ import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /**
- * The new day a sentence gives a visit: "rescheduled to", "wurde auf den … verschoben". It counts
- * beside the old day too, as in "from 9 to 16 February", where the columns of a table would not.
+ * The new day a sentence gives a visit: "rescheduled to", "wir verschieben das Gespräch auf", "your new
+ * appointment is". It counts beside the old day too, as in "from 9 to 16 February", where the columns
+ * of a table would not.
  */
 internal fun DateLine.movedMentions(context: SourceContext): List<Mention> =
     dates.mapNotNull { date -> movedCue(date, context)?.let { mention(date, it, follows = false, context) } }
@@ -18,15 +19,22 @@ private fun DateLine.movedCue(
     val start = minOf(around.first, date.range.first)
     val head = folded.substring(start, date.range.first)
     val sentence = folded.substring(start, around.last + 1)
+    // These words name the visit themselves, so no noun for one has to stand by them.
+    val itself =
+        NEW_LABEL.find(head)
+            ?: MOVED_IT.find(head)
+            ?: COMING_ON.find(head)?.takeIf { INSTEAD.containsMatchIn(sentence) }
     val found =
-        MOVED_TO.find(head)
+        itself
+            ?: MOVED_TO.find(head)
             ?: NOW_ON.find(head)
             ?: ON_THE.find(head)?.takeIf { movedAfter(date) }
             ?: return null
+    val about = "${context.subject} $sentence"
     val settled =
         !UNSETTLED.containsMatchIn(sentence) &&
-            VISIT.containsMatchIn("${context.subject} $sentence") &&
-            !NO_VISIT.containsMatchIn("${context.subject} $sentence")
+            (itself != null || VISIT_NOUN.containsMatchIn(about) || VISIT.containsMatchIn(about)) &&
+            !NO_VISIT.containsMatchIn(about)
     val range = start + found.range.first until date.range.first
     return Cue(DateKind.Event, range, anew = true).takeIf { settled }
 }
@@ -37,12 +45,42 @@ private fun DateLine.movedAfter(date: WrittenDate): Boolean {
     return MOVED_AFTER.matchesAt(folded, after)
 }
 
+/** What the sender does to a visit, in the present: "we are moving", "nous déplaçons", "spostiamo". */
+private const val MOVING =
+    """we(?:'re| are) (?:moving|rescheduling|postponing)|i(?:'m| am) (?:moving|rescheduling)|""" +
+        """wir (?:verschieben|verlegen)|(?:verschieben|verlegen) wir|nous (?:deplacons|reportons|decalons)|""" +
+        """je (?:deplace|reporte|decale)|spostiamo|rinviamo|anticipiamo|posticipiamo|sposto|rinvio"""
+
 private val MOVED_TO =
     Regex(
         """(?<![\p{L}])(?:rescheduled|moved|postponed|changed|brought forward|put back|verlegt|verschoben|""" +
-            """reportee?|deplacee?|avancee?|decalee?|spostat[oa]|rinviat[oa]|anticipat[oa]|posticipat[oa])""" +
+            """reportee?|deplacee?|avancee?|decalee?|spostat[oa]|rinviat[oa]|anticipat[oa]|posticipat[oa]|$MOVING)""" +
             """(?![\p{L}])[^!?;]{0,60}?(?<![\p{L}])(?:to|for|auf|au|al|a)(?: den| the)?,? (?:\p{L}{2,12},? )?$""",
     )
+
+/** "Spostiamo a giovedì": nothing stands between the move and the day, so the mail's visit is meant. */
+private val MOVED_IT =
+    Regex(
+        """(?<![\p{L}])(?:we(?:'re| are) (?:moving|rescheduling) it to|spostiamo a|rinviamo a|""" +
+            """(?:wir verschieben|verschieben wir) auf)(?: den| the)?,? (?:\p{L}{2,12},? )?$""",
+    )
+
+/** "Your new appointment is:", "Neu haben wir für Sie eingetragen:". */
+private val NEW_LABEL =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:new|neuer?|neues|nouveau|nouvel(?:le)?|nuov[oa]) (?:appointment|date|time|termin|""" +
+            """datum|rendez-vous|horaire|appuntamento|data|orario)(?: is| ist)?|neu haben wir (?:(?:für )?""" +
+            """(?:sie|dich|euch) )?(?:eingetragen|vorgemerkt|reserviert|notiert)) ?: ?(?:\p{L}{2,12},? )?$""",
+    )
+
+/** "I'll come on Thursday instead". */
+private val COMING_ON =
+    Regex(
+        """(?<![\p{L}])(?:i'll come|i will come|we'll come|we will come|ich komme|wir kommen|je passerai|""" +
+            """je viendrai|nous passerons|vengo|veniamo|passo|passiamo)(?: \p{L}{2,10}){0,2}?,? """ +
+            """(?:\p{L}{2,12},? )?$""",
+    )
+private val INSTEAD = foldedRegex("""(?<![\p{L}])(?:instead|stattdessen|à la place|plutôt|invece)(?![\p{L}])""")
 
 /** "Your lesson now takes place on": where it went, without a word for moving. */
 private val NOW_ON =

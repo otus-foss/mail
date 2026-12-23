@@ -351,7 +351,9 @@ whether the sender can be trusted.
     ends in a colon heads the date under it.
 14. **Moved visits.** "Rescheduled to" or "for", "now takes place on", "verschoben auf", "reporté
     au", or "spostato al" with a day gives that day, also in a mail that says the visit is off, and
-    the mail's other event days go. A move in doubt ("might be moved", a question) gives no new
+    the mail's other event days go. So does the present ("we are moving your appointment to", "wir
+    verschieben das Gespräch auf", "spostiamo a"), "I'll come on Thursday instead", and a label such as
+    "Your new appointment is:" or "Neu haben wir für Sie eingetragen:". A move in doubt ("might be moved", a question) gives no new
     day, and a moved deadline, payment, or delivery is no visit.
 
     A day someone booked, paid, or must change by is no visit, and neither is the day a booking was
@@ -455,8 +457,9 @@ A visit is also called off without a sentence that says "is cancelled" (`SenderC
   between do not matter;
 - the sender, or somebody the sender sends, **cannot** keep it (`CannotKeep.kt`): cannot, unable to,
   "nicht wahrnehmen können", then seeing, keeping or holding the visit or the reader, or coming on
-  a named or written day ("nobody will be coming on 5 March", "non riusciamo a venire da lei"). Another
-  hour or another way ("not before noon", "not by car") leaves the visit. A question that follows ("could we do Friday?") leaves the news as it is;
+  a named or written day ("nobody will be coming on 5 March", "non riusciamo a venire da lei").
+  Another hour or another way ("not before noon", "not by car") leaves the visit. A question that
+  follows ("could we do Friday?") leaves the news as it is;
 - the **visit had to go**: "has had to be cancelled", "muss ausfallen", "a dû être annulé", "deve
   essere annullato".
 

@@ -20,6 +20,34 @@ class MovedVisitDatesTest {
         )
 
     @Test
+    fun theSenderMovesItNow() =
+        check(
+            tuesday("moving", "We are moving your appointment to 28 January 2027.", MOVED),
+            tuesday("verschieben", "Wir verschieben das Gespräch auf den 28. Januar 2027.", MOVED),
+            tuesday("déplaçons", "Nous déplaçons votre rendez-vous au 28 janvier 2027.", MOVED),
+            tuesday("spostiamo", "Spostiamo a giovedì 28 gennaio 2027.", MOVED),
+            tuesday("instead", "I'll come on Thursday 28 January instead.", MOVED),
+        )
+
+    @Test
+    fun aLabelNamesTheNewDay() =
+        check(
+            tuesday(
+                "was and is",
+                "We have had to move your appointment.\nYour appointment was: Friday 22 January\n" +
+                    "Your new appointment is: Thursday 28 January",
+                MOVED,
+            ),
+            tuesday(
+                "eingetragen",
+                "Leider müssen wir den Termin am 22. Januar verschieben.\nNeu haben wir für Sie eingetragen:\n" +
+                    "Donnerstag, 28. Januar",
+                MOVED,
+            ),
+            tuesday("delivery", "Your parcel is late.\nNew delivery date: 28 January 2027"),
+        )
+
+    @Test
     fun fromOneDayToAnother() =
         check(
             tuesday("from", "We have moved your appointment from 22 January to 28 January.", MOVED),
