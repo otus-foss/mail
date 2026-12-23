@@ -59,7 +59,7 @@ internal class NewerMails {
         date.kind in removed ||
             withdrawals.any { it.covers(date) } ||
             inWords.takes(date, ownDays) ||
-            (date.found == null && judged.takes(date, ownDays)) ||
+            (!date.isSetByUser && judged.takes(date, ownDays)) ||
             (date.booking == null && booked.takes(date, ownDays)) ||
             (date.found == null && bookedDay(sender, date, date.day) in moved)
 }

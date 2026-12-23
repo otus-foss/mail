@@ -11,11 +11,9 @@ import com.otusfoss.mail.core.dates.domain.DateJudge
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.UNJUDGED
-import com.otusfoss.mail.core.dates.domain.YEARS_AHEAD
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.allObjects
 import com.otusfoss.mail.core.mail.objects
-import com.otusfoss.mail.core.mail.putObject
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.verifiedDomain
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
@@ -27,13 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
 import kotlin.coroutines.CoroutineContext
-import kotlin.time.Instant
 
 /**
  * Reads the dates in the bodies the device holds and keeps one [DateRecord] per mail beside them,
@@ -176,36 +168,13 @@ class DateRecords(
             withContext(work) {
                 emails
                     .mapNotNull { email ->
-                        record(email.namedBy(rows[email.id]), site, judge)?.let {
-                            email.id to
-                                it.keeping(before[email.id])
-                        }
+                        reader
+                            .record(email.namedBy(rows[email.id]), sites, site, judge)
+                            ?.let { email.id to it.keeping(before[email.id]) }
                     }.toMap()
             }
         quietly(Unit) { keep(loginId, records) }
         return records
-    }
-
-    private suspend fun record(
-        email: EmailObject,
-        site: String,
-        judge: DateJudge?,
-    ): DateRecord? {
-        // Null means that it was never read from the server; a server that added none gives an empty list.
-        val arrived = email.received?.takeIf { email.from != null && email.authenticationResults != null }
-        val verified = email.verifiedDomain(site)
-        // A sender writes from several subdomains, so mails count by the domain it registered.
-        val sender = verified?.let { sites.of(it) }
-        if (arrived == null || (verified != null && sender == null)) return null
-        // Anyone can write an unverified address, so such a mail gives no date and takes none back.
-        val read =
-            if (sender == null) {
-                MailReading(FoundDates(codeLifetime = reader.read(email).codeLifetime))
-            } else {
-                reader.read(email, judge)
-            }
-        val file = sender?.let { reader.calendarFile(email) }?.let { DateFile(it) }
-        return DateRecord(DATE_FINDER_VERSION, arrived.toEpochMilliseconds(), sender, read.found, file, read.judge)
     }
 
     /** The ids of the bodies this finder and [judge] still have to read, newest first. */
@@ -222,6 +191,30 @@ class DateRecords(
         }
 }
 
+/** What this reads in [email], once it is certain who sent it to the server of [site]. */
+private suspend fun MailDateReader.record(
+    email: EmailObject,
+    sites: ServerSites,
+    site: String,
+    judge: DateJudge?,
+): DateRecord? {
+    // Null means that it was never read from the server; a server that added none gives an empty list.
+    val arrived = email.received?.takeIf { email.from != null && email.authenticationResults != null }
+    val verified = email.verifiedDomain(site)
+    // A sender writes from several subdomains, so mails count by the domain it registered.
+    val sender = verified?.let { sites.of(it) }
+    if (arrived == null || (verified != null && sender == null)) return null
+    // Anyone can write an unverified address, so such a mail gives no date and takes none back.
+    val read =
+        if (sender == null) {
+            MailReading(FoundDates(codeLifetime = read(email).codeLifetime))
+        } else {
+            read(email, judge)
+        }
+    val file = sender?.let { calendarFile(email) }?.let { DateFile(it) }
+    return DateRecord(DATE_FINDER_VERSION, arrived.toEpochMilliseconds(), sender, read.found, file, read.judge)
+}
+
 /** The list rows of those [emails] whose body, saved by an earlier version, does not tell their sender. */
 private suspend fun MailCache.rowsFor(
     loginId: String,
@@ -229,19 +222,6 @@ private suspend fun MailCache.rowsFor(
 ): Map<String, EmailObject> {
     val unnamed = emails.filter { it.from == null || it.authenticationResults == null }.map { it.id }
     return objects(loginId, CacheKind.Email, EmailObject.serializer(), unnamed)
-}
-
-private suspend fun MailCache.keep(
-    loginId: String,
-    records: Map<String, DateRecord>,
-) {
-    if (records.isEmpty()) return
-    val zone = TimeZone.currentSystemDefault()
-    write(loginId) {
-        records.forEach { (id, record) ->
-            putObject(CacheKind.Dates, id, DateRecord.serializer(), record, record.keptFrom(zone))
-        }
-    }
 }
 
 /**
@@ -265,29 +245,6 @@ private fun EmailObject.namedBy(row: EmailObject?): EmailObject =
             authenticationResults = authenticationResults ?: row.authenticationResults,
         )
     }
-
-/**
- * The time [MailCache.trim] goes by for this record. A record that only tells of a code goes by its
- * arrival. Any other speaks for the conversation's older mail, whose dates can be as far ahead as
- * the finder looks, and a later mail can move a booking that long. So it stays until then, or until
- * its own last date is over. If it went first, a replaced or removed date would show again. One whose
- * calendar file the server has not answered for yet can still turn out to be such a record.
- */
-private fun DateRecord.keptFrom(zone: TimeZone): Long {
-    val speaks = found.dates.isNotEmpty() || found.calledOff.isNotEmpty() || found.withdrawals.isNotEmpty()
-    if (!speaks && !awaitsFile) return arrived
-    val asFarAsDatesGo =
-        Instant
-            .fromEpochMilliseconds(arrived)
-            .toLocalDateTime(zone)
-            .date
-            .plus(YEARS_AHEAD, DateTimeUnit.YEAR)
-    return (found.dates.map { it.day } + asFarAsDatesGo)
-        .max()
-        .plus(1, DateTimeUnit.DAY)
-        .atStartOfDayIn(zone)
-        .toEpochMilliseconds()
-}
 
 private inline fun <T> quietly(
     otherwise: T,

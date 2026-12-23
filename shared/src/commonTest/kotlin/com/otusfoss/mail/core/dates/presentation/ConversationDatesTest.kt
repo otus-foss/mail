@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.dates.domain.off
 import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -212,5 +213,19 @@ class ConversationDatesTest {
 
         conversation.move("reply", said(26), to = 27)
         assertEquals("reply" to 27, conversation.on(14), "both are the user's now, and the newer one speaks")
+    }
+
+    @Test
+    fun aDateTheModelFoundLeavesOneWhoseTimeTheUserSet() {
+        val nine = said(12).copy(time = LocalTime(9, 0))
+        val conversation = Conversation("visit" to record(0, nine), "reply" to record(0, said(26)).copy(judge = 1))
+
+        conversation.dates.change(
+            MessageKey("ada", "visit"),
+            nine,
+            nine.movedTo(nine.day, LocalTime(10, 0), TimeZone.UTC),
+        )
+
+        assertEquals("visit" to 12, conversation.on(11))
     }
 }

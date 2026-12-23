@@ -69,7 +69,8 @@ class DateModelKeeper(
         asked: Boolean,
     ) {
         val underWay = status == DateModelStatus.Ready || status is DateModelStatus.Downloading
-        if (wanted && this.wanted && (underWay || (refused && !asked))) return
+        val settled = underWay || (refused && !asked)
+        if (wanted && this.wanted && settled) return
         this.wanted = wanted
         val before = work
         work =

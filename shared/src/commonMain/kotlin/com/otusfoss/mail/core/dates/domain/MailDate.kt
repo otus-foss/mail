@@ -63,6 +63,9 @@ internal val MailDate.bookingNumber: String? get() = booking?.substringBefore('|
 /** The day the mail names, which is not [MailDate.day] once the user chose another. */
 internal val MailDate.namedDay: LocalDate get() = found ?: day
 
+/** Whether the user gave this date another day or time than the mail names. */
+internal val MailDate.isSetByUser: Boolean get() = found != null || foundTime != null
+
 /** The time the mail names, which is not [MailDate.time] once the user chose another. */
 internal val MailDate.namedTime: LocalTime? get() = foundTime ?: time
 

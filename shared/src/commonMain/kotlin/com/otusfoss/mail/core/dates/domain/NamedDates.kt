@@ -90,10 +90,10 @@ private val MONTH_DAY =
 
 /**
  * A two-digit number that could be the year, "29 Jan 27", rather than a time, "29 Jan 14:00". Behind a
- * comma it is none when a word follows, as in "3 October, 10 till 1" and "15 juin, 36 euros".
+ * comma a bare one is none when a word follows, as in "3 October, 10 till 1" and "15 juin, 36 euros".
  */
 private val SHORT_YEAR =
-    Regex("""(?:,(?![ -]'?\d\d\.? ?\p{L}))?[ -]'?\d\d(?![\d:h]|\.\d| ?(?:uhr|h\b|am\b|pm\b))""")
+    Regex("""(?:,(?![ -]\d\d\.? ?\p{L}))?[ -]'?\d\d(?![\d:h]|\.\d| ?(?:uhr|h\b|am\b|pm\b))""")
 
 /** A long number where the year stands that is none, "3 March 9999", and no time such as "1400 hrs". */
 private val NO_YEAR =

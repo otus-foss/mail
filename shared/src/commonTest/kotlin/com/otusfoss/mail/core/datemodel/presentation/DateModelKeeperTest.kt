@@ -50,9 +50,11 @@ class DateModelKeeperTest {
     }
 
     /** Waits until this keeper stands at [status], which the download's own threads bring about. */
-    private suspend fun DateModelKeeper.reaches(status: DateModelStatus) =
+    private suspend fun DateModelKeeper.reaches(status: DateModelStatus) = waitUntil { this.status == status }
+
+    private suspend fun waitUntil(isSo: () -> Boolean) =
         withContext(Dispatchers.Default) {
-            withTimeout(5.seconds) { while (this@reaches.status != status) delay(5) }
+            withTimeout(5.seconds) { while (!isSo()) delay(5) }
         }
 
     @Test
@@ -262,8 +264,7 @@ class DateModelKeeperTest {
             assertEquals(DateModelStatus.Unfinished, keeper.status)
             assertEquals(1, requests)
             keeper.follow(wanted = true, asked = true)
-            keeper.reaches(DateModelStatus.Unfinished)
-            assertEquals(2, requests)
+            waitUntil { requests == 2 }
         }
 
     @Test

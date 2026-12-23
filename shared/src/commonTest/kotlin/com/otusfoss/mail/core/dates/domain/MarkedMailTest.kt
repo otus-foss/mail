@@ -31,6 +31,13 @@ class MarkedMailTest {
         assertRead("Not # but @", "Not 5 January 2027 but 5 February 2027", "2027-02-05")
     }
 
+    /** Of 9 February and 2 September only the first is within half a year, which settles nothing. */
+    @Test
+    fun aDayThatCanBeReadTwoWaysIsNotJudged() {
+        assertEquals(emptyList(), read("Shall we meet on 02/09?"))
+        assertRead("Shall we meet on @?", "Shall we meet on Tuesday 02/09?", "2027-02-09")
+    }
+
     @Test
     fun aStretchOfDaysHasAMarkForItsStart() =
         assertRead(
