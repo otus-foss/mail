@@ -58,7 +58,12 @@ internal fun saysOff(
     // A reason counts from the sentence before, so this one sees every sentence in its place.
     if (saysNeedsNewDay(lines.flatMap { it.sentences() })) return Taken.ALL
     val heading = if (callsOff(title)) datedSentences(title) else emptyList()
-    val body = lines.said().distinctBy { it.words }.filter { saysCalledOff(it.words) }
+    val body =
+        lines
+            .distinct()
+            .said()
+            .distinctBy { it.words }
+            .filter { saysCalledOff(it.words) }
     return Taken.of(heading + body, arrived)
 }
 

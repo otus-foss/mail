@@ -25,8 +25,11 @@ private fun String.statesUpToItsClause(fact: IntRange): Boolean {
 }
 
 /** Each written date read as "today", so that what is said of a named day is said of a written one too. */
-internal fun String.withDaysSpoken(): String =
-    writtenDates(this, this).asReversed().fold(this) { said, date -> said.replaceRange(date.range, "today") }
+internal fun String.withDaysSpoken(): String {
+    // A written date has a digit, so most sentences need no reading.
+    if (none { it.isDigit() }) return this
+    return writtenDates(this, this).asReversed().fold(this) { said, date -> said.replaceRange(date.range, "today") }
+}
 
 /** "Not before noon" and "not by car" leave the visit: only the hour or the way changes. */
 private val ONLY_PARTLY =
