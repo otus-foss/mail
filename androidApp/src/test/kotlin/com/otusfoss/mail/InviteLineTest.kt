@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -150,7 +149,7 @@ class InviteLineTest {
         compose.onNodeWithText("Work").performClick()
         compose.screenshot("read/invite_calendars")
         compose.onNodeWithText("Exhibitions").performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         tap("Accept")
         assertEquals(listOf("exhibitions ${InviteAnswer.Accepted}"), invites.sent)
     }

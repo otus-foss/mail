@@ -54,7 +54,7 @@ class NotificationSettingsTest {
         compose
             .onNodeWithText("Choose Google Play services for instant delivery without an extra app.")
             .assertIsDisplayed()
-        compose.onNodeWithContentDescription("Close").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Instant delivery").performClick()
         compose.onNodeWithText("Built into Otus").assertIsDisplayed()

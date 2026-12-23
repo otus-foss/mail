@@ -9,8 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_content_copy
 import com.otusfoss.core.designsystem.shared.controls.components.SegmentedToggle
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
@@ -55,8 +53,7 @@ internal fun CopySignatureSheet(
     SheetFrame(
         "Copy signature",
         onDismiss,
-        done = UiAction("Copy", Res.drawable.symbol_content_copy, enabled = ready, onClick = copy),
-        closeButton = true,
+        done = UiAction("Copy", enabled = ready, onClick = copy),
     ) {
         SegmentedToggle(
             listOf("Copy from", "Copy to"),

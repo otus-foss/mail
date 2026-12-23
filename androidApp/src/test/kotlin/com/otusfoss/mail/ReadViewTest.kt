@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -147,7 +146,7 @@ class ReadViewTest {
         show(fixtures.invoice)
         openFolders()
         compose.onNode(hasText("Freelancing") and hasClickAction()).performClick()
-        compose.onNode(hasContentDescription("Done") and hasClickAction()).performClick()
+        compose.onNode(hasText("Done") and hasClickAction()).performClick()
         // The edit saves on the main thread, which the idle wait runs.
         compose.waitForIdle()
         val after = checkNotNull(writer.refiled).getValue(fixtures.invoice.emailId)

@@ -42,7 +42,7 @@ internal fun TemplatesSheet(
     onDismiss: () -> Unit,
 ) {
     var saving by remember { mutableStateOf(false) }
-    SheetFrame("Templates", onDismiss, done = null, closeButton = true) {
+    SheetFrame("Templates", onDismiss) {
         TemplateChoices(
             templates.templates,
             onInsert = {
@@ -98,7 +98,6 @@ private fun SaveTemplateSheet(
         onConfirm = {},
         onDismiss = onDismiss,
         problem = { templates.templates.nameProblem(it) },
-        confirmIcon = null,
         beforeConfirm = { name ->
             val saved =
                 templates.save(MailTemplate(newTemplateId(), name.trim(), body.htmlWithoutImages, body.text))

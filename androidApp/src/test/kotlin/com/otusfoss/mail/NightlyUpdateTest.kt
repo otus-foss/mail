@@ -63,7 +63,7 @@ class NightlyUpdateTest {
         compose.onNodeWithText("Show the owl").assertIsDisplayed()
         compose.onNodeWithText("Changelog").performClick()
         compose.onNodeWithText("18.10.26").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Install update").performClick()
         compose.waitFor { installed.isNotEmpty() }
         assertEquals(listOf(APK), installed)

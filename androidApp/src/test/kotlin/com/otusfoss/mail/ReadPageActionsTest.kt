@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
@@ -32,7 +31,6 @@ import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
 import com.otusfoss.mail.core.newsletters.domain.Unsubscriptions
 import com.otusfoss.mail.feature.read.presentation.CopiedCodes
-import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadEffects
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.runBlocking
@@ -136,10 +134,10 @@ class ReadPageActionsTest {
         compose.onNode(hasText("Invoices", substring = true) and hasClickAction()).performClick()
         compose.onNode(hasText("Inbox") and isToggleable()).performClick()
         compose.onNodeWithText("Each mail needs a folder").assertIsDisplayed()
-        compose.onNode(hasContentDescription("Done") and hasClickAction()).assertIsNotEnabled()
+        compose.onNode(hasText("Done") and hasClickAction()).assertIsNotEnabled()
         compose.onNode(hasText("Inbox") and isToggleable()).performClick()
         compose.onNode(hasText("Clients") and hasClickAction()).performScrollTo().performClick()
-        compose.onNode(hasContentDescription("Done") and hasClickAction()).performClick()
+        compose.onNode(hasText("Done") and hasClickAction()).performClick()
         // The edit saves on the main thread, which the idle wait runs.
         compose.waitForIdle()
         val after = checkNotNull(writer.refiled)
