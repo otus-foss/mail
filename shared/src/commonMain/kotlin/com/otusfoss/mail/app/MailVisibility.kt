@@ -18,17 +18,23 @@ import kotlin.time.Duration
  */
 class MailVisibility {
     private val visible = MutableStateFlow(true)
+    private var screens = 0
 
     internal val shown: StateFlow<Boolean> = visible.asStateFlow()
 
-    /** Mail came on screen, as when its activity started. */
+    /** One of Mail's screens came up, as when its activity started. */
     fun show() {
+        screens += 1
         visible.value = true
     }
 
-    /** Mail left the screen, as when its activity stopped. */
+    /**
+     * One of Mail's screens went away, as when its activity stopped. Android stops an activity it
+     * replaces, as after an app update, only once the new one has started, and Mail stays shown then.
+     */
     fun hide() {
-        visible.value = false
+        screens = maxOf(screens - 1, 0)
+        visible.value = screens > 0
     }
 }
 

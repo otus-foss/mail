@@ -10,6 +10,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -66,6 +68,18 @@ class MailVisibilityTest {
             runCurrent()
             assertEquals(3, checks, "Coming back checks at once")
         }
+
+    @Test
+    fun mailStaysShownWhenANewScreenComesBeforeTheOldOneGoes() {
+        visibility.show()
+        visibility.show()
+        visibility.hide()
+        assertTrue(visibility.shown.value, "The new screen is up")
+        visibility.hide()
+        assertFalse(visibility.shown.value)
+        visibility.show()
+        assertTrue(visibility.shown.value)
+    }
 
     @Test
     fun aNewDayReloadsAsMailComesOnScreenAndNotWhileItStays() =
