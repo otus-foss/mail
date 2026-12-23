@@ -27,11 +27,8 @@ internal fun settledDates(
     val series = listOfNotNull(seriesStart(lines, context))
     val stays =
         if (timed.isEmpty()) {
-            (
-                lines.stays(
-                    context,
-                ) + writtenStays(lines, context) + listedSessions(lines, context)
-            ).distinctBy { it.days }
+            (lines.stays(context) + writtenStays(lines, context) + listedSessions(lines, context))
+                .distinctBy { it.days }
         } else {
             emptyList()
         }

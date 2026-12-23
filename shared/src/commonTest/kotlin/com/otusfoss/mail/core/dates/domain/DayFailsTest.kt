@@ -29,14 +29,14 @@ class DayFailsTest {
 
     @Test
     fun aClosedPlaceTakesOnlyThatDaysVisit() =
-        assertEquals(
-            listOf(LocalDate(2027, 1, 28)),
-            withdrawals(
-                "Hello",
-                listOf("Our practice is closed on 28 January."),
-                LocalDate(2027, 1, 12),
-            ).map { it.day },
-        )
+        assertEquals(listOf(28), daysTakenBack("Our practice is closed on 28 January."))
+
+    @Test
+    fun eachDayOfAListIsTakenBack() {
+        assertEquals(listOf(21, 28), daysTakenBack("Our practice is closed on 21 and 28 January."))
+        assertEquals(listOf(14, 21, 28), daysTakenBack("Die Kursabende am 14., 21. und 28. Januar fallen aus."))
+        assertEquals(listOf(21), daysTakenBack("Les cours des 7 et 21 janvier sont annulés."))
+    }
 
     @Test
     fun aPlaceClosedOnAWeekdayOrForNowTakesTheVisitBack() =
@@ -53,4 +53,7 @@ class DayFailsTest {
             "We are closed on Thursday afternoon.",
             "The west gate is closed at the moment.",
         )
+
+    private fun daysTakenBack(text: String): List<Int?> =
+        withdrawals("Hello", listOf(text), LocalDate(2027, 1, 12)).map { it.day?.day }
 }

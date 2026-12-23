@@ -43,7 +43,7 @@ internal fun closedDays(
     sentences
         .filter { saysClosed(it.words) }
         .flatMap { it.days }
-        .mapNotNull { possibleDays(it.date, arrived, DateKind.Event)?.singleOrNull() }
+        .flatMap { daysNamed(it.date, arrived).orEmpty() }
 
 private val NEGATION_STEMS =
     listOf("n't ", " not ", " no longer ", "cannot", " nicht", " pas", " plus", " non ") +

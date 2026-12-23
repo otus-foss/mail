@@ -38,7 +38,8 @@ whether the sender can be trusted.
    wrong weekday does not count. A weekday and a day of the month with no month ("Thursday the
    14th", "den 29.") is the next such day that falls on that weekday (`WeekdayDates.kt`). A list of
    days that writes its month once ("5, 12 et 19 mai", "March 4, 11 and 18", `ListedDays.kt`) is one
-   date whose days come one after another: the first still to come speaks, and never the last.
+   date whose days come one after another: the first still to come speaks, and never the last. A
+   sentence that calls such days off takes back each of them.
    Two days need "and" or its like, and a stretch ("between 5 and 12 May") is no list.
 4. **Phrases.** Each kind has its own phrases, in `DuePhrases.kt`, `LimitLabels.kt`,
    `RenewalPhrases.kt`, `TrialPhrases.kt`, `EventPhrases.kt`, `TravelLabels.kt`, and

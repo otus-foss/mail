@@ -31,6 +31,21 @@ internal fun possibleDays(
 }
 
 /**
+ * The days that a sentence about a visit names with [date]: each of a list that is still to come, and
+ * the one day of any other date. Null when they lie behind the arrival; empty for a day in doubt.
+ */
+internal fun daysNamed(
+    date: WrittenDate,
+    arrived: LocalDate,
+): List<LocalDate>? {
+    val each = if (date.inTurn) date.readings.map { date.copy(readings = listOf(it)) } else listOf(date)
+    return each
+        .mapNotNull { possibleDays(it, arrived, DateKind.Event) }
+        .takeIf { it.isNotEmpty() }
+        ?.mapNotNull { it.singleOrNull() }
+}
+
+/**
  * Without a year, the next such day, which must come within [window] days. Without a month, the next
  * day of that number.
  */

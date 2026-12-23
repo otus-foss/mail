@@ -42,7 +42,7 @@ internal fun daysGivenUp(
         .map { sentence -> sentence to sentence.days.filter { IN_ITS_PLACE.containsMatchIn(it.lead) } }
         .filterNot { (said, days) -> days.isEmpty() || said.words.isSupposed() || AN_OFFER.containsMatchIn(said.words) }
         .flatMap { it.second }
-        .mapNotNull { possibleDays(it.date, arrived, DateKind.Event)?.singleOrNull() }
+        .flatMap { daysNamed(it.date, arrived).orEmpty() }
 
 private val IN_ITS_PLACE =
     foldedRegex(

@@ -49,8 +49,8 @@ private fun Said.takenDays(arrived: LocalDate): Taken {
     val calling = days.filter { CALLS_OFF.containsMatchIn(it.clause) }.ifEmpty { days }
     val (stays, others) = calling.partition { STAYS.containsMatchIn(it.clause) }
     val off = others.filterNot { NEW_DAY.containsMatchIn(it.lead) || SAID_ON.containsMatchIn(it.lead) }
-    val read = off.map { possibleDays(it.date, arrived, DateKind.Event) }
-    val named = read.mapNotNull { it?.singleOrNull() }
+    val read = off.map { daysNamed(it.date, arrived) }
+    val named = read.filterNotNull().flatten()
     val undated = named.isEmpty() && stays.isEmpty() && read.none { it == null }
     val months = if (undated) monthsCalledOff(words) else emptyList()
     val any = undated && months.isEmpty()
