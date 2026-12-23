@@ -84,6 +84,9 @@ internal class MailStates(
     /** How long each account's mail stays on the device; a shorter time trims in [work]. */
     val storage = StorageState(behavior, services::storageUse, services::trimMail, services.work)
 
+    /** The newsletters page's rows, kept while the app runs. */
+    val subscriptions = subscriptionsState(services, behavior)
+
     fun cachedShipment(message: MailMessage) = services.bodies.cachedShipment(message)
 
     val trackForwards: Boolean get() = services.trackForwards

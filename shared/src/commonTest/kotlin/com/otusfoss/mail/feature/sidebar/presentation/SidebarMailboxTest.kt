@@ -63,6 +63,7 @@ class SidebarMailboxTest {
                 SidebarPin.Inbox,
                 SidebarPin.Conversations,
                 SidebarPin.Reminders,
+                SidebarPin.Subscriptions,
                 SidebarPin.Contacts,
                 SidebarPin.Role(MailboxRole.Sent),
                 SidebarPin.Role(MailboxRole.Scheduled),

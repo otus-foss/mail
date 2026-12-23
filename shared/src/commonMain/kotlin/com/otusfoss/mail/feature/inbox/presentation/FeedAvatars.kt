@@ -8,9 +8,9 @@ import com.otusfoss.core.avatar.avatarEmailKey
 import com.otusfoss.core.avatar.generatedAvatar
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.core.messages.domain.isUsableAddress
 import com.otusfoss.mail.core.messages.domain.pictured
 import com.otusfoss.mail.core.messages.presentation.avatar
+import com.otusfoss.mail.core.messages.presentation.avatarRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -182,10 +182,6 @@ private data class SenderKey(
 )
 
 private fun MailSender.key() = SenderKey(accountKey, avatarEmailKey(address), brandDomain)
-
-/** Null for an address that is not usable, so it never loads another person's photo or website icon. */
-private fun MailSender.avatarRequest() =
-    AvatarRequest(accountKey, address, name, brandDomain).takeIf { address.isUsableAddress() }
 
 /** Disk restoration may allocate new bytes. Keep a displayed image's identity when its content matches. */
 private fun keepIdenticalImage(

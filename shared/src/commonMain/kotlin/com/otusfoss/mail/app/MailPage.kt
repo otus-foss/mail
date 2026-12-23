@@ -174,6 +174,18 @@ internal sealed interface MailPage {
         override val parent = View(id)
     }
 
+    /** Every account's newsletters. */
+    data object Subscriptions : Fixed
+
+    /** One newsletter's mail: what [addresses] sent to [accountId], under its [name]. */
+    data class SubscriptionMail(
+        val accountId: String,
+        val name: String,
+        val addresses: List<String>,
+    ) : MailPage {
+        override val parent = Subscriptions
+    }
+
     /** Every login's contacts. */
     data object Contacts : Fixed
 
@@ -222,6 +234,7 @@ internal sealed interface MailPage {
                 ReadLater,
                 Conversations,
                 Reminders,
+                Subscriptions,
                 Contacts,
             )
         }

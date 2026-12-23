@@ -60,6 +60,8 @@ data class InboxContext(
     val searchFolders: Set<FolderRef> = emptySet(),
     /** Saves what the list shows as a view; null where views are not kept. */
     val views: ViewActions? = null,
+    /** What the header's chevron does, for screen readers: it opens the sidebar, or goes back. */
+    val navigationLabel: String = "Open navigation",
     /** Strips above the first row, such as one for each account that is out of office. */
     val strips: List<ListStrip> = emptyList(),
 ) {

@@ -4,7 +4,7 @@ import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailingList
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
-import com.otusfoss.mail.core.messages.domain.Unsubscribe
+import com.otusfoss.mail.core.newsletters.domain.Unsubscriber
 
 /** Loads every message of a conversation, for the Read view's pages. */
 fun interface ConversationMessages {
@@ -22,28 +22,10 @@ fun interface KnownPeople {
     suspend fun addresses(accountId: String): Set<EmailAddressKey>
 }
 
-/** What unsubscribing did. */
-sealed interface UnsubscribeResult {
-    /** The app sent the list's request, as mail or as a one-click POST the list accepted. */
-    data object Done : UnsubscribeResult
-
-    /** The list takes no request from the app, or refused it; the user finishes at [url]. */
-    data class OpenLink(
-        val url: String,
-    ) : UnsubscribeResult
-
-    data object Failed : UnsubscribeResult
-}
-
 /** Mailing lists: what a message's list is, leaving it, and filing its older mails. */
-interface Newsletters {
+interface Newsletters : Unsubscriber {
     /** The list [message] came from; null when it is not from a list or the server failed. */
     suspend fun list(message: MailMessage): MailingList?
-
-    suspend fun unsubscribe(
-        message: MailMessage,
-        how: Unsubscribe,
-    ): UnsubscribeResult
 
     /** Moves [emailIds] of [accountId] to the Archive folder; false when it failed. */
     suspend fun archive(

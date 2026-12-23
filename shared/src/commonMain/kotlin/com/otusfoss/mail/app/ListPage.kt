@@ -46,7 +46,8 @@ internal fun ListPage(
     InboxScreen(
         labeled,
         LocalDateFormatter.current,
-        navigation.openSidebar,
+        // A list reached from another page leads back to it instead of opening the sidebar.
+        if (page.parent != null) ({ navigation.back(page) }) else navigation.openSidebar,
         feed.status(connected = states.accounts.accounts.isNotEmpty()),
         onRefresh = {
             states.compose.fileScheduled()
@@ -86,6 +87,7 @@ internal fun ListPage(
                 searchPrompt = base.searchPrompt,
                 searchFolders = searchFolders,
                 views = viewActions(page, states, navigation),
+                navigationLabel = if (page.parent != null) "Back" else "Open navigation",
                 strips = if (page == MailPage.Inbox) outOfOfficeStrips(states) else emptyList(),
             ),
         messageActions = messageActions,

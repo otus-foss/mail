@@ -20,6 +20,7 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   each contacts account's name, sharing, and `AddressBook` and `ContactCard` states.
 - The Inbox category of each listed email, with its reasons and the classifier's version; see
   [categories](categories.md).
+- The newsletter mail the last [Subscriptions](subscriptions.md) load found, replaced by each one.
 - Each login's identities with their signatures, so Write offers the From addresses and signs a
   message offline, and Settings › Signatures lists them. A load that the server answers replaces
   them; one it does not answer returns the kept ones.
@@ -41,8 +42,8 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   use stays.
 - Tests, previews, and any platform without a driver use `InMemoryMailCache`.
 
-The device stores beside the cache, such as the outbox, waiting mail and contact changes, and
-folder settings, use the same split. Android keeps them in shared preferences, which the backup
+The device stores beside the cache, such as the outbox, waiting mail and contact changes, folder
+settings, and the newsletters the user left (account, list or sender, and when), use the same split. Android keeps them in shared preferences, which the backup
 rules leave out. iOS keeps each in a JSON file, `FileMapStore`, in `Application Support/stores`.
 That folder is marked to stay out of backups and its files take the protection class
 `NSFileProtectionCompleteUntilFirstUserAuthentication`. User defaults would be backed up, so the

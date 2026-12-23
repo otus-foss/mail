@@ -15,6 +15,7 @@ import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.presentation.actions.ScheduledActions
 import com.otusfoss.mail.core.messages.presentation.empty
+import com.otusfoss.mail.core.newsletters.domain.Unsubscriptions
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
@@ -177,10 +178,12 @@ class ReadCategories(
 /**
  * The Read view's [toasts], and [launch], which runs work in the process's scope, so an
  * unsubscribe sent once its Undo toast closes still runs after the page, or the activity, has
- * closed. [newsletters] remembers each newsletter strip's step, so a reopened message shows it.
+ * closed. [unsubscriptions] knows which lists the user left, here or on the Subscriptions page, and
+ * [archived] whose older mail went too, so a reopened message's strip stands where it did.
  */
 class ReadEffects(
     val toasts: ToastState,
     val launch: (suspend () -> Unit) -> Unit,
-    val newsletters: NewsletterSteps,
+    val archived: ArchivedNewsletters,
+    val unsubscriptions: Unsubscriptions = Unsubscriptions(),
 )

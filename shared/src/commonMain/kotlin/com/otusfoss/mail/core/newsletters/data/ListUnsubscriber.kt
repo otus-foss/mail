@@ -1,4 +1,4 @@
-package com.otusfoss.mail.feature.read.data
+package com.otusfoss.mail.core.newsletters.data
 
 import com.otusfoss.core.avatar.AvatarDomainResolver
 import com.otusfoss.mail.core.messages.domain.Draft
@@ -8,26 +8,27 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendTime
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
-import com.otusfoss.mail.core.messages.domain.isVerified
-import com.otusfoss.mail.core.messages.domain.mailtoRequest
 import com.otusfoss.mail.core.messages.domain.sendingAs
-import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribeResult
+import com.otusfoss.mail.core.newsletters.domain.Unsubscriber
 
 /**
  * Leaves a list by the first route that works. Mail to its `mailto:` address goes first, because
  * it travels through the account's server and the list never sees the device. Mail goes only when
  * the user's server confirmed the sender (DMARC pass) and the address is on that sender's domain,
  * so a forged message cannot make the user write to someone else. When that address fails the
- * checks in [mail] and [listAddress], a list that takes the RFC 8058 one-click request gets it from
+ * checks in [mail] and [ListAddresses], a list that takes the RFC 8058 one-click request gets it from
  * the device. Any other list leaves its web page to the user.
  */
 internal class ListUnsubscriber(
     private val drafts: DraftRepository,
     private val sender: DraftSender,
-    private val domains: AvatarDomainResolver,
-    private val post: OneClickPost,
-) {
-    suspend fun unsubscribe(
+    domains: AvatarDomainResolver,
+    private val post: OneClickPost = OneClickPost(),
+) : Unsubscriber {
+    private val addresses = ListAddresses(domains)
+
+    override suspend fun unsubscribe(
         message: MailMessage,
         how: Unsubscribe,
     ): UnsubscribeResult =
@@ -49,7 +50,8 @@ internal class ListUnsubscriber(
         how: Unsubscribe,
     ): Boolean {
         val identities = drafts.identities(message.location.accountId).map { it.sender }
-        val to = listAddress(link, message, identities)
+        val own = identities.map { it.address } + message.location.accountAddress
+        val to = addresses.find(link, message.sender, own)
         val from = to?.let { sendingAs(message, how.deliveredTo, identities) }
         if (to == null || from == null) return false
         val accountId = message.location.accountId
@@ -62,44 +64,6 @@ internal class ListUnsubscriber(
             )
         return sender.send(draft, answered = null, SendTime.Now).isSuccess
     }
-
-    /**
-     * The first address before the link's `?` on the registrable domain of the From domain the
-     * user's server confirmed ([isVerified]), and not on the registrable domain of any of the user's
-     * own addresses, so none when the sender is unconfirmed or shares the user's domain.
-     * Header text such as `List-Id` does not widen this, since the sender writes it. `to`, `cc`, and
-     * `bcc` fields are ignored, so a link cannot add recipients.
-     */
-    private suspend fun listAddress(
-        link: String,
-        message: MailMessage,
-        identities: List<MailSender>,
-    ): String? {
-        val confirmed =
-            message.sender
-                .takeIf { it.isVerified }
-                ?.brandDomain
-                ?.let { registrableDomain(it) }
-        val own =
-            (identities.map { it.address } + message.location.accountAddress)
-                .mapNotNull { registrableDomain(it.substringAfterLast('@', "")) }
-        return mailtoRequest(link.substringBefore('?'))
-            ?.to
-            ?.map { it.address.trim() }
-            ?.firstOrNull { address ->
-                val domain = registrableDomain(address.substringAfterLast('@', ""))
-                domain != null && domain == confirmed && domain !in own
-            }
-    }
-
-    private suspend fun registrableDomain(host: String): String? =
-        host
-            .trim()
-            .trimEnd('.')
-            .lowercase()
-            .ifEmpty { null }
-            ?.let { domains.resolve(it) }
-            ?.lowercase()
 
     /**
      * The address the list reached: the one the mail was [deliveredTo], else one in its To or Cc,

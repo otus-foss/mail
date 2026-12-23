@@ -52,6 +52,7 @@ private fun PageContent(
         MailPage.Conversations -> ConversationsPage(states, navigation)
         MailPage.Reminders -> RemindersPage(states, navigation)
         is MailPage.View, is MailPage.ViewEditor -> ViewPages(page, states, navigation)
+        MailPage.Subscriptions, is MailPage.SubscriptionMail -> SubscriptionPages(page, states, navigation)
         MailPage.Contacts, is MailPage.Contact, is MailPage.ContactEditor -> ContactsPages(page, states, navigation)
     }
 }

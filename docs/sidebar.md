@@ -62,6 +62,9 @@ fills the sidebar for the chosen scope.
   [combined folders](folders.md#combined-folders).
 - **Reminders** is a page like Conversations: it lists the mail that waits for its
   [reminder](reminders.md), is pinned by default, and can be pinned, moved, and unpinned in Settings.
+- **Subscriptions** is a page like Conversations: it lists every account's
+  [newsletters](subscriptions.md), without a folder or a count, and is pinned after Reminders unless
+  the user moved it.
 - A [saved view](inbox.md#saved-views) shows among the pinned mailboxes with the filter symbol. Like
   Convos it shows no count. App wiring hands the sidebar each view's id and name, because views
   belong to the inbox feature. The pin is stored as `view:<id>`; deleting the view removes it.

@@ -6,8 +6,11 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlin.time.Instant
 
 /** Portable, supplied message data. No account connection or persistence is implied. */
 data class MailMessage(
@@ -137,6 +140,9 @@ data class ReceivedAt(
     val date: String,
     val time: String,
 ) : Comparable<ReceivedAt> {
+    /** This moment, which the data source gave in the device's time zone. */
+    fun instant(): Instant = toLocalDateTime().toInstant(TimeZone.currentSystemDefault())
+
     override fun compareTo(other: ReceivedAt): Int = compareValuesBy(this, other, ReceivedAt::date, ReceivedAt::time)
 }
 

@@ -56,10 +56,12 @@ class SidebarLayoutTest {
                 SidebarPin.Contacts,
                 scheduled,
                 SidebarPin.Reminders,
+                SidebarPin.Subscriptions,
             ),
             saved.pinned,
         )
-        val unpinned = saved.copy(pinned = saved.pinned - SidebarPin.introduced.toSet())
+        val introduced = SidebarPin.introduced.toSet()
+        val unpinned = saved.copy(pinned = saved.pinned - introduced)
         assertEquals(unpinned, SidebarLayout.decode(SidebarLayout.encode(unpinned)))
     }
 

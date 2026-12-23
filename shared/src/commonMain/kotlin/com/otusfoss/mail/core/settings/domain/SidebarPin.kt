@@ -29,6 +29,11 @@ sealed interface SidebarPin {
         override val storageValue = "reminders"
     }
 
+    /** Every account's newsletters; not a mailbox, but it sits with them in the sidebar. */
+    data object Subscriptions : SidebarPin {
+        override val storageValue = "subscriptions"
+    }
+
     /** Every login's contacts; not a mailbox, but it sits with them in the sidebar. */
     data object Contacts : SidebarPin {
         override val storageValue = "contacts"
@@ -57,11 +62,11 @@ sealed interface SidebarPin {
 
     companion object {
         /**
-         * Inbox, Read later, Conversations and Reminders, then the system folders in the order the
-         * sidebar always listed them.
+         * Inbox, Read later, Conversations, Reminders and Subscriptions, then the system folders in the
+         * order the sidebar always listed them.
          */
         val defaults: List<SidebarPin> =
-            listOf(Inbox, ReadLater, Conversations, Reminders) +
+            listOf(Inbox, ReadLater, Conversations, Reminders, Subscriptions) +
                 MailboxRole.combined.map(::Role) +
                 Contacts
 
@@ -69,7 +74,8 @@ sealed interface SidebarPin {
          * Pins added to [defaults] after layouts were saved. A layout saved before one of them pins it
          * once; after that the user's choice stays. The Inbox was always shown before it became a pin.
          */
-        val introduced: List<SidebarPin> = listOf(Contacts, Inbox, Role(MailboxRole.Scheduled), Reminders)
+        val introduced: List<SidebarPin> =
+            listOf(Contacts, Inbox, Role(MailboxRole.Scheduled), Reminders, Subscriptions)
 
         /** [pins] saved as one value without commas or line breaks, so it fits one layout line. */
         fun encode(pins: List<SidebarPin>): String = pins.joinToString(SEPARATOR) { it.storageValue }
@@ -88,6 +94,7 @@ sealed interface SidebarPin {
                 value == ReadLater.storageValue -> ReadLater
                 value == Conversations.storageValue -> Conversations
                 value == Reminders.storageValue -> Reminders
+                value == Subscriptions.storageValue -> Subscriptions
                 value == Contacts.storageValue -> Contacts
                 value.startsWith(ROLE_PREFIX) -> MailboxRole.of(value.removePrefix(ROLE_PREFIX))?.let(::Role)
                 value.startsWith(FOLDER_PREFIX) -> folder(value.removePrefix(FOLDER_PREFIX))

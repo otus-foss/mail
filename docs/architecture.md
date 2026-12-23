@@ -51,6 +51,9 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
 - `core/categories`: the Inbox's categories that the list, the Read view, and settings share: the
   categories, a message's verdict and its reasons, the user's category settings, and their labels.
   The classifier that makes verdicts stays in `inbox`; see [categories](categories.md).
+- `core/newsletters`: leaving a mailing list, for the Read view and Subscriptions: its headers,
+  the mail and one-click routes, the flow with its Undo toast and web page prompt, and what the
+  user left; see [Subscriptions](subscriptions.md).
 - `core/codes`: finding the one-time code a message gives, which the Read view and alerts share;
   see [one-time codes](codes.md).
 - `core/tracking` checks [package tracking](tracking.md) numbers and delivery stages for the inbox
@@ -87,6 +90,7 @@ Features:
 - `compose`: drafts, sending, the outbox, signatures, and inline images.
 - `outofoffice`: each account's automatic reply. The folders feature keeps the rules running beside
   it through core's `RulesBesideReply`, and `app` puts its strip in the inbox as a `ListStrip`.
+- `subscriptions`: the newsletters in the user's mail; see [Subscriptions](subscriptions.md).
 - `mailsettings`: the Mail settings screens and the rows they declare once for the screens and
   settings search.
 - `sidebar`: sidebar mailboxes, counts, and the folder tree; destinations are `SidebarPin`s, which
