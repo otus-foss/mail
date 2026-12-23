@@ -69,10 +69,17 @@ class ControlPanelScreenshotTest {
     }
 
     @Test
-    fun accountSwitcher() {
-        compose.showControlInbox()
+    fun accountSwitcherLeavesTheActionBarBright() {
+        compose.showControlInbox(actions = ReadViewFixtures.actions())
         compose.onNode(hasContentDescription("Showing mail from", substring = true)).performClick()
         compose.screenshot("control_panel/accounts")
+    }
+
+    @Test
+    fun accountSwitcherInLight() {
+        compose.showControlInbox(palette(ThemeBase.Light), actions = ReadViewFixtures.actions())
+        compose.onNode(hasContentDescription("Showing mail from", substring = true)).performClick()
+        compose.screenshot("control_panel/accounts_light")
     }
 
     @Test

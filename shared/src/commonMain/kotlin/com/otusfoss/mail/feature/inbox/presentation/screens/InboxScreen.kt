@@ -4,17 +4,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.pages.components.SlidingOverlay
@@ -41,8 +34,8 @@ import com.otusfoss.mail.feature.inbox.presentation.components.OpenedMessage
 import com.otusfoss.mail.feature.inbox.presentation.components.PanelLook
 import com.otusfoss.mail.feature.inbox.presentation.components.PanelOpens
 import com.otusfoss.mail.feature.inbox.presentation.components.PanelOverList
-import com.otusfoss.mail.feature.inbox.presentation.components.SaveViewLayer
 import com.otusfoss.mail.feature.inbox.presentation.components.SearchFieldActions
+import com.otusfoss.mail.feature.inbox.presentation.components.UnderAccountSwitcher
 import com.otusfoss.mail.feature.inbox.presentation.components.grownWith
 import com.otusfoss.mail.feature.inbox.presentation.components.inboxBar
 import com.otusfoss.mail.feature.inbox.presentation.components.panelSelection
@@ -74,7 +67,6 @@ fun InboxScreen(
     // A search offers the folder picker, so the active filters read the shown page's options.
     val page = shownPage(state, context, filters).sortedInto(sorted).copy(rowLook = inbox.look)
     val activeFilters = rememberActiveFilters(filters, page.filterOptions, messages, dateFormatter)
-    var panelHeight by remember { mutableStateOf(0.dp) }
     val loaded = LoadedMail(messages, sorted.listed, status)
     val headerActions = rememberHeaderActions(state, page, filters, loaded, rows, onOpenNavigation, dateFormatter)
     val selecting = rows.panelSelection(sorted.listed.messages)
@@ -91,31 +83,33 @@ fun InboxScreen(
                         // The control panel draws behind the status bar and pads itself.
                         .belowControlPanel()
                         // What an open message or an overlay covers, accessibility services skip too.
-                        .hiddenWhen(rows.opened != null || headerActions.overlays.coverPage()),
+                        .hiddenWhen(rows.opened != null),
                 ) { barPadding ->
-                    // Message rows reach the screen edges so a swipe's color does; everything else keeps the inset.
-                    PanelOverList(
-                        status.loading,
-                        rowsShown = sorted.messages.isNotEmpty(),
-                        onRefresh,
-                        holdInset = selecting != null,
-                        expansion = headerActions.expansion,
-                        panel = { collapse, modifier ->
-                            InboxHeader(
-                                messages,
-                                state,
-                                page,
-                                dateFormatter,
-                                headerActions,
-                                PanelLook(collapse, unreadCount, activeFilters, sorted.tabs, selecting),
-                                panelSize { panelHeight = it }.then(modifier),
-                            )
-                        },
-                    ) { topInset, collapse ->
-                        val frame = page.listFrame(state.searching, topInset, barPadding, collapse)
-                        Box(Modifier.hiddenWhen(headerActions.covers(state))) {
-                            InboxResults(sorted.listed, status, state, dateFormatter, rows.gestures, frame) {
-                                InboxEmptyContent(sorted.messages, status, state, page, filters, onRefresh)
+                    UnderAccountSwitcher(page, headerActions.overlays, barPadding) { panelSize ->
+                        // Message rows reach the screen edges so a swipe's color does; everything else keeps the inset.
+                        PanelOverList(
+                            status.loading,
+                            rowsShown = sorted.messages.isNotEmpty(),
+                            onRefresh,
+                            holdInset = selecting != null,
+                            expansion = headerActions.expansion,
+                            panel = { collapse, modifier ->
+                                InboxHeader(
+                                    messages,
+                                    state,
+                                    page,
+                                    dateFormatter,
+                                    headerActions,
+                                    PanelLook(collapse, unreadCount, activeFilters, sorted.tabs, selecting),
+                                    panelSize.then(modifier),
+                                )
+                            },
+                        ) { topInset, collapse ->
+                            val frame = page.listFrame(state.searching, topInset, barPadding, collapse)
+                            Box(Modifier.hiddenWhen(headerActions.covers(state))) {
+                                InboxResults(sorted.listed, status, state, dateFormatter, rows.gestures, frame) {
+                                    InboxEmptyContent(sorted.messages, status, state, page, filters, onRefresh)
+                                }
                             }
                         }
                     }
@@ -124,15 +118,8 @@ fun InboxScreen(
         ) {
             page.readView.Show(OpenedMessage(it, status.notice, state.mixesFolders(filters, page), rows.close))
         }
-        InboxLayers(page, panelHeight, headerActions.overlays, rows, messageActions, dateFormatter)
-        SaveViewLayer(page, state, headerActions)
+        InboxLayers(page, state, headerActions, rows, messageActions, dateFormatter)
     }
-}
-
-@Composable
-private fun panelSize(onHeight: (Dp) -> Unit): Modifier {
-    val density = LocalDensity.current
-    return Modifier.onSizeChanged { onHeight(with(density) { it.height.toDp() }) }
 }
 
 /** The page's search state; a new default, such as folders added to the Inbox, starts a fresh search from it. */
