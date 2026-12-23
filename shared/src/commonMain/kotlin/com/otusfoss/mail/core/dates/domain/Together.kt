@@ -45,8 +45,8 @@ private fun beforeItsDay(verbs: String): Regex = foldedRegex("""(?<![\p{L}])(?:$
 private val COMING_TO_THE_READER =
     foldedRegex(
         """^(?: uhr)?(?:[ .!:]*$|,| \(| (?:and|und|et|e) | (?:to (?:do|see|look|collect|take|measure|$JOB_VERBS)""" +
-            """|pour (?:la|le|les|l'|faire|poser|installer)|um $SAME_SENTENCE{0,40}?zu|per (?:montar|install|""" +
-            """ripar|sostitu|il|la)|bei (?:ihnen|dir|euch)|vorbei|chez (?:vous|toi)|da (?:lei|te|voi)|round|over)""" +
+            """|pour (?:la|le|les|l'|faire|poser|installer|réparer|remplacer|monter|voir)|um $SAME_SENTENCE{0,40}?zu|per (?:(?:montar|install|""" +
+            """ripar|sostitu)\p{L}+|il|la)|bei (?:ihnen|dir|euch)|vorbei|chez (?:vous|toi)|da (?:lei|te|voi)|round|over)""" +
             """(?![\p{L}]))""",
     )
 

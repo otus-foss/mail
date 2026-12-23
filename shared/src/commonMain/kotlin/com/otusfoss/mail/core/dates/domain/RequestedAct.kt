@@ -101,13 +101,16 @@ internal val LURES =
             ) +
             listOf("genie(?:ss|ß)en", "besuchen", "ankommen", "entdecken", "freuen", "profitieren", "erleben") +
             listOf("feiern", "shoppen", "kündigen", "stornieren", "abstimmen", "spenden", "gewinnen", "sehen") +
+            listOf("probieren", "ausprobieren", "testen") +
             listOf("rechnen sie", "haben", "werden", "seien", "lassen sie sich", "holen sie sich", "schenken") +
             // French
             listOf("commande[rz]", "réserve[rz]", "achete[rz]", "profite[rz]", "économise[rz]", "visite[rz]") +
             listOf("arrive[rz]", "annule[rz]", "résilie[rz]", "vote[rz]", "gagne[rz]", "prévoir", "prévoyez") +
             listOf("comptez", "découvr(?:ir|ez)", "bénéficie[rz]", "savourez", "célébrez", "offrez") +
+            listOf("essaye[rz]", "teste[rz]", "goûte[rz]") +
             // Italian
             listOf("ordina(?:re|te)?", "prenota(?:re|te)?", "acquista(?:re)?", "comprare", "risparmia(?:re|te)?") +
             listOf("riscattare", "approfitta(?:re|te)?", "visitare", "arrivare", "annullare", "disdire", "votare") +
-            listOf("donare", "vincere", "scopri(?:re|te)?", "considerare", "prevedere"),
+            listOf("donare", "vincere", "scopri(?:re|te)?", "considerare", "prevedere") +
+            listOf("provare", "provate", "assaggiare"),
     )

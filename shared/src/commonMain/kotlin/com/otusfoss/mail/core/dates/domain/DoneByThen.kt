@@ -1,21 +1,25 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.SAME_SENTENCE
 import com.otusfoss.mail.core.text.foldedRegex
 
 /**
- * German "bis" is "until" as well as "by". A request before it names a deadline only when what it
- * asks for is done once: "Bitte senden Sie … bis", and not "Bitte parken Sie … bis". True for every
- * other phrase at [place], and [request] is where [said] starts to ask.
+ * Whether what [said] asks for from [request] on is done once, by the date that the phrase at [place]
+ * leads to, and does not go on until it: "please keep the drive clear before". German "bis" is
+ * "until" as well as "by", so beside it the act has to be a known one: "Bitte senden Sie … bis", and
+ * not "Bitte parken Sie … bis".
  */
 internal fun isDoneByThen(
     said: String,
     request: IntRange,
     place: Int,
 ): Boolean {
-    if (!UNTIL_OR_BY.matchesAt(said, place)) return true
     val end = REASON.find(said, place)?.range?.first ?: said.length
     val asked = said.substring(minOf(request.first, place), end)
-    return DONE_ONCE.containsMatchIn(asked) && !GOES_ON.containsMatchIn(asked)
+    val german = UNTIL_OR_BY.matchesAt(said, place)
+    // Only German puts its verb behind the limit, where the others start another clause.
+    val act = if (german || request.first > place) asked else said.substring(request.first, place)
+    return (!GOES_ON.containsMatchIn(act) || ACTS.containsMatchIn(act)) && (!german || DONE_ONCE.containsMatchIn(asked))
 }
 
 private val UNTIL_OR_BY = foldedRegex("""(?<!spätestens )bis(?![\p{L}])(?! spätestens)""")
@@ -40,4 +44,8 @@ private val DONE_ONCE =
 
 /** These last until the day, whatever paper or payment they speak of. */
 private val GOES_ON =
-    foldedRegex("""(?<![\p{L}])\p{L}{0,6}(?:bewahr|behalt|bleib|geduld|wart(?:e|en|et)(?![\p{L}]))""")
+    foldedRegex(
+        """(?<![\p{L}])(?:\p{L}{0,6}(?:bewahr|behalt|bleib|geduld)|(?:warten?|niemand|keep|stay|remain|nobody|""" +
+            """no one|garder|gardez|conserver|conservez|rester|restez|personne|laisse[rz] $SAME_SENTENCE{0,40}?libre|""" +
+            """conservare|tenere|restare|rimanere|nessuno|lasciare $SAME_SENTENCE{0,40}?liber[oa])(?![\p{L}]))""",
+    )

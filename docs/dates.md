@@ -240,7 +240,8 @@ whether the sender can be trusted.
    "nous vous invitons à"). What is left to pay ("il reste CHF 40 à payer") is owed. "jusqu'au" and
    "fino al" are limits only after a verb of paying, sending, or handing in. German "bis" is "until"
    too, so a request beside it has to name something done once (`DoneByThen.kt`): "bitte senden Sie
-   … bis", not "bitte parken Sie … bis" or "wir bitten um Geduld bis". A paper needed back, "ich ersuche um"
+   … bis", not "bitte parken Sie … bis" or "wir bitten um Geduld bis". In every language, what a
+   request wants kept, left free, or done by nobody goes on until the day and is not due on it. A paper needed back, "ich ersuche um"
    and an Italian command with its object ("rispediscilo") ask. "You can pay …" after a question
    instructs and answers nothing. A
    purpose ("so the kitchen can order") belongs to nothing that is asked, and a request does not

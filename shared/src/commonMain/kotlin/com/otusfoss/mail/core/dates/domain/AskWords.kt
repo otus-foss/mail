@@ -169,7 +169,7 @@ internal val NEEDED =
             """wir brauchen (?:beide|alle|es|sie)$SAME_SENTENCE{0,50}?zurück|""" +
             """(?:nous avons besoin|il nous faut) (?:des|les) deux$SAME_SENTENCE{0,30}?en retour|""" +
             """ci servono entrambi$SAME_SENTENCE{0,30}?(?:firmati|indietro)|""" +
-            """(?:il (?:vous |te )?reste|there (?:is|remains)|es (?:sind|bleiben) noch|restano?|mancano?)""" +
+            """(?:il (?:vous |te )?reste|there (?:is|remains)|you (?:still )?have|es (?:sind|bleiben) noch|restano?|mancano?)""" +
             """(?![\p{L}])$SAME_SENTENCE{0,60}?(?<![\p{L}])(?:à (?:payer|régler|verser)|(?:left|still) to pay|""" +
             """zu (?:zahlen|bezahlen|begleichen)|da (?:pagare|versare|saldare))|""" +
             """(?:(?:we (?:still )?(?:need|require)|wir benötigen(?: noch)?|""" +

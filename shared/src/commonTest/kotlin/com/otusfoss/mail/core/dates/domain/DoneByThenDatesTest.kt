@@ -17,6 +17,15 @@ class DoneByThenDatesTest {
         )
 
     @Test
+    fun keepingAndLeavingGoOnInEveryLanguage() =
+        check(
+            tuesday("keep", "Please keep your cars off Mill Lane before 29 January 2027."),
+            tuesday("nobody", "Please make sure nobody parks here before 29 January 2027."),
+            tuesday("libre", "Veuillez laisser le passage libre d'ici au 29 janvier 2027."),
+            tuesday("copy", "Please keep a copy and return the form by 29 January 2027.", DUE),
+        )
+
+    @Test
     fun whatIsDoneOnceIsDue() =
         check(
             tuesday("slip", "Bitte verwenden Sie für die Zahlung bis zum 29. Januar 2027 den Einzahlungsschein.", DUE),
