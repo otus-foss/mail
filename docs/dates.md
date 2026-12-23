@@ -234,7 +234,8 @@ March" under a confirmation for 12 and 15 March leaves the return flight. The re
 newer mail's to show. This holds for each older mail by itself, so another one without that day is
 still spoken for. It compares the days the mails name, so a day the user changed still repeats. A
 day the user changed in the older mail stays when a reminder names the old one, and goes when a
-newer mail names another day. Removed dates speak for all.
+newer mail names another day. It also stays when the newer mail's day comes from the [date
+model](date-model.md). Removed dates speak for all.
 
 Mails that share a booking number of one verified sender count as one older mail here, since each
 says what that booking is. When the outbound flight moves to 13 March, a reminder for 13 March

@@ -117,7 +117,21 @@ the dates the app shows for each mail beside those it should show.
 
 ## Publishing a model
 
-TODO
+Each model is a release of this repository, tagged `date-model-<version>`. The app downloads it from
+there, so a published one never changes. A new one takes the next number.
+
+1. Name the exported file `date-model-<version>.bin`, and zip `new.txt`, `old.txt` and `valid.txt` as
+   `date-model-<version>-mails.zip`.
+2. Publish both with the licence of the base model. `--prerelease` keeps the model from becoming the
+   repository's "Latest" release. The [nightly job](../../docs/nightly.md) and the app's updater skip
+   it.
+
+   ```sh
+   gh release create date-model-1 date-model-1.bin date-model-1-mails.zip \
+     LICENSES/MIT-multilingual-e5-small.txt --prerelease --title "Date model 1" \
+     --notes "The model behind Find more dates, made from multilingual-e5-small (MIT), and the made-up mail it learned from."
+   ```
+3. Put its version, address, size and SHA-256 in `PublishedModel.kt`, and its results below.
 
 ## Results
 

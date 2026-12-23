@@ -329,9 +329,9 @@ of 13.2 MB.
 - **Host:** `github.com`, for a release asset of this repository, which GitHub redirects to its
   download host. The address and the file's SHA-256 are in
   [`PublishedModel.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/datemodel/domain/PublishedModel.kt).
-- **When:** once, when the switch is turned on, and again when a new version of the app brings a new
-  model. A download that failed is tried again at the next start and when the app comes on screen,
-  only on an unmetered network with Data Saver off.
+- **When:** once, when the switch is turned on, or Find dates in mail while the switch is on, and
+  again when a new version of the app brings a new model. A download that failed is tried again at the
+  next start and when the app comes on screen, only on an unmetered network with Data Saver off.
 - **Sends:** the device's IP address and the HTTP client's default headers. No mail, account, or
   setting leaves the device; the model runs on it.
 - **Off:** **Find more dates**, which is off by default.

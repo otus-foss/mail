@@ -17,12 +17,17 @@ is a `MailDate` like any other: the strip, the sheet, the calendar and Upcoming 
 and the sheet quotes the sentence it came from.
 
 `passages` in `core/dates/domain/MarkedMail.kt` marks a mail. A long mail is cut into parts of at
-most 1,200 characters around its days, each with the subject in front. A mail that names more than
-12 days ahead is a calendar or a price list and gives nothing.
+most 1,200 characters around its days, each with the subject in front. A part can also show the marks
+of days that another part is about, so each day takes the answer for its own mark. A mail that names
+more than 12 days ahead, or whose days need more than four parts, is a calendar, a programme or a
+price list and gives nothing.
 
 The file says how sure the model has to be of a day, and that is set high, since a wrong date is
 worse than none. Of several days of one kind, the soonest counts. An event's time is read beside its
 day, by the finder's rules; when it stands elsewhere in the mail, the date has no time.
+
+In a [conversation](dates.md#which-date-shows), a date from the model takes the place of older ones as
+a date in words does, but not of one the user set.
 
 ## Which mail it reads
 
@@ -37,11 +42,15 @@ it leaves out:
 
 ## When it runs
 
-A mail takes about a second, so the model never runs while the user waits. `judgeLeftOpen` runs in
-the quiet moments of [reading ahead](dates.md#reading-ahead): with Mail on screen, two seconds after
-a list loaded, and only until the user does something. A mail that is opened gets its dates from the
-finder at once and from the model in the next quiet moment. A step is one mail, so a tap waits for
-at most one.
+A short mail takes 0.2 seconds and a full part of a long one about 2, measured on an emulator, so the
+model never runs while the user waits. `judgeLeftOpen` runs in the quiet moments of [reading
+ahead](dates.md#reading-ahead): with Mail on screen, two seconds after a list loaded, and only until
+the user does something. A step is one mail. A tap does not wait for it, but the step runs to its end
+on one core.
+
+A mail that is opened gets its dates from the finder at once. When its body was not on the device
+before, the model reads it after the next list load, so no strip opens above a text the user has
+begun to read.
 
 Mail that is read ahead for its dates alone goes to the model as it comes, since its body is not
 kept. When the model is new on the device, the [first pass](dates.md#reading-ahead) runs again for
@@ -60,13 +69,16 @@ not part of the app, since most people would download it for nothing.
   counts the percent. The download goes on when the user leaves the page.
 - **A download that fails** leaves the switch on, and the row says so. It is tried again when Mail
   comes on screen, only on a network that is not metered. When the server had no file or a wrong one,
-  it is tried again at the next start instead, so that megabytes do not come in vain each time.
-- **Checked before use.** The app knows the SHA-256 of the file (`DATE_MODEL`) and keeps no other.
-  So the app runs exactly the model it was tested with, whoever serves it. A file that no longer
-  reads is deleted, and the row says that the download did not finish.
+  or the disk is full, it is tried again at the next start instead, so that megabytes do not come in
+  vain each time.
+- **Checked before use.** The app knows the SHA-256 of the file (`DATE_MODEL`). It keeps no other
+  file and checks it again each time it reads it, which is once per quiet moment at most. So the app
+  runs exactly the model it was tested with, whoever serves it. A file that changed is deleted, and
+  the row says that the download did not finish.
 - **Off** deletes the file and hides what the model found. The records stay, so turning it on again
   shows the same dates once the file is back.
-- **Find dates in mail off** makes the row wait. The file stays.
+- **Find dates in mail off** makes the row wait and deletes the file too, so the file is on the device
+  only while the app uses it. Turning it on downloads it again.
 
 `DateModelKeeper` does this, one per process. The file is in the app's private folder `date-model`,
 on Android and iOS outside every backup. The model leaves the memory a minute after its last mail.
