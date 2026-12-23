@@ -224,9 +224,12 @@ whether the sender can be trusted.
     So does a stay written beside a word of booking ("your room from 3 to 10 July", "Ihre Buchung
     vom 3. bis 10. Juli", `StayedDays.kt`): the booked thing right before the days, or at most three
     words between them in a sentence that says it is confirmed or held, at most 31 nights, and
-    nothing in the sentence that reads as a term, such as free, possible, closed or an offer. A
-    sentence that confirms the reader's own stay settles it without a further word, unless it asks
-    for the confirmation or makes it a condition. The last day of such a stretch is never a date of
+    nothing in the sentence that reads as a term, such as free, possible, closed, an offer or a
+    fair. A car, a house or a studio needs that "confirmed or held" however close it stands. A
+    host's "we have you", "nous vous attendons" or "vi aspettiamo" right before the days counts
+    too, and so does "you arrive on … and stay until …". Such a sentence, one that confirms the
+    reader's own stay or its days, and a line that only says "Reservation confirmed" settle the mail
+    without a further word, unless they ask for the confirmation or make it a condition. The last day of such a stretch is never a date of
     its own, for a visit or for a deadline. A course's numbered dates and a tour's numbered days
     start on the first still to come (`SeriesDays.kt`): numbered from one, each with a time beside
     it or opening the next line, and nothing in words after the time. A table headed "Session",
