@@ -3,7 +3,7 @@ package com.otusfoss.mail.feature.subscriptions.presentation.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,8 +14,6 @@ import com.otusfoss.core.designsystem.mail.subscriptions.components.Subscription
 import com.otusfoss.core.designsystem.mail.subscriptions.components.SubscriptionStatus
 import com.otusfoss.core.designsystem.mail.subscriptions.components.SubscriptionText
 import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
-import com.otusfoss.core.designsystem.shared.rows.components.EntryNeighbors
-import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
@@ -67,14 +65,13 @@ internal fun SubscriptionList(
         contentPadding = PaddingValues(vertical = PageTokens.contentInset),
         verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
     ) {
-        itemsIndexed(subscriptions, key = { _, row -> row.listKey }) { index, row ->
+        items(subscriptions, key = { it.listKey }) { row ->
             SubscriptionRow(
                 row,
                 state,
                 row.status(left),
                 rowLook,
                 actions,
-                entryNeighbors(index, subscriptions.size),
                 Modifier.animateItem(motionTween(), motionTween(), motionTween()),
             )
         }
@@ -88,7 +85,6 @@ private fun SubscriptionRow(
     status: SubscriptionStatus,
     look: SubscriptionLook,
     actions: SubscriptionRowActions,
-    neighbors: EntryNeighbors,
     modifier: Modifier,
 ) {
     LaunchedEffect(subscription.key, subscription.newest.message.sender) { state.loadAvatar(subscription) }
@@ -103,7 +99,6 @@ private fun SubscriptionRow(
         onOpen = { actions.onOpen(subscription) },
         onUnsubscribe = { actions.onUnsubscribe(subscription) },
         modifier = modifier,
-        neighbors = neighbors,
         badge = account,
     )
 }

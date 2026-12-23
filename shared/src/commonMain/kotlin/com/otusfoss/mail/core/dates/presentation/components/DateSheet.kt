@@ -60,7 +60,7 @@ fun DateSheet(
     var changing by remember(date) { mutableStateOf(false) }
     val zone = mailZone()
     val title = LocalDateFormatter.current.dateTitle(date, today)
-    SheetFrame(title, onDismiss, done = null, closeButton = true) {
+    SheetFrame(title, onDismiss, done = null) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).sheetBodyInset().animateContentSize(motionTween()),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),

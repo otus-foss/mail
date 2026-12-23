@@ -82,7 +82,7 @@ class ReadNoReplyTest {
         theme: ThemeBase = ThemeBase.Otus,
     ) {
         runBlocking { reminders.set(reminder) }
-        compose.showRead(mail(), fixtures.actions(cleanup = inSent), context(), cameFrom = emptySet(), palette(theme))
+        compose.showRead(mail(), fixtures.actions(cleanup = inSent), context(), palette(theme))
         compose.onNodeWithContentDescription("Follow up", substring = true).assertExists()
     }
 
@@ -102,7 +102,7 @@ class ReadNoReplyTest {
                 )
         }
 
-    private fun lines() = compose.onAllNodesWithText("No reply yet").fetchSemanticsNodes().size
+    private fun items() = compose.onAllNodesWithText("No reply yet").fetchSemanticsNodes().size
 
     private fun shot(
         name: String,
@@ -129,20 +129,20 @@ class ReadNoReplyTest {
     fun pageRtl() = shot("_rtl")
 
     @Test
-    fun theLineStaysWhenTheMailWasOpenedAndGoesWhenSomebodyReplies() {
+    fun theItemStaysWhenTheMailWasOpenedAndGoesWhenSomebodyReplies() {
         open(returned)
         val opened = checkNotNull(returned.back).copy(opened = true)
         runBlocking { reminders.change(returned.mail) { it.copy(back = opened) } }
         compose.waitForIdle()
-        assertEquals(1, lines())
+        assertEquals(1, items())
         runBlocking { reminders.change(returned.mail) { null } }
-        compose.waitFor { lines() == 0 }
+        compose.waitFor { items() == 0 }
     }
 
     @Test
-    fun aMailThatStillWaitsHasNoLine() {
+    fun aMailThatStillWaitsHasNoItem() {
         open(waiting)
-        assertEquals(0, lines())
+        assertEquals(0, items())
     }
 
     private companion object {

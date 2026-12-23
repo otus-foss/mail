@@ -29,6 +29,6 @@ internal fun AndroidComposeTestRule<*, *>.waitForFile(done: () -> Boolean) =
         done()
     }
 
-/** Whether the import sheet shows, by its close button. */
+/** Whether the import sheet shows, by the scrim behind it. */
 internal fun AndroidComposeTestRule<*, *>.sheetIsOpen(): Boolean =
-    onAllNodes(hasContentDescription("Close")).fetchSemanticsNodes().isNotEmpty()
+    onAllNodes(hasContentDescription("Dismiss Import settings")).fetchSemanticsNodes().isNotEmpty()

@@ -11,8 +11,11 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.daysUntil
 
+/** What a tap on a date does, for screen readers. */
+internal const val SHOW_DATE = "Show the date"
+
 /**
- * What a date is and when, as its line and its sheet title it: "Due Fri 29 Jan", or for an event
+ * What a date is and when, as the open mail and its sheet title it: "Due Fri 29 Jan", or for an event
  * "Fri 12 Mar, 20:00", at the time the mail prints. The year shows as [namesYear] says.
  */
 fun DateFormatter.dateTitle(

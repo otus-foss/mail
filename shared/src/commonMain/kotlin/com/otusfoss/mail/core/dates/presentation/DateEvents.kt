@@ -119,14 +119,14 @@ class DateEvents(
 
     /**
      * Changes [dated] to [to], as [MailDates.change] does, and moves its event along when it has one
-     * that still starts where the date did.
+     * that still starts where the date did. A change that could not be saved says so in [toasts].
      */
     fun change(
         dated: DatedMail,
         to: MailDate,
         toasts: ToastState,
     ) {
-        if (!dates.change(dated.mail, dated.date, to)) return
+        if (!dates.change(dated.mail, dated.date, to)) return toasts.show(ToastMessage(DATE_NOT_SAVED))
         val calendar = calendar ?: return
         val moved = dated.copy(date = to)
         val record = dates.eventRecorder(dated.mail)

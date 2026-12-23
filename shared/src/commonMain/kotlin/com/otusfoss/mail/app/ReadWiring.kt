@@ -38,7 +38,7 @@ import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.launch
 
 /**
- * Connects the Read view to the app: the services behind its pages, strips, and menu, the saved
+ * Connects the Read view to the app: the services behind its pages, items, and menu, the saved
  * privacy setting, and the folders of each account. Its changes are [edits] on behalf of the list
  * it opened from. Its toasts and their work belong to the process, see [MailServices.work].
  * [folderActions] make the folders that the folders sheet starts. On the relay image route, pages
@@ -57,7 +57,7 @@ internal class ReadWiring(
         ReadEffects(
             edits.toasts.toasts,
             launch = { task -> services.work.launch { task() } },
-            services.archivedNewsletters,
+            services.copiedCodes,
             services.stores.unsubscriptions,
         )
     private val privacy =
@@ -83,8 +83,8 @@ internal class ReadWiring(
         }
 
     /**
-     * The Read view of messages that [feed] lists, whose folder, when it shows one, is left out of
-     * strips. Only a [sorted] list, the Inbox, offers its categories in the ⋯ menu.
+     * The Read view of messages that [feed] lists. Only a [sorted] list, the Inbox, offers its
+     * categories in the ⋯ menu.
      */
     fun context(
         feed: InboxFeedState,
@@ -99,7 +99,6 @@ internal class ReadWiring(
             folders =
                 readFolders(
                     folders.all::account,
-                    { feed.mailScope },
                     folders.colors::colorOf,
                     NewFolderSheet { accountId, onDismiss ->
                         val dialog = FolderDialog.Create(accountId, parentId = null)
@@ -172,8 +171,7 @@ internal fun rememberReadContext(
 /** The Read view a list's rows open in. */
 internal fun ReadContext.view(actions: MessageActions): ReadView =
     ReadView { opened ->
-        val cameFrom = if (opened.mixed) emptySet() else folders.cameFrom(opened.message)
-        MessageScreen(opened.message, actions, opened.notice, this, cameFrom, opened.close)
+        MessageScreen(opened.message, actions, this, opened.close)
     }
 
 /** The body in the preview of a list's held row. */

@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
@@ -31,12 +30,12 @@ import com.otusfoss.mail.core.messages.domain.Unsubscribe
 import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
 import com.otusfoss.mail.core.newsletters.domain.Unsubscriptions
-import com.otusfoss.mail.feature.read.presentation.ArchivedNewsletters
-import com.otusfoss.mail.feature.read.presentation.ReadContext
+import com.otusfoss.mail.feature.read.presentation.CopiedCodes
 import com.otusfoss.mail.feature.read.presentation.ReadEffects
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,7 +43,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * What the Read view's page entries and strips send: one email at a time, the whole conversation's
+ * What the Read view's page entries and its folders send: one email at a time, the whole conversation's
  * folders together, and an unsubscribe only once its toast closes.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -56,29 +55,32 @@ class ReadPageActionsTest {
     private val toasts = ToastState()
     private val left = Unsubscriptions()
     private var unsubscribed = 0
+    private val archived = mutableListOf<String>()
 
     private fun show(
         row: MailMessage,
-        pages: List<MailMessage>,
+        pages: List<MailMessage> = listOf(row),
+        older: Int = OLDER,
     ) {
         // Work that waits for a toast runs at once, so the test sees when it was sent.
         val context =
             fixtures.read(
                 pages,
-                setOf("in"),
                 writer,
                 { unsubscribed++ },
                 own = OWN,
                 toasts = toasts,
+                older = older,
+                archived = archived,
             ) {
-                effects = ReadEffects(toasts, { work -> runBlocking { work() } }, ArchivedNewsletters(), left)
+                effects = ReadEffects(toasts, { work -> runBlocking { work() } }, CopiedCodes(), left)
             }
         val actions = fixtures.actions(targets = listOf(MoveTarget("tr", listOf("Trash"), MailboxRole.Trash)))
         compose.show {
             OtusTheme {
                 ProvideTextStyle(panelTextStyle()) {
                     Box(Modifier.fillMaxSize()) {
-                        MessageScreen(row, actions, null, context, setOf("in"), onClose = {})
+                        MessageScreen(row, actions, context, onClose = {})
                         ToastHost(toasts, Modifier.align(Alignment.BottomCenter))
                     }
                 }
@@ -87,10 +89,10 @@ class ReadPageActionsTest {
         compose.waitForIdle()
     }
 
-    /** Opens the page of [sender] from the list the history line grows. */
+    /** Opens the page of [sender] from the list the word grows. */
     private fun openPage(sender: String) {
         show(fixtures.threadRow, fixtures.thread)
-        compose.waitForShown("6 of 6 messages").performClick()
+        compose.waitForShown("6 messages").performClick()
         compose.onNode(hasText(sender, substring = true) and isSelectable()).performClick()
     }
 
@@ -102,7 +104,7 @@ class ReadPageActionsTest {
     @Test
     fun marksOnAnOlderPageGoToItsOwnEmailOnly() {
         openPage("Radia Perlman")
-        compose.waitForShown("4 of 6 messages")
+        compose.waitForShown("4 of 6")
         menu("Mark unread")
         menu("Flag")
         compose.waitForIdle()
@@ -112,31 +114,30 @@ class ReadPageActionsTest {
     @Test
     fun deletingAnOlderPageTrashesOnlyItsEmailAndUndoBringsItBack() {
         openPage("Margaret Knuth")
-        compose.waitForShown("2 of 6 messages")
+        compose.waitForShown("2 of 6")
         menu("Delete this message")
         // The toast closes on its timer, which an idle wait would run out.
         compose.mainClock.autoAdvance = false
         compose.mainClock.advanceTimeBy(FRAME)
-        compose.onAllNodesWithText("1 of 5 messages").onFirst().assertExists()
+        compose.onAllNodesWithText("1 of 5").onFirst().assertExists()
         compose.onNode(hasText("Undo") and hasClickAction()).performClick()
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals(listOf("m"), writer.moved)
-        compose.waitForText(" of 6 messages")
+        compose.waitForText(" of 6")
     }
 
     @Test
     fun theFoldersSheetChangesEveryEmailOfTheConversation() {
         show(fixtures.threadRow, fixtures.thread)
-        compose.waitForShown("also in Invoices")
         compose.onNodeWithContentDescription("From Grace Hopper. Show details").performClick()
         compose.onNode(hasText("Invoices", substring = true) and hasClickAction()).performClick()
         compose.onNode(hasText("Inbox") and isToggleable()).performClick()
         compose.onNodeWithText("Each mail needs a folder").assertIsDisplayed()
-        compose.onNode(hasContentDescription("Done") and hasClickAction()).assertIsNotEnabled()
+        compose.onNode(hasText("Done") and hasClickAction()).assertIsNotEnabled()
         compose.onNode(hasText("Inbox") and isToggleable()).performClick()
         compose.onNode(hasText("Clients") and hasClickAction()).performScrollTo().performClick()
-        compose.onNode(hasContentDescription("Done") and hasClickAction()).performClick()
+        compose.onNode(hasText("Done") and hasClickAction()).performClick()
         // The edit saves on the main thread, which the idle wait runs.
         compose.waitForIdle()
         val after = checkNotNull(writer.refiled)
@@ -148,60 +149,94 @@ class ReadPageActionsTest {
     @Test
     fun anUnsubscribeIsSentOnlyOnceItsToastCloses() {
         compose.mainClock.autoAdvance = false
-        show(fixtures.digest, listOf(fixtures.digest))
+        show(fixtures.digest)
         unsubscribe()
         assertEquals(0, unsubscribed)
-        compose.mainClock.advanceTimeBy(TOAST_GONE)
-        compose.waitForIdle()
+        letTheToastClose()
         assertEquals(1, unsubscribed)
     }
 
     @Test
     fun aOneClickListWaitsForItsToastInsteadOfOpeningItsPage() {
         compose.mainClock.autoAdvance = false
-        show(fixtures.oneClickDigest, listOf(fixtures.oneClickDigest))
+        show(fixtures.oneClickDigest)
         unsubscribe()
         assertEquals(0, unsubscribed)
-        compose.mainClock.advanceTimeBy(TOAST_GONE)
-        compose.waitForIdle()
+        letTheToastClose()
         assertEquals(1, unsubscribed)
     }
 
     @Test
     fun undoKeepsTheSubscription() {
         compose.mainClock.autoAdvance = false
-        show(fixtures.digest, listOf(fixtures.digest))
+        show(fixtures.digest)
         unsubscribe()
         compose.onNode(hasText("Undo") and hasClickAction()).performClick()
-        compose.mainClock.advanceTimeBy(TOAST_GONE)
-        compose.waitForIdle()
+        letTheToastClose()
         assertEquals(0, unsubscribed)
-        compose.onNode(hasText("Unsubscribe") and hasClickAction()).assertIsDisplayed()
+        openMenu()
+        compose.onNodeWithText("Unsubscribe").assertExists()
+    }
+
+    @Test
+    fun aLeftListOffersToArchiveItsOlderMail() {
+        compose.mainClock.autoAdvance = false
+        show(fixtures.digest)
+        unsubscribe()
+        compose.mainClock.advanceTimeUntil(TOAST_GONE) { toasts.messages.any { it.action?.label == "Archive $OLDER" } }
+        compose.mainClock.advanceTimeBy(SETTLED)
+        compose.onNode(hasText("Archive $OLDER") and hasClickAction()).performClick()
+        compose.mainClock.advanceTimeBy(SETTLED)
+        compose.onNodeWithText("Archived").assertIsDisplayed()
+        assertTrue("Undo is still possible", archived.isEmpty())
+        letTheToastClose()
+        assertEquals(OLDER, archived.size)
+    }
+
+    @Test
+    fun aListWithNothingOlderOffersNothingToArchive() {
+        compose.mainClock.autoAdvance = false
+        show(fixtures.digest, older = 0)
+        unsubscribe()
+        letTheToastClose()
+        assertEquals(1, unsubscribed)
+        assertTrue(toasts.messages.isEmpty())
     }
 
     @Test
     fun aListLeftOnTheSubscriptionsPageOffersNoSecondUnsubscribe() {
         left.confirmed(SubscriptionKey.of(fixtures.digest, Unsubscribe()))
-        show(fixtures.digest, listOf(fixtures.digest))
-        compose.waitForNode(hasText("Archive", substring = true) and hasClickAction())
-        compose.onNode(hasText("Unsubscribe") and hasClickAction()).assertDoesNotExist()
+        show(fixtures.digest)
+        openMenu()
+        compose.onNodeWithText("Block sender").assertExists()
+        compose.onNodeWithText("Unsubscribe").assertDoesNotExist()
+    }
+
+    private fun openMenu() {
+        compose.onNodeWithContentDescription("More actions").performClick()
+        compose.mainClock.advanceTimeBy(SETTLED)
     }
 
     private fun unsubscribe() {
-        compose.mainClock.advanceTimeUntil(WAIT_MILLIS) {
-            compose.onAllNodes(hasText("Unsubscribe") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
-        }
-        // A tap lands only once the line has opened its room.
-        compose.mainClock.advanceTimeBy(LINE_OPEN)
-        compose.onNode(hasText("Unsubscribe") and hasClickAction()).performClick()
-        compose.mainClock.advanceTimeBy(FRAME)
-        // Both the line and the toast say so.
-        compose.onAllNodesWithText("Unsubscribed").onFirst().assertIsDisplayed()
+        // The entry needs the body, which says how to leave the list.
+        compose.mainClock.advanceTimeBy(SETTLED)
+        openMenu()
+        compose.onNodeWithText("Unsubscribe").performScrollTo()
+        compose.mainClock.advanceTimeBy(SETTLED)
+        compose.onNodeWithText("Unsubscribe").performClick()
+        compose.mainClock.advanceTimeBy(SETTLED)
+        compose.onNodeWithText("Unsubscribed").assertIsDisplayed()
+    }
+
+    private fun letTheToastClose() {
+        compose.mainClock.advanceTimeBy(TOAST_GONE)
+        compose.waitForIdle()
     }
 
     private companion object {
         const val FRAME = 100L
-        const val LINE_OPEN = 1_000L
+        const val SETTLED = 1_000L
+        const val OLDER = 23
         const val TOAST_GONE = 20_000L
         val OWN = OwnAddresses(mapOf("acc" to listOf(ReadViewFixtures.alex.address)))
     }

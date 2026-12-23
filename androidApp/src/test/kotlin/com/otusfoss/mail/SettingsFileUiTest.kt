@@ -16,7 +16,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -111,7 +110,7 @@ class SettingsFileUiTest {
         compose.onNodeWithText("grace@example.org").performClick()
         compose.screenshot("settings/settings_file_account")
         compose.onNode(hasText("ada@example.org") and isSelectable()).performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
         // Grace's settings took Ada's account, so Ada's in the file go nowhere.
         compose.onNode(hasText("grace@example.org") and hasText("Import to ada@example.org")).assertIsDisplayed()
@@ -130,7 +129,7 @@ class SettingsFileUiTest {
             .onLast()
             .performTouchInput { click(topCenter + Offset(0f, 10f)) }
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Done").assertDoesNotExist()
+        compose.onNodeWithText("Done").assertDoesNotExist()
         compose.onNodeWithText("Replace").assertIsSelected()
         compose.onNode(hasText("grace@example.org") and hasText("Import to ada@example.org")).assertIsDisplayed()
     }
@@ -168,7 +167,7 @@ class SettingsFileUiTest {
             ).assertIsDisplayed()
         compose.onNodeWithText("Import").assertDoesNotExist()
         compose.screenshot("settings/settings_file_refused")
-        compose.onNodeWithContentDescription("Close").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.waitForFile { !compose.sheetIsOpen() }
     }
 

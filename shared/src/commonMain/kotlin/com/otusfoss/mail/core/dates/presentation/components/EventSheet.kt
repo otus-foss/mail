@@ -55,7 +55,7 @@ fun EventSheet(
             onSave(entry.copy(title = entry.title.trim(), calendarId = calendar.id))
             onDismiss()
         }
-    SheetFrame("Add to calendar", onDismiss, done = save, doneIcon = null) {
+    SheetFrame("Add to calendar", onDismiss, done = save) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).sheetBodyInset(),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),

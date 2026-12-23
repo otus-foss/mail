@@ -147,9 +147,9 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
   **In your contacts** (the default) loads them for contacts, people the user wrote to, and
   allowed senders, but only when the user's own server confirmed the sender: its topmost
   `Authentication-Results` field reports a DMARC pass for the From domain. Anyone can write any
-  From address, so mail that only claims to come from a contact waits for **Show**. **Always**
-  loads them for everyone; **Never** for no one. Mail in Spam never loads them. **Show** on the
-  banner loads them once, and **Always** beside **Hide** appears only for a confirmed sender. Source:
+  From address, so mail that only claims to come from a contact waits for **Show images**. **Always**
+  loads them for everyone; **Never** for no one. Mail in Spam never loads them. **Show images**
+  above the text loads them once. Source:
   [`ReadRules.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/messages/domain/ReadRules.kt),
   [`ReadPages.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/presentation/components/ReadPages.kt).
 - **Sends:** the device's IP address, the URL (which can identify the recipient and act as a read
@@ -170,10 +170,10 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
   WebP, or AVIF, with `blockNetworkLoads` and the content rule list still on. Opening, scrolling,
   or expanding a message only reads the cache and the download states; it never starts, speeds up,
   or retries a download. An image still waiting shows a placeholder that says so and turns into the
-  image when its download finishes; a failed one says it is unavailable. The banner says
-  **Downloading images**, **Images will retry later** (after a failed attempt, such as while the
+  image when its download finishes; a failed one says it is unavailable. The word above the text says
+  **Loading images**, **Images will retry later** (after a failed attempt, such as while the
   relay is down), **Some images failed**, or **Images not downloaded**. Only the user's
-  **Load**, or **Show** on a blocked message, downloads through the relay at once, after a warning
+  tap on that word, or on **Show images** on a blocked message, downloads through the relay at once, after a warning
   that the sender can see when the images are requested; it never falls back to a direct
   connection. `http:` images are never loaded on this route; a tap on one says so. Source:
   [`RelayLook.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/presentation/components/RelayLook.kt),
@@ -192,7 +192,7 @@ loads nothing from the network; the images come from the device. See [image rela
   scheduler fetches, each message 1 to 15 minutes after it was found, one message at a time, in a
   random host order, with up to two retries within a day, after asking the server again whether
   the message still qualifies. On iOS the scheduler is mostly a timer in the open app; see
-  [image relay](image-relay.md#background-limits). The **Load images** banner action in this mode
+  [image relay](image-relay.md#background-limits). Tapping the images word in this mode
   fetches at once through the relay, so the sender sees its timing. Source:
   [`ImagePrefetcher.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/ImagePrefetcher.kt),
   [`JmapImageDiscovery.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/JmapImageDiscovery.kt).

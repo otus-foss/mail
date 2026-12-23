@@ -1,7 +1,7 @@
 # One-time codes
 
 Mail offers to copy the one-time code that sign-in and verification mail sends. The Read view
-shows the code on a line above the text with **Copy**, and a new-mail alert shows a **Copy code** chip; see
+shows the code on a card above the text with **Copy**, and a new-mail alert shows a **Copy code** chip; see
 [notifications](notifications.md#buttons).
 
 ## Finding a code
@@ -84,20 +84,22 @@ the mail's text. While **Find dates in mail** is off, no code ends anywhere.
 ## Where it shows
 
 `toMessageContent` sets `MessageContent.signInCode` when a body loads. The [Read view](read-view.md)
-shows the code in the line for what the mail is about, before the mail's [date](dates.md): the code,
-"One-time code" or "Valid until 14:32", and **Copy**. A code that ends on another day names the day,
-as in "Valid until Mon 25 Jan, 14:32". Copy puts the code on the clipboard without its spaces, marked
-sensitive, and the line turns into "Copied" with **Delete**, which runs the bar's Delete. An ended
-code dims, says "Expired at 14:32", and offers **Delete** in place of Copy, also when it ends on
-screen or after a copy. Mail that cannot be deleted has no button then. Core's `ContextLine` keeps a
+shows the code as the mail's item, before the mail's [date](dates.md): the code, "One-time code" or
+"Valid until 14:32", and **Copy**. A code that ends on another day names the day, as in "Valid until
+Mon 25 Jan, 14:32". Copy puts the code on the clipboard without its spaces, marked sensitive, and the
+item turns into "Copied" with **Delete**, which runs the bar's Delete. Opened again, the mail shows
+the code as a word, and a tap copies it.
+
+A code that ends while the mail is open dims, says "Expired at 14:32", and offers **Delete** in place
+of Copy, also after a copy. Mail that cannot be deleted has no button then. Core's `MailItem` keeps a
 press to the button it began on, so neither a finger held on Copy as the code ends nor a quick second
-tap runs Delete.
+tap runs Delete. A mail opened after its code ended says "Code expired" as a word.
 
 A row in a mail list finds its code the same way, from the subject and the preview, and ends its
-second line with the code as Core's `MailboxQuickUse`, in place of its marks and folder glyphs, so
-the row keeps its height under every row setting. A tap copies the code, marks the mail read as the
-alert's Copy code does, and says "Copied" for two seconds. Once the code ends, the row shows its
-marks and folders like any other row. A parcel that the same mail names stays hidden.
+second line with the code as Core's `MailboxQuickUse`, in place of its mark or folder glyph, so the
+row keeps its height under every row setting. A tap copies the code, marks the mail read as the
+alert's Copy code does, and says "Copied" for two seconds. Once the code ends, the row shows its mark
+or folder like any other row. A parcel that the same mail names stays hidden.
 
 Screens put a shown code between left-to-right isolate marks, so a right-to-left line keeps
 "482 913" in order. Copy gets the value alone.

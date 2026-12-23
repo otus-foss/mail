@@ -321,49 +321,47 @@ A newer mail also takes back:
 - **The renewal and the trial's end**, when it says that a plan or a trial was cancelled or has
   ended, or no longer renews. "You can cancel" and a changed or upgraded plan do not.
 
-## The line
+## The item
 
-The [Read view](read-view.md#lines) shows the date in the line for what the mail is about: "Due Fri
-29 Jan", "Renews Wed 3 Feb", "Trial ends Mon 1 Feb", or for an event "Fri 12 Mar, 20:00". The time
-is the one the mail prints, and the year shows when the day is in another year and six months or
-more ahead, so a day in January needs none in December. The pill, Upcoming, both sheets, and
-reminders follow the same rule. The detail beside it counts the days: "Today", "Tomorrow", or "In 5
-days". For a date in the calendar it says "In your calendar" instead. Both follow the clock, so the
-line counts down at midnight and leaves once the day is over. While the conversation of a deadline
-waits for a [reminder](reminders.md), the detail names it in place of either: "Reminds you Thu 28
-Jan, 8:00".
+The [Read view](read-view.md#the-item) shows the date as the mail's item: "Due Fri 29 Jan", "Renews
+Wed 3 Feb", "Trial ends Mon 1 Feb", or for an event "Fri 12 Mar, 20:00". The time is the one the mail
+prints, and the year shows when the day is in another year and six months or more ahead, so a day in
+January needs none in December. The pill, Upcoming, both sheets, and reminders follow the same rule.
+The detail under it counts the days: "Today", "Tomorrow", or "In 5 days". For a date in the calendar
+it says "In your calendar" instead. Both follow the clock, so the item counts down at midnight and
+leaves once the day is over. While the conversation of a deadline waits for a
+[reminder](reminders.md), the detail names it in place of either: "Reminds you Thu 28 Jan, 8:00".
 
-The date is never cut (`wholeTitle` of Core's `ContextLine`). A detail that does not fit beside it
-goes under it, within the same 48 dp. Where the button leaves too little room for it, as on a 320 dp
-screen, the button gets a row of its own, and with large text both can take a second row. The line
-then grows on the layout-change motion.
+The date is never cut (`whole` of Core's `MailItem`). Where the button leaves too little room, as for
+the time of a reminder on a 320 dp screen or with large text, it goes under the words, and the date and
+its detail can each take a second row. The card then grows on the layout-change motion.
 
-The line has at most one button. An event that can still be added has **Add to calendar**. From the
+The item has at most one button. An event that can still be added has **Add to calendar**. From the
 day before an event it can have [**Open ticket**](#the-ticket) instead. A deadline has **Remind
 me**, or **Change** while a reminder waits, wherever the message menu offers Remind me. Both open
 the app's one [Remind me sheet](reminders.md#what-the-user-sees), and a deadline already in the
 calendar keeps them. `dateFace` chooses the detail and the button.
 
-A date that only a mail's own [calendar file](#calendar-files) gave has no line on that mail while
+A date that only a mail's own [calendar file](#calendar-files) gave does not show on that mail while
 its invite shows or may still come, so the two never show together. Once it is known that no invite
-comes, as offline, where every calendar is read-only, or for the user's own invitation, the line
+comes, as offline, where every calendar is read-only, or for the user's own invitation, the date
 comes in like any other, with **Open ticket** on the day.
 
-A one-time code, a parcel, or an invite takes the date's place on its page. While the list's row
-tells of one, or the invite's file is still being read, a date that is not on screen waits, so that
-it does not show for a moment. In a conversation every page has the date's line under the messages
-line. On a single mail it takes the place of the mailing list and "Also in". One that comes later
-opens its room as any line does, and two facts that swap places cross-fade (`FactLine`).
+A page with a one-time code, a parcel, or an invite of its own does not show the date, also when
+those are settled and only a word. While the list's row tells of one, or the invite's file is still
+being read, a date that is not on screen waits, so that it does not show for a moment. The other
+pages of a conversation all show its date. On a mail that was not delivered or has no reply yet, that
+is the item, and the date is a word that opens the same sheet.
 
 ## The sheet
 
-A tap on the line, which screen readers hear as "Show the date", opens `DateSheet`. Under the date
+A tap on the item or the word, which screen readers hear as "Show the date", opens `DateSheet`. Under the date
 it quotes the mail's words with the date marked, or says "From the booking data in this mail". The
 sheet belongs to the date it was opened for. It closes and changes nothing once that day is over or
 the mail no longer has that date. It does not come back when the screen is recreated.
 
 Its rows are **Change date**, **Add to calendar** or **Remove from calendar**, and **Remove date**.
-Add to calendar is left out when the line behind the sheet has that button.
+Add to calendar is left out when the item behind the sheet has that button.
 
 `DateSheet` takes the date and callbacks and knows neither the Read view nor the list.
 `MailDateSheet` connects it to the dates and the calendar, so a list row's [date
@@ -390,7 +388,7 @@ user can write to. The one that already holds the event is chosen, else the defa
   (`DateUids`), also when only one of them has a file. Two mails that each give one of the two dates
   read as one date that moved, until a mail that names both was read. No server is asked to write to
   anybody.
-- **What the device knows.** A date is looked up when a line or a sheet shows it. An event that
+- **What the device knows.** A date is looked up when the open mail or a sheet shows it. An event that
   starts where the date does marks it saved, also one saved on another device, and a missing event
   unmarks it. An event someone moved elsewhere changes nothing.
 - **Travelling.** The device keeps the event's time zone with it (`SavedDate.zone`). A time without
@@ -406,30 +404,30 @@ the mail and leaves the event.
 
 **Somebody else's entry.** Under a file's uid the calendar can hold the file as the user imported
 it. The app changes or removes an event under a file's uid only when this device added it, from the
-sheet or the card (`SavedDate.written`). Any other counts as being in the calendar: the line says
+sheet or the card (`SavedDate.written`). Any other counts as being in the calendar: the item says
 `In your calendar`, nothing is written, and `Remove from calendar` is not offered.
 
 **A meeting or a series.** An event that has participants or repeats is one the user made their own.
 The app changes nothing about it: **Change date** leaves it, **Remove from calendar** is not
-offered, and the line still says `In your calendar`, wherever the event is.
+offered, and the item still says `In your calendar`, wherever the event is.
 
 ### The phone's calendar
 
 A login without calendars, or with none it can write to, gets Add to calendar only where the phone
 has a calendar app (`PhoneCalendar`). The button opens that app with the title and time filled in.
-What the user does there is not known, so the line stays as it was. When the app does not open, a
+What the user does there is not known, so the item stays as it was. When the app does not open, a
 toast says "Couldn't add it. Try again." and the button stays. The phone is asked about its app each
 time a date opens. iOS has no such app wired, so it offers nothing for these logins.
 
 ## The ticket
 
 From the day before an event until its day is over, a mail with exactly one PDF has **Open ticket**
-on its line, other files aside. It opens the file as a tap on the mail's files does, with the same
+on its item, other files aside. It opens the file as a tap on the mail's files does, with the same
 toasts. In a conversation the ticket is in the mail that holds the date, whichever page is on
 screen, so that mail is loaded if the user has not turned to it. While a mail that lists files
-loads, the line has no button, so that one does not turn into another. A mail that lists none is
+loads, the item has no button, so that one does not turn into another. A mail that lists none is
 loaded too, because the list names files only where the server flags the mail, which it may not do
-for a PDF shown inline; its line offers Add to calendar meanwhile. The sheet keeps Add to calendar.
+for a PDF shown inline; its item offers Add to calendar meanwhile. The sheet keeps Add to calendar.
 
 ## Changing and removing
 
@@ -457,7 +455,8 @@ removed kinds (`DateDecision.removed`), so this holds after a newer finder reads
 mail, and the decision then lasts five years past the last day it took.
 
 `MailDates` saves both decisions before they show, and a later read of the mail or a newer finder
-does not undo them. One that cannot be saved leaves the date as it was, without a toast.
+does not undo them. One that cannot be saved, as on a full device, leaves the date as it was and
+says "Couldn't save the change." So does an Undo that cannot be saved, which leaves the date off.
 
 ## The Upcoming page
 

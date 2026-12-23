@@ -9,13 +9,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.espresso.Espresso
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
@@ -53,12 +52,12 @@ class DateSheetTest {
         compose.showDated(message, context, palette(theme), fontScale)
         compose.waitForNode(tap)
         compose.onNode(tap).performClick()
-        compose.waitForNode(closeButton)
+        compose.waitForNode(changeRow)
     }
 
-    private val closeButton = hasContentDescription("Close")
+    private val changeRow = hasText("Change date")
 
-    private fun assertClosed() = compose.waitForNoNode(closeButton)
+    private fun assertClosed() = compose.waitForNoNode(changeRow)
 
     private fun quoted(words: String) = compose.onNodeWithText("“$words”")
 
@@ -74,7 +73,7 @@ class DateSheetTest {
         quoted("Zahlbar bis 29. Januar 2027").assertIsDisplayed()
         compose.screenshot("read/date_sheet")
 
-        compose.onNodeWithContentDescription("Close").performClick()
+        Espresso.pressBack()
         assertClosed()
         shows("Due Fri 29 Jan")
     }
@@ -176,7 +175,7 @@ class DateSheetTest {
         }
         compose.waitForNode(tap)
         compose.onNode(tap).performClick()
-        compose.waitForNode(closeButton)
+        compose.waitForNode(changeRow)
 
         compose.runOnUiThread { shown = false }
         assertClosed()

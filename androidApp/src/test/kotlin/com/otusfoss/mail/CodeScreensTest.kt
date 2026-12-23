@@ -63,7 +63,16 @@ class CodeScreensTest {
     fun aCodeThatStillWorks() = lines("line_valid", at = "2026-12-22T14:25:00Z")
 
     @Test
-    fun anEndedCode() = lines("line_expired", at = "2026-12-22T14:40:00Z")
+    fun aCodeThatEndsOnScreen() =
+        themes.forEach { base ->
+            scene.theme = base
+            scene.open("2026-12-22T14:25:00Z")
+            scene.tick("2026-12-22T14:40:00Z")
+            capture("line_expired")
+        }
+
+    @Test
+    fun aMailOpenedAfterItsCodeEnded() = lines("word_expired", at = "2026-12-22T14:40:00Z")
 
     @Test
     fun aCodeThatNamesNoTime() {

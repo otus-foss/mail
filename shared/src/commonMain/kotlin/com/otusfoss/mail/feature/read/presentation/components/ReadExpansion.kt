@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -172,11 +173,9 @@ private fun ReadDetails(room: ReadRoom) {
             ?.deliveredTo
             .orEmpty()
     Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().sheetInset()) {
-            DetailRows(deliveryLines(room.page, delivered), divided = true)
-            room.files()?.let { AttachmentList(it.shown, it.summary, it.actions) }
-            ReadMoreMail(room)
-        }
+        DetailRows(deliveryLines(room.page, delivered), Modifier.sheetInset(), divided = true)
+        room.files()?.let { AttachmentList(it.shown, it.summary, it.actions) }
+        Box(Modifier.sheetInset()) { ReadMoreMail(room) }
         // The row insets its own text, so it takes the smaller inset to line up with the rows above.
         SettingPageRow(
             "Show original",

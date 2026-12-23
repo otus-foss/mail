@@ -13,7 +13,7 @@ The finder still reads every written day, by its own rules for what a day is. Ea
 becomes one mark in the text, and every other day another mark. The model says for each marked day
 whether it is a due date, an event, a renewal, the end of a trial, or nothing (`DateJudge`). It
 never sees or writes a day itself, so it cannot name one that the mail does not have. What it finds
-is a `MailDate` like any other: the line, the sheet, the calendar and Upcoming treat it the same,
+is a `MailDate` like any other: the item, the sheet, the calendar and Upcoming treat it the same,
 and the sheet quotes the sentence it came from.
 
 `passages` in `core/dates/domain/MarkedMail.kt` marks a mail. A long mail is cut into parts of at

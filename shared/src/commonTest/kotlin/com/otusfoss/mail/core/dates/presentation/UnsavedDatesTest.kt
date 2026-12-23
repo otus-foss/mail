@@ -3,11 +3,14 @@ package com.otusfoss.mail.core.dates.presentation
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.StringMapStore
+import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.MailDateStore
 import com.otusfoss.mail.core.dates.domain.leg
 import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -44,7 +47,22 @@ class UnsavedDatesTest {
     }
 
     @Test
-    fun aRemovalThatCannotBeSavedLeavesTheDateAndSaysNothing() {
+    fun aChangeFromTheSheetSaysThatItCouldNotBeSaved() {
+        dates.add("ada", mapOf("ticket" to record(1, leg(12))))
+        val toasts = ToastState()
+        full = true
+
+        DateEvents(
+            dates,
+            scope = CoroutineScope(Dispatchers.Unconfined),
+        ).change(DatedMail(ticket, leg(12)), leg(25), toasts)
+
+        assertEquals(listOf(12), days())
+        assertEquals(listOf(DATE_NOT_SAVED), toasts.messages.map { it.text })
+    }
+
+    @Test
+    fun aRemovalThatCannotBeSavedLeavesTheDateAndSaysSo() {
         dates.add("ada", mapOf("ticket" to record(1, leg(12))))
         val toasts = ToastState()
         full = true
@@ -52,7 +70,21 @@ class UnsavedDatesTest {
         dates.removeWithUndo(ticket, toasts)
 
         assertEquals(listOf(12), days())
-        assertEquals(emptyList(), toasts.messages.map { it.text })
+        assertEquals(listOf(DATE_NOT_SAVED), toasts.messages.map { it.text })
+    }
+
+    @Test
+    fun anUndoThatCannotBeSavedLeavesTheDateOffAndSaysSo() {
+        dates.add("ada", mapOf("ticket" to record(1, leg(12))))
+        val toasts = ToastState()
+        dates.removeWithUndo(ticket, toasts)
+        val undo = checkNotNull(toasts.messages.single().action)
+        full = true
+
+        undo.onClick()
+
+        assertEquals(emptyList(), days())
+        assertEquals(DATE_NOT_SAVED, toasts.messages.last().text)
     }
 
     @Test

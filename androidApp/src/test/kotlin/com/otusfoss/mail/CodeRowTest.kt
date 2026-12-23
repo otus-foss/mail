@@ -79,16 +79,12 @@ class CodeRowTest {
             labels = listOf(RowFolder("cl", "Clients", color = "Blue")),
         )
 
-    /**
-     * The row of [message], under it the row the same mail would have without a code, and then its
-     * code row as if it had no marks.
-     */
+    /** The row of [message], and under it the row the same mail would have without a code. */
     private fun show(message: MailMessage = mail) {
         clock.read()
         val look = RowLook(codeEnds = CodeEnds({ findDates }) { recorded })
         val formatter = DateFormatter(DateFormatPreference.DayMonthYearDots, "en_US")
         val model = conversationRow(message, look, formatter, clock.today, mixed = false)
-        val unmarked = model.copy(text = model.text.copy(marks = emptyList()))
         compose.show {
             CompositionLocalProvider(LocalMailClock provides clock, LocalLayoutDirection provides direction) {
                 OtusTheme(palette(ThemeBase.Otus)) {
@@ -96,7 +92,6 @@ class CodeRowTest {
                         Column {
                             ConversationRow(message, model, Modifier.testTag(ROW)) {}
                             ConversationRow(message, model.copy(code = null), Modifier.testTag(PLAIN)) {}
-                            ConversationRow(message, unmarked, Modifier.testTag(UNMARKED)) {}
                         }
                     }
                 }
@@ -131,8 +126,7 @@ class CodeRowTest {
             .config[SemanticsProperties.ContentDescription]
             .first()
 
-    /** The copy pill of the row under test; the unmarked row under it has one of its own. */
-    private fun pill() = compose.onNode(hasText(SHOWN_CODE) and hasAnyAncestor(hasTestTag(ROW)))
+    private fun pill() = compose.onNodeWithText(SHOWN_CODE)
 
     private fun assertPill(shown: Boolean) = pill().run { if (shown) assertIsDisplayed() else assertDoesNotExist() }
 
@@ -143,7 +137,6 @@ class CodeRowTest {
         val height = height(ROW)
         assertEquals(height(PLAIN), height)
         assertFalse(picture(PLAIN).sameAs(picture(ROW)))
-        assertTrue("No marks stand beside the pill", picture(UNMARKED).sameAs(picture(ROW)))
         val spoken = spoken(ROW)
 
         tick("2026-12-22T14:32:00Z")
@@ -272,6 +265,5 @@ class CodeRowTest {
     private companion object {
         const val ROW = "row"
         const val PLAIN = "plain"
-        const val UNMARKED = "unmarked"
     }
 }

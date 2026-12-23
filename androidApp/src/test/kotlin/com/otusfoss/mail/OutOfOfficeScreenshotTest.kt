@@ -9,7 +9,6 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -127,7 +126,7 @@ class OutOfOfficeScreenshotTest {
         compose.onNodeWithText("Fri Oct 30 to Fri Nov 13").assertExists()
         compose.screenshot("out_of_office/dates")
         compose.onNodeWithText("Clear").performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
         val stored = requireNotNull(scene.stored["a"])
         assertEquals(listOf(null, null), listOf(stored.firstDay, stored.lastDay))

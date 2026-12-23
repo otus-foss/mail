@@ -397,10 +397,7 @@ came back, and its second line starts with "Reminder" until it is opened. Sent m
 [without a reply](reminders.md#mail-without-a-reply) shows who did not reply there. A
 [ticket on top of the Inbox](#tickets-on-top) keeps the time it arrived.
 
-The second line can end in one pill, in this order: a [one-time code](codes.md) that is still
-offered, else a [parcel](tracking.md), else a [date the mail names](dates.md). A code or a parcel
-takes the place of the row's marks. A date keeps them, and takes only the place of the folders. Only
-an invitation's mark goes beside an event's pill, since both are the same calendar symbol.
+A row whose mail names a date can end in a pill with it, which says:
 
 | Date | On the day | The day before | Earlier |
 | --- | --- | --- | --- |
@@ -410,8 +407,8 @@ an invitation's mark goes beside an event's pill, since both are the same calend
 | Event | Today | Tomorrow | 12 Mar |
 
 An event's pill starts with a calendar symbol. The year shows when the day is in another year and
-six months or more ahead. The pill names the date the open mail's line names (`conversationDate`),
-and goes once its day is over. Every list shows it except Drafts, Scheduled, Sent, Trash, and Spam.
+six months or more ahead. The pill names the date the open mail names (`conversationDate`), and goes
+once its day is over. Every list shows it except Drafts, Scheduled, Sent, Trash, and Spam.
 A tap opens the date sheet over the list, without opening the mail or marking it read. While rows
 are selected, a tap on a date pill selects the row. TalkBack reads the pill's words with the row,
 "Event 12 Mar" for an event, and its action is "Show the date".
@@ -419,22 +416,29 @@ are selected, a tap on a date pill selects the row. TalkBack reads the pill's wo
 The pill is worked out while the row draws (`RowDates`), so a new date, a correction, and midnight
 redraw only the rows they change.
 
-Read rows step back through weight and color, not opacity: regular weight, with the text, icons,
-and count in text3. Rows touching each other in a list form a group, rounding 4 dp where they meet
-and fully at the group's ends. **Size** in Mail list settings picks Comfortable rows, the default,
-or Compact ones with a smaller avatar and less padding.
+Rows lie flat on the page. Read rows step back through weight and color, not opacity: regular
+weight, the subject in text2, and the rest in text3. Mail in Drafts, Scheduled, and Sent steps back
+too. A selected row fills with `selectedFill`, takes the unread colors, and shows a check in place of
+its avatar. Selected rows round less where they meet. **Size** in Mail list settings picks
+Comfortable rows, the default, or Compact ones with less room above and below.
 
-The last line shows only what the page doesn't already say:
+A row ends with one mark, the first of these that applies:
 
-- The message's other folders, as `LabelPill`s, from its `mailboxIds`. Rows name the inbox and the
-  user's own folders, Read later highlighted with its bookmark; Sent, Trash, and other system
-  folders are left out, and so is the folder the page shows (`labelFolders`). App wiring supplies
-  them through `InboxScreen`'s `messageLabels`, because the inbox feature does not import folders.
-- The account name, when the list mixes accounts.
-- The number of attachments.
+1. A sign-in code to copy; see [codes](codes.md).
+2. "Reminder" or "No reply from" and a name, with a bell before the second line.
+3. **Track**, or a parcel's delivery date.
+4. The pill for a [date](dates.md) the mail names.
+5. An invitation.
+6. Flagged.
+7. Read later.
+8. Files.
+9. A folder the mail is in, while **Folder icons** is on in Mail list settings. Rows name the inbox and
+   the user's own folders, not Sent, Trash, and other system folders, nor the folder the page shows
+   (`labelFolders`).
 
-A row with none of these shows the start of the message instead. The line keeps a label's height,
-so rows with and without labels line up.
+Screen readers hear every mark, that the user answered, how many others take part, and all of its
+folders, since the row shows only one of them. While a list mixes addresses, a badge on the avatar
+shows the one the mail came to.
 
 `toMessage` cleans sender names, subjects, bodies, and attachment names before any screen shows
 them. `displayText` and `displayLine` remove control characters and the bidirectional marks,

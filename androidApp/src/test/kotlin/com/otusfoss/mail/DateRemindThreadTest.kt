@@ -103,8 +103,8 @@ class DateRemindThreadTest {
         server.alsoIn += "j"
         compose.onNodeWithText("Welcome").performClick()
         compose.waitForNode(hasText("Hello", substring = true))
-        compose.waitForIdle()
-        compose.onNodeWithText("In 5 days").assertDoesNotExist()
+        // The date goes once the server says that the mail is in Junk too.
+        compose.waitForNoNode(hasText("In 5 days"))
         app.remindMeInTheMenu()
 
         compose.waitForNode(hasText("Tomorrow morning"))
@@ -129,9 +129,9 @@ class DateRemindThreadTest {
 
     /** Swipes to the next older mail, which is message [to] of the three. */
     private fun turnToTheOlderMail(to: Int) {
-        compose.waitForShown("${to + 1} of 3 messages")
+        compose.waitForShown(if (to == 2) "3 messages" else "${to + 1} of 3")
         compose.onRoot().performTouchInput { swipeLeft() }
-        compose.waitForShown("$to of 3 messages")
+        compose.waitForShown("$to of 3")
         compose.waitForIdle()
     }
 

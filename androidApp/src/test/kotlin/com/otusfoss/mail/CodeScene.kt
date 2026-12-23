@@ -103,7 +103,7 @@ internal class CodeScene(
             ) {
                 OtusTheme(palette(theme)) {
                     ProvideTextStyle(panelTextStyle()) {
-                        MessageScreen(mail, actions, null, context, setOf("in"), onClose = {})
+                        MessageScreen(mail, actions, context, onClose = {})
                     }
                 }
             }

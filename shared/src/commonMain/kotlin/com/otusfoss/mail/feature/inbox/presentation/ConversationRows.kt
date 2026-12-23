@@ -5,13 +5,11 @@ import com.otusfoss.core.avatar.generatedAvatar
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactRowText
 import com.otusfoss.core.designsystem.mail.inbox.components.CountPlacement
-import com.otusfoss.core.designsystem.mail.inbox.components.RowFolderIcon
+import com.otusfoss.core.designsystem.mail.inbox.components.RowEnd
 import com.otusfoss.core.designsystem.mail.inbox.components.RowLine
 import com.otusfoss.core.designsystem.mail.inbox.components.RowMark
-import com.otusfoss.core.designsystem.mail.inbox.components.RowTextPart
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_inbox
-import com.otusfoss.core.designsystem.resources.symbol_reply
 import com.otusfoss.core.designsystem.shared.rows.components.EntrySize
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.mail.core.codes.domain.SignInCode
@@ -128,10 +126,9 @@ private fun MailMessage.rowModel(
     val people = senderLine(look.own)
     val count = conversation?.messageCount?.takeIf { it >= 2 }
     val shownFolders = if (layout.folderIcons) labels.filterNot { it.readLater } else emptyList()
-    val subjectLine = RowLine(listOf(RowTextPart(shownSubject)))
+    val subjectLine = RowLine(shownSubject)
     val peopleLine = awaitedLine ?: people.toLine()
     val previewText = preview.ifBlank { body }
-    val rowMarks = marks(people)
     val text =
         CompactRowText(
             first = if (layout.order == ListOrder.SenderFirst && layout.showSender) peopleLine else subjectLine,
@@ -146,12 +143,10 @@ private fun MailMessage.rowModel(
                     layout.order == ListOrder.SenderFirst -> CountPlacement.AfterSecond
                     else -> CountPlacement.AfterFirst
                 },
-            marks = rowMarks,
-            folders = shownFolders.take(MAX_FOLDERS).map { it.icon() },
-            moreFolders = (shownFolders.size - MAX_FOLDERS).coerceAtLeast(0),
+            end = end(shownFolders),
             preview = previewText,
             previewLines = if (layout.showSender) layout.preview.lines else 0,
-            description = description(shownSubject, count, people, date, rowMarks, shownFolders, receivedOn),
+            description = description(shownSubject, count, people, date, shownFolders, receivedOn),
             stateLabel = if (attributes.unread) "Unread" else "Read",
         )
     val code = previewCode()
@@ -174,44 +169,51 @@ private fun MailMessage.rowModel(
     )
 }
 
-private fun MailMessage.marks(people: SenderLine): List<RowMark> =
+/**
+ * The one thing that ends the row, the most useful first: an invitation, what the user marked, files,
+ * then a folder. A mail that came back already says why before its people. A code or a parcel takes the
+ * place of any of them.
+ */
+private fun MailMessage.end(folders: List<RowFolder>): RowEnd? =
+    when {
+        returnedLine != null -> null
+        invites -> RowEnd.Mark(RowMark.Invite)
+        attributes.flagged -> RowEnd.Mark(RowMark.Flagged)
+        readLater -> RowEnd.Mark(RowMark.ReadLater)
+        attributes.hasAttachment -> RowEnd.Mark(RowMark.Attachment)
+        else -> folders.firstOrNull()?.icon()
+    }
+
+private val MailMessage.invites: Boolean get() = conversation?.invite ?: attributes.invite
+private val MailMessage.readLater: Boolean get() = labels.any { it.readLater }
+
+private fun MailMessage.spokenMarks(people: SenderLine): List<String> =
     listOfNotNull(
-        RowMark.Answered.takeIf { (conversation?.answered ?: attributes.answered) && people !is SenderLine.YouTo },
-        RowMark.Attachment.takeIf { attributes.hasAttachment },
-        RowMark.Invite.takeIf { conversation?.invite ?: attributes.invite },
-        RowMark.Flagged.takeIf { attributes.flagged },
-        RowMark.ReadLater.takeIf { labels.any { it.readLater } },
+        "Answered".takeIf { (conversation?.answered ?: attributes.answered) && people !is SenderLine.YouTo },
+        "Attachment".takeIf { attributes.hasAttachment },
+        "Invitation".takeIf { invites },
+        "Flagged".takeIf { attributes.flagged },
+        "Read later".takeIf { readLater },
     )
 
 private fun SenderLine.toLine(): RowLine =
     when (this) {
-        is SenderLine.From -> RowLine(listOf(RowTextPart(name)) + others.morePart())
-        is SenderLine.YouTo -> repliedLine
+        is SenderLine.From -> RowLine(name)
+        is SenderLine.YouTo -> RowLine("You to $name")
     }
 
-private val SenderLine.YouTo.repliedLine: RowLine
-    get() =
-        RowLine(
-            listOf(RowTextPart("You"), RowTextPart(" to", quiet = true), RowTextPart(" $name")) + others.morePart(),
-            icon = Res.drawable.symbol_reply,
-        )
-
-private fun Int.morePart(): List<RowTextPart> =
-    if (this > 0) listOf(RowTextPart(" +$this", quiet = true)) else emptyList()
-
-private fun RowFolder.icon(): RowFolderIcon =
+private fun RowFolder.icon(): RowEnd.Folder =
     when (kind) {
-        FolderKind.Inbox -> RowFolderIcon(color = null, icon = Res.drawable.symbol_inbox)
-        FolderKind.Folder -> RowFolderIcon(FolderColor.named(color).takeIf { it != FolderColor.Default })
+        FolderKind.Inbox -> RowEnd.Folder(color = null, icon = Res.drawable.symbol_inbox)
+        FolderKind.Folder -> RowEnd.Folder(FolderColor.named(color).takeIf { it != FolderColor.Default })
     }
 
-/** What TalkBack reads for the row, built from what it shows. */
+/** What screen readers say for the row, which names every mark, not only the one it shows. */
 private fun MailMessage.description(
     subject: String,
     count: Int?,
     people: SenderLine,
     date: String,
-    marks: List<RowMark>,
     folders: List<RowFolder>,
     receivedOn: String?,
 ): String =
@@ -221,20 +223,10 @@ private fun MailMessage.description(
         if (awaitedLine == null) add(people.spoken())
         add(date)
         returnedLine?.let(::add)
-        addAll(marks.map { it.spoken })
+        addAll(spokenMarks(people))
         if (folders.isNotEmpty()) add(folders.joinToString(prefix = "Folders: ") { it.name })
         if (receivedOn != null) add("Received on $receivedOn")
     }.joinToString(". ", postfix = ".")
-
-private val RowMark.spoken: String
-    get() =
-        when (this) {
-            RowMark.Answered -> "Answered"
-            RowMark.Attachment -> "Attachment"
-            RowMark.Invite -> "Invitation"
-            RowMark.Flagged -> "Flagged"
-            RowMark.ReadLater -> "Read later"
-        }
 
 private fun SenderLine.spoken(): String =
     when (this) {
@@ -264,19 +256,10 @@ private val RowSize.entrySize: EntrySize
             RowSize.Comfortable -> EntrySize.Comfortable
         }
 
-private const val MAX_FOLDERS = 2
 private const val NO_SUBJECT = "(No subject)"
 
 /** The subject without the prefixes of replies and forwards, as a row and its preview show it. */
 internal val MailMessage.shownSubject: String get() = threadSubject(subject).ifBlank { NO_SUBJECT }
 
-/**
- * Whether the row steps back as read mail does. Drafts and mail in Drafts, Scheduled, and Sent never
- * do, except sent mail that came back without a reply, once the user has opened it.
- */
-private val MailMessage.looksRead: Boolean
-    get() =
-        when {
-            attributes.unread || attributes.draft || awaitedLine != null -> false
-            else -> awaited != null || location.mailboxRole?.holdsOwnMail != true
-        }
+/** Whether the row steps back: all mail but unread mail and mail that came back without a reply. */
+private val MailMessage.looksRead: Boolean get() = !attributes.unread && awaitedLine == null

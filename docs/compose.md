@@ -469,7 +469,7 @@ automatic replies (RFC 3834), and delivery and read reports do not count. A look
 server that cannot search headers leaves the answer to the thread.
 
 Once the mail came back, its page in the Read view shows "No reply yet" and how long ago it went out
-above the bar. The strip stays after the mail was opened and folds away when somebody replies.
+above its text. The card stays after the mail was opened and folds away when somebody replies.
 
 ### Scheduled folder
 

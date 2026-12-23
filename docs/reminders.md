@@ -13,11 +13,11 @@ device shows the mail as always.
   An open sheet follows the clock: a time that passes leaves it, the times of the next day come,
   and the first time the picker offers moves on.
 - A mail with a due date, renewal, or trial's end also has **Remind me** on its
-  [line](dates.md#the-line), or **Change** once it waits. All of them act on the same reminder.
+  [item](dates.md#the-item), or **Change** once it waits. All of them act on the same reminder.
 - When the sheet opens for one such mail, **The day before** leads the ready-made times: 8:00 on the
-  day before the date the line names, or from a list the date the row names, while that is still
+  day before the date the open mail names, or from a list the date the row names, while that is still
   ahead. A list reads the row as it stands, so a mail that arrives while the sheet is open and moves
-  or settles the date changes the offer too. A code, parcel, or invite line in the date line's
+  or settles the date changes the offer too. A code, parcel, or invite in the date's
   place keeps the offer, since the date still counts and the row names its day. A mail with no
   deadline that counts gets none. Another ready-made time at the same moment is left out. Several
   mails, a ticket, a draft, and Send later get none. Changing the date moves this offer and leaves a
@@ -25,7 +25,7 @@ device shows the mail as always.
   it, and the rows under it slide up.
 - Once the reminder is saved, a toast says when the mail comes back, such as "Reminds you today,
   18:00". Undo takes the reminder back, or brings back the one it replaced.
-- A reminder's day reads the same in the toast, the sheet, the line, and the Reminders page:
+- A reminder's day reads the same in the toast, the sheet, the open mail, and the Reminders page:
   weekday, day, and month, as in "Thu 28 Jan". It names the year only when the day is in another
   year and six months or more ahead.
 - While a mail waits, the Inbox list leaves its conversation out. Its folder's page, filters, and
@@ -59,9 +59,9 @@ sent mail then has a reminder like any other, with its own reason. It differs in
 - The row shows the avatar of who did not reply and, in place of the people, "No reply from Mara
   König", or "No reply from Mara König +2" for several. Once opened, it reads like any sent mail and
   keeps its place and the avatar.
-- The opened mail says "No reply yet" and when it was sent in a line above its text, also when it is
+- The opened mail says "No reply yet" and when it was sent on a card above its text, also when it is
   opened again.
-- A reply after the mail came back takes away the reminder, its place in the list, the line, and the
+- A reply after the mail came back takes away the reminder, its place in the list, the card, and the
   notification.
 - The notification has the subject as its title and the row's line as its text.
 - The Reminders page lists it like any other sent mail, with the time it is checked. **Remind me** there
@@ -107,7 +107,7 @@ sent mail then has a reminder like any other, with its own reason. It differs in
   The sheet asks for it while it composes, so the row follows what it is worked out from.
   For a list, `MailDates.dayBefore` reads it off the row. The open mail passes the day before the
   date that counts for its conversation, which includes mail that came after the list loaded. Its
-  line reads its conversation's time through `ReminderTime`.
+  item reads its conversation's time through `ReminderTime`.
 - `ReminderEdits` observes the user's changes to mail and drops or restores reminders with them.
 - `DraftFollower` keeps a reminder on its draft. Every save stores a draft as a new Email, so
   `DeviceDrafts`, Write, and the sender tell the reminders each new id.

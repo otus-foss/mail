@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -84,7 +84,7 @@ class ReadLinksTest {
             CompositionLocalProvider(LocalUriHandler provides browser) {
                 OtusTheme(palette(theme)) {
                     ProvideTextStyle(panelTextStyle()) {
-                        MessageScreen(message, ReadViewFixtures.actions(), null, context, emptySet(), onClose = {})
+                        MessageScreen(message, ReadViewFixtures.actions(), context, onClose = {})
                     }
                 }
             }
@@ -167,7 +167,7 @@ class ReadLinksTest {
         page.holdLink()
         compose.waitForText("Open link")
         compose.screenshot("read/link_sheet_newsletter")
-        compose.onNode(hasContentDescription("Close") and hasClickAction()).performClick()
+        compose.onNode(hasText("Done") and hasClickAction()).performClick()
         compose.waitForIdle()
         page.tapLink()
         compose.waitFor { opened.isNotEmpty() }

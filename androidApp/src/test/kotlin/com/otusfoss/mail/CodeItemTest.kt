@@ -1,6 +1,7 @@
 package com.otusfoss.mail
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -24,10 +25,10 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
-/** The code line in the open mail, through each state its code can be in. */
+/** The code on the open mail's card, through each state it can be in. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class CodeLineTest {
+class CodeItemTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val scene by lazy { CodeScene(compose) }
 
@@ -41,7 +42,7 @@ class CodeLineTest {
         compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
     @Test
-    fun aMailThatNamesNoTimeShowsTheLineAsBefore() {
+    fun aMailThatNamesNoTimeSaysOnlyWhatTheCodeIs() {
         scene.lifetime = null
         scene.open()
 
@@ -51,7 +52,7 @@ class CodeLineTest {
     }
 
     @Test
-    fun aCodeExpiresWhileTheLineIsOnScreenWithoutMovingAnything() {
+    fun aCodeExpiresOnScreenWithoutMovingAnything() {
         scene.open()
         assertShows(SHOWN_CODE, "Valid until 14:32", "Copy")
         val code = bounds(SHOWN_CODE)
@@ -83,12 +84,12 @@ class CodeLineTest {
     }
 
     @Test
-    fun aCodeThatEndedBeforeTheMailWasOpenedCannotBeCopied() {
+    fun aCodeThatEndedBeforeTheMailWasOpenedIsOnlyAWord() {
         scene.open(at = "2026-12-22T14:33:00Z")
 
-        assertShows(SHOWN_CODE, "Expired at 14:32", "Delete")
-        assertHides("Copy")
-        assertNull(scene.copied())
+        assertShows("Code expired")
+        assertHides(SHOWN_CODE, "Copy", "Delete")
+        compose.onNodeWithText("Code expired").assertHasNoClickAction()
     }
 
     @Test
@@ -120,7 +121,9 @@ class CodeLineTest {
 
     @Test
     fun anExpiredCodeOffersDeleteThatDeletesTheMail() {
-        scene.open(at = "2026-12-22T15:00:00Z")
+        scene.open()
+        scene.tick("2026-12-22T15:00:00Z")
+        compose.passDoubleTap()
 
         tap("Delete")
         compose.waitForIdle()
@@ -158,7 +161,9 @@ class CodeLineTest {
     fun aMonthFirstFormatPutsTheMonthFirstAndAnotherYearIsNamed() {
         scene.format = DateFormatPreference.MonthDayYearSlashes
         scene.arrived = Instant.parse("2025-01-25T14:22:00Z")
-        scene.open()
+        scene.open(at = "2025-01-25T14:25:00Z")
+
+        scene.tick("2026-12-22T14:25:00Z")
 
         assertShows("Expired Sat Jan 25, 2025, 14:32")
     }
@@ -174,20 +179,21 @@ class CodeLineTest {
     @Test
     fun turningFindDatesOffBringsBackCopyAndTurningItOnExpiresTheCodeAgain() {
         scene.open(at = "2026-12-22T15:00:00Z")
-        assertShows("Expired at 14:32")
+        assertShows("Code expired")
 
         scene.findDates = false
         compose.waitForIdle()
 
         assertShows(SHOWN_CODE, "One-time code", "Copy")
-        assertHides("Expired at 14:32", "Delete")
+        assertHides("Code expired", "Delete")
         scene.findDates = true
         compose.waitForIdle()
-        assertShows("Expired at 14:32", "Delete")
+        assertShows("Code expired")
+        assertHides("Copy")
     }
 
     @Test
-    fun theRecordOfTheMailBringsTheLifetimeAfterTheLineShows() {
+    fun theRecordOfTheMailBringsTheLifetimeAfterTheCodeShows() {
         scene.lifetime = null
         scene.open()
         assertShows("One-time code", "Copy")

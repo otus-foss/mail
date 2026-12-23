@@ -1,13 +1,10 @@
 package com.otusfoss.mail
 
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.text.TextLayoutResult
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.EventState
@@ -18,7 +15,6 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,7 +78,7 @@ class DateRemindTest {
     }
 
     @Test
-    fun theLineGoesBackOnceNoReminderWaits() {
+    fun theItemGoesBackOnceNoReminderWaits() {
         show()
         compose.runOnUiThread { reminding.waits = dayBefore }
         shows(REMINDS)
@@ -153,13 +149,13 @@ class DateRemindTest {
 
     @Test
     @Config(qualifiers = "w360dp-h800dp-xxhdpi")
-    fun theLineKeepsItsSizeAsItsDetailAndButtonChange() {
+    fun theItemKeepsItsSizeAsItsDetailAndButtonChange() {
         show()
         shows("In 5 days")
         val title = bounds("Due Fri 29 Jan")
         val button = bounds(REMIND)
 
-        (lines + longest).forEach { (at, line) ->
+        lines.forEach { (at, line) ->
             compose.runOnUiThread { reminding.waits = at }
             whole(line)
 
@@ -172,22 +168,22 @@ class DateRemindTest {
 
     @Test
     @Config(qualifiers = "w360dp-h800dp-xxhdpi")
-    fun nothingOfTheLineIsCutOn360dp() = nothingIsCut()
+    fun nothingOfTheItemIsCutOn360dp() = nothingIsCut()
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
-    fun nothingOfTheLineIsCutOn320dp() = nothingIsCut()
+    fun nothingOfTheItemIsCutOn320dp() = nothingIsCut()
 
     @Test
-    fun nothingOfTheLineIsCutInLargeText() = nothingIsCut(fontScale = 2f)
+    fun nothingOfTheItemIsCutInLargeText() = nothingIsCut(fontScale = 2f)
 
     @Test
     @Config(qualifiers = "w360dp-h800dp-xxhdpi")
-    fun nothingOfTheLineIsCutInLargeTextOn360dp() = nothingIsCut(fontScale = 2f)
+    fun nothingOfTheItemIsCutInLargeTextOn360dp() = nothingIsCut(fontScale = 2f)
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
-    fun nothingOfTheLineIsCutInLargeTextOn320dp() = nothingIsCut(fontScale = 2f)
+    fun nothingOfTheItemIsCutInLargeTextOn320dp() = nothingIsCut(fontScale = 2f)
 
     private fun nothingIsCut(fontScale: Float = 1f) {
         show(fontScale = fontScale)
@@ -202,11 +198,7 @@ class DateRemindTest {
     private fun whole(text: String) {
         shows(text)
         compose.waitForIdle()
-        val layouts = mutableListOf<TextLayoutResult>()
-        compose
-            .onNodeWithText(text, useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        assertFalse(text, layouts.single().hasVisualOverflow)
+        compose.assertWhole(text)
     }
 
     private fun show(

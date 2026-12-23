@@ -55,11 +55,12 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /**
- * One page of the Read view: its [lines], then the [message]'s text, which scroll as one, as [scroll]
- * says, behind whatever floats over the page's edges. [insets] leaves room at its top and bottom so
- * it can scroll clear of them, and the lines never take more than [linesRoom]. Its quoted part folds
- * under it as [quotes] says, and levels quoted inside it fold to a row each. [links] checks where its
- * links go. While the [body] loads, the preview shows; when it failed, the preview stays with a note.
+ * One page of the Read view: its [lines], which end with their space to the text, then the [message]'s
+ * text. They scroll as one, as [scroll] says, behind whatever floats over the page's edges. [insets]
+ * leaves room at its top and bottom so it can scroll clear of them, and the lines never take more
+ * than [linesRoom]. Its quoted part folds under it as [quotes] says, and levels quoted inside it fold
+ * to a row each. [links] checks where its links go. While the [body] loads, the preview shows; when
+ * it failed, the preview stays with a note.
  */
 @Composable
 internal fun ReadPageBody(
@@ -77,14 +78,11 @@ internal fun ReadPageBody(
     // The lines are measured first, so the text gets its room before it first draws.
     SubcomposeLayout(modifier) { constraints ->
         val insetTop = insets.calculateTopPadding()
-        val gaps = PageTokens.pageInset + ReadTokens.partGap
         val tops =
             subcompose(LINES) {
                 Column(
-                    chromeInset
-                        .padding(top = PageTokens.pageInset)
-                        // A drag on the lines scrolls the page they belong to.
-                        .scrollable(scroll.target, Orientation.Vertical, reverseDirection = true),
+                    // A drag on the lines scrolls the page they belong to.
+                    Modifier.scrollable(scroll.target, Orientation.Vertical, reverseDirection = true),
                     content = lines,
                 )
             }.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity)) }
@@ -94,10 +92,10 @@ internal fun ReadPageBody(
                 PaddingValues(
                     start = textSide,
                     end = textSide,
-                    top = insetTop + height + ReadTokens.partGap,
+                    top = insetTop + height,
                     bottom = insets.calculateBottomPadding(),
                 ),
-                insetTop + linesRoom + gaps,
+                insetTop + linesRoom,
             )
         val bodies =
             subcompose(BODY) { MessageText(message, body, images, links, quotes, room, scroll) }
@@ -268,8 +266,6 @@ private fun QuoteLevelText.shown(showPerson: (address: String) -> (() -> Unit)?)
     )
 
 private val textSide = PageTokens.pageInset + PageTokens.textInset
-
-private val chromeInset = Modifier.padding(horizontal = PageTokens.pageInset)
 
 private const val LINES = "lines"
 private const val BODY = "body"

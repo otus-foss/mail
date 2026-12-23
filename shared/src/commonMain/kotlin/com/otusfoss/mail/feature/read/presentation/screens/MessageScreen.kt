@@ -25,6 +25,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.core.designsystem.shared.overlays.components.rememberConfirmation
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
@@ -78,23 +79,21 @@ import kotlinx.coroutines.launch
  * An open message or conversation as a page over the list. Each message of the conversation is a
  * page, newest first. Filing acts on the whole conversation and closes the page first, while
  * replies and the ⋯ menu's message entries follow the page on screen. What the app knows about a page
- * shows in lines above its text, which scroll away with it, a [notice] such as a refused mark
- * included. [cameFrom] is the folders the list shows the message from, which the lines leave out;
- * empty without a folder context. Back folds the message list or an invite's day, then the details,
- * then runs [onClose]. The details and the page on screen survive a recreated screen.
+ * shows above its text and scrolls away with it. A change the server refuses says so in a toast.
+ * Back folds the message list or an invite's day, then the details, then runs [onClose]. The
+ * details and the page on screen survive a recreated screen.
  */
 @Composable
 fun MessageScreen(
     message: MailMessage,
     actions: MessageActions?,
-    notice: String?,
     read: ReadContext,
-    cameFrom: Set<String>,
     onClose: () -> Unit,
 ) {
     val state = rememberSaveable(message.id, saver = ReadState.saver(message)) { ReadState(message) }
     val pager = rememberPagerState { state.pages.size }
     ObserveConversation(message, read, state, pager)
+    ToastFailures(read)
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
         onBackCompleted = { if (!state.back()) onClose() },
@@ -119,7 +118,7 @@ fun MessageScreen(
         readActions.subject.offer(MailAction.Trash)?.let { action ->
             { confirmation.run(action.confirm) { parts.perform(action) } }
         }
-    val source = ReadLineSource(parts.row, look.folders, cameFrom, read.replies.own, today, delete, notice)
+    val source = ReadLineSource(parts.row, look.folders, read.replies.own, today, delete)
     val lines = PageLines(state, source, act, look, parts.dateReminder(readActions.subject), turnTo)
     PageSurface {
         ActionBarHost(
@@ -223,6 +222,13 @@ private fun rememberPageTurn(pager: PagerState): (Int) -> Unit {
     val scope = rememberCoroutineScope()
     val turn = motionTween<Float>(MotionSpeed.Normal, MotionCurve.Enter)
     return { page -> scope.launch { pager.animateScrollToPage(page, animationSpec = turn) } }
+}
+
+/** Says in a toast that a change was refused, since the list's own notice is under the open mail. */
+@Composable
+private fun ToastFailures(read: ReadContext) {
+    val edits = read.services.edits ?: return
+    LaunchedEffect(edits) { edits.failures.collect { read.effects.toasts.show(ToastMessage(it)) } }
 }
 
 @Composable

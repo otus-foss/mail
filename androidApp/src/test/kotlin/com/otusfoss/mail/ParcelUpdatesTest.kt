@@ -79,7 +79,7 @@ class ParcelUpdatesTest {
         compose.show {
             OtusTheme {
                 ProvideTextStyle(panelTextStyle()) {
-                    MessageScreen(message, fixtures.actions(), null, context, setOf("in"), onClose = {})
+                    MessageScreen(message, fixtures.actions(), context, onClose = {})
                 }
             }
         }

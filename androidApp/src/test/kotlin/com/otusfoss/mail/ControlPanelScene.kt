@@ -78,16 +78,15 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showControlInbox(
 /** The Read view of [ReadViewFixtures]' thread in [palette]. */
 internal fun AndroidComposeTestRule<*, MainActivity>.showControlRead(palette: OtusPalette = OtusPalette.Otus) {
     val fixtures = ReadViewFixtures
-    showRead(fixtures.threadRow, fixtures.actions(), fixtures.read(fixtures.thread), emptySet(), palette)
+    showRead(fixtures.threadRow, fixtures.actions(), fixtures.read(fixtures.thread), palette)
     withStatusBar()
 }
 
-/** [message]'s Read view in [palette] and the panel's text style, opened from the mailboxes in [cameFrom]. */
+/** [message]'s Read view in [palette] and the panel's text style. */
 internal fun AndroidComposeTestRule<*, MainActivity>.showRead(
     message: MailMessage,
     actions: MessageActions,
     context: ReadContext,
-    cameFrom: Set<String>,
     palette: OtusPalette = OtusPalette.Otus,
     onClose: () -> Unit = {},
 ) {
@@ -96,7 +95,7 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showRead(
             // The default is built once per JVM, in the locale of whichever test runs first.
             CompositionLocalProvider(LocalDateFormatter provides DateFormatter(localeIdentifier = "en-US")) {
                 ProvideTextStyle(panelTextStyle()) {
-                    MessageScreen(message, actions, null, context, cameFrom, onClose = onClose)
+                    MessageScreen(message, actions, context, onClose = onClose)
                 }
             }
         }
