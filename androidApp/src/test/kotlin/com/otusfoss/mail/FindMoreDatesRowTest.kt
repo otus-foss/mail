@@ -53,8 +53,13 @@ class FindMoreDatesRowTest {
         return state
     }
 
-    private fun assertSays(description: String) =
-        compose.onNode(hasText("Find more dates") and hasText(description)).assertIsDisplayed()
+    /** Scrolls first, since a longer description grows the row past the end of the screen. */
+    private fun assertSays(description: String) {
+        compose
+            .onNode(hasText("Find more dates") and hasText(description))
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
 
     @Test
     fun itIsOffAndSaysWhatItDownloads() {
@@ -73,7 +78,7 @@ class FindMoreDatesRowTest {
         val said =
             mapOf(
                 DateModelStatus.Downloading(40) to "Downloading, 40%",
-                DateModelStatus.Unfinished to "Download didn't finish. Otus tries again on Wi-Fi",
+                DateModelStatus.Unfinished to "Download didn't finish. Otus tries again later on Wi-Fi",
                 DateModelStatus.Ready to "Reads what people write, on this device",
             )
         show(ReadBehavior(dateModel = true))
