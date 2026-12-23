@@ -46,6 +46,7 @@ private val DONE_ONCE =
 private val GOES_ON =
     foldedRegex(
         """(?<![\p{L}])(?:\p{L}{0,6}(?:bewahr|behalt|bleib|geduld)|(?:warten?|niemand|keep|stay|remain|nobody|""" +
-            """no one|garder|gardez|conserver|conservez|rester|restez|personne|laisse[rz] $SAME_SENTENCE{0,40}?libre|""" +
+            """no one|garder|gardez|conserver|conservez|rester|restez|personne|""" +
+            """laisse[rz] $SAME_SENTENCE{0,40}?libre|""" +
             """conservare|tenere|restare|rimanere|nessuno|lasciare $SAME_SENTENCE{0,40}?liber[oa])(?![\p{L}]))""",
     )

@@ -148,7 +148,9 @@ internal fun DateLine.mention(
     context: SourceContext,
 ): Mention? {
     val around = minOf(cue.range.first, date.range.first)..maxOf(cue.range.last, date.range.last)
-    val possible = possibleDays(date, context.arrived, cue.kind)
+    // "Votre réservation du 14 au 17" names its last day in full. A move goes "du 14 au 17" as well.
+    val isTheLastDay = if (cue.kind == DateKind.Event) !cue.anew && endsAStay(date) else endsAStretch(date)
+    val possible = if (isTheLastDay) null else possibleDays(date, context.arrived, cue.kind)
     val days = possible?.takeIf { !isAnExample(date) && allows(cue, date, sentenceText(around), context) }
     if (days == null) return null
     val time = if (cue.kind == DateKind.Event) timeOf(date, cue) else null

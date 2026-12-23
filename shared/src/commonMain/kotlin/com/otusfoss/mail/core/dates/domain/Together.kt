@@ -45,13 +45,21 @@ private fun beforeItsDay(verbs: String): Regex = foldedRegex("""(?<![\p{L}])(?:$
 private val COMING_TO_THE_READER =
     foldedRegex(
         """^(?: uhr)?(?:[ .!:]*$|,| \(| (?:and|und|et|e) | (?:to (?:do|see|look|collect|take|measure|$JOB_VERBS)""" +
-            """|pour (?:la|le|les|l'|faire|poser|installer|réparer|remplacer|monter|voir)|um $SAME_SENTENCE{0,40}?zu|per (?:(?:montar|install|""" +
-            """ripar|sostitu)\p{L}+|il|la)|bei (?:ihnen|dir|euch)|vorbei|chez (?:vous|toi)|da (?:lei|te|voi)|round|over)""" +
+            """|pour (?:la|le|les|l'|faire|poser|installer|réparer|remplacer|monter|voir)|""" +
+            """um $SAME_SENTENCE{0,40}?zu|per (?:(?:montar|install|ripar|sostitu)\p{L}+|il|la)|""" +
+            """bei (?:ihnen|dir|euch)|vorbei|chez (?:vous|toi)|da (?:lei|te|voi)|round|over)""" +
             """(?![\p{L}]))""",
     )
 
 /** "Wir treffen uns … mit der Bank" leaves the reader out. */
 private val WITH_OTHERS = Regex("""^(?: uhr)? (?:mit|with|avec|con) """)
+
+/** "Io e Marta ci vediamo": the sender meets the one named beside them. */
+private val THE_TWO_OF_US =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:io e|moi et|i and|me and|ich und) \p{L}+|(?:e io|et moi|and i|und ich)(?![\p{L}]),?) """ +
+            """(?:\p{L}+ ){1,5}$SAME_SENTENCE{0,30}$""",
+    )
 
 /** "Facciamo giovedì" settles a day only when it names the visit or points at what was agreed. */
 private val AGREED =
@@ -78,7 +86,7 @@ internal fun restates(around: AroundDate): Boolean =
 internal fun saidTogether(around: AroundDate): IntRange? =
     with(around) {
         (
-            MEET.find(lead)?.takeUnless { WITH_OTHERS.containsMatchIn(tail) }
+            MEET.find(lead)?.takeUnless { WITH_OTHERS.containsMatchIn(tail) || THE_TWO_OF_US.containsMatchIn(lead) }
                 ?: COME.find(lead)?.takeIf { COMING_TO_THE_READER.containsMatchIn(tail) }
                 ?: DO.find(lead)?.takeIf { VISIT_NOUN.containsMatchIn(all) || AGREED.containsMatchIn(all) }
                 ?: RESTATED.find(lead)

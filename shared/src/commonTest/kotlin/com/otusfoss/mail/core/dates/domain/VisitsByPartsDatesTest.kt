@@ -13,6 +13,8 @@ class VisitsByPartsDatesTest {
             tuesday("treffen", "Dann treffen wir uns am Freitag, 29. Januar um 10:00 Uhr beim Bahnhof.", AT_TEN),
             tuesday("retrouve", "Alors on se retrouve le vendredi 29 janvier à 10h00 devant la porte.", AT_TEN),
             tuesday("vediamo", "Allora ci vediamo venerdì 29 gennaio alle 10:00.", AT_TEN),
+            tuesday("Marta", "Io e Marta ci vediamo venerdì 29 gennaio alle 10:00."),
+            tuesday("mon frère", "Mon frère et moi, on se retrouve le vendredi 29 janvier à 10h00."),
             tuesday("bank", "Wir treffen uns am Freitag, 29. Januar um 10:00 Uhr mit der Bank."),
             tuesday("exam", "Tom's exam is on Friday 29 January at 10:00."),
             tuesday("Paul", "Paul ist am Freitag, 29. Januar um 10:00 Uhr beim Arzt eingetragen."),

@@ -63,7 +63,7 @@ private fun tellsOfSomethingSettled(
     if (other || ordered) return false
     val subject = SETTLED_SUBJECT.containsMatchIn(context.subject) && !OFFERED.containsMatchIn(context.subject)
     // A numbered seat is the reader's.
-    return (subject || context.words.seated || lines.any(::statesItIsSettled)) &&
+    return (subject || context.words.seated || lines.any { statesItIsSettled(it) || confirmsAStay(it) }) &&
         lines.none { OFFERED.containsMatchIn(it.folded) }
 }
 

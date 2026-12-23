@@ -31,11 +31,22 @@ private fun DateLine.stayTo(
     return mention(first, cue, follows = false, context)?.takeIf { booked && it.lastsUntil(last, context) }
 }
 
+/** Whether a sentence of [line] confirms the reader's own stay, which settles it with no other word. */
+internal fun confirmsAStay(line: DateLine): Boolean =
+    line.sentences().any { STAY_OF_THEIRS.containsMatchIn(it) && it.statesAny(CONFIRMED) && statesAStay(it) }
+
 /** The date before [index], when "to" or a dash joins the two. */
 private fun DateLine.joinedBefore(index: Int): WrittenDate? =
     dates.getOrNull(index - 1)?.takeIf {
         TO_A_DAY.matches(folded.substring(it.range.last + 1, dates[index].range.first))
     }
+
+/** Whether [date] closes "vom 3. bis 10. Juli", so nothing starts on it. */
+internal fun DateLine.endsAStay(date: WrittenDate): Boolean = dayNumberBefore(date) != null
+
+/** As [endsAStay] with the word that opens it, since "Rechnung 12 bis 17. Januar" is no stretch of days. */
+internal fun DateLine.endsAStretch(date: WrittenDate): Boolean =
+    dayNumberBefore(date)?.let { FROM.containsMatchIn(folded.substring(0, it.range.first)) } == true
 
 /** "vom 3. bis 10. Juli": the first day borrows the month and the year of the second. */
 private fun DateLine.dayNumberBefore(last: WrittenDate): WrittenDate? {
@@ -62,10 +73,14 @@ private const val LONGEST_LEAD = 80
 private const val LONGEST_JOIN = 24
 private const val LONGEST_STAY = 31
 
-/** "3 July to", "3 July - ", "3 juillet au". */
-private val TO_A_DAY = Regex(""" ?(?:-|bis|to|au|al|a|until) (?:\p{L}{2,10}\.?,? )?""")
+private val FROM =
+    Regex("""(?<![\p{L}])(?:from|vom|von|du|dal|between|zwischen) (?:(?:dem|the) )?(?:\p{L}{2,10}\.?,? )?$""")
+
+/** "3 July to", "3 July - ", "3 juillet au", "14.–17. Januar". */
+private const val TO = """(?: ?- ?| ?(?:bis|to|au|al|a|until) )(?:\p{L}{2,10}\.?,? )?"""
+private val TO_A_DAY = Regex(TO)
 private val DAY_NUMBER =
-    Regex("""(?<![\p{L}\d.:])(\d{1,2})(?:\.|er|st|nd|rd|th|°|º)? ?(?:-|bis|to|au|al|a|until) (?:\p{L}{2,10}\.?,? )?$""")
+    Regex("""(?<![\p{L}\d.:])(\d{1,2})(?:\.|er|st|nd|rd|th|°|º)?$TO$""")
 
 private const val THINGS =
     """booking|reservation|stay|room|booked|reserved|buchung|reservierung|aufenthalt|zimmer|ferienwohnung|""" +
@@ -73,13 +88,29 @@ private const val THINGS =
         """soggiorno|camera|appartamento|prenotat[oa]|la vostra|dates|daten"""
 
 /** "From" and a weekday before the first day. */
-private const val INTO_A_DAY = """[ ,:|-]{1,3}(?:(?:from|vom|von|du|dal|da) )?(?:\p{L}{2,10}\.?,? )?$"""
+private const val INTO_A_DAY =
+    """[ ,:|-]{1,3}(?:(?:from|for|vom|von|für|du|pour|dal|da|per) )?(?:\p{L}{2,10}\.?,? )?$"""
 
 /** "Your stay: 3 July", "La prenotazione è da venerdì": the thing and then its days. */
 private val BOOKED_THING = foldedRegex("""(?<![\p{L}])(?:$THINGS)(?: (?:is|ist|est|è))?$INTO_A_DAY""")
 
 /** As [BOOKED_THING], with at most three words that tell which one. */
 private val STAY_LEAD = foldedRegex("""(?<![\p{L}])(?:$THINGS)(?![\p{L}])(?: [\p{L}'-]{1,16}){0,3}?$INTO_A_DAY""")
+
+private val STAY_OF_THEIRS =
+    foldedRegex(
+        """(?<![\p{L}])(?:your|ihr|ihren|dein|deinen|euer|euren|votre|ton|ta|(?:il|la) (?:suo|sua|tuo|tua|vostro|""" +
+            """vostra)) (?:\p{L}{1,14} )?(?:stay|room|aufenthalt|zimmer|ferienwohnung|séjour|chambre|appartement|""" +
+            """soggiorno|camera|appartamento)(?![\p{L}])""",
+    )
+
+/** Said as done, and not as "to confirm your stay" or "if you confirm". */
+private val CONFIRMED =
+    foldedRegex(
+        """(?<![\p{L}])(?:confirmed|(?:we|i) confirm|bestätigt|(?:wir|ich) bestätigen?|hiermit bestätigen wir|""" +
+            """confirmée?|(?:nous|je) (?:vous )?confirm(?:ons|e)|confermat[oa]|(?:le |vi |ti )?conferm(?:iamo|o)|""" +
+            """booked|reserved|gebucht|reserviert|réservée?|prenotat[oa])(?![\p{L}])""",
+    )
 
 private val HELD =
     foldedRegex(
