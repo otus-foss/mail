@@ -65,6 +65,31 @@ class TimetableDatesTest {
             ),
         )
 
+    @Test
+    fun thePlaceATripLeavesFromHasItsHourInTheNextColumn() =
+        check(
+            mail(
+                "Vos billets pour Briançon",
+                timetable(
+                    "Date|Départ|Heure|Arrivée|Heure|Train",
+                    "sam. 7 août 2027|Paris|09:12|Valence|11:25|6107",
+                    "sam. 7 août 2027|Valence|11:58|Briançon|16:03|autocar 81204",
+                    "sam. 21 août 2027|Briançon|10:36|Paris|17:20|5790",
+                ),
+                "Event 2027-08-07 09:12",
+            ),
+        )
+
+    @Test
+    fun theHeadingsMayNameTheTimesThemselves() =
+        check(
+            mail(
+                "Your booking to Bern",
+                timetable("Date|Departure time|Arrival time", "7 August 2027|09:12|11:25"),
+                "Event 2027-08-07 09:12",
+            ),
+        )
+
     private fun timetable(vararg rows: String): String =
         rows
             .joinToString("", "<table>", "</table>") { row ->
