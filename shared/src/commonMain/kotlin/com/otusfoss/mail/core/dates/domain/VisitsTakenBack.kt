@@ -23,7 +23,7 @@ internal fun visitsOff(
     val heading = datedSentences(title)
     val onTheWay = tellsTheWayThere(body.map { it.words })
     val all =
-        (body + heading).filterNot {
+        (body.withTheDayPointedAt(arrived) + heading).filterNot {
             isNoNewsOfAVisit(it.words) || isOffForAnother(it.words) || (onTheWay && isOfTheWayThere(it.words))
         }
     // Each sentence is judged once. Only asking for another day looks at what stands before it.

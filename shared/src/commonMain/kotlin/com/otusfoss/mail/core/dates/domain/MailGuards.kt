@@ -68,7 +68,12 @@ internal fun saysOff(
     // A reason counts from the sentence before, so this one sees every sentence in its place.
     if (saysNeedsNewDay(lines.flatMap { it.sentences() })) return Taken.ALL
     val heading = if (callsOff(title)) datedSentences(title) else emptyList()
-    val body = lines.distinct().said().distinctBy { it.words }
+    val body =
+        lines
+            .distinct()
+            .said()
+            .withTheDayPointedAt(arrived)
+            .distinctBy { it.words }
     // The cancelled train and the one the reader was put on may run on one day, and the new one stays.
     val replaced = saysRebooked(body) && !leavesTheDayOpen(body.map { it.words })
     val calling = if (replaced) emptyList() else heading + body.filter { saysCalledOff(it.words) }
