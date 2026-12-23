@@ -4,6 +4,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -223,7 +224,17 @@ class ComposeScreenTest {
         compose.onNodeWithText("Scheduled for", substring = true).assertExists()
         compose.onNode(hasText("Change") and hasClickAction()).assertExists()
 
-        compose.onNode(hasContentDescription("Send, to Grace Hopper") and hasClickAction()).performClick()
+        compose.onNodeWithText("8:00, Grace", useUnmergedTree = true).assertExists()
+        val send =
+            SemanticsMatcher("says the date, the time, and who") { node ->
+                val spoken =
+                    node.config
+                        .getOrNull(SemanticsProperties.ContentDescription)
+                        ?.single()
+                        .orEmpty()
+                Regex("Send, \\w+day, .+ \\d{4}, 8:00, to Grace Hopper").matches(spoken)
+            }
+        compose.onNode(send and hasClickAction()).performClick()
         compose.waitFor { exits.closed }
         assertEquals(8, exits.scheduledAt?.hour)
     }
