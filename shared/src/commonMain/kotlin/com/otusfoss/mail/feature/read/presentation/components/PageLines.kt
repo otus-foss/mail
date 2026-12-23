@@ -1,16 +1,21 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.otusfoss.core.designsystem.mail.read.components.ContextLines
+import com.otusfoss.core.designsystem.mail.read.components.MailCard
+import com.otusfoss.core.designsystem.mail.read.components.MailWords
 import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
-import com.otusfoss.core.designsystem.shared.rows.elements.Caption
+import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.content.ReadTokens
-import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
+import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageContent
@@ -18,28 +23,26 @@ import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.inJunk
 import com.otusfoss.mail.feature.read.presentation.PageBody
+import com.otusfoss.mail.feature.read.presentation.PageLine
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import kotlinx.datetime.LocalDate
 
 /**
- * What the lines above a page's text show: the [row] the list shows, every folder of its account by
- * id, the folders the list the user [cameFrom] shows it from, the user's [own] addresses, [today],
- * which dates are shown against, how a code's Delete deletes the conversation ([onDelete]), null
- * where it cannot, and a [notice], such as a refused mark.
+ * What the item and the words above a page's text show: the [row] the list shows, every folder of its
+ * account by id, the user's [own] addresses, [today], which dates are shown against, and how a code's
+ * Delete deletes the conversation ([onDelete]), null where it cannot.
  */
 internal class ReadLineSource(
     val row: MailMessage,
     val folders: Map<String, MessageFolder>,
-    val cameFrom: Set<String>,
     val own: OwnAddresses,
     val today: LocalDate,
     val onDelete: (() -> Unit)?,
-    val notice: String?,
 )
 
 /**
- * The lines of every page of [state]'s conversation: what they say, from [source] and how pages
- * [look], what they [act] on, and [turnTo], which shows another page.
+ * The item and the words of every page of [state]'s conversation: what they say, from [source] and how
+ * pages [look], what they [act] on, and [turnTo], which shows another page.
  */
 internal class PageLines(
     val state: ReadState,
@@ -48,10 +51,10 @@ internal class PageLines(
     val look: ReadPageLook,
     val turnTo: (Int) -> Unit,
 ) {
-    /** Whether the row groups a parcel's mails, whose line lists them in place of the history. */
+    /** Whether the row groups a parcel's mails, which the parcel lists in place of the history. */
     val grouped: Boolean get() = source.row.shipmentPages.isNotEmpty()
 
-    /** Whether the pages are messages of one conversation, which their first line counts. */
+    /** Whether the pages are messages of one conversation, which a word counts. */
     val conversation: Boolean get() = !grouped && state.messageCount(source.row) > 1
 
     fun inJunk(page: MailMessage): Boolean =
@@ -61,8 +64,8 @@ internal class PageLines(
         page.location.mailboxIds.any { source.folders[it]?.role == MailboxRole.Sent }
 
     /**
-     * The most room the lines of [page] can take, with every line there and open. The text gets it
-     * from the start, since an HTML page loads again for more.
+     * The most room the item and the words of a page with [content] can take, with everything there and
+     * open. The text gets it from the start, since an HTML page loads again for more.
      */
     fun room(
         page: MailMessage,
@@ -70,34 +73,35 @@ internal class PageLines(
         fontScale: Float,
     ): Dp {
         val line = ReadTokens.lineHeight
-        val files = content?.attachments.orEmpty()
-        return listOf(
-            line to conversation,
-            line to (act.reminders != null),
-            line * DELIVERY_ROOM to inSent(page),
-            // An invite with its answers, or a parcel with its number and the mails about it.
-            line * 2 to true,
-            line * UPDATES_ROOM to grouped,
-            line to files.isNotEmpty(),
-            ReadTokens.fileRowHeight * files.size + line to (files.size > 1),
-            line to (content?.html?.remoteContent == true),
-            line to (source.notice != null),
-        ).filter { (_, there) -> there }.fold(0.dp) { sum, (height) -> sum + height } * fontScale.coerceAtLeast(1f)
+        val files = content?.attachments.orEmpty().size
+        val text =
+            listOf(
+                // The item, with an invite's answers or a parcel's number under it.
+                ReadTokens.itemHeight + line * 2 to true,
+                line * REPLY_ROOM to inSent(page),
+                line * UPDATES_ROOM to grouped,
+                line * WORD_ROWS to true,
+                ReadTokens.fileRowHeight * files + ReadTokens.saveAllHeight to (files > 1),
+            ).filter { (_, there) -> there }.fold(0.dp) { sum, (height) -> sum + height }
+        return text * fontScale.coerceAtLeast(1f) + ReadTokens.itemMargin + ReadTokens.textGapUnderCard
     }
 }
 
-/** Lines of room for a failed delivery with the server's reply, and for a grouped parcel's earlier updates. */
-private const val DELIVERY_ROOM = 3
+/** Lines of room for a server's reply about a failed delivery, and for a grouped parcel's earlier updates. */
+private const val REPLY_ROOM = 2
 private const val UPDATES_ROOM = 3
+
+/** Large text and narrow screens wrap the row of words. */
+private const val WORD_ROWS = 2
 
 /** How many messages [row]'s Read view pages through; until the pages load, the row's count says. */
 internal fun ReadState.messageCount(row: MailMessage): Int =
     if (loaded) pages.size else row.conversation?.messageCount ?: 1
 
 /**
- * Everything the app knows about the page at [index], a line each on one surface: the message
- * history, that nobody replied, a failed delivery, what the mail is about, its files, and its
- * images. A line opens its room as it comes and closes it as it goes, so the text slides.
+ * What the app knows about the page at [index]: the one item it is opened for, on a card, then a row
+ * of words for the rest, then the files a word opened. Each opens its room as it comes and closes it
+ * as it goes, so the text slides.
  */
 @Composable
 internal fun ReadLines(
@@ -107,23 +111,29 @@ internal fun ReadLines(
     relayImages: RelayImages?,
 ) {
     val page = lines.state.pages.getOrNull(index) ?: return
-    val content = (body as? PageBody.Loaded)?.content
-    LineSlot(lines.source.notice) {
-        Caption(
-            it,
-            Modifier.padding(start = PageTokens.textInset, end = PageTokens.textInset, bottom = PageTokens.pageInset),
-            heading = false,
-        )
-    }
-    ContextLines {
-        LineSlot(index.takeIf { lines.conversation }) { HistoryLine(lines, it) }
-        lines.act.reminders?.let { NoReplyLine(page, it, lines.source.today) }
-        DeliveryLine(lines, page)
-        LineSlot(pageFact(lines, page, index, body)) { FactLine(lines, page, it) }
-        LineSlot(pageFiles(lines, page, content)) { FilesLine(lines, page, it) }
-        LineSlot(lines.look.imagesLine(page, body, relayImages)) { ImagesLine(it) }
-    }
+    val facts = pageFacts(lines, page, index, body).arranged()
+    val grow = rememberGrow(lines.state, gap = Spacing.s)
+    val words = pageWords(lines, page, index, body, facts.rest, relayImages, grow)
+    val files = pageFiles(lines, page, (body as? PageBody.Loaded)?.content)
+    LineSlot(facts.item) { MailCard(cardSides.padding(top = ReadTokens.itemMargin)) { PageItem(lines, page, it) } }
+    LineSlot(words.ifEmpty { null }) { MailWords(it, grow.modifier) }
+    FilesCard(lines, page, files, PageLine.Files, cardSides)
+    TextGap(underWords = words.isNotEmpty() && !lines.showsFiles(page, files, PageLine.Files))
 }
+
+/** The space to the mail's text, less under the row of words, whose tap areas have air of their own. */
+@Composable
+private fun TextGap(underWords: Boolean) {
+    val gap by animateDpAsState(
+        if (underWords) ReadTokens.textGapUnderWords else ReadTokens.textGapUnderCard,
+        motionTween(),
+        label = "Text gap",
+    )
+    Spacer(Modifier.height(gap))
+}
+
+/** The margins of a card on the page. */
+internal val cardSides: Modifier = Modifier.padding(horizontal = ReadTokens.itemMargin)
 
 /** The [line] for [value], which opens once there is one, and closes with the last one once it is gone. */
 @Composable

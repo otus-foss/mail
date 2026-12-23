@@ -27,10 +27,10 @@ class ReadHeaderShrinkTest {
     private val pages = fixtures.thread.map { if (it.id == "g") it.copy(body = LONG_BODY) else it }
 
     private fun show(palette: OtusPalette = OtusPalette.Otus) {
-        val context = fixtures.read(pages, setOf("in"))
-        compose.showRead(pages.first(), fixtures.actions(), context, setOf("in"), palette)
+        val context = fixtures.read(pages)
+        compose.showRead(pages.first(), fixtures.actions(), context, palette)
         compose.withStatusBar()
-        compose.waitForShown("6 of 6 messages")
+        compose.waitForShown("6 messages")
     }
 
     private fun scroll(by: Dp) {
@@ -47,12 +47,12 @@ class ReadHeaderShrinkTest {
         scroll(SCREENFUL)
         compose.onNodeWithContentDescription("Back").assertIsDisplayed()
         compose.onNode(hasContentDescription("More actions") and isShown()).assertIsDisplayed()
-        compose.shown("6 of 6 messages").assertDoesNotExist()
+        compose.shown("6 messages").assertDoesNotExist()
         compose.screenshot("read/scrolled")
         scroll(-NUDGE)
         sender.assertIsDisplayed()
         compose.screenshot("read/scrolled_back")
-        compose.shown("6 of 6 messages").performClick()
+        compose.shown("6 messages").performClick()
         compose.onAllNodes(isSelectable()).onFirst().assertExists()
     }
 

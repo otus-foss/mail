@@ -3,9 +3,9 @@ package com.otusfoss.mail.feature.read.presentation.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.otusfoss.core.designsystem.mail.read.components.MailWord
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_hide_image
-import com.otusfoss.core.designsystem.resources.symbol_image
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.rows.components.DetailLine
@@ -13,11 +13,8 @@ import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFolder
-import com.otusfoss.mail.core.messages.domain.RemoteImages
-import com.otusfoss.mail.core.messages.domain.inJunk
-import com.otusfoss.mail.core.messages.domain.isVerified
 import com.otusfoss.mail.core.messages.domain.orderedFolders
-import com.otusfoss.mail.core.messages.domain.showsRemoteImages
+import com.otusfoss.mail.core.messages.presentation.actions.ActionSwitch
 import com.otusfoss.mail.core.messages.presentation.fullLabel
 import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.presentation.PageBody
@@ -35,38 +32,16 @@ internal class ReadPageLook(
     private val read: ReadContext,
     private val state: ReadState,
     private val row: MailMessage,
-    private val known: Set<EmailAddressKey>?,
+    known: Set<EmailAddressKey>?,
     val folders: Map<String, MessageFolder>,
 ) {
     private val relay = RelayLook(read, state)
 
+    /** Whether the pages' remote images may load. */
+    val rule = ImageRule(read.privacy, state, row, known, folders)
+
     /** Checks where the pages' links go. */
     val links: LinkCheck get() = read.loads.links
-
-    /**
-     * Whether [page]'s remote images may load without asking; null while the known people that
-     * decide it are loading. A folder the account does not list yet counts as Spam, so images wait
-     * until it is known.
-     */
-    private fun allowed(page: MailMessage): Boolean? {
-        val setting = read.privacy.setting()
-        val people = known ?: if (setting == RemoteImages.Known) return null else emptySet()
-        val boxes = page.location.mailboxIds + page.location.mailboxId + row.location.mailboxId - ""
-        val inSpam = inJunk(boxes, folders) || boxes.any { it !in folders }
-        return showsRemoteImages(
-            setting,
-            page.sender.address,
-            page.sender.isVerified,
-            people,
-            read.privacy.allowed(),
-            inSpam,
-        )
-    }
-
-    private fun hasRemote(body: PageBody): Boolean = (body as? PageBody.Loaded)?.content?.html?.remoteContent == true
-
-    /** Whether [page]'s images show: the rule allows them, or the user showed them. */
-    private fun shows(page: MailMessage): Boolean = allowed(page) == true || state.bodies.imagesShown(page)
 
     /**
      * How [page]'s images show. On the relay route, given its [relayImages], the page never loads
@@ -78,12 +53,12 @@ internal class ReadPageLook(
         body: PageBody,
         relayImages: RelayImages? = null,
     ): PageImages {
-        val load = shows(page)
-        if (relayImages == null) return PageImages(load, { askToShow(page) }.takeIf { !load && hasRemote(body) })
+        val load = rule.shows(page)
+        if (relayImages == null) return PageImages(load, { askToShow(page) }.takeIf { !load && body.hasRemoteImages })
         val states = relayImages.states?.takeIf { load }
         val local = states?.let { relay.localImages(page, it) }
-        val waiting = load && hasRemote(body) && states == null
-        val onPlaceholder = { relay.prompt(page, relayImages, load) }.takeIf { hasRemote(body) }
+        val waiting = load && body.hasRemoteImages && states == null
+        val onPlaceholder = { relay.prompt(page, relayImages, load) }.takeIf { body.hasRemoteImages }
         return PageImages(load = false, onPlaceholder, local, waiting)
     }
 
@@ -94,7 +69,11 @@ internal class ReadPageLook(
         body: PageBody,
         hideQuote: Boolean,
     ): RelayImages? =
-        if (relay.on && hasRemote(body)) rememberRelayImages(read, page, body, hideQuote, shows(page)) else null
+        if (relay.on && body.hasRemoteImages) {
+            rememberRelayImages(read, page, body, hideQuote, rule.shows(page))
+        } else {
+            null
+        }
 
     /**
      * Asks in a toast whether to show [page]'s images, since a placeholder sits inside the message,
@@ -103,54 +82,58 @@ internal class ReadPageLook(
      */
     private fun askToShow(page: MailMessage) =
         read.effects.toasts.show(
-            ToastMessage("Images blocked", UiAction("Show") { state.bodies.showImages(page) }, group = ImagesPrompt),
+            ToastMessage(BLOCKED, UiAction("Show") { state.bodies.showImages(page) }, group = ImagesPrompt),
         )
 
     /**
-     * Whether [page]'s sender is not allowed to show remote images, so the ⋯ menu offers to always
-     * show them, also after the user showed them this time. Not for a sender the server did not
-     * confirm, since allowing that address would not load its images.
-     */
-    fun blocked(
-        page: MailMessage,
-        body: PageBody,
-    ): Boolean = hasRemote(body) && allowed(page) == false && page.sender.isVerified
-
-    /**
-     * The line about [page]'s images: blocked with Show, or shown this time with Hide; null once the
-     * sender may show them. It is there while the rule that may allow them is still loading too, when
-     * they are blocked all the same.
+     * The word about [page]'s images: Show images while they are blocked, which leaves once they show.
+     * It is there while the rule that may allow them is still loading too, when they are blocked all the
+     * same.
      *
-     * On the relay route, given [relayImages], Show loads them through the relay, and appears only
-     * when there is something to load. Shown images that are not all on the device have their status
-     * instead, such as Downloading images, and a shown page waits for its images' states before it
-     * says anything.
+     * On the relay route, given [relayImages], the word loads them through the relay, and only says that
+     * they are blocked where there is nothing to load. Shown images that are not all on the device have
+     * their status instead, such as Loading images.
      */
-    fun imagesLine(
+    fun imagesWord(
         page: MailMessage,
         body: PageBody,
         relayImages: RelayImages? = null,
-    ): ImagesNote? {
-        val shown = shows(page)
-        val status = relayImages?.takeIf { shown }?.let { relay.status(page, it) }
-        // A shown relay page waits for its images' states, so it never flashes Images shown.
-        val waiting = relayImages != null && shown && !relayImages.known
-        val nothingToSay = allowed(page) == true && status == null
-        if (!hasRemote(body) || waiting || nothingToSay) return null
-        val show =
-            if (relayImages ==
-                null
-            ) {
-                UiAction("Show") { state.bodies.showImages(page) }
-            } else {
-                relay.show(page, relayImages)
-            }
-        val hide = UiAction("Hide") { state.bodies.hideImages(page) }
-        return when {
-            status != null -> ImagesNote(status.kind.icon, status.kind.banner, status.load)
-            state.bodies.imagesShown(page) -> ImagesNote(Res.drawable.symbol_image, "Images shown", hide)
-            else -> ImagesNote(Res.drawable.symbol_hide_image, "Images blocked for privacy", show)
+    ): MailWord? =
+        when {
+            !body.hasRemoteImages -> null
+            rule.shows(page) -> relayImages?.let { relay.status(page, it) }?.word()
+            else -> blockedWord(page, relayImages)
         }
+
+    private fun blockedWord(
+        page: MailMessage,
+        relayImages: RelayImages?,
+    ): MailWord {
+        val show =
+            when (relayImages) {
+                null -> UiAction(SHOW_IMAGES) { state.bodies.showImages(page) }
+                else -> relay.show(page, relayImages)
+            }
+        return MailWord(
+            ImagesKey,
+            Res.drawable.symbol_hide_image,
+            if (show == null) BLOCKED else SHOW_IMAGES,
+            onClick = show?.onClick,
+        )
+    }
+
+    /**
+     * Showing [page]'s blocked images this time, or hiding them again; null while it has none or its
+     * sender may show them. The relay route only hides them, since its word says what a load does.
+     */
+    fun imagesSwitch(
+        page: MailMessage,
+        body: PageBody,
+    ): ActionSwitch? {
+        val bodies = state.bodies
+        val shown = bodies.imagesShown(page)
+        if (!rule.asks(page, body) || (relay.on && !shown)) return null
+        return ActionSwitch(shown) { show -> if (show) bodies.showImages(page) else bodies.hideImages(page) }
     }
 
     /**
@@ -171,3 +154,5 @@ internal class ReadPageLook(
             onPerson = read.services.person?.let { { person -> state.sheet = ReadSheet.Person(person) } },
         )
 }
+
+private const val SHOW_IMAGES = "Show images"

@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.messages.domain.MailScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
@@ -147,6 +148,9 @@ interface EditedList {
     fun refresh()
 
     fun report(text: String)
+
+    /** Each [report] as it comes, for a page over the list. */
+    val failures: Flow<String>
 }
 
 /** A list or Read view that shows edits as they happen. */

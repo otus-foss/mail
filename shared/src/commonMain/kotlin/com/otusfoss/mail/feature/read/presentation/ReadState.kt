@@ -68,6 +68,9 @@ class ReadState(
     /** The lines the user opened in place, such as a page's files. */
     internal val openLines = OpenLines()
 
+    /** The pages whose code the user copied since the mail opened, which keep it with its next step. */
+    internal val copiedCodes = mutableStateSetOf<String>()
+
     private val scrolls = mutableMapOf<String, PageScroll>()
 
     /** Where [page] is scrolled to. */
@@ -180,7 +183,7 @@ internal data class GrownReadLine(
 }
 
 /** A line that opens in place and pushes the text down. */
-internal enum class PageLine { Files, Parcel, Delivery }
+internal enum class PageLine { Files, PinnedFiles, Parcel, Delivery }
 
 /** Which lines are open, by the message or conversation they belong to. */
 @Stable
@@ -198,23 +201,23 @@ internal class OpenLines {
     ) {
         if (!open.remove(id to line)) open += id to line
     }
+
+    fun close(
+        id: String,
+        line: PageLine,
+    ) {
+        open.remove(id to line)
+    }
 }
 
-/** The newsletter line: before unsubscribing, after it, and after archiving the older mail too. */
-enum class NewsletterStep { Subscribed, Unsubscribed, Archived }
-
-/** The messages whose newsletter line archived the list's older mail, while the app runs. */
+/** The mails whose one-time code the user copied, while the app runs, so a reopened one no longer leads with it. */
 @Stable
-class ArchivedNewsletters {
+class CopiedCodes {
     private val ids = mutableStateSetOf<String>()
 
     operator fun contains(message: MailMessage): Boolean = message.id in ids
 
-    fun add(message: MailMessage) {
+    operator fun plusAssign(message: MailMessage) {
         ids += message.id
-    }
-
-    fun remove(message: MailMessage) {
-        ids -= message.id
     }
 }

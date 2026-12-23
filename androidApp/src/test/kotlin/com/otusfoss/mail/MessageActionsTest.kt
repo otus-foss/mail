@@ -7,6 +7,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -162,8 +164,21 @@ class MessageActionsTest {
     fun aRefusedMarkIsUndoneAndReported() {
         server.refuseUpdates = true
         openMessage(MailBehavior(read = ReadBehavior(markReadOnOpen = false)))
-        chooseFromMenu("Flag")
-        compose.waitForText("Couldn't change the message")
+        compose.onNodeWithContentDescription("More actions").performClick()
+        compose.onNodeWithText("Flag").performScrollTo()
+        // The toast closes on its timer, which an idle wait would run out.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Flag").performClick()
+        compose.waitFor {
+            compose.mainClock.advanceTimeByFrame()
+            compose
+                .onAllNodesWithText(
+                    "Couldn't change the message",
+                    substring = true,
+                ).fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        compose.mainClock.autoAdvance = true
         assertTrue(menuOffers("Flag"))
         assertFalse(menuOffers("Unflag"))
     }
@@ -180,12 +195,13 @@ class MessageActionsTest {
     }
 
     @Test
-    fun theAlsoInLinesFoldersSheetAddsTheConversationToATickedFolder() {
+    fun theFoldersSheetAddsTheConversationToATickedFolder() {
         server.alsoIn += "r"
         openMessage(MailBehavior(read = ReadBehavior(markReadOnOpen = false)))
-        // The inbox is the folder the message was opened from, so the line names only Receipts.
-        compose.waitForShown("Also in Receipts").performClick()
-        compose.onNode(hasText("Amazon") and hasClickAction()).performClick()
+        compose.onNodeWithContentDescription("Show details", substring = true).performClick()
+        compose.onAllNodes(hasText("Receipts", substring = true) and hasClickAction()).onFirst().performClick()
+        // The sheet is over the panel, which offers the folder too.
+        compose.onAllNodes(hasText("Amazon") and hasClickAction()).onLast().performClick()
         compose.onNode(hasContentDescription("Done") and hasClickAction()).performClick()
         val add = lastUpdate()
         // The whole conversation goes in one call, each email adding only the ticked folder.

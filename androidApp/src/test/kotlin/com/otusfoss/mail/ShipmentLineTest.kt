@@ -76,7 +76,7 @@ class ShipmentLineTest {
             CompositionLocalProvider(LocalUriHandler provides browser) {
                 OtusTheme(palette(theme)) {
                     ProvideTextStyle(panelTextStyle()) {
-                        MessageScreen(message, fixtures.actions(), null, context, setOf("in"), onClose = {})
+                        MessageScreen(message, fixtures.actions(), context, onClose = {})
                     }
                 }
             }

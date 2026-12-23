@@ -84,7 +84,7 @@ class ReadLinksTest {
             CompositionLocalProvider(LocalUriHandler provides browser) {
                 OtusTheme(palette(theme)) {
                     ProvideTextStyle(panelTextStyle()) {
-                        MessageScreen(message, ReadViewFixtures.actions(), null, context, emptySet(), onClose = {})
+                        MessageScreen(message, ReadViewFixtures.actions(), context, onClose = {})
                     }
                 }
             }
