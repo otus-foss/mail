@@ -52,7 +52,7 @@ class MoveToButtonsTest {
         pick("Move to folder…")
         pick("Receipts")
         done()
-        top("Zen mode").performClick()
+        top("Move").performClick()
         pick("Move to folder…")
         // A folder another slot moves to would trade places with it.
         compose.onNodeWithText("Swaps with Button 1").assertExists()
@@ -68,7 +68,7 @@ class MoveToButtonsTest {
 
         val expected =
             ActionBarLayout(
-                listOf(MoveTo(listOf("Receipts", "Amazon")), MailAction.Move, MoveTo(listOf("Travel"))),
+                listOf(MoveTo(listOf("Receipts", "Amazon")), MoveTo(listOf("Travel"))),
                 MailAction.Reply,
             )
         assertEquals(

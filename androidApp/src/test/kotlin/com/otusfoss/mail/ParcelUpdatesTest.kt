@@ -87,23 +87,25 @@ class ParcelUpdatesTest {
     }
 
     @Test
-    fun theCardListsEarlierUpdatesUnderTheNewest() {
+    fun theOpenLineListsEarlierUpdatesUnderTheNewest() {
         show(row)
-        compose.onNodeWithText("Out for delivery").assertIsDisplayed()
-        compose.onNodeWithText("In transit").assertIsDisplayed()
-        compose.onNodeWithText("Label created").assertIsDisplayed()
+        compose.shown("In transit").assertDoesNotExist()
+        compose.shown("Out for delivery").performClick()
+        compose.shown("In transit").assertIsDisplayed()
+        compose.shown("Label created").assertIsDisplayed()
         compose.screenshot("read/parcel_updates")
     }
 
     @Test
     fun tappingAnUpdateTurnsToItsMailAndKeepsTheNewestStatus() {
         show(row)
-        compose.onNodeWithText("In transit").performClick()
+        compose.shown("Out for delivery").performClick()
+        compose.shown("In transit").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Ihre Sendung ist unterwegs").assertIsDisplayed()
-        compose.onNodeWithText("Out for delivery").assertIsDisplayed()
+        compose.shown("Out for delivery").assertIsDisplayed()
         compose
-            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true) and isShown())
             .assert(SemanticsMatcher("names In transit") { it.config.toString().contains("In transit") })
         compose.screenshot("read/parcel_updates_earlier")
     }

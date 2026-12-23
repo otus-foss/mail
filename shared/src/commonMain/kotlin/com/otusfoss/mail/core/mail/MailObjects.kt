@@ -2,10 +2,12 @@ package com.otusfoss.mail.core.mail
 
 import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapType
+import com.otusfoss.core.json.types.toUtcDateOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlin.time.Instant
 
 /** Mailbox objects (RFC 8621, section 2). */
 val MailboxType: JmapType<MailboxObject> = JmapType("Mailbox", JmapCapability.MAIL, MailboxObject.serializer())
@@ -187,6 +189,13 @@ data class EmailObject(
     @SerialName(RETURN_PATH_PROPERTY)
     val returnPath: String? = null,
 ) {
+    /**
+     * When this email arrived, the one reading of its [receivedAt] (section 4.1.2.1) every feature
+     * uses; null when the server sent something that is not a date. A list row asks for it several
+     * times, so it is read once.
+     */
+    internal val received: Instant? by lazy(LazyThreadSafetyMode.PUBLICATION) { receivedAt.toUtcDateOrNull() }
+
     /** Whether a mailing list or newsletter sent it. */
     val fromList: Boolean
         get() = listId != null || !listUnsubscribe.isNullOrEmpty()
@@ -277,22 +286,4 @@ data class VacationResponseObject(
     val toDate: String? = null,
     val textBody: String? = null,
     val htmlBody: String? = null,
-)
-
-/** Only the thread of each Email, to find the rest of a conversation (RFC 8621, section 3). */
-val EmailThreadType: JmapType<EmailThread> = JmapType("Email", JmapCapability.MAIL, EmailThread.serializer())
-
-@Serializable
-data class EmailThread(
-    val id: String,
-    val threadId: String = "",
-)
-
-/** A conversation's Emails, oldest first (RFC 8621, section 3). */
-val ThreadType: JmapType<ThreadObject> = JmapType("Thread", JmapCapability.MAIL, ThreadObject.serializer())
-
-@Serializable
-data class ThreadObject(
-    val id: String,
-    val emailIds: List<String> = emptyList(),
 )

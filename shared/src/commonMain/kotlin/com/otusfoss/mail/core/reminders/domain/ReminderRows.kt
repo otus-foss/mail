@@ -67,3 +67,7 @@ internal fun MailMessage.returnedBy(
         )
     }
 }
+
+/** This row without what a reminder changed about it, as a search of all mail shows it. */
+internal fun MailMessage.unreminded(): MailMessage =
+    if (placedBy == null) this else copy(placedBy = null, returnedLine = null, awaited = null)

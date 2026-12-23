@@ -21,16 +21,6 @@ fun DateFormatter.shortLabel(
 fun DateFormatter.fullLabel(received: ReceivedAt): String =
     "${formatNamedDay(LocalDate.parse(received.date), withYear = true)}, ${received.time}"
 
-/**
- * Where a page sits in its conversation, counted from the oldest message: the pages run newest
- * first, so [index] 0 of [count] 6 is "6/6 · 12 Oct".
- */
-fun positionDetail(
-    index: Int,
-    count: Int,
-    date: String,
-): String = "${threadNumber(index, count)}/$count · $date"
-
 /** The place in its conversation, oldest first, of the page at [index] of [count] newest-first pages. */
 fun threadNumber(
     index: Int,

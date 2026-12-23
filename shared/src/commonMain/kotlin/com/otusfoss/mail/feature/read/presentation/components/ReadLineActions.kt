@@ -22,13 +22,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * What the strips below a page do with its files and its mailing list. Downloads and requests run
+ * What the lines above a page's text do with its files and its mailing list. Downloads and requests run
  * in the process's scope, so they finish after the page closes, and say how they went in a toast.
  * A file is downloaded to the device once, for its thumbnail, Open, and Save alike; see
  * [AttachmentTransfers]. [left] holds the lists the user left. [openLink] opens a web page outside the
- * app. Show the web prompt of [leaving] once beside the strips.
+ * app. Show the web prompt of [leaving] once beside them.
  */
-internal class ReadStripActions(
+internal class ReadLineActions(
     private val read: ReadContext,
     private val left: State<LeftNewsletters>,
     internal val openLink: (String) -> Unit,
@@ -38,7 +38,7 @@ internal class ReadStripActions(
     internal val transfers =
         AttachmentTransfers(read.services.files.downloads, read.services.files.saved, toasts, read.effects.launch)
 
-    /** How the strip leaves a list; null without newsletter services. */
+    /** How the newsletter line leaves a list; null without newsletter services. */
     internal val leaving =
         read.services.newsletters?.let {
             UnsubscribeFlow(it, read.effects.unsubscriptions, read.effects.toasts, read.effects.launch)
@@ -68,7 +68,7 @@ internal class ReadStripActions(
     ) = transfers.loadKept(message, files)
 
     /**
-     * A small picture of [file] for the strip, when it is an image small enough to download just
+     * A small picture of [file], when it is an image small enough to download just
      * for that: up to [THUMBNAIL_MAX_BYTES] on Wi-Fi, [METERED_THUMBNAIL_MAX_BYTES] on mobile data
      * or with Data Saver on. Null for other files or when it cannot be had. An image without a
      * size is skipped, because only a known size keeps the download within the limit.
@@ -96,7 +96,7 @@ internal class ReadStripActions(
     /** Why a mail came back; null where nothing keeps reminders. */
     val reminders get() = read.services.reminders
 
-    /** Where the newsletter strip of [message], whose list takes [how], stands. */
+    /** Where the newsletter line of [message], whose list takes [how], stands. */
     fun step(
         message: MailMessage,
         how: Unsubscribe,
@@ -124,7 +124,7 @@ internal class ReadStripActions(
     }
 
     /**
-     * Archives the [list]'s older mail, after unsubscribing. The strip goes at once and the mail
+     * Archives the [list]'s older mail, after unsubscribing. The line goes at once and the mail
      * moves only when the Undo toast closes, as with [unsubscribe].
      */
     fun archiveOlder(
@@ -146,7 +146,7 @@ internal class ReadStripActions(
     }
 }
 
-/** The largest image the strip downloads only to show its picture, on Wi-Fi, which fits most phone photos. */
+/** The largest image the app downloads only to show its picture, on Wi-Fi, which fits most phone photos. */
 private const val THUMBNAIL_MAX_BYTES = 20L * 1024 * 1024
 
 /** The same on mobile data or with Data Saver on, which mostly fits screenshots. */

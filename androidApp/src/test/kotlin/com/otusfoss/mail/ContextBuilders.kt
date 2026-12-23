@@ -140,7 +140,7 @@ internal class ReadContextBuilder {
         )
     var effects = ReadEffects(ToastState(), launch = {}, ArchivedNewsletters())
     var display =
-        ReadDisplay(showQuotes = { false }, zen = { false }, setZen = {})
+        ReadDisplay(showQuotes = { false })
     var own = OwnAddresses(emptyMap())
     var loadContent: (MailMessage) -> Flow<MessageContent?> = { flowOf(null) }
     var onCompose: (ComposeRequest) -> Unit = {}

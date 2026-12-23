@@ -11,7 +11,6 @@ import com.otusfoss.mail.core.messages.presentation.actions.MoveOptions
 import com.otusfoss.mail.core.messages.presentation.actions.OfferedAction
 import com.otusfoss.mail.core.messages.presentation.actions.PageExtras
 import com.otusfoss.mail.core.messages.presentation.actions.PageSubject
-import com.otusfoss.mail.core.messages.presentation.actions.ZenSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.barFor
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.actions.showsSuggestedMove
@@ -31,14 +30,13 @@ internal class ReadActions(
 
 /**
  * The Read view's actions on the [parts]' row, with the bar's big button replying to all of the
- * [page]'s people or to its sender, and Zen mode through [zen].
+ * [page]'s people or to its sender.
  * [extras] is what only this view can do with the page.
  */
 @Composable
 internal fun rememberReadActions(
     parts: ReadParts,
     page: MailMessage,
-    zen: ZenSwitch,
     extras: PageExtras,
 ): ReadActions {
     val row = parts.row
@@ -54,7 +52,7 @@ internal fun rememberReadActions(
             actions,
             listOf(row),
             moves = MoveOptions(parts.moveChoice::choose, suggestion),
-            page = PageSubject(page, role, replies.onCompose, forward, replies.scheduled, zen, extras),
+            page = PageSubject(page, role, replies.onCompose, forward, replies.scheduled, extras),
             onChosen = parts::close,
         )
     return ReadActions(

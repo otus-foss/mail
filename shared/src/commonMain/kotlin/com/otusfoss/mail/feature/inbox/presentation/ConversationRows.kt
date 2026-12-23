@@ -74,10 +74,9 @@ data class RowLook(
 }
 
 /**
- * One conversation row, worked out before composition so scrolling only draws. [read] rows step
- * back unless they are selected. [size] is how tall the row is. [badge] is the address the
- * conversation came to, shown only when the list mixes addresses. [code] is the one-time code its
- * subject and preview give.
+ * One conversation row as its list draws it. [read] rows step back unless they are selected. [size]
+ * is how tall the row is. [badge] is the address the conversation came to, shown only when the list
+ * mixes addresses. [code] is the one-time code its subject and preview give.
  */
 data class ConversationRowModel(
     val text: CompactRowText,
@@ -90,26 +89,21 @@ data class ConversationRowModel(
 )
 
 /**
- * Each of [messages]' rows by message id, with the badge of the address each came to when
- * [mixed], by default when they came to several of the user's addresses.
+ * [message]'s row, with the badge of the address it came to when the list is [mixed]. Finding codes
+ * and parcels takes the most time, so a list works a row out when it shows, not for all its mail.
  */
-fun conversationRows(
-    messages: List<MailMessage>,
+fun conversationRow(
+    message: MailMessage,
     look: RowLook,
     dateFormatter: DateFormatter,
     today: LocalDate,
-    mixed: Boolean = mixesAddresses(messages, look.own),
-): Map<String, ConversationRowModel> {
-    val receivedOn = messages.associate { it.id to it.receivedOn(look.own) }
-    return messages.associate { message ->
-        message.id to
-            message.rowModel(
-                look,
-                receivedOn[message.id]?.takeIf { mixed },
-                message.dateLabel(look.layout, dateFormatter, today),
-            )
-    }
-}
+    mixed: Boolean,
+): ConversationRowModel =
+    message.rowModel(
+        look,
+        message.receivedOn(look.own).takeIf { mixed },
+        message.dateLabel(look.layout, dateFormatter, today),
+    )
 
 /** Whether [messages] came to more than one of the user's addresses, so their rows say which. */
 fun mixesAddresses(

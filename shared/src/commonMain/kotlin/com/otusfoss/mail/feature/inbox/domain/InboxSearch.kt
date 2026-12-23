@@ -1,16 +1,10 @@
 package com.otusfoss.mail.feature.inbox.domain
 
-import com.otusfoss.mail.core.messages.domain.FilterSort
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MailboxScope
-import com.otusfoss.mail.core.messages.domain.QuickFacet
-import com.otusfoss.mail.core.messages.domain.ReadStatus
-import com.otusfoss.mail.core.messages.domain.RowPlacement
-import com.otusfoss.mail.core.messages.domain.TypeFacet
-import com.otusfoss.mail.core.messages.domain.listedAt
 
 data class InboxSearch(
     val query: String = "",
@@ -32,69 +26,11 @@ enum class SearchField { Anywhere, Subject, Body }
 fun InboxSearch.toggled(only: SearchField): InboxSearch =
     copy(field = if (field == only) SearchField.Anywhere else only)
 
-/**
- * All whitespace-separated terms must match; terms can match different message fields. The
- * [filters] the loaded data can tell, such as Unread or Flagged, apply here too, so mail changed
- * since it loaded and mail from sources without a server follow them. [filters] also set the order,
- * after the upcoming rows, which come first and the soonest first; see [RowPlacement].
- */
-fun searchMessages(
-    messages: List<MailMessage>,
-    search: InboxSearch,
-    filters: InboxFilters = InboxFilters(),
-): List<MailMessage> {
-    val terms =
-        search.query
-            .trim()
-            .split(Regex("\\s+"))
-            .filter(String::isNotEmpty)
-    val newestFirst = compareByDescending<MailMessage> { it.listedAt }
-    val (upcoming, listed) =
-        messages
-            .filter { message -> message.isMatch(search, filters, terms) }
-            .partition { it.placedBy?.upcoming == true }
-    return upcoming.sortedBy { it.placedBy?.at } +
-        listed.sortedWith(if (filters.sort == FilterSort.NewestFirst) newestFirst else newestFirst.reversed())
-}
+/** The whitespace-separated words of the query, all of which must match. */
+val InboxSearch.terms: List<String>
+    get() = query.split(WHITESPACE).filter(String::isNotEmpty)
 
-private fun MailMessage.isMatch(
-    search: InboxSearch,
-    filters: InboxFilters,
-    terms: List<String>,
-): Boolean =
-    matchesFilters(this, search) &&
-        passes(filters) &&
-        terms.all { term -> searchedText(search.field).any { it.contains(term, ignoreCase = true) } }
-
-private fun MailMessage.searchedText(field: SearchField): List<String> =
-    when (field) {
-        SearchField.Anywhere -> listOf(subject, body, sender.name, sender.address)
-        SearchField.Subject -> listOf(subject)
-        SearchField.Body -> listOf(body)
-    }
-
-private fun matchesFilters(
-    message: MailMessage,
-    search: InboxSearch,
-): Boolean =
-    (search.senders.isEmpty() || message.sender.address in search.senders) &&
-        (!search.withFiles || message.attributes.attachments.isNotEmpty()) &&
-        (search.dateStart == null || message.received.date >= search.dateStart) &&
-        (search.dateEnd == null || message.received.date <= search.dateEnd) &&
-        (search.mailboxes.isEmpty() || search.mailboxes.any { it.matches(message.location) }) &&
-        (search.accounts.isEmpty() || message.location.accountId in search.accounts)
-
-/** Whether the message meets [filters] as far as its loaded marks tell; the server checks the rest. */
-private fun MailMessage.passes(filters: InboxFilters): Boolean =
-    when (filters.status) {
-        ReadStatus.All -> true
-        ReadStatus.Unread -> attributes.unread
-        ReadStatus.Read -> !attributes.unread
-    } &&
-        (!filters.has(QuickFacet.Flagged) || attributes.flagged) &&
-        (!filters.has(QuickFacet.Attachments) || attributes.attachments.isNotEmpty()) &&
-        (!filters.has(QuickFacet.Conversations) || conversation?.exchanged == true) &&
-        (!filters.has(TypeFacet.CalendarInvites) || attributes.invite)
+private val WHITESPACE = Regex("\\s+")
 
 /**
  * The mailbox and account scope to load; null while both match [default]'s scope.

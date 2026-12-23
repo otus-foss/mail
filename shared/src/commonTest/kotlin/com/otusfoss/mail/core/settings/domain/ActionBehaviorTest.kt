@@ -70,7 +70,6 @@ class ActionBehaviorTest {
     @Test
     fun aCopiedBarKeepsWhatTheTargetOffersAndItsOwnMainButtonOtherwise() {
         val actions = ActionBehavior()
-        // Zen needs one open message, so a selection leaves it out.
         val selection = ActionBarLayout(listOf(MailAction.Trash), MailAction.Move)
         assertEquals(selection, actions.copiedBar(ActionBarPlace.Message, ActionBarPlace.Selection, readLater = false))
         assertEquals(

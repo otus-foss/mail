@@ -86,6 +86,6 @@ class SettingsFileRestoreTest {
         compose.onNodeWithText("Replace").assertIsSelected()
         assertEquals(before, behavior.behavior)
         compose.onNodeWithText("Import").performClick()
-        compose.waitForFile { behavior.behavior.read.zen }
+        compose.waitForFile { behavior.behavior.read.showQuotes }
     }
 }

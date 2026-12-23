@@ -81,6 +81,6 @@ private fun MailAction.alertRun(): AlertRun? =
         MailAction.FollowUp, MailAction.NewMail, MailAction.Search, MailAction.Filters, MailAction.MarkAllRead,
         MailAction.EmptyFolder, MailAction.Send, MailAction.Attach, MailAction.Discard, MailAction.AllActions,
         MailAction.EditScheduled, MailAction.SendNow, MailAction.Unsubscribe, MailAction.BlockSender,
-        MailAction.ShowImages, MailAction.SelectAll, MailAction.ScheduleSend, MailAction.CancelSend, MailAction.Zen,
+        MailAction.ShowImages, MailAction.SelectAll, MailAction.ScheduleSend, MailAction.CancelSend,
         -> null
     }

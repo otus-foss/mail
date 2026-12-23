@@ -81,7 +81,7 @@ class SettingsPagesTest {
         compose.onNodeWithText("Email accounts").performClick()
         compose.onNodeWithText("Connect an account").assertIsDisplayed()
         compose.onNodeWithContentDescription("Server").assertDoesNotExist()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         compose.onNodeWithText("Appearance").assertIsDisplayed()
     }
 
@@ -89,7 +89,7 @@ class SettingsPagesTest {
     fun systemBackFromSettingsReturnsToTheInboxInsteadOfClosingMail() {
         openSettings()
         compose.onNodeWithText("Appearance").assertIsDisplayed()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         compose.onNodeWithText("Appearance").assertDoesNotExist()
         assertFalse(compose.activity.isFinishing)
     }

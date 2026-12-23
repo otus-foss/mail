@@ -17,7 +17,7 @@ UTF-8 JSON, saved as `Otus Mail settings.json`:
     ],
     "sections": {
         "appearance": { "theme": "black #5B8CFF", "date_format": "..." },
-        "reading": { "read_zen": true },
+        "reading": { "show_quotes": true },
         "folder_colors": { "1:1": "Orange" },
         "pinned_addresses": { "1": ["team@example.org"] }
     }
@@ -49,7 +49,7 @@ is in no section and has no reason to be left out.
 | Mail behavior: inbox, pills, filter panel, list, categories and their senders, Read later | `inbox` | |
 | Mail behavior: sidebar, start page, letter index side | `sidebar` | |
 | Mail behavior: swipes and action bars | `actions` | |
-| Mail behavior: mark as read, quotes, full-screen reading, download ahead | `reading` | |
+| Mail behavior: mark as read, quotes, download ahead | `reading` | |
 | Mail behavior: signature in replies, undo send | `writing` | |
 | Mail behavior: load images, photo details, avatars, screen, keyboard | `privacy` | |
 | Mail behavior: alert buttons, update toasts | `alerts` | |

@@ -3,7 +3,7 @@ package com.otusfoss.mail
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 
-/** Settings of another device: Ada's and Grace's folder colors, a pinned address, and full-screen reading. */
+/** Settings of another device: Ada's and Grace's folder colors, a pinned address, and quoted text shown. */
 internal const val SETTINGS = """{
     "accounts": [
         {"id": "1", "address": "ada@example.org", "folders": {"1": ["Receipts"]}},
@@ -11,7 +11,7 @@ internal const val SETTINGS = """{
     ],
     "sections": {
         "appearance": {"font": "default"},
-        "reading": {"read_zen": true},
+        "reading": {"show_quotes": true},
         "folder_colors": {"1:1": "Orange", "1:2": "Blue"},
         "pinned_addresses": {"1": ["team@example.org"]}
     },

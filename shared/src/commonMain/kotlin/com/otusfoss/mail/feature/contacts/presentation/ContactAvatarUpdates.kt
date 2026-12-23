@@ -11,30 +11,40 @@ import com.otusfoss.core.avatar.avatarStyle
 import com.otusfoss.core.avatar.isAvatarCard
 import com.otusfoss.core.jscontact.Card
 import com.otusfoss.core.jscontact.Media
+import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.feature.contacts.domain.ContactStore
 import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
 import com.otusfoss.mail.feature.contacts.domain.photo
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
 
 /**
  * Gives sender avatars the photos of the contact list the device already has, so mail shows them
  * at once and without asking the server. Mail to a login uses that login's cards first; while
  * [allAccounts] is on, an address with no photo there takes one from another login's card. An
- * address whose photo changed or went is looked up again. Then [refresh] redraws the mail.
+ * address whose photo changed or went is looked up again. Then [refresh] redraws the mail, unless
+ * its avatars already showed all this, as at most launches. [store] keeps which addresses have a
+ * photo and where a linked one is, so ones changed or removed while Mail was closed go too. Photos
+ * are read on [decoding].
  */
 internal class ContactAvatarUpdates(
     private val avatars: AvatarService,
+    private val store: DeviceStore<String, String>?,
     private val scope: CoroutineScope,
     private val allAccounts: () -> Boolean,
     private val refresh: () -> Unit,
+    private val decoding: CoroutineContext = Dispatchers.Default,
 ) {
     private val lock = Mutex()
     private var contacts: ContactsSnapshot? = null
 
-    // The photo each address was last given, so only changes reach the avatar cache.
-    private var given = emptyMap<PhotoAddress, ShownAvatar?>()
+    // The photo each address was last given, so only changes reach the avatar cache; null before the first.
+    private var given: Map<PhotoAddress, ShownAvatar?>? = null
 
     /** Makes mail show the photos of [snapshot], the contact list as it is now. */
     fun shown(snapshot: ContactsSnapshot) {
@@ -47,19 +57,59 @@ internal class ContactAvatarUpdates(
         scope.launch {
             val changed =
                 lock.withLock {
-                    val wanted = contacts?.let { contactPhotos(it, allAccounts()) } ?: return@launch
-                    // At first every address counts, so photos removed while Mail was closed go too.
-                    val changes = (given.keys + wanted.keys).filter { it !in given || given[it] != wanted[it] }
-                    changes.forEach { address ->
-                        avatars.saved(AvatarRequest(address.loginId, address.email), wanted[address]?.toAvatar())
-                    }
+                    val shown = contacts ?: return@launch
+                    val everywhere = allAccounts()
+                    val wanted = withContext(decoding) { contactPhotos(shown, everywhere) }
+                    val changes = given?.let { changed(it, wanted) } ?: changedSince(kept(), wanted)
+                    val found =
+                        withContext(decoding) {
+                            changes.map { avatars.saved(AvatarRequest(it.loginId, it.email), wanted[it]?.toAvatar()) }
+                        }
                     given = wanted
-                    changes.isNotEmpty()
+                    keep(wanted.photos())
+                    found.any { it }
                 }
             if (changed) refresh()
         }
     }
+
+    private fun changed(
+        given: Map<PhotoAddress, ShownAvatar?>,
+        wanted: Map<PhotoAddress, ShownAvatar?>,
+    ): Set<PhotoAddress> = (given.keys + wanted.keys).filter { it !in given || given[it] != wanted[it] }.toSet()
+
+    /** The addresses to give their photo at launch: the avatar cache itself tells whether an inline one is new. */
+    private fun changedSince(
+        kept: Map<PhotoAddress, String>?,
+        wanted: Map<PhotoAddress, ShownAvatar?>,
+    ): Set<PhotoAddress> {
+        val photos = wanted.photos()
+        return (kept?.keys.orEmpty() + wanted.keys)
+            .filter { kept == null || kept[it] != photos[it] || photos[it] == INLINE }
+            .toSet()
+    }
+
+    /** The photos the last run gave, as [photos] names them; null when none were kept, so every address counts. */
+    private fun kept(): Map<PhotoAddress, String>? =
+        store
+            ?.read()
+            ?.let(ContactStore.PHOTOS::of)
+            ?.flatMap { (login, photos) -> photos.map { (email, photo) -> PhotoAddress(login, email) to photo } }
+            ?.toMap()
+
+    private fun keep(photos: Map<PhotoAddress, String>) {
+        if (photos == kept()) return
+        val byLogin =
+            photos.entries
+                .groupBy({ it.key.loginId }, { it.key.email to it.value })
+                .mapValues { (_, emails) -> emails.toMap() }
+        store?.update { it + ContactStore.PHOTOS.entry(byLogin) }
+    }
 }
+
+/** Where the photo of each address that has one is, or [INLINE] for one on its card. */
+private fun Map<PhotoAddress, ShownAvatar?>.photos(): Map<PhotoAddress, String> =
+    entries.mapNotNull { (address, shown) -> shown?.let { address to (it.link ?: INLINE) } }.toMap()
 
 /** An address as mail to one login sees it. */
 internal data class PhotoAddress(
@@ -67,10 +117,11 @@ internal data class PhotoAddress(
     val email: String,
 )
 
-/** What an address shows: an avatar [style] from an avatar card, else a [photo]. */
+/** What an address shows: an avatar [style] from an avatar card, else a [photo], else one the server has at [link]. */
 internal data class ShownAvatar(
     val photo: Media? = null,
     val style: AvatarStyle? = null,
+    val link: String? = null,
 ) {
     fun toAvatar(): ContactAvatar? =
         style?.let(ContactAvatar::Styled)
@@ -84,9 +135,9 @@ internal data class ShownAvatar(
  * may write and that nobody shared with them; only own cards count as avatar cards, so a shared
  * book or another login cannot replace the user's choice. A Website style counts only on an own
  * card of the same login, since it fetches the website icon with Website icons off. Other styles
- * draw nothing from the network and count on any card, as in core's server lookup. Null for an
- * address whose cards have no style and no inline photo, so a photo stored as a link or a blob is
- * still found on the server.
+ * draw nothing from the network and count on any card, as in core's server lookup. An address whose
+ * cards have no style and no inline photo has only where a photo stored as a link or a blob is, so
+ * it is still found on the server, or null without one.
  */
 internal fun contactPhotos(
     snapshot: ContactsSnapshot,
@@ -113,7 +164,10 @@ internal fun contactPhotos(
                         found
                             .sortedWith(
                                 compareBy({ it.loginId != login }, { !it.own }, { !(it.own && it.card.isAvatarCard) }),
-                            ).firstNotNullOfOrNull { it.shownTo(login) }
+                            ).let { cards ->
+                                cards.firstNotNullOfOrNull { it.shownTo(login) }
+                                    ?: cards.firstNotNullOfOrNull { it.linked() }
+                            }
                 }
         }.toMap()
 }
@@ -129,6 +183,15 @@ private class PhotoEntry(
             ?.takeIf { it.mark != AvatarMark.Website || (own && loginId == login) }
             ?.let { ShownAvatar(style = it) }
             ?: card.photo?.takeIf { it.inlineBytes() != null }?.let { ShownAvatar(photo = it) }
+
+    fun linked(): ShownAvatar? =
+        card.photo
+            ?.let { it.blobId ?: it.uri }
+            ?.ifEmpty { null }
+            ?.let { ShownAvatar(link = it) }
 }
+
+/** Marks a photo the card itself holds. */
+private const val INLINE = ""
 
 private const val DEFAULT_PHOTO_TYPE = "image/jpeg"

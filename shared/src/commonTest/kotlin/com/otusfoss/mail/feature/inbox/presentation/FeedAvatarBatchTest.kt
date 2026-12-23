@@ -46,7 +46,7 @@ class FeedAvatarBatchTest {
                         request,
                         _,
                         ->
-                        image.also { delay(arrivals.getValue(request.name)) }
+                        image.also { delay(arrivals.getValue(request.name) - testScheduler.currentTime) }
                     },
                 )
             var messages = arrivals.keys.map(::message)

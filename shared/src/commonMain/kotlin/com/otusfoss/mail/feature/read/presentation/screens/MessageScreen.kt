@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.read.presentation.screens
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -17,79 +17,69 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.otusfoss.core.designsystem.mail.read.components.TurnDotsPill
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
-import com.otusfoss.core.designsystem.shared.overlays.components.LocalSheetPull
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.core.designsystem.shared.overlays.components.rememberConfirmation
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
 import com.otusfoss.core.designsystem.shared.pages.elements.PageSurface
 import com.otusfoss.core.designsystem.shared.pages.elements.hiddenWhen
-import com.otusfoss.core.designsystem.shared.pages.elements.holdsSpace
 import com.otusfoss.core.designsystem.shared.panels.components.GROWN_LAST_STOP
 import com.otusfoss.core.designsystem.theme.motion.MotionCurve
 import com.otusfoss.core.designsystem.theme.motion.MotionSpeed
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
+import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.withContent
 import com.otusfoss.mail.core.messages.presentation.MessageActions
-import com.otusfoss.mail.core.messages.presentation.actions.ZenSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.rememberMoveChoice
 import com.otusfoss.mail.core.messages.presentation.shortLabel
 import com.otusfoss.mail.core.newsletters.presentation.components.UnsubscribeWebPrompt
+import com.otusfoss.mail.feature.read.presentation.HeaderShrink
+import com.otusfoss.mail.feature.read.presentation.PageScroll
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadState
+import com.otusfoss.mail.feature.read.presentation.components.GrownLineOverlay
+import com.otusfoss.mail.feature.read.presentation.components.HeaderRoom
 import com.otusfoss.mail.feature.read.presentation.components.InviteCalendarSheet
+import com.otusfoss.mail.feature.read.presentation.components.PageLines
 import com.otusfoss.mail.feature.read.presentation.components.ReadActionBar
-import com.otusfoss.mail.feature.read.presentation.components.ReadBottomStack
-import com.otusfoss.mail.feature.read.presentation.components.ReadInviteOverlay
-import com.otusfoss.mail.feature.read.presentation.components.ReadPageLook
+import com.otusfoss.mail.feature.read.presentation.components.ReadEdges
+import com.otusfoss.mail.feature.read.presentation.components.ReadLineSource
 import com.otusfoss.mail.feature.read.presentation.components.ReadPages
 import com.otusfoss.mail.feature.read.presentation.components.ReadParts
 import com.otusfoss.mail.feature.read.presentation.components.ReadQuickView
 import com.otusfoss.mail.feature.read.presentation.components.ReadSheets
-import com.otusfoss.mail.feature.read.presentation.components.ReadStripActions
-import com.otusfoss.mail.feature.read.presentation.components.ReadStripSource
-import com.otusfoss.mail.feature.read.presentation.components.ReadSwipes
-import com.otusfoss.mail.feature.read.presentation.components.ReadThreadOverlay
 import com.otusfoss.mail.feature.read.presentation.components.ReadTop
 import com.otusfoss.mail.feature.read.presentation.components.ReadTopText
-import com.otusfoss.mail.feature.read.presentation.components.StripFolds
-import com.otusfoss.mail.feature.read.presentation.components.StripGestures
 import com.otusfoss.mail.feature.read.presentation.components.pageExtras
 import com.otusfoss.mail.feature.read.presentation.components.readDetailsHeight
-import com.otusfoss.mail.feature.read.presentation.components.rememberFoldSwipe
+import com.otusfoss.mail.feature.read.presentation.components.rememberLineActions
 import com.otusfoss.mail.feature.read.presentation.components.rememberPageLook
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadActions
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadExpansion
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadMenu
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadSwipes
-import com.otusfoss.mail.feature.read.presentation.components.rememberStripActions
-import com.otusfoss.mail.feature.read.presentation.components.rememberStripFolds
-import com.otusfoss.mail.feature.read.presentation.components.rememberUnfoldDrag
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
 
 /**
  * An open message or conversation as a page over the list. Each message of the conversation is a
  * page, newest first. Filing acts on the whole conversation and closes the page first, while
- * replies and the ⋯ menu's message entries follow the page on screen. A [notice], such as a
- * refused mark, shows under the header. [cameFrom] is the folders the list shows the message from,
- * which the strips leave out; empty without a folder context. Back folds the message list or an
- * invite's day, then the details, then runs [onClose]. The details and the page on screen survive
- * a recreated screen. Zen mode leaves out the strips, the message list they open, and the images
- * banner.
+ * replies and the ⋯ menu's message entries follow the page on screen. What the app knows about a page
+ * shows in lines above its text, which scroll away with it, a [notice] such as a refused mark
+ * included. [cameFrom] is the folders the list shows the message from, which the lines leave out;
+ * empty without a folder context. Back folds the message list or an invite's day, then the details,
+ * then runs [onClose]. The details and the page on screen survive a recreated screen.
  */
 @Composable
 fun MessageScreen(
@@ -114,9 +104,8 @@ fun MessageScreen(
     SideEffect { state.shownId = page.id }
     val confirmation = rememberConfirmation()
     val look = rememberPageLook(read, state, message)
-    val strips = rememberStripActions(read)
-    val zen = ZenSwitch(read.display.zen(), parts::toggleZen)
-    val readActions = rememberReadActions(parts, page, zen, parts.pageExtras(page, look, strips))
+    val act = rememberLineActions(read)
+    val readActions = rememberReadActions(parts, page, parts.pageExtras(page, look, act))
     val menu =
         rememberReadMenu(parts, look, readActions, page, index) { action ->
             confirmation.run(action.confirm) { parts.perform(action) }
@@ -124,12 +113,12 @@ fun MessageScreen(
     val today = remember { read.display.today() }
     var barPadding by remember { mutableStateOf(PaddingValues()) }
     val turnTo = rememberPageTurn(pager)
-    val folds = rememberStripFolds(state)
     val delete =
         readActions.subject.offer(MailAction.Trash)?.let { action ->
             { confirmation.run(action.confirm) { parts.perform(action) } }
         }
-    val source = ReadStripSource(parts.row, look.folders, cameFrom, today, delete)
+    val source = ReadLineSource(parts.row, look.folders, cameFrom, read.replies.own, today, delete, notice)
+    val lines = PageLines(state, source, act, look, turnTo)
     PageSurface {
         ActionBarHost(
             bar = readActions.bar?.let { bar -> { ReadActionBar(bar, page, read.replies.own, parts::perform) } },
@@ -137,110 +126,93 @@ fun MessageScreen(
             Modifier.belowControlPanel(),
         ) { padding ->
             SideEffect { barPadding = padding }
-            ReadLayout(parts, ReadLayoutState(pager, index, look, menu, today, folds, source), strips, notice, padding)
+            ReadLayout(parts, ReadLayoutState(pager, index, menu, lines), padding)
         }
-        // Over the bar too, which dims with the page while the grown list sits above it.
-        if (!read.display.zen()) {
-            ReadThreadOverlay(state, index, source, read.replies.own, barPadding, folds.thread, turnTo)
-            strips.invites.of(page.id)?.let { ReadInviteOverlay(it, state, folds, today, barPadding) }
-        }
+        // Over the bar too, which dims with the page behind it.
+        GrownLineOverlay(lines, index, barPadding)
     }
-    // A drag on the folders strip pulls the folders sheet up with the finger.
-    CompositionLocalProvider(LocalSheetPull provides folds.folderPull) { ReadSheets(parts, look) }
-    strips.invites.of(page.id)?.let { InviteCalendarSheet(it) }
+    ReadSheets(parts, look)
+    act.invites.of(page.id)?.let { InviteCalendarSheet(it) }
     confirmation.Dialog()
     actions?.let { moveChoice.Sheet(it) }
 }
 
-/**
- * Where the Read view's layout stands: the [pager] on the page at [index], how pages [look], the ⋯
- * [menu], the [today] dates are shown against, how the bottom strips [folds] open, and what they
- * show from [source].
- */
+/** Where the Read view's layout stands: the [pager] on the page at [index], the ⋯ [menu], and every page's [lines]. */
 private class ReadLayoutState(
     val pager: PagerState,
     val index: Int,
-    val look: ReadPageLook,
     val menu: List<OptionsItem>,
-    val today: LocalDate,
-    val folds: StripFolds,
-    val source: ReadStripSource,
+    val lines: PageLines,
 )
 
 /**
- * The pages over the whole screen, with the header floating over their top and the strips over
- * their bottom, which run [strips], above the bar's [padding]. A page leaves room for them around its text, so it
- * scrolls clear of them while using the space around them.
+ * The pages over the whole screen, with the header floating over their top, above the bar's
+ * [padding]. A page leaves room for both around its text, so it scrolls clear of them while using
+ * the space around them. The header shrinks while the page scrolls down and returns as it scrolls up.
  */
 @Composable
 private fun ReadLayout(
     parts: ReadParts,
     layout: ReadLayoutState,
-    strips: ReadStripActions,
-    notice: String?,
     padding: PaddingValues,
 ) {
     val state = parts.state
-    val read = parts.read
+    val lines = layout.lines
     val page = state.pages[layout.index]
-    val date = LocalDateFormatter.current.shortLabel(page.received, layout.today)
-    val zen = read.display.zen()
-    var stripsHeight by remember { mutableStateOf(0.dp) }
-    // Zen hides the strips but keeps their room, so the text does not move and reload.
-    val bottomInset = padding.calculateBottomPadding() + PageTokens.pageInset * 2 + stripsHeight
-    val headerHeight = remember { mutableStateOf(0.dp) }
+    val date = LocalDateFormatter.current.shortLabel(page.received, lines.source.today)
+    val header = remember { HeaderRoom() }
+    val scroll = state.scroll(page)
+    val shrink = rememberHeaderShrink(scroll)
+    val collapse = animateFloatAsState(if (shrink.small) 1f else 0f, motionTween(), label = "Header")
     val quickHeight = remember { mutableStateOf<Dp?>(null) }
-    val expansion =
-        rememberReadExpansion(quickHeight.value, readDetailsHeight(headerHeight.value, padding))
-    // A screen reader finds only the grown panel, not the page and strips it covers.
-    val covered = expansion.expanded
+    val expansion = rememberReadExpansion(quickHeight.value, readDetailsHeight(header.resting, padding))
+    // A screen reader finds only what covers the page, not the page under it.
+    val covered = expansion.expanded || state.grown != null
+    val bar = padding.calculateBottomPadding()
     Box(Modifier.fillMaxSize()) {
         val swipes = rememberReadSwipes(layout.pager)
         ReadPages(
-            state,
             swipes,
-            layout.look,
-            read.loads.content,
+            lines,
+            parts.read.loads.content,
             { expansion.expandTo(GROWN_LAST_STOP) },
             Modifier.fillMaxSize().then(swipes.pages).hiddenWhen(covered),
-            PaddingValues(top = headerHeight.value, bottom = bottomInset),
+            PaddingValues(top = header.resting, bottom = bar + PageTokens.edgeFade),
         )
-
-        val threadSwipe =
-            swipes.strip.then(rememberFoldSwipe(rememberUnfoldDrag(layout.folds.thread) { state.threadOpen = it }))
-        val slide =
-            StripGestures(
-                threadSwipe,
-                swipes.turn,
-                rememberFoldSwipe(layout.folds.folders),
-            )
-        ReadBottomStack(
-            state,
+        ReadEdges(
+            lines,
             layout.index,
-            layout.source,
-            strips,
-            slide,
-            layout.folds,
-            rememberPageTurn(layout.pager),
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(padding)
-                .padding(PageTokens.pageInset)
-                .holdsSpace(zen)
-                .hiddenWhen(covered),
-            onFoldedHeight = { stripsHeight = it },
+            scroll,
+            header.bottom,
+            pinned = lines.conversation && shrink.returned,
+            bar,
+            Modifier.hiddenWhen(covered),
         )
-        // Zen hides the thread strip, so a drag shows its dots alone where the strip was.
-        if (zen) ZenTurnDots(layout.index, swipes, Modifier.align(Alignment.BottomCenter).padding(padding))
         ReadTop(
             parts,
-            ReadTopText(page, date, notice, layout.menu),
-            ReadQuickView(expansion, layout.look, quickHeight),
-            strips,
-            headerHeight,
+            ReadTopText(page, date, layout.menu),
+            ReadQuickView(expansion, lines.look, quickHeight),
+            lines.act,
+            header,
+            collapse::value,
         )
     }
-    strips.leaving?.let { UnsubscribeWebPrompt(it, strips.openLink) }
+    lines.act.leaving?.let { UnsubscribeWebPrompt(it, lines.act.openLink) }
+}
+
+/** The header's [HeaderShrink] as the page follows [scroll]; another page starts with the full header. */
+@Composable
+private fun rememberHeaderShrink(scroll: PageScroll): HeaderShrink {
+    val density = LocalDensity.current
+    val shrink =
+        remember(density) {
+            with(density) { HeaderShrink(PanelTokens.collapseDistance.toPx(), PageTokens.pageInset.toPx()) }
+        }
+    LaunchedEffect(shrink, scroll) {
+        shrink.reset()
+        snapshotFlow { scroll.point }.collect(shrink::follow)
+    }
+    return shrink
 }
 
 /** Turns [pager] to a tapped page, which arrives like a swiped one, on the design system's easing. */
@@ -249,18 +221,6 @@ private fun rememberPageTurn(pager: PagerState): (Int) -> Unit {
     val scope = rememberCoroutineScope()
     val turn = motionTween<Float>(MotionSpeed.Normal, MotionCurve.Enter)
     return { page -> scope.launch { pager.animateScrollToPage(page, animationSpec = turn) } }
-}
-
-/** The dots of the page at [current] while a drag of [swipes] is turning the page; nothing otherwise. */
-@Composable
-private fun ZenTurnDots(
-    current: Int,
-    swipes: ReadSwipes,
-    modifier: Modifier,
-) {
-    swipes.turn()?.let {
-        TurnDotsPill(swipes.pager.pageCount, current, it, modifier.padding(PageTokens.pageInset * 2))
-    }
 }
 
 @Composable

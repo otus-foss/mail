@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
+import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
@@ -35,7 +36,7 @@ internal fun feedMessage(id: String) =
     )
 
 /**
- * A source whose server loads, device reads, and next pages each wait for the test to answer them,
+ * A source whose server loads, device reads, next pages, and searches each wait for the test to answer them,
  * so a test decides which finishes first. Like a request already sent, each one finishes even when
  * its load is replaced, so tests answer every one.
  */
@@ -44,7 +45,30 @@ internal class GatedSource : MailSource {
     val cachedReads = mutableListOf<CompletableDeferred<InboxSnapshot>>()
     val pages = mutableListOf<CompletableDeferred<InboxSnapshot>>()
 
+    val searches = mutableListOf<CompletableDeferred<InboxSnapshot>>()
+
+    /** What each search asked for, and how many rows of it. */
+    val searched = mutableListOf<Pair<InboxSearch, Int>>()
+
     override suspend fun messages(scope: MailScope): InboxSnapshot = answer(loads)
+
+    override suspend fun search(
+        scope: MailScope,
+        query: MailQuery,
+        search: InboxSearch,
+        limit: Int,
+    ): InboxSnapshot {
+        searched += search to limit
+        return answer(searches)
+    }
+
+    /** Which shown messages a filter keeps at once; null, as for a source that cannot tell. */
+    var narrowing: (List<MailMessage>) -> List<MailMessage>? = { null }
+
+    override fun narrowed(
+        shown: List<MailMessage>,
+        query: MailQuery,
+    ): List<MailMessage>? = narrowing(shown)
 
     override suspend fun cached(
         scope: MailScope,
@@ -56,9 +80,18 @@ internal class GatedSource : MailSource {
         query: MailQuery,
     ): InboxSnapshot = answer(pages)
 
+    private var done = false
+
+    /** Answers every request still waiting, and later ones at once, so a test about something else can end. */
+    fun answerRest() {
+        done = true
+        (loads + cachedReads + pages + searches).forEach { it.complete(InboxSnapshot(emptyList())) }
+    }
+
     private suspend fun answer(into: MutableList<CompletableDeferred<InboxSnapshot>>): InboxSnapshot {
         val answer = CompletableDeferred<InboxSnapshot>()
         into += answer
+        if (done) answer.complete(InboxSnapshot(emptyList()))
         return withContext(NonCancellable) { answer.await() }
     }
 }

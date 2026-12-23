@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.dateformat.clockTime
 import com.otusfoss.core.dateformat.shortWeekday
-import com.otusfoss.core.designsystem.mail.read.components.ShipmentStrip
+import com.otusfoss.core.designsystem.mail.read.components.ShipmentLine
 import com.otusfoss.core.designsystem.mail.read.components.ShipmentUpdate
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
@@ -26,21 +26,27 @@ import com.otusfoss.mail.core.tracking.domain.Shipment
 import com.otusfoss.mail.core.tracking.domain.previewShipment
 import com.otusfoss.mail.core.tracking.presentation.dateLabel
 import com.otusfoss.mail.feature.read.presentation.PageBody
+import com.otusfoss.mail.feature.read.presentation.PageLine
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
-/** The card for [shipment], listing the parcel's earlier [updates] when its mails are grouped. */
+/**
+ * The parcel [page] is about. A grouped parcel's line stays open from one of its mails to the next,
+ * since the updates in it turn the pages.
+ */
 @Composable
-internal fun ReadShipmentStrip(
-    pageId: String,
-    shipment: Shipment,
-    openLink: (String) -> Unit,
-    updates: List<ShipmentUpdate> = emptyList(),
+internal fun ParcelLine(
+    lines: PageLines,
+    page: MailMessage,
+    parcel: PageFact.Parcel,
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    var copied by remember(pageId, shipment.number) { mutableStateOf(false) }
+    val shipment = parcel.shipment
+    val open = lines.state.openLines
+    val owner = if (lines.grouped) lines.source.row.id else page.id
+    var copied by remember(page.id, shipment.number) { mutableStateOf(false) }
     val copy =
         UiAction(
             if (copied) "Copied" else "Copy tracking number",
@@ -51,20 +57,15 @@ internal fun ReadShipmentStrip(
                 copied = true
             }
         }
-    val arrival = shipment.expectedArrival
-    ShipmentStrip(
-        number = shipment.number,
-        status = shipment.stage?.label,
-        copy = copy,
-        track = UiAction("Open tracking") { openLink(shipment.url) },
-        estimate = arrival?.label(LocalDateFormatter.current),
-        weekday =
-            arrival
-                ?.takeIf { it.lastDay == null }
-                ?.day
-                ?.date
-                ?.let { shortWeekday(it.dayOfWeek) },
-        updates = updates,
+    ShipmentLine(
+        shipment.stage?.label ?: "Parcel",
+        shipment.number,
+        copy,
+        track = UiAction("Open tracking") { lines.act.openLink(shipment.url) },
+        open = open.isOpen(owner, PageLine.Parcel),
+        onToggle = { open.toggle(owner, PageLine.Parcel) },
+        estimate = shipment.expectedArrival?.label(LocalDateFormatter.current),
+        updates = parcel.updates,
     )
 }
 
@@ -102,9 +103,11 @@ internal fun ReadState.shipmentUpdates(
 private fun ReadState.bodyShipment(page: MailMessage): Shipment? =
     (bodies.body(page) as? PageBody.Loaded)?.content?.shipment
 
+/** "Tue 20 Oct, 14:00 to 16:00", or only the days while the sender gave no more. */
 private fun ArrivalEstimate.label(dates: DateFormatter): String {
-    val date = dateLabel(dates)
-    return if (start != null && end != null) "$date · ${clockTime(start)}–${clockTime(end)}" else date
+    val weekday = if (lastDay == null) day.date?.let { shortWeekday(it.dayOfWeek) } else null
+    val date = listOfNotNull(weekday, dateLabel(dates)).joinToString(" ")
+    return if (start != null && end != null) "$date, ${clockTime(start)} to ${clockTime(end)}" else date
 }
 
 private val DeliveryStage.label: String

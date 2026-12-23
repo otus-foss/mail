@@ -1,7 +1,10 @@
 package com.otusfoss.mail.feature.compose.data
 
+import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapCapability
+import com.otusfoss.core.jmap.JmapResponse
 import com.otusfoss.core.jmap.QueryMethod
+import com.otusfoss.core.jmap.QueryResult
 import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.allOf
 import com.otusfoss.core.jmap.filterCondition
@@ -92,13 +95,23 @@ internal suspend fun MailAccount.fileScheduled(
 ) {
     if (!mayUse(JmapCapability.SUBMISSION)) return
     val folders = SweptFolders(drafts, scheduled, sent)
-    val inScheduled = scheduled?.let { unsentIn(it) }.orEmpty()
-    val inDrafts = drafts?.let { unsentIn(it) }.orEmpty()
+    var unsentScheduled: JmapCall<QueryResult>? = null
+    var unsentDrafts: JmapCall<QueryResult>? = null
+    lateinit var pending: PendingCopies
+    val response =
+        connection.send {
+            unsentScheduled = scheduled?.let { call(unsentIn(it)) }
+            unsentDrafts = drafts?.let { call(unsentIn(it)) }
+            pending = pendingCopies(id)
+        }
+    val inScheduled = unsentScheduled.idsIn(response)
+    val inDrafts = unsentDrafts.idsIn(response)
     val states = sendStates((inScheduled + inDrafts).toList())
-    val misfiled = folders.misfiled(scheduledCopies(now))
+    val misfiled = folders.misfiled(pending.scheduled(response, now))
     val target = scheduled ?: misfiled.takeIf { it.isNotEmpty() }?.let { makeFolder() }
     val filed = target?.let { to -> misfiled.mapValues { (_, from) -> move(from, to) } }.orEmpty()
-    val moves = folders.ended(states, inScheduled, inDrafts) + filed
+    // The states were read last, so a send that ended meanwhile goes where they say.
+    val moves = filed + folders.ended(states, inScheduled, inDrafts)
     if (moves.isNotEmpty()) connection.call(SetMethod(EmailType, id, update = moves))
 }
 
@@ -175,15 +188,19 @@ private class SweptFolders(
         }
 }
 
-/** The emails in [folder] without `$draft`. */
-private suspend fun MailAccount.unsentIn(folder: String): Set<String> {
-    val filter =
+/** The query for the emails in [folder] without `$draft`. */
+private fun MailAccount.unsentIn(folder: String) =
+    QueryMethod(
+        EmailType,
+        id,
         allOf(
             filterCondition("inMailbox", JsonPrimitive(folder)),
             filterCondition("notKeyword", JsonPrimitive(Keywords.DRAFT)),
-        )
-    return connection.call(QueryMethod(EmailType, id, filter)).ids.toSet()
-}
+        ),
+    )
+
+private fun JmapCall<QueryResult>?.idsIn(response: JmapResponse): Set<String> =
+    this?.let { response[it].ids.toSet() }.orEmpty()
 
 /** Moves an email from [from] to [to], and makes it a draft again when [draft] is true. */
 private fun move(

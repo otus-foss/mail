@@ -70,7 +70,6 @@ internal val changedBehavior =
             ReadBehavior(
                 markReadOnOpen = false,
                 showQuotes = true,
-                zen = true,
                 remoteImages = RemoteImages.Never,
                 allowedSenders = listOf("grace@example.org"),
                 imageRoute = ImageRoute.OwnRelay("https://relay.example.org:8443"),

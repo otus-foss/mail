@@ -5,6 +5,9 @@ interface DraftRepository {
     /** Addresses the account may send from, from JMAP Identity/get; empty when the server has none. */
     suspend fun identities(accountId: String): List<SendIdentity>
 
+    /** The [identities] the device kept from the last load, without asking the server; empty before one. */
+    suspend fun keptIdentities(accountId: String): List<SendIdentity> = emptyList()
+
     /**
      * Stores [draft] in the Drafts folder, replacing its earlier copy, and returns the new Email id.
      * A failed result holds a [DraftException] and leaves the earlier copy in place.

@@ -6,7 +6,7 @@ import com.otusfoss.mail.core.mailbox.presentation.symbol
 import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.displayPaths
 
-/** [folder] as a strip or details row names it, showing [path]: its own color, or its role's outlined icon. */
+/** [folder] as a line or details row names it, showing [path]: its own color, or its role's outlined icon. */
 internal fun folderName(
     folder: MessageFolder,
     path: List<String> = folder.path,
@@ -18,6 +18,6 @@ internal fun folderName(
         folder.role?.symbol,
     )
 
-/** [folders] named as a strip names several: leaves only, or full paths where leaves clash. */
+/** [folders] named as a line names several: leaves only, or full paths where leaves clash. */
 internal fun folderNames(folders: List<MessageFolder>): List<FolderName> =
     folders.zip(folders.displayPaths(full = false), ::folderName)

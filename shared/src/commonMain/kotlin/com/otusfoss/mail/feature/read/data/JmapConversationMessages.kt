@@ -11,7 +11,6 @@ import com.otusfoss.mail.core.mail.ThreadObject
 import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.objects
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.ServerSites

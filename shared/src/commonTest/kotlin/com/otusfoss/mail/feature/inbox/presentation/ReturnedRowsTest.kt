@@ -66,7 +66,7 @@ class ReturnedRowsTest {
     private fun row(
         message: MailMessage,
         layout: MailListLayout = MailListLayout(),
-    ) = conversationRows(listOf(message), RowLook(layout), DAY_FIRST, LocalDate(2026, 10, 18)).getValue(message.id)
+    ) = conversationRow(message, RowLook(layout), DAY_FIRST, LocalDate(2026, 10, 18), mixed = false)
 
     private companion object {
         const val NO_REPLY = "No reply from Mara König"

@@ -30,7 +30,6 @@ import com.otusfoss.core.designsystem.resources.symbol_reply_all
 import com.otusfoss.core.designsystem.resources.symbol_report
 import com.otusfoss.core.designsystem.resources.symbol_schedule_send
 import com.otusfoss.core.designsystem.resources.symbol_search
-import com.otusfoss.core.designsystem.resources.symbol_self_improvement
 import com.otusfoss.core.designsystem.resources.symbol_send
 import com.otusfoss.core.designsystem.resources.symbol_unsubscribe
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -72,7 +71,6 @@ internal val BarButton.label: String
             MailAction.Mute -> muteLabel(muted = false)
             MailAction.BlockSender -> "Block sender"
             MailAction.ShowImages -> imagesLabel(shown = false)
-            MailAction.Zen -> "Zen mode"
             MailAction.NewMail -> "New mail"
             MailAction.Search -> "Search"
             MailAction.Filters -> "Filters"
@@ -143,7 +141,6 @@ internal val BarButton.symbol: DrawableResource
             MailAction.ShowImages -> Res.drawable.symbol_image
             MailAction.ReplyAll -> Res.drawable.symbol_reply_all
             MailAction.Forward -> Res.drawable.symbol_forward
-            MailAction.Zen -> Res.drawable.symbol_self_improvement
             MailAction.NewMail -> Res.drawable.symbol_edit
             MailAction.Search -> Res.drawable.symbol_search
             MailAction.Filters -> Res.drawable.symbol_filter_list

@@ -11,24 +11,23 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.presentation.EditObserver
 import com.otusfoss.mail.core.messages.presentation.EditedList
-import com.otusfoss.mail.core.messages.presentation.MailEdit
 import com.otusfoss.mail.core.messages.presentation.empty
+import com.otusfoss.mail.feature.inbox.domain.FoundMail
+import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
+import com.otusfoss.mail.feature.inbox.domain.InboxStorage
 import com.otusfoss.mail.feature.inbox.domain.InboxStorageException
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
 
 /**
  * Loaded messages of the unified inbox or one folder, or of the mailboxes a search or a folder
  * pill shows in their place. A refresh or a next page replaces any load still in flight. Each load
  * looks up avatars with the [avatarOptions] of that moment, so a changed setting applies on the
- * next one.
+ * next one. A page opened again starts with the list [RecentLists] kept of it.
  */
 class InboxFeedState(
     private val source: MailSource,
@@ -37,6 +36,7 @@ class InboxFeedState(
     private val avatarOptions: () -> AvatarOptions = { avatarOptions(websiteIcons = true) },
     defaultScope: MailScope = MailScope.Inbox,
     private val dates: () -> DateFormatter = { DateFormatter() },
+    recent: RecentLists = RecentLists(),
 ) : EditedList {
     /**
      * The page's own messages, such as the inbox with Spam and Trash as the user chose. A new one
@@ -46,21 +46,25 @@ class InboxFeedState(
         set(scope) {
             val showingOwn = mailScope == field
             field = scope
-            if (showingOwn) show(null)
+            if (showingOwn) show(null, search.asked)
         }
 
     /**
      * The applied filters, which the server runs; a new value loads again from the start. A list
-     * shown moments ago comes back at once; otherwise the list stays until the device's matches
-     * replace it, so a filter never blanks it first.
+     * shown moments ago comes back at once, and otherwise the shown rows that match stay. Without
+     * any the list stays until the device's matches replace it, so a filter never blanks it first.
      */
     var query: MailQuery = MailQuery()
         set(value) {
             if (value == field) return
+            val narrowed =
+                if (value.filters.canNarrow(field.filters)) source.narrowed(messages, value).orEmpty() else emptyList()
             field = value
             autoPages = 0
-            val shown = recent.of(mailScope, value)
-            if (shown != null) messages = shown
+            rows.poolIsOld = true
+            search.forget()
+            val shown = rows.recent.of(mailScope, value).takeIf { search.asked == null }
+            rows.messages = shown ?: narrowed.ifEmpty { messages }
             refresh(cachedFirst = shown == null)
         }
 
@@ -69,108 +73,72 @@ class InboxFeedState(
         private set
 
     /** Whether the list shows the page's own messages, not a search's, a folder pill's, or a filter's. */
-    val showsOwnMail: Boolean get() = mailScope == defaultScope && query == MailQuery()
+    val showsOwnMail: Boolean
+        get() = mailScope == defaultScope && query == MailQuery() && search.asked == null
 
-    override var messages by mutableStateOf(emptyList<MailMessage>())
-        private set
-    var loading by mutableStateOf(false)
-        private set
+    internal val rows = FeedRows({ mailScope }, { request }, recent)
+    override val messages: List<MailMessage> get() = rows.messages
+
+    init {
+        rows.messages = recent.of(defaultScope, query).orEmpty()
+    }
+
+    private var listLoading by mutableStateOf(false)
+    val loading: Boolean get() = listLoading || search.loading
 
     /** Whether older messages remain on the server, which [loadMore] loads. */
-    var hasMore by mutableStateOf(false)
-        private set
-    var loadingMore by mutableStateOf(false)
-        private set
+    val hasMore: Boolean get() = if (search.asked == null) listHasMore else search.hasMore
+    private var listHasMore by mutableStateOf(false)
+    val loadingMore: Boolean get() = listLoadingMore || search.loadingMore
+    private var listLoadingMore by mutableStateOf(false)
+
+    private val notices = FeedNotice(dates)
 
     /** Shown when some accounts could not be loaded; messages from the others remain. */
-    var notice by mutableStateOf<String?>(null)
-        private set
+    val notice: String? get() = notices.shown
     private var job: Job? = null
     private var request = 0
     private var autoPages = 0
-    private val pending = PendingChanges()
     private val avatars = FeedAvatars(avatars)
-    private val recent = RecentLists()
 
-    private var reportedNotice: String? = null
+    private val search = FeedSearch(source, scope, SearchPool())
+
+    /** What the server found for the search the feed shows; null until it answers. */
+    val found: FoundMail? get() = search.found
 
     /** Keeps an action failure visible through the current load, until the next refresh by the user. */
-    override fun report(text: String) {
-        reportedNotice = text
-        notice = text
-    }
+    override fun report(text: String) = notices.report(text)
 
-    /**
-     * Shows each edit before the server saves it: a row that leaves this list's scope goes, and a
-     * changed row changes. Loads keep the edit until it is kept; a rollback undoes it, and puts a
-     * row that left back only while the list still shows that scope.
-     */
-    internal val edits: EditObserver =
-        object : EditObserver {
-            private val shown = mutableMapOf<MailEdit, List<LocalChange>>()
-
-            override fun shown(edit: MailEdit) {
-                val row = edit.row
-                shown[edit] =
-                    edit.rowIds.mapNotNull { id ->
-                        when {
-                            edit.leaves != null -> if (edit.leaves == mailScope) remove(id) else null
-                            row != null -> change(id, row, edit.undo)
-                            else -> null
-                        }
-                    }
-            }
-
-            override fun settled(
-                edit: MailEdit,
-                kept: Boolean,
-            ) {
-                val local = shown.remove(edit) ?: return
-                local.forEach { if (kept) it.confirm() else it.rollBack() }
-            }
-        }
-
-    /** Shows [transform] of the row [id] until rolled back, which applies [undo]; see [edits]. */
-    internal fun change(
-        id: String,
-        transform: (MailMessage) -> MailMessage,
-        undo: (MailMessage) -> MailMessage,
-    ): LocalChange {
-        val edited = { list: List<MailMessage> -> list.map { if (it.id == id) transform(it) else it } }
-        messages = edited(messages)
-        recent.edit(edited)
-        return pending.tracked(pending.add(id, scope = null, edit = transform), { request }) {
-            messages = messages.map { if (it.id == id) undo(it) else it }
-        }
-    }
-
-    /** Takes the row [id] off the list until rolled back; see [edits]. */
-    internal fun remove(id: String): LocalChange {
-        val before = messages.firstOrNull { it.id == id }
-        val previousScope = mailScope
-        messages = messages.filterNot { it.id == id }
-        recent.edit { list -> list.filterNot { it.id == id } }
-        return pending.tracked(pending.add(id, previousScope) { null }, { request }) {
-            // Put it back after the server refused the move, unless a reload already did.
-            if (mailScope == previousScope && before != null && messages.none { it.id == before.id }) {
-                messages = messages + before
-            }
-        }
-    }
+    /** Shows edits in this list before the server saves them. */
+    internal val edits: EditObserver = FeedEdits(rows) { mailScope }
 
     /**
      * Loads [scope] in place of the page's own messages, or returns to them when it is null. The
-     * previous scope's messages leave at once, so they never show under the new one; the new
+     * previous scope's messages leave at once, so they never show under the new one. The new
      * scope's list shows at once when it was shown moments ago.
+     *
+     * A [search] matches the mail the device has of the scope, which never waits, while the server
+     * looks through all of it; see [FeedSearch]. It starts with the mail already shown, of which a
+     * search of all mail leaves out Spam and Trash.
      */
-    fun show(scope: MailScope?) {
+    fun show(
+        scope: MailScope?,
+        search: InboxSearch? = null,
+    ) {
         val next = scope ?: defaultScope
-        if (next == mailScope) return
+        val asked = this.search.asked
+        if (next == mailScope && (asked == null) == (search == null)) {
+            if (search != null && search != asked) this.search.find(search, next, query)
+            return
+        }
+        val covered = if (search == null) emptyList() else rows.coveredBy(next)
         mailScope = next
         autoPages = 0
-        val shown = recent.of(next, query)
-        messages = shown.orEmpty()
-        refresh(cachedFirst = shown == null)
+        rows.poolIsOld = false
+        this.search.stop()
+        val shown = if (search == null) rows.recent.of(next, query) else null
+        rows.messages = shown ?: covered
+        load(search, cachedFirst = shown == null)
     }
 
     /**
@@ -179,7 +147,7 @@ class InboxFeedState(
      * the device kept, while [loading] stays true, unless the server answers first. With
      * [keepReport], as for a reload after a change on the server, a reported failure stays. With
      * [recentStale], as after a reminder changed which mail the lists hold, no list shown moments
-     * ago comes back as it was.
+     * ago comes back as it was. A search reads the device's copy and asks the server again.
      */
     override fun refresh() = refresh(cachedFirst = messages.isEmpty())
 
@@ -188,42 +156,55 @@ class InboxFeedState(
         keepReport: Boolean = false,
         recentStale: Boolean = false,
     ) {
-        if (recentStale) recent.clear()
-        loading = true
-        loadingMore = false
-        if (!keepReport) reportedNotice = null
-        notice = reportedNotice
-        start(onEnd = { loading = false }) { load ->
-            if (cachedFirst) launch { showCached(load) }
-            source.messages(load.scope, load.query)
+        if (recentStale) rows.recent.clear()
+        if (!keepReport) notices.forgetReport()
+        rows.poolIsOld = true
+        load(search.asked, cachedFirst)
+    }
+
+    private fun load(
+        search: InboxSearch?,
+        cachedFirst: Boolean,
+    ) {
+        listLoading = true
+        listLoadingMore = false
+        notices.show(null)
+        if (search != null) this.search.find(search, mailScope, query)
+        start(onEnd = { listLoading = false }) { load ->
+            if (search != null) {
+                showCached(load)
+                null
+            } else {
+                if (cachedFirst) launch { showCached(load) }
+                source.messages(load.scope, load.query)
+            }
         }
     }
 
-    /** Loads the next page of each mailbox that has more. Does nothing while any load runs. */
+    /** Loads the next page of each mailbox that has more. Does nothing while a load of the same rows runs. */
     fun loadMore() {
+        if (search.asked != null) return search.more(mailScope, query)
         if (!hasMore || loading || loadingMore) return
-        loadingMore = true
-        start(onEnd = { loadingMore = false }) { source.more(it.scope, it.query) }
+        listLoadingMore = true
+        start(onEnd = { listLoadingMore = false }) { source.more(it.scope, it.query) }
     }
 
     /**
      * Replaces any running load with [fetch], whose snapshot shows only while it is the newest
-     * load. [onEnd] runs when it ends, unless a newer load replaced it.
+     * load; a fetch that has none shows its own. [onEnd] runs when it ends, unless a newer load replaced it.
      */
     private fun start(
         onEnd: () -> Unit,
-        fetch: suspend CoroutineScope.(FeedLoad) -> InboxSnapshot,
+        fetch: suspend CoroutineScope.(FeedLoad) -> InboxSnapshot?,
     ) {
         val load = FeedLoad(++request, mailScope, query, avatarOptions())
         job?.cancel()
         job =
             scope.launch {
                 try {
-                    publish(load, fetch(this, load))
+                    fetch(this, load)?.let { publish(load, it) }
                 } catch (expected: InboxStorageException) {
-                    if (load.number == request) {
-                        notice = loadNotice(reportedNotice, expected.storage.notice)
-                    }
+                    if (load.number == request) notices.show(expected.storage.notice)
                 } finally {
                     if (load.number == request) onEnd()
                 }
@@ -234,7 +215,7 @@ class InboxFeedState(
                 }
                 if (load.number == request) {
                     avatars.resolve(messages, load.options, { load.number == request }) { edit ->
-                        messages = messages.map(edit)
+                        rows.messages = messages.map(edit)
                     }
                 }
             }
@@ -264,23 +245,43 @@ class InboxFeedState(
         if (load.number != request || load.served) return
         val filters = load.query.filters
         val shown =
-            if (fromServer && snapshot.hasMore && filters.activeCount > 0) {
+            if (search.asked != null) {
+                incoming.withOthers(rows.kept(found))
+            } else if (fromServer && snapshot.hasMore && filters.activeCount > 0) {
                 incoming.withShownBeyond(messages, filters.sort)
             } else {
                 incoming
             }
-        messages = pending.publish(shown, load.number, load.scope)
-        recent.keep(load.scope, load.query, messages)
-        hasMore = snapshot.hasMore
+        rows.messages = rows.pending.publish(shown, load.number, load.scope)
+        if (search.asked == null) rows.recent.keep(load.scope, load.query, messages)
+        listHasMore = snapshot.hasMore
         avatars.shown(load.options)
         if (fromServer) {
             load.served = true
-            val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-            val unavailable =
-                snapshot.unavailable
-                    .takeIf { it.isNotEmpty() }
-                    ?.notice(snapshot.accounts, now, dates())
-            notice = loadNotice(reportedNotice, unavailable)
+            notices.show(snapshot)
+        }
+    }
+
+    /** Takes what a search finds into [messages], so rows open, change, and move like listed ones. */
+    private inner class SearchPool : SearchedList {
+        override suspend fun showFound(
+            snapshot: InboxSnapshot,
+            isCurrent: () -> Boolean,
+        ): Boolean {
+            val incoming = avatars.restored(snapshot.messages, messages, avatarOptions())
+            if (!isCurrent()) return false
+            rows.messages = rows.kept(found).withOthers(rows.pending.publish(incoming, request, mailScope))
+            notices.show(snapshot)
+            return true
+        }
+
+        override suspend fun resolveAvatars(
+            found: List<MailMessage>,
+            isCurrent: () -> Boolean,
+        ) = avatars.resolve(found, avatarOptions(), isCurrent) { edit -> rows.messages = messages.map(edit) }
+
+        override fun storageFailed(storage: InboxStorage) {
+            notices.show(storage.notice)
         }
     }
 }

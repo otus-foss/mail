@@ -88,7 +88,7 @@ class BehaviorPartTest {
 
     @Test
     fun defaultsAreInTheFileSoTheyReplaceWhatIsChangedHere() {
-        val here = MailBehavior(read = ReadBehavior(zen = true, showQuotes = true), lettersAtEnd = true)
+        val here = MailBehavior(read = ReadBehavior(showQuotes = true), lettersAtEnd = true)
         assertEquals(MailBehavior(), here.importing(MailBehavior().exported()))
     }
 
@@ -170,8 +170,8 @@ class BehaviorPartTest {
 
     @Test
     fun valuesThisVersionCannotReadKeepWhatIsHere() {
-        val here = MailBehavior(write = WriteBehavior(undoSendSeconds = 10), read = ReadBehavior(zen = true))
-        val reading = JsonObject(mapOf("read_zen" to JsonPrimitive("false"), "later" to JsonPrimitive(1)))
+        val here = MailBehavior(write = WriteBehavior(undoSendSeconds = 10), read = ReadBehavior(showQuotes = true))
+        val reading = JsonObject(mapOf("show_quotes" to JsonPrimitive("false"), "later" to JsonPrimitive(1)))
         val file =
             SettingsFile(
                 accounts = emptyList(),

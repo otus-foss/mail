@@ -11,9 +11,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The newsletter strip folding away once it has nothing more to offer. */
+/** The newsletter line folding away once it has nothing more to offer. */
 @RunWith(RobolectricTestRunner::class)
-class ReadNewsletterStripTest {
+class ReadNewsletterLineTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val fixtures = ReadViewFixtures
     private val toasts = ToastState()
@@ -23,7 +23,6 @@ class ReadNewsletterStripTest {
         val context = fixtures.read(listOf(fixtures.digest), toasts = toasts, older = older)
         compose.showRead(fixtures.digest, fixtures.actions(), context, emptySet())
         compose.waitForNode(button("Unsubscribe"))
-        compose.waitForText("Mailing list")
     }
 
     private fun button(label: String) = hasText(label) and hasClickAction()
@@ -41,7 +40,7 @@ class ReadNewsletterStripTest {
     }
 
     @Test
-    fun archivingFoldsTheStripAwayRatherThanDroppingIt() {
+    fun archivingFoldsTheLineAwayRatherThanDroppingIt() {
         open(older = 23)
         compose.onNode(button("Unsubscribe")).performClick()
         compose.waitForNode(button("Archive 23"))
@@ -51,7 +50,7 @@ class ReadNewsletterStripTest {
     }
 
     @Test
-    fun withNothingOlderTheStripFoldsAwayAsItWasAndTakesNoSecondTap() {
+    fun withNothingOlderTheLineFoldsAwayAsItWasAndTakesNoSecondTap() {
         open(older = 0)
         tapAndStopMidway("Unsubscribe")
         // Still the button just tapped, never "Archive 0".

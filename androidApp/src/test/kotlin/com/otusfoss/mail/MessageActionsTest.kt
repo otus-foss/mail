@@ -180,12 +180,11 @@ class MessageActionsTest {
     }
 
     @Test
-    fun theAlsoInStripsFoldersSheetAddsTheConversationToATickedFolder() {
+    fun theAlsoInLinesFoldersSheetAddsTheConversationToATickedFolder() {
         server.alsoIn += "r"
         openMessage(MailBehavior(read = ReadBehavior(markReadOnOpen = false)))
-        // The inbox is the folder the message was opened from, so the strip names only Receipts.
-        compose.waitForText("Also in")
-        compose.onNodeWithText("Also in").performClick()
+        // The inbox is the folder the message was opened from, so the line names only Receipts.
+        compose.waitForShown("Also in Receipts").performClick()
         compose.onNode(hasText("Amazon") and hasClickAction()).performClick()
         compose.onNode(hasContentDescription("Done") and hasClickAction()).performClick()
         val add = lastUpdate()

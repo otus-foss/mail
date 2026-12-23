@@ -8,7 +8,7 @@ import com.otusfoss.mail.core.reminders.domain.ReminderReturn
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
-import com.otusfoss.mail.feature.inbox.domain.searchMessages
+import com.otusfoss.mail.feature.inbox.domain.SearchableMail
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.INBOX_AND_RECEIPTS
 import com.otusfoss.mail.testing.adaLogins
@@ -49,7 +49,7 @@ class RemindersSourceTest {
             val rows = page()
             assertEquals(listOf("r1", "m1"), rows.map { it.emailId })
             assertEquals("2026-10-19" to "10:00", rows.first().listedAt.let { it.date to it.time })
-            assertEquals(rows, searchMessages(rows.reversed(), InboxSearch()))
+            assertEquals(rows, SearchableMail(rows.reversed()).matching(InboxSearch()))
         }
 
     @Test

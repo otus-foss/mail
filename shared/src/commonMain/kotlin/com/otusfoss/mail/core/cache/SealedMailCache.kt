@@ -2,8 +2,8 @@ package com.otusfoss.mail.core.cache
 
 import com.otusfoss.core.storage.KeyLife
 import com.otusfoss.core.storage.TextCipher
+import com.otusfoss.mail.core.mail.mapInParallel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
@@ -12,8 +12,9 @@ import kotlin.coroutines.CoroutineContext
  * database cannot be read from its file. Ids, kinds, and received times stay as they are, so the
  * database still finds and trims rows. Each text is tied to its login, kind, and id, so a row
  * copied over another does not open. A row that does not open, as after the device's key was
- * lost, reads as missing, and sync fetches it again. Opening runs on [opening], never on the
- * caller's thread, since a list reads hundreds of rows at once and its caller is often the UI.
+ * lost, reads as missing, and sync fetches it again. The cipher runs on [opening], never on the
+ * caller's thread, since a list reads hundreds of rows at once and its caller is often the UI. A
+ * write is sealed before [cache] opens its transaction, so other writes do not wait for the cipher.
  */
 class SealedMailCache(
     private val cache: MailCache,
@@ -42,7 +43,10 @@ class SealedMailCache(
     override suspend fun write(
         loginId: String,
         changes: CacheWrite.() -> Unit,
-    ) = cache.write(loginId) { SealedWrite(this, loginId).changes() }
+    ) {
+        val sealed = withContext(opening) { SealedWrite(loginId).apply(changes).steps }
+        cache.write(loginId) { sealed.forEach { it() } }
+    }
 
     override suspend fun trim(
         kind: CacheKind,
@@ -72,38 +76,45 @@ class SealedMailCache(
         if (sealed.isEmpty()) {
             emptyMap()
         } else {
-            withContext(opening) {
-                sealed
-                    .mapNotNull { (id, json) ->
-                        // A list left while it loads stops opening its rows.
-                        ensureActive()
-                        cipher.open(json, objectContext(loginId, kind, id))?.let { id to it }
-                    }.toMap()
-            }
+            sealed.entries
+                .mapInParallel(opening) { (id, json) ->
+                    cipher.open(json, objectContext(loginId, kind, id))?.let { id to it }
+                }.toMap()
         }
 
     private inner class SealedWrite(
-        private val write: CacheWrite,
         private val loginId: String,
     ) : CacheWrite {
+        val steps = mutableListOf<CacheWrite.() -> Unit>()
+
         override fun put(
             kind: CacheKind,
             id: String,
             json: String,
             receivedMillis: Long?,
-        ) = write.put(kind, id, cipher.seal(json, objectContext(loginId, kind, id)), receivedMillis)
+        ) {
+            val sealed = cipher.seal(json, objectContext(loginId, kind, id))
+            steps += { put(kind, id, sealed, receivedMillis) }
+        }
 
         override fun remove(
             kind: CacheKind,
             ids: Collection<String>,
-        ) = write.remove(kind, ids)
+        ) {
+            steps += { remove(kind, ids) }
+        }
 
-        override fun clear(kind: CacheKind) = write.clear(kind)
+        override fun clear(kind: CacheKind) {
+            steps += { clear(kind) }
+        }
 
         override fun putValue(
             key: String,
             value: String?,
-        ) = write.putValue(key, value?.let { cipher.seal(it, valueContext(loginId, key)) })
+        ) {
+            val sealed = value?.let { cipher.seal(it, valueContext(loginId, key)) }
+            steps += { putValue(key, sealed) }
+        }
     }
 }
 

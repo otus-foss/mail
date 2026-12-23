@@ -59,7 +59,7 @@ script, so they keep working while the app is closed.
   with the `archive` or `trash` role. Archive also leaves the inbox, and Trash leaves every folder,
   so trashed mail does not stay in Read later. Other folders the message is in stay as they are.
   All three need `mayRemoveItems` on the current folder and `mayAddItems` on the target.
-- The Read view's **Folders** sheet, opened from its strips or the sender details, ticks every
+- The Read view's **Folders** sheet, opened from its "Also in" line or the sender details, ticks every
   folder any email of the conversation is in. **Done** sends one `Email/set` that gives each email
   its whole new `mailboxIds`: its own folders without the unticked ones, plus the ticked ones. It
   stays off, with "Each mail needs a folder", while an email would be left in none. A change that
@@ -79,7 +79,8 @@ script, so they keep working while the app is closed.
   messages at once and closes the sheet. The suggestion
   comes from one `Email/query` filtered by `from` (newest 50 of the sender's messages) and one
   `Email/get` of their `mailboxIds`: the own folder holding most of them, never the current one.
-  Nothing is stored, and the section stays hidden when the query fails or no folder qualifies.
+  Mail keeps the answer in memory, since the bar, the menu, and the sheet all ask. After five
+  minutes it still answers while a new one loads. Nothing is stored, and the section stays hidden when the query fails or no folder qualifies.
   A selection from several senders gets no suggestion and no sort switch.
 - Where the account runs rules, the sheet's **Also sort future mail** switch also adds a rule for
   the tapped folder. The rule matches the sender, the sender's domain, the first To address, or a

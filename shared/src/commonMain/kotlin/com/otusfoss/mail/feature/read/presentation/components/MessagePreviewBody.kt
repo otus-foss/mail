@@ -64,9 +64,11 @@ fun MessagePreviewBody(
 
 /** In line with the header of the preview's card, a little below it, and clear of the fade over its bottom edge. */
 private val room =
-    PaddingValues(
-        start = EntryTokens.paddingStart,
-        top = PageTokens.pageInset,
-        end = EntryTokens.paddingStart,
-        bottom = PageTokens.pageInset,
+    PageRoom(
+        PaddingValues(
+            start = EntryTokens.paddingStart,
+            top = PageTokens.pageInset,
+            end = EntryTokens.paddingStart,
+            bottom = PageTokens.pageInset,
+        ),
     )

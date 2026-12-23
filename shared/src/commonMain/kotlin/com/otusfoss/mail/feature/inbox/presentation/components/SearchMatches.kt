@@ -46,10 +46,10 @@ import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import com.otusfoss.mail.core.messages.presentation.components.firstName
 import com.otusfoss.mail.feature.inbox.domain.SearchField
 import com.otusfoss.mail.feature.inbox.domain.looksLikeAddress
-import com.otusfoss.mail.feature.inbox.domain.searchMessages
 import com.otusfoss.mail.feature.inbox.presentation.FilterCount
 import com.otusfoss.mail.feature.inbox.presentation.InboxState
-import com.otusfoss.mail.feature.inbox.presentation.conversationRows
+import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
+import com.otusfoss.mail.feature.inbox.presentation.conversationRow
 import com.otusfoss.mail.feature.inbox.presentation.showLabel
 
 /**
@@ -64,14 +64,8 @@ internal fun SearchMatches(
 ) {
     val state = room.state
     val sources = room.sources
-    val applied = sources.filters.applied
     val query = state.search.query
-    val hits =
-        remember(
-            sources.messages,
-            state.matching,
-            applied,
-        ) { searchMessages(sources.messages, state.matching, applied) }
+    val hits = room.loaded.listed.matching(state.matching)
     val own = sources.page.rowLook.own
     val accounts =
         sources.page.scope
@@ -141,8 +135,7 @@ private fun SearchMail(
     val focus = LocalFocusManager.current
     val today = currentLocalDate()
     val look = room.sources.page.rowLook
-    val rows =
-        remember(hits, look, room.dateFormatter, today) { conversationRows(hits, look, room.dateFormatter, today) }
+    val mixed = rememberMixedAddresses(hits, look.own, narrowed = false)
     CompositionLocalProvider(LocalEntriesOnRaised provides true) {
         LazyColumn(
             modifier.fillMaxWidth(),
@@ -154,23 +147,25 @@ private fun SearchMail(
                 item(key = EMPTY_KEY) {
                     Box(
                         Modifier.padding(horizontal = SheetTokens.inset - InboxTokens.pageInset),
-                    ) { PageNote(if (room.loading) "Searching mail" else "No matching mail") }
+                    ) { PageNote(room.loaded.status.emptySearchNote) }
                 }
             }
             itemsIndexed(hits, key = { _, message -> message.id }) { index, message ->
-                rows[message.id]?.let {
-                    ConversationRow(
-                        message,
-                        it,
-                        Modifier.placesPreview(room.gestures.preview, message, inSearch = true),
-                        neighbors = entryNeighbors(index, hits.size),
-                        hold = room.gestures.hold(message, inSearch = true),
-                        onCodeCopied = { room.gestures.codeCopied(message, it.read) },
-                    ) {
-                        // The message opens over the room, without the keyboard.
-                        focus.clearFocus()
-                        room.gestures.tap(message)
+                val model =
+                    remember(message, look, room.dateFormatter, today, mixed) {
+                        conversationRow(message, look, room.dateFormatter, today, mixed)
                     }
+                ConversationRow(
+                    message,
+                    model,
+                    Modifier.placesPreview(room.gestures.preview, message, inSearch = true),
+                    neighbors = entryNeighbors(index, hits.size),
+                    hold = room.gestures.hold(message, inSearch = true),
+                    onCodeCopied = { room.gestures.codeCopied(message, model.read) },
+                ) {
+                    // The message opens over the room, without the keyboard.
+                    focus.clearFocus()
+                    room.gestures.tap(message)
                 }
             }
         }
@@ -180,29 +175,40 @@ private fun SearchMail(
 /**
  * Unless the keyboard is up, the bar under a typed search: Show and how many of the [listed] mail
  * match, which puts them in the list. It comes as soon as the keyboard starts to close, riding on
- * its edge, so it is in place the moment the keyboard is gone.
+ * its edge, so it is in place the moment the keyboard is gone. It names no count while [status] says
+ * the server has more, or while none match and it has not answered.
  */
 @Composable
 internal fun SearchResultsBar(
     listed: ListedMail,
     state: InboxState,
+    status: InboxStatus,
     roomOpen: () -> Boolean,
 ) {
     // Only once the room is open and still, not while it opens, such as right after the field is tapped.
     if (keyboardHolds() || !roomOpen()) return
+    val matches = listed.matching(state.matching).size
     val count =
-        remember(listed, state.matching) { searchMessages(listed.messages, state.matching, listed.filters).size }
+        when {
+            matches == 0 && status.busy -> FilterCount.Counting
+            matches > 0 && status.hasMore -> FilterCount.Unknown
+            else -> FilterCount.Known(matches.toLong())
+        }
     ActionBar(
         BarAction(
             UiAction(
-                FilterCount.Known(count.toLong()).showLabel,
+                count.showLabel,
                 Res.drawable.symbol_search,
-                enabled = count > 0,
+                enabled = matches > 0,
                 onClick = state::showResults,
             ),
         ),
     )
 }
+
+/** Why a search shows no mail: it is not done, an account did not answer, or nothing matches. */
+private val InboxStatus.emptySearchNote: String
+    get() = if (busy) "Searching mail" else notice ?: "No matching mail"
 
 /** Whether the keyboard is up or rising, rather than down or closing. */
 @Composable

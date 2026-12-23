@@ -58,12 +58,46 @@ class ComposeInitialIdentityTest {
             assertEquals("d2", state.draft.emailId)
         }
 
+    @Test
+    fun keptIdentitiesShowBeforeTheServerAnswersAndAChoiceStays() =
+        runTest {
+            val loaded = CompletableDeferred<Unit>()
+            val state =
+                state(FakeDrafts(), loaded, kept = listOf(work, home.copy(sender = home.sender.copy(name = "Old"))))
+
+            state.loadIdentities()
+            runCurrent()
+            assertEquals("Old", state.draft.from?.name)
+            state.chooseFrom(work)
+            loaded.complete(Unit)
+            runCurrent()
+            assertEquals(work.sender, state.draft.from)
+            assertEquals(listOf(work, home), state.identities)
+        }
+
+    @Test
+    fun aKeptIdentityTheServerRenamedTakesItsNewName() =
+        runTest {
+            val loaded = CompletableDeferred<Unit>()
+            val state =
+                state(FakeDrafts(), loaded, kept = listOf(work, home.copy(sender = home.sender.copy(name = "Old"))))
+
+            state.loadIdentities()
+            runCurrent()
+            loaded.complete(Unit)
+            runCurrent()
+            assertEquals(home.sender, state.draft.from)
+        }
+
     private fun TestScope.state(
         saved: FakeDrafts,
         loaded: CompletableDeferred<Unit> = CompletableDeferred(Unit),
+        kept: List<SendIdentity> = emptyList(),
     ): ComposeState {
         val drafts =
             object : DraftRepository by saved {
+                override suspend fun keptIdentities(accountId: String) = kept.filter { it.accountId == accountId }
+
                 override suspend fun identities(accountId: String): List<SendIdentity> {
                     loaded.await()
                     return listOf(work, home).filter { it.accountId == accountId }
