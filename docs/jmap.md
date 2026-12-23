@@ -84,7 +84,8 @@ A row (`data/Conversations.kt`) is the thread's newest email in the shown mailbo
 mail unless the list shows that mailbox; Sent mail counts. The row is unread when any of its emails
 in the mailbox is, flagged when any counted email is, and its `mailboxIds` cover the whole thread.
 When several chosen mailboxes hold one thread, their rows merge into one, and each member keeps
-the folder and role it was listed in. Marks apply to every listed email of the row. Moves and
+the folder and role it was listed in, also when a filter shows the row for one of its emails only.
+Marks apply to every listed email of the row. Moves and
 Archive build a patch per email from the folders that email belongs to and act only on emails in
 the folders the action leaves, so emails in Sent, Trash, or Spam stay put when filing from other
 folders, and Restore acts only on emails in Trash. Undo (`moveBack`) restores only the emails the
