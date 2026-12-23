@@ -48,10 +48,15 @@ private fun DateLine.movedAfter(date: WrittenDate): Boolean {
 }
 
 /** What the sender does to a visit, in the present: "we are moving", "nous déplaçons", "spostiamo". */
-internal const val MOVING =
+private const val MOVING =
     """we(?:'re| are) (?:moving|rescheduling|postponing)|i(?:'m| am) (?:moving|rescheduling)|""" +
         """wir (?:verschieben|verlegen)|(?:verschieben|verlegen) wir|nous (?:deplacons|reportons|decalons)|""" +
         """je (?:deplace|reporte|decale)|spostiamo|rinviamo|anticipiamo|posticipiamo|sposto|rinvio"""
+
+/** "We are moving your appointment", said of the visit itself and not of the sofa. */
+internal val MOVING_YOURS =
+    "(?:$MOVING) (?:your|the|ihren?|deinen?|den|das|votre|ton|il suo|il tuo)(?: \\p{L}{1,20})?? (?:${THING_PATTERN})" +
+        "(?![^.!?]{0,40}? (?:not|nicht)(?![\\p{L}]))"
 
 private val MOVED_TO =
     Regex(

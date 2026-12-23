@@ -589,7 +589,7 @@ from its words (see [Dates in the words](#dates-in-the-words)). A line such as "
 Cancelled" takes the visit back when the mail names one.
 
 A call-off takes the **day** its sentence names, so a visit on another day stays. The mail that
-states a visit and a later mail ask the same (`TakenBack.kt`): in the first, a visit goes only when a
+states a visit and a later mail ask the same (`Taken.kt`): in the first, a visit goes only when a
 call-off names its day or names none. The day stands in the clause that calls it off, where one does.
 A day the sentence says stays, moves to, or was cancelled on is not it, and two named days give two.
 A day without a year is read as the finder reads it, and a day gone by is another day. Without a day

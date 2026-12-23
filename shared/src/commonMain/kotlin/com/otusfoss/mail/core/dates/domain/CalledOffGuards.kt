@@ -142,11 +142,6 @@ private const val CALLED_STATE =
         """(?: de (?:la|votre) réservation| della prenotazione)? ?: ?""" +
         """(?:cancell?ed|annulée?|storniert|annulliert|annullat[oa]|cancellat[oa])"""
 
-/** "We are moving your appointment", said of the visit itself and not of the sofa. */
-private val MOVING_YOURS =
-    "(?:$MOVING) (?:your|the|ihren?|deinen?|den|das|votre|ton|il suo|il tuo)(?: $WORD)?? (?:${THING_PATTERN})" +
-        "(?![^.!?]{0,40}? (?:not|nicht)(?![\\p{L}]))"
-
 /** As news of the reader's own: "Your cancellation is confirmed." */
 private val CANCELLATION_CONFIRMED =
     listOf("your cancellation (?:is|has been) (?:confirmed|received|processed)") +
