@@ -56,6 +56,16 @@ class SavedSignatureTest {
         }
 
     @Test
+    fun aPageShownAgainKeepsTheSignatureOff() =
+        runTest {
+            val state = opened(signed)
+            state.showSignature(false)
+            state.loadIdentities()
+            runCurrent()
+            assertFalse(state.signatureOn)
+        }
+
+    @Test
     fun aReopenedReplyDraftKeepsItsSignatureAndQuote() =
         runTest {
             val state = opened(signed.copy(quote = quote))

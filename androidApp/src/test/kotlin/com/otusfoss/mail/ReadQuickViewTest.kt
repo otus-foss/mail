@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
@@ -37,14 +38,14 @@ class ReadQuickViewTest {
             MoveTarget("pr", listOf("Projects"), own = true),
         )
 
-    private fun showThread() {
+    private fun showThread(row: MailMessage = fixtures.threadRow) {
         val context =
             fixtures.read(
                 fixtures.thread,
                 setOf("in"),
                 own = OwnAddresses(mapOf("acc" to listOf(fixtures.alex.address))),
             )
-        compose.showRead(fixtures.threadRow, fixtures.actions(targets = targets), context, cameFrom = setOf("in"))
+        compose.showRead(row, fixtures.actions(targets = targets), context, cameFrom = setOf("in"))
     }
 
     private fun pull(distance: Dp) {
@@ -81,6 +82,19 @@ class ReadQuickViewTest {
         compose.waitFor { exists("Projects") && !exists("Show original") }
         compose.onNodeWithText("This message has no headers", substring = true).assertDoesNotExist()
         compose.screenshot("read/quick_view_move_sheet")
+    }
+
+    /** Moving it would leave its send running, so it would go out from another folder. */
+    @Test
+    fun scheduledMailOffersNoFolderToMoveTo() {
+        val row = fixtures.threadRow
+        showThread(row.copy(location = row.location.copy(mailboxRole = MailboxRole.Scheduled)))
+        compose.waitFor { exists("Let's lock it in") }
+        pull(QUICK_PULL)
+        compose.onNodeWithText("From").assertIsDisplayed()
+        compose.onNodeWithText("Archive").assertDoesNotExist()
+        compose.onNodeWithContentDescription("All folders").assertDoesNotExist()
+        compose.screenshot("read/quick_view_scheduled")
     }
 
     private companion object {

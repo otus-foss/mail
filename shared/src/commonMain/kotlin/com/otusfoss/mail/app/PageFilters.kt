@@ -22,6 +22,7 @@ import com.otusfoss.mail.feature.inbox.presentation.mailQuery
 /** Each page's applied filters, kept while the app runs so a page shows them again after the user comes back. */
 internal class PageFilters {
     private val applied = mutableMapOf<MailPage, InboxFilters>()
+    private var clearing by mutableStateOf(emptySet<MailPage>())
 
     /** The filters [page] last applied, or else [starting]. */
     fun of(
@@ -34,6 +35,17 @@ internal class PageFilters {
         filters: InboxFilters,
     ) {
         applied[page] = filters
+    }
+
+    /** Has [page] take off its filters, at once or when it next shows. */
+    fun clear(page: MailPage) {
+        clearing += page
+    }
+
+    fun clears(page: MailPage): Boolean = page in clearing
+
+    fun cleared(page: MailPage) {
+        clearing -= page
     }
 }
 
@@ -72,6 +84,12 @@ internal fun rememberPageFilters(
                 findPeople = states.list.filterLookups::findPeople,
             )
         }
+    val clears = pageFilters.clears(page)
+    LaunchedEffect(filters, clears) {
+        if (!clears) return@LaunchedEffect
+        filters.update(InboxFilters())
+        pageFilters.cleared(page)
+    }
     LaunchedEffect(filters.applied, states.folders.all.accounts, states.mailScope) {
         feed.query = states.mailQuery(filters.applied)
     }

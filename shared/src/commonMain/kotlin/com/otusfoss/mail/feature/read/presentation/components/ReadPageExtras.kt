@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
@@ -19,7 +20,9 @@ import com.otusfoss.mail.feature.read.presentation.ReadContext
 @Composable
 internal fun rememberStripActions(read: ReadContext): ReadStripActions {
     val uriHandler = LocalUriHandler.current
-    return remember(read) { ReadStripActions(read) { openLink(uriHandler::openUri, it) } }
+    val strips = remember(read) { ReadStripActions(read) { openLink(uriHandler::openUri, it) } }
+    DisposableEffect(strips) { onDispose { strips.transfers.left = true } }
+    return strips
 }
 
 /**
