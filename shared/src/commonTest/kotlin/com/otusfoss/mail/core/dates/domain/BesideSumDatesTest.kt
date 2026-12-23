@@ -35,7 +35,7 @@ class BesideSumDatesTest {
     fun aLibrarysHeadingToHandBackBy() =
         check(
             mail(
-                "Vos prêts",
+                "Médiathèque",
                 rows("Titre|À rendre le", "Le Phare|23 mai 2027", "Nocturnes|23 mai 2027"),
                 "Due 2027-05-23",
             ),

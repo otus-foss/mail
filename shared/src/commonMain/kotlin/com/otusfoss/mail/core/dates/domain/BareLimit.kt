@@ -30,15 +30,15 @@ internal fun dueBesideSum(
 
 /** The date in the column of [row] that these headings head with a bare limit, beside a sum. */
 private fun DateLine.columnUnder(row: DateLine): Triple<DateLine, IntRange, WrittenDate>? {
-    if (row.cells.size != cells.size || !TO_PAY.containsMatchIn(folded) ||
-        !MONEY.containsMatchIn(row.folded)
-    ) {
-        return null
-    }
-    val place = cells.indexOfFirst { isBareLimit(it) }.takeIf { it >= 0 } ?: return null
-    val date = row.dates.singleOrNull { it.range.first in row.cells[place] } ?: return null
-    val said = "${text.substring(cells[place])}: ${row.text.substring(date.range)}"
-    val value = DateLine(said)
+    val place = cells.indexOfFirst { isBareLimit(it) }
+    val heads = place >= 0 && row.cells.size == cells.size && TO_PAY.containsMatchIn(folded)
+    val date =
+        row
+            .takeIf { heads && MONEY.containsMatchIn(it.folded) }
+            ?.dates
+            ?.singleOrNull { it.range.first in row.cells[place] }
+            ?: return null
+    val value = DateLine("${text.substring(cells[place])}: ${row.text.substring(date.range)}")
     return value.dates.singleOrNull()?.let { Triple(value, 0 until cells[place].count(), it) }
 }
 

@@ -59,7 +59,7 @@ class GermanCheckMailsTest {
                 Gute Reise!
                 Beispielbahn
                 """.trimIndent(),
-                "Event 2027-02-06",
+                "Event 2027-02-06 08:32",
                 subject = "Ihre Fahrkarte Musterstadt - Berlin",
             ),
             tuesday(

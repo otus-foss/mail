@@ -52,9 +52,8 @@ private fun DateLine.isPhrase(cell: IntRange): Boolean {
 
 /** The heading of [column] over the one date in its cell of this row. */
 private fun DateLine.under(column: DateColumn): DateLine? {
-    val date = dateIn(column) ?: return null
     // "June 2, 4 and 11" is a list of days, and no one of them is the heading's.
-    if (MORE_DAYS.matchesAt(folded, date.range.last + 1)) return null
+    val date = dateIn(column)?.takeUnless { MORE_DAYS.matchesAt(folded, it.range.last + 1) } ?: return null
     return DateLine("${column.label}: ${text.substring(date.range.first, cells[column.place].last + 1)}")
 }
 

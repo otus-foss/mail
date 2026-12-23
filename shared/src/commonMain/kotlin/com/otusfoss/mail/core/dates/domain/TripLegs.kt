@@ -38,13 +38,12 @@ internal fun departureDay(
 ): List<Mention> {
     val label = lines[index]
     val leaves = label.dates.isEmpty() && label.cells.any { BlockWords.departing.matches(label.folded.substring(it)) }
-    val (at, date) =
+    val day =
         (index + 1..index + LINES_TO_A_TIME)
             .takeIf { leaves }
-            ?.firstNotNullOfOrNull { at -> lines.getOrNull(at)?.loneDate()?.let { at to it } }
-            ?: return emptyList()
-    val time = lines.getOrNull(at + 1)?.timeToLeave() ?: return emptyList()
-    return lines.leg(Day(at, date, date.range), time, index..at + 1, label.isTwoTripEnds(), context)
+            ?.firstNotNullOfOrNull { at -> lines.getOrNull(at)?.loneDate()?.let { Day(at, it, it.range) } }
+    val time = day?.let { lines.getOrNull(it.at + 1)?.timeToLeave() }
+    return time?.let { lines.leg(day, it, index..day.at + 1, label.isTwoTripEnds(), context) }.orEmpty()
 }
 
 /**

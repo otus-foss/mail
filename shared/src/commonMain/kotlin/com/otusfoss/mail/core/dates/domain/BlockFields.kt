@@ -71,7 +71,11 @@ internal fun List<DateLine>.hoursAt(at: Int): List<Hour> {
     return line.labels(BlockWords.timeLabel).mapNotNull { (label, said) ->
         val below = line.folded.substring(label.last + 1).all { it in BETWEEN }
         val value = if (below) getOrNull(at + 1) else line
-        val time = value?.timeFrom(if (below) 0 else label.last + 1)
+        // "Abflug: 04.02.2027, 06:55" holds no 04:02.
+        val time =
+            value
+                ?.timeFrom(if (below) 0 else label.last + 1)
+                ?.takeUnless { found -> value.dates.any { found.end - 1 in it.range } }
         time?.let { Hour(if (below) at + 1 else at, it, rank(said)) }
     }
 }
