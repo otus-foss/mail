@@ -112,11 +112,7 @@ internal class ReadWiring(
                 ),
             effects = effects,
             display =
-                ReadDisplay(
-                    showQuotes = { behavior.behavior.read.showQuotes },
-                    zen = { behavior.behavior.read.zen },
-                    setZen = { on -> behavior.updateRead { it.copy(zen = on) } },
-                ),
+                ReadDisplay(showQuotes = { behavior.behavior.read.showQuotes }),
             replies = ReadReplies(own, onCompose, scheduled),
         )
 }

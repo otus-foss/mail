@@ -203,7 +203,7 @@ internal object ReadViewFixtures {
             )
         effects = ReadEffects(toasts, launch, NewsletterSteps())
         display =
-            ReadDisplay(display.showQuotes, display.zen, display.setZen) { LocalDate(2026, 10, 19) }
+            ReadDisplay(display.showQuotes) { LocalDate(2026, 10, 19) }
         this.own = own
         loadContent = { flowOf(content(it)) }
         block()
@@ -242,8 +242,7 @@ internal object ReadViewFixtures {
     private class FakeNewsletters(
         private val unsubscribed: () -> Unit,
     ) : Newsletters {
-        override suspend fun list(message: MailMessage) =
-            MailingList("Sentry weekly digest", 1.0, List(OLDER) { "old$it" })
+        override suspend fun list(message: MailMessage) = MailingList("Sentry weekly digest", List(OLDER) { "old$it" })
 
         override suspend fun unsubscribe(
             message: MailMessage,

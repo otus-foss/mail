@@ -15,28 +15,28 @@ import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.feature.read.presentation.NewsletterStep
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 
-/** What the Read view's strips do, with links opening through the platform's handler. */
+/** What the Read view's lines do, with links opening through the platform's handler. */
 @Composable
-internal fun rememberStripActions(read: ReadContext): ReadStripActions {
+internal fun rememberLineActions(read: ReadContext): ReadLineActions {
     val uriHandler = LocalUriHandler.current
-    return remember(read) { ReadStripActions(read) { openLink(uriHandler::openUri, it) } }
+    return remember(read) { ReadLineActions(read) { openLink(uriHandler::openUri, it) } }
 }
 
 /**
  * What only the Read view can do with [page], for its bar and ⋯ menu: mute the conversation,
  * show or hide the remote images [look] blocks, block the sender, and leave the page's mailing
- * list through [strips]. Each is null where the page cannot take it.
+ * list through [act]. Each is null where the page cannot take it.
  */
 internal fun ReadParts.pageExtras(
     page: MailMessage,
     look: ReadPageLook,
-    strips: ReadStripActions,
+    act: ReadLineActions,
 ): PageExtras =
     PageExtras(
         mute = muteSwitch(),
         images = imagesSwitch(page, look),
         onBlock = blockSender(page),
-        onUnsubscribe = unsubscribe(page, look, strips),
+        onUnsubscribe = unsubscribe(page, look, act),
     )
 
 /**
@@ -59,7 +59,7 @@ private fun ReadParts.muteSwitch(): ActionSwitch? {
 }
 
 /**
- * Showing [page]'s blocked remote images this time, or hiding them again, as its banner does;
+ * Showing [page]'s blocked remote images this time, or hiding them again, as its line does;
  * null while it has none or its sender may show them. Not on the relay route, whose Show warns
  * before it loads them.
  */
@@ -86,18 +86,18 @@ private fun ReadParts.blockSender(page: MailMessage): (() -> Unit)? {
 }
 
 /**
- * Leaves [page]'s mailing list, as its newsletter strip does, also on a page of a conversation,
- * which shows no such strip. Null once it is left, in Spam, or for mail from no list.
+ * Leaves [page]'s mailing list, as its newsletter line does, also on a page of a conversation,
+ * which has no such line. Null once it is left, in Spam, or for mail from no list.
  */
 private fun ReadParts.unsubscribe(
     page: MailMessage,
     look: ReadPageLook,
-    strips: ReadStripActions,
+    act: ReadLineActions,
 ): (() -> Unit)? {
     val content = content(page)
     val how = content?.unsubscribe?.takeUnless { inJunk(page.location.mailboxIds, look.folders) }
-    if (how == null || strips.step(page) != NewsletterStep.Subscribed) return null
-    return { strips.unsubscribe(page, how) }
+    if (how == null || act.step(page) != NewsletterStep.Subscribed) return null
+    return { act.unsubscribe(page, how) }
 }
 
 private val BlockOutcome.message: String

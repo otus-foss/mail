@@ -35,7 +35,7 @@ import kotlin.time.Clock
 
 /**
  * What the Read view needs beyond the list's actions: how it [loads] the conversation, the folders
- * of a message, the privacy setting for remote images, the services behind its strips and menu,
+ * of a message, the privacy setting for remote images, the services behind its lines and menu,
  * [effects] for toasts and work that outlives the page, how its pages [display], and who [replies]
  * come from and how they start.
  */
@@ -67,13 +67,10 @@ class ReadReplies(
 
 /**
  * How the Read view shows its pages: [showQuotes] tells whether replies show text quoted from
- * earlier messages of the conversation, [zen] whether the view keeps to the message, its control
- * panel, and its bar, which [setZen] saves, and [today] is the day dates are shown against.
+ * earlier messages of the conversation, and [today] is the day dates are shown against.
  */
 class ReadDisplay(
     val showQuotes: () -> Boolean,
-    val zen: () -> Boolean,
-    val setZen: (Boolean) -> Unit,
     val today: () -> LocalDate = {
         Clock.System
             .now()
@@ -84,7 +81,7 @@ class ReadDisplay(
 
 /**
  * The folders of a message's account as the Read view names them. [cameFrom] is the folders the
- * list shows the message from, which the strips leave out; empty without a folder context.
+ * list shows the message from, which the lines leave out; empty without a folder context.
  * [newFolder] shows the New folder sheet for an account until it runs its `onDismiss`; null where
  * folders cannot be made.
  */
@@ -120,7 +117,7 @@ class ReadFiles(
 )
 
 /**
- * The services behind the newsletter strip and the ⋯ menu, including the [edits] the view makes,
+ * The services behind the mailing list line and the ⋯ menu, including the [edits] the view makes,
  * [person], what tapping a person or the menu's contact entries open, and the Inbox's
  * [categories]; each is null where none is wired, and without [person] the pills stay plain.
  * [files] handles attachments and printing, [sender] acts on the message's sender, and
@@ -170,7 +167,7 @@ class ReadCategories(
 /**
  * The Read view's [toasts], and [launch], which runs work in the process's scope, so an
  * unsubscribe sent once its Undo toast closes still runs after the page, or the activity, has
- * closed. [newsletters] remembers each newsletter strip's step, so a reopened message shows it.
+ * closed. [newsletters] remembers each mailing list line's step, so a reopened message shows it.
  */
 class ReadEffects(
     val toasts: ToastState,

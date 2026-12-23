@@ -95,7 +95,7 @@ class ShipmentConversationTest {
         compose.waitForIdle()
         assertEquals(listOf("https://quickpac.ch/de/tracking?identcode=440012345612345678"), opened)
         compose.onNodeWithText("Ihr Paket ist unterwegs").performClick()
-        compose.onNodeWithText("Dec 10").assertIsDisplayed()
+        compose.shown("Dec 10").assertIsDisplayed()
         compose.screenshot("read/shipment_day_month")
     }
 
@@ -258,11 +258,11 @@ class ShipmentConversationTest {
         compose.onNodeWithText("10 Dec").assertIsDisplayed()
         compose.screenshot("inbox/shipment_group")
         compose.onNodeWithText(latest.subject).performClick()
-        compose.onNodeWithText("Thu 10 Dec · 14:00–16:00").assertIsDisplayed()
+        compose.shown("Thu 10 Dec, 14:00 to 16:00").assertIsDisplayed()
         compose.screenshot("read/shipment_window")
         compose.onNodeWithText("Grüezi Alex", substring = true).performTouchInput { swipeLeft() }
-        // The card keeps the newest update while the older shop email is on screen.
-        compose.onNodeWithText("Thu 10 Dec · 14:00–16:00").assertIsDisplayed()
+        // The line keeps the newest update while the older shop email is on screen.
+        compose.shown("Thu 10 Dec, 14:00 to 16:00").assertIsDisplayed()
         compose.onAllNodesWithText(older.subject).onFirst().assertIsDisplayed()
         compose.screenshot("read/shipment_date")
     }

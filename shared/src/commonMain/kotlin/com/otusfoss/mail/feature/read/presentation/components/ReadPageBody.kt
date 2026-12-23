@@ -1,17 +1,22 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -21,8 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.otusfoss.core.designsystem.mail.read.components.QuoteFold
 import com.otusfoss.core.designsystem.mail.read.components.QuotedLevel
+import com.otusfoss.core.designsystem.mail.read.elements.HtmlScroll
 import com.otusfoss.core.designsystem.mail.read.elements.HtmlView
 import com.otusfoss.core.designsystem.shared.people.components.NamedAvatar
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
@@ -33,18 +42,20 @@ import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.feature.read.presentation.PageBody
+import com.otusfoss.mail.feature.read.presentation.PageScroll
 import com.otusfoss.mail.feature.read.presentation.PlainPage
 import com.otusfoss.mail.feature.read.presentation.QuoteLevelText
 import com.otusfoss.mail.feature.read.presentation.plainPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 /**
- * One page of the Read view: [top], such as the images banner, floats at the width of the strips
- * above the [message]'s text, which scrolls up behind it and behind whatever floats over the
- * page's edges, leaving [insets] of room at its top and bottom so it can scroll clear of them. Its
- * quoted part folds under it as [quotes] says, and levels quoted inside it fold to a row each.
- * While the [body] loads, the preview shows; when it failed, the preview stays with a note.
+ * One page of the Read view: its [lines], then the [message]'s text, which scroll as one, as [scroll]
+ * says, behind whatever floats over the page's edges. [insets] leaves room at its top and bottom so
+ * it can scroll clear of them, and the lines never take more than [linesRoom]. Its quoted part folds
+ * under it as [quotes] says, and levels quoted inside it fold to a row each. While the [body] loads,
+ * the preview shows; when it failed, the preview stays with a note.
  */
 @Composable
 internal fun ReadPageBody(
@@ -52,56 +63,73 @@ internal fun ReadPageBody(
     body: PageBody,
     images: PageImages,
     modifier: Modifier = Modifier,
+    scroll: PageScroll = remember { PageScroll() },
     quotes: PageQuotes = PageQuotes(),
     insets: PaddingValues = PaddingValues(),
-    top: @Composable ColumnScope.() -> Unit = {},
+    linesRoom: Dp = 0.dp,
+    lines: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val textInset = Modifier.padding(horizontal = textSide)
-    // The parts on top are measured first, so the text gets its room before it first draws:
-    // a new room would load an HTML page again.
+    // The lines are measured first, so the text gets its room before it first draws.
     SubcomposeLayout(modifier) { constraints ->
-        val insetTop = insets.calculateTopPadding().roundToPx()
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val insetTop = insets.calculateTopPadding()
+        val gaps = PageTokens.pageInset + ReadTokens.partGap
         val tops =
-            subcompose(TOP) {
-                // The banner lines up with the strips over the page's bottom, not with the text, and
-                // sits as far below the header as they sit above the bar.
-                Column(chromeInset.padding(top = PageTokens.pageInset), spacing, content = top)
-            }.map { it.measure(loose) }
-        val topHeight = tops.maxOfOrNull { it.height } ?: 0
+            subcompose(LINES) {
+                Column(
+                    chromeInset
+                        .padding(top = PageTokens.pageInset)
+                        // A drag on the lines scrolls the page they belong to.
+                        .scrollable(scroll.target, Orientation.Vertical, reverseDirection = true),
+                    content = lines,
+                )
+            }.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity)) }
+        val height = (tops.maxOfOrNull { it.height } ?: 0).toDp()
         val room =
-            PaddingValues(
-                start = textSide,
-                end = textSide,
-                top = (insetTop + topHeight).toDp() + ReadTokens.partGap,
-                bottom = insets.calculateBottomPadding(),
+            PageRoom(
+                PaddingValues(
+                    start = textSide,
+                    end = textSide,
+                    top = insetTop + height + ReadTokens.partGap,
+                    bottom = insets.calculateBottomPadding(),
+                ),
+                insetTop + linesRoom + gaps,
             )
         val bodies =
-            subcompose(BODY) {
-                MessageText(message, body, images, quotes, room, textInset)
-            }.map { it.measure(constraints) }
+            subcompose(BODY) { MessageText(message, body, images, quotes, room, scroll) }
+                .map { it.measure(constraints) }
         layout(constraints.maxWidth, constraints.maxHeight) {
             bodies.forEach { it.place(0, 0) }
-            tops.forEach { it.place(0, insetTop) }
+            val above = scroll.point.aboveText ?: return@layout
+            tops.forEach { it.place(0, insetTop.roundToPx() - above.roundToInt()) }
         }
     }
 }
 
-/** The message's HTML, or else its text, with [room] around it to scroll clear of what floats over it. */
+/** The room around a page's text, whose top grows to at most [maxTop] as the lines above it open. */
+private class PageRoom(
+    val insets: PaddingValues,
+    val maxTop: Dp,
+)
+
+/**
+ * The message's HTML, or else its text, with [room] around it to scroll clear of what floats over it,
+ * and tells [scroll] where it is.
+ */
 @Composable
 private fun MessageText(
     message: MailMessage,
     body: PageBody,
     images: PageImages,
     quotes: PageQuotes,
-    room: PaddingValues,
-    textInset: Modifier,
+    room: PageRoom,
+    scroll: PageScroll,
 ) {
     val content = (body as? PageBody.Loaded)?.content
     val html = content?.html
+    SideEffect { scroll.showsHtml = html != null }
     if (html != null) {
         // Designed HTML runs edge to edge; HtmlView keeps only HTML without a layout off the sides.
-        HtmlBody(html, images, quotes.hide, room, Modifier.fillMaxSize())
+        HtmlBody(html, images, quotes.hide, room, scroll.html)
     } else {
         val text = content?.text?.ifBlank { null } ?: message.preview.ifBlank { message.body }
         val note =
@@ -110,7 +138,7 @@ private fun MessageText(
                 content?.truncated == true -> "Only the start of this message was loaded."
                 else -> null
             }
-        PlainBody(text, note, quotes, room, Modifier.fillMaxSize().then(textInset))
+        PlainBody(text, note, quotes, room.insets, scroll.list)
     }
 }
 
@@ -124,8 +152,8 @@ private fun HtmlBody(
     html: MessageHtml,
     images: PageImages,
     hideQuote: Boolean,
-    room: PaddingValues,
-    modifier: Modifier,
+    room: PageRoom,
+    scroll: HtmlScroll,
 ) {
     val uriHandler = LocalUriHandler.current
     val quick = remember(html.html) { html.html.takeIf { it.length <= QUICK_FOLD_CHARS }?.let(::htmlFold) }
@@ -139,11 +167,13 @@ private fun HtmlBody(
         shown.main,
         images.load,
         { url -> openLink(uriHandler::openUri, url) },
-        modifier.fillMaxWidth(),
+        Modifier.fillMaxSize(),
         onShowRemote = images.onPlaceholder,
         quote = shown.quote?.takeUnless { hideQuote },
-        insets = room,
+        insets = room.insets,
         localImages = images.local,
+        maxTop = room.maxTop,
+        scroll = scroll,
     )
 }
 
@@ -157,7 +187,7 @@ private fun PlainBody(
     note: String?,
     quotes: PageQuotes,
     room: PaddingValues,
-    modifier: Modifier,
+    list: LazyListState,
 ) {
     val quick = remember(text) { text.takeIf { it.length <= QUICK_FOLD_CHARS }?.let(::plainPage) }
     val slow by produceState<Pair<String, PlainPage>?>(null, text) {
@@ -172,13 +202,12 @@ private fun PlainBody(
             .map { it.shown(quotes.showPerson) }
     val partTop = Modifier.padding(top = ReadTokens.partGap)
     LazyColumn(
-        modifier.fillMaxWidth(),
-        contentPadding =
-            PaddingValues(
-                top = room.calculateTopPadding(),
-                bottom = PageTokens.contentInset + room.calculateBottomPadding(),
-            ),
+        Modifier.fillMaxSize().padding(horizontal = textSide),
+        list,
+        contentPadding = PaddingValues(bottom = PageTokens.contentInset + room.calculateBottomPadding()),
     ) {
+        // An item, not padding, so the lines above the text know how far it scrolled under them.
+        item { Spacer(Modifier.height(room.calculateTopPadding())) }
         // Each paragraph takes the direction of its first letter, so Arabic or Hebrew reads right to
         // left; the full width lets it start at the right edge.
         items(page.chunks) {
@@ -209,9 +238,7 @@ private val textSide = PageTokens.pageInset + PageTokens.textInset
 
 private val chromeInset = Modifier.padding(horizontal = PageTokens.pageInset)
 
-private val spacing = Arrangement.spacedBy(ReadTokens.partGap)
-
-private const val TOP = "top"
+private const val LINES = "lines"
 private const val BODY = "body"
 
 /** A body up to this many characters splits on the main thread, too quickly to show a blank page. */

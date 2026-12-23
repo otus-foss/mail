@@ -22,13 +22,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * What the strips below a page do with its files and its mailing list. Downloads and requests run
+ * What the lines above a page's text do with its files and its mailing list. Downloads and requests run
  * in the process's scope, so they finish after the page closes, and say how they went in a toast.
  * A file is downloaded to the device once, for its thumbnail, Open, and Save alike; see
  * [AttachmentTransfers]. [openLink] opens a web page outside the app. Show [UnsubscribeWebPrompt]
- * once beside the strips.
+ * once beside them.
  */
-internal class ReadStripActions(
+internal class ReadLineActions(
     private val read: ReadContext,
     internal val openLink: (String) -> Unit,
 ) {
@@ -64,7 +64,7 @@ internal class ReadStripActions(
     ) = transfers.loadKept(message, files)
 
     /**
-     * A small picture of [file] for the strip, when it is an image small enough to download just
+     * A small picture of [file], when it is an image small enough to download just
      * for that: up to [THUMBNAIL_MAX_BYTES] on Wi-Fi, [METERED_THUMBNAIL_MAX_BYTES] on mobile data
      * or with Data Saver on. Null for other files or when it cannot be had. An image without a
      * size is skipped, because only a known size keeps the download within the limit.
@@ -89,14 +89,14 @@ internal class ReadStripActions(
     /** Which recipients a sent mail did not reach; null when the server cannot say. */
     val deliveries get() = read.services.deliveries
 
-    /** Where [message]'s newsletter strip stands. */
+    /** Where [message]'s newsletter line stands. */
     fun step(message: MailMessage): NewsletterStep = newsletters.of(message)
 
     /** The mailing list [message] came from; null when it is from none or the server failed. */
     suspend fun list(message: MailMessage): MailingList? = read.services.newsletters?.list(message)
 
     /**
-     * Unsubscribes from [message]'s list. A list that takes a request shows the strip's after-state
+     * Unsubscribes from [message]'s list. A list that takes a request shows the line's after-state
      * at once and sends the request only when the Undo toast closes, since a sent request cannot be
      * taken back. A list that only has a web page opens it.
      */
@@ -139,7 +139,7 @@ internal class ReadStripActions(
     }
 
     /**
-     * Archives the [list]'s older mail, after unsubscribing. The strip goes at once and the mail
+     * Archives the [list]'s older mail, after unsubscribing. The line goes at once and the mail
      * moves only when the Undo toast closes, as with [unsubscribe].
      */
     fun archiveOlder(
@@ -148,7 +148,7 @@ internal class ReadStripActions(
     ) {
         val lists = read.services.newsletters ?: return
         newsletters.set(message, NewsletterStep.Archived)
-        // A failed unsubscribe may have put the strip back to Subscribed meanwhile; that state wins.
+        // A failed unsubscribe may have put the line back to Subscribed meanwhile; that state wins.
         val restore = {
             if (newsletters.of(message) == NewsletterStep.Archived) {
                 newsletters.set(message, NewsletterStep.Unsubscribed)
@@ -167,7 +167,7 @@ internal class ReadStripActions(
     }
 }
 
-/** The largest image the strip downloads only to show its picture, on Wi-Fi, which fits most phone photos. */
+/** The largest image the app downloads only to show its picture, on Wi-Fi, which fits most phone photos. */
 private const val THUMBNAIL_MAX_BYTES = 20L * 1024 * 1024
 
 /** The same on mobile data or with Data Saver on, which mostly fits screenshots. */

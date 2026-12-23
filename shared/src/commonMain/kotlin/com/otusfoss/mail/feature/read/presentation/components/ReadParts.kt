@@ -4,14 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentKind
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.FolderChange
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageContent
-import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.ReadLaterChange
 import com.otusfoss.mail.core.messages.presentation.actions.OfferedAction
@@ -23,7 +21,6 @@ import com.otusfoss.mail.feature.read.presentation.ReadPage
 import com.otusfoss.mail.feature.read.presentation.ReadSheet
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import com.otusfoss.mail.feature.read.presentation.readMenu
-import kotlinx.datetime.LocalDate
 
 /**
  * What every part of an open message's screen works from: the [row] the list shows, its
@@ -44,13 +41,6 @@ internal class ReadParts(
     }
 
     fun close() = onClose()
-
-    /** Turns zen mode on or off; it hides the strips, so what they opened folds first. */
-    fun toggleZen() {
-        val on = !read.display.zen()
-        if (on) state.foldStrips()
-        read.display.setZen(on)
-    }
 
     /**
      * Files the conversation as [change] says. A change that takes the row off the list closes the
@@ -199,37 +189,12 @@ internal fun ReadSheets(
 /**
  * What the Read view's header does: Back, the sender and date pills, which show or hide the
  * details with [onDetails] and mark them [senderOpen], [readLater] for the bookmark, which is null
- * while Read later is off, the files pill for the kind of each of the page's [files], which
- * [onFiles] shows in the panel, and the ⋯ [menu].
+ * while Read later is off, and the ⋯ [menu].
  */
 internal class ReadHeaderActions(
     val onBack: () -> Unit,
     val senderOpen: Boolean,
     val onDetails: () -> Unit,
     val readLater: ReadLaterChange?,
-    val files: List<AttachmentKind>,
-    val onFiles: () -> Unit,
     val menu: List<OptionsItem>,
-)
-
-/**
- * Where the Read view's strips come from: the [row] the list shows, every folder of its account by
- * id, the folders the list the user [cameFrom] shows it from, [today], which each page's short
- * date is shown against, and how a code strip's Delete deletes the conversation ([onDelete]),
- * null where it cannot.
- */
-internal class ReadStripSource(
-    val row: MailMessage,
-    val folders: Map<String, MessageFolder>,
-    val cameFrom: Set<String>,
-    val today: LocalDate,
-    val onDelete: (() -> Unit)?,
-)
-
-/** Where the thread strip stands: [page], at [current] of [count] messages, received on [date]. */
-internal class ThreadPosition(
-    val page: MailMessage,
-    val current: Int,
-    val count: Int,
-    val date: String,
 )

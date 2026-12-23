@@ -101,7 +101,6 @@ private fun KeyValueStore.readBehavior(): ReadBehavior {
     return ReadBehavior(
         markReadOnOpen = flag(MARK_READ_ON_OPEN, defaults.markReadOnOpen),
         showQuotes = flag(SHOW_QUOTES, defaults.showQuotes),
-        zen = flag(ZEN_READ, defaults.zen),
         remoteImages =
             decodeRemoteImages(string(REMOTE_IMAGES), string(ALWAYS_REMOTE_IMAGES), string(EARLIER_REMOTE_IMAGES))
                 ?: defaults.remoteImages,
@@ -114,7 +113,6 @@ private fun KeyValueStore.readBehavior(): ReadBehavior {
 private fun KeyValueEditor.put(read: ReadBehavior) {
     put(MARK_READ_ON_OPEN, read.markReadOnOpen)
     put(SHOW_QUOTES, read.showQuotes)
-    put(ZEN_READ, read.zen)
     put(REMOTE_IMAGES, read.remoteImages.storageValue)
     put(ALLOWED_SENDERS, TextCodec.Lines.encode(read.allowedSenders))
     put(PREFETCH, read.prefetch.storageValue)
@@ -197,7 +195,6 @@ private const val SHOW_QUOTES = "show_quotes"
 private const val UPDATE_TOASTS = "update_toasts"
 private const val LETTERS_AT_END = "contact_letters_at_end"
 private const val ONBOARDED = "onboarded"
-private const val ZEN_READ = "read_zen"
 private const val PHOTO_CLEANING = "photo_cleaning"
 private const val RECENT_FROM = "recent_from"
 private const val SIGNATURE_IN_REPLIES = "signature_in_replies"

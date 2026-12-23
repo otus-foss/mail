@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.read.presentation
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,12 +23,23 @@ internal class InviteCards(
 ) {
     private val cards = mutableStateMapOf<String, InviteCardState>()
 
+    private val unreadable = mutableStateListOf<String>()
+
     fun of(messageId: String): InviteCardState? = cards[messageId]
+
+    /** Whether [messageId]'s invite cannot show as one, so its file has to. */
+    fun missing(messageId: String): Boolean = messageId !in cards && (invites == null || messageId in unreadable)
 
     /** Looks for the invite in [source] once; it stays while the view is open. */
     suspend fun load(source: InviteFile) {
         if (invites == null || source.message.id in cards) return
-        invites.find(source)?.let { cards[source.message.id] = InviteCardState(source, it, invites, effects) }
+        val id = source.message.id
+        val found = invites.find(source)
+        if (found == null) {
+            if (id !in unreadable) unreadable += id
+        } else {
+            cards[id] = InviteCardState(source, found, invites, effects)
+        }
     }
 }
 

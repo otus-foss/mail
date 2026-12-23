@@ -1,6 +1,7 @@
 package com.otusfoss.mail
 
 import androidx.compose.material.ProvideTextStyle
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
@@ -11,8 +12,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performSemanticsAction
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
@@ -32,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class InviteStripTest {
+class InviteLineTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     private val invite = InviteFixtures.invite
@@ -59,11 +59,11 @@ class InviteStripTest {
             }
         }
         compose.withStatusBar()
-        compose.waitForNode(hasText("14 Oct", substring = true) or hasText("Oct 14", substring = true))
+        compose.waitForNode(hasText("Oct 1", substring = true) or hasText("Cancelled by", substring = true))
         return invites
     }
 
-    /** The open card covers the folded one, which stays under the scrim, so the last is on top. */
+    /** The grown line covers the one in the page, so the last is on top. */
     private fun tap(label: String) {
         val nodes = compose.onAllNodesWithText(label)
         nodes[nodes.fetchSemanticsNodes().lastIndex].performClick()
@@ -75,7 +75,7 @@ class InviteStripTest {
     @Test
     fun anInviteIsAnsweredFromTheOpenMail() {
         val invites = show(invite)
-        compose.onNodeWithText("Free, 30 min after Lunch with Nina").assertIsDisplayed()
+        compose.onNodeWithText("Free").assertIsDisplayed()
         compose.screenshot("read/invite")
         tap("Accept")
         compose.onNodeWithText("Accepted").assertIsSelected()
@@ -84,18 +84,18 @@ class InviteStripTest {
     }
 
     @Test
-    fun swipingUpOpensTheDayWhereItCanBeAnsweredToo() {
+    fun tappingTheLineOpensTheDayWhereItCanBeAnsweredToo() {
         val invites = show(invite)
-        compose.onNodeWithText("Free, 30 min after Lunch with Nina").performTouchInput {
-            swipeUp(startY = 0f, endY = -900f)
-        }
+        // Without a touch, whose ripple fades in real time under the card's edge.
+        compose.onNodeWithText("Free").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Free, 30 min after Lunch with Nina").assertIsDisplayed()
         compose.onNode(event).assertIsDisplayed()
         compose.screenshot("read/invite_open")
         tap("Accept")
         compose.onNode(event).assertIsDisplayed()
         compose.screenshot("read/invite_open_accepted")
         assertEquals(1, invites.sent.size)
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         compose.waitForIdle()
         compose.onNodeWithText("Accepted").assertIsDisplayed()
         compose.onNode(event).assertDoesNotExist()
@@ -105,14 +105,18 @@ class InviteStripTest {
     fun anOverlapIsNamedAndDrawnBesideTheEvent() {
         show(invite.copy(time = InviteFixtures.time(13 to 0, 14 to 30)), ThemeBase.Light)
         compose.screenshot("read/invite_overlap_light")
-        compose.onNodeWithText("Overlaps Lunch with Nina, 12:30 to 13:30").performClick()
+        compose.onNodeWithText("Overlaps Lunch with Nina").performClick()
+        compose.onNodeWithText("Overlaps Lunch with Nina, 12:30 to 13:30").assertIsDisplayed()
         compose.screenshot("read/invite_open_overlap_light")
     }
 
     @Test
     fun aMovedInviteSaysFromWhere() {
         show(moved, ThemeBase.Black)
+        compose.onNodeWithText("Moved").assertIsDisplayed()
         compose.screenshot("read/invite_moved_black")
+        compose.onNodeWithText("Thu Oct 15, 14:00 to 15:30").performClick()
+        compose.onNodeWithText("Moved from", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -120,8 +124,8 @@ class InviteStripTest {
         val invites = show(invite.copy(kind = InviteKind.Cancelled, stored = true))
         compose.onNodeWithText("Cancelled by Martin Keller").assertIsDisplayed()
         compose.screenshot("read/invite_cancelled")
-        tap("Remove from calendar")
-        compose.onNodeWithText("Remove from calendar").assertDoesNotExist()
+        tap("Remove")
+        compose.onNodeWithText("Remove").assertDoesNotExist()
         assertEquals(listOf("remove"), invites.sent)
     }
 
@@ -139,6 +143,7 @@ class InviteStripTest {
     @Test
     fun theCalendarIsPickedFromTheCard() {
         val invites = show(invite)
+        compose.onNodeWithText("Free").performClick()
         compose.onNodeWithText("Work").performClick()
         compose.screenshot("read/invite_calendars")
         compose.onNodeWithText("Exhibitions").performClick()
@@ -151,10 +156,8 @@ class InviteStripTest {
     @Config(qualifiers = "w740dp-h360dp-land-xhdpi")
     fun aShortScreenKeepsTheHeaderAndTheAnswers() {
         show(invite)
-        compose.onNodeWithText("Studio 3").performClick()
+        compose.onNodeWithText("Free").performClick()
         compose.screenshot("read/invite_open_short")
-        compose.onNodeWithContentDescription("Fold the day").assertExists()
-        // The folded strip under the card says the same.
         val header = compose.onAllNodesWithText("Wed Oct 14, 14:00 to 15:30").onLast().fetchSemanticsNode()
         assertEquals("the date is cut off", header.size.height.toFloat(), header.boundsInRoot.height, 1f)
     }

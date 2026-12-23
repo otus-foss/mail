@@ -1,24 +1,14 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import com.otusfoss.core.designsystem.mail.read.components.ImageBanner
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_hide_image
 import com.otusfoss.core.designsystem.resources.symbol_image
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
-import com.otusfoss.core.designsystem.shared.pages.elements.holdsSpace
 import com.otusfoss.core.designsystem.shared.rows.components.DetailLine
-import com.otusfoss.core.designsystem.shared.swipe.components.SwipeToDismiss
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -29,7 +19,6 @@ import com.otusfoss.mail.core.messages.domain.isVerified
 import com.otusfoss.mail.core.messages.domain.orderedFolders
 import com.otusfoss.mail.core.messages.domain.showsRemoteImages
 import com.otusfoss.mail.core.messages.presentation.fullLabel
-import com.otusfoss.mail.feature.read.presentation.PageBodies
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadSheet
@@ -124,55 +113,39 @@ internal class ReadPageLook(
     ): Boolean = hasRemote(body) && allowed(page) == false && page.sender.isVerified
 
     /**
-     * The banner above [page]'s text, below the sender details: images blocked with Show, or shown
-     * this time with Hide, and Always for a confirmed sender; nothing once they are allowed. It
-     * shows while the rule that may allow them is still loading too, when they are blocked all the
-     * same, so the text below it does not move and reload once the rule answers. Zen mode hides it
-     * but keeps its space, so the text does not move and reload; there a tap on an image's
-     * placeholder asks in a toast, whose Show loads them.
+     * The line about [page]'s images: blocked with Show, or shown this time with Hide; null once the
+     * sender may show them. It is there while the rule that may allow them is still loading too, when
+     * they are blocked all the same.
      *
      * On the relay route, given [relayImages], Show loads them through the relay, and appears only
-     * when there is something to load. Shown images that are not all on the device get a banner of
-     * their status instead, such as Downloading images, and a shown page waits for its images'
-     * states before it shows any banner. Each kind of banner swipes away on its own.
+     * when there is something to load. Shown images that are not all on the device have their status
+     * instead, such as Downloading images, and a shown page waits for its images' states before it
+     * says anything.
      */
-    @Composable
-    fun Banner(
+    fun imagesLine(
         page: MailMessage,
         body: PageBody,
         relayImages: RelayImages? = null,
-    ) {
+    ): ImagesNote? {
         val shown = shows(page)
         val status = relayImages?.takeIf { shown }?.let { relay.status(page, it) }
         // A shown relay page waits for its images' states, so it never flashes Images shown.
         val waiting = relayImages != null && shown && !relayImages.known
         val nothingToSay = allowed(page) == true && status == null
-        if (!hasRemote(body) || waiting || nothingToSay) return
-        val bodies = state.bodies
-        val kind = status?.kind?.name ?: PRIVACY_BANNER
-        Dismissible(bodies, page, kind, Modifier.holdsSpace(read.display.zen())) {
-            if (status != null) {
-                ImageBanner(status.kind.icon, status.kind.banner, listOfNotNull(status.load))
-            } else if (!bodies.imagesShown(page)) {
-                val show =
-                    if (relayImages == null) {
-                        UiAction("Show") { bodies.showImages(page) }
-                    } else {
-                        relay.show(page, relayImages)
-                    }
-                ImageBanner(Res.drawable.symbol_hide_image, "Images blocked for privacy", listOfNotNull(show))
+        if (!hasRemote(body) || waiting || nothingToSay) return null
+        val show =
+            if (relayImages ==
+                null
+            ) {
+                UiAction("Show") { state.bodies.showImages(page) }
             } else {
-                // Always shows this sender's images from now on, which the ⋯ menu names in full.
-                ImageBanner(
-                    Res.drawable.symbol_image,
-                    "Images shown",
-                    listOfNotNull(
-                        UiAction("Hide") { bodies.hideImages(page) },
-                        UiAction("Always") { read.privacy.allowSender(page.sender.address) }
-                            .takeIf { page.sender.isVerified },
-                    ),
-                )
+                relay.show(page, relayImages)
             }
+        val hide = UiAction("Hide") { state.bodies.hideImages(page) }
+        return when {
+            status != null -> ImagesNote(status.kind.icon, status.kind.banner, status.load)
+            state.bodies.imagesShown(page) -> ImagesNote(Res.drawable.symbol_image, "Images shown", hide)
+            else -> ImagesNote(Res.drawable.symbol_hide_image, "Images blocked for privacy", show)
         }
     }
 
@@ -194,27 +167,3 @@ internal class ReadPageLook(
             onPerson = read.services.person?.let { { person -> state.sheet = ReadSheet.Person(person) } },
         )
 }
-
-/**
- * [page]'s [banner], which swipes away like a toast, in either state; the images stay as they are, and
- * a tap on their placeholders still asks to show them. Once gone, its space stays, so the text the page leaves
- * room for does not move and reload.
- */
-@Composable
-private fun Dismissible(
-    bodies: PageBodies,
-    page: MailMessage,
-    kind: String,
-    modifier: Modifier,
-    banner: @Composable () -> Unit,
-) {
-    var height by remember(page.id, kind) { mutableIntStateOf(0) }
-    if (bodies.bannerDismissed(page, kind)) {
-        Spacer(Modifier.height(with(LocalDensity.current) { height.toDp() }))
-        return
-    }
-    SwipeToDismiss({ bodies.dismissBanner(page, kind) }, modifier.onSizeChanged { height = it.height }) { banner() }
-}
-
-/** The kind of the banner that blocks or shows images, which every route has. */
-private const val PRIVACY_BANNER = "privacy"

@@ -18,7 +18,6 @@ import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_PROPERTY
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
@@ -34,8 +33,6 @@ import com.otusfoss.mail.feature.read.domain.Newsletters
 import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Instant
 
 /**
  * Mailing lists from their headers (RFC 2369, RFC 2919). A list's older mails are the newest
@@ -92,7 +89,6 @@ class JmapNewsletters(
                 .filter { it.id != email.id && it.boxes.none { box -> box in skipped } }
         return MailingList(
             name = listName(email.listId) ?: message.sender.name,
-            perWeek = perWeek((listOf(email) + older).mapNotNull { it.received }),
             olderIds = older.map { it.id },
         )
     }
@@ -162,15 +158,3 @@ private fun EmailObject.sameList(
     } else {
         from?.firstOrNull()?.email.equals(address, ignoreCase = true)
     }
-
-/**
- * How many mails a week arrive at the [times]: the gaps between them over the weeks they
- * span. Null below [MIN_MAILS] mails or when they all came at once.
- */
-internal fun perWeek(times: List<Instant>): Double? {
-    if (times.size < MIN_MAILS) return null
-    val weeks = (times.max() - times.min()) / 7.days
-    return if (weeks > 0) (times.size - 1) / weeks else null
-}
-
-private const val MIN_MAILS = 3

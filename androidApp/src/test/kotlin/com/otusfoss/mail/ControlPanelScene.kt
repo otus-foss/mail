@@ -84,14 +84,21 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showRead(
     context: ReadContext,
     cameFrom: Set<String>,
     palette: OtusPalette = OtusPalette.Otus,
+    onClose: () -> Unit = {},
 ) {
     show {
         OtusTheme(palette) {
             ProvideTextStyle(panelTextStyle()) {
-                MessageScreen(message, actions, null, context, cameFrom, onClose = {})
+                MessageScreen(message, actions, null, context, cameFrom, onClose = onClose)
             }
         }
     }
+    waitForIdle()
+}
+
+/** Presses the system's Back. */
+internal fun AndroidComposeTestRule<*, MainActivity>.back() {
+    runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
     waitForIdle()
 }
 

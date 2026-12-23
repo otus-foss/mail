@@ -35,9 +35,9 @@ internal fun UnsubscribeWebSheet(
     }
 }
 
-/** Asks whether to open the unsubscribe page that [ReadStripActions] left waiting, if any. */
+/** Asks whether to open the unsubscribe page that [ReadLineActions] left waiting, if any. */
 @Composable
-internal fun ReadStripActions.UnsubscribeWebPrompt() {
+internal fun ReadLineActions.UnsubscribeWebPrompt() {
     val url = webPage ?: return
     UnsubscribeWebSheet(onOpen = { openLink(url) }, onDismiss = { webPage = null })
 }

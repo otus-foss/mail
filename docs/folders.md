@@ -59,7 +59,7 @@ script, so they keep working while the app is closed.
   with the `archive` or `trash` role. Archive also leaves the inbox, and Trash leaves every folder,
   so trashed mail does not stay in Read later. Other folders the message is in stay as they are.
   All three need `mayRemoveItems` on the current folder and `mayAddItems` on the target.
-- The Read view's **Folders** sheet, opened from its strips or the sender details, ticks every
+- The Read view's **Folders** sheet, opened from its "Also in" line or the sender details, ticks every
   folder any email of the conversation is in. **Done** sends one `Email/set` that gives each email
   its whole new `mailboxIds`: its own folders without the unticked ones, plus the ticked ones. It
   stays off, with "Each mail needs a folder", while an email would be left in none. A change that

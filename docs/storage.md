@@ -110,7 +110,7 @@ each one from the account's `downloadUrl` (RFC 8620, section 6.2) through Core's
 its write, so a file of any size downloads without the JMAP client's 16 MiB response limit. A
 server that sends more than the size the message gives for the part, its decoded size (RFC 8621,
 section 4.1.4), is stopped, so it cannot fill the disk. A part whose size the server gives as 0
-or leaves out is stopped at the 256 MiB budget for unkept files. The read view's strip skips
+or leaves out is stopped at the 256 MiB budget for unkept files. The Read view skips
 the thumbnail of an image without a size, so a thumbnail never downloads more than 2 MiB.
 
 - `core/files/DownloadFolder` is the contract, and `FileDownloadFolder` keeps it on disk on both

@@ -1,23 +1,27 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.core.designsystem.shared.panels.components.GROWN_EXPANDED_STOP
 import com.otusfoss.core.designsystem.shared.panels.components.PanelExpansion
 import com.otusfoss.core.designsystem.shared.panels.components.PanelMotion
 import com.otusfoss.core.designsystem.shared.panels.components.PanelScrim
 import com.otusfoss.core.designsystem.shared.panels.components.grownPanelHeight
-import com.otusfoss.core.designsystem.shared.rows.elements.Caption
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -34,40 +38,46 @@ internal class ReadQuickView(
     val height: MutableState<Dp?>,
 )
 
-/**
- * The [page] on screen, its short [date], the [notice] under the header, if any, and the ⋯ [menu].
- */
+/** The [page] on screen, its short [date], and the ⋯ [menu]. */
 internal class ReadTopText(
     val page: MailMessage,
     val date: String,
-    val notice: String?,
     val menu: List<OptionsItem>,
 )
 
+/** The room the Read view's header takes: its [resting] height, and where it ends now, at [bottom] pixels. */
+@Stable
+internal class HeaderRoom {
+    var resting: Dp by mutableStateOf(0.dp)
+    val bottom = mutableFloatStateOf(0f)
+}
+
 /**
- * The control panel over the page on screen, which grows into the quick view and every detail
- * over a dim. Its resting height goes to [header], which the pages keep clear of.
+ * The control panel over the page on screen, which shrinks as [collapse] says, and grows into the
+ * quick view and every detail over a dim. Its height goes to [header], which the pages keep clear of.
  */
 @Composable
 internal fun ReadTop(
     parts: ReadParts,
     text: ReadTopText,
     quick: ReadQuickView,
-    strips: ReadStripActions,
-    header: MutableState<Dp>,
+    act: ReadLineActions,
+    header: HeaderRoom,
+    collapse: () -> Float,
 ) {
     val density = LocalDensity.current
     val page = text.page
     val expansion = quick.expansion
-    val room = ReadRoom(parts.state, page, expansion, parts, quick.look, strips)
+    val room = ReadRoom(parts.state, page, expansion, parts, quick.look, act)
     LoadFiles(room)
     PanelScrim(expansion)
-    Column(
+    Box(
         Modifier.onSizeChanged { size ->
-            val height = with(density) { size.height.toDp() }
-            // The room stays the tallest header, so folding the subject does not move the text; a
-            // panel pulled open grows over the page instead.
-            if (height > header.value && !expansion.expanded) header.value = height
+            // A panel pulled open grows over the page.
+            if (expansion.expanded) return@onSizeChanged
+            header.bottom.floatValue = size.height.toFloat()
+            // The room stays the tallest header, so folding the subject does not move the text.
+            header.resting = maxOf(header.resting, with(density) { size.height.toDp() })
         },
     ) {
         ReadHeader(
@@ -76,13 +86,10 @@ internal fun ReadTop(
             text.date,
             LocalDateFormatter.current.fullLabel(page.received),
             headerActions(room, text.menu),
-            PanelMotion(expansion = expansion) { ReadExpandedContent(room) { quick.height.value = it } },
+            PanelMotion(collapse, expansion, keepsAction = true) {
+                ReadExpandedContent(room) { quick.height.value = it }
+            },
         )
-        text.notice?.let {
-            Box(Modifier.padding(PageTokens.pageInset)) {
-                Caption(it, Modifier.padding(horizontal = PageTokens.textInset), heading = false)
-            }
-        }
     }
 }
 
@@ -96,7 +103,7 @@ internal fun readDetailsHeight(
     padding: PaddingValues,
 ): Dp = grownPanelHeight(above = header, below = padding.calculateBottomPadding() + PageTokens.pageInset)
 
-/** Loads the thumbnails of the page's files and which of them are kept offline, for the panel. */
+/** Loads the thumbnails of the page's files and which of them are kept offline, for its line and the panel. */
 @Composable
 private fun LoadFiles(room: ReadRoom) {
     val page = room.page
@@ -105,8 +112,8 @@ private fun LoadFiles(room: ReadRoom) {
             .content(page)
             ?.attachments
             ?.takeIf { it.isNotEmpty() } ?: return
-    LaunchedEffect(page.id, files) { room.state.thumbnails.load(page, files) { room.strips.thumbnail(page, it) } }
-    LaunchedEffect(page.id, files) { room.strips.loadKept(page, files) }
+    LaunchedEffect(page.id, files) { room.state.thumbnails.load(page, files) { room.act.thumbnail(page, it) } }
+    LaunchedEffect(page.id, files) { room.act.loadKept(page, files) }
 }
 
 private fun headerActions(
@@ -116,19 +123,11 @@ private fun headerActions(
     val parts = room.parts
     val actions = parts.actions
     val expansion = room.expansion
-    // The sender, date, and files pills all open the panel at the stop that shows the files.
     val toggle = { if (expansion.expanded) expansion.collapse() else expansion.expandTo(GROWN_EXPANDED_STOP) }
     return ReadHeaderActions(
         onBack = parts::close,
         senderOpen = expansion.expanded,
         onDetails = toggle,
-        files =
-            room
-                .files()
-                ?.shown
-                ?.map { it.kind }
-                .orEmpty(),
-        onFiles = toggle,
         // A change that takes the message off this list closes the page first, as filing does.
         readLater =
             actions?.readLater(parts.row)?.let { change ->
