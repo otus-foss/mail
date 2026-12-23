@@ -26,6 +26,20 @@ class ColumnDatesTest {
                 "Due 2027-02-19",
             ),
         )
+
+    @Test
+    fun aStaySetOutInTurnStartsOnItsFirstDay() =
+        check(
+            stay("English", "Hotel\nThe Larches\nCheck-in\n12 March 2027\nCheck-out\n15 March 2027"),
+            stay("German", "Hotel\nZur Linde\nAnreise\n12. März 2027\nAbreise\n15. März 2027"),
+            stay("French", "Hôtel\nLes Tilleuls\nArrivée\n12 mars 2027\nDépart\n15 mars 2027"),
+            stay("Italian", "Hotel\nI Tigli\nArrivo\n12 marzo 2027\nPartenza\n15 marzo 2027"),
+        )
+
+    private fun stay(
+        rule: String,
+        lines: String,
+    ) = DateCase(rule, lines, "Event 2027-03-12", subject = "Booking")
 }
 
 /**

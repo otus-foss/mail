@@ -41,6 +41,29 @@ class ComingVisitDatesTest {
         )
 
     @Test
+    fun theSenderComesToTheReader() =
+        check(
+            tuesday("to you", "We'll come to you on Thursday 4 February at 10am.", AT_TEN),
+            tuesday("round", "I'll come round on Thursday 4 February at 10am to look at the boiler.", AT_TEN),
+            tuesday("zu Ihnen", "Wir kommen am Donnerstag, 4. Februar um 10 Uhr zu Ihnen.", AT_TEN),
+            tuesday("um zu", "Wir kommen am Donnerstag, 4. Februar um 10 Uhr, um die Türen zu montieren.", AT_TEN),
+            tuesday("chez vous", "Nous venons chez vous le jeudi 4 février à 10h pour poser les portes.", AT_TEN),
+            tuesday("da lei", "Passo da lei giovedì 4 febbraio alle 10 per il contatore.", AT_TEN),
+            tuesday("a montare", "Veniamo a montare le porte giovedì 4 febbraio alle 10.", AT_TEN),
+        )
+
+    @Test
+    fun anAnswerATourAndAReturnAreNoVisit() =
+        check(
+            tuesday("an answer", "We'll come back to you on Thursday 4 February at 10."),
+            tuesday("a tour", "We're coming to you: our roadshow stops in Leeds on 4 February."),
+            tuesday("a bus", "Wir kommen zu euch! Am 4. Februar steht unser Bus auf dem Marktplatz."),
+            tuesday("a return", "Ich komme am 4. Februar zu dir zurück."),
+            tuesday("a street", "Wir kommen am 4. Februar in Ihre Straße und verlegen dort neue Kabel."),
+            tuesday("an offer", "If you like, we'll come to you on Thursday 4 February at 10am."),
+        )
+
+    @Test
     fun aConfirmationThatHeadsItsDate() =
         check(
             tuesday("next line", "Dein Termin ist gebucht:\n\nDonnerstag, 04.02.2027, 10:00 Uhr", AT_TEN),

@@ -34,7 +34,7 @@ private fun givesAnotherDay(
     agreed: () -> Boolean,
 ): Boolean =
     (ANEW.containsMatchIn(sentence) || agreed()) &&
-        (MEETS.containsMatchIn(sentence) || AT_A_TIME.containsMatchIn(sentence)) &&
+        (MEETS.containsMatchIn(sentence) || AT_A_TIME.containsMatchIn(sentence) || comesAnotherDay(sentence)) &&
         !sentence.endsWith('?') &&
         !sentence.isSupposed() &&
         !AN_OFFER.containsMatchIn(sentence) &&
@@ -62,7 +62,8 @@ private val AT_A_TIME =
 
 private val ANEW =
     foldedRegex(
-        """(?<![\p{L}])(?:instead(?! of)|now|new (?:time|date|day|slot)|as (?:discussed|agreed)|rather than|""" +
+        """(?<![\p{L}])(?:$PUT_OFF|instead(?! of)|now|new (?:time|date|day|slot)|""" +
+            """as (?:discussed|agreed)|rather than|""" +
             """stattdessen|neue[nr]?|neu|nun|jetzt|wie [^.!?,]{0,20}?(?:besprochen|vereinbart|abgemacht)|""" +
             """à la place|plutôt|finalement|désormais|comme (?:convenu|discuté)|nouvel(?:le)?|nouveau|""" +
             """invece|ora|come (?:d'accordo|concordato|convenuto)|nuov[oa])(?![\p{L}])""",

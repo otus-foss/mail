@@ -47,6 +47,7 @@ internal fun closedDays(
 
 private val NEGATION_STEMS =
     listOf("n't ", " not ", " no longer ", "cannot", " nicht", " pas", " plus", " non ") +
+        listOf("pas de ", "plus de ", "no ", "kein", "niente", "nessun") +
         listOf("shut", "close", "schlossen", " zu", "ferme", "chius")
 
 /** "The 28th", "am 28.", "le 28", with no month. */
@@ -100,6 +101,9 @@ private val DAY_FAILS =
             """$NAMED_DAY$ENDS""",
         """$NAMED_DAY$IT_SMALL{0,2}? $IT_NO$IT_DO{0,3}$ENDS""",
         """$IT_NO$IT_DO{0,2}(?: il| per)? $NAMED_DAY$ENDS""",
+        // "Pas de cours demain".
+        """(?:no|(?:pas|plus) de|kein(?:e|en|er)?|niente|nessun[oa]?) (?:\p{L}{1,12} )?(?:unterricht|training|""" +
+            """$CALLED_OFF_THING)(?: on| am| le| il)? $NAMED_DAY$ENDS""",
     ).map { foldedRegex("""(?<![\p{L}])(?:$it)""") }
 
 /**

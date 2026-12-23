@@ -15,6 +15,15 @@ class WeakSignsTest {
         )
 
     @Test
+    fun aPromiseToWriteOnceBetterIsNoCondition() =
+        visitTakenBack(
+            "I've got a temperature. I'll be in touch when I'm back on my feet.",
+            "Ich habe Fieber. Ich melde mich, wenn ich wieder fit bin.",
+            "J'ai 39 de fièvre. Je te recontacte quand je suis sur pied.",
+            "Ho la febbre. La ricontatto quando sto meglio.",
+        )
+
+    @Test
     fun oneSignLeavesIt() =
         visitStays(
             "Sorry, I can't find the form you sent.",

@@ -19,43 +19,29 @@ internal fun labeled(
         ?.let { labelOverDate(lines[index], it, context) }
         .orEmpty()
 
-/**
- * Whether a table read cell by cell may have put all its labels first, so the date under the label
- * at [index] belongs to another one: the line above names a date too, or could be a label while
- * a second date stands alone further down.
- */
-private fun inColumns(
-    lines: List<DateLine>,
-    index: Int,
-): Boolean =
-    lines.getOrNull(index - 1)?.let { above ->
-        DATE_LABEL.matches(above.folded) ||
-            (above.couldBeLabel() && lines.hasValue(index + 2 until index + 2 + LINES_DOWN))
-    } ?: false
-
-/** Whether a date opens one of the lines at [places], as a column's values do. */
-private fun List<DateLine>.hasValue(places: IntRange): Boolean = places.any { getOrNull(it)?.startsWithDate() == true }
-
 /** "24 February 2027 or earlier" is a value too. */
-private fun DateLine.startsWithDate(): Boolean =
+internal fun DateLine.startsWithDate(): Boolean =
     dates.firstOrNull()?.let { date -> text.substring(0, date.range.first).all { it in AROUND_A_DATE } } == true
-
-private fun DateLine.couldBeLabel(): Boolean =
-    text.length <= LONGEST_LABEL && text.none { it.isDigit() } && text.last() !in ".!?"
 
 private fun labelOverDate(
     label: DateLine,
     value: DateLine,
     context: SourceContext,
 ): List<Mention> {
-    // The break between the two is a border as between two cells, and reads as a colon.
-    val cells = listOf(label.text.indices, label.text.length + 1 until label.text.length + 1 + value.text.length)
-    val joined = DateLine("${label.text} ${value.text}", cells)
+    val joined = label.joinedTo(value)
     val last = joined.dates.lastIndex
-    val before = joined.cuesBefore().filter { it.range.last < label.text.length } + label.headingCues()
+    val before = joined.cuesOf(label)
     if (last < 0 || joined.crowded(last)) return emptyList()
     return joined.mentionsOf(last, before, emptyList(), context) + joined.movedMentions(context)
 }
+
+/** The break between the two is a border as between two cells, and reads as a colon. */
+internal fun DateLine.joinedTo(value: DateLine): DateLine =
+    DateLine("$text ${value.text}", listOf(text.indices, text.length + 1 until text.length + 1 + value.text.length))
+
+/** The cues of this line that stand in the [label] it begins with. */
+internal fun DateLine.cuesOf(label: DateLine): List<Cue> =
+    cuesBefore().filter { it.range.last < label.text.length } + label.headingCues()
 
 /** Under a trip's heading the line may go on to the station: "14 May 07:25 Gatwick". */
 private fun DateLine.isValueOf(label: DateLine): Boolean =
@@ -80,11 +66,3 @@ private val BOOK_NOW =
 
 private const val LINES_TO_A_PITCH = 4
 private const val AROUND_A_DATE = " .,;|*-()"
-private const val LINES_DOWN = 8
-private const val LONGEST_LABEL = 30
-private val DATE_LABEL =
-    foldedRegex(
-        """(?:date|datum|data|rechnungsdatum|ausstellungsdatum|issued|issue date|invoice date|bill date|""" +
-            """statement date|due date|renewal date|date de facture|date d'echeance|data fattura|""" +
-            """data di scadenza|fällig am|zahlbar bis|emise le|emessa il) ?:?""",
-    )

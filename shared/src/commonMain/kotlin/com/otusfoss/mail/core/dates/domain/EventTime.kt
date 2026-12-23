@@ -102,8 +102,8 @@ private fun DateLine.clockAt(at: Int): Clock? {
     val match = CLOCK.matchAt(folded, at) ?: return null
     val (hour, mark, minute) = match.destructured
     val unit = unitOf(match.groupValues.last())
-    val spoken = if (unit == "uhr" && minute.isEmpty()) MINUTES_AFTER.matchAt(folded, match.range.last + 1) else null
-    val end = (spoken ?: match).range.last + 1
+    val spoken = if (minute.isEmpty()) spokenMinutes(match.range.last + 1, afterUhr = unit == "uhr") else null
+    val end = spoken?.end ?: (match.range.last + 1)
     // "12:00 am Bahnhof" is German for "at the station".
     val atThe = unit == "am" && text.getOrNull(end) == ' ' && text.getOrNull(end + 1)?.isUpperCase() == true
     val form =
@@ -114,7 +114,7 @@ private fun DateLine.clockAt(at: Int): Clock? {
         }
     return Clock(
         hour = hour.toInt(),
-        minute = (spoken?.groupValues?.get(1) ?: minute.ifEmpty { "0" }).toInt(),
+        minute = (spoken?.minutes ?: minute.ifEmpty { "0" }).toInt(),
         form = form,
         twoDigits = hour.length == 2,
         half = if (atThe || unit == "uhr") "" else unit,
@@ -158,9 +158,6 @@ private fun Regex.textAt(
     text: String,
     at: Int,
 ): String = matchAt(text, at)?.value.orEmpty()
-
-/** "14 Uhr 30". */
-private val MINUTES_AFTER = Regex(""" ([0-5]\d)(?![\d\p{L}]|[.:]\d)""")
 
 /** A named time zone, as senders write it. "Ortszeit" and "local time" are the reader's own. */
 private val ZONE =
@@ -218,8 +215,8 @@ private val PREPOSITIONS =
 private val LEAD =
     Regex(
         """[ ,(|·•-]{0,4}""" +
-            """(?:(?:um|at|a|alle|ore|h|from|von|de|dalle|ab|dep|dep\.|partir|between|zwischen|entre|tra|fra|le|""" +
-            """around|gegen|vers|verso) ){0,3}""",
+            """(?:(?:um|at|a|alle|ore|h|from|von|de|des|dalle|ab|dep|dep\.|partir|between|zwischen|entre|tra|fra|""" +
+            """le|around|gegen|vers|verso) ){0,3}""",
     )
 private val RANGE = Regex(""" ?(?:-|(?:bis|to|alle|a|until)(?![\p{L}])) ?""")
 

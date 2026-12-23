@@ -124,6 +124,13 @@ private val SOMEBODY_HAS_IT =
 private val ANOTHER_PERSON =
     wholeWords(
         listOf("(?:your|the) (?:neighbou?rs?|tenants?|landlord|colleagues?|boss|mum|mom|dad|mother|father)") +
+            listOf("your (?:(?:big|little|older|younger) )?(?:brother|sister|aunt|uncle|cousin)") +
+            listOf("your grand(?:mother|father|ma|pa)") +
+            listOf("your (?:son|daughter|mother|father|brother|sister)-in-law") +
+            listOf("(?:ihre?[mnrs]?|deine?[mnrs]?|eure?[mnrs]?) (?:bruders?|schwester|tante|onkels?|cousine?s?)") +
+            listOf("(?:ihre?[mnrs]?|deine?[mnrs]?|eure?[mnrs]?) (?:gross(?:mutter|vaters?)|schwieger\\p{L}{4,8})") +
+            listOf("(?:votre|ton|ta) (?:frère|soeur|sœur|tante|oncle|cousine?|grand-(?:mère|père)|beau-\\p{L}{4,5})") +
+            listOf("(?:vostro|vostra|suo|sua|tuo|tua) (?:fratello|sorella|zi[oa]|cugin[oa]|nonn[oa]|cognat[oa])") +
             listOf("your (?:parents|flatmate|friend)", "(?:ihre?[mnr]?|deine?[mnr]?|eure?[mnr]?) nachbar\\p{L}{0,3}") +
             listOf("(?:ihre?[mnr]?|deine?[mnr]?|eure?[mnr]?) (?:mieter|kolleg|eltern|mutter|vater|chef)\\p{L}{0,3}") +
             listOf("(?:votre|ton|ta|vos|tes) (?:voisine?s?|locataires?|collègues?|parents|mère|père)") +

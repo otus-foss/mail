@@ -37,6 +37,7 @@ private fun newDayOf(
 
 private fun speaksOfMeeting(sentence: String): Boolean =
     MEETS.containsMatchIn(sentence) ||
+        comesAnotherDay(sentence) ||
         AGREED_ANEW.containsMatchIn(sentence) ||
         THE_READERS_OWN.containsMatchIn(sentence) ||
         saysItIsGivenUp(sentence)

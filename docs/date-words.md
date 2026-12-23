@@ -148,8 +148,9 @@ whether the sender can be trusted.
       ("Biscuit's appointment") and the mail looks forward to seeing them, or confirms it and asks
       to bring something or to say when they cannot come. A sentence that states the visit as a fact
       ("The interview will take place …", "First lesson is …") is the reader's when the mail says
-      they booked or applied (`StatedOfTheirs.kt`). A relative ("mamie", "Oma") who has or is given
-      it, and "le premier cours de Julie", are somebody else's;
+      they booked or applied (`StatedOfTheirs.kt`). The reader's kin ("your brother's appointment",
+      "votre sœur") and a relative ("mamie", "Oma") who has or is given it, and "le premier cours de
+      Julie", are somebody else's;
     - when: the only day ahead in the sentence, not counting the old one before "replaced by", with
       a time beside it, or a part of the day ("in the morning", "um halb fünf"), which gives no
       time, as a time written for another clock ("10:00 CET") gives none;
@@ -203,8 +204,9 @@ whether the sender can be trusted.
 
     Somebody of the sender's who comes to the reader is read by its parts (`ComingToYou.kt`): "our",
     "unser", "notre" or "il nostro" with a name, a coming, and where to ("in your flat", "zu Ihnen",
-    "chez vous", "da lei"). So is a sender who comes to do the job ("Vengo io a montarla", "Wir
-    montieren Ihre Küche"). "New" in such a sentence advertises nothing, and "Passt Ihnen der Tag
+    "chez vous", "da lei"). So is a sender who comes ("we'll come to you", "wir kommen … zu
+    Ihnen", never "come back to you") or does the job ("Vengo io a montarla", "Wir montieren Ihre
+    Küche"). "New" in such a sentence advertises nothing, and "Passt Ihnen der Tag
     nicht?" below is small print.
 
     Other ways to say a visit: the reader is put down for it ("we've got you down", "habe ich Sie …
@@ -293,14 +295,15 @@ whether the sender can be trusted.
     an "Appointment" row. A visit that another rule read without a time takes the one a label puts
     right under its day ("Date", the day, "Heure", "15h00"). Italian "alle 13" after an Italian date
     is 13:00; German "alle 13" counts heads. In "Doors 7pm, show 8pm" the show is the start. A range
-    after "between", "zwischen", "entre", or "tra" is one time, and "4 o'clock in the afternoon" is
-    16:00. A time zone, by its short name or in words, drops the time.
+    after "between", "zwischen", "entre", or "tra" is one time, "4 o'clock in the afternoon" is
+    16:00, and "alle 8 e mezza" is 8:30 (`SpokenMinutes.kt`). A time zone, by its short name or in
+    words, drops the time.
 15. **Tables.** A label alone on its line may take the date on the next line. It does not when the
-    line above is another date's label, or could be a label while a second date stands alone within
-    the next eight lines, and it never takes the first of a column of dates. A cell may hold the
-    label without a colon when the line has nothing but the date and a time. A library prints "Due
-    date:" once for each book, or "due" beside each title, so in a mail about a loan the earliest
-    counts.
+    line above is another date's label, or could be a label while a second date stands under no
+    label of its own within the next eight lines (`LabelColumns.kt`), and it never takes the first
+    of a column of dates. A cell may hold the label without a colon when the line has nothing but
+    the date and a time. A library prints "Due date:" once for each book, or "due" beside each
+    title, so in a mail about a loan the earliest counts.
 
     A table's headings over its rows are read too (`HeadedRows.kt`, and `CellRows.kt` where the
     cells are known). The finder's reading of the HTML marks where each cell ends, empty ones and
@@ -505,12 +508,13 @@ subject follows the same rules and gives way to a body that asks for money. "Not
 opposite of paid.
 
 A later mail of the conversation can say it in more ways (`MoneyArrived.kt`): the reader's money
-came in ("your transfer landed", "your £185.70 landed", "we can see your payment"), an insurer paid,
-the account is clear or even, nothing is owed, a credit note covers the whole sum, or the bill was a
-mistake and can be ignored. A sum may stand behind an article ("die 640 Franken"). "Nothing to do"
-counts only in a mail that names money. "Not yet", money that goes to the reader, a part of the sum,
-something on top, one thing that is free ("nothing to pay for delivery, the rest is as invoiced"),
-and another month's bill do not count.
+came in ("your transfer landed", "your £185.70 landed", "I've seen your transfer"), an insurer paid,
+the account is clear or even, with or without its number, the reader is up to date ("lei è in
+regola"), nothing is owed, a credit note covers the whole sum, or the bill was a mistake and can be
+ignored. A sum may stand behind an article ("die 640 Franken"), also without its currency when it
+cannot be an hour ("die 184,30"). "Nothing to do" counts only in a mail that names money. "Not yet",
+money that goes to the reader, a part of the sum, something on top, one thing that is free ("nothing
+to pay for delivery, the rest is as invoiced"), and another month's bill do not count.
 
 A deadline need not be money (`PaperSettled.kt`). A later mail also takes it back when it says that
 the paper or form **came in**, that it is **no longer needed**, or that the earlier message is

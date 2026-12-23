@@ -15,7 +15,8 @@ private val ENGLISH_THINGS =
         listOf("(?<!of )course", "session", "call", "fitting", "examination", "exam", "screening", "scan") +
         listOf("vaccination", "jab", "treatment", "massage", "haircut", "surgery", "procedure", "tour") +
         listOf("workshop", "seminar", "meeting", "rehearsal", "training", "induction", "assessment", "webinar") +
-        listOf("check-?in", "tickets?", "e-tickets?", "installation", "drop-?off", "mot", "physio(?:therapy)?") +
+        listOf("check-?in", "tickets?", "e-tickets?", "installation", "drop-?off", "physio(?:therapy)?") +
+        listOf("mot(?! de )") +
         listOf("(?:car|boiler|heating|gas|annual|vehicle|tyre) service", "service (?:visit|appointment|call)") +
         listOf("(?:eye|driving|blood|hearing) test")
 

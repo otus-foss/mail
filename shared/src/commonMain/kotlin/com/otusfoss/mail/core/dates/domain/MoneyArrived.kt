@@ -85,14 +85,6 @@ private const val PAYMENT_NOUN =
         """règlement|chèque|pagamento|bonifico|versamento)(?![\p{L}])""" +
         """(?! (?:details|information|method|request|reminder|plan|link|date|terms|slip))"""
 
-private const val CURRENCY = """(?:£|€|\$|chf|fr\.|eur|gbp)"""
-
-/** "Your £185.70", "Deine 85,50 €": the reader's sum stands for the payment. */
-private const val THEIR_SUM =
-    """(?:your|the|deine?|ihre?|eure?|vos|votre|tes|ton|i (?:suoi|tuoi|vostri)|il (?:suo|tuo|vostro)|""" +
-        """die|den|der|les|le|i|il) (?:$CURRENCY ?\d[\d.,']{0,11}|""" +
-        """\d[\d.,']{0,11} ?(?:$CURRENCY|euros?|franken|francs|franchi|pounds))"""
-
 private const val CAME =
     """(?:received|arrived|see|c[ao]me (?:in|through)|gone through|went through|cleared|landed|reached us|""" +
         """zuordnen|zugeordnet|verbuchen|attribuer|abbinare|""" +
@@ -100,11 +92,20 @@ private const val CAME =
         """encaissée?s?|enregistrée?s?|ricevut[oaie]|arrivat[oaie]|pervenut[oaie]|accreditat[oaie]|""" +
         """incassat[oaie])(?![\p{L}])"""
 
-private const val BETWEEN = """(?: [^ .!?]{1,20}){0,6}? """
+/** A dot inside a number, as in "18.02.2027", ends no sentence. */
+private const val BETWEEN = """(?: (?:[^ .!?]|(?<=\d)\.){1,20}){0,6}? """
 
-private const val PAYMENT_OR_SUM = """(?:$PAYMENT_NOUN|$THEIR_SUM)"""
+private const val PAYMENT_OR_SUM =
+    """(?:$PAYMENT_NOUN(?: (?:of|for|über|von|in höhe von|de|d'un montant de|di|per) $PAID_SUM)?|$THEIR_SUM)"""
 
-private val MONEY_CAME = foldedRegex("""(?<![\p{L}-])(?:$PAYMENT_OR_SUM$BETWEEN$CAME|$CAME$BETWEEN$PAYMENT_OR_SUM)""")
+/** "Ho visto il suo bonifico", and not "ho visto che il suo bonifico manca". */
+private const val SEEN =
+    """(?:seen|spotted|gesehen|vue?s?|visto)(?: (?!that|dass|que|che)\p{L}{1,12}){0,2}? """ +
+        """(?:your|ihre|deine|eure|votre|ton|(?:il )?(?:suo|tuo|vostro)) $PAYMENT_NOUN|""" +
+        """(?:ihre|deine|eure) $PAYMENT_NOUN (?:\p{L}{1,12} ){0,7}?gesehen(?![\p{L}])"""
+
+private val MONEY_CAME =
+    foldedRegex("""(?<![\p{L}-])(?:$PAYMENT_OR_SUM$BETWEEN$CAME|$CAME$BETWEEN$PAYMENT_OR_SUM|$SEEN)""")
 
 /** "We can see your payment", "wir konnten Ihre Zahlung zuordnen": it is there. */
 private val ABLE_TO =
@@ -129,11 +130,14 @@ private val PAID_BY_ANOTHER =
 private val ONLY_A_PART =
     foldedRegex("""%|(?<![\p{L}])(?:parts?|teil\p{L}{0,8}|partie\p{L}{0,8}|parte|parzial\p{L}{1,6})(?![\p{L}])""")
 
+private const val ITS_NUMBER = """(?: (?:n°|nr\.|no\.|n\.|nummer|number|numéro|numero)? ?\d[\d ./-]{2,20})?"""
+
 private val ACCOUNT_IS_CLEAR =
     foldedRegex(
-        """(?<![\p{L}])(?:account is (?:now )?(?:clear|settled|up to date|paid up)|konto ist (?:nun |jetzt )?""" +
-            """(?:ausgeglichen|beglichen)|compte est (?:à jour|soldé|réglé)|conto è (?:ora )?(?:in regola|saldato|""" +
-            """a posto)|alles beglichen)(?![\p{L}])""",
+        """(?<![\p{L}])(?:account$ITS_NUMBER is (?:now )?(?:clear|settled|up to date|paid up)|""" +
+            """\p{L}{0,14}konto$ITS_NUMBER ist (?:nun |jetzt |damit |somit )?(?:ausgeglichen|beglichen)|""" +
+            """compte$ITS_NUMBER est (?:désormais |donc |maintenant )?(?:à jour|soldé|réglé)|""" +
+            """conto$ITS_NUMBER è (?:ora |quindi )?(?:in regola|saldato|a posto)|alles beglichen)(?![\p{L}])""",
     )
 
 private val MONEY_NAMED =
@@ -232,6 +236,8 @@ private val NOTHING_OPEN =
             """ne (?:me |nous )?(?:devez|dois) (?:plus )?(?:rien|(?:plus )?un (?:seul )?centime)|""" +
             """n'avez (?:plus )?rien à (?:payer|régler|verser)|""" +
             """(?:plus|pas) un centime à|(?:siamo|sei) (?:pari|a posto con i pagamenti)|""" +
+            """(?:lei è|sei|siete) (?:ora |quindi |così )?in regola|(?:you're|you are) (?:now |all )?up to date|""" +
+            """(?:vous êtes|tu es) (?:donc |désormais |maintenant )?à jour|""" +
             """non (?:ci |mi )?(?:deve|dovete|devi) (?:più )?(?:nulla|niente)(?: (?:di )?più)?|""" +
             """non (?:deve|dovete|devi) (?:versare|pagare|saldare) (?:più )?(?:nulla|niente)|""" +
             """(?:credit note|gutschrift|avoir|nota di credito)(?: [^ .!?]{1,14}){0,4}? """ +
@@ -241,6 +247,11 @@ private val NOTHING_OPEN =
             """l'intero importo))(?![\p{L}])""",
     )
 
+/** "All square for the season" is of the whole bill. */
+private const val A_TIME_SPAN =
+    """season|year|term|month|quarter|moment|saison|jahr|monat|quartal|semester|année|mois|trimestre|stagione|""" +
+        """anno|mese|semestre"""
+
 /** "Nothing to pay for the materials" leaves the rest of the bill. */
 private val FOR_ONE_THING =
     foldedRegex(
@@ -249,7 +260,7 @@ private val FOR_ONE_THING =
             """(?!(?:full|whole|entire|total|amount|invoice|bill|balance|rechnung|ganze|gesamte|betrag|facture|""" +
             """montant|totalité|fattura|bolletta|importo|intero|intera|tutta|the|die|den|das|le|la|les|il|lo|i|""" +
             """gli|l|you|us|this|that|it|now|today|diese[rsnm]?|cette|ce|questa|questo|""" +
-            """your|ihre[nrs]?|votre|sie|dich|euch|uns|vous|toi|moi|voi|te|lei|$MONTH)(?![\p{L}]))""" +
+            """your|ihre[nrs]?|votre|sie|dich|euch|uns|vous|toi|moi|voi|te|lei|$A_TIME_SPAN|$MONTH)(?![\p{L}]))""" +
             """\p{L}""",
     )
 

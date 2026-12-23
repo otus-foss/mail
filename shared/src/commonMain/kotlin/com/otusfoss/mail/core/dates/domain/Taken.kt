@@ -47,7 +47,8 @@ internal class Taken(
  */
 private fun Said.takenDays(arrived: LocalDate): Taken {
     val calling = days.filter { CALLS_OFF.containsMatchIn(it.clause) }.ifEmpty { days }
-    val (stays, others) = calling.partition { STAYS.containsMatchIn(it.clause) }
+    val putOff = putsItOff(words)
+    val (stays, others) = calling.partition { STAYS.containsMatchIn(it.clause) || (putOff && senderComes(it.clause)) }
     val off = others.filterNot { NEW_DAY.containsMatchIn(it.lead) || SAID_ON.containsMatchIn(it.lead) }
     val read = off.map { daysNamed(it.date, arrived) }
     val named = read.filterNotNull().flatten()

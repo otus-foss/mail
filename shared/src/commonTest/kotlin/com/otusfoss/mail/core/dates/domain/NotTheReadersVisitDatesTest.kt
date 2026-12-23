@@ -34,6 +34,24 @@ class NotTheReadersVisitDatesTest {
         )
 
     @Test
+    fun aVisitOfTheReadersKinIsNotTheReaders() =
+        check(
+            tuesday("brother", "Your brother's appointment is confirmed for Friday 22 January at 10am."),
+            tuesday("Schwester", "Der Termin Ihrer Schwester ist am Freitag, 22. Januar um 10 Uhr."),
+            tuesday("frère", "Le rendez-vous de votre frère est confirmé le vendredi 22 janvier à 10h."),
+            tuesday("sorella", "L'appuntamento di sua sorella è confermato per venerdì 22 gennaio alle 10."),
+        )
+
+    @Test
+    fun aPasswordThatWasChangedIsNoVisit() =
+        check(
+            tuesday(
+                "mot de passe",
+                "Le mot de passe de votre compte Allotel a été modifié le 22 janvier 2027 à 09:41.",
+            ),
+        )
+
+    @Test
     fun aFinishedVisitIsNoneButABookingThatIsCompleteStands() =
         check(
             tuesday("done", "Ihr Servicetermin am Freitag, 22. Januar um 7:30 Uhr ist abgeschlossen."),

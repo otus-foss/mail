@@ -18,6 +18,48 @@ class MoneyArrivedTest {
         )
 
     @Test
+    fun aNamedSumThatCameInTakesTheBillBack() =
+        billTakenBack(
+            "Your payment of £145.00 was received on 30.01.2027.",
+            "Ihre Überweisung über 184,30 EUR ist am 30.01.2027 bei uns eingegangen.",
+            "Votre virement de 184,30 € est bien arrivé le 30.01.2027.",
+            "Die 184,30 sind heute angekommen, danke Ihnen.",
+            "I 312,00 sono arrivati ieri, grazie.",
+        )
+
+    @Test
+    fun moneyThatTheSenderSawTakesTheBillBack() =
+        billTakenBack(
+            "I've seen your transfer, thank you.",
+            "Ihre Zahlung habe ich gestern auf dem Konto gesehen, vielen Dank.",
+            "J'ai vu votre virement ce matin, merci.",
+            "Ho visto stamattina il suo bonifico di 312 euro, la ringrazio.",
+        )
+
+    @Test
+    fun anAccountInOrderTakesTheBillBack() =
+        billTakenBack(
+            "Account 700 118 442 is now settled.",
+            "Your £145 landed this morning, so you're all square for the season.",
+            "Das Vertragskonto 700 118 442 ist damit ausgeglichen.",
+            "Votre compte n° 700 118 est désormais à jour.",
+            "Con questo lei è in regola fino all'autunno.",
+        )
+
+    @Test
+    fun aSumOrAnAccountThatIsNotInOrderLeavesTheBill() =
+        billStays(
+            "The 14.30 has arrived late, sorry if I sounded short on the phone.",
+            "I've seen that your payment is still missing.",
+            "Ihre Überweisung über 184,30 EUR ist bis heute nicht eingegangen.",
+            "Das Konto 700 118 442 ist noch nicht ausgeglichen.",
+            "Sobald die 184,30 angekommen sind, melde ich mich.",
+            "Merci de vérifier que vos coordonnées sont à jour.",
+            "Ho visto che il suo bonifico non è ancora arrivato.",
+            "Per essere in regola basta pagare entro il termine.",
+        )
+
+    @Test
     fun aBillThatWasAMistakeOrIsSettledIsGone() =
         billTakenBack(
             "Please ignore this invoice, it was sent by mistake.",

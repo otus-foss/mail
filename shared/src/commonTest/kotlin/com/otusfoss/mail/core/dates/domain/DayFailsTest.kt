@@ -18,6 +18,24 @@ class DayFailsTest {
         )
 
     @Test
+    fun noLessonOnTheDayTakesTheVisitBack() =
+        visitTakenBack(
+            "No lesson on Thursday, I'm afraid.",
+            "Kein Unterricht am Donnerstag, ich bin krank.",
+            "Pas de cours demain.",
+            "Niente lezione giovedì, ho la febbre.",
+        )
+
+    @Test
+    fun noTroubleOnTheDayLeavesIt() =
+        visitStays(
+            "There's no lift on Thursday, so please take the stairs.",
+            "Kein Problem am Donnerstag, wir bringen alles mit.",
+            "Pas de souci pour jeudi, tout est prêt.",
+            "Niente paura, giovedì portiamo tutto noi.",
+        )
+
+    @Test
     fun aNoToSomethingElseOnThatDayLeavesIt() =
         visitStays(
             "The lift doesn't work on Thursday, please take the stairs.",

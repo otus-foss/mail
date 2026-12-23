@@ -18,8 +18,16 @@ private const val PERSON =
 private const val COMES =
     """(?:(?:will|'ll) (?:be )?\p{L}{2,12}|is coming|kommt|(?:re)?passera|viendra|interviendra|verra|sara)"""
 
+/** "Wir kommen", "we'll come": the sender, who needs no name. "We'll come back to you" is an answer. */
+private const val SENDER_COMES =
+    """(?:(?:wir|ich) kommen?|(?:komme|kommen) (?:wir|ich)|(?:i|we)(?:'ll| will) (?:come|be coming)(?! back)|""" +
+        """(?:i'm|we're|i am|we are) coming(?! back)|nous venons|""" +
+        """vengo|veniamo|verrò|verremo|passo|passiamo|passerò|passeremo)"""
+
+/** "Wir kommen zu euch: am 12. Februar in Bern" calls the whole town. */
 private const val TO_THE_READER =
-    """(?:to you(?![\p{L}])|zu (?:ihnen|dir|euch)|bei (?:ihnen|dir|euch)|chez (?:vous|toi)|da (?:lei|te|voi)|""" +
+    """(?:(?:round )?to you(?![\p{L}]| ?:)|zu (?:ihnen|dir|euch)(?! zurück| ?:)|bei (?:ihnen|dir|euch)|""" +
+        """chez (?:vous|toi)|da (?:lei|te|voi)|""" +
         """in your (?:flat|apartment|home|house)|(?:at|to) your (?:flat|home|house|property|address|premises)|""" +
         """in (?:ihrer|deiner) wohnung|dans votre (?:appartement|logement|maison)|à votre domicile|""" +
         """nel suo appartamento|a casa (?:sua|tua|vostra))"""
@@ -28,13 +36,20 @@ private const val TO_THE_READER =
 internal const val JOB_VERBS = "fit|install|mount|repair|fix|replace|check|service|tune"
 
 private val SENT_TO_THE_READER =
-    foldedRegex("""(?<![\p{L}])$PERSON $COMES(?![\p{L}])$SAME_SENTENCE{0,140}?(?<![\p{L}])$TO_THE_READER""")
+    foldedRegex(
+        """(?<![\p{L}])(?:$PERSON $COMES|$SENDER_COMES)(?![\p{L}])$SAME_SENTENCE{0,140}?(?<![\p{L}])$TO_THE_READER""",
+    )
 
 /** "Vengo io a montarla", "je viendrai l'installer", "I'll come and fit it". */
 private val COMING_TO_DO_IT =
     foldedRegex(
         """(?<![\p{L}])(?:(?:vengo|veniamo|passo|passiamo|passeremo)(?: io| noi)? a \p{L}{3,12}""" +
             """(?:arla|arlo|arli|arle|erla|erlo|irla|irlo)|""" +
+            """(?:vengo|veniamo|verrò|verremo|passo|passiamo|passerò|passeremo) a (?:montare|installare|""" +
+            """riparare|sostituire|controllare|consegnare|fare) (?:il|la|le|i|gli|lo|l'\p{L}{2,20})|""" +
+            """(?:i|we)(?:'ll| will) come (?:round|over|by)(?![\p{L}])|""" +
+            """(?:(?:wir|ich) kommen?|(?:komme|kommen) (?:wir|ich))$SAME_SENTENCE{0,70}?,? um """ +
+            """$SAME_SENTENCE{0,40}? zu (?:montieren|installieren|reparieren|ersetzen|prüfen|warten)|""" +
             """(?:je passe|nous passons|nous passerons|je passerai) (?:poser|installer|monter|réparer|remplacer) """ +
             """(?:le|la|les|vos|votre)|""" +
             """(?:je viendrai|je passerai|je viens|nous viendrons|nous passerons) (?:l'|le |la |les )""" +

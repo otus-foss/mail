@@ -32,14 +32,15 @@ private enum class Sign(
         listOf("sick", " ill", "unwell", "poorly", "flu", "covid", "hospital", "cover", "staffed") +
             listOf("broken", "krank", "verletzt", "verhindert", "fieber", "grippe", "spital", "besetzt") +
             listOf("personal", "malad", "souffrant", "absent", "bless", "arret", "remplac", "malat") +
-            listOf("influenz", "assente", "ospedale"),
+            listOf("influenz", "assente", "ospedale", "temperature", "fievre", "creve", "febbre"),
         sign("""(?:is|are|am|i'm|has|been|fallen|gone|called in|off)(?: \p{L}{1,12})? (?:sick|ill|unwell|poorly)"""),
         sign("""sick leave|(?:has|have|got|with)(?: \p{L}{1,8})? (?:flu|covid)|in hospital"""),
         sign("""(?:no|without) cover|short[ -]staffed|nicht besetzt|unterbesetzt|personalmangel|sans remplaçante?"""),
         sign("""(?:has|have) broken (?:her|his|my|their)"""),
         sign("""(?:ist|bin|sind|liege|liegt)(?: \p{L}{1,12}){0,3}? (?:krank|erkrankt|verletzt|verhindert)"""),
         sign("""erkrankt|krankgeschrieben|krankheits(?:fall|bedingt)|mit (?:fieber|grippe)"""),
-        sign("""im (?:spital|krankenhaus)"""),
+        sign("""im (?:spital|krankenhaus)|(?:have|got|running|with) a (?:temperature|fever)|habe fieber"""),
+        sign("""(?:de la|\d\d(?:[.,]\d)? de|avec de la) fièvre|crève|(?:ho|con) la febbre|\d\d(?:[.,]\d)? di febbre"""),
         sign("""(?:est|suis|sont)(?: \p{L}{1,14})? (?:malade|souffrante?|absente?|blessée?)"""),
         sign("""arrêt maladie|hospitalisée?"""),
         sign("""(?:è|sono)(?: \p{L}{1,14})? (?:malat[oa]|influenzat[oa]|assente)|in malattia|in ospedale"""),
@@ -114,7 +115,7 @@ private fun sign(words: String): Regex = foldedRegex("""(?<![\p{L}])(?:$words)(?
 internal fun tellsOfTrouble(sentences: List<String>): Boolean {
     val told =
         sentences
-            .map { AS_SOON_AS.replace(it, " ") }
+            .map { ONCE_BETTER.replace(AS_SOON_AS.replace(it, " "), "$1 ") }
             .filterNot { it.isSupposed() || AN_OFFER.containsMatchIn(it) }
             .map(::withEachDaySpoken)
     val signs = Sign.entries.filter { sign -> told.any { it.shows(sign) } }.toSet()
@@ -131,6 +132,15 @@ internal fun mayTellOfTrouble(text: String): Boolean = Sign.entries.count { it.m
 /** "As soon as we have another slot" is a promise, and no condition. */
 private val AS_SOON_AS =
     foldedRegex("""(?<![\p{L}])(?:as soon as|once|sobald|dès qu(?:e|'\p{L}{1,4})|(?:non )?appena)(?![\p{L}])""")
+
+/** "Je te recontacte quand je suis sur pied" promises as much. */
+private val ONCE_BETTER =
+    foldedRegex(
+        """(?<![\p{L}])((?:be in touch|contact you|get back to you|call you|ring you|""" +
+            """melden? (?:wir uns|ich mich|uns|mich)|(?:vous|te) ?(?:recontact|rappel)\p{L}{1,6}|""" +
+            """(?:la|ti|vi) (?:ricontatt|richiam)\p{L}{1,6}),?) """ +
+            """(?:when|quand|lorsque|wenn|quando)(?![\p{L}])""",
+    )
 
 /** "We'll write to you about the refund" may be of anything. */
 private val REFUND_ON_ITS_WAY = setOf(Sign.Refund, Sign.InTouch)
