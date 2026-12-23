@@ -238,7 +238,9 @@ whether the sender can be trusted.
    wenn ihr … könntet" and their French and Italian kin ask, as "we'd be grateful if you could"
    does. An asker, the asked, and "to" ask with any adverb between ("le chiedo gentilmente di",
    "nous vous invitons à"). What is left to pay ("il reste CHF 40 à payer") is owed. "jusqu'au" and
-   "fino al" are limits only after a verb of paying, sending, or handing in. A paper needed back, "ich ersuche um"
+   "fino al" are limits only after a verb of paying, sending, or handing in. German "bis" is "until"
+   too, so a request beside it has to name something done once (`DoneByThen.kt`): "bitte senden Sie
+   … bis", not "bitte parken Sie … bis" or "wir bitten um Geduld bis". A paper needed back, "ich ersuche um"
    and an Italian command with its object ("rispediscilo") ask. "You can pay …" after a question
    instructs and answers nothing. A
    purpose ("so the kitchen can order") belongs to nothing that is asked, and a request does not
