@@ -70,7 +70,7 @@ class ReadEdits(
         val leaving = email.location.mailboxIds + email.location.mailboxId - ""
         val edit =
             if (row.shipmentPages.isNotEmpty()) {
-                MailEdit(email, setOf(email.emailId), leaves = feed.mailScope, page = { null })
+                MailEdit(email, setOf(email.emailId), leaves = feed.mailScope, page = { null }, discards = true)
             } else {
                 MailEdit(
                     row,
@@ -78,6 +78,7 @@ class ReadEdits(
                     row = { it.without(email.emailId) },
                     undo = { it.copy(conversation = row.conversation) },
                     page = { null },
+                    discards = true,
                 )
             }
         var moved = false

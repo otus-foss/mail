@@ -47,7 +47,9 @@ Every account talks to one JMAP server (RFC 8620), at the address typed on the s
   is back, push subscription upkeep, and with an image relay chosen
   [`ImagePrefetchWorker`](../androidApp/src/main/kotlin/com/otusfoss/mail/ImagePrefetchWorker.kt) on
   Android and the background refresh on iOS, which find new mail and ask again about queued mail
-  right before its images are fetched. See [JMAP](jmap.md) and [notifications](notifications.md).
+  right before its images are fetched. On Android, while an alert shows, Mail also asks about the
+  alerted mail when it comes on screen and when it finds a change there, to remove the alerts of
+  mail read elsewhere. See [JMAP](jmap.md) and [notifications](notifications.md).
 - **Sends:** nothing but the request itself on the sign-in page's check. After that, the username
   and password as HTTP Basic on every request, or a stored bearer token
   ([`JmapAuth.kt`](https://github.com/otus-foss/core/blob/main/jmap/src/commonMain/kotlin/com/otusfoss/core/jmap/JmapAuth.kt)),
@@ -70,6 +72,8 @@ stops. Source:
 
 Blob downloads from these hosts include attachments, inline `cid:` images
 ([`CidImages.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/data/CidImages.kt)),
+the files of a forward or saved draft that moves to another account
+([`JmapAttachmentUploads.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/compose/data/JmapAttachmentUploads.kt)),
 and contact photos stored as blobs
 ([`JmapContactAvatarSource.kt`](https://github.com/otus-foss/core/blob/main/avatar/src/commonMain/kotlin/com/otusfoss/core/avatar/JmapContactAvatarSource.kt)).
 
@@ -78,7 +82,9 @@ and contact photos stored as blobs
 An HTML message can refer to images, style sheets, and fonts on any host. The message view is a
 WebView on Android and a WKWebView on iOS, with scripts, file access, and forms off.
 
-- **Host:** whatever the message's HTML names, over `http:` or `https:`.
+- **Host:** whatever the message's HTML names, always over `https:`. The page's policy upgrades
+  `http:` addresses (`upgrade-insecure-requests`), since Android blocks cleartext, so an image on a
+  host without HTTPS stays missing.
 - **When:** when the message opens and Settings › Privacy & security › **Load images** allows it:
   **In your contacts** (the default) loads them for contacts, people the user wrote to, and
   allowed senders, but only when the user's own server confirmed the sender: its topmost
@@ -260,7 +266,7 @@ Only the Android nightly build checks for updates. Other builds never do
 ## Links
 
 Links in a message, a list's unsubscribe page, and other web addresses open outside the app on a
-tap, in whatever app handles them
+tap, or from the sheet that a held or misleading link shows first, in whatever app handles them
 ([`ReadPageBody.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/presentation/components/ReadPageBody.kt)).
 Mail sends nothing to these hosts itself, except the one-click unsubscribe request below.
 

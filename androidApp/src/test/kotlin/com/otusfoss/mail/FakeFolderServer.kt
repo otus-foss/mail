@@ -6,16 +6,21 @@ import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.app.FolderStores
 import com.otusfoss.mail.app.MailDeviceStores
+import com.otusfoss.mail.app.MailPickers
 import com.otusfoss.mail.app.MailPlatform
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
 import com.otusfoss.mail.core.newsletters.domain.UnsubscribedStore
+import com.otusfoss.mail.core.reminders.domain.Reminder
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.feature.inbox.domain.SavedView
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.respondError
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
@@ -76,6 +81,9 @@ class FakeFolderServer {
     /** Whether the account offers JMAP for Sieve; without it the app runs no rules. */
     var sieve = true
 
+    /** When set, the server answers no request. */
+    var down = false
+
     /** When set, every `Email/set` update is refused as forbidden. */
     var refuseUpdates = false
 
@@ -97,7 +105,10 @@ class FakeFolderServer {
         instantPush: InstantPush? = null,
         folderColorStore: DeviceStore<FolderKey, String>? = null,
         withBob: Boolean = false,
+        views: DeviceStore<String, SavedView>? = null,
         host: MailPlatform = MailPlatform(instantPush = instantPush),
+        reminders: DeviceStore<MessageKey, Reminder>? = null,
+        pickers: MailPickers = MailPickers(),
         unsubscribed: DeviceStore<SubscriptionKey, Instant> =
             DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
     ): MailServices {
@@ -108,7 +119,14 @@ class FakeFolderServer {
         }
         return MailServices(
             store,
-            stores = MailDeviceStores(FolderStores(colors = folderColorStore), unsubscribed = unsubscribed),
+            stores =
+                MailDeviceStores(
+                    FolderStores(colors = folderColorStore),
+                    reminders = reminders,
+                    views = views,
+                    unsubscribed = unsubscribed,
+                ),
+            pickers = pickers,
             host = host,
         ) {
             JmapClient(engine)
@@ -119,24 +137,12 @@ class FakeFolderServer {
         MockEngine { request ->
             check(request.headers[HttpHeaders.Authorization] in SIGN_INS)
             val adaSignedIn = request.headers[HttpHeaders.Authorization] == SIGN_INS.first()
-            when (request.url.encodedPath) {
-                "/jmap/session" -> {
-                    json(session(adaSignedIn))
-                }
-
-                "/upload/d1/" -> {
-                    upload(request)
-                }
-
-                "/download/S1" -> {
-                    downloadScript()
-                }
-
-                else -> {
-                    val body = (request.body as TextContent).text
-                    newsletters.hold(body)
-                    json(api(body))
-                }
+            when {
+                down -> respondError(HttpStatusCode.ServiceUnavailable)
+                request.url.encodedPath == "/jmap/session" -> json(session(adaSignedIn))
+                request.url.encodedPath == "/upload/d1/" -> upload(request)
+                request.url.encodedPath == "/download/S1" -> downloadScript()
+                else -> json(api((request.body as TextContent).text))
             }
         }
 
@@ -148,7 +154,8 @@ class FakeFolderServer {
         return json("""{"accountId": "d1", "blobId": "B$state", "type": "application/sieve", "size": 1}""")
     }
 
-    private fun api(body: String): String {
+    private suspend fun api(body: String): String {
+        newsletters.hold(body)
         calls += body
         return jmapReply(body, ::answer)
     }

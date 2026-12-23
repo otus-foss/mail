@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.Dp
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.controls.components.SegmentedToggle
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
@@ -35,7 +36,7 @@ import org.jetbrains.compose.resources.DrawableResource
 internal typealias FilterEdit = ((InboxFilters) -> InboxFilters) -> Unit
 
 /**
- * The filter panel's sections that the user's layout shows, in its order, inset from the panel's
+ * The filter panel's sections that the user's layout shows, in its order, [inset] from its
  * sides. A press off the People card leaves its lines, which picks a typed address and closes
  * their matches.
  */
@@ -47,6 +48,7 @@ internal fun FilterSections(
     onEdit: FilterEdit,
     people: PeopleSearches,
     defaultFolders: Set<FolderRef> = emptySet(),
+    inset: Dp = FilterTokens.bodyInset,
 ) {
     val area = remember { PeopleCardArea() }
     val focus = LocalFocusManager.current
@@ -55,7 +57,7 @@ internal fun FilterSections(
         Modifier
             .onGloballyPositioned { area.page = it }
             .onPressDown { if (!area.holds(it)) focus.clearFocus() }
-            .padding(horizontal = FilterTokens.bodyInset),
+            .padding(horizontal = inset),
         verticalArrangement = Arrangement.spacedBy(FilterTokens.sectionGap),
     ) {
         options.sections.forEach { section ->

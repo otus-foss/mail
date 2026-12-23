@@ -21,6 +21,7 @@ import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
+import com.otusfoss.mail.core.messages.presentation.FolderCleanup
 import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarks
@@ -169,7 +170,7 @@ internal object ReadViewFixtures {
     /**
      * The Read view of [pages] for a user who owns [own], whose changes reach [writer], on behalf of
      * a list that shows none. Its toasts show in [toasts], and [launch] runs the work they wait for.
-     * [block] changes the rest, such as the display.
+     * A mailing list has [older] mails waiting. [block] changes the rest, such as the display.
      */
     fun read(
         pages: List<MailMessage>,
@@ -180,6 +181,7 @@ internal object ReadViewFixtures {
         own: OwnAddresses = OwnAddresses(emptyMap()),
         toasts: ToastState = ToastState(),
         launch: (suspend () -> Unit) -> Unit = {},
+        older: Int = OLDER,
         block: ReadContextBuilder.() -> Unit = {},
     ) = readContext {
         this.pages = ConversationMessages { pages }
@@ -193,7 +195,7 @@ internal object ReadViewFixtures {
             )
         services =
             ReadServices(
-                newsletters = FakeNewsletters(unsubscribed),
+                newsletters = FakeNewsletters(older, unsubscribed),
                 headers = MessageHeaders { emptyList() },
                 edits = edits(writer, toasts),
                 person = null,
@@ -223,27 +225,30 @@ internal object ReadViewFixtures {
         return ReadEdits(MailEdits(writer, scope, MoveToasts(toasts, scope)), feed)
     }
 
-    fun actions(targets: List<MoveTarget> = emptyList()) =
-        MessageActions(
-            moves =
-                MessageMoves(targets = { targets }, onMove = {
-                    _,
-                    _,
-                    ->
-                }, suggested = { null }, futureSorting = { null }),
-            marks = MessageMarks(can = { _, _ -> true }, set = { _, _, _ -> }),
-            ruleForSender = { null },
-            readLater = { null },
-            saved = { ActionBehavior() },
-            markReadOnOpen = { true },
-            cleanup = null,
-        )
+    fun actions(
+        targets: List<MoveTarget> = emptyList(),
+        cleanup: FolderCleanup? = null,
+    ) = MessageActions(
+        moves =
+            MessageMoves(targets = { targets }, onMove = {
+                _,
+                _,
+                ->
+            }, suggested = { null }, futureSorting = { null }),
+        marks = MessageMarks(can = { _, _ -> true }, set = { _, _, _ -> }),
+        ruleForSender = { null },
+        readLater = { null },
+        saved = { ActionBehavior() },
+        markReadOnOpen = { true },
+        cleanup = cleanup,
+    )
 
     private class FakeNewsletters(
+        private val older: Int,
         private val unsubscribed: () -> Unit,
     ) : Newsletters {
         override suspend fun list(message: MailMessage) =
-            MailingList("Sentry weekly digest", 1.0, List(OLDER) { "old$it" })
+            MailingList("Sentry weekly digest", 1.0, List(older) { "old$it" })
 
         override suspend fun unsubscribe(
             message: MailMessage,

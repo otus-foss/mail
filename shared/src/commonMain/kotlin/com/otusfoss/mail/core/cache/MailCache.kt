@@ -61,15 +61,36 @@ interface MailCache {
         changes: CacheWrite.() -> Unit,
     )
 
-    /** Removes [kind]'s objects received before [epochMillis], of every login. */
+    /**
+     * Removes [kind]'s objects received before their login's cutoff in [cutoffs], but not those that
+     * their login's entry in [spared] says to leave.
+     */
     suspend fun trim(
         kind: CacheKind,
-        epochMillis: Long,
+        cutoffs: TrimCutoffs,
+        spared: Map<String, SparedObject> = emptyMap(),
     )
+
+    /** The bytes of each login's objects and values as stored, by login id. */
+    suspend fun sizes(): Map<String, Long>
 
     /** Removes everything kept for [loginId], such as when the account is removed. */
     suspend fun forget(loginId: String)
 }
+
+/**
+ * The received time in milliseconds before which [MailCache.trim] removes: [default] for a login
+ * that [byLogin] does not name, else its own. A null keeps everything of that login.
+ */
+data class TrimCutoffs(
+    val default: Long,
+    val byLogin: Map<String, Long?> = emptyMap(),
+) {
+    fun of(loginId: String): Long? = if (loginId in byLogin) byLogin[loginId] else default
+}
+
+/** Whether [MailCache.trim] leaves an old object, by its id and JSON. */
+typealias SparedObject = (id: String, json: String) -> Boolean
 
 /** The changes of one [MailCache.write]. */
 interface CacheWrite {

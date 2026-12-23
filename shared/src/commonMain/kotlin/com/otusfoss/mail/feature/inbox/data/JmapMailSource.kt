@@ -20,6 +20,8 @@ import com.otusfoss.mail.core.messages.data.mergedByThread
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.TypeFacet
+import com.otusfoss.mail.core.messages.domain.WaitingDraft
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.InboxStorage
 import com.otusfoss.mail.feature.inbox.domain.InboxStorageException
@@ -57,6 +59,7 @@ class JmapMailSource(
 ) : MailSource {
     private val clock: Clock = Clock.System
     private val counts = JmapMailCounts(connections, mailboxes, zone, clock)
+    private val rows = JmapMailRows(connections, cache, waiting, mailboxes, zone, sites)
 
     override suspend fun messages(scope: MailScope): InboxSnapshot = messages(scope, MailQuery())
 
@@ -75,7 +78,7 @@ class JmapMailSource(
         query: MailQuery,
     ): Long? {
         if (query.filters.clientOnly) return deviceCount(scope, query)
-        val total = counts.count(selected(scope), scope, query)
+        val total = counts.count(connections.loginsOf(scope), scope, query)
         // A server that ignores `header` conditions finds no newsletters, so the device counts them; see cachedPages.
         val newsletters = TypeFacet.Newsletters in query.filters.types
         return if (total == 0L && newsletters) deviceCount(scope, query) ?: total else total
@@ -86,15 +89,19 @@ class JmapMailSource(
         query: MailQuery,
     ): InboxSnapshot =
         cacheErrors {
-            snapshot(selected(scope), scope, query, clock.now(), unavailable = emptyList()) { sites.known(it.id) }
+            snapshot(
+                connections.loginsOf(scope),
+                scope,
+                query,
+                clock.now(),
+                unavailable = emptyList(),
+            ) { sites.known(it.id) }
         }
 
-    private suspend fun selected(scope: MailScope): List<JmapLogin> =
-        try {
-            connections.savedLogins()
-        } catch (error: LoginStoreException) {
-            throw InboxStorageException(error)
-        }.filter { scope.reads(it.id) }
+    override suspend fun rowsOf(
+        mails: Set<MessageKey>,
+        cached: Boolean,
+    ): InboxSnapshot = cacheErrors { rows.of(connections.loginsOf(MailScope.AllMail), mails, cached) }
 
     /** Runs [sync] for each login [scope] reads, then reads the lists from the cache. */
     private suspend fun load(
@@ -104,7 +111,7 @@ class JmapMailSource(
         sync: suspend MailAccountLists.(ListingsOf) -> Unit,
     ): InboxSnapshot =
         cacheErrors {
-            val selected = selected(scope)
+            val selected = connections.loginsOf(scope)
             val now = clock.now()
             val failures =
                 coroutineScope {
@@ -201,11 +208,7 @@ class JmapMailSource(
     ): List<ListingPage<ListedRow>> {
         val folders = mailboxes.cached(login.id)
         val site = siteOf(login)
-        val drafts =
-            waiting.drafts
-                ?.list
-                ?.waiting(login.id)
-                .orEmpty()
+        val drafts = waiting.draftsOf(login.id)
         return cache.withAccount(login.id) { kept ->
             kept.cachedPages(login, folders, scope, query, CachedView(now, zone, site), drafts)
         }
@@ -238,10 +241,19 @@ internal suspend fun <T> cacheErrors(operation: suspend () -> T): T =
         throw InboxStorageException(error, InboxStorage.Cache)
     }
 
-private suspend fun WaitingMail.draftIds(loginId: String): Set<String> =
+private suspend fun WaitingMail.draftIds(loginId: String): Set<String> = draftsOf(loginId).map { it.id }.toSet()
+
+/** The drafts of [loginId] that wait on the device. */
+internal suspend fun WaitingMail.draftsOf(loginId: String): List<WaitingDraft> =
     drafts
         ?.list
         ?.waiting(loginId)
         .orEmpty()
-        .map { it.id }
-        .toSet()
+
+/** The logins [scope] reads. */
+private suspend fun JmapConnections.loginsOf(scope: MailScope): List<JmapLogin> =
+    try {
+        savedLogins()
+    } catch (error: LoginStoreException) {
+        throw InboxStorageException(error)
+    }.filter { scope.reads(it.id) }

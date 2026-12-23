@@ -115,8 +115,8 @@ classifies the listed rows it has no verdict for on `Dispatchers.Default`. A ver
 the classifier's `CLASSIFIER_VERSION` and the sender list's `version`, so bumping either sorts
 everything again. A verdict stays as it was first listed while Mail runs, so opening a message
 never moves it to another pill. Opening drops the saved verdict, so the body's markup counts from
-the next start. Verdicts of mail received more than 90 days ago are trimmed with the bodies at
-start, and sorted again when a list shows that mail. Removing an account removes its verdicts with
+the next start. Verdicts are trimmed with the bodies, after as long as their account keeps mail (see
+[storage](storage.md#retention-and-removal)), and sorted again when a list shows that mail. Removing an account removes its verdicts with
 the rest of its cache. While categories are off, the mail source reads nothing for them and
 nothing new is sorted. The platform entry point hands the switch to `MailServices` through
 `MailPlatform.categoriesOn`, so lists read before any screen is shown sort as well.
@@ -140,7 +140,7 @@ folder pills show all of their mail, and folder pages have no category pills or 
 in the Read view's ⋯ menu. A conversation's category is that of its newest email in the Inbox.
 
 A pill shows only its share of the loaded pages, so it loads older pages while they add rows to
-it, and an empty pill loads by itself. After three pages in a row add nothing, the pill stops
+it, and an [empty list](inbox.md) loads by itself. After three pages in a row add nothing, the pill stops
 loading, so a quiet category does not page through the whole mailbox; choosing another pill
 starts again.
 

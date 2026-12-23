@@ -102,6 +102,7 @@ open class OtusMailApplication :
                     AndroidSavedFiles(this),
                     printer,
                     AndroidAvatarPhotos(photoPicker),
+                    fileExport,
                 ),
             host =
                 MailPlatform(
@@ -115,7 +116,9 @@ open class OtusMailApplication :
                     readBehavior = { behavior.behavior.read },
                     relayTokens = AndroidRelayTokenStore(this),
                     wakeImages = { ImagePrefetchWorker.wake(this, it) },
+                    wakeReminders = { ReminderWorker.wake(this, it) },
                     trackForwards = BuildConfig.CHANNEL == ReleaseChannel.Dev.name,
+                    savedBehavior = { behavior },
                 ),
         )
     }
@@ -129,6 +132,9 @@ open class OtusMailApplication :
     val photoPicker: AndroidPhotoPicker by lazy { AndroidPhotoPicker(this) }
 
     val attachmentFiles: AndroidAttachmentFiles by lazy { AndroidAttachmentFiles(this) }
+
+    /** The save dialog needs the activity in front, which attaches itself here. */
+    val fileExport: AndroidFileExport by lazy { AndroidFileExport(this) }
 
     /** The print dialog needs the activity in front, which attaches itself here. */
     val printer: AndroidMessagePrinter by lazy { AndroidMessagePrinter() }

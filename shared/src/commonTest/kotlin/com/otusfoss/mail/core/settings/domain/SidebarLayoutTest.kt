@@ -45,7 +45,7 @@ class SidebarLayoutTest {
     }
 
     @Test
-    fun aLayoutSavedBeforeContactsTheInboxAndScheduledPinsThemOnce() {
+    fun aLayoutSavedBeforeAPinWasIntroducedPinsItOnce() {
         val saved = SidebarLayout.decode("pinned=read_later,role:sent")
         val scheduled = SidebarPin.Role(MailboxRole.Scheduled)
         assertEquals(
@@ -55,6 +55,7 @@ class SidebarLayoutTest {
                 SidebarPin.Role(MailboxRole.Sent),
                 SidebarPin.Contacts,
                 scheduled,
+                SidebarPin.Reminders,
                 SidebarPin.Subscriptions,
             ),
             saved.pinned,

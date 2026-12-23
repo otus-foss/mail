@@ -73,6 +73,7 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
                 network = IosNetworkCost(),
                 readBehavior = { iosMailBehavior.behavior.read },
                 relayTokens = IosRelayTokenStore(),
+                savedBehavior = { iosMailBehavior },
             ),
     )
 }

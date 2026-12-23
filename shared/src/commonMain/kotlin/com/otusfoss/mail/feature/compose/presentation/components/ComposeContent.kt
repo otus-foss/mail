@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -41,14 +40,13 @@ internal fun ComposeContent(
     modifier: Modifier,
     padding: PaddingValues,
 ) {
-    val focus = remember { FocusRequester() }
     var fieldsHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
-    LaunchedEffect(focus) { if (state.request.startsInTo) focus.requestFocus() }
+    LaunchedEffect(state) { if (state.request.startsInTo) state.focus.next = RecipientField.To }
     BoxWithConstraints(modifier) {
         val bodyHeight = maxHeight - with(density) { fieldsHeight.toDp() } - padding.calculateBottomPadding()
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
-            ComposeFields(state, shown, focus, Modifier.onSizeChanged { fieldsHeight = it.height })
+            ComposeFields(state, shown, Modifier.onSizeChanged { fieldsHeight = it.height })
             // A reply's thread shows above the bar instead; only a forward carries its original here.
             val quote =
                 state.draft.quote

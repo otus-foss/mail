@@ -7,4 +7,14 @@ package com.otusfoss.mail.core.settings.domain
 data class SidebarBehavior(
     val layout: SidebarLayout = SidebarLayout(),
     val startPage: SidebarPin = SidebarPin.Inbox,
-)
+) {
+    /** Shows [pin] last in the sidebar, once. */
+    fun withPinned(pin: SidebarPin): SidebarBehavior = copy(layout = layout.copy(pinned = layout.pinned - pin + pin))
+
+    /** Forgets everything about [pin], whose page is gone for good. */
+    fun without(pin: SidebarPin): SidebarBehavior =
+        copy(
+            layout = layout.copy(pinned = layout.pinned - pin, sizes = layout.sizes - pin),
+            startPage = if (startPage == pin) SidebarPin.Inbox else startPage,
+        )
+}

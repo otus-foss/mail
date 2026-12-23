@@ -1,13 +1,11 @@
 package com.otusfoss.mail
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -20,25 +18,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.test.espresso.Espresso
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
-import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.OriginalMessage
-import com.otusfoss.mail.core.messages.domain.ScheduledSends
-import com.otusfoss.mail.core.messages.domain.SendCancel
-import com.otusfoss.mail.core.messages.domain.SentMessage
+import com.otusfoss.mail.core.messages.domain.earliestPick
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
-import com.otusfoss.mail.feature.compose.domain.earliestPick
-import com.otusfoss.mail.feature.compose.presentation.ComposeAccount
-import com.otusfoss.mail.feature.compose.presentation.ComposeExits
-import com.otusfoss.mail.feature.compose.presentation.ComposeOrigin
 import com.otusfoss.mail.feature.compose.presentation.ComposeServices
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
-import com.otusfoss.mail.feature.compose.presentation.OutgoingDraft
 import com.otusfoss.mail.feature.compose.presentation.screens.ComposeScreen
-import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertEquals
@@ -57,19 +46,17 @@ import kotlin.time.Clock
 class ComposeScreenTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val drafts = TwoAccountDrafts()
-    private val sent = mutableListOf<Draft>()
-    private var closed = false
-    private var scheduledAt: LocalDateTime? = null
+    private lateinit var exits: RecordingExits
     private val scheduling = NoScheduling(maxDelaySeconds = THIRTY_DAYS)
-    private var discarded = false
+    private var reminding = false
 
     private fun open(request: ComposeRequest = ComposeRequest.New()) {
         compose.show {
             OtusTheme {
                 // The scope outlives the page, as the app's does, so a save on leaving finishes.
                 val scope = rememberCoroutineScope()
-                var shown by remember { mutableStateOf(true) }
-                if (shown) {
+                exits = remember { RecordingExits(scope) }
+                if (!exits.closed) {
                     val state =
                         remember {
                             ComposeState(
@@ -84,30 +71,8 @@ class ComposeScreenTest {
                         state,
                         ActionBehavior(),
                         listOf("this@companya.example"),
-                        object : ComposeExits {
-                            override fun close() {
-                                shown = false
-                                closed = true
-                            }
-
-                            override fun discarded(delete: () -> Unit) {
-                                discarded = true
-                                close()
-                            }
-
-                            override fun send(
-                                draft: OutgoingDraft,
-                                at: LocalDateTime?,
-                            ) {
-                                scheduledAt = at
-                                scope.launch {
-                                    sent += draft.ready()
-                                    draft.sent()
-                                }
-                                close()
-                            }
-                        },
-                    )
+                        exits,
+                    ) { reminding = true }
                 }
             }
         }
@@ -148,7 +113,7 @@ class ComposeScreenTest {
 
         button("Back").performClick()
         compose.waitFor { drafts.saved.isNotEmpty() }
-        assertTrue(closed)
+        assertTrue(exits.closed)
         val saved = drafts.saved.single()
         assertEquals(listOf(MailSender("Grace Hopper", "grace@example.com")), saved.to)
         assertEquals(listOf(MailSender("", "bob@example.com")), saved.cc)
@@ -161,9 +126,10 @@ class ComposeScreenTest {
         type("To", "ada@example.com")
         type("Subject", "Lunch")
         button("Send, to ada@example.com").performClick()
-        compose.waitFor { closed }
-        assertEquals("Lunch", sent.single().subject)
-        assertEquals("this@companya.example", sent.single().from?.address)
+        compose.waitFor { exits.closed }
+        val sent = exits.sent.single()
+        assertEquals("Lunch", sent.subject)
+        assertEquals("this@companya.example", sent.from?.address)
         assertTrue("A sent draft is not saved again", drafts.saved.isEmpty())
     }
 
@@ -174,7 +140,32 @@ class ComposeScreenTest {
         button("Send, to ada@example.com").performClick()
         compose.onNodeWithText("Send without a subject?").assertExists()
         compose.onNode(hasText("Add subject") and hasClickAction()).performClick()
-        assertTrue(sent.isEmpty())
+        assertTrue(exits.sent.isEmpty())
+        compose.onNodeWithContentDescription("Subject").assertIsFocused()
+    }
+
+    @Test
+    fun tappingAChipPutsTheCursorBehindItsAddress() {
+        open()
+        type("To", "ada@example.co,")
+        type("Subject", "Lunch")
+        compose.onNodeWithText("ada@example.co").performClick()
+        compose.onNodeWithContentDescription("To").assertIsFocused().performTextInput("m")
+        button("Send").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("To").performImeAction()
+        button("Send, to ada@example.com").assertIsEnabled()
+    }
+
+    @Test
+    fun sendGoesToANameWithoutAnAddressInsteadOfDroppingIt() {
+        open()
+        type("To", "ada@example.com,")
+        type("To", "grac")
+        type("Subject", "Lunch")
+        button("Send, to ada@example.com").performClick()
+        compose.onNodeWithContentDescription("To").assertIsFocused()
+        compose.onNodeWithText("grac").assertExists()
+        assertFalse(exits.closed)
     }
 
     @Test
@@ -200,7 +191,21 @@ class ComposeScreenTest {
         compose.onNodeWithText("Remove Bcc").assertExists()
         compose.onNodeWithText("Discard draft").performClick()
         compose.waitForIdle()
-        assertTrue(discarded)
+        assertTrue(exits.discarded)
+    }
+
+    @Test
+    fun remindMeWaitsForSomethingWritten() {
+        open()
+        button("More options").performClick()
+        compose.onNodeWithText("Remind me").assertDoesNotExist()
+        Espresso.pressBack()
+        type("Subject", "Lunch")
+        button("More options").performClick()
+        compose.screenshot("compose/more_options_written")
+        compose.onNodeWithText("Remind me").performClick()
+        assertTrue(reminding)
+        assertFalse("The draft stays open", exits.closed)
     }
 
     @Test
@@ -212,13 +217,13 @@ class ComposeScreenTest {
         compose.onNodeWithText("Pick date and time").assertExists()
         compose.onNodeWithText("Tomorrow morning").performClick()
         compose.waitForIdle()
-        assertFalse("Choosing a time does not send", closed)
+        assertFalse("Choosing a time does not send", exits.closed)
         compose.onNodeWithText("Scheduled for", substring = true).assertExists()
         compose.onNode(hasText("Change") and hasClickAction()).assertExists()
 
         compose.onNode(hasContentDescription("Send, to Grace Hopper") and hasClickAction()).performClick()
-        compose.waitFor { closed }
-        assertEquals(8, scheduledAt?.hour)
+        compose.waitFor { exits.closed }
+        assertEquals(8, exits.scheduledAt?.hour)
     }
 
     @Test

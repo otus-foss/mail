@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
@@ -23,7 +24,9 @@ internal fun rememberStripActions(read: ReadContext): ReadStripActions {
     val left =
         read.effects.unsubscriptions.left
             .collectAsState()
-    return remember(read, left) { ReadStripActions(read, left) { openLink(uriHandler::openUri, it) } }
+    val strips = remember(read, left) { ReadStripActions(read, left) { openLink(uriHandler::openUri, it) } }
+    DisposableEffect(strips) { onDispose { strips.transfers.left = true } }
+    return strips
 }
 
 /**

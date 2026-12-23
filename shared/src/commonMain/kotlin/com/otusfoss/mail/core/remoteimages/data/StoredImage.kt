@@ -73,7 +73,7 @@ internal suspend fun <T> disk(block: () -> T): T? =
     }
 
 /** The entries of [folder], or none when it is not a folder or cannot be listed. */
-private fun childrenOf(folder: Path): List<Path> =
+internal fun childrenOf(folder: Path): List<Path> =
     try {
         if (SystemFileSystem.metadataOrNull(folder)?.isDirectory ==
             true

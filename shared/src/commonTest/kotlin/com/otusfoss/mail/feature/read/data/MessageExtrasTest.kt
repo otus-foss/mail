@@ -36,6 +36,29 @@ class MessageExtrasTest {
     }
 
     @Test
+    fun aForwardAttachesEveryFileThenTheImagesTheBodyShows() {
+        val invite = EmailBodyPart("4", type = "text/calendar", blobId = "b-invite", size = 700)
+        val mail = EmailBodyPart("5", type = "message/rfc822", blobId = "b-mail", size = 1_200)
+        // Sent in a multipart/mixed body: in both text and HTML bodies, so not among the attachments.
+        val photo = EmailBodyPart("6", "beach.jpg", "image/jpeg", blobId = "b-photo", size = 5_000)
+        val words = EmailBodyPart("7", type = "text/plain", blobId = "b-words", size = 20)
+        val full =
+            email.copy(
+                attachments = listOf(logo, report, invite, mail),
+                textBody = listOf(words, photo),
+                htmlBody = listOf(words, photo),
+            )
+        val carried = full.forwardFiles("""<img src="cid:logo@x">""")
+        assertEquals(listOf("b-report", "b-invite", "b-mail", "b-photo", "b-logo"), carried.map { it.blobId })
+        assertEquals(listOf("report.pdf", "", "", "beach.jpg", "logo.png"), carried.map { it.name })
+        assertEquals(
+            listOf("report.pdf", "Attachment", "Attachment"),
+            full.files("""<img src="cid:logo@x">""").map { it.name },
+            "Read keeps naming them",
+        )
+    }
+
+    @Test
     fun frequencyCountsTheGapsOverTheWeeksSpanned() {
         val weekly = listOf("2026-10-15T08:00:00Z", "2026-10-08T08:00:00Z", "2026-10-01T08:00:00Z").map(Instant::parse)
         assertEquals(1.0, perWeek(weekly))

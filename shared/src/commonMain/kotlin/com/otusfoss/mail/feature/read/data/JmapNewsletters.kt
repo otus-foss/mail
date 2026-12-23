@@ -18,6 +18,7 @@ import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_PROPERTY
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
+import com.otusfoss.mail.core.mail.headerFilter
 import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -34,7 +35,6 @@ import com.otusfoss.mail.core.newsletters.data.listIdentifier
 import com.otusfoss.mail.core.newsletters.data.listName
 import com.otusfoss.mail.core.newsletters.domain.Unsubscriber
 import com.otusfoss.mail.feature.read.domain.Newsletters
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -103,7 +103,7 @@ class JmapNewsletters(
         val address = email.from?.firstOrNull()?.email
         val same =
             when {
-                listId != null -> filterCondition("header", JsonArray(listOf("List-Id", listId).map(::JsonPrimitive)))
+                listId != null -> headerFilter("List-Id", listId)
                 !address.isNullOrBlank() -> filterCondition("from", JsonPrimitive(address))
                 else -> return emptyList()
             }

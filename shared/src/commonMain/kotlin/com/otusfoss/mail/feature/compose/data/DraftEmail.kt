@@ -18,7 +18,8 @@ import kotlinx.serialization.json.putJsonObject
  * Empty recipient and thread headers are left out rather than written empty, and so is a missing
  * Message-ID, which the server then makes up. The body is plain text, or text and [html] as
  * alternatives; HTML with inline images puts them beside it in a `multipart/related` part, which
- * the HTML names by `cid:`; inline attachments join them there.
+ * the HTML names by `cid:`; inline attachments and the images of a saved signature join them there,
+ * each once.
  * Other attachments uploaded to the draft's account follow the body in `multipart/mixed`. One
  * still uploading waits for a later save.
  */
@@ -49,7 +50,8 @@ internal fun Draft.toEmail(
         val (shownInline, files) = uploaded.partition { it.inline }
         val shown =
             html?.let { body ->
-                EmailHtml(body.html, body.images + shownInline.mapNotNull { it.inlineImage() })
+                val saved = (shownInline + signature.images).distinctBy { it.id }
+                EmailHtml(body.html, body.images + saved.mapNotNull { it.inlineImage() })
             }
         writeBody(shown, files)
     }
@@ -109,7 +111,7 @@ private fun DraftAttachment.part(): JsonObject =
     buildJsonObject {
         put("blobId", blob?.blobId)
         put("type", type)
-        put("name", name)
+        if (name.isNotBlank()) put("name", name)
         put("disposition", "attachment")
     }
 

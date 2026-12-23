@@ -35,7 +35,7 @@ internal class ReadStripActions(
 ) {
     private val toasts get() = read.effects.toasts
     private val archived get() = read.effects.archived
-    private val transfers =
+    internal val transfers =
         AttachmentTransfers(read.services.files.downloads, read.services.files.saved, toasts, read.effects.launch)
 
     /** How the strip leaves a list; null without newsletter services. */
@@ -92,6 +92,9 @@ internal class ReadStripActions(
 
     /** Which recipients a sent mail did not reach; null when the server cannot say. */
     val deliveries get() = read.services.deliveries
+
+    /** Why a mail came back; null where nothing keeps reminders. */
+    val reminders get() = read.services.reminders
 
     /** Where the newsletter strip of [message], whose list takes [how], stands. */
     fun step(

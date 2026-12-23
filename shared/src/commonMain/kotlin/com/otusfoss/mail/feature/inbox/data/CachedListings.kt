@@ -166,7 +166,7 @@ internal class ListedRow(
 )
 
 /** The mailbox a list shows, and what its rows are mapped with. */
-private class ListedMailbox(
+internal class ListedMailbox(
     val login: JmapLogin,
     val mailbox: MailFolder,
     val name: String,
@@ -176,7 +176,7 @@ private class ListedMailbox(
 )
 
 /** The cached row emails of some lists, their threads, and those threads' emails. */
-private class HeldMail(
+internal class HeldMail(
     val rows: Map<String, EmailObject>,
     val threads: Map<String, ThreadObject>,
     val members: Map<String, EmailObject>,
@@ -241,8 +241,7 @@ private fun HeldMail.withWaiting(
     val own =
         waiting
             .filterNot { it.discarded }
-            .map { HeldMail(mapOf(it.id to it.toEmail(list.mailbox.id)), emptyMap(), emptyMap()).row(it.id, list) }
-            .filterNotNull()
+            .mapNotNull { it.row(list) }
             .filter { check?.invoke(it) ?: true }
     val rows = page?.rows.orEmpty().filter { it.message.id !in replaced } + own
     val oldestFirst = rows.sortedBy { it.receivedAt }
@@ -251,7 +250,7 @@ private fun HeldMail.withWaiting(
 }
 
 /** Thread emails come from the member objects, or from row objects for emails that are rows too. */
-private suspend fun MailCache.heldMail(
+internal suspend fun MailCache.heldMail(
     loginId: String,
     rowIds: Set<String>,
 ): HeldMail {

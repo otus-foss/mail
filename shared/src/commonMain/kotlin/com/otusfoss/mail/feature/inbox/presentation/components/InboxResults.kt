@@ -24,9 +24,18 @@ import com.otusfoss.mail.feature.inbox.presentation.ListFrame
 import kotlinx.coroutines.flow.drop
 
 /**
+ * What an empty list pages for. Another search, filter, folder pill or category pill is a new one,
+ * so its page count starts again.
+ */
+internal fun emptyListScope(
+    state: InboxState,
+    listed: ListedMail,
+): List<Any?> = listOf(state.matching, listed.filters, state.folderPill, listed.category)
+
+/**
  * Any notice and the matching messages, which respond to [gestures]. The list runs under the
  * control panel, so mail shows behind the pills; [frame] places it on the page. Scrolling near the
- * end loads the next page while the feed has more.
+ * end loads the next page while the feed has more, and so does an empty list.
  */
 @Composable
 internal fun InboxResults(
@@ -47,8 +56,9 @@ internal fun InboxResults(
     // Under a search surface the inbox stays as it was; the search's own list starts with its results.
     val listState = if (state.resultsShown) searchScroll else inboxScroll
     TopForNewResults(listState, listOf(state.search, state.folderPill, filters, state.resultsShown))
-    StayAtTop(listState, results.firstOrNull()?.id)
-    LoadMoreNearEnd(listState, status.hasMore && !status.loading && !status.loadingMore, frame.onLoadMore)
+    StayAtTop(listState, frame.strips.firstOrNull()?.id ?: results.firstOrNull()?.id)
+    LoadMoreNearEnd(listState, status.canLoadMore, frame.onLoadMore)
+    LoadMoreWhenEmpty(results.isEmpty(), emptyListScope(state, listed), status, frame.onLoadMore)
     val collapse = rememberPanelCollapse(listState)
     SideEffect { frame.collapse.source = collapse }
     Box(Modifier.fillMaxSize().nestedScroll(collapse.connection)) {

@@ -43,8 +43,11 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
 - `core/mailbox`: folders, roles, the folder tree, shared folders, and the one `Mailboxes` source.
 - `core/messages`: the shared message model in `domain` (messages, scopes, drafts, the action
   model, `EmailWriter`), the writer and change queue in `data`, and in `presentation` the edits
-  every list and Read view observe, the action offers and bars, toasts, and the Move sheet.
+  every list and Read view observe, the action offers and bars, toasts, the Move sheet, and the
+  sheet that picks a time (`TimeSheet`).
 - `core/settings`: the settings models, their store, and the labels settings and lists share.
+- `core/settingsfile`: the [settings file](settings-file.md): its format, its limits, and
+  `SettingsPart`, one section of it, which the feature that owns the settings implements.
 - `core/categories`: the Inbox's categories that the list, the Read view, and settings share: the
   categories, a message's verdict and its reasons, the user's category settings, and their labels.
   The classifier that makes verdicts stays in `inbox`; see [categories](categories.md).
@@ -59,6 +62,9 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   transport, the health check, and the protected store of an own relay's token.
 - `core/remoteimages`: remote images fetched ahead through the relay: finding them in a message,
   the fetcher, the cache, and their state in an open message. See [image relay](image-relay.md).
+- `core/reminders`: mail and drafts that come back at a time: the records, the due check and its
+  rules, the reply lookup in `data`, the time sheet, and what the user's changes do to them. See
+  [reminders](reminders.md).
 - `core/cache`, `core/files`, `core/text`: the mail cache, picked, saved, and downloaded files,
   size text, and clipboard text.
 - `core/storage`: `StoreSpec` and `DeviceStore`, the typed app-private stores each feature
@@ -82,6 +88,8 @@ Features:
 - `read`: the Read view, bodies and HTML, headers, unsubscribe, newsletters, invitations, CID
   images, and attachment downloads. The inbox shows it through a `ReadView` the app supplies.
 - `compose`: drafts, sending, the outbox, signatures, and inline images.
+- `outofoffice`: each account's automatic reply. The folders feature keeps the rules running beside
+  it through core's `RulesBesideReply`, and `app` puts its strip in the inbox as a `ListStrip`.
 - `subscriptions`: the newsletters in the user's mail; see [Subscriptions](subscriptions.md).
 - `mailsettings`: the Mail settings screens and the rows they declare once for the screens and
   settings search.
