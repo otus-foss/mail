@@ -31,7 +31,7 @@ internal val VERB_FIRST_CONDITION =
             """diese[rsmn]?|dein(?:e[mnrs]?)?|du)(?![\p{L}])))""" +
             """(?:[^.!?,]|(?<=\d)\.){0,80}, ?""" +
             """(?:ist|sind|so|dann|wird|werden|erhalten|bekommen|können|kann|gilt|haben|melden|entfällt|entfallen|""" +
-            """berechnen|verrechnen|erlischt)(?![\p{L}])""",
+            """berechnen|verrechnen|erlischt|entsteht|entstehen|fällt|fallen)(?![\p{L}])""",
     )
 
 /** One of a kind, whichever it is: not "each of your appointments" and not "toute la séance". */

@@ -22,6 +22,8 @@ class NoNewsTest {
             "Kann der Platz neu vergeben werden, entfällt die Stornogebühr.",
             "Werden die Karten nicht bis Freitag abgeholt, werden sie storniert.",
             "Fällt die Führung aus, erhalten Sie Ihr Geld zurück.",
+            "Fällt der Ausflug wegen Schnee aus, entstehen Ihnen keine Kosten.",
+            "Fällt die Fahrt aus, fallen keine Gebühren an.",
         )
 
     @Test
