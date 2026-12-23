@@ -107,7 +107,10 @@ Android 12 and later allow. A notification can come that much late on a phone in
 battery saver Android holds the alarm longer, at worst for hours on a phone that lies unused. The mail
 then comes back, with its notification, at the next run.
 
-A reminder's notification uses the "New mail" channel, look, preview settings, and buttons. Mail
+A reminder's notification uses the "New mail" channel, look, preview settings, and buttons. The
+preview settings of the addresses the mail went to count, and a mail whose recipients Mail does not
+know shows only "New mail" while any address of its account has that choice. Tapping the notification
+of a sent mail opens its conversation in the Inbox, and Reply answers the mail it names. Mail
 outside the inbox offers no Archive button, and a draft no buttons at all. It
 [stays while the mail is only read](notifications.md#removing-alerts), and goes once the mail is opened
 here, moved out of the inbox, or deleted.

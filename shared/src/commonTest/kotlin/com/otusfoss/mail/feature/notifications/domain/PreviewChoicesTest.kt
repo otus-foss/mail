@@ -12,6 +12,13 @@ class PreviewChoicesTest {
             .withAddress("home", "private@example.com", NotificationPreviews.Device)
 
     @Test
+    fun mailWithUnknownAddressesHidesWhenOneOfThemWould() {
+        assertEquals(NotificationPreviews.Hidden, choices.forMail("home", null), "It may have gone to the boss address")
+        assertEquals(NotificationPreviews.Hidden, choices.forMail("work", null), "The login itself hides")
+        assertEquals(NotificationPreviews.Device, choices.forMail("other", null))
+    }
+
+    @Test
     fun anAddressWinsOverItsLoginWhichWinsOverAll() {
         assertEquals(NotificationPreviews.Device, choices.forMail("home", emptyList()))
         assertEquals(NotificationPreviews.Hidden, choices.forMail("work", listOf("someone@example.com")))

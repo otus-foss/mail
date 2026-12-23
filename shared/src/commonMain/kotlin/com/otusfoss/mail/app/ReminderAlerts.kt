@@ -56,8 +56,8 @@ private fun ReturnedMail.lines(): Pair<String, String> {
     }
 }
 
-/** The addresses that can be the user's, whose preview setting the alert follows. */
-private fun ReturnedMail.ownSide(): List<String> =
+/** The addresses that can be the user's, whose preview setting the alert follows; null when not all are known. */
+private fun ReturnedMail.ownSide(): List<String>? =
     if (reminder.reason.awaited == null) mail.recipients else listOfNotNull(mail.sender?.address)
 
 /**

@@ -22,9 +22,9 @@ data class NewMail(
     val receivedAt: Instant,
     /**
      * The To and Cc addresses and those the server delivered it to, which name the user's address
-     * for Bcc and list mail, for previews chosen per address.
+     * for Bcc and list mail, for previews chosen per address; null when the device cannot tell them all.
      */
-    val recipients: List<String> = emptyList(),
+    val recipients: List<String>? = emptyList(),
     /** The roles of its account's mailboxes, such as Archive, which decide the alert's buttons. */
     val mailboxRoles: Set<MailboxRole> = emptySet(),
     /** Whether its account can send, so the alert can offer Reply. */
