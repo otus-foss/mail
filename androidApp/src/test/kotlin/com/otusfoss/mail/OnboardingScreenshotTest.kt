@@ -102,7 +102,7 @@ class OnboardingScreenshotTest {
     ) {
         compose.show {
             val scope = rememberCoroutineScope()
-            val accounts = remember { AccountsState(saved, scope, LoginOfferedAccounts(calendar)) }
+            val accounts = remember { AccountsState(saved, scope, offered = LoginOfferedAccounts(calendar)) }
             val behavior = remember { MailBehaviorState(initial = MailBehavior(onboarded = false)) }
             val theme = remember { ThemeSettingsState(inMemoryChoice()) }
             val push = remember { FakeNotificationPush(listOf(PushDistributor("io.heckel.ntfy", "ntfy"))) }

@@ -60,6 +60,14 @@ fills the sidebar for the chosen scope.
   are `SidebarEntry` rows with the count at the end. The current mailbox has an `accentDark`
   fill. Spam keeps the app's name, although the design calls it Junk; see
   [combined folders](folders.md#combined-folders).
+- **Reminders** is a page like Conversations: it lists the mail that waits for its
+  [reminder](reminders.md), is pinned by default, and can be pinned, moved, and unpinned in Settings.
+- **Subscriptions** is a page like Conversations: it lists every account's
+  [newsletters](subscriptions.md), without a folder or a count, and is pinned after Reminders unless
+  the user moved it.
+- A [saved view](inbox.md#saved-views) shows among the pinned mailboxes with the filter symbol. Like
+  Convos it shows no count. App wiring hands the sidebar each view's id and name, because views
+  belong to the inbox feature. The pin is stored as `view:<id>`; deleting the view removes it.
 - **Folders** starts with a "Folders" caption in `text2` that ends with a New folder button, which
   opens Settings › Folders & rules, because each account still creates its own folders. The user's own
   folders, [shared by every account](folders.md#shared-folders), follow as 36 dp

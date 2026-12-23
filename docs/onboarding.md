@@ -7,7 +7,7 @@ total. The launch animation does not play over it.
 | Step | What it does |
 | --- | --- |
 | 1. Welcome | Names the app, and links to which servers work. |
-| 2. Connect | Signs in to a JMAP account with Core's `ConnectStep`, in one tap when Calendar has it. The run cannot go on without one. |
+| 2. Connect | Signs in to a JMAP account with Core's `ConnectStep`, by password, [with a provider](#sign-in-with-a-provider), or in one tap when Calendar has it. The run cannot go on without one. |
 | 3. Privacy | Picks a preset, Full privacy or Convenient, which fills in the privacy settings. |
 | 4. Notifications | Picks how new mail reaches the device, then asks for the permission to show alerts. |
 | 5. Look | Picks a shipped theme, or colors made from one hue. |
@@ -32,6 +32,25 @@ A device with an account was set up before the first run existed, so it is marke
 seeing it.
 
 The folder color nudge stays hidden for the whole launch the run ran in.
+
+## Sign-in with a provider
+
+On Android the account form, here and in Settings, also signs in through the browser:
+
+- **Sign in with Fastmail** shows when the build has a client id for Fastmail. Pass it as
+  `-Potus.fastmail.clientId=<https address of Mail's client metadata document>`. That document must
+  list the redirect address of every build that uses it: `com.otusfoss.mail:/oauth/fastmail`, and the
+  same with `.nightly` or `.dev` after `mail`.
+- **Sign in with** a server shows below the Server field once the typed server offers it.
+
+`AndroidSignInBrowser` opens the page in a tab of the user's browser and brings the redirect back
+through `MainActivity`. Android may end Mail meanwhile, so the waiting sign-in is kept sealed in the
+`otus_mail_sign_in` preferences for up to 10 minutes. The button waits while the browser is open. If
+the user comes back without an answer, or the sign-in fails, the form says why and the button tries
+again. The password fields work the whole time.
+
+When the provider ends the sign-in later, Mail shows the same message as for a rejected password.
+Signing in again replaces the login, and mail on the device stays. iOS has no provider sign-in yet.
 
 ## The steps' parts
 
@@ -77,4 +96,5 @@ account asks again. A platform without pushes skips the step.
 ## Checks
 
 `PrivacyPresetTest` covers each preset's values, what a preset leaves alone, and the match.
-`SuggestedDistributorTest` covers the suggested service. The steps were checked on a Pixel 9a.
+`SuggestedDistributorTest` covers the suggested service. `SignInRedirectTest` covers the way back from
+the browser. The steps were checked on a Pixel 9a.

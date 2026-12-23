@@ -1,7 +1,7 @@
 # One-time codes
 
 Mail offers to copy the one-time code that sign-in and verification mail sends. The Read view
-shows the code on a strip with **Copy**, and a new-mail alert shows a **Copy code** chip; see
+shows the code on a line above the text with **Copy**, and a new-mail alert shows a **Copy code** chip; see
 [notifications](notifications.md#buttons).
 
 ## Finding a code
@@ -42,9 +42,9 @@ dash ("DJZ-TLX") are no reference, so "confirmation code" names them.
 
 ## Where it shows
 
-`toMessageContent` sets `MessageContent.signInCode` when a body loads. The Read view shows the
-code strip in place of the context strip for that page: the code, "One-time code", and **Copy**.
-Copy puts the code on the clipboard without its spaces, marked sensitive, and the strip turns into
+`toMessageContent` sets `MessageContent.signInCode` when a body loads. The [Read view](read-view.md)
+shows the code in the line for what the mail is about: the code, "One-time code", and **Copy**.
+Copy puts the code on the clipboard without its spaces, marked sensitive, and the line turns into
 "Copied" with **Delete**, which runs the bar's Delete. An alert finds its code in the subject and
 the preview alone, since it has no body.
 

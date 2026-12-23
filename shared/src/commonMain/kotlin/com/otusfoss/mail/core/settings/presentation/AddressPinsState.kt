@@ -15,9 +15,11 @@ class AddressPinsState(
         private set
 
     /** Pins [address], or unpins it when it is pinned. */
-    fun toggle(address: MailScopeChoice.Address) {
-        // Start from the store, so this never writes back an account removed since the last read.
-        val next = (saved() ?: pins).toggled(address)
+    fun toggle(address: MailScopeChoice.Address) = update { it.toggled(address) }
+
+    /** Starts from the stored pins, so it never writes back an account removed since the last read. */
+    fun update(change: (AddressPins) -> AddressPins) {
+        val next = change(saved() ?: pins)
         store?.write(next.byLogin())
         pins = next
     }

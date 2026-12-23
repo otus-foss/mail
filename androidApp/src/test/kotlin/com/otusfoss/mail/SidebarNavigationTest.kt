@@ -81,7 +81,7 @@ class SidebarNavigationTest {
         compose.onNodeWithText("All mail").assertDoesNotExist()
         compose.onNodeWithContentDescription("Open navigation").performClick()
         compose.onNodeWithText("All mail").assertIsDisplayed()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         compose.onNodeWithText("All mail").assertDoesNotExist()
         compose.onNodeWithText("Search mail").assertIsDisplayed()
     }

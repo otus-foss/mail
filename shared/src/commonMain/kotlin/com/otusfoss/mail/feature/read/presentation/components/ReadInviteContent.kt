@@ -14,6 +14,7 @@ import com.otusfoss.core.designsystem.shared.day.components.DayBlock
 import com.otusfoss.core.designsystem.shared.day.components.InviteDay
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.mail.feature.read.domain.DayEvent
+import com.otusfoss.mail.feature.read.domain.DayFit
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
 import com.otusfoss.mail.feature.read.domain.InviteCalendar
@@ -24,6 +25,7 @@ import com.otusfoss.mail.feature.read.presentation.InviteDates
 import com.otusfoss.mail.feature.read.presentation.clock
 import com.otusfoss.mail.feature.read.presentation.label
 import com.otusfoss.mail.feature.read.presentation.lines
+import com.otusfoss.mail.feature.read.presentation.shortLabel
 import com.otusfoss.mail.feature.read.presentation.shownTitle
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -35,6 +37,7 @@ internal fun InviteCardState.content(dates: InviteDates): InviteContent {
         InviteKind.Cancelled -> {
             InviteContent(
                 invite.organizer?.let { "Cancelled by $it" } ?: "Cancelled",
+                detail = null,
                 listOf(InviteLine(time, struck = true)),
                 calendarLabel().takeIf { invite.stored },
                 fit = null,
@@ -43,13 +46,38 @@ internal fun InviteCardState.content(dates: InviteDates): InviteContent {
         }
 
         InviteKind.Over -> {
-            val lines = listOfNotNull(invite.place, "This event is over").map { InviteLine(it) }
-            InviteContent(time, lines, calendar = null, fit = null, footer = null)
+            val lines = listOfNotNull(time, invite.place).map { InviteLine(it) }
+            InviteContent(
+                "This event is over",
+                dates.start(invite.time),
+                lines,
+                calendar = null,
+                fit = null,
+                footer = null,
+            )
         }
 
         InviteKind.Invitation, InviteKind.Event -> {
-            InviteContent(time, invite.lines(dates).map { InviteLine(it) }, calendarLabel(), fit(), footer())
+            val lines = invite.lines(dates).map { InviteLine(it) }
+            InviteContent(time, detail(), lines, calendarLabel(), fit(), footer())
         }
+    }
+}
+
+/**
+ * The line's few words beside the time: an overlap, that it moved, or that the time is free, else the
+ * calendar it is in or would go to.
+ */
+private fun InviteCardState.detail(): String? {
+    if (unsent != null) return null
+    val events = invite.day?.takeIf { !invite.decided && !invite.time.allDay }
+    val fit = events?.let { dayFit(invite.time, it) }
+    return when {
+        fit is DayFit.Overlaps -> fit.shortLabel
+        invite.movedFrom != null && !invite.decided -> "Moved"
+        events != null -> "Free"
+        invite.kind == InviteKind.Event && invite.stored -> "Added"
+        else -> invite.calendar.name
     }
 }
 
@@ -58,7 +86,7 @@ private fun InviteCardState.footer(): InviteFooter =
         unsent != null -> InviteStep(UiAction("Try again", onClick = ::retry), note = "Your answer wasn't sent")
         invite.kind == InviteKind.Invitation -> InviteAnswers(InviteAnswer.entries.map { answerOption(it) })
         invite.stored -> removal()
-        else -> InviteStep(UiAction("Add to calendar", onClick = ::add))
+        else -> InviteStep(UiAction("Add", onClick = ::add))
     }
 
 private fun InviteCardState.answerOption(answer: InviteAnswer): InviteAnswerOption {
@@ -66,7 +94,7 @@ private fun InviteCardState.answerOption(answer: InviteAnswer): InviteAnswerOpti
     return InviteAnswerOption(answer.label(chosen), chosen) { answer(answer) }
 }
 
-private fun InviteCardState.removal() = InviteStep(UiAction("Remove from calendar", onClick = ::remove))
+private fun InviteCardState.removal() = InviteStep(UiAction("Remove", onClick = ::remove))
 
 /** The calendar, which opens the picker only when the event could go to another. */
 private fun InviteCardState.calendarLabel(): InviteCalendarLabel {

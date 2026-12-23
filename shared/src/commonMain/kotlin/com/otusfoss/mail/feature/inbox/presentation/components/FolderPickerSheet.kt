@@ -48,7 +48,8 @@ import com.otusfoss.mail.feature.inbox.presentation.toggle
  * Every folder of the page's accounts as a checkable tree in a sheet, under account headers when
  * there are several. A search narrows it to matching folders with their parents' path. System
  * folders are listed unticked like the rest, and a note says they stay out until ticked. Each tick
- * changes the draft at once; Done, the scrim, or Back close the sheet.
+ * changes the draft at once, and also drops chosen folders that no longer exist, because no row can
+ * untick them. Done, the scrim, or Back close the sheet.
  */
 @Composable
 internal fun FolderPickerSheet(
@@ -60,7 +61,12 @@ internal fun FolderPickerSheet(
 ) {
     val shown = draft.withDefaultFolders(defaultFolders)
     val edit: FilterEdit = { transform ->
-        onEdit { transform(it.withDefaultFolders(defaultFolders)).withoutDefaultFolders(defaultFolders) }
+        onEdit { filters ->
+            val edited = transform(filters.withDefaultFolders(defaultFolders))
+            edited
+                .copy(folders = edited.folders.filterNot(options.gone::folder).toSet())
+                .withoutDefaultFolders(defaultFolders)
+        }
     }
     var query by remember { mutableStateOf("") }
     var collapsed by remember { mutableStateOf(emptySet<FolderKey>()) }

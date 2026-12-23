@@ -5,12 +5,15 @@ import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.QuickFacet
 import com.otusfoss.mail.core.messages.domain.ReadStatus
+import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.RecipientField
 import com.otusfoss.mail.core.messages.domain.TypeFacet
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.bounds
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlin.time.Instant
 
 /**
@@ -45,6 +48,33 @@ internal fun localCheck(
             dates.before?.let { row.receivedAt < it } != false
     }
 }
+
+/**
+ * These shown rows that [query] keeps, told from the rows alone, so a filter shows its first rows
+ * without reading the device's copy. Null when a choice needs more than a row says, as for
+ * [localCheck], or is Newsletters, whose list headers a row leaves out.
+ */
+internal fun List<MailMessage>.narrowedTo(
+    query: MailQuery,
+    now: Instant,
+    zone: TimeZone,
+): List<MailMessage>? {
+    val checks =
+        map { it.location.accountId }
+            .distinct()
+            .filter(query::reads)
+            .associateWith { localCheck(query, it, now, zone) }
+    if (TypeFacet.Newsletters in query.filters.types || checks.values.any { it == null }) return null
+    return filter { message ->
+        val folders = query.folderIds[message.location.accountId]
+        checks[message.location.accountId]?.invoke(ListedRow(message, message.received.instant(zone))) == true &&
+            (folders == null || message.location.mailboxIds.any { it in folders }) &&
+            query.filters.keepsLoaded(message)
+    }
+}
+
+/** The minute it names in [zone]; date filters start and end at midnight, so its seconds do not matter. */
+private fun ReceivedAt.instant(zone: TimeZone): Instant = LocalDateTime.parse("${date}T$time").toInstant(zone)
 
 private fun InboxFilters.checkedOnDevice(byRecipient: Boolean): Boolean =
     size.minBytes == null &&

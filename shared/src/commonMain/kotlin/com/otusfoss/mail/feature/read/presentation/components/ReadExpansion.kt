@@ -23,7 +23,6 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentActions
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentFile
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentList
-import com.otusfoss.core.designsystem.mail.quickview.components.QuickFiles
 import com.otusfoss.core.designsystem.mail.quickview.components.QuickJump
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_code
@@ -48,6 +47,7 @@ import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.messages.presentation.actions.offerFolder
 import com.otusfoss.mail.core.messages.presentation.actions.offerMove
 import com.otusfoss.mail.core.messages.presentation.actions.symbol
+import com.otusfoss.mail.core.messages.presentation.actions.waitsInScheduled
 import com.otusfoss.mail.core.messages.presentation.attachmentSummary
 import com.otusfoss.mail.core.messages.presentation.components.rememberSuggestedMove
 import com.otusfoss.mail.core.messages.presentation.ownFolders
@@ -78,7 +78,7 @@ internal fun rememberReadExpansion(
 
 /**
  * What the Read view's grown panel reads and does: the conversation in [state] and the [page] on
- * screen, whose files [strips] opens and saves. [open] shows one of the view's sheets, bringing the
+ * screen, whose files [act] opens and saves. [open] shows one of the view's sheets, bringing the
  * panel back first.
  */
 internal class ReadRoom(
@@ -87,7 +87,7 @@ internal class ReadRoom(
     val expansion: PanelExpansion,
     val parts: ReadParts,
     val look: ReadPageLook,
-    val strips: ReadStripActions,
+    val act: ReadLineActions,
 ) {
     fun open(sheet: ReadSheet) {
         expansion.collapse()
@@ -98,9 +98,9 @@ internal class ReadRoom(
     fun files(): PanelFiles? {
         val files = parts.content(page)?.attachments?.takeIf { it.isNotEmpty() } ?: return null
         return PanelFiles(
-            files.map { it.shown(strips.isKept(page, it), state.thumbnails.of(page, it)) },
+            files.map { it.shown(act.isKept(page, it), state.thumbnails.of(page, it)) },
             attachmentSummary(files),
-            strips.files(page, files),
+            act.files(page, files),
         )
     }
 }
@@ -114,9 +114,8 @@ internal class PanelFiles(
 
 /**
  * The Read view's grown room: the message's details at both stops, which stay still between them;
- * under them the page's files, when it has any, and the Move to row
- * around the expanded stop, then every file and the message's source toward the full stop, each
- * fading with how far the panel is open.
+ * under them the Move to row around the expanded stop, then every file and the message's source
+ * toward the full stop, each fading with how far the panel is open.
  */
 @Composable
 internal fun ReadExpandedContent(
@@ -143,7 +142,6 @@ internal fun ReadExpandedContent(
                     .padding(top = QuickViewTokens.moduleGap),
                 verticalArrangement = Arrangement.spacedBy(QuickViewTokens.moduleGap),
             ) {
-                room.files()?.let { QuickFiles(it.shown, it.actions) }
                 ReadMoveRow(room)
             }
         },
@@ -192,13 +190,13 @@ private fun ReadDetails(room: ReadRoom) {
 /**
  * The folders this mail likely goes to, the usual one first, then the system folders and the
  * user's own; a tap moves the conversation and goes back to the list. All folders opens the Move to
- * sheet.
+ * sheet. Scheduled mail has no row, since it stays where it waits.
  */
 @Composable
 private fun ReadMoveRow(room: ReadRoom) {
     val parts = room.parts
-    val actions = parts.actions ?: return
     val row = parts.row
+    val actions = parts.actions?.takeUnless { row.waitsInScheduled } ?: return
     val targets = remember(row) { actions.moves.targets(row) }
     val usual = rememberSuggestedMove(listOf(row), actions)
     val chips =

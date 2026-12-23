@@ -34,6 +34,7 @@ import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SendTime
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.messages.domain.sendingAs
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.serialization.SerializationException
 import kotlin.time.Clock
 
@@ -79,6 +80,10 @@ class JmapDraftSender internal constructor(
             val sent = account.submit(draft, route, time, stored)
             // Undo or a cancel can still stop a held or scheduled send, so it takes back a mark it added.
             val marked = if (time == SendTime.Now) null else answered?.let { account.unmarked(it) }
+            // Undo makes the sent copy the draft again, so what follows the draft goes along.
+            draft.emailId?.let {
+                copies.follower.moved(MessageKey(draft.accountId, it), MessageKey(draft.accountId, sent.emailId))
+            }
             account.tidySent(draft.emailId, answered, changes)
             // A save whose answer was lost may have left a copy that no later save will remove.
             route.drafts?.let { copies.unanswered.destroy(account, it, kept = sent.emailId) }
@@ -107,16 +112,12 @@ class JmapDraftSender internal constructor(
         time: SendTime,
         stored: (suspend (emailId: String) -> Unit)?,
     ): SentMessage {
-        val folder =
-            (if (time is SendTime.Scheduled) scheduledFolderFor(route) else null)
-                ?: route.drafts
-                ?: route.sent
-                ?: failSend(SendFailure.Mail(MailFailure.ServerProblem))
+        val folder = folderFor(route, time) ?: failSend(SendFailure.Mail(MailFailure.ServerProblem))
         val email =
             draft
                 .toEmail(folder, inlineImages(draft.htmlContent(), copies.images))
                 .let { if (time is SendTime.Scheduled) it.sendingAt(time.at) else it }
-        val created = connection.call(SetMethod(EmailType, id, create = mapOf(EMAIL to email)))
+        val created = copies.files.create(this, EMAIL, email)
         val creationFailure = created.notCreated[EMAIL]
         if (creationFailure != null) failSend(creationFailure.toSendFailure())
         val copy = created.createdId(EMAIL) ?: failSend(SendFailure.Mail(MailFailure.ServerProblem))
@@ -133,6 +134,8 @@ class JmapDraftSender internal constructor(
         val refusal = submitted.notCreated[SUBMISSION]
         if (refusal != null) refused(copy, refusal.toSendFailure())
         val submissionId = submitted.createdId(SUBMISSION) ?: failSend(SendFailure.Mail(MailFailure.ServerProblem))
+        // Undo or a cancel can make this copy the draft again.
+        if (time != SendTime.Now) copies.files.learn(this, email, copy)
         return SentMessage(draft.accountId, copy, submissionId, route.drafts, route.identityId, sentId = route.sent)
     }
 

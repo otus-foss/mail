@@ -17,6 +17,7 @@ import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
+import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_POST_PROPERTY
 import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_PROPERTY
 import com.otusfoss.mail.core.mail.ORIGINAL_TO_PROPERTY
 import com.otusfoss.mail.core.mail.mailAccount
@@ -238,7 +239,7 @@ class JmapMessageBodies(
                 "bodyValues",
                 "attachments",
                 LIST_UNSUBSCRIBE_PROPERTY,
-                "header:List-Unsubscribe-Post:asText",
+                LIST_UNSUBSCRIBE_POST_PROPERTY,
                 LIST_ID_PROPERTY,
                 DELIVERED_TO_PROPERTY,
                 ORIGINAL_TO_PROPERTY,

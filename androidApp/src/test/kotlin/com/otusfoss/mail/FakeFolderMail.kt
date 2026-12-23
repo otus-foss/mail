@@ -32,7 +32,7 @@ internal class FakeFolderMail(
         arguments: JsonObject,
     ): JsonObject? =
         when (method) {
-            "Email/query" -> query(arguments)
+            "Email/query" -> query(arguments).takeUnless { server.newsletters.refuses(arguments) }
             "Email/get" -> emails(arguments)
             "Thread/get" -> listResult("t", arguments.ids().orEmpty().mapNotNull(::thread))
             "Email/changes", "Thread/changes", "Email/queryChanges" -> null
@@ -41,15 +41,17 @@ internal class FakeFolderMail(
         }
 
     /**
-     * A sender's earlier mail for a `from` filter; mail a rule's `AND` filter finds; otherwise the
-     * message of each mailbox the filter names, as a list's or count's `collapseThreads` query does.
+     * A sender's earlier mail for a `from` filter; nothing for mail with attachments; mail a rule's
+     * `AND` filter finds; otherwise the message of each mailbox the filter names, as a list's or
+     * count's `collapseThreads` query does.
      */
     private fun query(arguments: JsonObject): JsonObject {
         val filter = arguments["filter"] as? JsonObject ?: JsonObject(emptyMap())
         val boxes = mailboxesIn(filter)
         val ids =
-            when {
+            server.newsletters.query(filter) ?: when {
                 "from" in filter -> server.senderFolders.indices.map { "$HISTORY$it" }
+                WITH_FILES in filter.toString() -> emptyList()
                 arguments["collapseThreads"] != TRUE && filter["operator"] == AND -> ruleMatches(boxes)
                 else -> boxes.map(::emailIdIn)
             }
@@ -80,7 +82,7 @@ internal class FakeFolderMail(
     }
 
     private fun email(id: String): JsonObject? =
-        when {
+        server.newsletters.email(id) ?: when {
             id.startsWith(HISTORY) -> historyEmail(id)
             id == INBOX_EMAIL || id.startsWith(FOLDER_EMAIL) -> graceEmail(id, mailboxOf(id))
             else -> null
@@ -152,6 +154,7 @@ internal class FakeFolderMail(
         const val INBOX_EMAIL = "m1"
         const val FOLDER_EMAIL = "m1-"
         const val HISTORY = "h"
+        const val WITH_FILES = "\"hasAttachment\":true"
         val TRUE = JsonPrimitive(true)
         val AND = JsonPrimitive("AND")
         val FORBIDDEN = buildJsonObject { put("type", "forbidden") }

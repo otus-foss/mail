@@ -43,49 +43,17 @@ private fun PageContent(
     when (page) {
         MailPage.Inbox -> InboxPage(states, navigation)
         is MailPage.Compose -> ComposePage(page, states, back)
-        MailPage.Signatures -> SignaturesPage(states, navigation, back)
-        is MailPage.SignatureEditor -> SignatureEditorPage(page, states, back)
+        is MailPage.WritingPage -> WritingPageContent(page, states, navigation, back)
+        MailPage.OutOfOffice, is MailPage.OutOfOfficeReply -> OutOfOfficePages(page, states, navigation, back)
         is MailPage.SettingsPage -> SettingsPageContent(page, states, settings, navigation, back)
         MailPage.Privacy, MailPage.AllowedSenders -> PrivacyPage(page, states, navigation, back)
-        is MailPage.Folder -> FolderPage(page, states, navigation)
-        is MailPage.Combined -> CombinedPage(page, states, navigation)
-        MailPage.ReadLater -> ReadLaterPage(states, navigation)
+        is MailPage.FolderMail -> FolderMailPage(page, states, navigation)
         MailPage.Conversations -> ConversationsPage(states, navigation)
-        is MailPage.Shared -> SharedFolderPage(page, states, navigation)
+        MailPage.Reminders -> RemindersPage(states, navigation)
+        is MailPage.View, is MailPage.ViewEditor -> ViewPages(page, states, navigation)
+        MailPage.Subscriptions, is MailPage.SubscriptionMail -> SubscriptionPages(page, states, navigation)
         MailPage.Contacts, is MailPage.Contact, is MailPage.ContactEditor -> ContactsPages(page, states, navigation)
     }
-}
-
-@Composable
-private fun CombinedPage(
-    page: MailPage.Combined,
-    states: MailStates,
-    navigation: MailNavigation,
-) {
-    FeedPage(
-        page,
-        MailScope.Role(page.role),
-        states.folderBase(page.role.title, ListKind.of(page.role)),
-        states,
-        navigation,
-    )
-}
-
-@Composable
-private fun FolderPage(
-    page: MailPage.Folder,
-    states: MailStates,
-    navigation: MailNavigation,
-) {
-    val folder = states.folders.all.folder(page.accountId, page.folderId)
-    LeaveWhenGone(states.folders.all, gone = folder == null, page.accountId) { navigation.go(MailPage.Inbox) }
-    FeedPage(
-        page,
-        MailScope.Folder(page.accountId, page.folderId),
-        states.folderBase(folder?.name ?: "Folder", ListKind.of(folder?.role)),
-        states,
-        navigation,
-    )
 }
 
 /** The messages [mailScope] loads, on [page], which [base] names. */
@@ -99,7 +67,8 @@ internal fun FeedPage(
 ) {
     val pageScope = rememberCoroutineScope()
     val feed = remember(mailScope) { states.list.feedOf(mailScope, pageScope) }
-    LaunchedEffect(feed) { feed.refresh() }
+    // The list of an earlier visit may show already, but the device's copy can be newer.
+    LaunchedEffect(feed) { feed.refresh(cachedFirst = true) }
     ListPage(page, feed, base, states, navigation)
 }
 

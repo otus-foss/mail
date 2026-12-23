@@ -3,8 +3,14 @@ package com.otusfoss.mail.core.messages.domain
 import com.otusfoss.core.avatar.ResolvedAvatar
 import com.otusfoss.mail.core.categories.domain.CategoryVerdict
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlin.time.Instant
 
 /** Portable, supplied message data. No account connection or persistence is implied. */
 data class MailMessage(
@@ -38,6 +44,15 @@ data class MailMessage(
     val conversation: MailConversation? = null,
     /** The Inbox category the device sorted the row's email into, with why; null when it has not. */
     val category: CategoryVerdict? = null,
+    /** Where a list places the row instead of by its newest email; null for a row in its own place. */
+    val placedBy: RowPlacement? = null,
+    /** Why the mail came back, which the row's second line says until it is opened; null for any other mail. */
+    val returnedLine: String? = null,
+    /**
+     * Who has not replied to this mail, which came back for it: the row shows their avatar, and
+     * [returnedLine] names them in place of the row's people. Null for any other mail.
+     */
+    val awaited: MailSender? = null,
 ) {
     /** Source rows stay separate in the feed so a later match cannot widen a pending action. */
     internal val sourceRowIds: List<String> get() = shipmentPages.map { it.id }.ifEmpty { listOf(id) }
@@ -45,12 +60,43 @@ data class MailMessage(
     internal val shipmentPages: List<MailMessage> get() = conversation?.shipmentPages.orEmpty()
 }
 
+/** Whose avatar the row shows: the sender's, or that of the person who has not replied. */
+val MailMessage.pictured: MailSender
+    get() = awaited ?: sender
+
+/** The rows this one stands for: each email of a parcel, or the row itself. */
+internal val MailMessage.shownEmails: List<MailMessage>
+    get() = shipmentPages.ifEmpty { listOf(this) }
+
 /**
  * When the conversation's newest email arrived, a reply the user just sent among them. It dates and
  * sorts the row, so a reply moves the conversation to the top.
  */
 internal val MailMessage.lastReceived: ReceivedAt
     get() = conversation?.last?.received ?: received
+
+/**
+ * What this row stands for among the rows of every account: its conversation, or its own email in a
+ * folder that lists each email apart. Two rows of one conversation share it.
+ */
+internal val MailMessage.threadKey: String
+    get() {
+        val thread = conversation?.threadId?.takeIf { location.mailboxRole?.listsConversations != false }
+        return if (thread == null) "email:$id" else "${location.accountId}/$thread"
+    }
+
+/**
+ * A row's place in a list by the time [at] instead of by when its newest email arrived. An [upcoming]
+ * row is listed before all others, the soonest first, as on the Reminders page.
+ */
+data class RowPlacement(
+    val at: LocalDateTime,
+    val upcoming: Boolean = false,
+)
+
+/** The date and time that place the row in a list, which it also shows. */
+internal val MailMessage.listedAt: ReceivedAt
+    get() = placedBy?.at?.toReceivedAt() ?: lastReceived
 
 /**
  * A folder shown on a message's row. [color] is the saved folder color's name, null while it has
@@ -103,7 +149,18 @@ private const val AT_SIGNS = "@\uFE6B\uFF20"
 data class ReceivedAt(
     val date: String,
     val time: String,
-)
+) : Comparable<ReceivedAt> {
+    /** This moment, which the data source gave in the device's time zone. */
+    fun instant(): Instant = toLocalDateTime().toInstant(TimeZone.currentSystemDefault())
+
+    override fun compareTo(other: ReceivedAt): Int = compareValuesBy(this, other, ReceivedAt::date, ReceivedAt::time)
+}
+
+internal fun LocalDateTime.toReceivedAt(): ReceivedAt = ReceivedAt(date.toString(), time.minuteText())
+
+internal fun ReceivedAt.toLocalDateTime(): LocalDateTime = LocalDateTime(LocalDate.parse(date), LocalTime.parse(time))
+
+private fun LocalTime.minuteText(): String = "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"
 
 data class MailLocation(
     val mailbox: String,

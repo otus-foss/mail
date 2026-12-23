@@ -27,13 +27,15 @@ import com.otusfoss.mail.core.settings.presentation.allowedSummary
 import com.otusfoss.mail.core.settings.presentation.description
 import com.otusfoss.mail.core.settings.presentation.title
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
+import com.otusfoss.mail.feature.mailsettings.presentation.SettingsFileState
 
 /**
  * Settings › Privacy & security: when mail loads images from other servers, chosen in a sheet, who
  * may always show them ([openAllowed] opens that list), how they travel ([route]), what photos you
  * attach keep, the avatars, and the screen and keyboard protections that [device] offers. The
  * Preset row on top fills them in from a [PrivacyPreset]; [onPreset] applies what that preset sets
- * outside these settings. Each switch and each choice saves at once. Website icons are off by
+ * outside these settings. With [files], the device's section ends with exporting and importing
+ * settings. Each switch and each choice saves at once. Website icons are off by
  * default, so avatars reach only the user's servers.
  */
 fun privacySettings(
@@ -41,21 +43,23 @@ fun privacySettings(
     device: DevicePrivacy,
     route: ImageRouteState,
     onPreset: (PrivacyPreset) -> Unit = {},
+    files: SettingsFileState? = null,
     openAllowed: (setting: String?) -> Unit,
 ): List<SettingsSectionSpec> =
     listOf(SettingsSectionSpec(null, listOf(presetRow(state, onPreset)))) +
-        privacyRows(state, device, route, openAllowed)
+        privacyRows(state, device, route, files, openAllowed)
 
 /**
  * The privacy settings a preset fills in, by section, without the Preset row itself: what the
  * first run shows under a preset, and the rest of the Privacy & security page. With a [route], the
  * images section also holds Load images through, which no preset changes and the first run leaves
- * out.
+ * out. With [files], the last section also exports and imports settings.
  */
 fun privacyRows(
     state: MailBehaviorState,
     device: DevicePrivacy,
     route: ImageRouteState? = null,
+    files: SettingsFileState? = null,
     openAllowed: (setting: String?) -> Unit,
 ): List<SettingsSectionSpec> {
     val behavior = state.behavior
@@ -90,7 +94,7 @@ fun privacyRows(
         SettingsSectionSpec("Load remote images", images, if (route == null) ImagesInfo else RoutedImagesInfo),
         SettingsSectionSpec("Photos you attach", listOf(photos), PhotosInfo),
         avatarSettings(state),
-        SettingsSectionSpec("This device", deviceRows(state, device)),
+        SettingsSectionSpec("This device", deviceRows(state, device) + files?.let(::settingsFileRows).orEmpty()),
     )
 }
 

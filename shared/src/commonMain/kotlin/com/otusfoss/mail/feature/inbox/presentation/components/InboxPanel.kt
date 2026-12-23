@@ -72,7 +72,7 @@ fun InboxPanel(
         placement = if (railShown) ChipPlacement.Overlapping else ChipPlacement.None,
         navigation = {
             PanelNavigation(
-                if (searching) "Back to inbox" else "Open navigation",
+                if (searching) "Back to inbox" else context.navigationLabel,
                 if (searching) ({ actions.onSearchingChange(false) }) else actions.opens.onOpenNavigation,
             )
         },
@@ -85,7 +85,7 @@ fun InboxPanel(
             )
         },
         chips = { InboxPanelChips(searchChips, search, context, dateFormatter, selection, actions, look) },
-        motion = PanelMotion(look.collapse, look.expansion, look.expanded),
+        motion = PanelMotion(look.collapse, look.expansion, expanded = look.expanded),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             InboxHeaderField(searching, search, context, actions, look, filterInPill = railShown, Modifier.weight(1f))

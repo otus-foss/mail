@@ -11,41 +11,45 @@ import com.otusfoss.mail.core.messages.data.sendAll
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Each list of [pages] brought up to date. A [saved] listing with a query state follows the changes
- * since: `Email/queryChanges` (RFC 8620, section 5.6) up to its last row, spliced into its ids. The
- * others, and those whose changes the server could not say or that would leave fewer than
- * [minimum] rows while the server has more, load again with `Email/query`.
+ * Each list of [pages] brought up to date, as [refreshCalls] asks for them. Those whose changes it
+ * could not follow load again with `Email/query`.
  */
 internal suspend fun JmapConnection.refreshPages(
     accountId: String,
-    pages: List<PageRequest>,
-    saved: Map<String, Listing>,
+    pages: ListPages,
     minimum: Int,
 ): List<Listing> {
-    val followable =
-        pages.filter { page -> saved[page.query.key]?.let { it.queryState != null && it.ids.isNotEmpty() } == true }
-    val followed =
-        followable
-            .map { it.query.key }
-            .zip(
-                sendAll(
-                    followable.map { page ->
-                        val listing = saved.getValue(page.query.key)
-                        CallGroup(size = 1) {
-                            val changes = call(page.changesMethod(accountId, listing))
-                            return@CallGroup { response: JmapResponse ->
-                                unlessRefused { response[changes] }
-                                    ?.let(listing::followed)
-                                    ?.takeIf { it.ids.size >= minimum || !it.hasMore }
-                            }
-                        }
-                    },
-                ),
-            ).toMap()
-    val reloaded = pages.filter { followed[it.query.key] == null }
-    val loaded = reloaded.map { it.query.key }.zip(queryPages(accountId, reloaded)).toMap()
-    return pages.map { followed[it.query.key] ?: loaded.getValue(it.query.key) }
+    val answers = sendAll(pages.refreshCalls(accountId, minimum))
+    val open = pages.requests.filterIndexed { index, _ -> answers[index] == null }
+    val loaded = open.map { it.query.key }.zip(queryPages(accountId, open)).toMap()
+    return pages.requests.zip(answers) { page, answer -> answer ?: loaded.getValue(page.query.key) }
 }
+
+/**
+ * One call per list. A saved listing with a query state follows the changes since:
+ * `Email/queryChanges` (RFC 8620, section 5.6) up to its last row, spliced into its ids. The others
+ * load with `Email/query`. An answer is null when the server refuses the call, or when the changes
+ * would leave fewer than [minimum] rows while the server has more.
+ */
+internal fun ListPages.refreshCalls(
+    accountId: String,
+    minimum: Int,
+): List<CallGroup<Listing?>> =
+    requests.map { page ->
+        val listing = saved[page.query.key]?.takeIf { it.queryState != null && it.ids.isNotEmpty() }
+        if (listing == null) {
+            queryGroup(accountId, page) { unlessRefused(it) }
+        } else {
+            CallGroup(size = 1) {
+                val changes = call(page.changesMethod(accountId, listing))
+                return@CallGroup { response: JmapResponse ->
+                    unlessRefused { response[changes] }
+                        ?.let(listing::followed)
+                        ?.takeIf { it.ids.size >= minimum || !it.hasMore }
+                }
+            }
+        }
+    }
 
 private fun PageRequest.changesMethod(
     accountId: String,

@@ -10,8 +10,9 @@ import kotlinx.serialization.builtins.serializer
 
 /**
  * The device's own contact data: changes waiting for the server, cards shown as one person,
- * duplicate pairs the user said are different people, and each login's frequent scores. Values are
- * JSON text under fixed keys; one that no longer reads counts as none rather than stopping the app.
+ * duplicate pairs the user said are different people, each login's frequent scores, and the
+ * photo each address in each login's mail was last given. Values are JSON text under fixed keys;
+ * one that no longer reads counts as none rather than stopping the app.
  */
 object ContactStore : StoreSpec<String, String>("contacts", TextCodec.Text, TextCodec.Text) {
     val EDITS = StoreField("edits", TextCodec.json(ListSerializer(ContactEdit.serializer()), JsContactJson))
@@ -23,9 +24,18 @@ object ContactStore : StoreSpec<String, String>("contacts", TextCodec.Text, Text
             TextCodec.json(MapSerializer(String.serializer(), FrequentScan.serializer()), JsContactJson),
         )
 
+    val PHOTOS =
+        StoreField(
+            "photos",
+            TextCodec.json(
+                MapSerializer(String.serializer(), MapSerializer(String.serializer(), String.serializer())),
+                JsContactJson,
+            ),
+        )
+
     /**
      * [saved] without [loginId]'s waiting changes, its cards among those shown as one and dismissed
-     * pairs, and its frequent scores, so nothing of a removed account stays on the device.
+     * pairs, its frequent scores, and its photos, so nothing of a removed account stays on the device.
      */
     fun forget(
         saved: Map<String, String>,
@@ -45,6 +55,7 @@ object ContactStore : StoreSpec<String, String>("contacts", TextCodec.Text, Text
                 others(LINKS),
                 others(DISMISSED),
                 FREQUENT.of(saved)?.takeIf { loginId in it }?.let { FREQUENT.entry(it - loginId) },
+                PHOTOS.of(saved)?.takeIf { loginId in it }?.let { PHOTOS.entry(it - loginId) },
             )
     }
 }

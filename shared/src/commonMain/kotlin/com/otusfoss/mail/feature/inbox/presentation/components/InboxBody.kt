@@ -1,15 +1,20 @@
 package com.otusfoss.mail.feature.inbox.presentation.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -40,9 +45,10 @@ import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.core.messages.presentation.icon
 import com.otusfoss.mail.core.settings.presentation.icon
 import com.otusfoss.mail.feature.inbox.presentation.ConversationRowModel
+import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
 import com.otusfoss.mail.feature.inbox.presentation.ListFrame
-import com.otusfoss.mail.feature.inbox.presentation.conversationRows
+import com.otusfoss.mail.feature.inbox.presentation.conversationRow
 
 @Composable
 internal fun InboxBody(
@@ -56,9 +62,13 @@ internal fun InboxBody(
 ) {
     val mixed = rememberMixedAddresses(messages, frame.look.own, frame.narrowed)
     if (messages.isEmpty()) {
-        Box(
-            Modifier.padding(start = InboxTokens.pageInset, top = frame.topInset, end = InboxTokens.pageInset),
-        ) { emptyContent() }
+        Column(Modifier.padding(top = frame.topInset)) {
+            Column(Modifier.animateContentSize(motionTween())) {
+                if (frame.strips.isNotEmpty()) Spacer(Modifier.height(InboxTokens.pageInset))
+                frame.strips.forEach { ListStripBanner(it) }
+            }
+            Box(Modifier.padding(horizontal = InboxTokens.pageInset)) { emptyContent() }
+        }
     } else {
         ConversationList(messages, listState, dateFormatter, gestures, frame, status, mixed)
     }
@@ -75,11 +85,8 @@ private fun ConversationList(
     mixed: Boolean,
 ) {
     val today = mailToday()
-    val rows =
-        remember(messages, frame.look, dateFormatter, today, mixed) {
-            conversationRows(messages, frame.look, dateFormatter, today, mixed)
-        }
     val ids = remember(messages) { messages.map { it.id } }
+    val currentMessages by rememberUpdatedState(messages)
     val currentIds by rememberUpdatedState(ids)
     val currentGestures by rememberUpdatedState(gestures)
     val selectionSwipe = rememberSelectionSwipe { currentGestures.onSelect(emptySet()) }
@@ -88,6 +95,7 @@ private fun ConversationList(
             listState,
             ids = { currentIds },
             selectedIds = { currentGestures.selectedIds },
+            startsAt = { id -> currentMessages.none { it.id == id && currentGestures.previews(it) } },
         ) { currentGestures.onSelect(it) },
         state = listState,
         contentPadding =
@@ -99,7 +107,10 @@ private fun ConversationList(
     ) {
         listNotices(status, frame)
         itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
-            val model = rows[message.id] ?: return@itemsIndexed
+            val model =
+                remember(message, frame.look, dateFormatter, today, mixed) {
+                    conversationRow(message, frame.look, dateFormatter, today, mixed)
+                }
             ConversationItem(message, model, ids, index, gestures, selectionSwipe)
         }
         if (status.loadingMore) loadingMoreFooter()
@@ -120,6 +131,9 @@ private fun LazyListScope.listNotices(
                 fontSize = InboxTokens.metadataSize,
             )
         }
+    }
+    items(frame.strips, key = { "$STRIP_KEY${it.id}" }) { strip ->
+        ListStripBanner(strip, Modifier.animateItem(motionTween(), motionTween(), motionTween()))
     }
     val nudge = frame.nudge
     if (nudge != null) {
@@ -175,21 +189,23 @@ private fun LazyItemScope.ConversationItem(
         ConversationRow(
             message,
             model,
+            Modifier.placesPreview(gestures.preview, message),
             selection = selection,
             neighbors = entryNeighbors(index, ids.size),
-            onLongClick = { gestures.onToggle(message) },
+            hold = gestures.hold(message),
             onCodeCopied = { gestures.codeCopied(message, model.read) },
         ) { gestures.tap(message) }
     }
 }
 
+private const val STRIP_KEY = "strip-"
 private const val NUDGE_KEY = "folder-color-nudge"
 private const val NOTICE_KEY = "load-notice"
 private const val LOADING_MORE_KEY = "loading-more"
 
 @Composable
 internal fun InboxEmptyState(
-    emptyTitle: String,
+    context: InboxContext,
     searching: Boolean,
     hasMessages: Boolean,
     filtered: Boolean,
@@ -197,7 +213,7 @@ internal fun InboxEmptyState(
     onReset: () -> Unit,
     onRefresh: () -> Unit,
 ) {
-    if (status.loading || status.loadingMore) {
+    if (status.busy) {
         // A filtered list keeps searching later pages, so an empty one is not a final answer yet.
         if (filtered) {
             EmptyState("Searching mail", null, Res.drawable.symbol_search)
@@ -221,12 +237,12 @@ internal fun InboxEmptyState(
             when {
                 searching && !hasMessages -> "Nothing to search yet"
                 filtered -> "No matching mail"
-                else -> emptyTitle
+                else -> context.emptyTitle
             },
         description =
             when {
                 hasMessages -> null
-                status.connected -> "New messages will appear here."
+                status.connected -> context.emptyHint
                 else -> "Connect an account in Settings to see your mail."
             },
         icon = if (searching) Res.drawable.symbol_search else Res.drawable.symbol_inbox,

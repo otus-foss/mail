@@ -91,7 +91,8 @@ accepted. Missing capabilities, permissions, images, or optional request failure
 generated avatar. Cancellation propagates and stops work from an obsolete inbox refresh.
 
 `ContactAvatarUpdates` gives the avatar cache the photos and styles of the synced contact list, so
-mail shows them without asking the server. For mail to a login, `contactPhotos` tries that login's
+mail shows them without asking the server. It keeps which photo it gave each address, so a launch
+with the same photos writes nothing and leaves the open lists alone. For mail to a login, `contactPhotos` tries that login's
 own cards first, then its cards in shared or read-only books, then, while Photos from all accounts
 is on, other logins' own cards and then their other cards. An own card is in at least one book the
 user may write that nobody shared with them; a card whose book is unknown is not own. Only an own

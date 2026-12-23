@@ -34,11 +34,12 @@ class NotificationSettingsState(
     var previews: PreviewChoices? by mutableStateOf(previewStore?.read())
         private set
 
+    /** Saves the choice before showing it, so one the store refuses never shows as made. */
     fun choosePreviews(change: (PreviewChoices) -> PreviewChoices) {
         val store = previewStore ?: return
         val chosen = change(previews ?: PreviewChoices())
-        previews = chosen
         store.write(chosen)
+        previews = chosen
     }
 
     var distributors: List<PushDistributor> by mutableStateOf(emptyList())
@@ -66,7 +67,9 @@ class NotificationSettingsState(
         scope.launch { load() }
         if (previews?.unclaimed.orEmpty().isNotEmpty()) {
             scope.launch {
-                val owners = snapshotFlow(accounts).first { it.isNotEmpty() }.associate { it.id to it.addresses }
+                // A choice no login lists is dropped, so every login's addresses must be known first.
+                val known = snapshotFlow(accounts).first { all -> all.isNotEmpty() && all.none { it.addressesMissing } }
+                val owners = known.associate { it.id to it.addresses }
                 choosePreviews { it.claim(owners) }
             }
         }

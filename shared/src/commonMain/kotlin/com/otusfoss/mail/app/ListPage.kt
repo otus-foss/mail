@@ -5,7 +5,9 @@ import androidx.compose.runtime.remember
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.mailbox.sharedFolders
 import com.otusfoss.mail.core.messages.domain.MailLocation
+import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.inScope
+import com.otusfoss.mail.core.messages.presentation.ListNudge
 import com.otusfoss.mail.feature.folders.presentation.components.rememberFolderNudge
 import com.otusfoss.mail.feature.inbox.domain.ListKind
 import com.otusfoss.mail.feature.inbox.presentation.InboxContext
@@ -41,10 +43,12 @@ internal fun ListPage(
     val messageActions = rememberMessageActions(states, feed, navigation)
     val mailboxSearch = mailboxSearch(states, base, feed)
     val searchFolders = rememberSearchFolders(base, feed, states)
+    val read = rememberReadContext(states, feed, navigation, page, rowLook.own, base.categories != null)
     InboxScreen(
         labeled,
         LocalDateFormatter.current,
-        navigation.openSidebar,
+        // A list reached from another page leads back to it instead of opening the sidebar.
+        if (page.parent != null) ({ navigation.back(page) }) else navigation.openSidebar,
         feed.status(connected = states.accounts.accounts.isNotEmpty()),
         onRefresh = {
             states.compose.fileScheduled()
@@ -56,6 +60,7 @@ internal fun ListPage(
                 defaultSearch = base.defaultSearch,
                 title = base.title,
                 emptyTitle = base.emptyTitle,
+                emptyHint = base.emptyHint,
                 mailboxSearch = mailboxSearch,
                 pills = base.pills,
                 onCompose = { navigation.go(MailPage.Compose(it, parent = page)) },
@@ -63,23 +68,9 @@ internal fun ListPage(
                 filters = filters,
                 filterOptions = rememberFilterOptions(states, base, filters.applied),
                 rowLook = rowLook,
-                readView =
-                    rememberReadView(
-                        states,
-                        feed,
-                        navigation,
-                        page,
-                        messageActions,
-                        rowLook.own,
-                        base.categories != null,
-                    ),
-                nudge =
-                    rememberFolderNudge(
-                        states.folders.nudge,
-                        states.folders.colors,
-                        states.moveToasts.toasts,
-                        labeled,
-                    ),
+                readView = read.view(messageActions),
+                previewBody = read.previewBody(),
+                nudge = rememberNudge(states, labeled),
                 onLoadMore = feed::loadMore,
                 folderPage = rememberFolderPage(states, navigation),
                 scope = states.scopeSwitch(states.mailScope, states.chooseScope),
@@ -88,10 +79,20 @@ internal fun ListPage(
                 categories = base.categories,
                 searchPrompt = base.searchPrompt,
                 searchFolders = searchFolders,
+                views = viewActions(page, states, navigation),
+                navigationLabel = if (page.parent != null) "Back" else "Open navigation",
+                strips = if (page == MailPage.Inbox) outOfOfficeStrips(states) else emptyList(),
             ),
         messageActions = messageActions,
     )
 }
+
+/** The offer to color one of the folders that [messages] are in. */
+@Composable
+private fun rememberNudge(
+    states: MailStates,
+    messages: List<MailMessage>,
+): ListNudge? = rememberFolderNudge(states.folders.nudge, states.folders.colors, states.moveToasts.toasts, messages)
 
 /** The page's own mailbox search, or one that loads a folder page's search into its [feed]. */
 private fun mailboxSearch(
@@ -115,6 +116,7 @@ private fun rememberSearchFolders(
     feed: InboxFeedState,
     states: MailStates,
 ) = remember(base.kind, feed.defaultScope, states.folders.all.accounts, states.mailScope) {
+    // The Inbox searches all mail; every other page searches its own first.
     if (base.kind == ListKind.Inbox) {
         emptySet()
     } else {
@@ -137,8 +139,9 @@ private fun rememberQuickView(
         states.folders.all.accounts
             .inScope(states.mailScope)
     val pinned =
-        remember(folders, behavior.list.inbox, behavior.sidebar.layout, page) {
-            sidebarMailboxes(folders, behavior.list.inbox, behavior.sidebar.layout).filterNot { it.pin == page.pin }
+        remember(folders, behavior.list.inbox, behavior.sidebar.layout, page, states.views.views) {
+            sidebarMailboxes(folders, behavior.list.inbox, behavior.sidebar.layout, states.sidebarViews)
+                .filterNot { it.pin == page.pin }
         }
     return QuickViewContext(
         behavior.list.quickView,

@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
+import com.otusfoss.mail.feature.inbox.domain.terms
 
 /**
  * Screen-owned input state. Search itself is portable domain logic. Closing search and clearing
@@ -46,6 +47,10 @@ class InboxState(
     /** What the list matches. A folder pill's mail is all loaded for it, so the page's mailboxes do not apply. */
     val matching: InboxSearch
         get() = if (folderPill == null) search else search.copy(mailboxes = emptySet())
+
+    /** What the server is asked for, the same however it is spaced; null while not searching. */
+    val asked: InboxSearch?
+        get() = matching.takeIf { searching }?.let { it.copy(query = it.terms.joinToString(" ")) }
 
     /** The search differs from this page's default. */
     val filtered: Boolean

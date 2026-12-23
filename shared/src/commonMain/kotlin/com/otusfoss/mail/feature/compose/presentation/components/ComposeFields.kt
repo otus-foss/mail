@@ -3,6 +3,8 @@ package com.otusfoss.mail.feature.compose.presentation.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -20,40 +22,54 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
+import com.otusfoss.mail.feature.compose.presentation.HeaderField
+import com.otusfoss.mail.feature.compose.presentation.HeaderFocus
 import com.otusfoss.mail.feature.compose.presentation.RecipientField
 import com.otusfoss.mail.feature.compose.presentation.recipients
 
 /**
  * The header lines of a draft: To, then Cc and Bcc while [shown], then Subject. Each recipient line
- * shows chips and suggests people as the user types. [focus] is the To line's, for a page that
- * starts there.
+ * shows chips and suggests people as the user types.
  */
 @Composable
 internal fun ComposeFields(
     state: ComposeState,
     shown: Set<RecipientField>,
-    focus: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
         RecipientField.entries
             .filter { it == RecipientField.To || it in shown }
-            .forEach { field ->
-                RecipientRow(state, field, if (field == RecipientField.To) Modifier.focusRequester(focus) else Modifier)
-            }
+            .forEach { RecipientRow(state, it) }
         FormField(
             "Subject",
             state.draft.subject,
             { subject -> state.edit { it.copy(subject = subject) } },
+            Modifier.focusRequester(rememberFocusOn(HeaderField.Subject, state.focus)),
         )
     }
+}
+
+/** Focuses the [line] it is given to once [focus] names it. */
+@Composable
+private fun rememberFocusOn(
+    line: HeaderField,
+    focus: HeaderFocus,
+): FocusRequester {
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(focus.next) {
+        if (focus.next == line) {
+            requester.requestFocus()
+            focus.next = null
+        }
+    }
+    return requester
 }
 
 @Composable
 private fun RecipientRow(
     state: ComposeState,
     field: RecipientField,
-    modifier: Modifier,
 ) {
     val recipients = state.recipients
     Box {
@@ -67,8 +83,8 @@ private fun RecipientRow(
                 onRemoveLast = { recipients.removeLast(field) },
             ),
             onChipClick = { recipients.edit(field, it) },
-            modifier = modifier,
             collapsedAfter = FOLDED_RECIPIENTS,
+            focus = rememberFocusOn(field, state.focus),
         )
         val suggested =
             recipients.suggestions

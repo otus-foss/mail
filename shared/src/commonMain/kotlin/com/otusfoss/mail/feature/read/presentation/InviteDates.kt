@@ -73,6 +73,9 @@ internal val DayFit.label: String
             is DayFit.Before -> "Free, ${gap(minutes)} before ${event.shownTitle}"
         }
 
+/** The same without the times, for the invite's line. */
+internal val DayFit.Overlaps.shortLabel: String get() = "Overlaps ${event.shownTitle}"
+
 internal val DayEvent.shownTitle: String
     get() = title.ifBlank { "Untitled event" }
 

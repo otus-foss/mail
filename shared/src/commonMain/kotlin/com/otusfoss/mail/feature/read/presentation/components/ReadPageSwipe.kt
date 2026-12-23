@@ -38,33 +38,16 @@ import kotlin.math.abs
 import kotlin.math.sign
 
 /**
- * How hard a drag must be to turn the pages: it counts once it moves [sideways] times as far
- * across as down, and letting go past [turnAt] of the width, or after a flick of [flickDp] per
- * second, turns the page.
- */
-private enum class SwipeFeel(
-    val sideways: Float,
-    val turnAt: Float,
-    val flickDp: Int,
-) {
-    /** The message itself, which also scrolls down, so a scroll that drifts sideways stays a scroll. */
-    Pages(sideways = 2f, turnAt = 0.5f, flickDp = 800),
-
-    /** The thread strip, which never scrolls, so a short swipe on it is enough. */
-    Strip(sideways = 1f, turnAt = 0.2f, flickDp = 300),
-}
-
-/**
- * Turns [pager]'s pages from a sideways drag anywhere it is applied, such as the pages and the
- * thread strip, as hard as [feel] asks. Letting go short of it eases back. [progress] holds how
- * far the drag is from turning, for the strip's dots and the pages' dim, and the phone ticks once
+ * Turns [pager]'s pages from a sideways drag on them. A drag counts once it moves [SIDEWAYS] times as far
+ * across as down, so a scroll that drifts sideways stays a scroll. Letting go past [TURN_AT] of the
+ * width, or after a flick of [FLICK_DP] a second, turns the page; short of it, it eases back.
+ * [progress] holds how far the drag is from turning, for the pages' dim, and the phone ticks once
  * letting go would turn the page. Screen readers page with the page left and page right actions.
  */
 @Composable
 private fun rememberPageSwipe(
     pager: PagerState,
     progress: MutableState<TurnProgress?>,
-    feel: SwipeFeel = SwipeFeel.Pages,
 ): Modifier {
     val scope = rememberCoroutineScope()
     // Letting go slows the page to a stop on the design system's easing, not a spring.
@@ -80,7 +63,7 @@ private fun rememberPageSwipe(
     // The page to the right is the next one, or the previous one when mirrored.
     val right = if (across < 0) 1 else -1
     return Modifier
-        .pointerInput(turn, across, feel) { swipePages(turn, across, feel) }
+        .pointerInput(turn, across) { swipePages(turn, across) }
         .semantics {
             pageLeft { turn.to(pager.currentPage - right) }
             pageRight { turn.to(pager.currentPage + right) }
@@ -88,36 +71,30 @@ private fun rememberPageSwipe(
 }
 
 /**
- * The Read view's swipes over one [pager]: the modifier for its [pages], the lighter one for the
- * thread [strip], and the [turn] a drag on either is making, null while none is.
+ * The Read view's swipes over one [pager]: the modifier for its [pages], and the [turn] a drag
+ * on them is making, null while none is.
  */
 internal class ReadSwipes(
     val pager: PagerState,
     val pages: Modifier,
-    val strip: Modifier,
     val turn: () -> TurnProgress?,
 )
 
 @Composable
 internal fun rememberReadSwipes(pager: PagerState): ReadSwipes {
     val turning = remember { mutableStateOf<TurnProgress?>(null) }
-    return ReadSwipes(
-        pager,
-        rememberPageSwipe(pager, turning),
-        rememberPageSwipe(pager, turning, SwipeFeel.Strip),
-    ) { turning.value }
+    return ReadSwipes(pager, rememberPageSwipe(pager, turning)) { turning.value }
 }
 
 private suspend fun PointerInputScope.swipePages(
     turn: PageTurn,
     across: Float,
-    feel: SwipeFeel,
 ) = awaitEachGesture {
     val pager = turn.pager
     val down = awaitFirstDown(requireUnconsumed = false)
     val start = pager.currentPage
-    awaitSideways(down.id, feel.sideways)?.let { past ->
-        val turnDistance = size.width * feel.turnAt
+    awaitSideways(down.id, SIDEWAYS)?.let { past ->
+        val turnDistance = size.width * TURN_AT
         val drag =
             try {
                 followDrag(down.id, past) { dx, distance ->
@@ -128,7 +105,7 @@ private suspend fun PointerInputScope.swipePages(
                 turn.progress.value = null
                 throw cancelled
             }
-        turn.to(start + drag.step(across, turnDistance, feel.flickDp.dp.toPx()), start)
+        turn.to(start + drag.step(across, turnDistance, FLICK_DP.dp.toPx()), start)
     }
 }
 
@@ -257,13 +234,6 @@ private class PageTurn(
     }
 }
 
-/**
- * The bottom strips' gestures: the thread strip's [swipe], which turns the pages and drags its
- * message list open, the [turn] a drag is making, which its dots show, and the folders strip's
- * [folders] drag, which pulls the folders sheet up.
- */
-internal class StripGestures(
-    val swipe: Modifier,
-    val turn: () -> TurnProgress?,
-    val folders: Modifier,
-)
+private const val SIDEWAYS = 2f
+private const val TURN_AT = 0.5f
+private const val FLICK_DP = 800

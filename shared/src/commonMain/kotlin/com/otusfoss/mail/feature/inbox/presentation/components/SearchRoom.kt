@@ -29,8 +29,8 @@ import kotlinx.coroutines.flow.drop
 
 /**
  * What the inbox panel's search room reads and does: [state]'s search over the mail [sources] hold,
- * narrowed by their filters. A hit opens through [gestures], and [onAllFilters] grows the room to
- * every filter.
+ * narrowed by their filters, of which [loaded] says how much is there. A hit opens through
+ * [gestures], and [onAllFilters] grows the room to every filter.
  */
 internal class SearchRoom(
     val state: InboxState,
@@ -38,6 +38,7 @@ internal class SearchRoom(
     val gestures: RowGestures,
     val dateFormatter: DateFormatter,
     val changes: SearchFilterChanges,
+    val loaded: LoadedMail,
     val onAllFilters: () -> Unit,
 )
 

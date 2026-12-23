@@ -7,17 +7,20 @@ import kotlinx.coroutines.flow.first
 
 /**
  * The row that lists the email [emailId] of [loginId], as a tapped notification asks: the feed goes
- * back to the page's own mail and loads again, and the row is looked up once neither the feed nor
- * [busy] still loads. Null when the message left every inbox or was deleted meanwhile.
+ * back to the page's own mail and loads again. A row the device already has comes as soon as [busy]
+ * ends, without waiting for the server, unless a filter is on, whose answer may still take the row
+ * away. Null when the message left every inbox or was deleted meanwhile, when a filter hides it, and
+ * when the load failed, which leaves an [InboxFeedState.notice].
  */
-suspend fun InboxFeedState.reloadedListing(
+suspend fun InboxFeedState.openListing(
     loginId: String,
     emailId: String,
     busy: () -> Boolean,
 ): MailMessage? {
     show(null)
     refresh()
-    snapshotFlow { loading || busy() }.first { !it }
+    snapshotFlow { !busy() && (!loading || (showsOwnMail && messages.listing(loginId, emailId) != null)) }
+        .first { it }
     return messages.listing(loginId, emailId)
 }
 

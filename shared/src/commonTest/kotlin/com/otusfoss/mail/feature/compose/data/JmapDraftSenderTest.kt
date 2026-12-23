@@ -153,6 +153,7 @@ class JmapDraftSenderTest {
                     "forbiddenFrom" to SendFailure.Mail(MailFailure.NotPermitted),
                     "forbiddenToSend" to SendFailure.Mail(MailFailure.NotPermitted),
                     "serverFail" to SendFailure.Mail(MailFailure.ServerProblem),
+                    "invalidProperties" to SendFailure.Refused,
                 )
             reasons.forEach { (type, expected) ->
                 val error = """"notCreated": {"send": {"type": "$type"}}"""

@@ -1,4 +1,4 @@
-# Inbox and local search
+# Inbox and search
 
 Inbox is Mail's default start page. A device without an account opens on the
 [first run](onboarding.md) instead. Without connected accounts the Inbox is empty; no sample messages
@@ -26,8 +26,8 @@ the app.
   multiple accounts combine with the query. Inbox is the default scope. Custom selection sheets
   have independent picker search and draft/Clear/Done behavior. See [selection sheets](selection-sheets.md).
 - Results sort newest first using ISO dates and 24-hour times normalized by the JMAP data
-  adapter, which also supplies mailbox/account identifiers. This is
-  local search over supplied messages, not an implementation of JMAP Email/query semantics.
+  adapter, which also supplies mailbox/account identifiers. The server
+  searches the rest of the mail; see [how a search finds mail](#how-a-search-finds-mail).
 - Empty inbox and no-result states are distinct. Clearing search and filters restores the default
   Inbox scope. Tapping a row opens the message as a read-only page over the list; see
   [open message and selection](#open-message-and-selection).
@@ -50,7 +50,7 @@ Feature components receive values/callbacks; they reuse the design-system panel,
 icons, and avatar from Core. App wiring connects `InboxFeedState` to the domain's `MailSource`
 contract and the `JmapMailSource` data implementation, then supplies messages to `InboxScreen`.
 On the Inbox page it also passes a `MailboxSearch` in `InboxContext`, with saved account metadata,
-folder names, and the feed's `show` to load the mailboxes a search picks.
+folder names, and the feed's `show` to search the mailboxes a search picks.
 
 ## Design reference and adaptations
 
@@ -94,6 +94,14 @@ People, Date, and Accounts pills. The chevron closes search. The filter panel an
 switcher open inside the panel the same way, over a scrim, with a grab handle; back, a tap
 outside, or a swipe up closes them. While rows are selected the header shows ✕, "N selected",
 and Select all.
+
+## Strips above the list
+
+While an account's [automatic reply](out-of-office.md) goes out, the Inbox shows a strip above its
+first row, such as "Out of office until Nov 13", with **Turn off**. It scrolls with the rows, shows
+above an empty inbox too, and hides during a search. Several accounts away get one strip each,
+which names the account. An account outside the chosen "Show mail from" has none. Folder pages show
+no strips. The list draws any `ListStrip` that `app` gives it in `InboxContext.strips`.
 
 ## Page width
 
@@ -148,20 +156,64 @@ names, and `InboxSettingsTest` drives the sheet.
 
 ## Searching other inboxes
 
-Choosing inboxes or accounts makes `InboxFeedState.show` load the selected scope, the newest 50
-conversations per mailbox and more as the list scrolls, and search then filters those. With no inbox checked, it loads every
-mailbox of the selected accounts. No account selected means every account. Each login queries its
-mailboxes sequentially, while different logins load in parallel. Closing search
-loads the page's own messages again. A message in two chosen mailboxes is listed once, under the
+Choosing inboxes or accounts makes `InboxFeedState.show` search the selected scope. With no inbox
+checked, a search looks in every mailbox of the selected accounts but Spam and Trash. No account
+selected means every account. Closing search shows the page's own messages again and refreshes them.
+A message in two chosen mailboxes is listed once, under the
 first. Choices are names: each account's inbox is Inbox, and other folders use the server's name.
 Folders with the same name in different accounts are one choice, and so are nested folders with the
 same name. Account-specific mailbox selections keep their login IDs when the source loads them.
 Scope changes clear the previous list before loading; cancelled requests cannot publish old mail
 or end the new request's loading state. Empty loading and failed loads have separate states, and a
-failed empty load offers Try again. Searching covers only the loaded pages, with no full server
-search; scrolling a search near its end loads more pages of the same mailboxes.
+failed empty load offers Try again.
+
+### How a search finds mail
+
+A search shows the union of two answers.
+
+- **The device** matches the mail it holds on every keystroke. `SearchableMail` sorts the list and
+  lowercases its text once, and keeps its last answer, which the list, its bar, and the search room
+  share. The cache seals each email on its own, so the database cannot search inside them and the
+  match runs in memory.
+- **The server** searches all mail in the scope, 300 ms after the last keystroke. `JmapMailSearch`
+  sends each login one `Email/query` over all of its chosen mailboxes, then loads only the found mail
+  the device lacks. Found mail stays in the cache, but the search is not kept as a list.
+
+Opening a search reads the scope's mail from the device and syncs no folder lists. It starts with
+the page's messages it covers, so something shows at once. `FeedSearch` owns the question to the
+server: a new text cancels the one still running, and scrolling near the end asks for 50 more
+conversations of each account.
+
+The server matches whole words in full bodies and the device any part of a word in what a row holds,
+so either can find mail the other misses. `FoundMail` names the conversations the server found, and
+those match without the device checking the text again. While the text's end changes, the last answer
+stays until the next one arrives, so rows do not leave and come back between two letters.
+
+Until the server answers, a search without matches says "Searching mail". When an account cannot be
+reached, the search says so in place of "No matching mail". The Show button names no number while
+the server has more. A found email that the device already holds shows as the last sync left it.
+
+### How a filter shows its mail
+
+A new filter shows mail in three steps, each replacing the one before.
+
+- **At once**, the rows on screen that match stay (`MailSource.narrowed`). This reads nothing. It is
+  skipped when the filter changes the order, leaves the folders the rows came from, or asks for
+  what a row does not say: Newsletters, Awaiting reply, a size, or Bcc. When no row matches, the
+  list stays until the next step.
+- **From the device**, the filter's saved list, or the matches in the folders' own lists.
+- **From the server**, one list across all folders of the page; see [JMAP](jmap.md).
+
+A search, filter, or category that matches nothing loaded so far loads older pages by itself, since
+an empty list has nothing to scroll (`IdlePaging`). It stops after three pages in a row that add
+nothing, and says the list is empty only then.
 
 ## Folder pages and message actions
+
+A page opened again, such as Trash, shows the list of its last visit in its first frame. The
+device's copy and then the server's answer replace it. The app keeps the last eight lists of all
+pages, in memory only (`RecentLists`). A row that leaves a closed page's folder leaves its kept list
+too, and adding or removing an account drops every kept list.
 
 A folder opened from the sidebar uses the same screen. `InboxContext` gives it its default scope
 (every message of that folder, not the Inbox scope), its search prompt ("Search <folder>"), and its
@@ -175,7 +227,7 @@ system roles, and [shared folders](folders.md#shared-folders) load each account'
 path. Messages keep their server and mailbox IDs so actions use the correct account.
 
 An open message or a selection can offer **Mark read**/**Mark unread**, **Flag**/**Unflag**,
-**Read later**, **Archive**, **Delete**, **Spam**, **Move**, and **Rule for sender** through
+**Read later**, **Remind me**, **Archive**, **Delete**, **Spam**, **Move**, and **Rule for sender** through
 `MessageActions`, which app wiring builds from the loaded folders and rules. The action bar and
 the open message's **More actions** menu show them; see [action bar](action-bar.md).
 
@@ -212,6 +264,8 @@ the open message's **More actions** menu show them; see [action bar](action-bar.
 - **Read later**, when it is on, adds the account's Read later folder and keeps the message where
   it is; a saved message offers **Remove from Read later**. See
   [Folders and rules](folders.md#read-later).
+- **Remind me** hides the message from the Inbox list on this device until a time the user picks.
+  See [Reminders](reminders.md).
 - Actions follow the rights of the folder the message is shown in (RFC 8621, section 2):
   `maySetSeen` for the read mark, `maySetKeywords` for the flag, and `mayRemoveItems` for
   Archive, Trash, Spam, Move, Not spam, Restore, and deleting for good. The target must allow `mayAddItems`. The server still checks every
@@ -241,19 +295,42 @@ Tapping a row opens the message as a page over the list, with a back chevron, th
 the bottom shows the user's chosen actions, and **More actions** lists the rest. An action that
 takes the message out of the list closes the page first; marks keep it open.
 
-Long-pressing a row selects it, and dragging up or down before lifting selects every row passed.
-While rows are selected, a tap toggles a row instead of opening it, selected rows show a check in place of the avatar, and system Back clears the selection. The
+Holding a row opens its [preview](#preview), whose **Select** selects the row. While rows are
+selected, holding a row toggles it, and dragging up or down before lifting does so for every row
+passed. A tap toggles a row instead of opening it, selected rows show a check in place of the avatar, and system Back clears the selection. The
 selection bar shows the number of selected messages beside its main button, and each action ends
 the selection. With nothing selected, the list shows its own bar with **New mail**, **Search**,
 **Filters**, and **Mark all read**. See [action bar](action-bar.md) for the actions, settings, and
 storage.
+
+### Preview
+
+Holding a row in a list, or a hit in the search room, opens a look at the mail over the dimmed
+list: the sender, subject, and date, then the body, in Core's `PreviewOverlay`. It never marks the
+mail read. The card is as tall as its content up to a limit, then the body scrolls. A tap on the
+card opens the mail as a tap on its row does. A tap outside, Back, or a drag down closes it. A mail
+that leaves the list takes its preview along, and the preview survives a recreated screen.
+
+The body is the Read view's own, `MessagePreviewBody`, which `app` passes in as
+`InboxContext.previewBody`. It uses the body on the device when there is one, blocks remote images by
+the same rule, and shows the row's text until the page has drawn. Links and image placeholders in
+it take no taps. When the body cannot load, the row's text stays with the note the Read view shows.
+
+The menu under the card offers **Reply**, **Mark read** or **Mark unread**, **Archive**, **Delete**,
+and **Move**, as far as the mail can take them, and **Select** last. In the search room Select is
+left out, since the list it would select in is covered. A draft has no preview, because a tap opens
+it in Write, and holding it selects it. Holding a row in Scheduled does nothing.
+
+Screen readers call the hold "Preview" and offer "Select" as an action of the row.
 
 ## Message rows
 
 Each row is Core's `CompactContentRow`. The first line is the subject, bold while unread, with when the
 message arrived: the time today, "Yesterday", the weekday within the last week, and the saved date
 format before that (`receivedLabel`). The second line is the sender's name, or the address when
-the message has none.
+the message has none. Mail that a [reminder](reminders.md) brought back shows and sorts by the time it
+came back, and its second line starts with "Reminder" until it is opened. Sent mail
+[without a reply](reminders.md#mail-without-a-reply) shows who did not reply there.
 
 Read rows step back through weight and color, not opacity: regular weight, with the text, icons,
 and count in text3. Rows touching each other in a list form a group, rounding 4 dp where they meet
@@ -289,7 +366,7 @@ remote images only when the setting is Always, and offers no block or sorting ru
 
 Each inbox and folder row is wrapped in Core's `SwipeActions`. Mail behavior chooses what
 a swipe right and a swipe left do: **Read / unread**, **Flag / unflag**, **Read later** (while it
-is on), **Archive**, **Delete**, **Spam**, **Move**, **Move to folder…**, **Label as folder…**,
+is on), **Remind me**, **Archive**, **Delete**, **Spam**, **Move**, **Move to folder…**, **Label as folder…**,
 **Chain of actions…**, or **Nothing**. Delete moves the message to Trash. The defaults are mark read or unread on a swipe right and delete on a
 swipe left. Right-to-left layouts mirror the directions.
 
@@ -355,6 +432,29 @@ header; search still shows its own filters.
   under the pill. A message in two of the folders is listed once.
 - `MailBehaviorStore` saves the row as one value with a pill per line. Lines this version doesn't
   know are skipped.
+
+## Saved views
+
+A view is a list the user saved under a name: its filters, sort order, and search text.
+
+- While every filter shows, the bar holds **Save view** beside Reset. It waits, disabled, until a
+  filter or search text narrows the list. The save sheet suggests a name from the first three
+  filters, in the words of their pills. Saving opens the view and pins it last in the sidebar.
+- A view saved from the Inbox reads what **Inbox shows** picks. One saved from a search of the Inbox
+  reads every folder but Spam and Trash, and one saved from a folder's page keeps that page's folders
+  as its folder filter. A search's people, days, and account become filters. A search of several
+  accounts cannot be saved, because the filters hold one account.
+- The view's page (`MailPage.View`) is a list page like any other. Changing its filters narrows it
+  for now; Reset and **Clear search and filters** return to the view's own. The search field starts
+  with the view's text. That text matches loaded mail, as every search does.
+- **Edit view** in the same bar opens the editor: the name, every filter whatever the panel's
+  settings leave out, the sort order, and **Delete view**. Save needs one filter or search text.
+- A folder or account that no longer exists narrows nothing, so the other filters keep working. It
+  reads "Missing folder" or "Missing account" until the user picks another.
+- Views are kept on this device by `SavedViewStore`, each as JSON with a version. Fields and choices
+  a version does not know are left out when it reads a view. `StoredFilters` is that form, and
+  `InboxFiltersSaver` uses it too.
+- Views cannot nest filters, choose a layout, sync, or be exported yet.
 
 ## Categories
 

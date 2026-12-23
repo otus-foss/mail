@@ -37,7 +37,8 @@ internal fun MailSidebar(
     val folders = content.folders
     val layout = content.layout
     val inbox = content.inbox
-    val mailboxes = remember(folders, inbox, layout) { sidebarMailboxes(folders, inbox, layout) }
+    val views = content.views
+    val mailboxes = remember(folders, inbox, layout, views) { sidebarMailboxes(folders, inbox, layout, views) }
     val shared = remember(folders) { sharedFolders(folders) }
     val pick = rememberSidebarPick(current, mailboxes, onSelect)
     val tree = rememberFolderTree(pick, content.counter, content.colorOf, content.onFolderActions)

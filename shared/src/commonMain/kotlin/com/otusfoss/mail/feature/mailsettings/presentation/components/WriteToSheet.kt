@@ -13,6 +13,7 @@ import com.otusfoss.core.designsystem.shared.input.elements.InputKind
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.mail.core.messages.domain.BarButton
+import com.otusfoss.mail.core.messages.domain.isAddress
 import com.otusfoss.mail.core.messages.domain.parseRecipients
 
 /**
@@ -48,10 +49,4 @@ internal fun WriteToSheet(
             )
         }
     }
-}
-
-/** Whether [text] has one @ with something on both sides. */
-private fun isAddress(text: String): Boolean {
-    val at = text.indexOf('@')
-    return at > 0 && at < text.lastIndex && at == text.lastIndexOf('@')
 }

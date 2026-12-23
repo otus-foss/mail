@@ -74,7 +74,7 @@ class ActionBarSettingsTest {
 
         val saved = AndroidMailBehaviorStore(compose.activity).read()
         val expected =
-            ActionBarLayout(listOf(MailAction.Spam, MailAction.Move, MailAction.Zen), MailAction.Reply)
+            ActionBarLayout(listOf(MailAction.Spam, MailAction.Move), MailAction.Reply)
         assertEquals(expected, saved.actions.barLayout(ActionBarPlace.Message))
         assertEquals(ActionBarPlace.Selection.defaultLayout, saved.actions.barLayout(ActionBarPlace.Selection))
 
@@ -98,7 +98,7 @@ class ActionBarSettingsTest {
         done()
         done()
 
-        val expected = ActionBarLayout(listOf(MailAction.Reply, MailAction.Move, MailAction.Zen), MailAction.Trash)
+        val expected = ActionBarLayout(listOf(MailAction.Reply, MailAction.Move), MailAction.Trash)
         compose.runOnIdle {
             assertEquals(
                 expected,
@@ -184,7 +184,6 @@ class ActionBarSettingsTest {
         compose.waitForNoNode(hasText("Copy to"))
 
         val saved = AndroidMailBehaviorStore(compose.activity).read()
-        // Zen needs one open message, so the selection bar leaves it out.
         val selection = ActionBarLayout(listOf(MailAction.Trash), MailAction.Move)
         assertEquals(selection, saved.actions.savedLayout(ActionBarPlace.Selection))
         assertEquals(ActionBarPlace.Everywhere.defaultLayout, saved.actions.savedLayout(ActionBarPlace.Everywhere))

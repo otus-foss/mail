@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.HeldSend
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.messages.domain.accountId
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.compose.presentation.ComposeAccount
@@ -52,6 +53,7 @@ internal class ComposeStates(
                 services.threads,
                 services.uploads,
                 services.pickers.attachmentFiles,
+                services.reminders.kept,
             ),
             // The process's scope, so saves and a discarded copy's deletion outlive a recreated activity.
             services.work,
@@ -93,9 +95,24 @@ internal class ComposeStates(
     suspend fun held(message: MailMessage): HeldSend? =
         services.scheduled.held(message.location.accountId, message.emailId)
 
+    /** How long the waiting send [held] waits for a reply; null when it asked for no reminder. */
+    suspend fun replyWait(held: HeldSend): ReplyWait? = services.outbox.reminders.replyWait(held.message)
+
+    /**
+     * What removing [accountId] would lose, for the question before it: the messages only this
+     * device holds, which are those still to be sent and the drafts written offline.
+     */
+    suspend fun lostWithAccount(accountId: String): String? {
+        val drafts =
+            services.drafts.list
+                .waiting(accountId)
+                .count { !it.discarded }
+        return lostMessages(services.outbox.unsentCount(accountId) + drafts)
+    }
+
     /** Moves scheduled mail the server has sent to Sent, in every account, in the process's scope. */
     fun fileScheduled() {
-        services.work.launch { accounts.accounts.forEach { services.scheduled.fileSent(it.id) } }
+        accounts.accounts.forEach { services.work.launch { services.scheduled.fileSent(it.id) } }
     }
 
     /**
@@ -117,3 +134,11 @@ internal class ComposeStates(
     /** Send now and Cancel send for a message waiting in Scheduled, which first cancel its send. */
     val scheduledChanges = ScheduledChanges(services.work, services.moveToasts.toasts, services.scheduled, outgoing)
 }
+
+/** Says that [count] messages only on the device go with their account; null when there are none. */
+internal fun lostMessages(count: Int): String? =
+    when (count) {
+        0 -> null
+        1 -> "1 unsent message will be lost."
+        else -> "$count unsent messages will be lost."
+    }

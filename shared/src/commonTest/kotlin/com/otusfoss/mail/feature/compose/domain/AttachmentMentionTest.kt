@@ -1,7 +1,11 @@
 package com.otusfoss.mail.feature.compose.domain
 
+import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftAttachment
+import com.otusfoss.mail.core.messages.domain.MailAttachment
+import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.OriginalMessage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -34,6 +38,28 @@ class AttachmentMentionTest {
         assertNull(Draft("a1", body = "See attached", attachments = listOf(file)).missingAttachmentMention())
         val image = file.copy(name = "Plan.png", type = "image/png", inline = true)
         assertNull(Draft("a1", body = "See attached", attachments = listOf(image)).missingAttachmentMention())
+    }
+
+    @Test
+    fun aForwardWithFilesIsNotAskedAbout() {
+        val original =
+            OriginalMessage(
+                "a1",
+                "m1",
+                "Plan",
+                MailSender("Grace", "grace@example.org"),
+                emptyList(),
+                emptyList(),
+                sentLabel = "2026-10-12 09:14",
+                body = "Please find the plan attached.",
+            )
+        val files = listOf(MailAttachment("plan.pdf", "application/pdf", 10, "b1"))
+        val forward = ComposeRequest.Forward(original, files).startDraft("a1", emptyList())
+        assertNull(forward.copy(body = "See attached").missingAttachmentMention())
+        assertEquals(
+            "See attached",
+            forward.copy(body = "See attached", attachments = emptyList()).missingAttachmentMention(),
+        )
     }
 
     @Test

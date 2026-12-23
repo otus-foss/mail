@@ -59,7 +59,7 @@ script, so they keep working while the app is closed.
   with the `archive` or `trash` role. Archive also leaves the inbox, and Trash leaves every folder,
   so trashed mail does not stay in Read later. Other folders the message is in stay as they are.
   All three need `mayRemoveItems` on the current folder and `mayAddItems` on the target.
-- The Read view's **Folders** sheet, opened from its strips or the sender details, ticks every
+- The Read view's **Folders** sheet, opened from its "Also in" line or the sender details, ticks every
   folder any email of the conversation is in. **Done** sends one `Email/set` that gives each email
   its whole new `mailboxIds`: its own folders without the unticked ones, plus the ticked ones. It
   stays off, with "Each mail needs a folder", while an email would be left in none. A change that
@@ -79,7 +79,8 @@ script, so they keep working while the app is closed.
   messages at once and closes the sheet. The suggestion
   comes from one `Email/query` filtered by `from` (newest 50 of the sender's messages) and one
   `Email/get` of their `mailboxIds`: the own folder holding most of them, never the current one.
-  Nothing is stored, and the section stays hidden when the query fails or no folder qualifies.
+  Mail keeps the answer in memory, since the bar, the menu, and the sheet all ask. After five
+  minutes it still answers while a new one loads. Nothing is stored, and the section stays hidden when the query fails or no folder qualifies.
   A selection from several senders gets no suggestion and no sort switch.
 - Where the account runs rules, the sheet's **Also sort future mail** switch also adds a rule for
   the tapped folder. The rule matches the sender, the sender's domain, the first To address, or a
@@ -174,9 +175,8 @@ that fails to load is left out. The code calls these `SharedMailboxes`, to keep 
 ### The folder page
 
 Tapping a folder in Settings › Folders & rules opens its page (`MailPage.FolderDetail`,
-`FolderDetailScreen`). The header has the back chevron and the folder's name. A line in `text2`
-follows, such as "45 messages · 3 unread · 2 folders inside". Parts that are zero are left out,
-and an empty folder reads "No messages". Then come these rows:
+`FolderDetailScreen`). The header has the back chevron and the folder's name. The page shows no
+message or subfolder counts. It has these rows:
 
 - **Name** shows the name in a value button and opens the rename sheet, an `InputSheet`,
   the same one Rename opens from a held folder. It does nothing for a
@@ -187,8 +187,10 @@ and an empty folder reads "No messages". Then come these rows:
   take subfolders, places deeper than five levels, and folders that already hold one with its name. Choosing one moves the
   folder at once with the same `Mailbox/set` as dragging. This is how a folder goes into one that
   has no subfolders yet.
-- **Color**, "Only changes the folder icon", opens the color sheet. The color stays on this device
-  (see [Folder colors](#folder-colors)).
+- **Color** shows the folder's color with a swatch, or "Default", and opens the color sheet. The
+  color stays on this device (see [Folder colors](#folder-colors)).
+- **Notifications** shows how new mail in the folder alerts and opens a sheet of levels. See
+  [Rules page and v3 rules](#rules-page-and-v3-rules).
 - **Rules**, "New mail that matches goes here", lists the rules that file into the folder and ends
   with **Add rule**, which opens the rule editor with "File into" this folder set. See
   [Rules page and v3 rules](#rules-page-and-v3-rules).
@@ -196,9 +198,9 @@ and an empty folder reads "No messages". Then come these rows:
   "Empty its messages and subfolders first", until the folder has no messages and no subfolders.
   Once the folder is gone, the page leads back to Settings › Folders & rules.
 
-A mailbox shared with the login shows no Color and no Rules row. The Rules row also hides when the
-account's server has no Sieve. System folders don't open this page, and the page shows them no
-Color or Rules row either.
+A mailbox shared with the login shows only the Name and Delete folder rows. The Notifications and
+Rules rows also hide when the account's server has no Sieve. System folders don't open this page,
+and the page shows them no Color or Rules row either.
 
 ## Combined folders
 
@@ -460,6 +462,13 @@ nothing.
 
 Older Stalwart versions name the script `vacation` and always get that message.
 
+When Mail itself turns the reply on ([Out of office](out-of-office.md)), a running script gets the
+include first, even without any rules in it. `SieveRulesBesideReply` does this through
+`RuleScripts`, the same path as a save: it validates the script, names the state it was read in,
+and never replaces a block from a newer Mail or one edited elsewhere. A block that already has the
+include is not written again. After the reply is on, Mail reads the scripts once more. If the rules
+stopped, it starts them again, and if it can't, it turns the reply off and starts them without it.
+
 ### Migration from the old Rules page
 
 Accounts that still run the old separate "Otus Mail" script, with its `# otus-rules-v1 {...}`
@@ -602,6 +611,8 @@ Rule for sender flow. Chips, the Add rule chip, and the sheet come from the desi
   leading ones, a block at the top moved, other bytes kept, CRLF), `LegacyRulesTest` (what the v1 migration converts and drops),
   `JmapFolderRuleRepositoryTest` (validate before save, `ifInState`, activation, the vacation
   script, migration, edits made elsewhere kept unless replaced, `${` refused),
+  `OutOfOfficeRulesTest` (the include written before the reply turns on, stopped rules started
+  again, or else the reply turned off),
   `ExpandingRuleTextTest` (no `${` written in any condition or folder path, stored ones not
   rewritten), `ExistingMailTest` (the `Email/query` filters and batched moves),
   `EmailMovesTest`.

@@ -39,8 +39,10 @@ class MailboxPickerTest {
     @Before
     fun openAccounts() {
         val search =
-            MailboxSearch(listOf(MailboxScope.Inbox, archive, MailboxScope(null, "Sent", MailboxRole.Sent))) {
-                loaded += it
+            MailboxSearch(
+                listOf(MailboxScope.Inbox, archive, MailboxScope(null, "Sent", MailboxRole.Sent)),
+            ) { scope, _ ->
+                loaded += scope
             }
         compose.show {
             OtusTheme {
@@ -69,7 +71,7 @@ class MailboxPickerTest {
             .performScrollTo()
             .assert(hasText("All accounts") and hasText("Inbox +1"))
         compose.runOnIdle { assertEquals(MailScope.Mailboxes(setOf(MailboxScope.Inbox, archive)), loaded.last()) }
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         compose.runOnIdle { assertEquals("Closing search returns to the page's messages", null, loaded.last()) }
     }
 

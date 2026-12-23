@@ -13,14 +13,18 @@ import com.otusfoss.core.jscontact.Card
 import com.otusfoss.core.jscontact.EmailAddress
 import com.otusfoss.core.jscontact.Media
 import com.otusfoss.core.jscontact.MediaKind
+import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.ContactBook
 import com.otusfoss.mail.feature.contacts.domain.ContactCard
+import com.otusfoss.mail.feature.contacts.domain.ContactStore
 import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -79,10 +83,46 @@ class ContactAvatarUpdatesTest {
                     addressBookIds = mapOf("b9" to true),
                 ).withAvatarStyle(AvatarStyle("Blue", AvatarMark.Website))
             val contacts = snapshot(listOf(team), ContactCard(CardKey("ada", "shared", "c1"), card, listOf(sharedBook)))
-            ContactAvatarUpdates(service, backgroundScope, { false }, {}).shown(contacts)
+            ContactAvatarUpdates(service, null, backgroundScope, { false }, {}, EmptyCoroutineContext).shown(contacts)
             runCurrent()
             service.resolve(AvatarRequest("ada", "news@marker.example.com"), avatarOptions(websiteIcons = false))
             assertEquals(emptyList(), asked)
+        }
+
+    @Test
+    fun aLaunchWithTheSamePhotosRedrawsNothingButARemovedPhotoGoes() =
+        runTest {
+            val service = AvatarService()
+            val store = DeviceStore(InMemoryStringMapStore(), ContactStore)
+            var redraws = 0
+
+            fun launchWith(vararg cards: ContactCard) {
+                ContactAvatarUpdates(service, store, backgroundScope, { false }, { redraws++ }, EmptyCoroutineContext)
+                    .shown(snapshot(listOf(personal), *cards))
+                runCurrent()
+            }
+
+            suspend fun image() = service.cached(AvatarRequest("ada", boss.email), avatarOptions(false))?.image?.bytes
+            val withPhoto = photoCard(CardKey("ada", "a", "c1"), ownBook, "photo", "AQ==")
+            val withLink = withPhoto.copy(card = withPhoto.card.copy(media = null))
+            launchWith(withPhoto)
+            assertEquals(1, redraws)
+            launchWith(withPhoto)
+            assertEquals(1, redraws, "The avatars already show it")
+            assertContentEquals(byteArrayOf(1), image())
+            launchWith(withLink)
+            assertEquals(2, redraws)
+            assertNull(image())
+            launchWith(withLink)
+            assertEquals(2, redraws, "A card without a photo asks for nothing at each launch")
+
+            fun linked(blob: String) =
+                withPhoto.copy(card = withPhoto.card.copy(media = mapOf("p" to Media(MediaKind.Photo, blobId = blob))))
+            launchWith(linked("b1"))
+            launchWith(linked("b1"))
+            assertEquals(3, redraws)
+            launchWith(linked("b2"))
+            assertEquals(4, redraws, "A photo changed while Mail was closed is looked up again")
         }
 
     @Test

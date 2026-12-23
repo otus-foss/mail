@@ -73,14 +73,14 @@ class SidebarEditTest {
         closeChoice()
         compose.onNodeWithText("ada@example.org").assertIsDisplayed()
         compose.onNodeWithText("Ada").assertIsDisplayed()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         // The one message has no To or Cc and another sender, so it does not involve the address.
         compose.onNodeWithText("Welcome").assertDoesNotExist()
         compose.onNodeWithContentDescription("Open navigation").performClick()
         openScopeSheet()
         row("All mail").performClick()
         closeChoice()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         compose.waitForNode(hasText("Welcome"))
     }
 

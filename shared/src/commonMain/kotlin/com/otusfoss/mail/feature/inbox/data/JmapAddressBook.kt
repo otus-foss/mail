@@ -9,57 +9,52 @@ import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
 import com.otusfoss.mail.core.mail.withMailAccount
-import com.otusfoss.mail.core.messages.data.LoginLocks
+import com.otusfoss.mail.core.messages.data.KeptLoads
 import com.otusfoss.mail.core.messages.data.contactCards
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.matching
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 
 /**
  * Suggests the account's contact cards (RFC 9610, section 3), then the people of its newest mail
  * (RFC 8621, section 4.4), most frequent first. Server search matches whole words only, so it
- * loads both lists once per [maxAge] and matches the typed text on the device.
+ * loads both lists and matches the typed text on the device. Lists older than [maxAge] still
+ * answer while the next ones load.
  */
 class JmapAddressBook(
     private val connections: JmapConnections,
     private val limit: Int = DEFAULT_LIMIT,
-    private val maxAge: Duration = 5.minutes,
-    private val timeSource: TimeSource = TimeSource.Monotonic,
+    maxAge: Duration = 5.minutes,
 ) : AddressBook {
-    // Each account loads under its own lock, so a slow server holds up only its own suggestions.
-    private val loading = LoginLocks()
-    private val storing = Mutex()
-    private var known: Map<String, Known> = emptyMap()
+    private val people = KeptLoads(maxAge, load = ::load)
 
     override suspend fun suggestions(
         accountId: String,
         query: String,
     ): List<MailSender> =
-        people(accountId)
+        people
+            .of(accountId)
+            .orEmpty()
             .matching(query)
             .take(limit)
 
-    private suspend fun people(accountId: String): List<MailSender> =
-        loading.of(accountId).withLock {
-            val cached = known[accountId]?.takeIf { it.loadedAt.elapsedNow() < maxAge }
-            if (cached != null) return@withLock cached.people
-            val loaded = load(accountId)
-            if (loaded != null) storing.withLock { known += accountId to Known(loaded, timeSource.markNow()) }
-            loaded.orEmpty()
-        }
+    override suspend fun prepare(accountId: String) {
+        people.of(accountId)
+    }
 
     private suspend fun load(accountId: String): List<MailSender>? =
         connections.withMailAccount(accountId) { account ->
-            (account.contactCards(CONTACT_SCAN) + correspondents(account))
-                .distinctBy { EmailAddressKey(it.address) }
-                .map { it.copy(accountKey = accountId) }
+            coroutineScope {
+                val correspondents = async { correspondents(account) }
+                (account.contactCards(CONTACT_SCAN) + correspondents.await())
+                    .distinctBy { EmailAddressKey(it.address) }
+                    .map { it.copy(accountKey = accountId) }
+            }
         }
 
     private suspend fun correspondents(account: MailAccount): List<MailSender> {
@@ -80,11 +75,6 @@ class JmapAddressBook(
                 }
         }
     }
-
-    private class Known(
-        val people: List<MailSender>,
-        val loadedAt: TimeMark,
-    )
 
     private companion object {
         const val DEFAULT_LIMIT = 20

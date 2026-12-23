@@ -23,10 +23,13 @@ import com.otusfoss.mail.feature.compose.presentation.components.SENDER_NAME_ROW
 import com.otusfoss.mail.feature.compose.presentation.name
 import com.otusfoss.mail.feature.folders.presentation.screens.FOLDERS_TITLE
 import com.otusfoss.mail.feature.mailsettings.presentation.components.BehaviorPages
+import com.otusfoss.mail.feature.mailsettings.presentation.components.OutOfOfficeRow
+import com.otusfoss.mail.feature.mailsettings.presentation.components.TemplatesRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButtonsRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailBehaviorSettings
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailListRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.privacySettings
+import com.otusfoss.mail.feature.mailsettings.presentation.components.storageRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.updateToastRow
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.MAIL_BEHAVIOR_TITLE
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
@@ -50,6 +53,7 @@ internal fun mailSettingsIndex(
     val dateFormatter = LocalDateFormatter.current
     val folderPills = rememberFolderPills(states)
     val open = navigation::finder
+    val behaviorPages = behaviorPages(states, open)
     return settingsIndex {
         page(
             EMAIL_ACCOUNTS_TITLE,
@@ -77,19 +81,11 @@ internal fun mailSettingsIndex(
             Res.drawable.symbol_tune,
             summary = "Inbox, sidebar, swipes, reading, and writing",
         ) {
-            val startPages = sidebarPinOptions(states.folders.all.accounts, states.folders.colors::groupColorOf)
-            sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, behaviorPages(open)))
+            val startPages = states.sidebarPinOptions()
+            val storage = storageRow(states.storage, states.accounts.accounts, behaviorPages.storage)
+            sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, behaviorPages, storage))
         }
-        page(
-            PRIVACY_TITLE,
-            open(MailPage.Privacy),
-            Res.drawable.symbol_visibility_off,
-            summary = "Remote images, avatars, and this device",
-        ) {
-            keywords("Security")
-            val allowed = open(MailPage.AllowedSenders)
-            sections(privacySettings(states.behavior, states.devicePrivacy, states.imageRoute, openAllowed = allowed))
-        }
+        privacy(states, open)
         page(
             FOLDERS_TITLE,
             open(MailPage.Folders),
@@ -100,13 +96,20 @@ internal fun mailSettingsIndex(
 }
 
 /** The pages Mail behavior's rows lead to, each opened with [open]. */
-internal fun behaviorPages(open: (MailPage) -> (String?) -> Unit): BehaviorPages =
+@Composable
+internal fun behaviorPages(
+    states: MailStates,
+    open: (MailPage) -> (String?) -> Unit,
+): BehaviorPages =
     BehaviorPages(
         sidebar = open(MailPage.SidebarSettings),
         pinned = open(MailPage.PinnedSettings),
         filterPanel = open(MailPage.FilterPanelSettings),
         actionBar = open(MailPage.ActionBarSettings),
         signatures = open(MailPage.Signatures),
+        templates = TemplatesRow(states.templates.templates.size, open(MailPage.Templates)),
+        storage = open(MailPage.Storage),
+        outOfOffice = outOfOfficeSummary(states)?.let { OutOfOfficeRow(it, open(MailPage.OutOfOffice)) },
     )
 
 /** The Appearance page, with Mail's App icon and [mailList] rows among the shared ones. */
@@ -122,6 +125,30 @@ private fun SettingsIndexScope.appearance(
         summary = "Theme, app icon, mail list, dates, and animations",
     ) {
         sections(settings.mailAppearance(mailList, open(MailPage.ThemeSettings)))
+    }
+}
+
+/** The Privacy & security page, with the settings file's rows where the platform can open and save files. */
+private fun SettingsIndexScope.privacy(
+    states: MailStates,
+    open: (MailPage) -> (String?) -> Unit,
+) {
+    page(
+        PRIVACY_TITLE,
+        open(MailPage.Privacy),
+        Res.drawable.symbol_visibility_off,
+        summary = "Remote images, avatars, and this device",
+    ) {
+        keywords("Security")
+        sections(
+            privacySettings(
+                states.behavior,
+                states.devicePrivacy,
+                states.imageRoute,
+                files = states.settingsFile,
+                openAllowed = open(MailPage.AllowedSenders),
+            ),
+        )
     }
 }
 

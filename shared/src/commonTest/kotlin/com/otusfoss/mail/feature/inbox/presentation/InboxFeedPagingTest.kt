@@ -140,7 +140,7 @@ class InboxFeedPagingTest {
         runTest {
             val source = GatedSource()
             val state = loaded(source)
-            state.remove("a")
+            state.rows.remove("a")
             state.loadMore()
             runCurrent()
             source.pages.single().complete(snapshot("a", "b", "c"))

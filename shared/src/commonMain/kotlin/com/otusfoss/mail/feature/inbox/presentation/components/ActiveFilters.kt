@@ -76,7 +76,8 @@ class ActiveFilters(
                 if (id != null) {
                     // An account this page no longer offers still filters, so its pill stays to show it.
                     val pill =
-                        options.account(id)?.let(::accountPill) ?: symbolPill(id, Res.drawable.symbol_account_circle)
+                        options.account(id)?.let(::accountPill)
+                            ?: symbolPill(options.accountName(id), Res.drawable.symbol_account_circle)
                     add(removing(InboxFilters::account, pill) { it.copy(account = null) })
                 }
                 if (applied.hasFolderOverride) {
@@ -107,11 +108,7 @@ class ActiveFilters(
             else -> null
         }
 
-    private fun receivedInPill(): ActivePill =
-        symbolPill(
-            "In " + applied.receivedIn.sortedBy { it.ordinal }.joinToString(", ") { it.label },
-            Res.drawable.symbol_alternate_email,
-        )
+    private fun receivedInPill(): ActivePill = symbolPill(applied.receivedInLabel, Res.drawable.symbol_alternate_email)
 
     private fun removing(
         key: Any,
@@ -119,6 +116,10 @@ class ActiveFilters(
         remove: (InboxFilters) -> InboxFilters,
     ) = ActiveFacet(key, { onChange(remove(applied)) }, pill)
 }
+
+/** The fields recipients are looked up in, such as "In Cc". */
+internal val InboxFilters.receivedInLabel: String
+    get() = "In " + receivedIn.sortedBy { it.ordinal }.joinToString(", ") { it.label }
 
 /** The applied filters of [state] for the pill row, whose filter button gets focus back once the filters close. */
 @Composable

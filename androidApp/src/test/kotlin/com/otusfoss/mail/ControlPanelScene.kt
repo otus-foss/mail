@@ -19,11 +19,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.colors.OtusPalette
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.MessageActions
@@ -84,14 +86,24 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showRead(
     context: ReadContext,
     cameFrom: Set<String>,
     palette: OtusPalette = OtusPalette.Otus,
+    onClose: () -> Unit = {},
 ) {
     show {
         OtusTheme(palette) {
-            ProvideTextStyle(panelTextStyle()) {
-                MessageScreen(message, actions, null, context, cameFrom, onClose = {})
+            // The default is built once per JVM, in the locale of whichever test runs first.
+            CompositionLocalProvider(LocalDateFormatter provides DateFormatter(localeIdentifier = "en-US")) {
+                ProvideTextStyle(panelTextStyle()) {
+                    MessageScreen(message, actions, null, context, cameFrom, onClose = onClose)
+                }
             }
         }
     }
+    waitForIdle()
+}
+
+/** Presses the system's Back. */
+internal fun AndroidComposeTestRule<*, MainActivity>.back() {
+    runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
     waitForIdle()
 }
 

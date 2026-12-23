@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.folders.data
 
 import com.otusfoss.core.jmap.GetMethod
+import com.otusfoss.core.jmap.GetResult
 import com.otusfoss.core.jmap.SetError
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mailbox.Mailboxes
@@ -17,29 +18,64 @@ internal class RuleScripts(
     /** The UTC offset, such as `+0200`, that day and time conditions are written in. */
     private val zone: () -> String,
 ) {
+    /** The account's scripts without their text. */
+    suspend fun list(account: MailAccount): GetResult<SieveScriptObject> =
+        account.connection.call(GetMethod(SieveScriptType, account.id, properties = SCRIPT_PROPERTIES))
+
     /** The scripts and their state, the folders, and the plan, which reads script text as needed. */
     suspend fun read(
         account: MailAccount,
         support: RuleSupport,
     ): ScriptRead {
-        val scripts = account.connection.call(GetMethod(SieveScriptType, account.id, properties = SCRIPT_PROPERTIES))
+        val scripts = list(account)
         // Fresh folders, so a rule for a folder made on another device keeps its path.
         val folders = mailboxes.sync(account)
         val plan = planScript(scripts.list, support) { download(account, it, support) }
         return ScriptRead(scripts.state, folders, plan)
     }
 
-    private suspend fun download(
+    /**
+     * Makes the rules in the script [scriptId] run together with `managed`, writing the script only
+     * when it does not include `managed` yet. Returns the id of the script that runs them, which a
+     * converted old script can change, or null when they cannot be written.
+     */
+    suspend fun runWithManaged(
         account: MailAccount,
-        script: SieveScriptObject,
         support: RuleSupport,
-    ): String {
-        val limit = (support.maxScriptBytes ?: MAX_SCRIPT_BYTES).coerceIn(1, MAX_SCRIPT_BYTES)
-        return account.connection
-            .download(account.id, script.blobId, SIEVE_MEDIA_TYPE, limit)
-            .bytes
-            .decodeToString()
+        scriptId: String,
+    ): String? {
+        val scripts = list(account)
+        if (!support.runsBesideReply(scripts.list)) return null
+        // Planned as if the script ran, also when the server just stopped it.
+        val running = scripts.list.map { it.copy(isActive = it.id == scriptId) }
+        val planned = planScript(running, support) { download(account, it, support) }
+        // The server's own copy, whose `isActive` says whether storing it must also start it.
+        val target = scripts.list.firstOrNull { it.id == planned?.target?.id }
+        val runs =
+            when {
+                planned == null || target == null -> false
+                planned.includedManaged -> target.isActive || activate(account, target.id)
+                else -> storeWithManaged(account, support, scripts.state, planned.copy(target = target))
+            }
+        return target?.id.takeIf { runs }
     }
+
+    private suspend fun storeWithManaged(
+        account: MailAccount,
+        support: RuleSupport,
+        state: String,
+        plan: ScriptPlan,
+    ): Boolean {
+        val read = ScriptRead(state, mailboxes.sync(account), plan.copy(includesManaged = true))
+        val built = read.build(support) { it }
+        return built is BuiltScript.Ready && !built.editedElsewhere && store(account, built) == RuleOutcome.Saved
+    }
+
+    /** Has the server run the stored script [scriptId] in place of the one that runs now. */
+    suspend fun activate(
+        account: MailAccount,
+        scriptId: String,
+    ): Boolean = account.connection.call(scriptActivation(account.id, scriptId)).firstError == null
 
     /** Saves the rules [edit] makes from the current ones, read again so no caller can skip the guards. */
     suspend fun write(
@@ -50,7 +86,7 @@ internal class RuleScripts(
         edit: (List<MailRule>) -> List<MailRule>,
     ): RuleOutcome {
         val state = loaded.script?.state
-        return when (val built = build(account, support, edit)) {
+        return when (val built = read(account, support).build(support, edit)) {
             is BuiltScript.Refused -> {
                 RuleOutcome.Failed(built.reason)
             }
@@ -71,7 +107,7 @@ internal class RuleScripts(
         support: RuleSupport,
         rules: List<MailRule>,
     ): RuleCheck =
-        when (val built = build(account, support) { rules }) {
+        when (val built = read(account, support).build(support) { rules }) {
             is BuiltScript.Refused -> {
                 RuleCheck.Unchecked
             }
@@ -82,14 +118,11 @@ internal class RuleScripts(
         }
 
     /** The script with the rules [edit] makes from the stored ones, or why it cannot be written. */
-    private suspend fun build(
-        account: MailAccount,
+    private fun ScriptRead.build(
         support: RuleSupport,
         edit: (List<MailRule>) -> List<MailRule>,
     ): BuiltScript {
-        val read = read(account, support)
-        val plan = read.plan
-        val current = plan?.storedRules(read.folders)
+        val current = plan?.storedRules(folders)
         return when {
             plan == null || current == null -> {
                 BuiltScript.Refused(RuleFailure.VacationActive)
@@ -101,7 +134,7 @@ internal class RuleScripts(
 
             else -> {
                 val next = current.edited(edit(current.rules.mapNotNull { it.rule }), today())
-                read.scriptWith(plan, next, support, zone())
+                scriptWith(plan, next, support, zone())
             }
         }
     }
@@ -138,7 +171,20 @@ internal class RuleScripts(
     )
 
     private companion object {
-        const val MAX_SCRIPT_BYTES = 1024L * 1024
         val SCRIPT_PROPERTIES = listOf("id", "name", "blobId", "isActive")
     }
 }
+
+private suspend fun download(
+    account: MailAccount,
+    script: SieveScriptObject,
+    support: RuleSupport,
+): String {
+    val limit = (support.maxScriptBytes ?: MAX_SCRIPT_BYTES).coerceIn(1, MAX_SCRIPT_BYTES)
+    return account.connection
+        .download(account.id, script.blobId, SIEVE_MEDIA_TYPE, limit)
+        .bytes
+        .decodeToString()
+}
+
+private const val MAX_SCRIPT_BYTES = 1024L * 1024

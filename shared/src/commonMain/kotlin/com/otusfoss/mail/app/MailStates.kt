@@ -18,9 +18,13 @@ import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.core.settings.presentation.AddressPinsState
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
+import com.otusfoss.mail.feature.inbox.presentation.SavedViewsState
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
+import com.otusfoss.mail.feature.mailsettings.presentation.StorageState
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
+import com.otusfoss.mail.feature.outofoffice.presentation.OutOfOfficeState
 import com.otusfoss.mail.feature.read.presentation.ReadRelay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -33,6 +37,7 @@ import kotlinx.coroutines.flow.first
  */
 internal class MailStates(
     private val services: MailServices,
+    settings: SharedSettings,
     scope: CoroutineScope,
     val behavior: MailBehaviorState,
     private val chosenScope: () -> MailScopeChoice,
@@ -74,7 +79,18 @@ internal class MailStates(
             },
         ) { list.refreshAll() }
 
+    val views = SavedViewsState(services.stores.views)
+
     val addressPins = AddressPinsState(services.stores.addressPins)
+
+    /** The templates Write inserts and Settings edits. */
+    val templates = TemplatesState(services.stores.templates)
+
+    /** How long each account's mail stays on the device; a shorter time trims in [work]. */
+    val storage = StorageState(behavior, services::storageUse, services::trimMail, services.work)
+
+    /** The newsletters page's rows, kept while the app runs. */
+    val subscriptions = subscriptionsState(services, behavior)
 
     fun cachedShipment(message: MailMessage) = services.bodies.cachedShipment(message)
 
@@ -91,9 +107,17 @@ internal class MailStates(
             list.refreshAll()
         }
 
+    val outOfOffice: OutOfOfficeState get() = services.outOfOffice
+
     val accounts: AccountsState =
-        AccountsState(services.accounts, scope, services.host.calendarLogins?.let(::LoginOfferedAccounts)) {
+        AccountsState(
+            services.accounts,
+            scope,
+            services.signIns,
+            services.host.calendarLogins?.let(::LoginOfferedAccounts),
+        ) {
             list.refreshAll()
+            outOfOffice.refresh()
             contacts.reload()
             folders.reload()
             addressPins.reload()
@@ -103,6 +127,12 @@ internal class MailStates(
     val notifications =
         services.instantPush?.let {
             NotificationSettingsState(it, scope, services.stores.alerts.previews) { accounts.accounts }
+        }
+
+    /** Null where the platform cannot open or save files, which hides both of its rows. */
+    val settingsFile =
+        services.settingsFileState(settingsParts(settings, behavior, folders, addressPins, notifications), folders) {
+            accounts.accounts
         }
 
     val compose =
