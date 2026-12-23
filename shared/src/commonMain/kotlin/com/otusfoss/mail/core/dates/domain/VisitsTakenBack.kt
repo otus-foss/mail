@@ -6,7 +6,8 @@ import kotlinx.datetime.LocalDate
 
 /** Whether [text] holds a word of any of the ways in which a visit goes. */
 internal fun maySpeakOfAVisit(text: String): Boolean =
-    mayCallOff(text) || mayFailADay(text) || mayGiveUp(text) || mayGiveAnotherDay(text) || mayTellOfTrouble(text)
+    mayCallOff(text) || mayTakeAServiceOff(text) || mayFailADay(text) || mayGiveUp(text) ||
+        mayGiveAnotherDay(text) || mayTellOfTrouble(text)
 
 /**
  * The visits and bookings that do not happen as they stood: cancelled, moved or "fällt aus". Unlike
@@ -20,7 +21,7 @@ internal fun visitsOff(
     endsAPlan: Boolean,
 ): List<Withdrawal> {
     val heading = datedSentences(title)
-    val all = body + heading
+    val all = (body + heading).filterNot { isOffForAnother(it.words) }
     // Each sentence is judged once. Only asking for another day looks at what stands before it.
     val once = all.distinctBy { it.words }
     // One part of several leaves the others standing.
@@ -30,7 +31,7 @@ internal fun visitsOff(
     val ofAVisit = booked || !endsAPlan
     val calling =
         once.filter { callsAVisitOff(it.words, booked) || (ofAVisit && saysItIsGivenUp(it.words)) } +
-            heading.filter { ofAVisit && saysInASubject(it.words) }
+            heading.filter { ofAVisit && saysInASubject(it.words) && !isOffForAnother(it.words) }
     val said = calledOffForTheReader(calling, all)
     val taken = Taken.of(said, arrived)
     val moved = movesIt(said, all)

@@ -394,11 +394,22 @@ appointment"), somebody else's ("den Termin von Herrn Meier", "has cancelled his
 option, an extra, a booking fee or the shuttle bus, the sender's train, or only the room, which
 leaves the day.
 
+A later mail also takes a visit back in these ways:
+
+- a train, coach, flight, ferry, departure, or other **service** is withdrawn, suspended, not
+  running, or "supprimé", with a day, a time, or a word of the reader's beside it (`ServiceOff.kt`).
+  What is served on board, and "many" or "some" of the services, say nothing of the reader's;
+- a **table or a place is given back** ("I've let your table go", "ho disdetto il tavolo"). "Nothing
+  more for you to do" beside it denies nothing;
+- somebody else who **cannot come**, or an **extra** of the evening (a support act, the cloakroom),
+  leaves the reader's visit (`OthersOff.kt`). A sentence with "I", "we", or a word of the reader's is
+  not such a one.
+
 A call-off can also leave the reader's visit where it is (`Standing.kt`), in the mail that states it
 and in a later one:
 
 - it is a **rule** for a holiday ("während der Herbstferien findet kein Unterricht statt") or for
-  bad weather ("nur bei Sturm müssten wir absagen");
+  bad weather ("nur bei Sturm müssten wir absagen", "bei Gewitter müssen wir die Tour absagen");
 - another sentence says that the **reader's own stands** ("yours is still confirmed", "für Ihre
   Buchung ändert sich nichts"). A call-off then counts only when it names a day or the reader's own
   visit. A plain "is confirmed" says nothing of this, since it may head a mail that goes on to

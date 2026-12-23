@@ -14,6 +14,8 @@ private enum class Sign(
     private vararg val words: Regex,
     /** Whether the sign is of the visit itself. The others only go with such a one. */
     val ofTheVisit: Boolean = true,
+    /** A word that turns the sign into its opposite. */
+    private val saysNot: Regex? = null,
 ) {
     Sorry(
         listOf("sorry", "afraid", "unfortun", "regret", "apolog", "leid", "bedau", "malheureu") +
@@ -56,6 +58,8 @@ private enum class Sign(
         sign("""refund(?:ed)?|money back|reimbursed?"""),
         sign("""\p{L}{0,4}erstatte[nt]|geld\p{L}{0,8} (?:\p{L}{1,10} ){0,3}?zurück"""),
         sign("""rembours\p{L}{1,6}|rimbors\p{L}{1,7}"""),
+        // "We can't refund the booking fee" returns nothing.
+        saysNot = sign(NO),
     ),
     NoToTheDay(
         listOf(" no ", "no ", "not ", "n't", "cannot", "nicht", "kein", "pas", "plus", "non ") +
@@ -96,7 +100,8 @@ private enum class Sign(
 
     fun mayBeIn(text: String): Boolean = stems.any { it in text }
 
-    fun isIn(sentence: String): Boolean = mayBeIn(sentence) && words.any { it.containsMatchIn(sentence) }
+    fun isIn(sentence: String): Boolean =
+        mayBeIn(sentence) && words.any { it.containsMatchIn(sentence) } && saysNot?.containsMatchIn(sentence) != true
 }
 
 private const val NO =

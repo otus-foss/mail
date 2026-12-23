@@ -44,7 +44,9 @@ private val ANOTHER_OF_THEIRS =
 /** "The clinic has flooded and everything on Thursday is off". */
 private val EVERYTHING =
     foldedRegex(
-        """(?<![\p{L}])(?:everything|alles|tout|tutto) (?:[^ .!?,]{1,14} ){0,5}?(?:is|are|ist|est|è)(?![\p{L}])""",
+        """(?<![\p{L}])(?:(?:everything|alles|tout|tutto) (?:[^ .!?,]{1,14} ){0,5}?(?:is|are|ist|est|è)|""" +
+            """(?:the whole|the entire|den ganzen|toute la|tutta la) (?:evening|night|day|abend|tag|soirée|serata))""" +
+            """(?![\p{L}])""",
     )
 
 /** A booking fee is a fee, and a lunch break is no lunch. */
@@ -108,7 +110,7 @@ private val ARTICLE =
             """le|la|les|un|une|ce|cet|cette|mon|ma|mes|notre|nos|son|sa|ses|leur|""" +
             """il(?! (?:a|est|sera|y)(?![\p{L}]))|lo|""" +
             """i(?= \p{L}{2,}i(?![\p{L}]))|gli|uno|una|mi[oa]|nostr[oaie]|miei)""" +
-            """(?![\p{L}])|(?<![\p{L}])l'""",
+            """(?![\p{L}])|(?<![\p{L}])l'(?!(?:ho|ha|hai|abbiamo|ai|avons|avez)(?![\p{L}]))""",
     )
 
 private val PLACED =
@@ -150,7 +152,10 @@ internal const val CALLED_OFF_THING =
         """train|ticket|concert|show|performance|event|\p{L}{0,20}termin[es]?|besuch|besichtigung|""" +
         """gespräch|treffen|kontrolle|untersuchung|behandlung|sitzung|\p{L}{0,20}stunde|\p{L}{0,20}kurs[es]?|""" +
         """verkostung|weinprobe|dégustation|degustazione|""" +
-        """führung|fahrt|flug|zug|\p{L}{0,20}(?:buchung|reservierung|reise)|tisch|vorstellung|konzert|""" +
+        """führung|fahrt|flug|zug|\p{L}{0,12}tour(?:nee)?|lesung|vortrag|aufführung|""" +
+        """premiere|festival|\p{L}{0,12}feier|""" +
+        """party|reading|talk|lecture|gig|match|soirée|fête|conférence|serata|conferenza|festa|""" +
+        """\p{L}{0,20}(?:buchung|reservierung|reise)|tisch|vorstellung|konzert|""" +
         """ausflug|spaziergang|walk|outing|balade|sortie|gita|\p{L}{0,8}essen|lunch|dinner|déjeuner|dîner|""" +
         """pranzo|cena|""" +
         """créneau|slot|rendez-vous|rdv|visite|séance|cours|leçon|entretien|contrôle|examen|atelier|réunion|voyage|""" +

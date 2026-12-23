@@ -17,6 +17,7 @@ internal fun mayBeOff(sentence: String): Boolean =
             (saysDoesNotHappen(sentence) || DROPS_OUT.containsMatchIn(sentence)) && namesADay(sentence) &&
                 !leavesTheVisit(sentence)
         ) ||
+        (saysTheServiceIsOff(sentence) && !isNoNews(sentence) && !isAboutAnother(sentence)) ||
         isClosedThen(sentence)
 
 private fun namesADay(sentence: String): Boolean = A_DAY.containsMatchIn(withEachDaySpoken(sentence))
@@ -24,7 +25,8 @@ private fun namesADay(sentence: String): Boolean = A_DAY.containsMatchIn(withEac
 private val A_DAY = foldedRegex("""(?<![\p{L}])$NAMED_DAY(?![\p{L}])""")
 
 private fun callsItOff(sentence: String): Boolean {
-    val words = PLACE_MOVED.replace(sentence, " ")
+    // "Nothing more for you to do" denies nothing of what was done.
+    val words = NOTHING_LEFT_TO_DO.replace(PLACE_MOVED.replace(sentence, " "), "")
     return CALLING.containsMatchIn(words) &&
         (BY_THE_SENDER.containsMatchIn(words) || DONE.containsMatchIn(words)) &&
         !leavesTheVisit(words)
@@ -91,6 +93,16 @@ private const val CALL_WORDS =
 
 internal val CALLING = foldedRegex("""(?<![\p{L}])$CALL_WORDS(?![\p{L}])""")
 
+private val NOTHING_LEFT_TO_DO =
+    foldedRegex(
+        """,? (?:(?:so|and|also|donc|quindi|und) )?(?:(?:there(?:'s| is) )?nothing (?:(?:more|else|further) )?""" +
+            """(?:for you )?(?:to do|you need to do)|you (?:needn't|don't need to|do not need to|don't have to) """ +
+            """do (?:anything|a thing)(?: else)?|(?:ihr|sie|du) (?:müsst|müssen|musst|braucht|brauchen|brauchst) """ +
+            """(?:sonst )?nichts(?: weiter| mehr)? (?:zu )?(?:tun|unternehmen)|""" +
+            """(?:vous n'avez|tu n'as) (?:plus )?rien(?: d'autre)? à faire|aucune démarche(?: de votre part)?|""" +
+            """(?:lei )?non (?:deve|dovete|devi) fare (?:più )?(?:nulla|niente|altro))""",
+    )
+
 /** "Wir müssen den Termin nicht absagen", "we haven't had to cancel". */
 private val NEGATED =
     foldedRegex(
@@ -139,6 +151,8 @@ private val DONE =
         """(?<![\p{L}])(?:$AUXILIARY(?: [^ .!?]{1,20}){0,6}? $PARTICIPLE|""" +
             """$PARTICIPLE(?: [^ .!?]{1,20}){0,3}? $AUXILIARY|""" +
             """(?:is|are)(?: now)? off(?! (?:sick|ill|work|duty|today|on|for|until))|salta(?:no)?|slitta(?:no)?|""" +
+            """(?:has|have) had to (?:cancel|postpone)|(?:a|ont) dû (?:annuler|reporter)|""" +
+            """(?:ha|hanno) dovuto (?:annullare|rinviare)|""" +
             """fällt|findet|finden|""" +
             """wird(?: \p{L}{1,14}){0,4}? nichts)(?![\p{L}])""",
     )
@@ -155,7 +169,7 @@ private fun isOwed(clause: String): Boolean = OWED_MONEY.containsMatchIn(clause)
 /** "L'ancienne facture, elle, a été annulée" is one clause. */
 private val AS_ONE_CLAUSE = Regex(""", (?:elle|lui|il),""")
 
-private val OWED_MONEY =
+internal val OWED_MONEY =
     foldedRegex(
         """(?<![\p{L}])(?:$BILL_NOUN|payment|\p{L}{0,12}zahlung|paiement|pagamento|refund|erstattung|""" +
             """remboursement|rimborso)(?![\p{L}])""",

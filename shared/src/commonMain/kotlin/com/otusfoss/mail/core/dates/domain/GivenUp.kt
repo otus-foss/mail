@@ -49,6 +49,9 @@ private val OF_A_LIST =
 private const val FEW_WORDS = """(?:\p{L}{1,12} ){0,3}?"""
 private const val ANOTHER_TIME = """(?:(?:a |an )?(?:new|another|different) (?:date|day|time|slot|appointment))"""
 
+private const val HELD_FOR_YOU =
+    """(?:table|place|spot|seat|slot|booking|reservation|tisch|platz|tavolo|posto|prenotazione)"""
+
 private val GIVEN_UP =
     listOf(
         // Removed.
@@ -58,6 +61,14 @@ private val GIVEN_UP =
         """(?:vous (?:ai|avons)|t'ai) (?:bien )?(?:retirée?|enlevée?|rayée?|désinscrite?)s?""",
         """(?:la |l'|ti |vi )(?:ho|abbiamo) (?:tolt|cancellat|rimoss|depennat)\p{L}""",
         """(?:freed(?: up)?|given away|let go of) (?:your|the) $CALLED_OFF_THING""",
+        // A table or a place given back.
+        """(?:let|given|handed) (?:your|the) (?:\p{L}{1,12} ){0,2}?$HELD_FOR_YOU (?:go|up|back)""",
+        """(?:rendu|libéré|laissé) (?:votre|ta) (?:table|place|créneau)""",
+        // "Disdetto" also ends a plan, so what is given up stands here by name.
+        """(?:lasciato libero|liberato|disdetto) (?:il|la) (?:(?:suo|sua|tuo|tua|vostro|vostra) )?$HELD_FOR_YOU""",
+        """(?:tavolo|posto) (?:[^.!?,]{0,30}? )?(?:l'ho|lo ho|l'abbiamo) (?:già )?(?:disdetto|annullato|cancellato)""",
+        """(?:können|kann)(?: wir| ich)? (?:ihre|eure|deine|ihren|euren|deinen) (?:feier|fest|reservierung|""" +
+            """tisch|buchung) [^.!?]{0,30}?nicht (?:ausrichten|durchführen|annehmen|halten)""",
         """aus (?:dem|unserem) (?:kalender|plan|terminplan) (?:genommen|gelöscht|gestrichen|entfernt)""",
         """(?:termin|platz|tisch) (?:wieder )?freigegeben|libéré (?:votre|le|la)|liberato (?:il|la)""",
         """(?:i|we)(?:'ve| have)? taken it (?:out|off)""",
@@ -105,4 +116,5 @@ private val GIVEN_UP_STEMS =
         listOf("gone to", "gegangen", "out of", "scrapp", "passen", "impasse", "taken it", "given to") +
         listOf("vergeben", "attribu", "donne", "assegnat", " dat", " no ", "gibt kein") +
         listOf("pas de", "nessun", "niente") +
+        listOf(" go", " up", " back", "rendu", "libere", "laisse", "lasciato", "disdetto", "nicht aus") +
         listOf("serve", "occorre", "dobbiamo", "there won't", "there will not", "there isn't", "there is not")
