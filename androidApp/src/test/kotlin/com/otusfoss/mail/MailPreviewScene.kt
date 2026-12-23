@@ -3,6 +3,8 @@ package com.otusfoss.mail
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -74,18 +76,25 @@ internal fun PreviewInbox(
     }
 }
 
+/** The open preview of a held row. */
+internal val previewPane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Preview")
+
 /** Holds the row with [text], which opens its preview while nothing is selected. */
 internal fun ComposeTestRule.hold(text: String) {
     onNodeWithText(text).performTouchInput { longClick() }
     waitForIdle()
 }
 
-/** Runs the open preview's [action], once its menu has stayed in place long enough to take taps. */
-internal fun ComposeTestRule.previewAction(action: String) {
-    mainClock.advanceTimeBy(MENU_SETTLES_MILLIS)
-    onNode(hasText(action) and hasClickAction()).performClick()
-    waitForIdle()
-}
+/**
+ * Runs the open preview's [action]. The menu takes no taps until it has stayed in place for a moment,
+ * and the mail's body moves it once more when it loads. So this taps again while the preview is open.
+ */
+internal fun ComposeTestRule.previewAction(action: String) =
+    waitFor {
+        mainClock.advanceTimeBy(MENU_SETTLES_MILLIS)
+        onNode(hasText(action) and hasClickAction()).performClick()
+        onAllNodes(previewPane).fetchSemanticsNodes().isEmpty()
+    }
 
 /** Starts selecting with the row with [text], from its preview. */
 internal fun ComposeTestRule.startSelecting(text: String) {
