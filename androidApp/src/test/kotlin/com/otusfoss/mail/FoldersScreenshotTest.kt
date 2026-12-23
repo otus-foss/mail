@@ -96,10 +96,11 @@ class FoldersScreenshotTest {
     /** Signs in as Ada and opens Folders & rules once the mail and rules have loaded. */
     private fun openFolders() {
         compose.show { App(services = server.services(), behaviorState = MailBehaviorState()) }
-        // Suggestions come from loaded mail, and the Rules rows from the loaded script.
+        // Suggestions come from loaded mail.
         compose.waitForText("Welcome")
-        compose.waitForCall(server, "SieveScript/get")
         compose.openSettings("Folders & rules")
+        // The Rules row and the folders' rule chips come from the script, some time after the request for it.
+        compose.waitForText("1 rule")
         compose.waitForNode(hasText("Amazon") and hasClickAction() and !isSelectable())
         compose.waitForIdle()
     }

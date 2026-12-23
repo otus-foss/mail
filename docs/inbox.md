@@ -92,7 +92,7 @@ Has files, This month), the people and first three messages that match, and "Sho
 Show all or the keyboard's search key puts every result in the list under the field, with the
 People, Date, and Accounts pills. The chevron closes search. The filter panel and the account
 switcher open inside the panel the same way, over a scrim, with a grab handle; back, a tap
-outside, or a swipe up closes them. While rows are selected the header shows ✕, "N selected",
+outside, or a swipe up closes them. The action bar stays bright above the scrim and keeps working. While rows are selected the header shows ✕, "N selected",
 and Select all.
 
 ## Strips above the list
@@ -169,7 +169,7 @@ failed empty load offers Try again.
 
 ### How a search finds mail
 
-A search shows the union of two answers.
+A search, and the page of a [saved view](#saved-views) with a text, shows the union of two answers.
 
 - **The device** matches the mail it holds on every keystroke. `SearchableMail` sorts the list and
   lowercases its text once, and keeps its last answer, which the list, its bar, and the search room
@@ -533,7 +533,14 @@ A view is a list the user saved under a name: its filters, sort order, and searc
   accounts cannot be saved, because the filters hold one account.
 - The view's page (`MailPage.View`) is a list page like any other. Changing its filters narrows it
   for now; Reset and **Clear search and filters** return to the view's own. The search field starts
-  with the view's text. That text matches loaded mail, as every search does.
+  with the view's text.
+- The server runs a view's filters as it does any page's. The four it has no condition for (Needs my
+  reply, Awaiting reply, Conversations, and Calendar invites) are checked on the loaded threads.
+- A view with a text loads its list, and the server searches all of the view's mail for the text at
+  the same time (`InboxFeedState.ownSearch`). The page shows the matches in the list and what the
+  server found. Scrolling loads more found mail first, then more of the list. Offline, or on a
+  server that cannot search, the matches on the device stay. Only the list names an account it
+  cannot reach.
 - **Edit view** in the same bar opens the editor: the name, every filter whatever the panel's
   settings leave out, the sort order, and **Delete view**. Save needs one filter or search text.
 - A folder or account that no longer exists narrows nothing, so the other filters keep working. It

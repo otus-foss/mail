@@ -118,6 +118,17 @@ class SavedViewsTest {
         compose.onNodeWithContentDescription("Open filters, 1 active").assertIsDisplayed()
     }
 
+    /** No row holds the text, so only the server's answer can show the mail. */
+    @Test
+    fun aViewShowsMailOnlyTheServerFindsItsTextIn() {
+        val filters = InboxFilters(status = ReadStatus.Unread)
+        val scene = SavedViewScene(compose, SavedView("bills", "Bills", filters, query = "invoice")).apply { show() }
+        compose.onNodeWithText("Welcome").assertIsDisplayed()
+        compose.onNodeWithText("Search Bills").assertIsDisplayed()
+        val searches = compose.callsWith(scene.server, "Email/query", """"text":"invoice"""")
+        assertTrue(searches.toString(), searches.all { """"notKeyword":"${'$'}seen"""" in it })
+    }
+
     @Test
     fun deletingTheOpenViewAsksFirstAndReturnsToTheInbox() {
         val twin = SavedView("twin", SavedViewScene.unread.name, query = "order")

@@ -28,8 +28,8 @@ internal class InboxOverlays(
     /** Whether one of them, or [state]'s search surface, covers the list. */
     fun cover(state: InboxState): Boolean = filters.isOpen || accountsOpen || state.searchSurfaceOpen
 
-    /** Whether one of them covers the whole page, the control panel and action bar too. */
-    fun coverPage(): Boolean = accountsOpen
+    /** Whether one of them covers the list and the control panel. The action bar stays in reach. */
+    fun coverList(): Boolean = accountsOpen
 }
 
 @Composable

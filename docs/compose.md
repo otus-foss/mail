@@ -107,9 +107,9 @@ With the keyboard down, the bar uses the **Compose** layout: Attach and Discard,
 main button. In Fixed mode it shows the shared layout, and every action except Send and Discard
 is disabled there. Attach picks files; it is disabled where the platform has no picker, which
 is iOS for now. Send is enabled once the draft has a From address, at least one recipient, and
-every attached file uploaded to its account. The main button then reads "Send to" above
-the first recipient's first name with their avatar, or a count for several. Accessibility
-services read it as "Send, to Grace Hopper".
+every attached file uploaded to its account. The main button reads "Send" over the recipient's first
+name, with their avatar at the start. For several it shows the first two avatars and a count, such as
+"4 people". Accessibility services read it as "Send, to Grace Hopper".
 
 With the keyboard up, the formatting row replaces the bar: Attach, then Bold, Italic, Bulleted
 list, Numbered list, Link, and Clear formatting, with a compact Send at the end. Attach and Send
@@ -416,7 +416,8 @@ the server needs the same. The **Send later** sheet offers This evening at
 Pick date and time, within the server's limit. Choosing one only picks the time: the sheet closes,
 the page stays open, and a notice above the bar says "Scheduled for Mon 19 Oct, 8:00" with Change,
 which opens the sheet again; once a time is set the sheet also offers Send now. The main button
-then reads "Sends to" with the schedule-send symbol. Send sends with an explicit envelope whose `mailFrom`
+then shows the day in place of the avatars, "Send" over "8:00, 4 people" or "8:00, Grace", and the
+schedule-send symbol. Accessibility services read the whole date, the time, and the people. Send sends with an explicit envelope whose `mailFrom`
 carries `HOLDUNTIL` (RFC 4865), closes the page, and shows "Scheduled for Mon 19 Oct, 8:00" with Undo.
 The scheduled copy waits in the Scheduled folder without `$draft`. Undo sets the submission's
 `undoStatus` to `canceled`. Only after the server confirms cancellation does Mail mark the copy
