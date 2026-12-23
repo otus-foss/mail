@@ -24,7 +24,7 @@ class MoneyArrivedTest {
             "Your insurer has settled the bill in full.",
             "Ihr Konto ist ausgeglichen. Besten Dank.",
             "Votre mutuelle a réglé la totalité.",
-            "Lei non deve fare nulla.",
+            "Per questa fattura Lei non deve fare nulla.",
         )
 
     @Test

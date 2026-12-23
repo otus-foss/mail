@@ -53,7 +53,7 @@ internal fun withdrawals(mail: DateMail): List<Withdrawal> {
     val words = mail.foldedTexts + title
     val callsOff = words.any(::maySpeakOfAVisit)
     // Reading lines costs as much as finding their dates, so a mail without a word for any of this is not read.
-    if (!callsOff && words.none { speaksOfABill(it) || A_PLAN.containsMatchIn(it) }) return emptyList()
+    if (!callsOff && words.none(::maySpeakOfADeadline)) return emptyList()
     val body = mail.bodies.flatten()
     val lines = body + dateLines(subject)
     val sentences = lines.distinctSentences()
@@ -62,17 +62,21 @@ internal fun withdrawals(mail: DateMail): List<Withdrawal> {
     return visits +
         listOfNotNull(
             Withdrawal(DateKind.Due).takeIf {
-                takesBackABill(title, lines, sentences, paidOn = saysPaidOn(mail))
+                takesBackADeadline(title, lines, sentences, paidOn = saysPaidOn(mail))
             },
         ) +
         plans.map { Withdrawal(it) }
 }
 
+private fun maySpeakOfADeadline(text: String): Boolean =
+    speaksOfABill(text) || namesMoney(text) || mayTakeBackAPaper(text) || A_PLAN.containsMatchIn(text)
+
 /**
- * Whether the mail says that a bill is cancelled, credited or paid. A mail that asks for money is a
- * new bill, so there only news of this payment counts, and a part payment leaves the rest due.
+ * Whether the mail says that a bill is cancelled, credited or paid, or that a paper is no longer due.
+ * A mail that asks for money is a new bill, so there only news of this payment counts, and a part
+ * payment leaves the rest due.
  */
-private fun takesBackABill(
+private fun takesBackADeadline(
     title: String,
     lines: List<DateLine>,
     sentences: List<String>,
@@ -83,16 +87,23 @@ private fun takesBackABill(
     // Most often nothing is dropped, and one reading of the page does for both.
     val body = if (above.size == lines.size) whole else Money(above)
     return saysBillOff(title, whole, lines) ||
-        (!BILL_REPLACED.containsMatchIn(whole.page) && whole.sentences.any { saysTheBillIsGone(it.words) }) ||
+        // The body alone: a reply's subject still asks for the "missing documents".
+        (!body.asksForMoney && saysThePaperIsSettled(body.sentences.map { it.words })) ||
+        (!BILL_REPLACED.containsMatchIn(whole.page) && whole.sentences.any { saysTheBillIsGone(it.words, title) }) ||
         (
             sentences.none(UNSETTLED::containsMatchIn) &&
                 !body.leavesARest &&
                 (
                     paidOn || saysPaid(title, body, dueAhead = ASKS_TO_PAY.containsMatchIn(whole.page)) ||
-                        (!body.asksForMoney && body.sentences.any { saysTheMoneyIsIn(it.words, title) })
+                        (!body.asksForMoney && body.saysMoneyIsIn(title, namesMoney(whole.page)))
                 )
         )
 }
+
+private fun Money.saysMoneyIsIn(
+    title: String,
+    namesMoney: Boolean,
+): Boolean = sentences.any { saysTheMoneyIsIn(it.words, title, namesMoney) }
 
 /** Whether a plan or a trial is over. A changed plan goes on. */
 private fun endsAPlan(sentences: List<String>): Boolean =
