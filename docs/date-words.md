@@ -39,8 +39,8 @@ whether the sender can be trusted.
    14th", "den 29.") is the next such day that falls on that weekday (`WeekdayDates.kt`). A list of
    days that writes its month once ("5, 12 et 19 mai", "March 4, 11 and 18", `ListedDays.kt`) is one
    date whose days come one after another: the first still to come speaks, and never the last. A
-   sentence that calls such days off takes back each of them.
-   Two days need "and" or its like, and a stretch ("between 5 and 12 May") is no list.
+   sentence that calls such days off takes back each of them. Two days need "and" or its like, and a
+   stretch ("between 5 and 12 May") is no list.
 4. **Phrases.** Each kind has its own phrases, in `DuePhrases.kt`, `LimitLabels.kt`,
    `RenewalPhrases.kt`, `TrialPhrases.kt`, `EventPhrases.kt`, `TravelLabels.kt`, and
    `ComingPhrases.kt`. Only a colon, a dash, a weekday, an amount, a time, and up to three small
@@ -103,33 +103,33 @@ whether the sender can be trusted.
    a day, also after "si ricorda che". One that is nobody's ("nessun modulo"), a firm's, or coming
    back to the reader ("a voi") is none, and neither is a parcel that "va consegnato".
 7. **Something due.** "due", "payable", "fällig", and their kin need a word for a bill or a form
-   unless they label, since a baby and a version are due too. A day fixed for the reader's own paper is due ("le délai pour
-   déposer votre déclaration est fixé au", "il termine per presentare la dichiarazione è fissato
-   al"), one for a candidature or an offer is not. "Faites votre déclaration avant le" commands, and
-   "senden Sie uns den Fragebogen bis … zurück" asks for a form back, unless the mail seeks an
-   opinion. A sum earlier in the sentence names
-   what is due ("£40 for February, due on"), and a sum beside "Échéance" makes it a bill's.
-   "deadline" needs something to hand in or answer, also with words between ("the deadline to enroll
-   is"). "return by", "register by", and "sign up by" need something borrowed, filled in, or
-   attended, and a petition asks nothing. A word for what is due and a word for the limit count as
-   one phrase ("due no later than", "zahlbar bis spätestens", "à régler au plus tard le"), and say
-   nothing of what is due by themselves. A "filing deadline" or a "deadline for" something is told
-   to everyone, and counts only as a label, or when its sentence names the reader or a request
-   stands in it or the next. "You have until … to" counts before paying, returning, replying,
-   sending, enrolling, or submitting, not before claiming. "scadenza" needs a word about a bill in
-   the sentence, beside it, or in the subject. "Échéance:" with its colon is a bill's unless a
-   contract or a card is named, and without a colon it needs the bill. A job advert's closing day is
-   no due date. Nor is a day that "was due", a birth's due date, an "Einsendeschluss" with nothing
-   to hand in, goods of an order to send back, or work someone else takes on ("Our accountant is on
-   it", "Dora pays it"). Nothing is owed for a survey, a contest, a gift in return, a donation, a
-   vote, or a call for papers, for a reminder or a task that is someone else's, for money that comes
-   to the reader, or for the day a term deposit matures. A short label that ends in a word for a
-   limit is a deadline too, whatever it names ("Unterlagen bis", "Documents needed by", "À rendre
-   avant le", "Consegna entro"), with the date after it or in the next cell. It has at most two
-   words before the limit, or a colon after it, which a sentence has not. One of an offer, a
-   delivery, opening hours, validity, an order, a job application, or a contract's term is none, and
-   neither is one that says who did something. A day until which the reader may cancel for free is
-   never a day to pay or to keep ("Kostenlos stornierbar bis", "Cancellazione gratuita entro").
+   unless they label, since a baby and a version are due too. A day fixed for the reader's own paper
+   is due ("le délai pour déposer votre déclaration est fixé au", "il termine per presentare la
+   dichiarazione è fissato al"), one for a candidature or an offer is not. "Faites votre déclaration
+   avant le" commands, and "senden Sie uns den Fragebogen bis … zurück" asks for a form back, unless
+   the mail seeks an opinion. A sum earlier in the sentence names what is due ("£40 for February,
+   due on"), and a sum beside "Échéance" makes it a bill's. "deadline" needs something to hand in or
+   answer, also with words between ("the deadline to enroll is"). "return by", "register by", and
+   "sign up by" need something borrowed, filled in, or attended, and a petition asks nothing. A word
+   for what is due and a word for the limit count as one phrase ("due no later than", "zahlbar bis
+   spätestens", "à régler au plus tard le"), and say nothing of what is due by themselves. A "filing
+   deadline" or a "deadline for" something is told to everyone, and counts only as a label, or when
+   its sentence names the reader or a request stands in it or the next. "You have until … to" counts
+   before paying, returning, replying, sending, enrolling, or submitting, not before claiming.
+   "scadenza" needs a word about a bill in the sentence, beside it, or in the subject. "Échéance:"
+   with its colon is a bill's unless a contract or a card is named, and without a colon it needs the
+   bill. A job advert's closing day is no due date. Nor is a day that "was due", a birth's due date,
+   an "Einsendeschluss" with nothing to hand in, goods of an order to send back, or work someone
+   else takes on ("Our accountant is on it", "Dora pays it"). Nothing is owed for a survey, a
+   contest, a gift in return, a donation, a vote, or a call for papers, for a reminder or a task
+   that is someone else's, for money that comes to the reader, or for the day a term deposit
+   matures. A short label that ends in a word for a limit is a deadline too, whatever it names
+   ("Unterlagen bis", "Documents needed by", "À rendre avant le", "Consegna entro"), with the date
+   after it or in the next cell. It has at most two words before the limit, or a colon after it,
+   which a sentence has not. One of an offer, a delivery, opening hours, validity, an order, a job
+   application, or a contract's term is none, and neither is one that says who did something. A day
+   until which the reader may cancel for free is never a day to pay or to keep ("Kostenlos
+   stornierbar bis", "Cancellazione gratuita entro").
 8. **Dates a phrase never takes.** A date that its sentence gives as an example ("for example", "per
    esempio") is none. A phrase followed by a term ("due within 14 days", "zahlbar innert 30 Tagen",
    "due upon receipt") gives nothing. A document's own date ("invoice date", "Rechnungsdatum",
@@ -215,10 +215,10 @@ whether the sender can be trusted.
 
     Somebody of the sender's who comes to the reader is read by its parts (`ComingToYou.kt`): "our",
     "unser", "notre" or "il nostro" with a name, a coming, and where to ("in your flat", "zu Ihnen",
-    "chez vous", "da lei"). So is a sender who comes ("we'll come to you", "wir kommen … zu
-    Ihnen", never "come back to you") or does the job ("Vengo io a montarla", "Wir montieren Ihre
-    Küche"). "New" in such a sentence advertises nothing, and "Passt Ihnen der Tag
-    nicht?" below is small print.
+    "chez vous", "da lei"). So is a sender who comes ("we'll come to you", "wir kommen … zu Ihnen",
+    never "come back to you") or does the job ("Vengo io a montarla", "Wir montieren Ihre Küche").
+    "New" in such a sentence advertises nothing, and "Passt Ihnen der Tag nicht?" below is small
+    print.
 
     Other ways to say a visit: the reader is put down for it ("we've got you down", "habe ich Sie …
     eingetragen"), someone passes by to do the job ("je passe poser", "passeremo a ripararla"), the
@@ -298,23 +298,23 @@ whether the sender can be trusted.
     needs no colon. A block's day stands as the new one, with its hour, under or beside a line that
     announces it ("Neues Datum", "Ecco il nuovo appuntamento", "New visit", "Nouvelle date"), when
     the subject or a line says that something moved (`MovedBlock.kt`). "Est repoussé au" is such a
-    word. A day asked about, offered, or called the old one is not marked, and neither is
-    a block whose subject or text moves a deadline, payment, or delivery. A mail that gives a visit one new day in words no phrase knows ("that works for
-    me, so it's Thursday at 11:00") has that day as its own (`NewDay.kt`), when it speaks of meeting
-    the reader and states no other event day. An offer ("can see you"), a day that is full, and a
-    day the mail calls off give none.
+    word. A day asked about, offered, or called the old one is not marked, and neither is a block
+    whose subject or text moves a deadline, payment, or delivery. A mail that gives a visit one new
+    day in words no phrase knows ("that works for me, so it's Thursday at 11:00") has that day as
+    its own (`NewDay.kt`), when it speaks of meeting the reader and states no other event day. An
+    offer ("can see you"), a day that is full, and a day the mail calls off give none.
 
     A day someone booked, paid, or must change by is no visit, and neither is the day a booking was
     confirmed or, without a time, the day the mail arrived. An event's time is read from right after
     its date, for a trip or a sentence also from before it, or from the "Time" row under a "Date" or
     an "Appointment" row. In French, "à 14 heures" and "à 8 heures 30" are hours, as "14h" is. Hours
-    without "à" count an amount, as does "heures de", "heures avant", or "heures à l'avance", and
-    "à dix heures" in words gives no time. A visit that another rule read without a time takes the one a label puts
-    right under its day ("Date", the day, "Heure", "15h00"). Italian "alle 13" after an Italian date
-    is 13:00; German "alle 13" counts heads. In "Doors 7pm, show 8pm" the show is the start. A range
-    after "between", "zwischen", "entre", or "tra" is one time, "4 o'clock in the afternoon" is
-    16:00, and "alle 8 e mezza" is 8:30 (`SpokenHour.kt`). A time zone, by its short name or in
-    words, drops the time.
+    without "à" count an amount, as does "heures de", "heures avant", or "heures à l'avance", and "à
+    dix heures" in words gives no time. A visit that another rule read without a time takes the one
+    a label puts right under its day ("Date", the day, "Heure", "15h00"). Italian "alle 13" after an
+    Italian date is 13:00; German "alle 13" counts heads. In "Doors 7pm, show 8pm" the show is the
+    start. A range after "between", "zwischen", "entre", or "tra" is one time, "4 o'clock in the
+    afternoon" is 16:00, and "alle 8 e mezza" is 8:30 (`SpokenHour.kt`). A time zone, by its short
+    name or in words, drops the time.
 15. **Tables.** A label alone on its line may take the date on the next line. It does not when the
     line above is another date's label, or could be a label while a second date stands under no
     label of its own within the next eight lines (`LabelColumns.kt`), and it never takes the first
@@ -344,33 +344,33 @@ whether the sender can be trusted.
     `BlockWords.kt`): "Date" with a time within six lines, in any order, one per line, side by side,
     or as headings over rows, with a form's row of dots or a part of the day ("vormittags") between
     a label and its value. "Start", "Beginn", "Début", "Inizio" and "Departure" beat "Time", and
-    both beat "Doors" or "Einlass". A trip's line may name its two ends and its weekday before the day ("Outward: A to B, Monday
-    2 August, departs 09:00"), and an advert's line that does is none. "Abflug: Zürich, 11:50" and
-    "Ab: Freiburg Hbf 15:36" give the time of leaving. A total under a table of trips hides no leg,
-    and a freight's departure is no trip. A time beside the day or alone under it counts too, under
-    a
-    start's label or in a mail about a ticket or a journey, where it stands after the arrival day. A
-    "Departure" time also goes with the one day a mail names, but a receipt prints the day it
-    arrives: a day with no label, or with a time only beside it, says nothing when it is that day.
-    After a time's label "16.34" is a time, and a station may stand between. Of the days a trip
-    leaves on, and of the rows of one day, the first is the one. A leg is read however its cells
-    were cut (`TripLegs.kt`): a heading such as "Outbound" with its day over the first time within
-    three lines, under a flight number or a table's headings; or a word for leaving, such as
-    "Depart", "Collect" or "Andata", over a day of its own and then its time. Where a table has no
-    column of times, the column of the place a trip leaves from ("Von", "From", "Da") has it. Where
-    the way back is headed the same way, also with its own day in the same cell, or two ends stand
-    side by side, as "Pick-up" and "Drop-off", that is a trip whatever the mail says of orders.
-    Where the departures stand in one column beside a column of arrivals, the first row under them
-    gives the time of the day the mail names. A flight's number and place may stand between its day
-    and its time ("Sat 27 Mar, SK 418, Manchester 07:05 to Lisbon"). "New departure", "Your new
-    train" and their kin (a "New train" that is not yours is news) give the new day when a time
-    stands with it, and "New departure time" the new time. A line ruled under headings ends no
-    table, and a first row that a break inside a cell cut short is still read. The subject, the
-    first lines or the rows must name a visit, a trip or a show, and speak of no goods, payment,
-    sign-in, survey, maintenance or numbered support ticket, nor be a mail that asks its reader to
-    sign up. A gift voucher ("billet cadeau") is no ticket. An order or a total counts against it
-    unless a ticket, a seat, a venue or the like stands there too. Headings over rows are judged
-    with the whole table, not with the rows beside one, and a row that says it is off gives nothing.
+    both beat "Doors" or "Einlass". A trip's line may name its two ends and its weekday before the
+    day ("Outward: A to B, Monday 2 August, departs 09:00"), and an advert's line that does is none.
+    "Abflug: Zürich, 11:50" and "Ab: Freiburg Hbf 15:36" give the time of leaving. A total under a
+    table of trips hides no leg, and a freight's departure is no trip. A time beside the day or
+    alone under it counts too, under a start's label or in a mail about a ticket or a journey, where
+    it stands after the arrival day. A "Departure" time also goes with the one day a mail names, but
+    a receipt prints the day it arrives: a day with no label, or with a time only beside it, says
+    nothing when it is that day. After a time's label "16.34" is a time, and a station may stand
+    between. Of the days a trip leaves on, and of the rows of one day, the first is the one. A leg
+    is read however its cells were cut (`TripLegs.kt`): a heading such as "Outbound" with its day
+    over the first time within three lines, under a flight number or a table's headings; or a word
+    for leaving, such as "Depart", "Collect" or "Andata", over a day of its own and then its time.
+    Where a table has no column of times, the column of the place a trip leaves from ("Von", "From",
+    "Da") has it. Where the way back is headed the same way, also with its own day in the same cell,
+    or two ends stand side by side, as "Pick-up" and "Drop-off", that is a trip whatever the mail
+    says of orders. Where the departures stand in one column beside a column of arrivals, the first
+    row under them gives the time of the day the mail names. A flight's number and place may stand
+    between its day and its time ("Sat 27 Mar, SK 418, Manchester 07:05 to Lisbon"). "New
+    departure", "Your new train" and their kin (a "New train" that is not yours is news) give the
+    new day when a time stands with it, and "New departure time" the new time. A line ruled under
+    headings ends no table, and a first row that a break inside a cell cut short is still read. The
+    subject, the first lines or the rows must name a visit, a trip or a show, and speak of no goods,
+    payment, sign-in, survey, maintenance or numbered support ticket, nor be a mail that asks its
+    reader to sign up. A gift voucher ("billet cadeau") is no ticket. An order or a total counts
+    against it unless a ticket, a seat, a venue or the like stands there too. Headings over rows are
+    judged with the whole table, not with the rows beside one, and a row that says it is off gives
+    nothing.
 
     Of a table that sets "Before" beside "Now", only the "Now" column is read (`FormerColumns.kt`).
 
@@ -415,8 +415,8 @@ whether the sender can be trusted.
     started and never finished gives nothing, and neither does another person's rent ("Sarah's rent
     is due"), also when "just so you know" or "comme tu sais" comes before it.
 17. **Agreement.** All mentions of a kind must fit one day. Of two instalments, each named as one
-    ("Prima rata" over "Seconda rata"), the earlier counts. Two different times leave an event without a time. A trial and a renewal on
-    the same day are the trial.
+    ("Prima rata" over "Seconda rata"), the earlier counts. Two different times leave an event
+    without a time. A trial and a renewal on the same day are the trial.
 
 Each date keeps the words it was read from, at most about 120 characters, with the place of the date
 in them. A body is quoted before the subject.

@@ -38,6 +38,7 @@ class TimeBesideDayDatesTest {
             mail("Visita", "La aspettiamo sabato 20 novembre alle 8 e mezza.", "Event 2027-11-20 08:30"),
             mail("Visita", "La aspettiamo sabato 20 novembre alle 9 e un quarto.", "Event 2027-11-20 09:15"),
             mail("Visite", "Nous vous attendons le samedi 20 novembre à 18h et demie.", "Event 2027-11-20 18:30"),
+            mail("Visite", "Nous vous attendons le samedi 20 novembre à 14 heures et demie.", "Event 2027-11-20 14:30"),
             mail("Visite", "Nous vous attendons le samedi 20 novembre dès 15h.", "Event 2027-11-20 15:00"),
         )
 
