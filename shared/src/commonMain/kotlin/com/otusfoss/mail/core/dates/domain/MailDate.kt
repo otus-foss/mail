@@ -51,6 +51,8 @@ data class MailDate(
     val found: LocalDate? = null,
     /** The uid the mail's calendar file gives the event, which its calendar event takes. */
     val uid: String? = null,
+    /** The month a bill is for, when its mail names one, which need not be the month it is due in. */
+    val billed: Int? = null,
 )
 
 /** The number of [MailDate.booking], without the part of the trip it is for. */

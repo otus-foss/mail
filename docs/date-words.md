@@ -537,6 +537,13 @@ cannot be an hour ("die 184,30"). "Nothing to do" counts only in a mail that nam
 money that goes to the reader, a part of the sum, something on top, one thing that is free ("nothing
 to pay for delivery, the rest is as invoiced"), and another month's bill do not count.
 
+The month a bill is for need not be the month it is due in: a premium for May may be due on 30 April.
+A due date keeps that month when its mail names one (`BilledMonth.kt`: "Prämienrechnung Mai 2027",
+"your April invoice", "facture de mai"), in its subject, or as the one month of its text. A later
+mail that names another one that way ("Ihre Zahlung für den Monat April") leaves the date. "Paid in
+April" and "12 April" name the day of paying, and a sentence about the next bill or one the reader
+has already is not counted. When either mail names no month, the later one takes the date as before.
+
 A deadline need not be money (`PaperSettled.kt`). A later mail also takes it back when it says that
 the paper or form **came in**, that it is **no longer needed**, or that the earlier message is
 **void**. It stays when the mail asks for money, when something is still missing, when another way

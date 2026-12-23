@@ -57,7 +57,8 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
     val off = if (moved) null else saysOff(title, lines, mail.arrived)
     val ruledOut = ruledOut(title, lines, mail.fromList, dueAhead) + listOfNotNull(advert)
     val standing = mentions.filterNot { it.kind in ruledOut || (it.kind == DateKind.Event && isGone(it, off)) }
-    return agreed(standing, mail.arrived)
+    val billed by lazy { billedMonth(mail.subject.folded(), lines.distinctSentences()) }
+    return agreed(standing, mail.arrived).map { if (it.kind == DateKind.Due) it.copy(billed = billed) else it }
 }
 
 /** Whether a visit is called off. After a move, [off] is null and only the new day stands. */

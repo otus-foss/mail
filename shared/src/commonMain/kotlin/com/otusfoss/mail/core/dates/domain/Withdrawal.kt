@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
  * bill that is paid, or a plan that ended. [day] is the one they name, and [month] a month they name
  * without one; both null when they name neither.
  * [moved] says that the visit goes ahead at another time, which the mail has. [except] is the new day,
- * for a mail that names only that.
+ * for a mail that names only that. [billed] is the month of the bill the mail speaks of, when it names one.
  */
 @Serializable
 data class Withdrawal(
@@ -21,13 +21,16 @@ data class Withdrawal(
     val moved: Boolean = false,
     val month: Int? = null,
     val except: LocalDate? = null,
+    val billed: Int? = null,
 ) {
     /** A date the user moved is still the one its mail stated. */
     fun covers(date: MailDate): Boolean =
         date.kind == kind &&
             (day == null || day == date.namedDay) &&
             (except == null || except != date.namedDay) &&
-            (month == null || month == date.namedDay.month.number)
+            (month == null || month == date.namedDay.month.number) &&
+            // Thanks for April's payment leave May's bill. A bill that names no month may be April's.
+            (billed == null || date.billed == null || billed == date.billed)
 
     /**
      * As [covers], for what the mail's own calendar file gives. After a move that is the new time, also
@@ -61,7 +64,7 @@ internal fun withdrawals(mail: DateMail): List<Withdrawal> {
     val visits = if (callsOff) visitsOff(title, body.said(), arrived, endsAPlan = plans.isNotEmpty()) else emptyList()
     return visits +
         listOfNotNull(
-            Withdrawal(DateKind.Due).takeIf {
+            Withdrawal(DateKind.Due, billed = billedMonth(title, sentences)).takeIf {
                 takesBackADeadline(title, lines, sentences, paidOn = saysPaidOn(mail))
             },
         ) +

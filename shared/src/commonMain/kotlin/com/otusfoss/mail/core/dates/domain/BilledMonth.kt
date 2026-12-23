@@ -1,0 +1,54 @@
+package com.otusfoss.mail.core.dates.domain
+
+import com.otusfoss.mail.core.text.foldedRegex
+
+/*
+ * "Prämienrechnung Mai 2027", "your April payment": the month a bill or a payment is for. Its due day
+ * may well stand in another month, so thanks for April's payment are held against this and not that.
+ */
+
+/**
+ * The one month that the folded [subject] names a bill or a payment for, else the one that the
+ * [sentences] name; null for none or several.
+ */
+internal fun billedMonth(
+    subject: String,
+    sentences: List<String>,
+): Int? =
+    monthsBilled(subject)
+        .ifEmpty { sentences.filterNot(OF_ANOTHER_BILL::containsMatchIn).flatMap(::monthsBilled).toSet() }
+        .singleOrNull()
+
+private fun monthsBilled(text: String): Set<Int> =
+    BILLED
+        .flatMap { it.findAll(text) }
+        .map { it.groupValues[1] }
+        .filter { it.length > SHORT_FOR || it == "mai" || it == "may" }
+        .mapNotNull { MONTH_NUMBERS[it] }
+        .toSet()
+
+/** A month of three letters is mostly another word: "mar" is the sea in Italian. */
+private const val SHORT_FOR = 3
+
+private const val NOUN =
+    """(?:payment|invoice|bill|premium|instalment|rent|\p{L}{0,20}rechnung|\p{L}{0,20}zahlung(?:seingang)?|""" +
+        """\p{L}{0,20}prämie|\p{L}{0,12}beitrag|miete|facture|paiement|règlement|prime|cotisation|loyer|""" +
+        """fattura|pagamento|bolletta|premio|rata|affitto|canone)"""
+
+private val BILLED =
+    listOf(
+        // "Bill for April", "facture d'avril", and not "a payment of April 12".
+        """(?<![\p{L}])$NOUN (?:(?:for|of|für|vom|von|de|du|pour|di|del|per) |d')(\p{L}{3,12})(?![\p{L}])""" +
+            """(?! ?\d{1,2}(?!\d))""",
+        """(?<![\p{L}])$NOUN (\p{L}{3,12}) (?=(?:19|20)\d\d)""",
+        // "Your April invoice", and not "12 April payment" or "we may invoice you".
+        """(?<![\p{L}\d])(?<!\d[ .])(?<!(?:we|you|i|they) )(\p{L}{3,12})[ -]$NOUN(?![\p{L}])""",
+        """(?<![\p{L}])(?:month of|für den monat|mois de|mese di) (\p{L}{3,12})(?![\p{L}])""",
+    ).map(::foldedRegex)
+
+/** The next bill, or one the reader has already: not what this mail is about. */
+private val OF_ANOTHER_BILL =
+    foldedRegex(
+        """(?<![\p{L}])(?:next|upcoming|following|already|nächste[rsmn]?|kommende[rsmn]?|bereits|prochaine?|""" +
+            """suivante?|déjà|prossim[oa]|successiv[oa]|già)(?![\p{L}])""",
+    )
