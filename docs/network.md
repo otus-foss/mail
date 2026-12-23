@@ -69,6 +69,8 @@ stops. Source:
 
 Blob downloads from these hosts include attachments, inline `cid:` images
 ([`CidImages.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/data/CidImages.kt)),
+the files of a forward or saved draft that moves to another account
+([`JmapAttachmentUploads.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/compose/data/JmapAttachmentUploads.kt)),
 and contact photos stored as blobs
 ([`JmapContactAvatarSource.kt`](https://github.com/otus-foss/core/blob/main/avatar/src/commonMain/kotlin/com/otusfoss/core/avatar/JmapContactAvatarSource.kt)).
 

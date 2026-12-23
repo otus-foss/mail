@@ -38,7 +38,6 @@ import com.otusfoss.mail.core.messages.domain.PeopleSearch
 import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
-import com.otusfoss.mail.feature.compose.data.JmapAttachmentUploads
 import com.otusfoss.mail.feature.compose.data.JmapComposeMail
 import com.otusfoss.mail.feature.compose.data.JmapIdentities
 import com.otusfoss.mail.feature.compose.data.JmapSendChecker
@@ -178,6 +177,7 @@ class MailServices(
     internal val sender: DraftSender get() = compose.sender
     internal val scheduled: ScheduledSends get() = compose.sender
     internal val savedDrafts: SavedDrafts get() = compose.saved
+    internal val uploads: AttachmentUploads get() = compose.uploads
 
     /** Messages handed over for sending, kept until the server has them; see docs/compose.md. */
     internal val outbox by lazy {
@@ -192,7 +192,6 @@ class MailServices(
     }
     internal val identities: JmapIdentities by lazy { JmapIdentities(connections) }
     internal val threads: ThreadHistory by lazy { JmapThreadHistory(connections) }
-    internal val uploads: AttachmentUploads by lazy { JmapAttachmentUploads(connections) }
     internal val addressBook: AddressBook by lazy { JmapAddressBook(connections) }
     internal val contacts: ContactRepository by lazy { JmapContactRepository(connections, cache) }
 
