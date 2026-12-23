@@ -68,9 +68,10 @@ chevron returns there. The floating panel shows the title, **New message**, **Re
   section per account. It has a search field once there are eight or more addresses. The current
   address has a `bgRegular` fill without a checkmark.
 - **To**, then **Cc** and **Bcc** while shown, hold recipient chips. A comma, a semicolon, Next,
-  or leaving the line turns typed addresses into chips; text that is not an address stays to fix.
-  Send turns them into chips too. When a line still holds other text, Send stops and puts the
-  cursor there, so no message goes without a person the user meant. Tapping a chip puts it back
+  or leaving the line turns typed addresses into chips. Text that is not an address turns red once
+  the user leaves the line, with "Finish this address to send" below it, and Send is disabled until
+  it is an address or gone, so no message goes without a person the user meant. Send turns the text
+  of a line that still has the cursor into chips too. Tapping a chip puts it back
   into the text to edit, with the cursor behind it, and Backspace in an empty line removes the
   last chip. A save counts an address that is still text, so a draft closed while one is being
   edited keeps it. Typing two or more characters suggests people from JMAP contacts and from the From
@@ -92,9 +93,9 @@ chevron returns there. The floating panel shows the title, **New message**, **Re
   preview, then **Quote in your reply** with **Whole thread**, **Latest only**, and **None**.
   Whole thread, the default, quotes the original as it arrived. Latest only quotes its text up
   to the first quoted line or "On … wrote:" or "Original message" marker. None sends no quote.
-- A To line with more than three people shows the first two and "+N more" until tapped; the
-  field for the next address returns once it opens. A line that holds text, or that the user typed
-  in, stays open.
+- To, Cc, and Bcc fold into one line while the cursor is elsewhere, such as "Grace, Ada and 3
+  others" with "1 in Bcc" after it. Tapping it shows every line, and going on to the subject or the
+  text folds them again. A draft without people, or with an unfinished address, keeps its lines.
 
 The ⋯ menu holds **Add Bcc**, which turns into **Remove Bcc** and then clears Bcc, **Templates**,
 which opens the [Templates](#templates) sheet, and **Discard draft**. Once something is written it

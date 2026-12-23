@@ -11,11 +11,7 @@ import com.otusfoss.mail.core.messages.domain.isAddress
 import com.otusfoss.mail.core.messages.domain.parseRecipients
 import com.otusfoss.mail.core.messages.domain.recipientText
 import com.otusfoss.mail.core.messages.presentation.empty
-import com.otusfoss.mail.core.text.TYPING_PAUSE_MILLIS
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * The address each recipient line is typing, before it becomes a chip, and the people
@@ -23,41 +19,47 @@ import kotlinx.coroutines.launch
  * draft of [accountId]. [focus] takes the cursor to a line whose text needs the user.
  */
 class ComposeRecipients(
-    private val addressBook: AddressBook,
-    private val scope: CoroutineScope,
+    addressBook: AddressBook,
+    scope: CoroutineScope,
     private val focus: HeaderFocus,
-    private val accountId: () -> String,
+    accountId: () -> String,
     private val people: (RecipientField) -> List<MailSender>,
     private val change: (RecipientField, List<MailSender>) -> Unit,
 ) {
     var typed by mutableStateOf(RecipientField.entries.associateWith { "" })
         private set
 
-    /** The line being typed in and the people suggested for its text; empty without suggestions. */
-    var suggestions by mutableStateOf(Suggestions())
-        private set
+    private var left by mutableStateOf(emptySet<RecipientField>())
 
-    private var lookup: Job? = null
+    /** The lines the user left with text that is not an address, which would not get the message. */
+    val unfinished: Set<RecipientField> get() = left.filter { typed.getValue(it).isNotBlank() }.toSet()
+
+    val suggestions = RecipientSuggestions(addressBook, scope, accountId)
 
     /** Takes the line's new text; a comma or semicolon at its end makes chips of what came before. */
     fun type(
         field: RecipientField,
         text: String,
     ) {
-        typed += field to text
-        if (text.lastOrNull() in SEPARATORS) commit(field) else suggest(field, text)
+        write(field, text)
+        if (text.lastOrNull() in SEPARATORS) makeChips(field) else suggestions.suggest(field, text, people(field))
     }
 
     /**
      * Makes chips of the addresses typed in the line, as when the user leaves it, and closes its
-     * suggestions; text that is not an address stays to fix.
+     * suggestions; text that is not an address stays to fix and makes the line [unfinished].
      */
     fun commit(field: RecipientField) {
-        if (suggestions.field == field) dismissSuggestions()
+        makeChips(field)
+        left += field
+    }
+
+    private fun makeChips(field: RecipientField) {
+        if (suggestions.people(field).isNotEmpty()) suggestions.dismiss()
         val (valid, invalid) = typed.getValue(field).typedPeople()
         if (valid.isEmpty()) return
         add(field, valid)
-        typed += field to invalid.recipientText()
+        write(field, invalid.recipientText())
     }
 
     /**
@@ -87,8 +89,10 @@ class ComposeRecipients(
         val line = people(field)
         val person = line.getOrNull(index) ?: return
         change(field, line - person)
-        typed += field to
-            listOf(typed.getValue(field), person.recipientText()).filter(String::isNotBlank).joinToString(", ")
+        write(
+            field,
+            listOf(typed.getValue(field), person.recipientText()).filter(String::isNotBlank).joinToString(", "),
+        )
         focus.next = field
     }
 
@@ -97,12 +101,7 @@ class ComposeRecipients(
     /** Empties the line, chips and text, as when it is hidden. */
     fun clear(field: RecipientField) {
         change(field, emptyList())
-        typed += field to ""
-    }
-
-    fun dismissSuggestions() {
-        lookup?.cancel()
-        suggestions = Suggestions()
+        write(field, "")
     }
 
     private fun add(
@@ -110,35 +109,18 @@ class ComposeRecipients(
         found: List<MailSender>,
     ) {
         change(field, people(field).plusPeople(found))
-        typed += field to ""
-        dismissSuggestions()
+        write(field, "")
+        suggestions.dismiss()
     }
 
-    private fun suggest(
+    /** Puts [text] into the line, which counts as being typed in again. */
+    private fun write(
         field: RecipientField,
         text: String,
     ) {
-        lookup?.cancel()
-        lookup =
-            scope.launch {
-                delay(TYPING_PAUSE_MILLIS)
-                val taken = people(field).map { EmailAddressKey(it.address) }.toSet()
-                val found =
-                    addressBook
-                        .suggestions(
-                            accountId(),
-                            text,
-                        ).filterNot { EmailAddressKey(it.address) in taken }
-                suggestions = Suggestions(field, found)
-                suggestions = Suggestions(field, addressBook.withAvatars(found))
-            }
+        typed += field to text
+        left -= field
     }
-
-    /** People [addressBook] suggests for the text of [field]. */
-    data class Suggestions(
-        val field: RecipientField? = null,
-        val people: List<MailSender> = emptyList(),
-    )
 
     private companion object {
         val SEPARATORS = setOf(',', ';')
