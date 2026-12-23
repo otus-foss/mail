@@ -427,8 +427,8 @@ replace the copy with less than it had.
 Loading splits the saved copy into what Write edits. The quote and the signature come off the
 body, and Write adds the identity's signature again. Mail finds the quote first, by Write's own
 intro and forward header, then looks for the `-- ` signature line only before it, so a
-forwarded message's own signature is not taken for yours. Inline images that only the cut parts
-show are left out; attached files always stay. Only drafts that Mail wrote are split, since Mail
+forwarded message's own signature is not taken for yours. The images of the saved signature stay
+with it and are not listed as attachments; attached files always stay. Only drafts that Mail wrote are split, since Mail
 finds the parts by its own `otus-signature` and `otus-quote` marks. An HTML draft from another app
 loads whole, so with the reply-signature setting on it gets a second signature.
 
@@ -439,6 +439,11 @@ identity has no signature or the copy has no From address, a copy without a quot
 a new message and one with a quote follows the reply setting. The same applies to a scheduled
 mail opened with Edit, and to Undo after Send. Formatted mail from an identity with only a
 plain-text signature carries that signature in its HTML too, so it comes back on reopen.
+
+While Mail does not know the draft's From identity, because identities are still loading, failed to
+load, or do not include the address, a save or send uses the signature of the saved copy, with its
+image parts. Once the identity is known, its current signature replaces the saved one, and the old
+images are not sent along. An image that both the text and the signature show is stored once.
 
 The draft opens as its stored copy, so leaving Write without a change saves nothing. Once edited,
 it saves over that copy like any other draft.
