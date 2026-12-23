@@ -39,10 +39,16 @@ class PreviewPart(
                 }.toMap()
                 .filterValues { NotificationPreviews.decodeOrNull(it) != null }
         val file = PreviewChoices.decode(mapOf(PreviewChoices.ALL to here.all.storageValue) + choices)
+        val unread =
+            PreviewChoices.decode(
+                (saved.keys - choices.keys).associateWith { NotificationPreviews.default.storageValue },
+            )
         return listOf(
             SettingsChange {
                 val before = state.previews ?: here
-                state.choosePreviews { it.taking(file.withLogins(target.logins::get), target) }
+                state.choosePreviews {
+                    it.taking(file.withLogins(target.logins::get), unread.withLogins(target.logins::get), target)
+                }
                 val undo = { state.choosePreviews { before } }
                 undo
             },
@@ -57,14 +63,26 @@ private fun PreviewChoices.withLogins(rename: (String) -> String?): PreviewChoic
 private fun <V> Map<String, V>.renamed(rename: (String) -> String?): Map<String, V> =
     mapNotNull { (loginId, value) -> rename(loginId)?.let { it to value } }.toMap()
 
+/**
+ * These choices with those of [file]. A login or address whose choice in the file is [unread], since
+ * this version does not know it, keeps the one here, so mail hidden here stays hidden.
+ */
 private fun PreviewChoices.taking(
     file: PreviewChoices,
+    unread: PreviewChoices,
     target: ImportTarget,
 ): PreviewChoices {
     val kept = target.kept(addresses) { it }
     return copy(
         all = file.all,
-        logins = target.kept(logins) { it } + file.logins,
-        addresses = kept + file.addresses.mapValues { (loginId, own) -> kept[loginId].orEmpty() + own },
+        logins = target.kept(logins) { it } + logins.filterKeys { it in unread.logins } + file.logins,
+        addresses =
+            (addresses.keys + file.addresses.keys)
+                .associateWith { loginId ->
+                    val unreadHere = unread.addresses[loginId].orEmpty()
+                    kept[loginId].orEmpty() +
+                        addresses[loginId].orEmpty().filterKeys { it in unreadHere } +
+                        file.addresses[loginId].orEmpty()
+                }.filterValues { it.isNotEmpty() },
     )
 }
