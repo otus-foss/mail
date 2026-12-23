@@ -18,6 +18,7 @@ import com.otusfoss.mail.feature.folders.presentation.mayMark
 import com.otusfoss.mail.feature.inbox.data.RemindedMailSource
 import com.otusfoss.mail.feature.inbox.data.RemindersSource
 import com.otusfoss.mail.feature.inbox.data.remindersScope
+import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.presentation.FilterLookups
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
@@ -87,19 +88,31 @@ internal class ListStates(
     /**
      * The mail of [mailScope], loaded in [pageScope], so leaving a folder page stops its loads and
      * avatar lookups. It shows edits and reloads with [refreshPages] until then. Avatars share the
-     * inbox's cache.
+     * inbox's cache. The server looks for [ownSearch] in it too.
      */
     fun feedOf(
         mailScope: MailScope,
         pageScope: CoroutineScope,
-    ): InboxFeedState = feedIn(pageMail, mailScope, pageScope).also { feed -> opened(feed, pageScope) }
+        ownSearch: InboxSearch? = null,
+    ): InboxFeedState = feedIn(pageMail, mailScope, pageScope, ownSearch).also { feed -> opened(feed, pageScope) }
 
     private fun feedIn(
         source: MailSource,
         mailScope: MailScope,
         scope: CoroutineScope,
+        ownSearch: InboxSearch? = null,
     ): InboxFeedState {
-        val feed = InboxFeedState(source, scope, services.avatars, behavior::avatarOptions, mailScope, dates, recent)
+        val feed =
+            InboxFeedState(
+                source,
+                scope,
+                services.avatars,
+                behavior::avatarOptions,
+                mailScope,
+                dates,
+                recent,
+                ownSearch,
+            )
         val stop = edits.observe(feed.edits)
         scope.coroutineContext.job.invokeOnCompletion { stop() }
         return feed

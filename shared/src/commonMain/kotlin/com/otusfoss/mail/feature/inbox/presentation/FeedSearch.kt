@@ -44,9 +44,10 @@ internal class FeedSearch(
     private val source: MailSource,
     private val scope: CoroutineScope,
     private val list: SearchedList,
+    own: InboxSearch? = null,
 ) {
-    /** What is searched for; null while the feed shows a list. */
-    var asked by mutableStateOf<InboxSearch?>(null)
+    /** What is searched for, the page's [own] search at first; null while the feed only shows a list. */
+    var asked by mutableStateOf(own)
         private set
 
     /** The server's last answer; see [FoundMail.appliesTo]. */
@@ -119,7 +120,7 @@ internal class FeedSearch(
                         delay(pause)
                         val snapshot = source.search(mailScope, query, search, limit)
                         if (!list.showFound(snapshot, isCurrent)) return@launch
-                        found = FoundMail(search, snapshot.messages.map { it.threadKey }.toSet())
+                        found = snapshot.found(search)
                         hasMore = snapshot.hasMore
                         snapshot.messages
                     } catch (expected: InboxStorageException) {
@@ -138,6 +139,12 @@ internal class FeedSearch(
                 }
                 list.resolveAvatars(rows, isCurrent)
             }
+    }
+
+    /** What this answer to [search] found, and while an account is missing from it, what the last one did. */
+    private fun InboxSnapshot.found(search: InboxSearch): FoundMail {
+        val before = found?.takeIf { unavailable.isNotEmpty() && it.search == search }
+        return FoundMail(search, messages.map { it.threadKey }.toSet() + before?.threads.orEmpty())
     }
 
     private companion object {
