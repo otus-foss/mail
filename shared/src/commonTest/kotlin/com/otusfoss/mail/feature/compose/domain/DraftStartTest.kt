@@ -58,6 +58,11 @@ class DraftStartTest {
     }
 
     @Test
+    fun aReplyToMailWithoutASenderLeavesTheLineForTheUser() {
+        assertEquals(emptyList(), reply(original.copy(from = MailSender("", ""))).to)
+    }
+
+    @Test
     fun aReplyQuotesTheOriginalAfterAnEmptyBody() {
         val expected = "On 2026-10-11 12:30, Ada Lovelace wrote:\n> Noon?\n>\n> Ada"
         assertEquals(expected, reply().quote)
