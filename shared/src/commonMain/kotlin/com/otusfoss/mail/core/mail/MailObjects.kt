@@ -24,6 +24,10 @@ val IdentityType: JmapType<IdentityObject> =
 val EmailSubmissionType: JmapType<JsonObject> =
     JmapType("EmailSubmission", JmapCapability.SUBMISSION, JsonObject.serializer())
 
+/** The account's one vacation reply (RFC 8621, section 8). */
+val VacationResponseType: JmapType<VacationResponseObject> =
+    JmapType("VacationResponse", JmapCapability.VACATION_RESPONSE, VacationResponseObject.serializer())
+
 /**
  * Email properties the inbox requests for each row (RFC 8621, section 4.1). Recipients and ids let
  * a reply quote and thread. The list shows `preview`; an open message loads its body separately.
@@ -262,6 +266,16 @@ data class IdentityObject(
     val email: String = "",
     val textSignature: String = "",
     val htmlSignature: String = "",
+)
+
+/** The dates are UTC and the server replies from [fromDate] until just before [toDate]; null leaves a side open. */
+@Serializable
+data class VacationResponseObject(
+    val isEnabled: Boolean = false,
+    val fromDate: String? = null,
+    val toDate: String? = null,
+    val textBody: String? = null,
+    val htmlBody: String? = null,
 )
 
 /** Only the thread of each Email, to find the rest of a conversation (RFC 8621, section 3). */

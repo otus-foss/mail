@@ -65,7 +65,7 @@ class OutboxRemindersTest {
     private suspend fun MailOutbox.addReminding(
         due: Instant = NOW,
         sendAt: Instant? = null,
-    ) = add(draft, null, due, sendAt, ReplyWait.Days(7))
+    ) = add(draft, null, due, sendAt, replyWait = ReplyWait.Days(7))
 
     private suspend fun MailOutbox.hold(): String {
         val id = addReminding(due = NOW + 15.seconds)
@@ -108,6 +108,16 @@ class OutboxRemindersTest {
                     .single()
                     .noReply.recipients,
             )
+        }
+
+    @Test
+    fun aMessageThatWentIsNotLostWithItsAccountWhileItsReminderIsUnset() =
+        runTest {
+            reminders.fails = true
+            val outbox = outbox()
+            outbox.send(outbox.addReminding())
+            assertEquals(1, saved().size)
+            assertEquals(0, outbox.unsentCount(draft.accountId))
         }
 
     @Test

@@ -77,7 +77,7 @@ class FolderColorsState(
     }
 
     /** Starts from the stored colors, so it never writes back an account removed since the last read. */
-    private fun update(change: (FolderColors) -> FolderColors) {
+    fun update(change: (FolderColors) -> FolderColors) {
         val next = change(saved() ?: colors)
         store?.write(next.names)
         colors = next

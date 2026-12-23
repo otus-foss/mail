@@ -21,6 +21,7 @@ import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.Deliveries
 import com.otusfoss.mail.feature.read.domain.Invites
 import com.otusfoss.mail.feature.read.domain.KnownPeople
+import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.MessagePrinter
 import com.otusfoss.mail.feature.read.domain.Newsletters
@@ -50,10 +51,14 @@ class ReadContext(
     val replies: ReadReplies,
 )
 
-/** The conversation's [pages], and [content], which loads a page's full body, then with its inline images. */
+/**
+ * The conversation's [pages], [content], which loads a page's full body, then with its inline
+ * images, and [links], which checks where the links in it go.
+ */
 class ReadLoads(
     val pages: ConversationMessages,
     val content: (MailMessage) -> Flow<MessageContent?>,
+    val links: LinkCheck,
 )
 
 /**

@@ -3,7 +3,6 @@ package com.otusfoss.mail.feature.compose.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.core.designsystem.mail.compose.elements.RichText
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
@@ -25,7 +24,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -64,10 +62,13 @@ class ComposeState(
     /** The body as the user formats it; [followBody] copies each change into [draft]. */
     val body = RichText(start.html.ifEmpty { start.body.plainHtml() })
 
+    val focus = HeaderFocus()
+
     val recipients =
         ComposeRecipients(
             services.addressBook,
             scope,
+            focus,
             accountId = { draft.accountId },
             people = { draft.recipients(it) },
             change = { field, people -> edit { it.withRecipients(field, people) } },
@@ -127,7 +128,7 @@ class ComposeState(
 
     /** Whether the user has written anything the draft did not start with. */
     val edited: Boolean
-        get() = draft.content() != unwritten.content()
+        get() = draft.withTyped(recipients).content() != unwritten.content()
 
     /** Whether there is a draft to come back to: one with something written, which is no edit of a scheduled mail. */
     val canRemind: Boolean
@@ -150,8 +151,12 @@ class ComposeState(
     /** Nothing saves once set: the draft was discarded or sent, or it edits a send that still waits. */
     private var finished = (request as? ComposeRequest.Resume)?.held != null
 
-    /** Loads every account's identities and picks the one to send from, unless the user already chose. */
+    /**
+     * Loads every account's identities and picks the one to send from, unless the user already chose.
+     * Does nothing once they are there, so a page shown again keeps the signature as the user set it.
+     */
     fun loadIdentities() {
+        if (identities.isNotEmpty()) return
         scope.launch {
             val limits =
                 accounts.map { account ->
@@ -218,11 +223,11 @@ class ComposeState(
     /**
      * Stops saving and hands the draft over for sending. Its [OutgoingDraft.ready] waits for any
      * save in progress, so the draft knows its saved copy. Null when the draft has no From address
-     * or no recipient. Typed addresses become recipients first.
+     * or no recipient, or a line holds text that is not an address. Typed addresses become
+     * recipients first.
      */
     fun handOff(): OutgoingDraft? {
-        recipients.commitAll()
-        if (!canSend) return null
+        if (!recipients.finish() || !canSend) return null
         finished = true
         pending?.cancel()
         val outgoing = draft.copy(signature = signature)
@@ -257,7 +262,7 @@ class ComposeState(
     /** Saves what is new, while [saving] is held. */
     private suspend fun store() {
         val savedId = stored?.takeIf { it.accountId == draft.accountId }?.emailId
-        val current = draft.copy(emailId = savedId, signature = signature)
+        val current = draft.withTyped(recipients).copy(emailId = savedId, signature = signature)
         val unchanged =
             if (stored == null) {
                 !edited
@@ -284,13 +289,6 @@ class ComposeState(
             },
         )
     }
-}
-
-/** Copies every change of the body into the draft, which saves it. Runs until cancelled. */
-suspend fun ComposeState.followBody() {
-    snapshotFlow { body.text to body.html }
-        .drop(1)
-        .collect { (text, html) -> edit { it.copy(body = text, html = html) } }
 }
 
 private const val SAVE_DELAY_MILLIS = 2_000L

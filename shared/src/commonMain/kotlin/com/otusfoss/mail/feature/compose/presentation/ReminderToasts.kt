@@ -15,12 +15,9 @@ internal class ReminderToasts(
     private val toasts: ToastState,
     private val reminders: SentReminders,
 ) {
-    /** Says that message [id] went, and whether only its reminder is missing, in the toast of [group]. */
-    suspend fun sent(
-        id: String,
-        group: Any? = null,
-    ) {
-        if (reminders.set(id)) toasts.show(ToastMessage("Sent", group = group)) else missing(id, SENT_ONLY, group)
+    /** Says that message [id] went, and whether only its reminder is missing, in the toast of its group. */
+    suspend fun sent(id: String) {
+        if (reminders.set(id)) toasts.show(ToastMessage("Sent", group = id)) else missing(id, SENT_ONLY)
     }
 
     /** Says that the reminder of message [id], which the server holds until its time, could not be set. */
@@ -41,10 +38,9 @@ internal class ReminderToasts(
     private fun missing(
         id: String,
         text: String,
-        group: Any? = null,
     ) {
-        val retry = UiAction("Retry") { scope.launch { if (!reminders.set(id)) missing(id, text, group) } }
-        toasts.show(ToastMessage(text, retry, group, sticky = true))
+        val retry = UiAction("Retry") { scope.launch { if (!reminders.set(id)) missing(id, text) } }
+        toasts.show(ToastMessage(text, retry, id, sticky = true))
     }
 }
 

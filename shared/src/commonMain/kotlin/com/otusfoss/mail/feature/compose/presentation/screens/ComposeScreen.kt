@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEventInfo
@@ -36,25 +37,21 @@ import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.presentation.actions.label
 import com.otusfoss.mail.core.messages.presentation.actions.symbol
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
-import com.otusfoss.mail.feature.compose.presentation.ComposeAttachments
 import com.otusfoss.mail.feature.compose.presentation.ComposeExits
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
+import com.otusfoss.mail.feature.compose.presentation.HeaderField
 import com.otusfoss.mail.feature.compose.presentation.RecipientField
 import com.otusfoss.mail.feature.compose.presentation.SendQuestion
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeBottom
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeContent
 import com.otusfoss.mail.feature.compose.presentation.components.ComposePanel
-import com.otusfoss.mail.feature.compose.presentation.components.ReplyWaitSheet
-import com.otusfoss.mail.feature.compose.presentation.components.SendLaterSheet
+import com.otusfoss.mail.feature.compose.presentation.components.ComposeSheet
+import com.otusfoss.mail.feature.compose.presentation.components.OpenSheet
 import com.otusfoss.mail.feature.compose.presentation.components.SendQuestionDialog
 import com.otusfoss.mail.feature.compose.presentation.followBody
 import com.otusfoss.mail.feature.compose.presentation.recipients
 import com.otusfoss.mail.feature.compose.presentation.sendQuestions
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * A new message, reply, or forward as a page. Leaving it by Back or the chevron closes it through
@@ -79,10 +76,9 @@ fun ComposeScreen(
     )
     ComposeEffects(state)
     val draft = state.draft
-    var shown by remember { mutableStateOf(draft.copyLines()) }
+    var shown by retain(state) { mutableStateOf(draft.copyLines()) }
     var asking by remember { mutableStateOf(emptyList<SendQuestion>()) }
-    var schedulingAt by remember { mutableStateOf(false) }
-    var settingReminder by remember { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf<ComposeSheet?>(null) }
     val discard = { exits.discarded(state.discard()) }
     val sendNow = { at: LocalDateTime? -> state.handOff()?.let { exits.send(it, at) } }
     // Asks the first question, whose answer goes on to the rest, or sends once none is left.
@@ -90,6 +86,7 @@ fun ComposeScreen(
         if (questions.isEmpty()) sendNow(state.sendAt)
         asking = questions
     }
+    val send = { if (state.recipients.finish()) sendAfter(state.sendQuestions()) }
     PageSurface {
         ActionBarHost(
             bar = {
@@ -97,10 +94,10 @@ fun ComposeScreen(
                     state,
                     actions,
                     keyboardUp = isKeyboardUp(),
-                    onSend = { sendAfter(state.sendQuestions()) }.takeIf { state.canSend },
+                    onSend = send.takeIf { state.canSend },
                     onDiscard = discard,
-                    onChangeSchedule = { schedulingAt = true },
-                    onChangeReminder = { settingReminder = true },
+                    onChangeSchedule = { sheet = ComposeSheet.SendLater },
+                    onChangeReminder = { sheet = ComposeSheet.ReplyWait },
                 )
             },
             Modifier.belowControlPanel(),
@@ -115,9 +112,9 @@ fun ComposeScreen(
                     options(
                         state,
                         RecipientField.Bcc in shown,
-                        onSchedule = { schedulingAt = true },
+                        onSchedule = { sheet = ComposeSheet.SendLater },
                         onRemind = onRemind,
-                        onRemindUnanswered = { settingReminder = true },
+                        onRemindUnanswered = { sheet = ComposeSheet.ReplyWait },
                         onToggleBcc = { shown = shown.toggled(RecipientField.Bcc, state) },
                         onDiscard = discard,
                     ),
@@ -125,11 +122,8 @@ fun ComposeScreen(
             )
         }
     }
-    SendPrompt(asking, state.attachments, onSend = sendAfter, onDismiss = { asking = emptyList() })
-    if (schedulingAt) {
-        SendLaterPrompt(state.maxDelaySeconds, state.sendAt, { state.sendAt = it }) { schedulingAt = false }
-    }
-    if (settingReminder) ReplyWaitSheet(state.reminder) { settingReminder = false }
+    SendPrompt(asking, state, onSend = sendAfter, onDismiss = { asking = emptyList() })
+    OpenSheet(sheet, state) { sheet = null }
 }
 
 /** Loads what the page needs and follows its edits while it shows. */
@@ -175,7 +169,7 @@ private fun ComposePage(
 @Composable
 private fun SendPrompt(
     questions: List<SendQuestion>,
-    attachments: ComposeAttachments,
+    state: ComposeState,
     onSend: (List<SendQuestion>) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -183,30 +177,9 @@ private fun SendPrompt(
     SendQuestionDialog(
         question,
         onSend = { onSend(questions.drop(1)) },
-        onAttach = attachments::attach.takeIf { attachments.canAttach },
+        onAddSubject = { state.focus.next = HeaderField.Subject },
+        onAttach = state.attachments::attach.takeIf { state.attachments.canAttach },
         onDismiss = onDismiss,
-    )
-}
-
-/**
- * The Send later sheet from now until [maxDelaySeconds] ahead, in the device's time zone. Choosing
- * sets the time Send uses, [chosen] until then, or none for Send now.
- */
-@Composable
-private fun SendLaterPrompt(
-    maxDelaySeconds: Long,
-    chosen: LocalDateTime?,
-    onChoose: (LocalDateTime?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val now = remember { Clock.System.now() }
-    val zone = TimeZone.currentSystemDefault()
-    SendLaterSheet(
-        now.toLocalDateTime(zone),
-        (now + maxDelaySeconds.seconds).toLocalDateTime(zone),
-        chosen,
-        onChoose,
-        onDismiss,
     )
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.feature.compose.presentation.followRemovals
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
@@ -25,7 +26,12 @@ internal fun AppEffects(
     LoadEffects(states, behaviorState, start, current, show)
     val inbox = current() == MailPage.Inbox
     // Reload whenever the inbox is shown, including at launch.
-    LaunchedEffect(inbox) { if (inbox) states.list.feed.refresh() }
+    LaunchedEffect(inbox) {
+        if (inbox) {
+            states.list.feed.refresh()
+            states.outOfOffice.refresh()
+        }
+    }
     ServerChangeEffects(services, states) { current() == MailPage.Inbox }
     AvatarEffects(states, behaviorState)
     ImageEffects(services, states, behaviorState)
@@ -47,8 +53,8 @@ private fun LoadEffects(
     current: () -> MailPage,
     show: (MailPage) -> Unit,
 ) {
-    // Rules decide whether an open message offers to start one.
-    LaunchedEffect(states) { states.folders.rules.refresh() }
+    // Rules decide whether an open message offers to start one. Turning on an automatic reply can rewrite their script.
+    LaunchedEffect(states, states.outOfOffice.turnedOn) { states.folders.rules.refresh() }
     // Folders fill the sidebar. Turning Read later on finds or creates its folders; off unmarks them.
     LaunchedEffect(states, behaviorState.behavior.readLater) { states.folders.all.refresh() }
     StartPageFallback(start, states.folders.all, current, show)
@@ -66,6 +72,7 @@ private fun PageRequestEffects(
 ) {
     LaunchedEffect(services) { services.requests.pages.collect { show(it) } }
     LaunchedEffect(states) { states.compose.outgoing.resume { states.requests.pages.show(MailPage.Compose(it)) } }
+    LaunchedEffect(services) { services.outbox.followRemovals(services.moveToasts.toasts) }
     // Accounts load after launch, so filing scheduled mail waits for them.
     LaunchedEffect(states.accounts.accounts.map { it.id }) { states.compose.fileScheduled() }
 }
@@ -73,7 +80,7 @@ private fun PageRequestEffects(
 /**
  * Shows mail that arrives or changes elsewhere without a pull: each push, and each change a check
  * every [SERVER_CHECK_INTERVAL] finds while Mail is on screen, reloads the folders, the
- * open list pages, and the inbox while [inboxShown]; the inbox reloads anyway when shown. While
+ * automatic replies, the open list pages, and the inbox while [inboxShown]; the inbox reloads anyway when shown. While
  * Mail is off screen, pushes wait, and one reload follows when it comes back. A push often follows
  * the user's own action, so the lists keep a notice about that action's failure. Alerts of mail
  * handled meanwhile go as Mail comes on screen and with each change its own check finds; a push
@@ -90,6 +97,7 @@ private fun ServerChangeEffects(
             states.compose.fileScheduled()
             services.work.launch { services.reminders.mailArrived() }
             states.folders.all.refresh()
+            states.outOfOffice.refresh()
             states.list.refreshPages(keepReport = true)
             if (inboxShown()) states.list.feed.refresh(keepReport = true)
         }

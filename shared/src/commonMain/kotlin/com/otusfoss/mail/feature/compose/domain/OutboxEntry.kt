@@ -61,6 +61,9 @@ data class OutboxEntry(
     /** Whether its message went and only its reminder is still to set, so nothing of it may go again. */
     val onlyReminds: Boolean get() = reminder != null && held == null
 
+    /** Whether the device still has to send it, so dropping the entry loses the message. */
+    val onlyOnDevice: Boolean get() = !withdrawn && !goesByItself && !onlyReminds
+
     /** Whether its send failed in a way that may hide a lost answer, so only a lookup tells whether it went. */
     val mayHaveGone: Boolean get() = attempted && problem == OutboxProblem.Refused
 

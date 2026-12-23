@@ -44,7 +44,7 @@ class NoReplyReminderStoreTest {
     private suspend fun MailOutbox.send(
         sendAt: Instant? = null,
         holdUntil: Instant? = null,
-    ) = add(draft, null, NOW, sendAt, ReplyWait.Days(7)).also { send(it, holdUntil) }
+    ) = add(draft, null, NOW, sendAt, replyWait = ReplyWait.Days(7)).also { send(it, holdUntil) }
 
     @Test
     fun aRestartKeepsTheReminderWithAllItNeeds() =

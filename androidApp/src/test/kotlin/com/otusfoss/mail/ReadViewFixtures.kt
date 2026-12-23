@@ -170,7 +170,7 @@ internal object ReadViewFixtures {
     /**
      * The Read view of [pages] for a user who owns [own], whose changes reach [writer], on behalf of
      * a list that shows none. Its toasts show in [toasts], and [launch] runs the work they wait for.
-     * [block] changes the rest, such as the display.
+     * A mailing list has [older] mails waiting. [block] changes the rest, such as the display.
      */
     fun read(
         pages: List<MailMessage>,
@@ -181,6 +181,7 @@ internal object ReadViewFixtures {
         own: OwnAddresses = OwnAddresses(emptyMap()),
         toasts: ToastState = ToastState(),
         launch: (suspend () -> Unit) -> Unit = {},
+        older: Int = OLDER,
         block: ReadContextBuilder.() -> Unit = {},
     ) = readContext {
         this.pages = ConversationMessages { pages }
@@ -194,7 +195,7 @@ internal object ReadViewFixtures {
             )
         services =
             ReadServices(
-                newsletters = FakeNewsletters(unsubscribed),
+                newsletters = FakeNewsletters(older, unsubscribed),
                 headers = MessageHeaders { emptyList() },
                 edits = edits(writer, toasts),
                 person = null,
@@ -243,10 +244,11 @@ internal object ReadViewFixtures {
     )
 
     private class FakeNewsletters(
+        private val older: Int,
         private val unsubscribed: () -> Unit,
     ) : Newsletters {
         override suspend fun list(message: MailMessage) =
-            MailingList("Sentry weekly digest", 1.0, List(OLDER) { "old$it" })
+            MailingList("Sentry weekly digest", 1.0, List(older) { "old$it" })
 
         override suspend fun unsubscribe(
             message: MailMessage,

@@ -15,6 +15,7 @@ import com.otusfoss.core.designsystem.resources.symbol_newspaper
 import com.otusfoss.core.designsystem.resources.symbol_unsubscribe
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoStrip
+import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
 import com.otusfoss.mail.core.codes.domain.SignInCode
 import com.otusfoss.mail.core.codes.presentation.components.ONE_TIME_CODE
 import com.otusfoss.mail.core.messages.domain.MailAttachment
@@ -27,7 +28,7 @@ import com.otusfoss.mail.feature.read.presentation.NewsletterStep
 /**
  * A newsletter's strip at each [step]: its [title] and [subtitle] with Unsubscribe. Once
  * unsubscribed, the card goes and only "Archive [older]" stays in its place while older mail of the
- * list waits in the account; after that, or with none waiting, the strip is gone.
+ * list waits in the account; after that, or with none waiting, the strip folds away.
  */
 @Composable
 internal fun ReadNewsletterStrip(
@@ -40,14 +41,19 @@ internal fun ReadNewsletterStrip(
     modifier: Modifier = Modifier,
 ) {
     val subscribed = step == NewsletterStep.Subscribed
-    if (step == NewsletterStep.Archived || (!subscribed && older == 0)) return
-    val action =
-        if (subscribed) {
-            UiAction("Unsubscribe", Res.drawable.symbol_unsubscribe, onClick = onUnsubscribe)
-        } else {
-            UiAction("Archive $older", Res.drawable.symbol_archive, onClick = onArchive)
-        }
-    InfoStrip(Res.drawable.symbol_newspaper, title, subtitle, action, modifier, framed = subscribed)
+    val shown = subscribed || (step == NewsletterStep.Unsubscribed && older > 0)
+    // While it folds away the strip keeps what it showed last, so with nothing to archive it stays on Unsubscribe.
+    val archives = !subscribed && older > 0
+    Collapsible(shown, modifier) {
+        // The strip stays on screen while it folds, when a tap must not run its action again.
+        val action =
+            if (archives) {
+                UiAction("Archive $older", Res.drawable.symbol_archive) { if (shown) onArchive() }
+            } else {
+                UiAction("Unsubscribe", Res.drawable.symbol_unsubscribe) { if (shown) onUnsubscribe() }
+            }
+        InfoStrip(Res.drawable.symbol_newspaper, title, subtitle, action, framed = !archives)
+    }
 }
 
 /** This file as the design system shows it, with its [thumbnail] and whether it is [kept] offline. */

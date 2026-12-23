@@ -48,11 +48,32 @@ Tapping a row opens the message as a page over the list (`MessageScreen`). The h
 `ContextPanel` without pills: a back chevron, the subject, and a **More actions** button. The
 chevron and system Back close the page. `MessageBody` shows the sender, the body, a note when only
 its start was loaded, and the attachment names, and stays clear of the bar. The text body shows at
-once. When the message has an HTML body, it replaces the text in the shared `HtmlView`, which
+once. Its text can be selected, and web and mail addresses in it are links (`LinkedText`), which open
+at once. When the message has an HTML body, it replaces the text in the shared `HtmlView`, which
 scrolls on its own. Remote images stay hidden until the user taps **Show** on the banner above the
 message. A tap on a blocked image's placeholder only asks, with an "Images blocked" toast whose
-**Show** loads them, since the placeholder sits inside the message's own HTML. A tapped
-link opens in the browser or mail app. While the page is open, accessibility services skip the list under it.
+**Show** loads them, since the placeholder sits inside the message's own HTML. While the page is
+open, accessibility services skip the list under it.
+
+In HTML, a tapped link opens in the browser or mail app, and holding a web link shows its whole address in the
+**Link** sheet, with **Copy** and **Open link**. When a link's text is a web address on another site
+than the link opens, a tap or a hold shows "This link opens another site" with both addresses first.
+`LinkCheck` decides this on the device and never opens or looks up the link:
+
+- The site is the registrable domain, from the bundled Public Suffix List, and the sheets show it in
+  bold. An IP address has none, so the whole host counts.
+- `webAddress` finds the host by the WHATWG URL rules, as the browser does, so
+  `https://companya.example@evil.example/` belongs to `evil.example`.
+- `shownAddress` reads the link's whole visible text without invisible characters, quotes, and
+  punctuation around it. Text without `http` must end in a real top-level domain, and a bare name
+  such as `README.md` counts as a file.
+- A confirmed sender may name their own site (see [avatars](avatars.md)), since newsletters count
+  clicks through another domain. Holding such a link still shows the address it opens.
+- A web link that the message's markup hides from `HtmlView`, so its text is unknown, shows the
+  **Link** sheet on a tap too.
+
+Email and phone links open at once. The check does not see text that a style sheet hides, letters of
+other scripts that look like Latin ones, or text that the markup shows in reverse.
 
 The bar shows the **Open message** layout. **More actions** opens a menu in sections: what acts on
 the page's own message (the other reply, Forward, Mark read or unread, Flag, View details, Print),
@@ -76,6 +97,9 @@ is a reply, its shell names who the reply goes to:
 - **Reply all** shows the sender's avatar and a count of the others (`BarToken.People`), and
   "3 people" beside them. The count covers the sender, To, and Cc, each address once, without the
   account's own address. With one person, it shows that person as Reply does.
+
+Mail from a discussion list offers **Reply** to the sender in **More actions** when the bar's reply
+goes to the list. A newsletter, whose only reply goes to the sender, offers none.
 
 This page replaced the Material `AlertDialog` preview and its `MessageActionRow`.
 

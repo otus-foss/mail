@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
+import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
@@ -82,7 +83,7 @@ class PlaceholderTapTest {
 
     private fun context() =
         ReadContext(
-            ReadLoads(ConversationMessages { listOf(it) }, content = { flowOf(null) }),
+            ReadLoads(ConversationMessages { listOf(it) }, content = { flowOf(null) }, LinkCheck { null }),
             ReadFolders(of = { emptyList() }, cameFrom = { emptySet() }, newFolder = null),
             ReadPrivacy(
                 { RemoteImages.Never },
@@ -90,7 +91,15 @@ class PlaceholderTapTest {
                 known = KnownPeople { emptySet() },
                 allowSender = {},
             ),
-            ReadServices(null, null, null, null, ReadFiles(null, null, null), null, ReadSender(null)),
+            ReadServices(
+                null,
+                null,
+                null,
+                null,
+                ReadFiles(null, null, null),
+                null,
+                ReadSender(null),
+            ),
             ReadEffects(toasts, launch = {}, NewsletterSteps()),
             ReadDisplay(showQuotes = { false }, zen = { true }, setZen = {}),
             ReadReplies(OwnAddresses(emptyMap()), onCompose = {}),

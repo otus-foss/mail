@@ -112,16 +112,12 @@ class JmapDraftSender internal constructor(
         time: SendTime,
         stored: (suspend (emailId: String) -> Unit)?,
     ): SentMessage {
-        val folder =
-            (if (time is SendTime.Scheduled) scheduledFolderFor(route) else null)
-                ?: route.drafts
-                ?: route.sent
-                ?: failSend(SendFailure.Mail(MailFailure.ServerProblem))
+        val folder = folderFor(route, time) ?: failSend(SendFailure.Mail(MailFailure.ServerProblem))
         val email =
             draft
                 .toEmail(folder, inlineImages(draft.htmlContent(), copies.images))
                 .let { if (time is SendTime.Scheduled) it.sendingAt(time.at) else it }
-        val created = connection.call(SetMethod(EmailType, id, create = mapOf(EMAIL to email)))
+        val created = copies.files.create(this, EMAIL, email)
         val creationFailure = created.notCreated[EMAIL]
         if (creationFailure != null) failSend(creationFailure.toSendFailure())
         val copy = created.createdId(EMAIL) ?: failSend(SendFailure.Mail(MailFailure.ServerProblem))
@@ -138,6 +134,8 @@ class JmapDraftSender internal constructor(
         val refusal = submitted.notCreated[SUBMISSION]
         if (refusal != null) refused(copy, refusal.toSendFailure())
         val submissionId = submitted.createdId(SUBMISSION) ?: failSend(SendFailure.Mail(MailFailure.ServerProblem))
+        // Undo or a cancel can make this copy the draft again.
+        if (time != SendTime.Now) copies.files.learn(this, email, copy)
         return SentMessage(draft.accountId, copy, submissionId, route.drafts, route.identityId, sentId = route.sent)
     }
 

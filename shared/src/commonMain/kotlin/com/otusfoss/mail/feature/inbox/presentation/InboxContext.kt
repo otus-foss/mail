@@ -5,11 +5,13 @@ import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.FolderRef
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.ListNudge
+import com.otusfoss.mail.core.messages.presentation.ListStrip
 import com.otusfoss.mail.core.messages.presentation.components.MailScopeSwitch
 import com.otusfoss.mail.core.settings.presentation.FolderPillOption
 import com.otusfoss.mail.core.settings.presentation.InboxPills
 import com.otusfoss.mail.core.settings.presentation.title
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
+import com.otusfoss.mail.feature.inbox.domain.SavedView
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 
 /**
@@ -56,10 +58,20 @@ data class InboxContext(
     val searchPrompt: String = "Search $title",
     /** Folders a search starts scoped to on this page; empty on Inbox to search all non-bin mail. */
     val searchFolders: Set<FolderRef> = emptySet(),
+    /** Saves what the list shows as a view; null where views are not kept. */
+    val views: ViewActions? = null,
+    /** Strips above the first row, such as one for each account that is out of office. */
+    val strips: List<ListStrip> = emptyList(),
 ) {
     val allowsMailboxSelection: Boolean
         get() = folderPill == null && defaultSearch.mailboxes.isNotEmpty()
 }
+
+/** What the filter panel does with views: [onSave] keeps a new one, and [onEdit] opens the page's own, if it is one. */
+class ViewActions(
+    val onSave: (SavedView) -> Unit,
+    val onEdit: (() -> Unit)? = null,
+)
 
 /** Asks a list to open the row [id] as if it were tapped; [taken] runs once the list has. */
 class OpenRequest(
