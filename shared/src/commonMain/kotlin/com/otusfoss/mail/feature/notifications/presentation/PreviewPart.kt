@@ -4,6 +4,7 @@ import com.otusfoss.mail.core.settingsfile.domain.FileIds
 import com.otusfoss.mail.core.settingsfile.domain.ImportTarget
 import com.otusfoss.mail.core.settingsfile.domain.SettingsChange
 import com.otusfoss.mail.core.settingsfile.domain.SettingsPart
+import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
 import com.otusfoss.mail.feature.notifications.domain.PreviewChoices
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -30,8 +31,14 @@ class PreviewPart(
         target: ImportTarget,
     ): List<SettingsChange> {
         val here = state.previews ?: return emptyList()
-        val choices = saved.mapNotNull { (key, value) -> (value as? JsonPrimitive)?.let { key to it.content } }.toMap()
-        val file = PreviewChoices.decode(here.all.let { mapOf(PreviewChoices.ALL to it.storageValue) } + choices)
+        // A choice this version does not know keeps the one here, rather than reading as the default.
+        val choices =
+            saved
+                .mapNotNull { (key, value) ->
+                    (value as? JsonPrimitive)?.takeIf { it.isString }?.let { key to it.content }
+                }.toMap()
+                .filterValues { NotificationPreviews.decodeOrNull(it) != null }
+        val file = PreviewChoices.decode(mapOf(PreviewChoices.ALL to here.all.storageValue) + choices)
         return listOf(
             SettingsChange {
                 val before = state.previews ?: here

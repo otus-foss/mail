@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.notifications.presentation
 
+import com.otusfoss.mail.core.settingsfile.domain.SettingsFile
 import com.otusfoss.mail.core.settingsfile.domain.SettingsImportMode
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviewStore
@@ -10,6 +11,9 @@ import com.otusfoss.mail.feature.notifications.domain.PushDeliveryStatus
 import com.otusfoss.mail.feature.notifications.domain.PushDistributor
 import com.otusfoss.mail.testing.FileDevice
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -62,6 +66,17 @@ class PreviewPartTest {
                 mapOf(new.grace to mapOf("me@example.org" to Hidden, "team@example.org" to Hidden)),
             )
         assertEquals(expected, importedOver(here, SettingsImportMode.Merge))
+    }
+
+    @Test
+    fun aChoiceThisVersionDoesNotKnowKeepsTheOneHere() {
+        listOf(JsonPrimitive("sender"), JsonNull).forEach { unknown ->
+            val state = state(PreviewChoices(Hidden))
+            val section = JsonObject(mapOf("previews" to unknown))
+            val file = SettingsFile(accounts = emptyList(), sections = mapOf("previews" to section))
+            assertTrue(new.import(file, PreviewPart(state)))
+            assertEquals(Hidden, state.previews?.all)
+        }
     }
 
     private fun state(choices: PreviewChoices) =

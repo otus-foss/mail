@@ -33,13 +33,14 @@ class SettingsFileStateTest {
     private val said = mutableListOf<String>()
     private var disk = ""
     private var saves: Boolean? = true
+    private var foldersRead = true
 
     private fun TestScope.state(
         vararg parts: SettingsPart = arrayOf(AddressPinPart(pins)),
         read: suspend () -> ByteArray = { disk.encodeToByteArray() },
     ) = SettingsFileState(
         parts.toList(),
-        SettingsFileAccounts({ device.connected }, { device.accounts }),
+        SettingsFileAccounts({ device.connected }, { device.accounts.takeIf { foldersRead } }),
         SettingsFileDialogs({ listOf(PickedFile("settings.json", "", 0) { read() }) }) { _, bytes ->
             disk = bytes.decodeToString()
             saves
@@ -138,6 +139,22 @@ class SettingsFileStateTest {
             state.confirm()
             assertEquals(emptyList(), pins.pins.pins)
             assertEquals("Couldn't import settings. Nothing changed.", said.last())
+        }
+
+    @Test
+    fun foldersTheDeviceCannotReadFailTheExportAndTheImport() =
+        runTest {
+            val state = state().apply { exportPin() }
+            val exported = disk
+            foldersRead = false
+            state.export()
+            assertEquals("Couldn't save the file", said.last())
+            assertEquals(exported, disk)
+
+            state.pick()
+            state.confirm()
+            assertEquals("Couldn't import settings. Nothing changed.", said.last())
+            assertEquals(emptyList(), pins.pins.pins)
         }
 
     /** A store that refuses its write. */

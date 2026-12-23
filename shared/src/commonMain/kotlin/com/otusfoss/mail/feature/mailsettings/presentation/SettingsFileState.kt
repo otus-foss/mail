@@ -29,10 +29,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
-/** The accounts here and their folders, which a settings file names by address and path. */
+/**
+ * The accounts here and their folders, which a settings file names by address and path; null
+ * [folders] when the device cannot read them.
+ */
 class SettingsFileAccounts(
     val connected: () -> List<ConnectedAccount>,
-    val folders: suspend () -> List<AccountFolders>,
+    val folders: suspend () -> List<AccountFolders>?,
 )
 
 /** The system dialogs that open and save a settings file. */
@@ -65,10 +68,11 @@ class SettingsFileState(
 
     fun export() {
         scope.launch {
-            val file = parts.export(FileIds(connected, accounts.folders()))
+            val folders = accounts.folders() ?: return@launch notify(EXPORT_FAILED)
+            val file = parts.export(FileIds(connected, folders))
             when (dialogs.saver.export(FILE_NAME, file.encoded().encodeToByteArray())) {
                 true -> notify("Settings exported")
-                false -> notify("Couldn't save the file")
+                false -> notify(EXPORT_FAILED)
                 null -> Unit
             }
         }
@@ -137,11 +141,11 @@ class SettingsFileState(
         val preview = step as? SettingsImport.Preview ?: return
         dismiss()
         scope.launch {
-            val folders = accounts.folders()
+            val folders = accounts.folders() ?: return@launch notify(IMPORT_FAILED)
             val here = connected.map { it.id }
             val logins = preview.choices.logins.filterValues { it in here }
             val done = parts.import(preview.file, ImportTarget(preview.file, logins, folders, preview.choices.mode))
-            notify(if (done) "Settings imported" else "Couldn't import settings. Nothing changed.")
+            notify(if (done) "Settings imported" else IMPORT_FAILED)
         }
     }
 
@@ -151,6 +155,8 @@ class SettingsFileState(
 
     private companion object {
         const val FILE_NAME = "Otus Mail settings.json"
+        const val EXPORT_FAILED = "Couldn't save the file"
+        const val IMPORT_FAILED = "Couldn't import settings. Nothing changed."
     }
 }
 
