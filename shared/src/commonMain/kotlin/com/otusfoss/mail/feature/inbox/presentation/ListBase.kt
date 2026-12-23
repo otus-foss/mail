@@ -13,6 +13,7 @@ import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.ListKind
 import com.otusfoss.mail.feature.inbox.domain.SavedView
+import com.otusfoss.mail.feature.inbox.domain.spaced
 
 /**
  * What a list page calls itself, by [title], [searchPrompt], and when it is empty by [emptyTitle] and
@@ -34,6 +35,10 @@ data class ListBase(
     /** What Reset and Clear return the filters to. */
     val homeFilters: InboxFilters = InboxFilters(),
 ) {
+    /** What the page searches for before the user does, such as a saved view's text; null on a page without one. */
+    val ownSearch: InboxSearch?
+        get() = defaultSearch.spaced.takeIf { it.query.isNotEmpty() }
+
     companion object {
         /**
          * The Inbox. Search starts across all non-bin mail and prompts "Search mail". Categories

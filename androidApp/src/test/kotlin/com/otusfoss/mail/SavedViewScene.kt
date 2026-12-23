@@ -53,7 +53,8 @@ internal class SavedViewScene(
     val layout get() = behavior.behavior.sidebar.layout
     private var running by mutableStateOf(true)
     private var saved by mutableStateOf(registry(null))
-    private val services = FakeFolderServer().services(views = store)
+    val server = FakeFolderServer()
+    private val services = server.services(views = store)
 
     fun show(
         settings: SharedSettings = SharedSettings(),
