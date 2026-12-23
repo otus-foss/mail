@@ -111,7 +111,8 @@ See [First run](onboarding.md) for the setup a new device opens on,
 [Sidebar](sidebar.md) for page navigation, [Notifications](notifications.md) for instant
 delivery and the new-mail check, [One-time codes](codes.md) for finding and copying sign-in
 codes, [Package tracking](tracking.md) for shipping mail, and [Settings](settings.md) for subpages and
-JMAP account setup, [Out of office](out-of-office.md) for automatic replies, and [JMAP](jmap.md) for the protocol client.
+JMAP account setup, [Settings file](settings-file.md) for exporting and importing settings,
+[Out of office](out-of-office.md) for automatic replies, and [JMAP](jmap.md) for the protocol client.
 
 See [image relay](image-relay.md) for loading remote images in the background through a blind
 relay, so senders see neither the device's IP address nor when a message is read.

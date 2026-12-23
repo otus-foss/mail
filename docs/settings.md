@@ -107,6 +107,12 @@ left, the control on the right, and large section titles. Search covers every pa
     `DevicePrivacy` names the protections a platform offers; iOS offers neither yet. The keyboard
     setting moved to a new key when this default returned; from the keys before it, only Never
     carries over.
+  - Where the platform can open and save files, today Android, **This device** ends with **Export
+    settings** and **Import settings**, two rows that act on tap (`ActionRowSpec`). Export opens the
+    system's save dialog; its row says that the file can contain addresses and folder names. Import
+    picks a file and opens a sheet that names what the file holds, shows which account here gets
+    each account's settings, and offers **Merge** or **Replace**. Nothing changes before **Import**.
+    See [settings file](settings-file.md).
 - **Folders & rules** lists every account's folders, or one account's through the account picker,
   as trees. Dragging a folder's handle moves it, holding a folder opens quick actions (Rename,
   Move into, Color, Delete), and a plus button creates a folder. Tapping a folder opens its page:
@@ -131,6 +137,7 @@ Every setting is one of a few kinds, so each kind reads and behaves the same on 
 - **Page**: `SettingPageRow`, which ends in a chevron and names the page's value or contents
   under the title. A page holds a setting that needs room of its own, such as the theme cards,
   action bar previews, or the pinned tile editor.
+- **Action**: a row without a control that does one thing on tap, such as Export settings.
 - **Arranged in place**: the only settings edited on the page itself, because what they arrange
   is the page's content: the sidebar's sections (switches with drag handles) and the Pinned
   editors.

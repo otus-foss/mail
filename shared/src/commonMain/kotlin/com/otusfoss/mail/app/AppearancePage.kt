@@ -110,6 +110,7 @@ internal fun PrivacyPage(
             onBack = back,
             device = states.devicePrivacy,
             onPreset = states::applyAlertPreset,
+            files = states.settingsFile,
         )
     }
 }

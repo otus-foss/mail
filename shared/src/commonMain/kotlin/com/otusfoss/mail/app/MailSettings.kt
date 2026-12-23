@@ -82,16 +82,7 @@ internal fun mailSettingsIndex(
             val startPages = sidebarPinOptions(states.folders.all.accounts, states.folders.colors::groupColorOf)
             sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, behaviorPages))
         }
-        page(
-            PRIVACY_TITLE,
-            open(MailPage.Privacy),
-            Res.drawable.symbol_visibility_off,
-            summary = "Remote images, avatars, and this device",
-        ) {
-            keywords("Security")
-            val allowed = open(MailPage.AllowedSenders)
-            sections(privacySettings(states.behavior, states.devicePrivacy, states.imageRoute, openAllowed = allowed))
-        }
+        privacy(states, open)
         page(
             FOLDERS_TITLE,
             open(MailPage.Folders),
@@ -129,6 +120,30 @@ private fun SettingsIndexScope.appearance(
         summary = "Theme, app icon, mail list, dates, and animations",
     ) {
         sections(settings.mailAppearance(mailList, open(MailPage.ThemeSettings)))
+    }
+}
+
+/** The Privacy & security page, with the settings file's rows where the platform can open and save files. */
+private fun SettingsIndexScope.privacy(
+    states: MailStates,
+    open: (MailPage) -> (String?) -> Unit,
+) {
+    page(
+        PRIVACY_TITLE,
+        open(MailPage.Privacy),
+        Res.drawable.symbol_visibility_off,
+        summary = "Remote images, avatars, and this device",
+    ) {
+        keywords("Security")
+        sections(
+            privacySettings(
+                states.behavior,
+                states.devicePrivacy,
+                states.imageRoute,
+                files = states.settingsFile,
+                openAllowed = open(MailPage.AllowedSenders),
+            ),
+        )
     }
 }
 

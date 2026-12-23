@@ -22,6 +22,9 @@ import com.otusfoss.mail.core.settings.domain.SidebarLayout
 import com.otusfoss.mail.core.settings.domain.SidebarSection
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
+import com.otusfoss.mail.feature.mailsettings.presentation.SettingsFileAccounts
+import com.otusfoss.mail.feature.mailsettings.presentation.SettingsFileDialogs
+import com.otusfoss.mail.feature.mailsettings.presentation.SettingsFileState
 import kotlinx.coroutines.CoroutineScope
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
@@ -32,6 +35,14 @@ import kotlin.test.assertTrue
 class MailSettingsIndexTest {
     private val opened = mutableListOf<String>()
     private val scope = CoroutineScope(EmptyCoroutineContext)
+    private val files =
+        SettingsFileState(
+            emptyList(),
+            SettingsFileAccounts({ emptyList() }, { emptyList() }),
+            SettingsFileDialogs({ emptyList() }) { _, _ -> null },
+            scope,
+            notify = {},
+        )
 
     private fun index(
         behavior: MailBehavior = MailBehavior(),
@@ -58,7 +69,7 @@ class MailSettingsIndexTest {
             page("Privacy & security", { opened += "Privacy: $it" }) {
                 val device = DevicePrivacy(screen = true, keyboard = true)
                 val route = ImageRouteState(state, InMemoryRelayTokenStore(), { RelayHealthResult.Reachable }, scope)
-                sections(privacySettings(state, device, route) { opened += "Allowed: $it" })
+                sections(privacySettings(state, device, route, files = files) { opened += "Allowed: $it" })
             }
         }
     }
@@ -113,6 +124,12 @@ class MailSettingsIndexTest {
         assertEquals("Screen security", found.search("screenshots").single().title)
         assertEquals("Sidebar", found.search("drawer").single().title)
         assertEquals("Photo details", found.search("location").single().title)
+    }
+
+    @Test
+    fun theSettingsFileIsFoundOnThePrivacyPage() {
+        assertEquals(listOf("Privacy & security"), index().path("Export settings"))
+        assertEquals(listOf("Export settings", "Import settings"), index().search("backup").map { it.title })
     }
 
     @Test
