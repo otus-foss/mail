@@ -65,7 +65,7 @@ internal class JmapSubscriptions(
                     read(login) { account ->
                         lock.withLock {
                             accounts[login.id] = account
-                            send(accounts.values.merged())
+                            send(accounts.merged())
                         }
                     }
                 }
@@ -157,11 +157,11 @@ private class AccountLoad(
  * Every account's newsletters. Only those newer than what every account has read back to, so a
  * later page or account adds rows below the ones shown and none moves.
  */
-private fun Collection<AccountLoad>.merged(): SubscriptionLoad {
-    val from = maxOfOrNull { it.readTo } ?: Instant.DISTANT_PAST
+private fun Map<String, AccountLoad>.merged(): SubscriptionLoad {
+    val from = values.maxOfOrNull { it.readTo } ?: Instant.DISTANT_PAST
     return SubscriptionLoad(
-        found = flatMap { it.mail }.subscriptions().takeWhile { it.newest.received >= from },
-        failed = any { it.failed },
+        found = values.flatMap { it.mail }.subscriptions().takeWhile { it.newest.received >= from },
+        failedAccounts = filterValues { it.failed }.keys,
     )
 }
 

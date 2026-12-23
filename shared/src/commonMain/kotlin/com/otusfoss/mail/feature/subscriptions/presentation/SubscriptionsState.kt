@@ -10,6 +10,7 @@ import com.otusfoss.core.avatar.AvatarService
 import com.otusfoss.core.avatar.ResolvedAvatar
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.presentation.avatarRequest
 import com.otusfoss.mail.core.newsletters.domain.LeftNewsletters
 import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
@@ -47,9 +48,8 @@ internal class SubscriptionsState(
     var loading by mutableStateOf(false)
         private set
 
-    /** Whether the last load has nothing to show because an account could not be read. */
-    var failed by mutableStateOf(false)
-        private set
+    /** The accounts the last load could not read. */
+    private var failedAccounts by mutableStateOf(emptySet<String>())
 
     val left: StateFlow<LeftNewsletters> get() = unsubscriptions.left
 
@@ -57,6 +57,10 @@ internal class SubscriptionsState(
 
     /** The rows whose mail is being read before they are left, so a second tap does nothing. */
     private val reading = mutableSetOf<SubscriptionKey>()
+
+    /** Whether [scope] can lack newsletters because an account in it could not be read. */
+    fun failed(scope: MailScopeChoice): Boolean =
+        scope.accountId?.let { it in failedAccounts } ?: failedAccounts.isNotEmpty()
 
     fun avatar(subscription: Subscription): ResolvedAvatar? = avatars[subscription.key]
 
@@ -72,7 +76,7 @@ internal class SubscriptionsState(
     suspend fun load() {
         if (loading) return
         loading = true
-        failed = false
+        failedAccounts = emptySet()
         try {
             read()
         } finally {
@@ -90,11 +94,10 @@ internal class SubscriptionsState(
             // Rows already shown stay until the whole list is in, so they do not move twice.
             if (held.isEmpty()) subscriptions = it.found
         }
-        if (last.failed && last.found.isEmpty()) {
-            failed = true
-        } else {
+        failedAccounts = last.failedAccounts
+        if (failedAccounts.isEmpty() || last.found.isNotEmpty()) {
             subscriptions = last.found
-            if (last.failed) toasts.show(ToastMessage("Couldn't refresh subscriptions"))
+            if (failedAccounts.isNotEmpty()) toasts.show(ToastMessage("Couldn't refresh subscriptions"))
         }
     }
 

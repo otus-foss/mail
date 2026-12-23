@@ -15,7 +15,7 @@ initials of that name when there is no picture, and the date of its newest mail.
 by that date, newest first. When the rows shown come from several accounts, a small account avatar
 on each row says which, as in the [inbox](inbox.md), and screen readers hear the account's name.
 Tapping a row opens that newsletter's mail: the list filtered to the sender's addresses, across
-folders.
+folders. A row whose mail names no sender address opens nothing, since there is nothing to filter by.
 
 ## Where the list comes from
 

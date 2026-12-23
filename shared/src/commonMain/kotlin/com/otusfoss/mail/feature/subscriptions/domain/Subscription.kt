@@ -33,8 +33,8 @@ data class Subscription(
 /** What a load has found so far. */
 data class SubscriptionLoad(
     val found: List<Subscription>,
-    /** Whether an account could not be read; its newsletters are then the ones the device holds. */
-    val failed: Boolean = false,
+    /** The accounts that could not be read; their newsletters are then the ones the device holds. */
+    val failedAccounts: Set<String> = emptySet(),
 )
 
 /** The newsletters in the user's mail; see docs/subscriptions.md. */

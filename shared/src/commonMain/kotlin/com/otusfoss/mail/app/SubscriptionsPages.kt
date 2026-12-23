@@ -80,7 +80,12 @@ private fun SubscriptionsPage(
         ),
         SubscriptionsNavigation(
             navigation.openSidebar,
-            onOpen = { navigation.go(MailPage.SubscriptionMail(it.key.accountId, it.name, it.addresses)) },
+            onOpen = {
+                // A sender's list needs an address to filter by, and its filter pill crashes without one.
+                if (it.addresses.isNotEmpty()) {
+                    navigation.go(MailPage.SubscriptionMail(it.key.accountId, it.name, it.addresses))
+                }
+            },
             openLink = { openLink(uriHandler::openUri, it) },
         ),
     )

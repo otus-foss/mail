@@ -56,8 +56,9 @@ internal fun SubscriptionsScreen(
             }
             PullToRefresh(state.loading && !rows.isNullOrEmpty(), reload, Modifier.weight(1f)) {
                 if (rows.isNullOrEmpty()) {
-                    val loading = state.loading || (state.subscriptions == null && !state.failed)
-                    SubscriptionsPlaceholder(loading, state.failed, reload)
+                    val failed = state.failed(mailScope)
+                    val loading = state.loading || (state.subscriptions == null && !failed)
+                    SubscriptionsPlaceholder(loading, failed, reload)
                 } else {
                     SubscriptionList(
                         rows,

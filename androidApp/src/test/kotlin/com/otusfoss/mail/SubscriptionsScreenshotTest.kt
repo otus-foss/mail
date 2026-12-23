@@ -141,6 +141,16 @@ class SubscriptionsScreenshotTest {
     }
 
     @Test
+    fun aRowWithoutASenderAddressOpensNothing() {
+        server.newsletters.mail = listOf(FakeNewsletter("n1", "Choir notes", "", "2026-10-31", leavable = false))
+        open(waitFor = "Choir notes")
+        compose.onNodeWithText("Choir notes").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Back").assertDoesNotExist()
+        compose.onNodeWithText("Choir notes").assertIsDisplayed()
+    }
+
+    @Test
     fun aPullAtTheTopShowsTheNewestRows() {
         fun newsletters(
             name: String,

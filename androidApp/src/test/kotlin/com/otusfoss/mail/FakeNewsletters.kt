@@ -68,7 +68,7 @@ class FakeNewsletters {
     internal fun query(filter: JsonObject): List<String>? {
         val asked = filter.toString()
         if (SCAN in asked) return mail.map { it.id }
-        return mail.filter { it.address in asked }.map { it.id }.ifEmpty { null }
+        return mail.filter { it.address.isNotEmpty() && it.address in asked }.map { it.id }.ifEmpty { null }
     }
 
     internal fun email(id: String): JsonObject? = mail.firstOrNull { it.id == id }?.email()

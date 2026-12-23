@@ -68,7 +68,7 @@ class JmapSubscriptionsTest {
             addShopAndClub()
             val load = source().load().toList().last()
             assertEquals(listOf("Shop", "weekly@club.example.org"), load.found.map { it.name })
-            assertEquals(false, load.failed)
+            assertEquals(emptySet(), load.failedAccounts)
         }
 
     @Test
@@ -90,7 +90,7 @@ class JmapSubscriptionsTest {
             val restarted = source()
             assertEquals(listOf("Shop", "weekly@club.example.org"), restarted.cached().map { it.name })
             val load = restarted.load().toList().last()
-            assertTrue(load.failed)
+            assertEquals(setOf("ada"), load.failedAccounts)
             assertEquals(2, load.found.size)
         }
 
