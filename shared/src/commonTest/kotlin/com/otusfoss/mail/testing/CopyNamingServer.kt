@@ -22,6 +22,10 @@ internal class CopyNamingServer {
     var refusesReads = false
     var refusesUploads = false
     var listsFiles = true
+
+    /** How often it was asked what it calls the files of a copy. */
+    var fileReads = 0
+        private set
     private var stored = 0
     private val contents = mutableMapOf("opened-0" to "u1", "opened-1" to "u2")
 
@@ -56,7 +60,7 @@ internal class CopyNamingServer {
                 "Mailbox/get" -> """{"state": "m", "list": [$FOLDERS]}"""
                 "Mailbox/changes" -> mailboxChanges(arguments).toString()
                 "Identity/get" -> """{"state": "i", "list": [{"id": "i1", "email": "ada@example.org"}]}"""
-                "EmailSubmission/set" -> """{"newState": "s", "created": {"send": {"id": "s1"}}}"""
+                "EmailSubmission/set" -> submit(arguments)
                 "Email/get" -> get(arguments)
                 "Email/set" -> set(arguments)
                 else -> error("Unexpected call: $method")
@@ -64,6 +68,7 @@ internal class CopyNamingServer {
         }
 
     private fun get(arguments: JsonObject): String {
+        if ("attachments" in arguments["properties"].toString()) fileReads++
         if (refusesReads) throw IOException("The network is down")
         val id =
             arguments
@@ -77,9 +82,22 @@ internal class CopyNamingServer {
         return """{"state": "e", "list": [${email.takeIf { id in copies }.orEmpty()}]}"""
     }
 
+    /** Takes every submission, and every change of one, such as a cancel. */
+    private fun submit(arguments: JsonObject): String =
+        """{"newState": "s", "created": {"send": {"id": "s1"}}, "updated": ${updated(arguments)}}"""
+
+    private fun updated(arguments: JsonObject): String =
+        arguments["update"]
+            ?.jsonObject
+            ?.keys
+            .orEmpty()
+            .joinToString(prefix = "{", postfix = "}") { """"$it": null""" }
+
     private fun set(arguments: JsonObject): String {
         arguments["destroy"]?.jsonArray?.forEach { copies -= it.jsonPrimitive.content }
-        val email = arguments["create"]?.jsonObject?.get("draft") ?: return """{"newState": "e"}"""
+        val email =
+            arguments["create"]?.jsonObject?.get("draft")
+                ?: return """{"newState": "e", "updated": ${updated(arguments)}}"""
         val files = blobId.findAll(email.toString()).map { it.groupValues[1] }.toList()
         if (!named().containsAll(files)) return GONE
         val id = "copy${++stored}"

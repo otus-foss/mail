@@ -287,7 +287,8 @@ A server may name a file by the message that holds it, as Stalwart does, so the 
 draft with stop working once a save destroys that copy. After each save `DraftFiles` reads the ids
 the files have in the new copy, and the next save, send, or download uses those. They are kept by
 account while the app runs. When the server does not say them all, the older ids stay in use and the
-old copy stays in Drafts beside the new one.
+old copy stays in Drafts beside the new one. A send the server holds asks for no ids, since Undo
+waits for it. The ids are read once the send is canceled and its copy is a draft again.
 
 ### Sending
 
