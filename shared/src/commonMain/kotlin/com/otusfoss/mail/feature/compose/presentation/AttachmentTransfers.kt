@@ -38,8 +38,7 @@ internal class AttachmentTransfers(
     /** Each picked file by its attachment's id, kept to upload it again and to draw it. */
     private val picked = initialSources.toMutableMap()
 
-    /** The blob a file only the server held had before it moved. */
-    private val firstBlobs = mutableMapOf<String, AttachmentBlob>()
+    val firstBlobs = FirstBlobs()
 
     private val jobs = mutableMapOf<String, Job>()
 
@@ -82,7 +81,9 @@ internal class AttachmentTransfers(
         end(id)
         jobs[id] =
             scope.launch {
-                val result = firstIn(account, id) ?: uploadLock.withLock { wanted()?.let { upload(it, account) } }
+                val result =
+                    firstBlobs.of(id, account)?.let { Result.success(it) }
+                        ?: uploadLock.withLock { wanted()?.let { upload(it, account) } }
                 currentCoroutineContext().ensureActive()
                 // A draft moved on during the upload needs the file in its new account instead.
                 val attachment = wanted()
@@ -93,11 +94,6 @@ internal class AttachmentTransfers(
                 )
             }
     }
-
-    private fun firstIn(
-        account: String,
-        id: String,
-    ): Result<AttachmentBlob>? = firstBlobs[id]?.takeIf { it.accountId == account }?.let { Result.success(it) }
 
     private suspend fun upload(
         attachment: DraftAttachment,
@@ -119,7 +115,7 @@ internal class AttachmentTransfers(
         blob: AttachmentBlob,
     ) {
         val held = attachment.blob
-        if (held != null && attachment.id !in picked) firstBlobs.getOrPut(attachment.id) { held }
+        if (held != null && attachment.id !in picked) firstBlobs.keep(attachment.id, held)
         change { list -> list.map { if (it.id == attachment.id) it.copy(blob = blob) else it } }
     }
 

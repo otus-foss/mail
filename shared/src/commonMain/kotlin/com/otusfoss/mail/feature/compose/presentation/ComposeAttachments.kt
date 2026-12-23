@@ -51,6 +51,8 @@ class ComposeAttachments(
     /** Sources stay available to Undo, without copying their file bytes into the draft. */
     val sourceFiles: Map<String, PickedFile> get() = transfers.pickedFiles
 
+    internal val firstBlobs: FirstBlobs get() = transfers.firstBlobs
+
     /** A closed composer must not publish upload results into a later editing session. */
     fun stop() = transfers.stop()
 
