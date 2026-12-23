@@ -210,8 +210,7 @@ internal fun InboxEmptyState(
     onReset: () -> Unit,
     onRefresh: () -> Unit,
 ) {
-    if (status.loading || status.loadingMore) {
-        // A filtered list keeps searching later pages, so an empty one is not a final answer yet.
+    if (status.busy) {
         if (filtered) {
             EmptyState("Searching mail", null, Res.drawable.symbol_search)
         } else {

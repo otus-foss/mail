@@ -6,6 +6,7 @@ import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.feature.compose.presentation.followRemovals
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
@@ -71,6 +72,7 @@ private fun PageRequestEffects(
 ) {
     LaunchedEffect(services) { services.requests.pages.collect { show(it) } }
     LaunchedEffect(states) { states.compose.outgoing.resume { states.requests.pages.show(MailPage.Compose(it)) } }
+    LaunchedEffect(services) { services.outbox.followRemovals(services.moveToasts.toasts) }
     // Accounts load after launch, so filing scheduled mail waits for them.
     LaunchedEffect(states.accounts.accounts.map { it.id }) { states.compose.fileScheduled() }
 }
