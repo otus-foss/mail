@@ -282,7 +282,7 @@ class InboxFeedState(
                     !lists -> rows.kept(found)
                     snapshot.unavailable.isEmpty() -> rows.listed
                     else -> messages
-                }.withOthers(rows.pending.publish(incoming, request, mailScope))
+                }.withOthers(rows.pending.publish(incoming, request, mailScope), search.asked)
             // The page's own list names an account it cannot reach, and is no shorter without the search.
             if (!lists) notices.show(snapshot)
             return true

@@ -187,7 +187,9 @@ conversations of each account.
 The server matches whole words in full bodies and the device any part of a word in what a row holds,
 so either can find mail the other misses. `FoundMail` names the conversations the server found, and
 those match without the device checking the text again. While the text's end changes, the last answer
-stays until the next one arrives, so rows do not leave and come back between two letters.
+stays until the next one arrives, so rows do not leave and come back between two letters. The server
+can find a conversation by an older email than the one its row shows, such as one by the person
+searched for. The row then shows the email that was found, whichever answer came first.
 
 Until the server answers, a search without matches says "Searching mail". When an account cannot be
 reached, the search says so in place of "No matching mail". The Show button names no number while
