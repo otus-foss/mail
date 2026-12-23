@@ -66,9 +66,12 @@ chevron returns there. The floating panel shows the title, **New message**, **Re
   section per account. It has a search field once there are eight or more addresses. The current
   address has a `bgRegular` fill without a checkmark.
 - **To**, then **Cc** and **Bcc** while shown, hold recipient chips. A comma, a semicolon, Next,
-  or leaving the line turns typed addresses into chips; text without an `@` stays to fix.
-  Tapping a chip puts it back into the text to edit, and Backspace in an empty line removes the
-  last chip. Typing two or more characters suggests people from JMAP contacts and from the From
+  or leaving the line turns typed addresses into chips; text that is not an address stays to fix.
+  Send turns them into chips too. When a line still holds other text, Send stops and puts the
+  cursor there, so no message goes without a person the user meant. Tapping a chip puts it back
+  into the text to edit, with the cursor behind it, and Backspace in an empty line removes the
+  last chip. A save counts an address that is still text, so a draft closed while one is being
+  edited keeps it. Typing two or more characters suggests people from JMAP contacts and from the From
   and To of the account's newest matching mail (`JmapAddressBook`).
 - **Subject** shows a "Subject" placeholder.
 - The body is formatted text (`RichTextBody`), with "Write your message" while it is empty.
@@ -86,7 +89,8 @@ chevron returns there. The floating panel shows the title, **New message**, **Re
   Whole thread, the default, quotes the original as it arrived. Latest only quotes its text up
   to the first quoted line or "On … wrote:" or "Original message" marker. None sends no quote.
 - A To line with more than three people shows the first two and "+N more" until tapped; the
-  field for the next address returns once it opens.
+  field for the next address returns once it opens. A line that holds text, or that the user typed
+  in, stays open.
 
 The ⋯ menu holds **Add Bcc**, which turns into **Remove Bcc** and then clears Bcc, and
 **Discard draft**. A new message or forward starts with the cursor in To; a reply starts with
@@ -107,7 +111,7 @@ list, Numbered list, Link, and Clear formatting, with a compact Send pinned at t
 for a web address. `BarMorph` turns one into the other as the keyboard starts to move: the parts
 take the other bar's height, then its width, with the content blurred while the width changes.
 
-Send without a subject asks first: **Send** or **Add subject**.
+Send without a subject asks first: **Send** or **Add subject**, which puts the cursor in Subject.
 
 Send also asks when the text promises a file and the draft has none: "You wrote “anbei”, but no file
 is attached." **Attach file** opens the picker, and the next Send goes through once the file is
@@ -262,7 +266,8 @@ gets its own Message-ID, `<id>@otus.mail`, which every try reuses.
   its submission. Undo and the swipe that sends it at once are written to it before their request
   goes out. When the app closes or the server cannot be reached first, the next start or
   `OutboxWorker` finishes them from that record.
-- A refused message stays too. After a restart a "Couldn't send" toast offers to open it, and
+- A refused message stays too. An error the server gives for this one message counts as a refusal
+  whatever its type, unless it names trouble of the server itself, such as `serverFail`. After a restart a "Couldn't send" toast offers to open it, and
   opening it takes it out of the outbox once its page shows. A message that an app start or the
   background job tried and the server refused had no toast of its own, so it is offered the same
   way the next time Mail opens, also in the process that job left running. A send or lookup that fails in an
@@ -271,7 +276,8 @@ gets its own Message-ID, `<id>@otus.mail`, which every try reuses.
 - On Android, `OutboxWorker` runs the outbox 30 seconds after a message is due, and again once the
   network is back after a lost connection. So a message the device held for Undo still goes if
   the app closed during the window. The app sends due messages when it starts too.
-- Removing an account drops its messages.
+- Removing an account drops its messages, with the toasts about them. The question before it says how
+  many messages only this device holds: those still to be sent, and drafts written offline.
 - Toasts and their work belong to the process, so Undo and Open still work after the activity is
   recreated, as on rotation or a theme, language, or window size change. The draft they open goes
   through `PageRequests` to the activity on screen, and waits for one while none is.
@@ -385,7 +391,8 @@ client filed:
 
 Scheduled lists each email on its own row, not one per conversation, and the filter panel counts
 it the same way. Rows in Scheduled cannot be selected. Tapping one opens it in Read, where the bar
-offers **Send now**, **Cancel send**, and **Edit**. Each loads the copy first and checks that its
+offers **Send now**, **Cancel send**, and **Edit**. The quick view offers no **Move to**, since the message
+would still go from another folder. Each loads the copy first and checks that its
 send still waits.
 
 When a cancel is refused or its answer is lost, Mail reads the copy's submissions again before it
@@ -456,10 +463,10 @@ it saves over that copy like any other draft.
   the network, goes only when the app runs again.
 - Sending from the outbox after a restart cannot clean up a copy saved in another account before
   the From address changed, or record the address in `recentFrom`.
-- Recreating the activity, as on rotation or a theme, language, or window size change, or the
-  system ending the app returns to the page that opened the draft. The saved copy is kept in
-  Drafts, but the page does not reopen it. When the system ends the app, edits made in the last
-  two seconds can be lost.
+- When the system ends the app, Mail opens again on the page that opened the draft. The saved copy
+  is kept in Drafts, but the page does not reopen it, and edits made in the last two seconds can be
+  lost. A recreated activity, as on rotation or a theme, language, or window size change, keeps
+  Write open: `rememberPage` retains the page and `ComposePage` its `ComposeState`.
 - iOS has no image picker for signatures yet, so Add image is hidden there.
 - The signature list's account sections and the copy sheet's rows are flat, without the boards'
   grouped `bgRegular` background.
@@ -477,7 +484,9 @@ it saves over that copy like any other draft.
 `JmapDraftSenderTest` checks the send requests against a mock server: the stored copy, reported
 before its submission by id, filing in Sent, wildcard identities, the marks on the original, and
 cleanup after a refusal. `ComposeSendTest` covers when Send is enabled, waiting for a save in
-progress, committing a typed address on Send, and failure notices. `ComposeStateTest` covers
+progress, committing a typed address on Send, stopping at text that is not one, and failure notices.
+`RemovedAccountMailTest` covers what a removed account's waiting messages leave behind, and
+`WrittenDraftRecreationTest` a draft on a recreated activity. `ComposeStateTest` covers
 delayed saves, saving on close, discard and its later delete, failure notices, keeping the stored
 copy after a failed save, a change or discard during a save, the sending identity, resumed
 drafts, and moving a draft to another account.

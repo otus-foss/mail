@@ -40,6 +40,12 @@ sealed interface SendFailure {
 
     data object TooLarge : SendFailure
 
+    /** The server refused the message for a reason not named here, so nothing of it went. */
+    data object Refused : SendFailure
+
+    /** The message left the device with its account before it went. */
+    data object AccountRemoved : SendFailure
+
     /** A send may have gone, and the server cannot say whether it did, so only the user can tell. */
     data object Unconfirmed : SendFailure
 
