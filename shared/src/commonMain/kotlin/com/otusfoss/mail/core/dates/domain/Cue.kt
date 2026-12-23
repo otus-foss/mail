@@ -67,8 +67,17 @@ internal fun DateLine.cues(
     follows: Regex? = null,
 ): List<Cue> = places(pattern).map { Cue(kind, it, need, follows) }
 
-/** Whether a colon follows the phrase at [range]. */
-internal fun DateLine.hasColonAfter(range: IntRange): Boolean = COLON.matchesAt(folded, range.last + 1)
+/** Whether a colon follows the phrase at [range], or the border of its cell, which reads as one. */
+internal fun DateLine.hasColonAfter(range: IntRange): Boolean =
+    COLON.matchesAt(folded, range.last + 1) || endsItsCell(range)
+
+/** Whether nothing stands after [range] in its cell, and another cell of the row holds something. */
+private fun DateLine.endsItsCell(range: IntRange): Boolean {
+    val at = cells.indexOfFirst { range.last in it }
+    return at >= 0 &&
+        folded.substring(range.last + 1, cells[at].last + 1).isBlank() &&
+        (at + 1..cells.lastIndex).any { !cells[it].isEmpty() }
+}
 
 /** Whether the phrase at [range] is a label: it opens the line, or a colon follows it. */
 internal fun DateLine.isLabel(range: IntRange): Boolean =

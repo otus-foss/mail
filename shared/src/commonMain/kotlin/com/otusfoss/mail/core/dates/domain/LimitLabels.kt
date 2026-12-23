@@ -13,7 +13,7 @@ import com.otusfoss.mail.core.text.foldedRegex
 internal fun DateLine.limitLabelCues(): List<Cue> {
     val date = dates.firstOrNull()
     val label = folded.substring(0, date?.range?.first ?: folded.length).trimEnd(' ', ':', '|', '-')
-    val colon = folded.getOrNull(folded.indexOf(label) + label.length) == ':'
+    val colon = hasColonAfter(folded.indexOf(label).let { it until it + label.length })
     val limit =
         LIMIT.find(label)?.takeIf {
             (colon || label.substring(0, it.range.first).trim().count(' '::equals) < MOST_SPACES) &&

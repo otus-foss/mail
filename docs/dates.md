@@ -218,7 +218,9 @@ whether the sender can be trusted.
 5. **Sentences and labels.** A label with its value ("Due date:", "Zahlbar bis:", "Check-in:") is
    a clear statement and needs little more. A sentence needs more: a deadline has to ask (6), and a
    visit has to show what it is, whose it is, and when (10). Only a visit without a time is still
-   read against an allow list, where an unknown word means no date (11).
+   read against an allow list, where an unknown word means no date (11). A cell's border is a
+   colon (`Cue.kt`): a label that ends its cell, with another cell behind it, is read as "Label:"
+   is, whichever rule reads it, and so is a label alone on the line above its value.
 6. **Asking.** "by", "before", "bis", "avant le", "d'ici au", and "entro" count when the reader is
    asked or must. A request beside the limit asks, whatever its verb (`RequestedAct.kt`): "please
    countersign it by", "wir bitten um", "veuillez déposer … avant le", "si prega di", or a command

@@ -48,7 +48,9 @@ private fun labelOverDate(
     value: DateLine,
     context: SourceContext,
 ): List<Mention> {
-    val joined = DateLine("${label.text} ${value.text}")
+    // The break between the two is a border as between two cells, and reads as a colon.
+    val cells = listOf(label.text.indices, label.text.length + 1 until label.text.length + 1 + value.text.length)
+    val joined = DateLine("${label.text} ${value.text}", cells)
     val last = joined.dates.lastIndex
     val before = joined.cuesBefore().filter { it.range.last < label.text.length } + label.headingCues()
     if (last < 0 || joined.crowded(last)) return emptyList()
