@@ -5,11 +5,14 @@ import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.SetResult
+import com.otusfoss.core.jmap.downloadStream
 import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.io.Buffer
+import kotlinx.io.readByteArray
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -65,10 +68,10 @@ internal class DraftFiles {
     ): ByteArray {
         val id = newestOf(account, listOf(blobId))[blobId] ?: blobId
         return try {
-            account.connection.download(account.id, id, type, maxBytes).bytes
+            account.bytes(id, type, maxBytes)
         } catch (gone: JmapException.BlobNotFound) {
             if (id == blobId) throw gone
-            account.connection.download(account.id, blobId, type, maxBytes).bytes
+            account.bytes(blobId, type, maxBytes)
         }
     }
 
@@ -104,6 +107,23 @@ private suspend fun MailAccount.create(
     creationId: String,
     email: JsonObject,
 ): SetResult = connection.call(SetMethod(EmailType, id, create = mapOf(creationId to email)))
+
+/**
+ * The bytes of [blobId], streamed so that only [maxBytes] bounds them: an attachment may be larger
+ * than the JMAP client lets one response be.
+ */
+private suspend fun MailAccount.bytes(
+    blobId: String,
+    type: String,
+    maxBytes: Long,
+): ByteArray {
+    val received = Buffer()
+    connection.downloadStream(id, blobId, type) { piece ->
+        received.write(piece)
+        if (received.size > maxBytes) throw JmapException.ResponseTooLarge(maxBytes)
+    }
+    return received.readByteArray()
+}
 
 /** The blob ids of this Email's parts, in their order. */
 private fun JsonElement.blobIds(): List<String> =

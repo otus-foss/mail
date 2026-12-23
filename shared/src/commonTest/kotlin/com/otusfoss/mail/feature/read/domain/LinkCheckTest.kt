@@ -131,6 +131,22 @@ class LinkCheckTest {
         }
 
     @Test
+    fun anAddressAtASharedMailProviderDoesNotMakeItsSiteTheSendersOwn() =
+        runTest {
+            val url = "https://evil.example/"
+
+            fun at(domain: String) = MailSender("Alex", "alex@$domain", brandDomain = domain)
+            assertNotNull(claim("gmail.com", url, at("gmail.com")))
+            assertNotNull(claim("https://account.proton.me/login", url, at("proton.me")))
+            assertNotNull(claim("login.yahoo.co.uk", url, at("yahoo.co.uk")))
+            assertNotNull(claim("www.fastmail.com", url, at("alex.fastmail.com")))
+            assertNotNull(claim("WEB.de", url, at("Web.de")))
+            assertNull(claim("login.yahoo.co.uk", "https://mail.yahoo.co.uk/", at("yahoo.co.uk")))
+            assertNull(claim("notgmail.com", url, at("notgmail.com")))
+            assertNull(claim("gmail.com.example", url, at("gmail.com.example")))
+        }
+
+    @Test
     fun theSiteIsTheRegistrableDomainOfTheRealHost() =
         runTest {
             assertEquals("companya.example", site("https://docs.companya.example/brief/q4"))

@@ -170,8 +170,11 @@ open class OtusMailApplication :
 
     private val pushStore: StringMapStore by lazy { sealedPreferences("push") }
 
-    /** Work that outlives any screen, such as cache upkeep. It ends with the process. */
-    private val processScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /**
+     * Work that outlives any screen, such as cache upkeep. It ends with the process. Protected so the
+     * tests' application can end it with each test, whose process runs on.
+     */
+    protected val processScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
