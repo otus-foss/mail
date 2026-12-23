@@ -25,5 +25,8 @@ class StayedDaysTest {
             mail("Sommeraktion", "Buchen Sie ein Zimmer vom 3. bis 10. Juli 2027."),
             mail("Votre assurance", "Votre réservation est couverte du 3 juillet 2027 au 2 juillet 2028."),
             mail("Cancellation", "Your booking from 3 to 10 July has been cancelled."),
+            mail("Your booking", "Your room will be renovated from 3 to 10 July 2027."),
+            mail("Votre réservation", "Votre chambre sera en travaux du 3 au 10 juillet."),
+            mail("Your booking", "Our booking desk is away from 3 to 10 July 2027."),
         )
 }

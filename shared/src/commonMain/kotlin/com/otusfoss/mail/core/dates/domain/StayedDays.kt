@@ -24,7 +24,9 @@ private fun DateLine.stayTo(
     val first = joinedBefore(index) ?: dayNumberBefore(last) ?: return null
     val head = folded.substring(maxOf(0, first.range.first - LONGEST_LEAD), first.range.first)
     val terms = folded.substring(sentence(first.range.first..last.range.last))
-    val booked = STAY_LEAD.containsMatchIn(head) && statesAStay(terms)
+    // Words between the two may tell of anything, so then the sentence has to say the stay is held.
+    val beside = BOOKED_THING.containsMatchIn(head) || (STAY_LEAD.containsMatchIn(head) && HELD.containsMatchIn(terms))
+    val booked = beside && statesAStay(terms)
     val cue = Cue(DateKind.Event, first.range)
     return mention(first, cue, follows = false, context)?.takeIf { booked && it.lastsUntil(last, context) }
 }
@@ -65,13 +67,24 @@ private val TO_A_DAY = Regex(""" ?(?:-|bis|to|au|al|a|until) (?:\p{L}{2,10}\.?,?
 private val DAY_NUMBER =
     Regex("""(?<![\p{L}\d.:])(\d{1,2})(?:\.|er|st|nd|rd|th|°|º)? ?(?:-|bis|to|au|al|a|until) (?:\p{L}{2,10}\.?,? )?$""")
 
-/** A booked thing, at most three words, and the word for "from" before the first day. */
-private val STAY_LEAD =
+private const val THINGS =
+    """booking|reservation|stay|room|booked|reserved|buchung|reservierung|aufenthalt|zimmer|ferienwohnung|""" +
+        """gebucht|reserviert|séjour|réservation|chambre|appartement|réservée?|la vôtre|prenotazione|""" +
+        """soggiorno|camera|appartamento|prenotat[oa]|la vostra|dates|daten"""
+
+/** "From" and a weekday before the first day. */
+private const val INTO_A_DAY = """[ ,:|-]{1,3}(?:(?:from|vom|von|du|dal|da) )?(?:\p{L}{2,10}\.?,? )?$"""
+
+/** "Your stay: 3 July", "La prenotazione è da venerdì": the thing and then its days. */
+private val BOOKED_THING = foldedRegex("""(?<![\p{L}])(?:$THINGS)(?: (?:is|ist|est|è))?$INTO_A_DAY""")
+
+/** As [BOOKED_THING], with at most three words that tell which one. */
+private val STAY_LEAD = foldedRegex("""(?<![\p{L}])(?:$THINGS)(?![\p{L}])(?: [\p{L}'-]{1,16}){0,3}?$INTO_A_DAY""")
+
+private val HELD =
     foldedRegex(
-        """(?<![\p{L}])(?:booking|reservation|stay|room|booked|reserved|buchung|reservierung|aufenthalt|zimmer|""" +
-            """ferienwohnung|gebucht|reserviert|séjour|réservation|chambre|appartement|réservée?|la vôtre|""" +
-            """prenotazione|soggiorno|camera|appartamento|prenotat[oa]|la vostra|dates|daten)(?![\p{L}])""" +
-            """(?: [\p{L}'-]{1,16}){0,3}?[ ,:|-]{1,3}(?:(?:from|vom|von|du|dal|da) )?(?:\p{L}{2,10}\.?,? )?$""",
+        """(?<![\p{L}])(?:confirm\p{L}{0,4}|bestätig\p{L}{0,4}|conferm\p{L}{0,6}|booked|reserved|gebucht|""" +
+            """reserviert|réservée?|prenotat[oa]|vous attend|wartet auf|awaits|ti aspetta|vi aspetta)(?![\p{L}])""",
     )
 
 /** What may be done, had or paid between two days is a term, not a stay. */

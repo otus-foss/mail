@@ -63,6 +63,7 @@ class TripRowDatesTest {
             mail("Votre vol", table("Date|samedi 3 avril 2027", "Nouvelle heure de départ|11h25"), out),
             mail("Dein Flug", table("Datum|Samstag, 3. April 2027", "Neue Abflugzeit|11:25 (bisher 12:10)"), out),
             mail("Team news", table("New departure|3 April 2027, our colleague Ana moves on")),
+            mail("Route launch", table("New flight|3 April 2027, 06:00 daily to Buchs")),
         )
 
     @Test

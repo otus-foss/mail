@@ -40,11 +40,14 @@ private fun List<DateLine>.numberedDay(
     val line = get(at)
     val date = line.dates.singleOrNull() ?: return null
     val number = NUMBERED.matchEntire(line.folded.substring(0, date.range.first))?.groupValues?.get(1)
-    val time = line.timeAfter(date.range.last) ?: getOrNull(at + 1)?.openingTime()
+    val beside = line.timeAfter(date.range.last)
+    val time = beside ?: getOrNull(at + 1)?.openingTime()
+    // A row that goes on in words may be a list of anything that falls due.
+    val bare = line.folded.substring(beside?.end ?: (date.range.last + 1)).none { it.isLetter() }
     val days = possibleDays(date, context.arrived, DateKind.Event)
     val mention =
         time
-            ?.takeIf { number != null && nothingIsOff(line.folded) }
+            ?.takeIf { number != null && bare && nothingIsOff(line.folded) }
             ?.let { line.mention(date, Cue(DateKind.Event, date.range, time = it), follows = false, context) }
     return mention?.let { NumberedDay(checkNotNull(number).toInt(), days.orEmpty(), it) }
 }

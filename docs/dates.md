@@ -376,11 +376,12 @@ whether the sender can be trusted.
     says it has a long one. A numbered seat settles a mail as such a statement does, and so does an
     appointment card. A stay written from day to day, under a line that says the reader was entered,
     starts on its first day. So does a stay written beside a word of booking ("your room from 3 to
-    10 July", "Ihre Buchung vom 3. bis 10. Juli", `StayedDays.kt`): at most three words between the
-    two, at most 31 nights, and nothing in the sentence that reads as a term, such as free,
-    possible, closed or an offer. A course's numbered dates and a tour's numbered days start on the
+    10 July", "Ihre Buchung vom 3. bis 10. Juli", `StayedDays.kt`): the booked thing right before the
+    days, or at most three words between them in a sentence that says it is confirmed or held, at
+    most 31 nights, and nothing in the sentence that reads as a term, such as free, possible,
+    closed or an offer. A course's numbered dates and a tour's numbered days start on the
     first still to come (`SeriesDays.kt`): numbered from one, each with a time beside it or opening
-    the next line. A date after "please note" or "also" is beside what the
+    the next line, and nothing in words after the time. A date after "please note" or "also" is beside what the
     mail is about, and one whose sentence has something against it (10) does not count.
 13. **Event labels.** "When", with a colon or as a table's cell, and its likes give only a day after
     the arrival, and only where a visit is named: in the subject, in the first three lines, or on a
@@ -459,7 +460,7 @@ whether the sender can be trusted.
     of orders. Where the departures stand in one column beside a column of arrivals, the first row
     under them gives the time of the day the mail names. A flight's number and place may stand
     between its day and its time ("Sat 27 Mar, SK 418, Manchester 07:05 to Lisbon"). "New
-    departure", "Your new train" and their kin give the new day when a time stands with it, and
+    departure", "Your new train" and their kin (a "New train" that is not yours is news) give the new day when a time stands with it, and
     "New departure time" the new time. A line ruled under headings ends no table, and a first row
     that a break inside a cell cut short is still read. The subject, the first lines or
     the rows must name a visit, a trip or a show, and speak of no goods, payment, sign-in, survey,

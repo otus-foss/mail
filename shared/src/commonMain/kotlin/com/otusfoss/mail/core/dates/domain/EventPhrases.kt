@@ -39,9 +39,9 @@ private val NEW_DATES =
 /** A trip's new time of leaving. A colleague leaves and new stock comes on a day alone. */
 private val NEW_DEPARTURES =
     overlappingWords(
-        listOf("new departure", "new train", "new flight", "neue abfahrt", "neuer abflug", "neuer zug") +
-            listOf("neuer flug", "nouveau départ", "nouveau train", "nouveau vol", "nuova partenza") +
-            listOf("nuovo treno", "nuovo volo"),
+        listOf("new departure", "neue abfahrt", "neuer abflug", "nouveau départ", "nuova partenza") +
+            listOf("your new train", "your new flight", "ihr neuer zug", "ihr neuer flug") +
+            listOf("votre nouveau train", "votre nouveau vol", "il tuo nuovo treno", "il tuo nuovo volo"),
     )
 
 private val A_TIME =

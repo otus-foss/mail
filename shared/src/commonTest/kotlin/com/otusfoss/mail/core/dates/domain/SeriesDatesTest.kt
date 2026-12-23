@@ -26,5 +26,8 @@ class SeriesDatesTest {
 
     @Test
     fun aPlanOfPaymentsIsNoSeries() =
-        check(mail("Booking confirmed", table("No|Date|Amount", "1|25.05.2027|CHF 50", "2|25.06.2027|CHF 50")))
+        check(
+            mail("Booking confirmed", table("No|Date|Amount", "1|25.05.2027|CHF 50", "2|25.06.2027|CHF 50")),
+            mail("Booking confirmed", "1  25.05.2027  23:59  send your papers\n2  25.06.2027  23:59  send your photo"),
+        )
 }
