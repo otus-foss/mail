@@ -75,14 +75,15 @@ private fun DateLine.isMayGoverning(range: IntRange): Boolean {
 }
 
 private fun isObliged(sentence: String): Boolean =
-    OWED.containsMatchIn(sentence) &&
+    namesWhatIsOwed(sentence) &&
+        !NOT_THE_READERS_DUTY.containsMatchIn(sentence) &&
         (BILL_MUST.containsMatchIn(sentence) || (FILING.containsMatchIn(sentence) && THEIRS.containsMatchIn(sentence)))
 
 /** Whether "it" must be paid, and the sentence [before] names the bill that it stands for. */
 private fun owesWhatWasNamed(
     sentence: String,
     before: String,
-): Boolean = STANDS_FOR_IT.matchesAt(sentence, 0) && BILL_MUST.containsMatchIn(sentence) && OWED.containsMatchIn(before)
+): Boolean = STANDS_FOR_IT.matchesAt(sentence, 0) && BILL_MUST.containsMatchIn(sentence) && namesWhatIsOwed(before)
 
 /** Whether a verb that opens a clause, or paying as a noun, leads to the phrase at [place]. */
 private fun isTold(
@@ -154,6 +155,13 @@ private val NEGATION =
     Regex(
         """(?<![\p{L}])(?:not|no|nothing|never|nicht|nichts|kein\p{L}{0,2}|pas|rien|aucune?|non|niente|nulla)""" +
             """(?![\p{L}])|n't""",
+    )
+
+/** "Nessun modulo va consegnato", a firm's paper, or one that comes to the reader. */
+private val NOT_THE_READERS_DUTY =
+    foldedRegex(
+        """(?<![\p{L}])(?:nessun[oa]?|(?:delle|dalle) (?:imprese|aziende|ditte)|(?:dall|dell)'impresa|""" +
+            """a (?:voi|te))(?![\p{L}])""",
     )
 
 private val CONDITION =

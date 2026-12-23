@@ -202,6 +202,11 @@ internal val NEEDED =
             """(?=[^.!?]{0,30}(?:rempli|signe|compilat|firmat)))))(?![\p{L}])""",
     )
 
+/** What an Italian bill or paper has done to it: "va consegnato", "vanno presentate". */
+private const val DONE_WITH_IT =
+    """(?:pagat|effettuat|saldat|versat|restituit|consegnat|riconsegnat|rispedit|compilat|inviat|presentat|""" +
+        """inoltrat)"""
+
 /** What a bill itself must have done to it, which asks its reader all the same. */
 internal val BILL_MUST =
     foldedRegex(
@@ -214,10 +219,8 @@ internal val BILL_MUST =
             """doit (?:etre (?:reglee?|payee?|versee?|effectuee?)|nous parvenir)|""" +
             """(?:est|sont) à (?:payer|régler|verser|renvoyer|retourner|remettre|envoyer|transmettre|déposer)|""" +
             """(?:è|sono) da (?:effettuare|pagare|versare|saldare|consegnare|inviare|restituire)|""" +
-            """(?:vanno|devono essere) (?:pagat|effettuat|saldat|versat|restituit|consegnat|rispedit|compilat|""" +
-            """inviat)[aeio]|""" +
-            """(?:va|deve essere) (?:pagat|effettuat|saldat|""" +
-            """versat|restituit|consegnat|rispedit|compilat|inviat)[oa])(?![\p{L}])""",
+            """(?:vanno|(?:devono|dovranno) essere) $DONE_WITH_IT[aeio]|""" +
+            """(?:va|(?:deve|dovrà) essere) $DONE_WITH_IT[oa])(?![\p{L}])""",
     )
 
 /** Paying as a noun that opens its clause: "Payment is required by", "Zahlung bis". */
@@ -280,6 +283,8 @@ internal val NO_CONDITION =
                 "s'il vous plaît",
             ) +
             listOf("grateful if you (?:could|would)", "(?:dankbar|froh),? wenn (?:sie|du)", "saremmo grati se") +
+            // Italian "si" before these is no "if", as French "si" is.
+            listOf("si (?:ricorda|comunica|informa|precisa|rammenta)(?: che)?") +
             listOf("s'il te plaît", "if (?:at all )?possible", "wenn (?:es )?möglich", "si possible", "se possibile") +
             listOf("even (?:if|though|when)", "auch wenn", "selbst wenn", "même si", "anche se"),
     )

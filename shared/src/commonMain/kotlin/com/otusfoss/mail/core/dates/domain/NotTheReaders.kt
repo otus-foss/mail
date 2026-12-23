@@ -100,7 +100,8 @@ private val HANDED_BACK =
     foldedRegex(
         """(?<![\p{L}])(?:abgeben|zurückgeben|hand (?:it|them) in|hand in|""" +
             """geben sie (?:ihn|es)$SAME_SENTENCE{0,60}?(?<![\p{L}])ab|""" +
-            """(?:à|de) (?:nous )?(?:rendre|remettre)|rendez-le|remettez-le|riconsegn\p{L}{0,6})(?![\p{L}])""",
+            """(?:à|de) (?:nous )?(?:rendre|remettre)|rendez-le|remettez-le|riconsegn\p{L}{0,6}|""" +
+            """(?:va|deve essere) (?:consegnat|restituit)[oa])(?![\p{L}])""",
     )
 
 /** What only a survey asks for or promises. */

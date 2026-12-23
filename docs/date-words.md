@@ -95,6 +95,9 @@ whether the sender can be trusted.
    An Italian bill may say what can be done: "Può pagare con bonifico entro il" asks, when a word
    for how or what stands before "entro" and no discount comes with it. Papers that are "à renvoyer"
    or "da inviare" by a day are due, also those of an application that the reader's own title names.
+   So is a paper or a fee that "va consegnato", "vanno presentate", or "devono essere versate" entro
+   a day, also after "si ricorda che". One that is nobody's ("nessun modulo"), a firm's, or coming
+   back to the reader ("a voi") is none, and neither is a parcel that "va consegnato".
 7. **Something due.** "due", "payable", "fällig", and their kin need a word for a bill or a form
    unless they label, since a baby and a version are due too. A sum earlier in the sentence names
    what is due ("£40 for February, due on"), and a sum beside "Échéance" makes it a bill's.

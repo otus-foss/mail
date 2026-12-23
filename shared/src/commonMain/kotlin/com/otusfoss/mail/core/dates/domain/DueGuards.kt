@@ -212,7 +212,9 @@ private val DELIVERY =
     wholeWords(
         listOf("delivery", "delivered", "deliver", "parcel", "package", "shipment", "shipping", "arrive") +
             listOf("arrives", "arrival", "lieferung", "geliefert", "liefern", "zustellung", "zugestellt", "paket") +
-            listOf("sendung", "livraison", "livré", "livrée", "colis", CONSEGNA, "consegnato", "pacco") +
+            // "Va consegnato" and "deve essere consegnato" say what the reader hands in.
+            listOf("sendung", "livraison", "livré", "livrée", "colis", CONSEGNA, "(?<!va |essere )consegnato") +
+            listOf("pacco") +
             listOf("spedizione"),
     )
 

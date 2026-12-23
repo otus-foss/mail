@@ -2,6 +2,19 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.wholeWords
 
+/** Papers an Italian school, club or office wants handed in, which "va consegnato" speaks of. */
+private val ITALIAN_PAPERS =
+    wholeWords(
+        listOf("certificat[oi]", "autorizzazion[ei]", "domand[ae]", "sched[ae]", "questionario", "dichiarazion[ei]") +
+            listOf("attestat[oi]", "delega", "liberatoria", "consenso", "documentazione", "ricevut[ae]") +
+            // "Quote" alone is an English offer.
+            listOf("iscrizion[ei]", "copi[ae]", "(?:le|delle) quote"),
+    )
+
+/** Whether folded [words] name something that can be due. */
+internal fun namesWhatIsOwed(words: String): Boolean =
+    OWED.containsMatchIn(words) || ITALIAN_PAPERS.containsMatchIn(words)
+
 /** What can be due: a bill, something on it, or a form or a piece of work to hand in. */
 internal val OWED =
     wholeWords(
