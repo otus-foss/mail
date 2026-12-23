@@ -75,10 +75,14 @@ class Container:
         isolated = "com.docker.network.bridge.enable_ip_masquerade=false"
         docker("network", "create", "--opt", isolated, NETWORK, check=False)
         docker("rm", "-f", self.container, check=False)
-        docker(
-            "run", "-d", "--name", self.container, "--network", NETWORK, *self.options(), self.image
-        )
-        self.provision()
+        options = ["--name", self.container, "--network", NETWORK, *self.options()]
+        try:
+            docker("run", "-d", *options, self.image)
+            self.provision()
+        except BaseException:
+            # Python skips __exit__ when __enter__ fails.
+            self.__exit__()
+            raise
         return self
 
     def __exit__(self, *_: object) -> None:

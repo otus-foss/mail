@@ -60,9 +60,14 @@ class Stalwart:
     def __enter__(self) -> Stalwart:
         shutil.rmtree(self.work, ignore_errors=True)
         (self.work / "data").mkdir(parents=True)
-        self._bootstrap()
-        self._provision()
-        self._start({"STALWART_PUBLIC_URL": f"http://127.0.0.1:{HTTP_PORT}"}, HTTP_PORT)
+        try:
+            self._bootstrap()
+            self._provision()
+            self._start({"STALWART_PUBLIC_URL": f"http://127.0.0.1:{HTTP_PORT}"}, HTTP_PORT)
+        except BaseException:
+            # Python skips __exit__ when __enter__ fails.
+            self._stop()
+            raise
         return self
 
     def __exit__(self, *_: object) -> None:
@@ -83,21 +88,25 @@ class Stalwart:
         }
 
     def _start(self, environment: dict[str, str], port: int) -> None:
-        log = (self.work / f"server-{port}.log").open("a")
-        self.process = subprocess.Popen(
-            [str(self.binary), "--config", str(self.work / "config.json")],
-            env={**os.environ, **environment},
-            stdout=log,
-            stderr=log,
-            start_new_session=True,
-        )
+        with (self.work / f"server-{port}.log").open("a") as log:
+            self.process = subprocess.Popen(
+                [str(self.binary), "--config", str(self.work / "config.json")],
+                env={**os.environ, **environment},
+                stdout=log,
+                stderr=log,
+                start_new_session=True,
+            )
         wait_for(f"http://127.0.0.1:{port}/jmap/session")
 
     def _stop(self) -> None:
         if not self.process:
             return
         self.process.terminate()
-        self.process.wait(timeout=30)
+        try:
+            self.process.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait()
         self.process = None
 
     def _setup(self, *calls: list) -> list:

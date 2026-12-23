@@ -38,6 +38,21 @@ class LiveListingTest {
         }
 
     @Test
+    fun oldestFirstLoadsTheOldestPage() =
+        live { server ->
+            val other = OtherClient(server, server.user)
+            val folder = other.newFolder()
+            val start = Clock.System.now()
+            other.create(folder, (1..60).map { SeedMail("Mail $it", receivedAt = start - (60 - it).minutes) })
+            val mail = LiveMail.signedIn(server)
+
+            // The page always lists newest first and the screen reorders it, so the sort picks which mail it holds.
+            val oldest = mail.list(folder, MailQuery(InboxFilters(sort = FilterSort.OldestFirst)))
+            assertEquals((50 downTo 1).map { "Mail $it" }, oldest.messages.map { it.subject })
+            assertTrue(oldest.hasMore)
+        }
+
+    @Test
     fun countsWhatAFilterKeeps() =
         live { server ->
             val other = OtherClient(server, server.user)
@@ -97,8 +112,6 @@ class LiveListingTest {
             val alan = SenderKey("Alan", setOf("alan@example.org"))
             assertEquals(listOf("unread from alan"), kept(InboxFilters(from = setOf(alan))))
             assertEquals(listOf("to joan"), kept(InboxFilters(to = setOf("joan@example.org"))))
-            val oldestFirst = mail.list(folder, MailQuery(InboxFilters(sort = FilterSort.OldestFirst)))
-            assertEquals(5, oldestFirst.messages.size)
         }
 
     @Test
