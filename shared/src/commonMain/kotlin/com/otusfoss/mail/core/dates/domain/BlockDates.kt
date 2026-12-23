@@ -73,17 +73,21 @@ internal fun timesUnderDays(
 internal fun Mention.asDeparture(): Mention =
     Mention(kind, days, time, words, earliest = true, leaves = true, anew = anew)
 
-/** The visit on [day] at [time], when the mail or the rows of the [block] speak of one. */
+/**
+ * The visit on [day] at [time], when the mail or the rows of the [block] speak of one. A [journey]
+ * may stand beside its price.
+ */
 internal fun List<DateLine>.visit(
     day: Day,
     time: EventTime,
     block: IntRange,
     context: SourceContext,
     showsOnly: Boolean = false,
+    journey: Boolean = false,
 ): Mention? {
     val rows = (block.first - ROWS_AROUND..block.last + ROWS_AROUND).mapNotNull(::getOrNull)
     return outing(day, time, context)
-        ?.takeIf { context.speaksOfAGathering(rows.joinToString(" ") { it.folded }, showsOnly) }
+        ?.takeIf { context.speaksOfAGathering(rows.joinToString(" ") { it.folded }, showsOnly, journey) }
 }
 
 /** An event on [day] at [time], quoted from its line, when the day can be one. */
@@ -105,6 +109,7 @@ internal fun List<DateLine>.outing(
 private fun SourceContext.speaksOfAGathering(
     rows: String,
     showsOnly: Boolean,
+    journey: Boolean,
 ): Boolean {
     val said = "$subject ${words.opening} $rows"
     return when {
@@ -118,7 +123,7 @@ private fun SourceContext.speaksOfAGathering(
 
         else -> {
             !showsOnly && BlockWords.visit.containsMatchIn(said) &&
-                (isJourney(rows) || !BlockWords.orderOrSum.containsMatchIn(said))
+                (journey || isJourney(rows) || !BlockWords.orderOrSum.containsMatchIn(said))
         }
     }
 }

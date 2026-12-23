@@ -18,16 +18,25 @@ private const val PERSON =
 private const val COMES =
     """(?:(?:will|'ll) (?:be )?\p{L}{2,12}|is coming|kommt|(?:re)?passera|viendra|interviendra|verra|sara)"""
 
+/** "Vengo a sapere" is news and no visit. */
+internal const val IT_SENDER_COMES =
+    """(?:vengo(?! a sapere)|veniamo(?! a sapere)|verrò|verremo|passo|passiamo|passerò|passeremo)"""
+
 /** "Wir kommen", "we'll come": the sender, who needs no name. "We'll come back to you" is an answer. */
 private const val SENDER_COMES =
     """(?:(?:wir|ich) kommen?|(?:komme|kommen) (?:wir|ich)|(?:i|we)(?:'ll| will) (?:come|be coming)(?! back)|""" +
-        """(?:i'm|we're|i am|we are) coming(?! back)|nous venons|""" +
-        """vengo|veniamo|verrò|verremo|passo|passiamo|passerò|passeremo)"""
+        """(?:i'm|we're|i am|we are) coming(?! back)|""" +
+        """nous venons(?! d(?:e(?![\p{L}])|'))|$IT_SENDER_COMES)"""
 
-/** "Wir kommen zu euch: am 12. Februar in Bern" calls the whole town. */
+/**
+ * "Wir kommen zu euch: am 12. Februar in Bern" and "zu euch nach Fahrdorf" call the whole town, "to you for
+ * advice" asks, and "i documenti da lei firmati" are what the reader signed.
+ */
 private const val TO_THE_READER =
-    """(?:(?:round )?to you(?![\p{L}]| ?:)|zu (?:ihnen|dir|euch)(?! zurück| ?:)|bei (?:ihnen|dir|euch)|""" +
-        """chez (?:vous|toi)|da (?:lei|te|voi)|""" +
+    """(?:(?:round )?to you(?![\p{L}]| ?:| for (?:some |your )?(?:advice|help|support|ideas|feedback))|""" +
+        """zu (?:ihnen|dir|euch)(?! zurück| ?:| nach (?!hause))|bei (?:ihnen|dir|euch)|""" +
+        """chez (?:vous|toi)|""" +
+        """da (?:lei|te|voi)(?! (?!sabato|subito)\p{L}{2,12}(?:[aiu]t|[eo]ss|ett|st|rt)[oaie](?![\p{L}]))|""" +
         """in your (?:flat|apartment|home|house)|(?:at|to) your (?:flat|home|house|property|address|premises)|""" +
         """in (?:ihrer|deiner) wohnung|dans votre (?:appartement|logement|maison)|à votre domicile|""" +
         """nel suo appartamento|a casa (?:sua|tua|vostra))"""
@@ -45,7 +54,7 @@ private val COMING_TO_DO_IT =
     foldedRegex(
         """(?<![\p{L}])(?:(?:vengo|veniamo|passo|passiamo|passeremo)(?: io| noi)? a \p{L}{3,12}""" +
             """(?:arla|arlo|arli|arle|erla|erlo|irla|irlo)|""" +
-            """(?:vengo|veniamo|verrò|verremo|passo|passiamo|passerò|passeremo) a (?:montare|installare|""" +
+            """$IT_SENDER_COMES a (?:montare|installare|""" +
             """riparare|sostituire|controllare|consegnare|fare) (?:il|la|le|i|gli|lo|l'\p{L}{2,20})|""" +
             """(?:i|we)(?:'ll| will) come (?:round|over|by)(?![\p{L}])|""" +
             """(?:(?:wir|ich) kommen?|(?:komme|kommen) (?:wir|ich))$SAME_SENTENCE{0,70}?,? um """ +

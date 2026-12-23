@@ -34,10 +34,22 @@ internal val VERB_FIRST_CONDITION =
             """berechnen|verrechnen|erlischt|entsteht|entstehen|fällt|fallen)(?![\p{L}])""",
     )
 
-/** One of a kind, whichever it is: not "each of your appointments" and not "toute la séance". */
+private const val RULE_FOLLOWS =
+    """(?:please note(?: that)?|(?:as a )?reminder|(?:please )?remember(?: that)?|note(?: that)?|after that|""" +
+        """hinweis|bitte beachten sie|zur erinnerung|wir erinnern daran|danach|nach ablauf dieser frist|""" +
+        """(?:pour )?rappel|(?:nous vous rappelons|veuillez noter|merci de noter) que|passé ce délai|""" +
+        """promemoria|attenzione|nota bene|(?:si ricorda|vi ricordiamo|le ricordiamo) che|""" +
+        """(?:oltre|trascorso) (?:tale|questo) termine)"""
+
+/**
+ * One of a kind, whichever it is: not "each of your appointments" and not "toute la séance". A rule opens
+ * with it or after a word that announces it, while "your lesson is off and we refund every lesson you
+ * paid for" is news first.
+ */
 private val ANY_ONE_OF_THEM =
     foldedRegex(
-        """(?<![\p{L}])(?:every|any|each|jede[rs]?|ogni|qualsiasi|qualunque|chaque|toute?) """ +
+        """^[^\p{L}]{0,4}(?:$RULE_FOLLOWS ?[:,]? )?""" +
+            """(?:every|any|each|jede[rs]?|ogni|qualsiasi|qualunque|chaque|toute?) """ +
             """(?!(?:of|la|le|les|the|your|our|di|de|der|die|das|ihre|deine)(?![\p{L}])|l')""" +
             """(?:[\p{L}'-]{1,20} ){0,3}?$CALLED_OFF_THING""",
     )

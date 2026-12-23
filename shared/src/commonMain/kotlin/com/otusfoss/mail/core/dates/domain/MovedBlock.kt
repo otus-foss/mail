@@ -35,9 +35,10 @@ private fun saysMoved(words: String): Boolean =
 
 private val MOVED_WORD =
     foldedRegex(
-        """(?<![\p{L}])(?:(?:re)?scheduled|moved|postponed|verschoben|verschiebung|verschieben|verlegt|""" +
+        """(?<![\p{L}])(?:(?:re)?scheduled?|move|moved|postponed|verschoben|verschiebung|verschieben|verlegt|""" +
             """terminänderung|spostat[oaie]|rinviat[oaie]|posticipat[oaie]|anticipat[oaie]|reportee?s?|""" +
-            """repoussee?s?|deplacee?s?|decalee?s?|changement de date)(?![\p{L}])""",
+            """repoussee?s?|deplacee?s?|decalee?s?|changement de date|spostare|rinviare|posticipare|anticipare|""" +
+            """reporter|repousser|deplacer|decaler)(?![\p{L}])""",
     )
 
 private val ANNOUNCES_NEW =
@@ -55,7 +56,7 @@ private val OFFERED =
 
 private val WOULD_MOVE =
     foldedRegex(
-        """(?<![\p{L}])(?:if|falls|wenn|si vous|se (?:vuoi|desidera|desideri)|would|müssten|könnten|sollten|""" +
+        """(?<![\p{L}])(?:if|falls|wenn|si vous|se (?:vuoi|desidera|desideri)|would|könnten|sollten|""" +
             """pourrions|devrions|dovremmo|potremmo)(?![\p{L}])""",
     )
 

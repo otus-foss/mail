@@ -33,7 +33,8 @@ private fun saysAllIsSettled(
     (
         sentence.statesAny(PAID_BY_ANOTHER) ||
             ACCOUNT_IS_CLEAR.containsMatchIn(sentence) ||
-            (namesMoney && NOTHING_TO_DO.containsMatchIn(sentence))
+            (namesMoney && NOTHING_TO_DO.containsMatchIn(sentence)) ||
+            saysTheReaderIsUpToDate(sentence, namesMoney)
     ) &&
         !ONLY_A_PART.containsMatchIn(sentence) &&
         !sentence.isSupposed()
@@ -49,6 +50,7 @@ private fun saysTheReadersMoneyIsIn(
         !MONEY_TO_THE_READER.containsMatchIn(sentence) &&
         !OTHER_OR_BACK.containsMatchIn(sentence) &&
         !A_REST_IS_OPEN.containsMatchIn(sentence) &&
+        !BUT_NOT_RIGHT.containsMatchIn(sentence) &&
         !EARLIER_BILL.containsMatchIn(sentence) &&
         isOfThisMonth(sentence, title)
 
@@ -163,11 +165,21 @@ private val NOTHING_TO_DO =
             """non deve fare (?:nulla|niente|altro)|tutto (?:a posto|saldato|in regola|sistemato))(?![\p{L}])""",
     )
 
+/** "I've seen your payment, but it is 20 short." */
+private val BUT_NOT_RIGHT =
+    foldedRegex(
+        """(?<![\p{L}])(?:but|aber|jedoch|allerdings|mais|ma|però)(?![\p{L}])[^.!?]{0,60}?(?<![\p{L}])""" +
+            """(?:short|wrong|too little|less|returned|bounced|falsch|zu wenig|fehl\p{L}{1,3}|zurück|""" +
+            """manqu\p{L}{1,4}|faux|erroné|revenu|refusé|sbagliat[oa]|manca(?:no)?|tornat[oa]|rifiutat[oa])""" +
+            """(?![\p{L}])""",
+    )
+
 /** "Not yet received", or an arrival still to come. */
 private val NOT_IN =
     foldedRegex(
         """(?<![\p{L}])(?:not|never|nicht|nie|kein\p{L}{0,2}|pas|aucune?|non|nessun\p{L}?|yet|by|until|before|bis|""" +
-            """avant|entro|will|wird|sera|sarà|dès|appena|details|daten)(?![\p{L}])|n't(?![\p{L}])""",
+            """avant|entro|will|wird|sera|sarà|dès|appena|details|daten|(?:noch|bisher|bislang) nichts|rien reçu)""" +
+            """(?![\p{L}])|n't(?![\p{L}])""",
     )
 
 /** Money that goes the other way: "you will receive the money", "Sie haben den Betrag erhalten". */
@@ -236,8 +248,6 @@ private val NOTHING_OPEN =
             """ne (?:me |nous )?(?:devez|dois) (?:plus )?(?:rien|(?:plus )?un (?:seul )?centime)|""" +
             """n'avez (?:plus )?rien à (?:payer|régler|verser)|""" +
             """(?:plus|pas) un centime à|(?:siamo|sei) (?:pari|a posto con i pagamenti)|""" +
-            """(?:lei è|sei|siete) (?:ora |quindi |così )?in regola|(?:you're|you are) (?:now |all )?up to date|""" +
-            """(?:vous êtes|tu es) (?:donc |désormais |maintenant )?à jour|""" +
             """non (?:ci |mi )?(?:deve|dovete|devi) (?:più )?(?:nulla|niente)(?: (?:di )?più)?|""" +
             """non (?:deve|dovete|devi) (?:versare|pagare|saldare) (?:più )?(?:nulla|niente)|""" +
             """(?:credit note|gutschrift|avoir|nota di credito)(?: [^ .!?]{1,14}){0,4}? """ +

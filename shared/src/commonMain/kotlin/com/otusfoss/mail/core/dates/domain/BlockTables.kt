@@ -22,9 +22,9 @@ internal fun tableDays(
                 val cells = lines.getOrNull(it)?.cells?.size ?: 0
                 cells == headings.cells.size || (it == index + 1 && cells > maxOf(dayColumn, timeColumn))
             }
-    val journey = headings.namesBothEnds()
     // The whole table says what it is about, not the rows that happen to stand beside one.
     val table = index..(rows.lastOrNull() ?: index)
+    val journey = headings.namesBothEnds()
     return rows
         .filter { nothingIsOff(lines[it].folded) }
         .mapNotNull { at ->
@@ -35,8 +35,7 @@ internal fun tableDays(
             val time = row.timeFrom(cell.first).takeUnless { arrives }
             time?.let {
                 val day = Day(at, date, date.range)
-                val found = if (journey) lines.outing(day, it, context) else lines.visit(day, it, table, context)
-                found?.markedIfMovedTo(lines, at, context)
+                lines.visit(day, it, table, context, journey = journey)?.markedIfMovedTo(lines, at, context)
             }
         }.firstOfEachDay()
 }
@@ -58,6 +57,7 @@ private fun DateLine.dayAndTimeColumns(first: DateLine?): Pair<Int, Int>? {
     return time?.takeIf { day >= 0 }?.let { day to it }
 }
 
+/** Whether these headings say where a trip leaves from and where it goes. */
 private fun DateLine.namesBothEnds(): Boolean {
     val names = cells.map { folded.substring(it) }
     return names.any(BlockWords.fromHeading::matches) && names.any(BlockWords.toHeading::matches)

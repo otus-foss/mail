@@ -32,4 +32,17 @@ class ItalianPaperDatesTest {
             tuesday("past", "Il modulo andava consegnato entro il 15 febbraio 2027."),
             tuesday("goods", "La merce ordinata deve essere consegnata entro il 15 febbraio 2027."),
         )
+
+    @Test
+    fun whatADoctorOrAnEmployerHandsInIsNotTheReaders() =
+        check(
+            tuesday("doctor", "Il certificato va compilato dal medico entro il 15 febbraio 2027 e poi arriva a noi."),
+            tuesday(
+                "employer",
+                "Il modulo deve essere presentato dal datore di lavoro entro il 15 febbraio 2027, " +
+                    "lei non deve fare nulla.",
+            ),
+            tuesday("parents", "Il modulo va consegnato dai genitori entro il 15 febbraio 2027.", DUE),
+            tuesday("from nine", "Il modulo va consegnato dalle ore 9 entro il 15 febbraio 2027.", DUE),
+        )
 }

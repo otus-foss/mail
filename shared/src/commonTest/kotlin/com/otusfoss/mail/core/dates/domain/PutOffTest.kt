@@ -22,7 +22,10 @@ class PutOffTest {
 
     @Test
     fun aDeliveryPutOffLeavesTheVisit() =
-        visitStays("On décale la livraison des poignées. Pour les portes, rien ne change.")
+        visitStays(
+            "On décale la livraison des poignées. Pour les portes, rien ne change.",
+            "Rimandiamo la consegna delle sedie, passo giovedì 28 gennaio.",
+        )
 }
 
 private val PUT_OFF_BY_A_WEEK =

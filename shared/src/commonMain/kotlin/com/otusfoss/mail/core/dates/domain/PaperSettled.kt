@@ -48,7 +48,8 @@ private fun saysTheMessageIsVoid(sentence: String): Boolean =
     MESSAGE_VOID.containsMatchIn(sentence) &&
         (TOPIC.find(sentence)?.let { A_PAPER.containsMatchIn(sentence.substring(it.range.first)) } ?: true)
 
-private const val PAPER =
+/** A form or another document that is handed in. */
+internal const val PAPER =
     """(?:(?:forms?|\p{L}{0,14}formulare?n?|\p{L}{0,14}bogen|\p{L}{0,14}anmeldung|\p{L}{0,14}unterlagen|""" +
         """\p{L}{0,14}erklärung|\p{L}{0,14}antrag|\p{L}{0,14}bescheinigung|zettel|\p{L}{0,14}nachweis|""" +
         """einverständnis\p{L}{0,10}|vollmacht|dokumente?|questionnaire|application|slip|consent|declaration|""" +

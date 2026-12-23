@@ -40,4 +40,11 @@ class OneSessionTest {
                 "Event 2027-03-12 18:00",
             ),
         )
+
+    @Test
+    fun theDayTheSenderIsBackIsNotTheSessions() =
+        listOf(
+            "Ich bin bis zum 23. Februar krankgeschrieben. Diese Stunde fällt aus.",
+            "I'm back on 23 February. This lesson is cancelled.",
+        ).forEach { assertContains(daysOff(it), null, it) }
 }

@@ -21,6 +21,7 @@ class WeakSignsTest {
             "Ich habe Fieber. Ich melde mich, wenn ich wieder fit bin.",
             "J'ai 39 de fièvre. Je te recontacte quand je suis sur pied.",
             "Ho la febbre. La ricontatto quando sto meglio.",
+            "I have a fever. I'll be in touch as soon as I'm better.",
         )
 
     @Test
@@ -38,6 +39,14 @@ class WeakSignsTest {
             "Unfortunately the card machine is broken, please bring cash. We'll get back to you about the receipt.",
             "Leider ist das Kartenterminal defekt. Wir melden uns wegen der Quittung.",
             "Sorry about that. We'll write to you about the parking.",
+        )
+
+    @Test
+    fun aPromiseToWriteAboutSomethingElseIsNoSign() =
+        visitStays(
+            "Dr Hale is off sick this week. We will contact you when your results are in.",
+            "Frau Keller ist krank, ich vertrete sie. Ich melde mich, wenn die Laborwerte da sind.",
+            "Ma collègue est malade, je la remplace. Je vous rappelle quand vos lunettes sont prêtes.",
         )
 
     @Test

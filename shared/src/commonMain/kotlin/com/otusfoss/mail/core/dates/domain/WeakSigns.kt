@@ -32,7 +32,7 @@ private enum class Sign(
         listOf("sick", " ill", "unwell", "poorly", "flu", "covid", "hospital", "cover", "staffed") +
             listOf("broken", "krank", "verletzt", "verhindert", "fieber", "grippe", "spital", "besetzt") +
             listOf("personal", "malad", "souffrant", "absent", "bless", "arret", "remplac", "malat") +
-            listOf("influenz", "assente", "ospedale", "temperature", "fievre", "creve", "febbre"),
+            listOf("influenz", "assente", "ospedale", "temperature", "fever", "fievre", "creve", "febbre"),
         sign("""(?:is|are|am|i'm|has|been|fallen|gone|called in|off)(?: \p{L}{1,12})? (?:sick|ill|unwell|poorly)"""),
         sign("""sick leave|(?:has|have|got|with)(?: \p{L}{1,8})? (?:flu|covid)|in hospital"""),
         sign("""(?:no|without) cover|short[ -]staffed|nicht besetzt|unterbesetzt|personalmangel|sans remplaçante?"""),
@@ -133,13 +133,15 @@ internal fun mayTellOfTrouble(text: String): Boolean = Sign.entries.count { it.m
 private val AS_SOON_AS =
     foldedRegex("""(?<![\p{L}])(?:as soon as|once|sobald|dès qu(?:e|'\p{L}{1,4})|(?:non )?appena)(?![\p{L}])""")
 
-/** "Je te recontacte quand je suis sur pied" promises as much. */
+/** "Je te recontacte quand je suis sur pied" promises as much, and "when your results are back" does not. */
 private val ONCE_BETTER =
     foldedRegex(
         """(?<![\p{L}])((?:be in touch|contact you|get back to you|call you|ring you|""" +
             """melden? (?:wir uns|ich mich|uns|mich)|(?:vous|te) ?(?:recontact|rappel)\p{L}{1,6}|""" +
             """(?:la|ti|vi) (?:ricontatt|richiam)\p{L}{1,6}),?) """ +
-            """(?:when|quand|lorsque|wenn|quando)(?![\p{L}])""",
+            """(?:when|quand|lorsque|wenn|quando)(?=[^.!?,;]{1,30}?(?<![\p{L}])(?:better|recovered|on my feet|""" +
+            """(?:i'm|i am|he's|she's) back|besser|gesund|fit|auf den beinen|sur pied|mieux|guérie?|rétablie?|""" +
+            """meglio|guarit[oa]|in piedi|in forma)(?![\p{L}]))""",
     )
 
 /** "We'll write to you about the refund" may be of anything. */

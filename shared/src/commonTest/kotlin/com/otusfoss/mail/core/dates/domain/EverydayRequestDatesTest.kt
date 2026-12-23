@@ -32,6 +32,12 @@ class EverydayRequestDatesTest {
             tuesday("rating", "Could you rate us by 15 February 2027 please."),
             tuesday("luck", "I need your luck: the results are out by 15 February 2027."),
             tuesday("wish", "Mi serve una vacanza entro il 15 febbraio 2027."),
+            tuesday("car", "Mi serve la macchina entro il 15 febbraio 2027, quindi la ritiro prima dal meccanico."),
+            tuesday("Anna", "Could you please tell Anna that she has to pay by 15 February 2027."),
+            tuesday(
+                "landlord",
+                "I need your landlord to fix the damp by 15 February 2027, otherwise I will write to the council.",
+            ),
             tuesday("marvel", "Could you believe it, by 15 February 2027 we are ten years old."),
         )
 }

@@ -16,7 +16,7 @@ internal fun isAboutAnother(sentence: String): Boolean =
         THE_SENDERS_WAY.containsMatchIn(sentence) ||
         TO_ANOTHER_ROOM.containsMatchIn(sentence) ||
         NEXT_DOOR.containsMatchIn(sentence) ||
-        ON_TOP.containsMatchIn(sentence) ||
+        (ON_TOP.containsMatchIn(sentence) && !AS_ASKED.containsMatchIn(sentence)) ||
         STILL_ON.containsMatchIn(sentence)
 
 /** An option, an extra or the shuttle that is off is no visit. "Your bus" may be the booked trip. */
@@ -97,11 +97,15 @@ internal val PLACE_MOVED =
             """we(?: have|'ve)? moved(?! your| the)|wir sind umgezogen)(?![\p{L}])""",
     )
 
-/** "Der Termin im Nachbarhaus", "the visit next door": a neighbour's, not the reader's. */
+/**
+ * "Der Termin im Nachbarhaus", "the visit next door": a neighbour's, not the reader's. A fire next door
+ * is only why the reader's visit is off.
+ */
 private val NEXT_DOOR =
     foldedRegex(
-        """(?<![\p{L}])(?:im (?:nachbarhaus|nebenhaus)|next door|(?:immeuble|bâtiment) voisin|maison voisine|""" +
-            """(?:casa|palazzo|edificio) accanto)(?![\p{L}])""",
+        """(?<![\p{L}])$CALLED_OFF_THING (?:im (?:nachbarhaus|nebenhaus)|(?:in the \p{L}{4,10} )?next door|""" +
+            """(?:dans|de) l'immeuble voisin|(?:dans le|du) bâtiment voisin|(?:dans|de) la maison voisine|""" +
+            """(?:nella casa|nel palazzo|nell'edificio|della casa|del palazzo) accanto)(?![\p{L}])""",
     )
 
 /** "Your request for a cot": what was asked for on top of the booking. A request to change it is none. */
@@ -112,4 +116,12 @@ private val ON_TOP =
             """(?!\p{L}{0,12}(?:cancel|storn|annul|disd|refund|erstatt|rembours|rimbors|chang|modif|report|""" +
             """rendez|termin|appuntamento|appointment|booking|reservation|réservation|prenotazione)|""" +
             """(?:new|another|different|later|earlier|neu|ander|nouvelle|autre|nuov|altr)\p{L}{0,3} )""",
+    )
+
+/** "Suite à votre demande de ce matin", "su richiesta di": the reason, not what is off. */
+private val AS_ASKED =
+    foldedRegex(
+        """(?<![\p{L}])(?:following|after|as per|at|on|due to|suite à|après|conformément à|selon|à|come da|su|""" +
+            """in seguito a(?:lla)?|dopo|auf|nach|gemäss|aufgrund) (?:\p{L}{1,10} )?""" +
+            """(?:request|anfrage|wunsch|demande|richiesta)(?![\p{L}])""",
     )

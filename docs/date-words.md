@@ -91,7 +91,9 @@ whether the sender can be trusted.
 
    "Could you … by … please." asks with a full stop too, and "please let us know by … if you can
    come" asks. "I need your", "ich brauche eure", "il me faut votre", and "mi serve il" ask when a
-   word for the limit follows in the same sentence. A wish to be rated and a lure ask nothing.
+   paper or an answer and then a word for the limit follow in the same sentence (`NeededBy.kt`).
+   What the reader is asked to tell somebody else ("tell Anna that she has to pay") is not theirs. A
+   wish to be rated and a lure ask nothing.
 
    "can" and its kin grant when no question mark ends the sentence, and silence a date only when
    they govern the verb asked for.
@@ -100,8 +102,9 @@ whether the sender can be trusted.
    for how or what stands before "entro" and no discount comes with it. Papers that are "à renvoyer"
    or "da inviare" by a day are due, also those of an application that the reader's own title names.
    So is a paper or a fee that "va consegnato", "vanno presentate", or "devono essere versate" entro
-   a day, also after "si ricorda che". One that is nobody's ("nessun modulo"), a firm's, or coming
-   back to the reader ("a voi") is none, and neither is a parcel that "va consegnato".
+   a day, also after "si ricorda che". One that is nobody's ("nessun modulo"), a firm's, handed in
+   by somebody else ("va compilato dal medico"), or coming back to the reader ("a voi") is none, and
+   neither is a parcel that "va consegnato".
 7. **Something due.** "due", "payable", "fällig", and their kin need a word for a bill or a form
    unless they label, since a baby and a version are due too. A day fixed for the reader's own paper
    is due ("le délai pour déposer votre déclaration est fixé au", "il termine per presentare la
@@ -161,7 +164,8 @@ whether the sender can be trusted.
       ("The interview will take place …", "First lesson is …") is the reader's when the mail says
       they booked or applied (`StatedOfTheirs.kt`). The reader's kin ("your brother's appointment",
       "votre sœur") and a relative ("mamie", "Oma") who has or is given it, and "le premier cours de
-      Julie", are somebody else's;
+      Julie", are somebody else's, but a visit "with your sister" or "for you and your mother" is
+      the reader's;
     - when: the only day ahead in the sentence, not counting the old one before "replaced by", with
       a time beside it, or a part of the day ("in the morning", "um halb fünf"), which gives no
       time, as a time written for another clock ("10:00 CET") gives none;
@@ -216,9 +220,9 @@ whether the sender can be trusted.
     Somebody of the sender's who comes to the reader is read by its parts (`ComingToYou.kt`): "our",
     "unser", "notre" or "il nostro" with a name, a coming, and where to ("in your flat", "zu Ihnen",
     "chez vous", "da lei"). So is a sender who comes ("we'll come to you", "wir kommen … zu Ihnen",
-    never "come back to you") or does the job ("Vengo io a montarla", "Wir montieren Ihre Küche").
-    "New" in such a sentence advertises nothing, and "Passt Ihnen der Tag nicht?" below is small
-    print.
+    never "come back to you", "to you for advice" or "zu euch nach" a town) or does the job ("Vengo
+    io a montarla", "Wir montieren Ihre Küche"). "New" in such a sentence advertises nothing, and
+    "Passt Ihnen der Tag nicht?" below is small print.
 
     Other ways to say a visit: the reader is put down for it ("we've got you down", "habe ich Sie …
     eingetragen"), someone passes by to do the job ("je passe poser", "passeremo a ripararla"), the
@@ -368,9 +372,9 @@ whether the sender can be trusted.
     subject, the first lines or the rows must name a visit, a trip or a show, and speak of no goods,
     payment, sign-in, survey, maintenance or numbered support ticket, nor be a mail that asks its
     reader to sign up. A gift voucher ("billet cadeau") is no ticket. An order or a total counts
-    against it unless a ticket, a seat, a venue or the like stands there too. Headings over rows are
-    judged with the whole table, not with the rows beside one, and a row that says it is off gives
-    nothing.
+    against it unless a ticket, a seat, a venue or the like stands there too, or the table says
+    where the trip leaves from and where it goes. Headings over rows are judged with the whole
+    table, not with the rows beside one, and a row that says it is off gives nothing.
 
     Of a table that sets "Before" beside "Now", only the "Now" column is read (`FormerColumns.kt`).
 
@@ -462,8 +466,10 @@ A visit is also called off without a sentence that says "is cancelled" (`SenderC
 
 "We are moving your appointment" and its kin take the old day back too. A meal the sender shares
 with the reader ("our lunch") is a visit. What does not take place on a written day is one, whatever
-it is called. After the clause of a "cannot" stands only a reason, so "uns fehlt noch ein Teil" is
-no part paid.
+it is called, except a lift, the power, or "viele Züge" that fail. The whole date may stand between
+the parts of a verb ("fällt … aus", "sagen … ab", "call … off", `NotHappening.kt`), and "fällt gut
+aus" and "ab wann" are no such verb. After the clause of a "cannot" stands only a reason, so "uns
+fehlt noch ein Teil" is no part paid.
 
 A reader who must or may cancel is none of these. Neither is a possibility ("we may have to"), a
 rule with its notice ("24 hours", "vorher", "without a deposit"), a denial, or a sentence that says
@@ -472,8 +478,9 @@ the reader's visit is not affected.
 What a sentence calls off can also be something else (`AnotherVisit.kt`): an older visit ("your last
 appointment"), somebody else's ("den Termin von Herrn Meier", "has cancelled his lesson"), an
 option, an extra, a booking fee or the shuttle bus, the sender's train, or only the room, which
-leaves the day. A visit next door or in the neighbouring house is a neighbour's, and a "request for
-a cot" is what was asked on top of the booking.
+leaves the day. A visit next door or in the neighbouring house is a neighbour's, while a fire next
+door is only the reason. A "request for a cot" is what was asked on top of the booking, while
+"following your request" is a reason too.
 
 In the mail that states the visit, two more leave it (`OffBeside.kt`), each only when the mail names
 the thing nowhere else: an extra or another service (a cot, a sunshade, a parking space, breakfast,
@@ -483,15 +490,16 @@ older one booked, so there the older date goes.
 
 In a later mail, a condition and a rule for any one of them are no news (`NoNews.kt`): a German
 sentence that opens with its verb and goes on after a comma ("Wird das Zimmer anderweitig vergeben,
-entfällt die Gebühr"), and "every", "any", "each", "jeder", "ogni" or "tout" before a visit or a
-booking ("Tout rendez-vous annulé ou non honoré est dû"). The second is news all the same when it
+entfällt die Gebühr"), and a sentence that opens with "every", "any", "each", "jeder", "ogni" or
+"tout" before a visit or a booking ("Tout rendez-vous annulé ou non honoré est dû"), also behind a
+word that announces it ("Rappel :", "please note"). The second is news all the same when it
 names a day, says what has happened, apologizes, says how long it holds ("this week", "bis auf
 weiteres"), or names what the reader has with the sender.
 
 A sentence that points at one session and names no day ("Dieser Kursabend fällt aus", "that
 evening", "cette séance", "questa serata") is about the one day of the sentence before, so the rest
 of the series stays (`OneSession.kt`). "Dieser Kurs", "ce cours" and "this appointment" may be all
-of it, and a day somebody wrote or signed up on is none.
+of it, and a day somebody wrote or signed up on is none, nor is the day the sender is back.
 
 A later mail also takes a visit back in these ways:
 
@@ -553,20 +561,24 @@ opposite of paid.
 A later mail of the conversation can say it in more ways (`MoneyArrived.kt`): the reader's money
 came in ("your transfer landed", "your £185.70 landed", "I've seen your transfer"), an insurer paid,
 the account is clear or even, with or without its number, the reader is up to date ("lei è in
-regola"), nothing is owed, a credit note covers the whole sum, or the bill was a mistake and can be
-ignored. A sum may stand behind an article ("die 640 Franken"), also without its currency when it
-cannot be an hour ("die 184,30"). "Nothing to do" counts only in a mail that names money. "Not yet",
-money that goes to the reader, a part of the sum, something on top, one thing that is free ("nothing
-to pay for delivery, the rest is as invoiced"), and another month's bill do not count.
+regola", `UpToDate.kt`; with something other than payments only in a mail that names money), nothing
+is owed, a credit note covers the whole sum, or the bill was a mistake and can be ignored. A sum may
+stand behind an article ("die 640 Franken"), also without its currency when it cannot be an hour
+("die 184,30"). "Nothing to do" counts only in a mail that names money. "Not yet", money that goes
+to the reader, a part of the sum, a sum that is wrong ("but it is 20 short"), something on top, one
+thing that is free ("nothing to pay for delivery, the rest is as invoiced"), and another month's
+bill do not count.
 
 The month a bill is for need not be the month it is due in: a premium for May may be due on 30
 April. A due date keeps that month when its mail names one (`BilledMonth.kt`: "Prämienrechnung Mai
 2027", "your April invoice", "facture de mai"), in its subject, or as the one month of its text. A
-later mail that names another one that way ("Ihre Zahlung für den Monat April") leaves the date.
+later mail that names one of the six months before it that way ("Ihre Zahlung für den Monat April")
+leaves the date. A later month is the next bill's, so the thanks are for this one.
 There the month counts only beside a payment, in the sentence about paying or the one after it, so
-what else the mail sends or attaches for a month is not read. "Paid in April" and "12 April" name
-the day of paying, and a sentence about the next bill or one the reader has or gets with the mail is
-not counted. When either mail names no month, the later one takes the date as before.
+what else the mail sends or attaches for a month is not read. Its subject counts only when no such
+sentence names a month, since a reply keeps the subject of the bill. "Paid in April" and "12 April"
+name the day of paying, and a sentence about the next bill or one the reader has or gets with the
+mail is not counted. When either mail names no month, the later one takes the date as before.
 
 A deadline need not be money (`PaperSettled.kt`). A later mail also takes it back when it says that
 the paper or form **came in**, that it is **no longer needed**, or that the earlier message is

@@ -87,6 +87,11 @@ private const val IT_NO =
         """saremo|sono|siamo|funziona)"""
 private const val IT_DO = """(?: (?:più|possibile|bene|venire|proprio|disponibil[ei]))"""
 
+/** A second or another one, or a free one: the reader's own stays. */
+private const val ONE_MORE =
+    """(?:earlier|later|other|free|second|further|more|extra|additional|available|früher|später|ander|frei|zweit|""" +
+        """weiter|zusätzlich|autre|deuxième|libre|altr|liber|ulterior)"""
+
 private val DAY_FAILS =
     listOf(
         """$NAMED_DAY(?: it)?$EN_SMALL? $EN_NO(?: really| actually)?(?: going to)?(?: be)?(?: \p{L}{2,14}ly)? """ +
@@ -101,8 +106,9 @@ private val DAY_FAILS =
             """$NAMED_DAY$ENDS""",
         """$NAMED_DAY$IT_SMALL{0,2}? $IT_NO$IT_DO{0,3}$ENDS""",
         """$IT_NO$IT_DO{0,2}(?: il| per)? $NAMED_DAY$ENDS""",
-        // "Pas de cours demain".
-        """(?:no|(?:pas|plus) de|kein(?:e|en|er)?|niente|nessun[oa]?) (?:\p{L}{1,12} )?(?:unterricht|training|""" +
+        // "Pas de cours demain", and not "no earlier appointment on Wednesday" or "je n'ai plus de rendez-vous".
+        """(?:no|(?<!n'ai )(?<!n'avons )(?:pas|plus) de|kein(?:e|en|er)?|niente|nessun[oa]?) """ +
+            """(?:(?!$ONE_MORE)\p{L}{1,12} )?(?:unterricht|training|""" +
             """$CALLED_OFF_THING)(?: on| am| le| il)? $NAMED_DAY$ENDS""",
     ).map { foldedRegex("""(?<![\p{L}])(?:$it)""") }
 

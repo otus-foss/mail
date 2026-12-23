@@ -64,6 +64,7 @@ private fun isQuestion(
 private fun asksWithPlease(sentence: String): Boolean =
     COULD_YOU.containsMatchIn(sentence) &&
         PLEASE.containsMatchIn(NOTE.replace(sentence, " ")) &&
+        !TELLS_ANOTHER.containsMatchIn(sentence) &&
         !NOTHING_DUE.containsMatchIn(sentence) &&
         !LURES.containsMatchIn(sentence)
 
@@ -140,6 +141,14 @@ private val CLAUSE_END = Regex("""[,;!?]|\. (?!\d)| (?:so|damit|afin|pour que|co
 private val PLEASE =
     wholeWords(listOf("please", "bitte", "s'il (?:vous|te) plaît", "per favore", "per piacere"))
 
+/** "Could you please tell Anna that she has to pay": Anna's duty. */
+private val TELLS_ANOTHER =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:tell|remind|inform) (?!me |us )|""" +
+            """(?:ausrichten|sagen|dire|rappeler|ricordare)(?![\p{L}]))""" +
+            """[^.!?]{0,30}?(?<![\p{L}])(?:that|to|dass|que|qu'\p{L}{2,5}|che|di)(?![\p{L}])""",
+    )
+
 /** Questions a sender would like answered, and no deadline. */
 private val NOTHING_DUE =
     wholeWords(
@@ -167,11 +176,23 @@ private val NEGATION =
             """(?![\p{L}])|n't""",
     )
 
-/** "Nessun modulo va consegnato", a firm's paper, or one that comes to the reader. */
+private const val SENDS_IT_IN =
+    "genitor|famigli|partecip|iscritt|student|alunn|allie|candidat|richiedent|interessat|client|inquilin|condomin|soci"
+
+/** "Dalle ore 9", "dal sito", "dal ricevimento". */
+private const val NO_PERSON =
+    "ore|sito|portale|ricev|giorno|mese|prim|luned|marted|mercoled|gioved|venerd|sabat|domenic"
+
+/**
+ * "Nessun modulo va consegnato", a firm's paper, one that comes to the reader, or one that somebody else
+ * hands in: "va compilato dal medico". Parents and members may be the readers.
+ */
 private val NOT_THE_READERS_DUTY =
     foldedRegex(
-        """(?<![\p{L}])(?:nessun[oa]?|(?:delle|dalle) (?:imprese|aziende|ditte)|(?:dall|dell)'impresa|""" +
-            """a (?:voi|te))(?![\p{L}])""",
+        """(?<![\p{L}])(?:(?:nessun[oa]?|(?:delle|dalle) (?:imprese|aziende|ditte)|(?:dall|dell)'impresa|""" +
+            """a (?:voi|te))(?![\p{L}])|(?:va|vanno|essere|viene|vengono) \p{L}{2,14}[tsr][oaie] """ +
+            """(?:[\p{L}']{1,10} ){0,2}?(?:(?:dal|dallo|dalla|dai|dagli|dalle) |dall')""" +
+            """(?!\d|$SENDS_IT_IN|$NO_PERSON))""",
     )
 
 private val CONDITION =

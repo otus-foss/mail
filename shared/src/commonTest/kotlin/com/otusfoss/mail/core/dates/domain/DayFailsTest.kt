@@ -27,6 +27,14 @@ class DayFailsTest {
         )
 
     @Test
+    fun noOtherVisitOnTheDayLeavesTheReaders() =
+        visitStays(
+            "We have no earlier appointment on Thursday, so it stays at 10.",
+            "There is no second lesson on Thursday.",
+            "Je n'ai plus de rendez-vous jeudi.",
+        )
+
+    @Test
     fun noTroubleOnTheDayLeavesIt() =
         visitStays(
             "There's no lift on Thursday, so please take the stairs.",

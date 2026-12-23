@@ -42,4 +42,20 @@ class AnotherVisitTest {
             "La réunion du personnel est reportée, cela ne change rien à votre rendez-vous.",
             "We need to reschedule the staff meeting but your appointment is unchanged.",
         )
+
+    @Test
+    fun aNeighboursVisitLeavesTheReadersButAFireNextDoorDoesNot() {
+        visitStays("The visit next door is cancelled.", "Der Termin im Nachbarhaus fällt aus.")
+        visitTakenBack(
+            "Your appointment on 28 January is cancelled because of the fire next door.",
+            "Wegen eines Brandes im Nachbarhaus fällt Ihr Termin am 28. Januar aus.",
+        )
+    }
+
+    @Test
+    fun theReadersOwnRequestIsOnlyTheReason() =
+        visitTakenBack(
+            "Suite à votre demande de ce matin, votre rendez-vous du 28 janvier est annulé.",
+            "Come da sua richiesta di oggi abbiamo annullato il suo appuntamento.",
+        )
 }

@@ -47,6 +47,37 @@ class MoneyArrivedTest {
         )
 
     @Test
+    fun aReaderWhoIsUpToDateOwesNothing() =
+        billTakenBack(
+            "You're all up to date.",
+            "You are up to date with your payments.",
+            "Vous êtes à jour.",
+            "Tu es donc à jour.",
+            "Lei è in regola.",
+            "Sei quindi in regola con i pagamenti.",
+        )
+
+    @Test
+    fun aReaderWhoIsUpToDateWithSomethingElseStillOwes() =
+        billStays(
+            "The minutes are attached, so now you are up to date.",
+            "You're all up to date with your vaccinations.",
+            "Please check that you are up to date with your payments.",
+            "Vous êtes à jour dans vos vaccins.",
+            "Comme ça, tu es à jour sur le projet.",
+            "Sei in regola con i documenti per la gita.",
+        )
+
+    @Test
+    fun aPaymentThatIsWrongOrStillAwaitedLeavesTheBill() =
+        billStays(
+            "I've seen your payment, but it is 20 short.",
+            "Ho visto il suo bonifico, ma l'importo è sbagliato.",
+            "Auf dem Konto ist von den 143,20 Euro noch nichts angekommen.",
+            "Je n'ai encore rien reçu de votre virement.",
+        )
+
+    @Test
     fun aSumOrAnAccountThatIsNotInOrderLeavesTheBill() =
         billStays(
             "The 14.30 has arrived late, sorry if I sounded short on the phone.",

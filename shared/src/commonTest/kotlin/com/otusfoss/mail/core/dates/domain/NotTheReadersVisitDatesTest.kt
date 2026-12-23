@@ -2,6 +2,8 @@ package com.otusfoss.mail.core.dates.domain
 
 import kotlin.test.Test
 
+private const val AT_TEN = "Event 2027-01-22 10:00"
+
 /** Visits that are somebody else's, over, or only shown as an example. */
 class NotTheReadersVisitDatesTest {
     @Test
@@ -40,6 +42,17 @@ class NotTheReadersVisitDatesTest {
             tuesday("Schwester", "Der Termin Ihrer Schwester ist am Freitag, 22. Januar um 10 Uhr."),
             tuesday("frère", "Le rendez-vous de votre frère est confirmé le vendredi 22 janvier à 10h."),
             tuesday("sorella", "L'appuntamento di sua sorella è confermato per venerdì 22 gennaio alle 10."),
+        )
+
+    @Test
+    fun aVisitWithTheReadersKinIsTheReaders() =
+        check(
+            tuesday("with", "Your appointment with your sister is confirmed for 22 January at 10 am.", AT_TEN),
+            tuesday("und", "Wir bestätigen den Termin für Sie und Ihre Schwester am 22. Januar um 10 Uhr.", AT_TEN),
+            tuesday("avec", "Nous confirmons votre rendez-vous avec votre soeur le 22 janvier à 10h.", AT_TEN),
+            tuesday("and", "The massage for you and your sister is booked for 22 January at 10 am.", AT_TEN),
+            tuesday("mother", "Your appointment with your mother is confirmed for 22 January at 10 am.", AT_TEN),
+            tuesday("e", "Il massaggio per lei e sua sorella è prenotato per il 22 gennaio alle 10.", AT_TEN),
         )
 
     @Test

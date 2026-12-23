@@ -197,7 +197,7 @@ private val EVERY_ONE =
         ).pattern +
             // "You are all settled" is every part of the reader's, not everyone's.
             """|(?<![\p{L}])(?:any(?! of (?:your|our)| (?:more|longer))|""" +
-            """(?<!after )all(?!'| (?:of )?(?:your|our)| (?:settled|paid|sorted|done|set)(?![\p{L}]))|""" +
+            """(?<!after )all(?!'| (?:of )?(?:your|our)| (?:settled|paid|sorted|done|set|up to date)(?![\p{L}]))|""" +
             """alle(?! \d| ore| ihre| deine))(?![\p{L}])""",
     )
 

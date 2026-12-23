@@ -277,7 +277,7 @@ private val BILL_STEMS =
         listOf("betrag", "saldo", "saldat", "solde", "beglich", "settle", "acquitt", "cancel", "void") +
         listOf("account", "konto", "compte", "conto", "bin ", "throw", "weg", "jete", "cestin", "buttar") +
         listOf("our side", "our end", "action", "erledigt", "zu tun", "a faire", "en ordre", "a posto") +
-        listOf("fare nulla") +
+        listOf("fare nulla", "up to date", "a jour", "in regola") +
         listOf("fare niente", "versicher", "kasse", "mutuelle", "assur", "assicur", "insur", "e through") +
         listOf("waived", "mistake", "in error", "accident", "versehen", "irrtum", "falschlich") +
         listOf("erreur", "errore", "sbaglio") +

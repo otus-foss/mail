@@ -39,4 +39,20 @@ class NoNewsTest {
             "Any appointment you have with us is cancelled.",
             "Every lesson this week is off.",
         )
+
+    @Test
+    fun aRuleMayFollowAWordThatAnnouncesIt() =
+        visitStays(
+            "Rappel : tout rendez-vous annulé le jour même est dû.",
+            "Please note: every lesson cancelled late is charged in full.",
+            "Zur Erinnerung: Jeder kurzfristig abgesagte Termin wird verrechnet.",
+        )
+
+    @Test
+    fun whatIsSaidOfEveryLessonAfterTheNewsLeavesTheNews() =
+        visitTakenBack(
+            "Your appointment is cancelled and we will refund every lesson you have paid for.",
+            "Le rendez-vous est annulé, toute séance déjà payée sera remboursée.",
+            "Due to a burst pipe every appointment is cancelled until we reopen.",
+        )
 }

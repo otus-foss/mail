@@ -78,7 +78,7 @@ internal fun isSomebodyElses(
 ): Boolean =
     SOMEBODY_ELSES_THING.containsMatchIn(said) ||
         SOMEBODY_HAS_IT.containsMatchIn(said) ||
-        ANOTHER_PERSON.containsMatchIn(said) ||
+        ANOTHER_PERSON.containsMatchIn(COMPANION.replace(said, " ")) ||
         NAMED_POSSESSOR.containsMatchIn(written)
 
 private val READER =
@@ -118,6 +118,14 @@ private val SOMEBODY_HAS_IT =
             // The reader is "Sie haben", so "sie hat" is somebody else.
             """lui|$RELATIVE) (?:has|hat|a|ha)|sie hat|i(?:'m| am) (?:booked|flying)(?! you)|""" +
             """ich bin (?:gebucht|angemeldet|eingeladen)|je suis (?:inscrit|convoque)\p{L}{0,2})(?![\p{L}])""",
+    )
+
+/** "For you and your sister", "with your mother": the reader is there too. */
+private val COMPANION =
+    foldedRegex(
+        """(?<![\p{L}])(?:with|and|mit|und|avec|et|con|e) """ +
+            """(?:your|ihre?[mnrs]?|deine?[mnrs]?|eure?[mnrs]?|votre|ton|ta|""" +
+            """vostr[oa]|su[oa]|tu[oa]) (?:(?:big|little|older|younger) )?[\p{L}-]{3,20}""",
     )
 
 /** "An electrician for your neighbour": the reader's word, somebody else's visit. A child is theirs. */

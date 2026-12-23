@@ -2,6 +2,8 @@ package com.otusfoss.mail.core.dates.domain
 
 import kotlin.test.Test
 
+private const val ROUTE = "Kelsworth|Lisbon|12 May 2027"
+
 /** A table of trips: the leg out counts, with its hour, whatever total stands below. */
 class TripTableDatesTest {
     @Test
@@ -50,6 +52,20 @@ class TripTableDatesTest {
                 "Data\tTreno\tDa\tOre\tA\tOre\nven 25/06/2027\t9515\tTorino\t08:10\tBologna\t10:30\n" +
                     "Totale\t139,70 €",
                 "Event 2027-06-25 08:10",
+            ),
+        )
+
+    @Test
+    fun aTableFromHereToThereIsNoTripWhenTheMailSpeaksOfNone() =
+        check(
+            mail("Cheap flights this spring", table("From|To|Date|Departs|Price", "$ROUTE|07:10|from £49")),
+            mail("Colleagues' travel", table("Name|From|To|Date|Departs", "Tom Reed|$ROUTE|07:10")),
+            mail("Scheduled deliveries", table("From|To|Date|Time", "Depot A|Shop 4|12 May 2027|07:10")),
+            mail("Bus replacement", table("From|To|Date|Departs", "$ROUTE|07:10")),
+            mail(
+                "Your trip to Lisbon",
+                table("From|To|Date|Departs|Price", "$ROUTE|07:10|£49"),
+                "Event 2027-05-12 07:10",
             ),
         )
 

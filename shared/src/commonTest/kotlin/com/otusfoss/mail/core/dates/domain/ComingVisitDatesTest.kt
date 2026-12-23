@@ -60,6 +60,9 @@ class ComingVisitDatesTest {
             tuesday("a bus", "Wir kommen zu euch! Am 4. Februar steht unser Bus auf dem Marktplatz."),
             tuesday("a return", "Ich komme am 4. Februar zu dir zurück."),
             tuesday("a street", "Wir kommen am 4. Februar in Ihre Straße und verlegen dort neue Kabel."),
+            tuesday("a town", "Am 4. Februar kommen wir mit dem Foodtruck zu euch nach Fahrdorf! Es gibt Burger."),
+            tuesday("advice", "I'm coming to you for advice: our lease ends on 4 February."),
+            tuesday("photos", "Passo le foto da te scattate alla redazione, che le stampa il 4 febbraio."),
             tuesday("an offer", "If you like, we'll come to you on Thursday 4 February at 10am."),
         )
 
