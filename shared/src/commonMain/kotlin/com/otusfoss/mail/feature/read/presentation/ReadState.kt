@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.read.presentation
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.saveable.Saver
@@ -43,7 +44,7 @@ sealed interface ReadSheet {
     /** Why the Inbox shows the conversation where it does, and where its sender's mail goes. */
     data object Category : ReadSheet
 
-    /** Where the date on the strip came from, and what can be done with it. */
+    /** Where the date on the line came from, and what can be done with it. */
     data class Date(
         val dated: DatedMail,
     ) : ReadSheet
@@ -80,11 +81,16 @@ class ReadState(
     /** The emails of pages an edit reached, so that one it took away does not come back from the row. */
     private val edited = mutableSetOf<String>()
 
-    /** The thread strip grown into the list of messages. */
-    var threadOpen by mutableStateOf(false)
+    /** The line grown over the page, if any. */
+    internal var grown by mutableStateOf<GrownReadLine?>(null)
 
-    /** The page's invite grown into the day it falls on. */
-    var inviteOpen by mutableStateOf(false)
+    /** The lines the user opened in place, such as a page's files. */
+    internal val openLines = OpenLines()
+
+    private val scrolls = mutableMapOf<String, PageScroll>()
+
+    /** Where [page] is scrolled to. */
+    internal fun scroll(page: MailMessage): PageScroll = scrolls.getOrPut(page.id, ::PageScroll)
 
     var sheet by mutableStateOf<ReadSheet?>(null)
 
@@ -125,7 +131,7 @@ class ReadState(
     fun mailboxes(row: MailMessage): Map<String, Set<String>> = pagedWith(row.memberMailboxes)
 
     /**
-     * [mailboxes] with every email of the thread the [row] knows, listed or not. The date strip
+     * [mailboxes] with every email of the thread the [row] knows, listed or not. The date line
      * picks its date from these.
      */
     fun threadMailboxes(row: MailMessage): Map<String, Set<String>> = pagedWith(row.threadMailboxes)
@@ -177,16 +183,11 @@ class ReadState(
             }
     }
 
-    /** Folds the message list or the invite's day; false when neither was open. */
+    /** Folds the grown line; false when none was open. */
     fun back(): Boolean {
-        if (!threadOpen && !inviteOpen) return false
-        foldStrips()
+        if (grown == null) return false
+        grown = null
         return true
-    }
-
-    fun foldStrips() {
-        threadOpen = false
-        inviteOpen = false
     }
 
     companion object {
@@ -199,10 +200,42 @@ class ReadState(
     }
 }
 
-/** The newsletter strip: before unsubscribing, after it, and after archiving the older mail too. */
+/**
+ * The line that covers the page while it is open: which [kind], and the [top] it grows from, in pixels
+ * from the window's top.
+ */
+internal data class GrownReadLine(
+    val kind: Kind,
+    val top: Float,
+) {
+    enum class Kind { History, Invite }
+}
+
+/** A line that opens in place and pushes the text down. */
+internal enum class PageLine { Files, Parcel, Delivery }
+
+/** Which lines are open, by the message or conversation they belong to. */
+@Stable
+internal class OpenLines {
+    private val open = mutableStateListOf<Pair<String, PageLine>>()
+
+    fun isOpen(
+        id: String,
+        line: PageLine,
+    ): Boolean = (id to line) in open
+
+    fun toggle(
+        id: String,
+        line: PageLine,
+    ) {
+        if (!open.remove(id to line)) open += id to line
+    }
+}
+
+/** The newsletter line: before unsubscribing, after it, and after archiving the older mail too. */
 enum class NewsletterStep { Subscribed, Unsubscribed, Archived }
 
-/** The messages whose newsletter strip archived the list's older mail, while the app runs. */
+/** The messages whose newsletter line archived the list's older mail, while the app runs. */
 @Stable
 class ArchivedNewsletters {
     private val ids = mutableStateSetOf<String>()

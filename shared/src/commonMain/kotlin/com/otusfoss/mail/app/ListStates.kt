@@ -27,6 +27,7 @@ import com.otusfoss.mail.feature.inbox.data.remindersScope
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.presentation.FilterLookups
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
+import com.otusfoss.mail.feature.inbox.presentation.RecentLists
 import com.otusfoss.mail.feature.inbox.presentation.mailScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -53,6 +54,9 @@ internal class ListStates(
     private val dates: () -> DateFormatter,
     mailScope: () -> MailScopeChoice,
 ) {
+    /** The lists shown last, on any page, so opening a page again shows its mail at once. */
+    private val recent = RecentLists()
+
     private val inboxScope get() =
         behavior.behavior.list.inbox
             .mailScope()
@@ -63,7 +67,7 @@ internal class ListStates(
     /** What the list pages load, the Reminders and Upcoming pages among them. */
     private val pageMail =
         UpcomingSource(
-            RemindersSource(dated(ownScope = { null }), services.reminders.kept),
+            RemindersSource(dated(services.folderMail) { null }, services.reminders.kept),
             services.dates.lists,
             services::messageFolders,
             today = { services.clock.today },
@@ -75,9 +79,9 @@ internal class ListStates(
 
     val feed =
         feedIn(
+            RemindedMailSource(dated(services.mail) { inboxScope }, services.reminders.kept) { inboxScope },
             inboxScope,
             scope,
-            RemindedMailSource(dated { inboxScope }, services.reminders.kept) { inboxScope },
         )
 
     init {
@@ -102,10 +106,13 @@ internal class ListStates(
         }
     }
 
-    /** The app's mail with the dates loaded first, and the tickets on top of [ownScope]'s own list. */
-    private fun dated(ownScope: () -> MailScope?): MailSource =
+    /** The rows of [mail] with the dates loaded first, and the tickets on top of [ownScope]'s own list. */
+    private fun dated(
+        mail: MailSource,
+        ownScope: () -> MailScope?,
+    ): MailSource =
         DatedMailSource(
-            services.mail,
+            mail,
             services.dates.lists,
             services::messageFolders,
             today = { services.clock.today },
@@ -130,15 +137,15 @@ internal class ListStates(
     fun feedOf(
         mailScope: MailScope,
         pageScope: CoroutineScope,
-    ): InboxFeedState = feedIn(mailScope, pageScope).also { feed -> opened(feed, pageScope) }
+    ): InboxFeedState = feedIn(pageMail, mailScope, pageScope).also { feed -> opened(feed, pageScope) }
 
     private fun feedIn(
+        source: MailSource,
         mailScope: MailScope,
         scope: CoroutineScope,
-        source: MailSource = pageMail,
     ): InboxFeedState {
         val watched = source.watched(services.dates.foreground)
-        val feed = InboxFeedState(watched, scope, services.avatars, behavior::avatarOptions, mailScope, dates)
+        val feed = InboxFeedState(watched, scope, services.avatars, behavior::avatarOptions, mailScope, dates, recent)
         val stop = edits.observe(feed.edits)
         scope.coroutineContext.job.invokeOnCompletion { stop() }
         return feed
@@ -182,8 +189,12 @@ internal class ListStates(
     /** Loads the open list pages again, apart from the Inbox; [keepReport] keeps a failed action's notice. */
     fun refreshPages(keepReport: Boolean = false) = pageFeeds.toList().forEach { it.refresh(keepReport = keepReport) }
 
-    /** Loads the Inbox and every open list page again, as when what their rows show changed. */
+    /**
+     * Loads the Inbox and every open list page again, as when what their rows show changed. The
+     * lists kept of closed pages go, since they may hold mail of a removed account.
+     */
     fun refreshAll() {
+        recent.clear()
         feed.refresh()
         refreshPages()
     }

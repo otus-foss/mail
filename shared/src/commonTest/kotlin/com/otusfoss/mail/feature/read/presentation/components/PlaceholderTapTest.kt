@@ -98,7 +98,7 @@ class PlaceholderTapTest {
             ),
             ReadServices(null, null, null, null, ReadFiles(null, null, null), null, ReadSender(null)),
             ReadEffects(toasts, launch = {}, ArchivedNewsletters()),
-            ReadDisplay(showQuotes = { false }, zen = { true }, setZen = {}),
+            ReadDisplay(showQuotes = { false }),
             ReadReplies(OwnAddresses(emptyMap()), onCompose = {}),
         )
 }

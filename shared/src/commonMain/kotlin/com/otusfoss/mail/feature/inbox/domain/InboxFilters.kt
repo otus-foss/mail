@@ -62,6 +62,23 @@ data class InboxFilters(
     val hasFolderOverride: Boolean
         get() = folders.isNotEmpty() || allFolders || includedBins.isNotEmpty()
 
+    /** The choices that decide which folders are read; Awaiting reply adds Sent. */
+    private val folderChoice: InboxFilters
+        get() =
+            InboxFilters(
+                quick = quick.intersect(setOf(QuickFacet.AwaitingReply)),
+                folders = folders,
+                includedBins = includedBins,
+                allFolders = allFolders,
+            )
+
+    /**
+     * Whether rows shown under [previous] that meet these filters are right under them too: they come
+     * from folders these also read, in the same order.
+     */
+    fun canNarrow(previous: InboxFilters): Boolean =
+        sort == previous.sort && previous.folderChoice in setOf(InboxFilters(), folderChoice)
+
     // The chosen folders count one each; all folders and added bins share one pill.
     private val folderPills: Int
         get() =

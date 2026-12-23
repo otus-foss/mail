@@ -18,7 +18,7 @@ import kotlinx.datetime.LocalDate
 /**
  * The sheet of [dated], a date of the mail with [subject], wherever it is opened. It looks the date
  * up in the calendar, and what the user chooses is kept in [events], with what came of it in
- * [toasts]. Add to calendar is a row here unless the strip that opened the sheet [addsInStrip]. Once
+ * [toasts]. Add to calendar is a row here unless the line that opened the sheet [addsInLine]. Once
  * that day is over on [today], or the mail has that date no more, it closes and changes nothing.
  */
 @Composable
@@ -29,7 +29,7 @@ fun MailDateSheet(
     today: LocalDate,
     toasts: ToastState,
     onDismiss: () -> Unit,
-    addsInStrip: Boolean = false,
+    addsInLine: Boolean = false,
 ) {
     if (!events.dates.stillHas(dated, today)) {
         LaunchedEffect(dated) { onDismiss() }
@@ -44,7 +44,7 @@ fun MailDateSheet(
         onChange = { events.change(dated, it, toasts) },
         onRemove = { events.dates.removeWithUndo(dated.mail, toasts) },
         onDismiss = onDismiss,
-        onAdd = { adding = true }.takeIf { !saved && !addsInStrip && events.canAdd(dated) },
+        onAdd = { adding = true }.takeIf { !saved && !addsInLine && events.canAdd(dated) },
         onUnsave = { events.remove(dated, toasts) }.takeIf { saved && events.canRemove(dated) },
     )
     if (adding) {

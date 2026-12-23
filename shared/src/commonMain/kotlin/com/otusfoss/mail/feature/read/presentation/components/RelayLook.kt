@@ -50,7 +50,7 @@ internal class RelayLook(
     ): UiAction? = UiAction("Show") { load(page, images.secure) }.takeIf { canLoad(images) }
 
     /**
-     * The banner's kind, mark, and text, the toast's text, and the load they offer, for a shown
+     * The line's kind, mark, and text, the toast's text, and the load they offer, for a shown
      * [page] whose [images] are not all on the device; null when they are, or not known yet.
      */
     fun status(
@@ -109,7 +109,7 @@ internal class RelayLook(
 }
 
 /**
- * A kind of relay banner: its [icon], its short [banner] text, which fits one line, its [toast]
+ * What the images line says on the relay route: its [icon], its short [banner] text, which fits one line, its [toast]
  * text, and whether it [loads] through the relay. Images still downloading offer no load, since
  * one is already on its way; once an attempt failed and they wait for a retry, they do.
  */
@@ -135,14 +135,14 @@ internal enum class RelayBanner(
     NotDownloaded(Res.drawable.symbol_hide_image, "Images not downloaded", "Images not downloaded", loads = true),
 }
 
-/** What the images banner shows on the relay route: its [kind], and the [load] it offers. */
+/** What the images line shows on the relay route: its [kind], and the [load] it offers. */
 internal class RelayStatus(
     val kind: RelayBanner,
     val load: UiAction?,
 )
 
 /**
- * The banner for images in the [shown] states: still on their way, waiting for a retry when
+ * The kind for images in the [shown] states: still on their way, waiting for a retry when
  * [retrying], failed, or never downloaded, in that order; null when all are on the device.
  */
 private fun bannerOf(

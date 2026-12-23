@@ -7,7 +7,6 @@ import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.isDraft
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes

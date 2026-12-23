@@ -7,7 +7,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
 /**
- * What a code's strip says about the end of its code, whose last working minute is [end]: "Valid
+ * What a code's line says about the end of its code, whose last working minute is [end]: "Valid
  * until 14:32", or once [expired] "Expired at 14:32". On another day than [today] it gives the date,
  * as in "Expired Sun 24 Jan, 14:32", and the year when that is not this year.
  */

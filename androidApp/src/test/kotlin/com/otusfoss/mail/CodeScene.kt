@@ -91,8 +91,6 @@ internal class CodeScene(
                 display =
                     ReadDisplay(
                         showQuotes = { false },
-                        zen = { false },
-                        setZen = {},
                         today = { clock.today },
                         codeEnds = CodeEnds({ findDates }) { recorded },
                     )

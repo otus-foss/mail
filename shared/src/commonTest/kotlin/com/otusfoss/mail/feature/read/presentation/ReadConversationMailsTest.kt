@@ -121,7 +121,7 @@ class ReadConversationMailsTest {
     }
 
     @Test
-    fun aMailMovedToTrashWhileTheStripShowsGivesTheDateToTheOlderOne() {
+    fun aMailMovedToTrashWhileTheLineShowsGivesTheDateToTheOlderOne() {
         state.showPages(null)
         assertEquals("e3", dated())
 

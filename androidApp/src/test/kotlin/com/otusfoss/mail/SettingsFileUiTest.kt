@@ -78,15 +78,15 @@ class SettingsFileUiTest {
     @Test
     fun anExportedFileImportsAgain() {
         openPrivacy()
-        behavior.updateRead { it.copy(zen = true) }
+        behavior.updateRead { it.copy(showQuotes = true) }
         compose.tapRow("Export settings")
         compose.waitForFile { disk != SETTINGS }
-        behavior.updateRead { it.copy(zen = false) }
+        behavior.updateRead { it.copy(showQuotes = false) }
         compose.tapRow("Import settings")
         compose.waitForFile { compose.sheetIsOpen() }
-        assertFalse(behavior.behavior.read.zen)
+        assertFalse(behavior.behavior.read.showQuotes)
         compose.onNodeWithText("Import").performClick()
-        compose.waitForFile { behavior.behavior.read.zen }
+        compose.waitForFile { behavior.behavior.read.showQuotes }
     }
 
     @Test

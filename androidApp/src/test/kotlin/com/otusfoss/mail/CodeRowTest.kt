@@ -39,7 +39,7 @@ import com.otusfoss.mail.core.messages.presentation.MailClock
 import com.otusfoss.mail.core.messages.presentation.components.LocalMailClock
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
 import com.otusfoss.mail.feature.inbox.presentation.components.ConversationRow
-import com.otusfoss.mail.feature.inbox.presentation.conversationRows
+import com.otusfoss.mail.feature.inbox.presentation.conversationRow
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -87,7 +87,7 @@ class CodeRowTest {
         clock.read()
         val look = RowLook(codeEnds = CodeEnds({ findDates }) { recorded })
         val formatter = DateFormatter(DateFormatPreference.DayMonthYearDots, "en_US")
-        val model = conversationRows(listOf(message), look, formatter, clock.today).getValue(message.id)
+        val model = conversationRow(message, look, formatter, clock.today, mixed = false)
         val unmarked = model.copy(text = model.text.copy(marks = emptyList()))
         compose.show {
             CompositionLocalProvider(LocalMailClock provides clock, LocalLayoutDirection provides direction) {
@@ -247,8 +247,8 @@ class CodeRowTest {
     }
 
     private fun shipment(message: MailMessage) =
-        conversationRows(listOf(message), RowLook(), DateFormatter(DateFormatPreference.DayMonthYearDots), clock.today)
-            .getValue(message.id)
+        DateFormatter(DateFormatPreference.DayMonthYearDots)
+            .let { conversationRow(message, RowLook(), it, clock.today, mixed = false) }
             .shipment
 
     @Test

@@ -1,4 +1,4 @@
-# Inbox and local search
+# Inbox and search
 
 Inbox is Mail's default start page. A device without an account opens on the
 [first run](onboarding.md) instead. Without connected accounts the Inbox is empty; no sample messages
@@ -26,8 +26,8 @@ the app.
   multiple accounts combine with the query. Inbox is the default scope. Custom selection sheets
   have independent picker search and draft/Clear/Done behavior. See [selection sheets](selection-sheets.md).
 - Results sort newest first using ISO dates and 24-hour times normalized by the JMAP data
-  adapter, which also supplies mailbox/account identifiers. This is
-  local search over supplied messages, not an implementation of JMAP Email/query semantics.
+  adapter, which also supplies mailbox/account identifiers. The server
+  searches the rest of the mail; see [how a search finds mail](#how-a-search-finds-mail).
 - Empty inbox and no-result states are distinct. Clearing search and filters restores the default
   Inbox scope. Tapping a row opens the message as a read-only page over the list; see
   [open message and selection](#open-message-and-selection).
@@ -50,7 +50,7 @@ Feature components receive values/callbacks; they reuse the design-system panel,
 icons, and avatar from Core. App wiring connects `InboxFeedState` to the domain's `MailSource`
 contract and the `JmapMailSource` data implementation, then supplies messages to `InboxScreen`.
 On the Inbox page it also passes a `MailboxSearch` in `InboxContext`, with saved account metadata,
-folder names, and the feed's `show` to load the mailboxes a search picks.
+folder names, and the feed's `show` to search the mailboxes a search picks.
 
 ## Design reference and adaptations
 
@@ -156,24 +156,64 @@ names, and `InboxSettingsTest` drives the sheet.
 
 ## Searching other inboxes
 
-Choosing inboxes or accounts makes `InboxFeedState.show` load the selected scope, the newest 50
-conversations per mailbox and more as the list scrolls, and search then filters those. With no inbox checked, it loads every
-mailbox of the selected accounts. No account selected means every account. Each login queries its
-mailboxes sequentially, while different logins load in parallel. Closing search
-loads the page's own messages again. A message in two chosen mailboxes is listed once, under the
+Choosing inboxes or accounts makes `InboxFeedState.show` search the selected scope. With no inbox
+checked, a search looks in every mailbox of the selected accounts but Spam and Trash. No account
+selected means every account. Closing search shows the page's own messages again and refreshes them.
+A message in two chosen mailboxes is listed once, under the
 first. Choices are names: each account's inbox is Inbox, and other folders use the server's name.
 Folders with the same name in different accounts are one choice, and so are nested folders with the
 same name. Account-specific mailbox selections keep their login IDs when the source loads them.
 Scope changes clear the previous list before loading; cancelled requests cannot publish old mail
 or end the new request's loading state. Empty loading and failed loads have separate states, and a
-failed empty load offers Try again. Searching covers only the loaded pages, with no full server
-search; scrolling a search near its end loads more pages of the same mailboxes.
+failed empty load offers Try again.
+
+### How a search finds mail
+
+A search shows the union of two answers.
+
+- **The device** matches the mail it holds on every keystroke. `SearchableMail` sorts the list and
+  lowercases its text once, and keeps its last answer, which the list, its bar, and the search room
+  share. The cache seals each email on its own, so the database cannot search inside them and the
+  match runs in memory.
+- **The server** searches all mail in the scope, 300 ms after the last keystroke. `JmapMailSearch`
+  sends each login one `Email/query` over all of its chosen mailboxes, then loads only the found mail
+  the device lacks. Found mail stays in the cache, but the search is not kept as a list.
+
+Opening a search reads the scope's mail from the device and syncs no folder lists. It starts with
+the page's messages it covers, so something shows at once. `FeedSearch` owns the question to the
+server: a new text cancels the one still running, and scrolling near the end asks for 50 more
+conversations of each account.
+
+The server matches whole words in full bodies and the device any part of a word in what a row holds,
+so either can find mail the other misses. `FoundMail` names the conversations the server found, and
+those match without the device checking the text again. While the text's end changes, the last answer
+stays until the next one arrives, so rows do not leave and come back between two letters.
+
+Until the server answers, a search without matches says "Searching mail". When an account cannot be
+reached, the search says so in place of "No matching mail". The Show button names no number while
+the server has more. A found email that the device already holds shows as the last sync left it.
+
+### How a filter shows its mail
+
+A new filter shows mail in three steps, each replacing the one before.
+
+- **At once**, the rows on screen that match stay (`MailSource.narrowed`). This reads nothing. It is
+  skipped when the filter changes the order, leaves the folders the rows came from, or asks for
+  what a row does not say: Newsletters, Awaiting reply, a size, or Bcc. When no row matches, the
+  list stays until the next step.
+- **From the device**, the filter's saved list, or the matches in the folders' own lists.
+- **From the server**, one list across all folders of the page; see [JMAP](jmap.md).
 
 A search, filter, or category that matches nothing loaded so far loads older pages by itself, since
 an empty list has nothing to scroll (`IdlePaging`). It stops after three pages in a row that add
 nothing, and says the list is empty only then.
 
 ## Folder pages and message actions
+
+A page opened again, such as Trash, shows the list of its last visit in its first frame. The
+device's copy and then the server's answer replace it. The app keeps the last eight lists of all
+pages, in memory only (`RecentLists`). A row that leaves a closed page's folder leaves its kept list
+too, and adding or removing an account drops every kept list.
 
 A folder opened from the sidebar uses the same screen. `InboxContext` gives it its default scope
 (every message of that folder, not the Inbox scope), its search prompt ("Search <folder>"), and its
@@ -293,10 +333,10 @@ first: by day, then a date without a time, then by time. Two of one minute stand
 The other rows follow. A conversation shows once, and its row shows when it arrived. Deadlines do
 not come up. With categories on, the row is on Primary and on its own pill, and each pill's unread
 count includes it. Where the Inbox also shows Trash, Spam, or Sent, a conversation listed only
-from there still comes up for a ticket in another folder, and shows once, on top. As on the strip,
+from there still comes up for a ticket in another folder, and shows once, on top. As on the line,
 a newer mail of the conversation can
 [speak for](dates.md#which-date-shows) an older event, so a visit it calls off stays down. A later
-bill in the conversation does not take the ticket's place: the row's pill and the strip name the
+bill in the conversation does not take the ticket's place: the row's pill and the line name the
 event too. A bill due no later than the event shows instead, and the row is on top all the same.
 
 Only the Inbox page's own list does this. A search, a folder pill, and a filter show their mail
@@ -370,7 +410,7 @@ an invitation's mark goes beside an event's pill, since both are the same calend
 | Event | Today | Tomorrow | 12 Mar |
 
 An event's pill starts with a calendar symbol. The year shows when the day is in another year and
-six months or more ahead. The pill names the date the open mail's strip names (`conversationDate`),
+six months or more ahead. The pill names the date the open mail's line names (`conversationDate`),
 and goes once its day is over. Every list shows it except Drafts, Scheduled, Sent, Trash, and Spam.
 A tap opens the date sheet over the list, without opening the mail or marking it read. While rows
 are selected, a tap on a date pill selects the row. TalkBack reads the pill's words with the row,

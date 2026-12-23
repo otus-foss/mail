@@ -65,7 +65,7 @@ internal class DateRemindApp(
 
     fun button(label: String) = compose.onNode(hasContentDescription(label) and hasClickAction())
 
-    /** Remind me of the open mail's ⋯ menu, which comes after the strip's and may be below its fold. */
+    /** Remind me of the open mail's ⋯ menu, which comes after the line's and may be below its fold. */
     fun remindMeInTheMenu() {
         button("More actions").performClick()
         compose
@@ -106,10 +106,10 @@ internal class DateRemindApp(
         compose.mainClock.autoAdvance = true
     }
 
-    /** What the strip's second line says of the reminder. */
-    fun stripText(): String =
+    /** What the line's second line says of the reminder. */
+    fun lineText(): String =
         compose
-            .onNode(hasText("Reminds you", substring = true))
+            .onNode(hasText("Reminds you", substring = true) and isShown())
             .fetchSemanticsNode()
             .config[SemanticsProperties.Text]
             .joinToString()

@@ -76,15 +76,17 @@ class InboxFeedStateTest {
             assertEquals(listOf(MailScope.Inbox, later, later, MailScope.Inbox), requested)
         }
 
-    private fun message(id: String) =
-        MailMessage(
-            id,
-            MailSender("Ada", "ada@example.org"),
-            "Subject",
-            "Body",
-            ReceivedAt("2026-10-01", "12:00"),
-            MailLocation("Inbox", "Ada", mailboxRole = MailboxRole.Inbox),
-        )
+    private fun message(
+        id: String,
+        role: MailboxRole = MailboxRole.Inbox,
+    ) = MailMessage(
+        id,
+        MailSender("Ada", "ada@example.org"),
+        "Subject",
+        "Body",
+        ReceivedAt("2026-10-01", "12:00"),
+        MailLocation(role.title, "Ada", mailboxRole = role),
+    )
 
     @Test
     fun refreshCancelsThePreviousRequestWithoutReportingAnError() =
@@ -161,11 +163,11 @@ class InboxFeedStateTest {
             val state = InboxFeedState(source, this)
             state.refresh()
             runCurrent()
-            val undo = state.remove("inbox")
+            val undo = state.rows.remove("inbox")
             assertTrue(state.messages.isEmpty())
             undo.rollBack()
             assertEquals(listOf("inbox"), state.messages.map { it.id })
-            val oldUndo = state.remove("inbox")
+            val oldUndo = state.rows.remove("inbox")
             state.show(MailScope.Folder("ada", "r"))
             runCurrent()
             oldUndo.rollBack()

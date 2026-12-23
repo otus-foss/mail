@@ -69,7 +69,7 @@ class DayBeforeTest {
     }
 
     @Test
-    fun aConversationOffersTheDayBeforeTheDateItsStripNames() {
+    fun aConversationOffersTheDayBeforeTheDateItsLineNames() {
         keep("m1", date(DateKind.Due, 10))
         val members = listOf("m2", "m1").map { ThreadMember(it, setOf(ADA_INBOX.mailboxId), ADA_INBOX.mailboxId) }
 

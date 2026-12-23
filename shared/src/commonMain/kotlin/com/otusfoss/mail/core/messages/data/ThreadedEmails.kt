@@ -15,7 +15,6 @@ import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_PROPERTY
 import com.otusfoss.mail.core.mail.ThreadObject
 import com.otusfoss.mail.core.mail.ThreadType
 import com.otusfoss.mail.core.mail.putObject
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mail.unlessRefused
 
 /**
@@ -26,7 +25,9 @@ internal class WantedMail(
     val rows: Set<String>,
     val threads: Set<String> = emptySet(),
     val members: Set<String> = emptySet(),
-)
+) {
+    val isEmpty: Boolean get() = rows.isEmpty() && threads.isEmpty() && members.isEmpty()
+}
 
 /**
  * Row emails, threads, and thread member emails the server sent, and the emails of [threads] it

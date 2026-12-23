@@ -13,7 +13,7 @@ import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
-import com.otusfoss.mail.feature.inbox.domain.searchMessages
+import com.otusfoss.mail.feature.inbox.domain.SearchableMail
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.adaLogins
@@ -90,7 +90,7 @@ class RemindedMailSourceTest {
             assertEquals(listOf("m1", "m2"), rows.map { it.emailId })
             assertEquals(listOf("Reminder", null), rows.map { it.returnedLine })
             assertEquals("10:00", rows.first().listedAt.time)
-            assertEquals(rows, searchMessages(rows.reversed(), InboxSearch()))
+            assertEquals(rows, SearchableMail(rows.reversed()).matching(InboxSearch()))
 
             server.add(emailAt("m4", 11))
             assertEquals(listOf("m4", "m1", "m2"), inbox())

@@ -40,16 +40,20 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
 
 ### Sending from
 
-The From pill offers the identities of every account (RFC 8621, `Identity/get`). A reply or
+The From pill offers the identities of every account (RFC 8621, `Identity/get`). Once every account
+has identities kept on the device, Write shows those at once and the server's when they come. An
+identity the server renamed takes its new name, and an address the user chose stays. A reply or
 forward is sent from the address the original went to, preferring the original's account, and
 a follow-up from the one that sent it. A new message from one account's inbox comes from that
 account. A new message from all accounts comes from the address used last, which Mail keeps in
 its behavior settings as `recentFrom`. Otherwise the account's first identity is used. Choosing
 an identity of another account moves the draft: the next save stores it in that account's
-Drafts before deleting the old account's copy. If the destination save fails, the old copy
-remains. A save already running finishes before the move, so the latest saved copy is retained.
-Undo can reopen unsaved edits with an older saved copy ID. The first save after reopening
-persists those edits; later saves skip content already saved by that compose session.
+Drafts before deleting the old account's copy. A file only the server holds can be named by the
+copy it is in, so the old copy stays until the draft's files are in the new account. If the
+destination save fails, the old copy remains. A save already running finishes before the move, so
+the latest saved copy is retained. Undo can reopen unsaved edits with an older saved copy ID. The
+first save after reopening persists those edits; later saves skip content already saved by that
+compose session.
 
 Delivered-To is not read yet, so a reply to mail that reached the account through an alias that
 is not in To or Cc falls back to the account's first identity.
@@ -70,7 +74,9 @@ chevron returns there. The floating panel shows the title, **New message**, **Re
   into the text to edit, with the cursor behind it, and Backspace in an empty line removes the
   last chip. A save counts an address that is still text, so a draft closed while one is being
   edited keeps it. Typing two or more characters suggests people from JMAP contacts and from the From
-  and To of the account's newest matching mail (`JmapAddressBook`).
+  and To of the account's newest matching mail (`JmapAddressBook`). Write loads both lists when it
+  opens, so the first letters find people at once. Lists older than five minutes still answer
+  while new ones load.
 - **Subject** shows a "Subject" placeholder.
 - The body is formatted text (`RichTextBody`), with "Write your message" while it is empty.
 - A forward ends with the original behind a "Forwarded message" chip. Tapping it shows the
@@ -190,8 +196,9 @@ the quote is text and cannot show them.
 
 The draft names the blobs the account already holds, so nothing downloads or uploads while it
 stays in that account (RFC 8621, section 4.6). The upload limit counts only when the draft moves
-to another account, and moving back uses the first blobs again. A file without a name shows as
-"Attachment" and is sent without one.
+to another account. Moving back uses the first blobs again, unless a save deleted the copy in that
+account; then the files upload there again. A file without a name shows as "Attachment" and is sent
+without one.
 
 Read opens a forward once the message's body has loaded. When the body cannot load, as offline
 for a message never opened, the forward quotes the preview, ends with the note that the rest is
@@ -478,7 +485,8 @@ When the accounts load or change, on pull to refresh, and on a push, or when Mai
 one, Mail files scheduled mail by its submissions (RFC 8621, section 7). Only one filing runs at a
 time. It reads every submission of each copy without `$draft`, taking pending over sent over
 canceled, and queries every pending submission with its `sendAt`, which finds copies another
-client filed:
+client filed. All of this but the states of single copies fits one request, which is the only one
+when nothing waits to be filed:
 
 - A copy whose send is pending further ahead than an Undo hold can be moves from Drafts or Sent
   to Scheduled. Other clients often file scheduled mail in Sent. That limit is the longest Undo
@@ -556,9 +564,8 @@ it saves over that copy like any other draft.
 - A file that cannot upload, such as one too large, keeps Send disabled until it is removed.
 - The total size is not checked against the server's `maxSizeAttachmentsPerEmail`; the server
   refuses such a message when it is sent.
-- A draft moved to another account deletes the old copy once the new one is saved, also while a
-  file is still on its way. If a reopened draft's upload then fails, Retry may find nothing to
-  download.
+- A draft moved to another account stays in the old account's Drafts too while one of its files
+  has not arrived in the new one. Closing Write after a failed upload leaves both copies.
 - Crop and rotate, shown on the image options board, is not built.
 - Some keyboards send no Backspace key at the start of a line, so deleting an image that way may
   not work; its chip's ✕ always does.
@@ -609,6 +616,7 @@ and `ScheduledFilingTest` filing scheduled mail between Drafts, Sent, and Schedu
 after a move to another account, and removing a file. `ComposeAttachmentScreenTest` renders the
 chips under the body. `ForwardTest`, `MessageExtrasTest`, and `ReadForwardTest` cover what a
 forward takes from the message, `ComposeForwardedFilesTest` its files as the draft changes account,
+`ComposeMovedFilesTest` a reopened draft's files as it is saved in one account after another,
 and `ComposeForwardScreenTest` renders them. `ComposeRecipientsTest` covers
 chips, editing a chip, and suggestions. `ComposeScreenTest` types a draft into chips, checks that
 Send names its recipients, sends a draft, asks about a missing subject, saves on Back, chooses an

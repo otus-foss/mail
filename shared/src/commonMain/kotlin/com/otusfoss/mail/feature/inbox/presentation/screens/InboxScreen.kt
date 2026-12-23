@@ -75,8 +75,8 @@ fun InboxScreen(
     val page = shownPage(state, context, filters).sortedInto(sorted).copy(rowLook = inbox.look)
     val activeFilters = rememberActiveFilters(filters, page.filterOptions, messages, dateFormatter)
     var panelHeight by remember { mutableStateOf(0.dp) }
-    val mail = LoadedMail(messages, status.busy)
-    val headerActions = rememberHeaderActions(state, page, filters, mail, rows, onOpenNavigation, dateFormatter)
+    val loaded = LoadedMail(messages, sorted.listed, status)
+    val headerActions = rememberHeaderActions(state, page, filters, loaded, rows, onOpenNavigation, dateFormatter)
     val selecting = rows.panelSelection(sorted.listed.messages)
     val unreadCount = rememberUnreadCount(sorted.listed, status.loading)
     ProvideTextStyle(panelTextStyle()) {
@@ -85,7 +85,7 @@ fun InboxScreen(
             Modifier.fillMaxSize(),
             base = {
                 ActionBarHost(
-                    bar = inboxBar(sorted.listed, state, rows, messageActions, page, headerActions, dateFormatter),
+                    bar = inboxBar(loaded, state, rows, messageActions, page, headerActions, dateFormatter),
                     Modifier
                         .fillMaxSize()
                         // The control panel draws behind the status bar and pads itself.

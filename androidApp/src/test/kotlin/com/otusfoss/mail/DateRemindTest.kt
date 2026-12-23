@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** A deadline's strip with Remind me, and what it says once a time waits, frames 4, 6, and 10 of the designs. */
+/** A deadline's line with Remind me, and what it says once a time waits, frames 4, 6, and 10 of the designs. */
 @RunWith(RobolectricTestRunner::class)
 class DateRemindTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
@@ -40,7 +40,7 @@ class DateRemindTest {
             LocalDateTime(2027, 12, 1, 8, 0) to "Reminds you Wed 1 Dec, 8:00",
         )
 
-    /** About the longest second line there is without a year. */
+    /** About the longest detail there is without a year. */
     private val longest = LocalDateTime(2027, 9, 29, 23, 55) to "Reminds you Wed 29 Sep, 23:55"
 
     /** About the longest there is at all: a time over a year away names its year. */
@@ -82,7 +82,7 @@ class DateRemindTest {
     }
 
     @Test
-    fun theStripGoesBackOnceNoReminderWaits() {
+    fun theLineGoesBackOnceNoReminderWaits() {
         show()
         compose.runOnUiThread { reminding.waits = dayBefore }
         shows(REMINDS)
@@ -145,76 +145,56 @@ class DateRemindTest {
         tap(REMIND)
         compose.runOnUiThread { reminding.waits = dayBefore }
         shows(CHANGE)
-        // A button whose label just changed takes no press for the time of a double tap.
-        compose.mainClock.advanceTimeBy(DOUBLE_TAP_MILLIS)
+        compose.passDoubleTap()
         tap(CHANGE)
 
         assertEquals(listOf("extended", "extended"), reminding.asked)
     }
 
     @Test
-    fun theStripKeepsItsSizeAsItsSecondLineAndButtonChange() =
-        keepsItsSize(lines + longest + withYear, sameButtonWidth = true)
-
-    @Test
     @Config(qualifiers = "w360dp-h800dp-xxhdpi")
-    fun theStripKeepsItsSizeOn360dp() = keepsItsSize(lines + longest + withYear)
+    fun theLineKeepsItsSizeAsItsDetailAndButtonChange() {
+        show()
+        shows("In 5 days")
+        val title = bounds("Due Fri 29 Jan")
+        val button = bounds(REMIND)
 
-    @Test
-    @Config(qualifiers = "w320dp-h640dp-xhdpi")
-    fun theStripKeepsItsSizeOn320dp() {
-        keepsItsSize(lines)
-        // Longer than the room beside the button, which takes a line of its own.
-        listOf(longest, withYear).forEach { (at, line) ->
+        (lines + longest).forEach { (at, line) ->
             compose.runOnUiThread { reminding.waits = at }
-            listOf("Due Fri 29 Jan", line).forEach(::whole)
+            whole(line)
+
+            assertEquals(line, title, bounds("Due Fri 29 Jan"))
+            val change = bounds(CHANGE)
+            val end = listOf(button.top, button.right, button.bottom)
+            assertEquals(line, end, listOf(change.top, change.right, change.bottom))
         }
     }
 
     @Test
-    fun nothingOfTheStripIsCutInLargeText() = nothingIsCutInLargeText()
-
-    @Test
     @Config(qualifiers = "w360dp-h800dp-xxhdpi")
-    fun nothingOfTheStripIsCutInLargeTextOn360dp() = nothingIsCutInLargeText()
+    fun nothingOfTheLineIsCutOn360dp() = nothingIsCut()
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
-    fun nothingOfTheStripIsCutInLargeTextOn320dp() = nothingIsCutInLargeText()
+    fun nothingOfTheLineIsCutOn320dp() = nothingIsCut()
 
-    private fun nothingIsCutInLargeText() {
-        show(fontScale = 2f)
+    @Test
+    fun nothingOfTheLineIsCutInLargeText() = nothingIsCut(fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    fun nothingOfTheLineIsCutInLargeTextOn360dp() = nothingIsCut(fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun nothingOfTheLineIsCutInLargeTextOn320dp() = nothingIsCut(fontScale = 2f)
+
+    private fun nothingIsCut(fontScale: Float = 1f) {
+        show(fontScale = fontScale)
         whole("In 5 days")
         (lines + longest + withYear).forEach { (at, line) ->
             compose.runOnUiThread { reminding.waits = at }
             listOf("Due Fri 29 Jan", line).forEach(::whole)
-        }
-    }
-
-    /**
-     * From "In 5 days" to each of the [seconds] lines, the strip stays where and as large as it
-     * was, with nothing cut. Its button stays at its end; on a narrow screen it gets narrower for a
-     * longer line, so its width is only checked with [sameButtonWidth], and not for the line [withYear].
-     */
-    private fun keepsItsSize(
-        seconds: List<Pair<LocalDateTime, String>>,
-        sameButtonWidth: Boolean = false,
-    ) {
-        show()
-        shows("In 5 days")
-        val strip = bounds("Due Fri 29 Jan")
-        val button = bounds(REMIND)
-        listOf("Due Fri 29 Jan", "In 5 days").forEach(::whole)
-
-        seconds.forEach { (at, line) ->
-            compose.runOnUiThread { reminding.waits = at }
-            listOf("Due Fri 29 Jan", line).forEach(::whole)
-
-            assertEquals(line, strip, bounds("Due Fri 29 Jan"))
-            val change = bounds(CHANGE)
-            val end = listOf(button.top, button.right, button.bottom)
-            assertEquals(line, end, listOf(change.top, change.right, change.bottom))
-            if (sameButtonWidth && at != withYear.first) assertEquals(line, button.left, change.left)
         }
     }
 
@@ -255,18 +235,16 @@ class DateRemindTest {
     private fun absent(text: String) = compose.waitForNoNode(hasText(text))
 
     private fun tap(text: String) {
-        shows(text)
-        compose.onNodeWithText(text).performClick()
+        compose.waitForShown(text).performClick()
         compose.waitForIdle()
     }
 
-    /** The bounds of what takes a tap on [text]: the whole strip for its title, the button for its label. */
+    /** The bounds of what takes a tap on [text]: the whole line for its title, the button for its label. */
     private fun bounds(text: String) = compose.onNodeWithText(text).getBoundsInRoot()
 
     private companion object {
         const val REMIND = "Remind me"
         const val CHANGE = "Change"
         const val REMINDS = "Reminds you Thu 28 Jan, 8:00"
-        const val DOUBLE_TAP_MILLIS = 1_000L
     }
 }

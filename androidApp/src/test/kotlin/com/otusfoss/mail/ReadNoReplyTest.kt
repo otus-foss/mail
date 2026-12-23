@@ -88,7 +88,7 @@ class ReadNoReplyTest {
 
     private fun context(): ReadContext =
         fixtures.read(listOf(mail()), own = OwnAddresses(mapOf("acc" to listOf(fixtures.alex.address)))) {
-            display = ReadDisplay(display.showQuotes, display.zen, display.setZen, today = { LocalDate(2026, 11, 6) })
+            display = ReadDisplay(display.showQuotes, today = { LocalDate(2026, 11, 6) })
             services =
                 ReadServices(
                     services.newsletters,
@@ -102,7 +102,7 @@ class ReadNoReplyTest {
                 )
         }
 
-    private fun strips() = compose.onAllNodesWithText("No reply yet").fetchSemanticsNodes().size
+    private fun lines() = compose.onAllNodesWithText("No reply yet").fetchSemanticsNodes().size
 
     private fun shot(
         name: String,
@@ -129,20 +129,20 @@ class ReadNoReplyTest {
     fun pageRtl() = shot("_rtl")
 
     @Test
-    fun theStripStaysWhenTheMailWasOpenedAndGoesWhenSomebodyReplies() {
+    fun theLineStaysWhenTheMailWasOpenedAndGoesWhenSomebodyReplies() {
         open(returned)
         val opened = checkNotNull(returned.back).copy(opened = true)
         runBlocking { reminders.change(returned.mail) { it.copy(back = opened) } }
         compose.waitForIdle()
-        assertEquals(1, strips())
+        assertEquals(1, lines())
         runBlocking { reminders.change(returned.mail) { null } }
-        compose.waitFor { strips() == 0 }
+        compose.waitFor { lines() == 0 }
     }
 
     @Test
-    fun aMailThatStillWaitsHasNoStrip() {
+    fun aMailThatStillWaitsHasNoLine() {
         open(waiting)
-        assertEquals(0, strips())
+        assertEquals(0, lines())
     }
 
     private companion object {

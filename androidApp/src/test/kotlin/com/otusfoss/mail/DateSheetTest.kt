@@ -69,7 +69,7 @@ class DateSheetTest {
     ) = MailDate(DateKind.Due, DateScene.friday, source = DateSource.Words(words, start, end))
 
     @Test
-    fun theStripOpensWhereTheDateCameFrom() {
+    fun theLineOpensWhereTheDateCameFrom() {
         open()
         quoted("Zahlbar bis 29. Januar 2027").assertIsDisplayed()
         compose.screenshot("read/date_sheet")
@@ -93,7 +93,7 @@ class DateSheetTest {
                 "zahlbar bis 29. Januar 2027"
         open(mailDates("bill" to DateScene.due(DateScene.friday, words)), fontScale = 2f)
 
-        // The strip behind the sheet names the date too, so the sheet's title is its heading.
+        // The line behind the sheet names the date too, so the sheet's title is its heading.
         val title = hasText("Due Fri 29 Jan") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         val tops =
             listOf(title, hasText("“$words”"), hasText("Change date"), hasText("Remove date"))
@@ -167,7 +167,7 @@ class DateSheetTest {
 
     /** The screen leaves and comes back with what it saved, as after the system recreates it. */
     @Test
-    fun aRecreatedScreenKeepsTheStripAndNotTheSheet() {
+    fun aRecreatedScreenKeepsTheLineAndNotTheSheet() {
         val context = dateContext(listOf(bill), mailDates("bill" to DateScene.due))
         var shown by mutableStateOf(true)
         compose.show {

@@ -4,7 +4,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 
 /**
- * How often the date sheet or a strip changed each mail's events in the calendar. It is Compose
+ * How often the date sheet or a line changed each mail's events in the calendar. It is Compose
  * state, so the invite card of a mail can look again after such a change.
  */
 class EventChanges {

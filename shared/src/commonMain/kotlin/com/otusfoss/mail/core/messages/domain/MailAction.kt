@@ -59,7 +59,6 @@ enum class MailAction(
 
     /** Shows the open message's blocked remote images this time, or hides them again. */
     ShowImages("show_images", ActionTarget.OneMessage),
-    Zen("zen", ActionTarget.OneMessage),
     NewMail("new_mail", ActionTarget.Anywhere),
     Search("search", ActionTarget.List),
     Filters("filters", ActionTarget.List),

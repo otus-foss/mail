@@ -15,7 +15,6 @@ import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.isSeen
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes

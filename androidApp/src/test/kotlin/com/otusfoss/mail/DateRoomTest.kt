@@ -41,7 +41,7 @@ class DateRoomTest {
             }
             compose.waitForIdle()
             // A press right after another on the same spot would select text instead.
-            compose.mainClock.advanceTimeBy(DOUBLE_TAP_MILLIS)
+            compose.passDoubleTap()
         }
         val before = lastLine()
 
@@ -54,6 +54,5 @@ class DateRoomTest {
     private companion object {
         const val PARAGRAPHS = 40
         const val SWIPES = 8
-        const val DOUBLE_TAP_MILLIS = 1_000L
     }
 }

@@ -130,8 +130,6 @@ internal class ReadWiring(
             display =
                 ReadDisplay(
                     showQuotes = { behavior.behavior.read.showQuotes },
-                    zen = { behavior.behavior.read.zen },
-                    setZen = { on -> behavior.updateRead { it.copy(zen = on) } },
                     today = { services.clock.today },
                     codeEnds = codeEnds,
                 ),

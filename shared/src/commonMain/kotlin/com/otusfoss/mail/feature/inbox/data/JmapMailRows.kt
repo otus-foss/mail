@@ -10,7 +10,6 @@ import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.mailAccount
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mail.toMailFailure
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -22,10 +21,12 @@ import com.otusfoss.mail.core.messages.data.WaitingMail
 import com.otusfoss.mail.core.messages.data.boxes
 import com.otusfoss.mail.core.messages.data.mergedByThread
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
+import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.domain.UnavailableAccount
 import kotlinx.coroutines.Dispatchers
@@ -38,8 +39,9 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * The rows of single mails, read from [cache] like a list's, which a load from the server first
- * brings up to date. The [waiting] drafts come from the device.
+ * The rows of lists and of single mails, read from [cache]. A load from the server first brings
+ * single mails up to date here; [JmapMailSource] does so for lists. The [waiting] drafts come from
+ * the device.
  */
 internal class JmapMailRows(
     private val connections: JmapConnections,
@@ -69,6 +71,36 @@ internal class JmapMailRows(
             accounts = logins.size,
             gone = rows.flatMap { it.gone }.toSet(),
         )
+    }
+
+    /**
+     * The cached rows of [scope]'s lists in each of [logins], merged so no list shows rows past
+     * where another list with more stops. A thread can be in several chosen mailboxes; it is listed
+     * once, with all of their emails.
+     */
+    suspend fun listed(
+        logins: List<JmapLogin>,
+        scope: MailScope,
+        query: MailQuery,
+        now: Instant,
+        unavailable: List<UnavailableAccount>,
+        siteOf: suspend (JmapLogin) -> String,
+    ): InboxSnapshot {
+        val local = zone()
+        val pages =
+            coroutineScope {
+                logins
+                    .map { login ->
+                        async {
+                            val folders = mailboxes.cached(login.id)
+                            val view = CachedView(now, local, siteOf(login))
+                            val drafts = waiting.draftsOf(login.id)
+                            cache.withAccount(login.id) { it.cachedPages(login, folders, scope, query, view, drafts) }
+                        }
+                    }.awaitAll()
+                    .flatten()
+            }
+        return pages.toSnapshot(query, unavailable, logins.count { query.reads(it.id) })
     }
 
     private suspend fun rowsOf(

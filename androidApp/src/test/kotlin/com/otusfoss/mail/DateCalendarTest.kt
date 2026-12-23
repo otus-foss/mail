@@ -52,7 +52,7 @@ class DateCalendarTest {
     }
 
     @Test
-    fun anEventIsSavedFromItsStripWhichThenSaysSo() {
+    fun anEventIsSavedFromItsLineWhichThenSaysSo() {
         open()
 
         tap(ADD)
@@ -70,7 +70,7 @@ class DateCalendarTest {
     }
 
     @Test
-    fun theStripsSheetLeavesAddingToTheStripsButton() {
+    fun theLinesSheetLeavesAddingToTheLinesButton() {
         open()
 
         tap("Fri 12 Mar, 20:00")

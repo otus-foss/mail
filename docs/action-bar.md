@@ -44,15 +44,13 @@ Actions that need a message, such as Archive in **Same everywhere** mode, are di
 
 ### Open message
 
-Tapping a row opens the message as a page over the list (`MessageScreen`). The header is a
-`ContextPanel` without pills: a back chevron, the subject, and a **More actions** button. The
-chevron and system Back close the page. `MessageBody` shows the sender, the body, a note when only
-its start was loaded, and the attachment names, and stays clear of the bar. The text body shows at
-once. Its text can be selected, and web and mail addresses in it are links (`LinkedText`), which open
-at once. When the message has an HTML body, it replaces the text in the shared `HtmlView`, which
-scrolls on its own. Remote images stay hidden until the user taps **Show** on the banner above the
-message. A tap on a blocked image's placeholder only asks, with an "Images blocked" toast whose
-**Show** loads them, since the placeholder sits inside the message's own HTML. While the page is
+Tapping a row opens the message as a page over the list (`MessageScreen`), and the back chevron and
+system Back close it. See [Read view](read-view.md) for the header and the lines above the text. The
+text body shows at once. Its text can be selected, and web and mail addresses in it are links
+(`LinkedText`), which open at once. When the message has an HTML body, it replaces the text in the
+shared `HtmlView`, which scrolls on its own. Remote images stay hidden until the user taps **Show** on
+the images line. A tap on a blocked image's placeholder only asks, with an "Images blocked" toast
+whose **Show** loads them, since the placeholder sits inside the message's own HTML. While the page is
 open, accessibility services skip the list under it.
 
 In HTML, a tapped link opens in the browser or mail app, and holding a web link shows its whole address in the
@@ -155,9 +153,9 @@ none of them can take it.
 - **Unsubscribe**, **Mute**, **Block sender**, and **Show images** come from the Read view
   (`PageExtras`), so only the open message's bar offers them, and each is disabled where the page
   cannot take it.
-  - **Unsubscribe** leaves the mailing list the page came from, as the newsletter strip does, with
-    the same Undo toast. It also works on a page of a conversation, which shows no newsletter
-    strip. It is disabled for mail from no list, mail in Spam, and a list already left.
+  - **Unsubscribe** leaves the mailing list the page came from, as the mailing list line does, with
+    the same Undo toast. It also works on a page of a conversation, which shows no
+    mailing list line. It is disabled for mail from no list, mail in Spam, and a list already left.
   - **Mute** stops alerts for the conversation, and reads **Unmute conversation** while it is
     muted. It is disabled until the page knows whether the conversation is muted.
   - **Block sender** sends the sender's mail to Spam from now on. The user's own message has none.
@@ -341,12 +339,13 @@ buttons all draw from it, so a new `MailAction` fails to compile until each of t
 | --- | --- | --- |
 | Message list | All actions, Mark all read | New mail |
 | Selected messages | All actions, Read, Trash | Move |
-| Open message | Trash, Move, Zen | Reply |
+| Open message | Trash, Move | Reply |
 | Writing | Attach, Discard | Send |
 | Every screen | All actions, Archive, Trash | New mail |
 
-Flag left the open message's bar for Reply, and Zen took Archive's place; both are in **More
-actions**. A toggle such as Zen shows a grey fill behind its icon while it is on.
+Flag left the open message's bar for Reply, and Archive left it too; both are in **More actions**.
+Zen mode is gone, since the header shrinks while a mail scrolls. A bar saved with its button keeps
+the others.
 
 **All actions** comes first on the message list, the selection, and the **Every screen** bar, so
 Search, Filters, and Flag stay one menu away. The open message leaves it out, because its header's

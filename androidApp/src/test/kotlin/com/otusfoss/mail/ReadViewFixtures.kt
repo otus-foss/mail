@@ -207,7 +207,7 @@ internal object ReadViewFixtures {
             )
         effects = ReadEffects(toasts, launch, ArchivedNewsletters())
         display =
-            ReadDisplay(display.showQuotes, display.zen, display.setZen, today = { LocalDate(2026, 10, 19) })
+            ReadDisplay(display.showQuotes, today = { LocalDate(2026, 10, 19) })
         this.own = own
         loadContent = { flowOf(content(it)) }
         block()
@@ -248,8 +248,7 @@ internal object ReadViewFixtures {
         private val older: Int,
         private val unsubscribed: () -> Unit,
     ) : Newsletters {
-        override suspend fun list(message: MailMessage) =
-            MailingList("Sentry weekly digest", 1.0, List(older) { "old$it" })
+        override suspend fun list(message: MailMessage) = MailingList("Sentry weekly digest", List(older) { "old$it" })
 
         override suspend fun unsubscribe(
             message: MailMessage,

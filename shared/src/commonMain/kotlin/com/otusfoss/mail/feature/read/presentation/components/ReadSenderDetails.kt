@@ -82,7 +82,7 @@ internal fun deliveryLines(
 
 @Composable
 private fun DetailText(text: String) {
-    Text(text, style = panelTextStyle(), fontSize = ReadTokens.previewSize)
+    Text(text, style = panelTextStyle(), fontSize = ReadTokens.lineTextSize)
 }
 
 @Composable
@@ -114,7 +114,7 @@ private fun FolderLines(
         horizontalArrangement = Arrangement.spacedBy(StripTokens.gap),
         verticalArrangement = Arrangement.spacedBy(Spacing.iconGap),
     ) {
-        folders.forEach { FolderHint(listOf(folderName(it)), fontSize = ReadTokens.previewSize) }
+        folders.forEach { FolderHint(listOf(folderName(it)), fontSize = ReadTokens.lineTextSize) }
     }
 }
 
@@ -127,7 +127,7 @@ private fun Marks(marks: List<Pair<DrawableResource, String>>) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Symbol(icon, size = FolderTokens.glyphSize)
-                Text(label, style = panelTextStyle(), fontSize = ReadTokens.previewSize)
+                Text(label, style = panelTextStyle(), fontSize = ReadTokens.lineTextSize)
             }
         }
     }

@@ -34,12 +34,13 @@ class UpcomingRowTest {
         )
 
     private fun model(today: LocalDate) =
-        conversationRows(
-            listOf(row),
+        conversationRow(
+            row,
             RowLook(),
             DateFormatter(DateFormatPreference.DayMonthYearDots),
             today,
-        ).getValue(row.id)
+            mixed = false,
+        )
 
     @Test
     fun theWordsOfTheDateStandWhereTheArrivalDateDoes() {

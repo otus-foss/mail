@@ -81,7 +81,7 @@ class DateTicketTest {
     }
 
     @Test
-    fun theDayBeforeAnEventTheStripOpensItsOnePdf() {
+    fun theDayBeforeAnEventTheLineOpensItsOnePdf() {
         open()
         shows(OPEN)
         absent(ADD)
@@ -113,7 +113,7 @@ class DateTicketTest {
     }
 
     @Test
-    fun twoDaysBeforeTheStripStillAddsToTheCalendar() {
+    fun twoDaysBeforeTheLineStillAddsToTheCalendar() {
         open(today = LocalDate(2027, 3, 10))
 
         shows(ADD)
@@ -171,7 +171,7 @@ class DateTicketTest {
     }
 
     @Test
-    fun theSheetAddsToTheCalendarWhereTheTicketTookTheStripsButton() {
+    fun theSheetAddsToTheCalendarWhereTheTicketTookTheLinesButton() {
         open()
         shows(OPEN)
 
@@ -182,7 +182,7 @@ class DateTicketTest {
     }
 
     @Test
-    fun theStripWaitsForTheMailsFilesAndFetchesTheMailOnce() {
+    fun theLineWaitsForTheMailsFilesAndFetchesTheMailOnce() {
         val body = CompletableDeferred<Unit>()
         held = body
         open(message = DateScene.ticket.copy(attributes = MailAttributes(attachments = listOf("ticket.pdf"))))

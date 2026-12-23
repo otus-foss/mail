@@ -42,24 +42,28 @@ class CategoryRecords(
     val active: Boolean
         get() = enabled()
 
-    /** The verdict of each of [rows] by email id; [verified] holds the ids whose sender passed DMARC. */
+    /**
+     * The verdict of each of the cached emails [ids] by its id; [verified] holds the ids whose
+     * sender passed DMARC. Only an email without a verdict is read, since each list read asks for
+     * every row and nearly all have one.
+     */
     internal suspend fun verdicts(
         cache: MailCache,
         loginId: String,
-        rows: Collection<EmailObject>,
+        ids: Collection<String>,
         verified: Set<String> = emptySet(),
     ): Map<String, CategoryVerdict> {
-        if (!active || rows.isEmpty()) return emptyMap()
+        if (!active || ids.isEmpty()) return emptyMap()
         val classifier = classifier()
-        val shown =
-            lock.withLock { rows.mapNotNull { row -> listed[key(loginId, row.id)]?.let { row.id to it } }.toMap() }
-        val unseen = rows.filter { it.id !in shown }
+        val shown = lock.withLock { ids.mapNotNull { id -> listed[key(loginId, id)]?.let { id to it } }.toMap() }
+        val unseen = ids - shown.keys
         val saved =
             cache
-                .objects(loginId, CacheKind.Category, StoredCategory.serializer(), unseen.map { it.id })
+                .objects(loginId, CacheKind.Category, StoredCategory.serializer(), unseen)
                 .mapNotNull { (id, stored) -> stored.verdict(classifier.version)?.let { id to it } }
                 .toMap()
-        val fresh = classified(cache, loginId, unseen.filter { it.id !in saved }, verified, classifier)
+        val emails = cache.objects(loginId, CacheKind.Email, EmailObject.serializer(), unseen - saved.keys)
+        val fresh = classified(cache, loginId, emails.values, verified, classifier)
         val found = saved + fresh
         lock.withLock { listed = listed + found.mapKeys { (id, _) -> key(loginId, id) } }
         return shown + found
@@ -69,7 +73,7 @@ class CategoryRecords(
     private suspend fun classified(
         cache: MailCache,
         loginId: String,
-        emails: List<EmailObject>,
+        emails: Collection<EmailObject>,
         verified: Set<String>,
         classifier: CategoryClassifier,
     ): Map<String, CategoryVerdict> {

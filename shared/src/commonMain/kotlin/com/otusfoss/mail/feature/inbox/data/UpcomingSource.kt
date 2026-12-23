@@ -20,7 +20,7 @@ import kotlinx.datetime.atTime
 /**
  * [source] with the Upcoming page, [MailScope.Upcoming]: every conversation whose date is today or
  * later, of every kind, from every folder that counts, the soonest first. A conversation's date is
- * the one its strip shows, by each login's [folders] by id. A ticket the user put away stays until
+ * the one its line shows, by each login's [folders] by id. A ticket the user put away stays until
  * its day is over. See docs/dates.md.
  */
 class UpcomingSource(

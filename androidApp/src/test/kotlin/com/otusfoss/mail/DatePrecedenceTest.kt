@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import android.webkit.WebView
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
@@ -15,7 +14,6 @@ import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.core.codes.domain.SignInCode
 import com.otusfoss.mail.core.messages.domain.MORNING
-import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.MessageHtml
@@ -26,7 +24,6 @@ import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atTime
 import org.junit.Assert.assertEquals
@@ -37,7 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** What shows instead of the date strip, and what a date that comes late costs the page under it. */
+/** What shows instead of the date line, and what a date that comes late costs the page under it. */
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [CountingWebView::class])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -47,7 +44,7 @@ class DatePrecedenceTest {
 
     private fun shows(text: String) = compose.waitForNode(hasText(text, substring = true))
 
-    private fun assertNoDateStrip() {
+    private fun assertNoDateLine() {
         compose.waitForIdle()
         compose.onAllNodes(hasText("Due Fri", substring = true)).fetchSemanticsNodes().let { assertEquals(0, it.size) }
     }
@@ -60,11 +57,11 @@ class DatePrecedenceTest {
             }
         compose.showDated(bill, context)
         shows("123 456")
-        assertNoDateStrip()
+        assertNoDateLine()
     }
 
     @Test
-    fun aDateUnderAnotherStripStillBringsTheDayBefore() {
+    fun aDateUnderAnotherLineStillBringsTheDayBefore() {
         val reminding = ScreenReminders()
         val context =
             dateContext(listOf(bill), mailDates("bill" to DateScene.due)) {
@@ -72,7 +69,7 @@ class DatePrecedenceTest {
             }
         compose.showDated(bill, context, actions = reminding.actions)
         shows("123 456")
-        assertNoDateStrip()
+        assertNoDateLine()
 
         compose.onNode(hasContentDescription("More actions") and hasClickAction()).performClick()
         compose
@@ -87,7 +84,7 @@ class DatePrecedenceTest {
 
     @Test
     fun aParcelTakesTheDatesPlace() {
-        // Only a carrier the app knows gives a parcel strip, so this one borrows the parcel tests' mail.
+        // Only a carrier the app knows gives a parcel line, so this one borrows the parcel tests' mail.
         val parcel =
             bill.copy(
                 sender = MailSender("Die Schweizerische Post", "pakete@post.ch", brandDomain = "post.ch"),
@@ -100,8 +97,8 @@ class DatePrecedenceTest {
                 MessageContent(it.body, truncated = false, html = null, shipment = it.previewShipment())
             }
         compose.showDated(parcel, context)
-        shows("993512345612345678")
-        assertNoDateStrip()
+        shows("Out for delivery")
+        assertNoDateLine()
     }
 
     @Test
@@ -117,7 +114,7 @@ class DatePrecedenceTest {
             }
         }
         shows("Accept")
-        assertNoDateStrip()
+        assertNoDateLine()
     }
 
     private val filed = DateScene.concert.copy(booking = "ics:t-1", uid = "t-1")
@@ -129,7 +126,7 @@ class DatePrecedenceTest {
         compose.showDated(mail, read.withDates(mailDates(mail.emailId to filed)))
     }
 
-    private fun assertNoConcertStrip() {
+    private fun assertNoConcertLine() {
         compose.waitForIdle()
         compose.onAllNodes(hasText("Fri 12 Mar", substring = true)).assertCountEquals(0)
     }
@@ -139,7 +136,7 @@ class DatePrecedenceTest {
         val answer = CompletableDeferred<Invite?>()
         openFiled(HeldInvites(answer))
         shows("print?")
-        assertNoConcertStrip()
+        assertNoConcertLine()
 
         compose.runOnUiThread { answer.complete(null) }
 
@@ -147,12 +144,12 @@ class DatePrecedenceTest {
     }
 
     @Test
-    fun aDateOfTheMailsCalendarFileHasNoStripBesideItsCard() {
+    fun aDateOfTheMailsCalendarFileHasNoLineBesideItsCard() {
         openFiled(FakeInvites(InviteFixtures.invite))
 
         shows("Accept")
 
-        assertNoConcertStrip()
+        assertNoConcertLine()
     }
 
     @Test

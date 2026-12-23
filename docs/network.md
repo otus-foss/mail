@@ -345,7 +345,8 @@ sender; their avatars follow the Website icons switch like everywhere else.
     link's `?`, from the address the list reached. The link's subject, body, and further addresses
     are dropped. The mail leaves once the Undo toast closes; the toast does not name the address.
   - **Sent copy:** the mail is filed in Sent like any other, so the list address counts as someone
-    the user wrote to for remote images.
+    the user wrote to for remote images. That list is kept in memory, and after ten minutes it still
+    answers while a new one loads.
 - **One-click request.** When no mail can be sent and the message has
   `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, Mail sends the HTTPS POST of RFC 8058 itself
   ([`OneClickPost.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/newsletters/data/OneClickPost.kt)).

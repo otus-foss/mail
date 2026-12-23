@@ -3,8 +3,8 @@ package com.otusfoss.mail.core.messages.domain
 import com.otusfoss.mail.core.mailbox.MailboxRole
 
 /**
- * The folders a Read view strip names. [also] when the user came from a folder, so the strip says
- * "also" before the others. No [folders] means the strip has nothing to say.
+ * The folders a Read view line names. [also] when the user came from a folder, so the line says
+ * "also" before the others. No [folders] means the line has nothing to say.
  */
 data class ShownFolders(
     val also: Boolean,
@@ -12,7 +12,7 @@ data class ShownFolders(
 )
 
 /**
- * The folders of [mailboxIds] worth naming on a Read view strip: never the ones the list the user
+ * The folders of [mailboxIds] worth naming on a Read view line: never the ones the list the user
  * [cameFrom] shows, Drafts, Sent, Trash, Spam, or Read later, which the bookmark shows. [cameFrom]
  * is empty without a folder context, such as All Mail, search, or a notification.
  */
@@ -44,7 +44,7 @@ fun inJunk(
 ): Boolean = mailboxIds.any { folders[it]?.role == MailboxRole.Junk }
 
 /**
- * How a strip names these folders. One folder, or [full], shows every full path. Otherwise each
+ * How a line names these folders. One folder, or [full], shows every full path. Otherwise each
  * shows its name alone, unless another listed folder has the same name: then both show their full
  * path, as in "Finance / Invoices" beside "Freelancing / Invoices".
  */
@@ -61,5 +61,5 @@ fun List<MessageFolder>.displayPaths(full: Boolean): List<List<String>> {
 private val MessageFolder.sortKey: String
     get() = path.joinToString("/") { it.lowercase() }
 
-/** Folders the strips never name: where drafts, sent, and deleted mail and spam live. */
+/** Folders the lines never name: where drafts, sent, and deleted mail and spam live. */
 private val UNHINTED = setOf(MailboxRole.Drafts, MailboxRole.Sent, MailboxRole.Trash, MailboxRole.Junk)

@@ -16,7 +16,7 @@ import kotlinx.datetime.minus
 
 /** The PDF that is an event's ticket, or that the mail holding its date may still turn out to have one. */
 internal sealed interface Ticket {
-    /** The mail's files are on their way, so the strip waits with its button rather than swap it. */
+    /** The mail's files are on their way, so the line waits with its button rather than swap it. */
     data object Awaited : Ticket
 
     class Found(
@@ -58,19 +58,19 @@ private fun ReadState.ticketIn(message: MailMessage): Ticket? =
     }
 
 /**
- * Loads the mail that holds [dated] once a ticket could be in it, since the user may not have turned
+ * Loads the mail that holds the [shown] date once a ticket could be in it, since the user may not have turned
  * to that page of the conversation. A mail that lists no files is loaded too: the list names them
  * only where the server flags the mail, which RFC 8621 lets it leave off for a PDF shown inline.
  */
 @Composable
 internal fun LoadTicketMail(
-    state: ReadState,
-    actions: ReadStripActions,
-    dated: DatedMail,
-    today: LocalDate,
+    lines: PageLines,
+    shown: PageFact.Date,
 ) {
-    val message = state.mailOf(dated).takeIf { mayHaveTicket(actions.services, dated, today) }
-    LaunchedEffect(message?.id) { message?.let { state.bodies.load(it, actions.loadContent) } }
+    val act = lines.act
+    val bodies = lines.state.bodies
+    val message = lines.state.mailOf(shown.dated).takeIf { mayHaveTicket(act.services, shown.dated, shown.today) }
+    LaunchedEffect(message?.id) { message?.let { bodies.load(it, act.loadContent) } }
 }
 
 private fun mayHaveTicket(

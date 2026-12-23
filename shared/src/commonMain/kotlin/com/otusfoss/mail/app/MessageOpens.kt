@@ -12,12 +12,12 @@ import com.otusfoss.mail.core.messages.domain.withContent
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.presentation.LEFT_INBOX_NOTICE
 import com.otusfoss.mail.feature.inbox.presentation.OpenRequest
-import com.otusfoss.mail.feature.inbox.presentation.reloadedListing
+import com.otusfoss.mail.feature.inbox.presentation.openListing
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import kotlinx.coroutines.flow.filterNotNull
 
 /**
- * Opens the message a tapped notification names on the Inbox: once the Inbox's feed finds the row
+ * Opens the message a tapped notification names on the Inbox: once the Inbox's feed has the row
  * that lists it, [MailRequests.row] asks the Inbox to open that row. When the chosen scope hides
  * the message's account, the pages show that account; filters that hide the message come off. A
  * message that left every inbox or was deleted meanwhile shows a toast instead, and an Inbox that
@@ -46,7 +46,7 @@ internal class MessageOpens(
 
     // The scope a cold start restores counts only once the accounts are known.
     private suspend fun listed(mail: AlertedMail): MailMessage? =
-        feed.reloadedListing(mail.loginId, mail.emailId) { states.accounts.loading }
+        feed.openListing(mail.loginId, mail.emailId) { states.accounts.loading }
 
     /** The row of [mail] once the Inbox's filters are off; null when none was on or the Inbox did not load. */
     private suspend fun listedUnfiltered(mail: AlertedMail): MailMessage? {

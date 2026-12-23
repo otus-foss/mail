@@ -27,7 +27,7 @@ fun MailDate?.dayBefore(): ReadyTime? =
 
 /**
  * [dayBefore] of the date the row of the one mail in [messages] names on [today]. Null for several
- * mails, which share no date. [folders] are an account's folders by id. An open mail has its strip's
+ * mails, which share no date. [folders] are an account's folders by id. An open mail has its line's
  * date instead, which counts the loaded pages too.
  */
 fun MailDates.dayBefore(

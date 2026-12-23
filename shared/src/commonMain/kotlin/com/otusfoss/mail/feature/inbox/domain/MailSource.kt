@@ -43,11 +43,32 @@ interface MailSource {
         query: MailQuery,
     ): InboxSnapshot = InboxSnapshot(emptyList())
 
+    /**
+     * The ones of the [shown] messages that [query] keeps, at once and without reading anything, for
+     * a filter's first frame. Null when the messages alone cannot tell.
+     */
+    fun narrowed(
+        shown: List<MailMessage>,
+        query: MailQuery,
+    ): List<MailMessage>? = null
+
     /** The messages [messages] loaded, and the next page of each mailbox that has more. */
     suspend fun more(
         scope: MailScope,
         query: MailQuery,
     ): InboxSnapshot = messages(scope, query)
+
+    /**
+     * The newest [limit] messages of each account in [scope] that the server finds for [query] and
+     * the text, senders, dates, and files of [search]. Empty for a source without a server, which
+     * leaves the search to the mail already loaded.
+     */
+    suspend fun search(
+        scope: MailScope,
+        query: MailQuery,
+        search: InboxSearch,
+        limit: Int,
+    ): InboxSnapshot = InboxSnapshot(emptyList())
 
     /**
      * The rows of the conversations that hold [mails], from whatever folder they are in; only what

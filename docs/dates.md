@@ -198,7 +198,7 @@ that date is in.
 day, the walk goes on: an event today or tomorrow in an older mail that counts, and that no newer
 mail speaks for, wins over it. Today's flight stays before the bill, and before a flight home that
 was booked by itself and mailed later. So a row on top for its ticket says the ticket's day, and the
-strip has its ticket. A deadline on an earlier day or on the same day keeps its place, as within one
+line has its ticket. A deadline on an earlier day or on the same day keeps its place, as within one
 mail: a bill due today shows although the ticket is for tomorrow. An event that was [put
 away](inbox.md#putting-a-ticket-away) keeps its date and loses only its place on top.
 
@@ -312,50 +312,49 @@ A newer mail also takes back:
 - **The renewal and the trial's end**, when it says that a plan or a trial was cancelled or has
   ended, or no longer renews. "You can cancel" and a changed or upgraded plan do not.
 
-## The strip
+## The line
 
-The Read view shows the date on a strip: "Due Fri 29 Jan", "Renews Wed 3 Feb", "Trial ends Mon 1
-Feb", or for an event "Fri 12 Mar, 20:00". The time is the one the mail prints, and the year shows
-when the day is in another year and six months or more ahead, so a day in January needs none in
-December. The pill, Upcoming, both sheets, and reminders follow the same rule. The second line
-counts the days: "Today", "Tomorrow", or "In 5 days". For a date in the calendar it says "In your
-calendar" instead. Both follow the clock, so the strip counts down at midnight and leaves once the
-day is over. While the conversation of a deadline waits for a [reminder](reminders.md), the line
-names it in place of either: "Reminds you Thu 28 Jan, 8:00".
+The [Read view](read-view.md#lines) shows the date in the line for what the mail is about: "Due Fri
+29 Jan", "Renews Wed 3 Feb", "Trial ends Mon 1 Feb", or for an event "Fri 12 Mar, 20:00". The time
+is the one the mail prints, and the year shows when the day is in another year and six months or
+more ahead, so a day in January needs none in December. The pill, Upcoming, both sheets, and
+reminders follow the same rule. The detail beside it counts the days: "Today", "Tomorrow", or "In 5
+days". For a date in the calendar it says "In your calendar" instead. Both follow the clock, so the
+line counts down at midnight and leaves once the day is over. While the conversation of a deadline
+waits for a [reminder](reminders.md), the detail names it in place of either: "Reminds you Thu 28
+Jan, 8:00".
 
-The strip keeps its height as the second line changes on a screen 360 dp wide or more. On a 320 dp
-screen a longer line, such as "Reminds you Wed 29 Sep, 23:55", puts the button on a line of its own,
-and with large text the line can take a second one. The strip then grows on the layout-change
-motion. Nothing is cut.
+The date is never cut (`wholeTitle` of Core's `ContextLine`). A detail that does not fit beside it
+goes under it, within the same 48 dp. Where the button leaves too little room for it, as on a 320 dp
+screen, the button gets a row of its own, and with large text both can take a second row. The line
+then grows on the layout-change motion.
 
-The strip has at most one button. An event that can still be added has **Add to calendar**. From the
+The line has at most one button. An event that can still be added has **Add to calendar**. From the
 day before an event it can have [**Open ticket**](#the-ticket) instead. A deadline has **Remind
 me**, or **Change** while a reminder waits, wherever the message menu offers Remind me. Both open
 the app's one [Remind me sheet](reminders.md#what-the-user-sees), and a deadline already in the
-calendar keeps them. `dateFace` chooses the second line and the button.
+calendar keeps them. `dateFace` chooses the detail and the button.
 
-A date that only a mail's own [calendar file](#calendar-files) gave has no strip on that mail while
-its invite card shows or may still come, so the two never show together. Once it is known that no
-card comes, as offline, where every calendar is read-only, or for the user's own invitation, the
-strip comes in like any other, with **Open ticket** on the day.
+A date that only a mail's own [calendar file](#calendar-files) gave has no line on that mail while
+its invite shows or may still come, so the two never show together. Once it is known that no invite
+comes, as offline, where every calendar is read-only, or for the user's own invitation, the line
+comes in like any other, with **Open ticket** on the day.
 
-A one-time code, a parcel, or an invite takes the strip's place on its page. While the list's row
+A one-time code, a parcel, or an invite takes the date's place on its page. While the list's row
 tells of one, or the invite's file is still being read, a date that is not on screen waits, so that
-it does not show for a moment. In a conversation the strip sits above the thread strip. For a single
-mail it replaces the newsletter and "Also in" strips. A date that is read after the body shows fades
-in as its room opens. The page under the strips gets the new room once, at the end, since an HTML
-page lays out again for each new room. When a date's strip goes, the page keeps its room until it is
-turned or the mail is closed, so the end of a long mail does not drop.
+it does not show for a moment. In a conversation every page has the date's line under the messages
+line. On a single mail it takes the place of the mailing list and "Also in". One that comes later
+opens its room as any line does, and two facts that swap places cross-fade (`FactLine`).
 
 ## The sheet
 
-A tap on the strip, which screen readers hear as "Show the date", opens `DateSheet`. Under the date
+A tap on the line, which screen readers hear as "Show the date", opens `DateSheet`. Under the date
 it quotes the mail's words with the date marked, or says "From the booking data in this mail". The
 sheet belongs to the date it was opened for. It closes and changes nothing once that day is over or
 the mail no longer has that date. It does not come back when the screen is recreated.
 
 Its rows are **Change date**, **Add to calendar** or **Remove from calendar**, and **Remove date**.
-Add to calendar is left out when the strip behind the sheet has that button.
+Add to calendar is left out when the line behind the sheet has that button.
 
 `DateSheet` takes the date and callbacks and knows neither the Read view nor the list.
 `MailDateSheet` connects it to the dates and the calendar, so a list row's [date
@@ -380,7 +379,7 @@ user can write to. The one that already holds the event is chosen, else the defa
   day, else one uid for its number alone, and both are looked up, so a confirmation and a reminder
   find each other's event (`DateUids`). Two mails that each give one of the two dates read as one
   date that moved, until a mail that names both was read. No server is asked to write to anybody.
-- **What the device knows.** A date is looked up when a strip or a sheet shows it. An event that
+- **What the device knows.** A date is looked up when a line or a sheet shows it. An event that
   starts where the date does marks it saved, also one saved on another device, and a missing event
   unmarks it. An event someone moved elsewhere changes nothing.
 - **Travelling.** The device keeps the event's time zone with it (`SavedDate.zone`). A time without
@@ -396,30 +395,30 @@ the mail and leaves the event.
 
 **Somebody else's entry.** Under a file's uid the calendar can hold the file as the user imported
 it. The app changes or removes an event under a file's uid only when this device added it, from the
-sheet or the card (`SavedDate.written`). Any other counts as being in the calendar: the strip says
+sheet or the card (`SavedDate.written`). Any other counts as being in the calendar: the line says
 `In your calendar`, nothing is written, and `Remove from calendar` is not offered.
 
 **A meeting or a series.** An event that has participants or repeats is one the user made their own.
 The app changes nothing about it: **Change date** leaves it, **Remove from calendar** is not
-offered, and the strip still says `In your calendar`, wherever the event is.
+offered, and the line still says `In your calendar`, wherever the event is.
 
 ### The phone's calendar
 
 A login without calendars, or with none it can write to, gets Add to calendar only where the phone
 has a calendar app (`PhoneCalendar`). The button opens that app with the title and time filled in.
-What the user does there is not known, so the strip stays as it was. When the app does not open, a
+What the user does there is not known, so the line stays as it was. When the app does not open, a
 toast says "Couldn't add it. Try again." and the button stays. The phone is asked about its app each
 time a date opens. iOS has no such app wired, so it offers nothing for these logins.
 
 ## The ticket
 
 From the day before an event until its day is over, a mail with exactly one PDF has **Open ticket**
-on its strip, other files aside. It opens the file as a tap in the files panel does, with the same
+on its line, other files aside. It opens the file as a tap on the mail's files does, with the same
 toasts. In a conversation the ticket is in the mail that holds the date, whichever page is on
 screen, so that mail is loaded if the user has not turned to it. While a mail that lists files
-loads, the strip has no button, so that one does not turn into another. A mail that lists none is
+loads, the line has no button, so that one does not turn into another. A mail that lists none is
 loaded too, because the list names files only where the server flags the mail, which it may not do
-for a PDF shown inline; its strip offers Add to calendar meanwhile. The sheet keeps Add to calendar.
+for a PDF shown inline; its line offers Add to calendar meanwhile. The sheet keeps Add to calendar.
 
 ## Changing and removing
 

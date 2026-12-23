@@ -17,7 +17,7 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
-import com.otusfoss.mail.feature.inbox.domain.searchMessages
+import com.otusfoss.mail.feature.inbox.domain.SearchableMail
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeListDates
 import com.otusfoss.mail.testing.FakeMailServer
@@ -89,7 +89,7 @@ class UpcomingSourceTest {
 
             assertEquals(listOf("filed", "own", "next", "m1", "late"), rows.map { it.emailId })
             assertEquals(true, rows.all { it.placedBy?.upcoming == true && !it.placedBy.dated })
-            assertEquals(rows, searchMessages(rows, InboxSearch()), "A search keeps the order")
+            assertEquals(rows, SearchableMail(rows).matching(InboxSearch()), "A search keeps the order")
         }
 
     @Test
@@ -109,7 +109,7 @@ class UpcomingSourceTest {
             val rows = source.page()
 
             assertEquals(listOf("second", "first", "midnight", "m1"), rows.map { it.emailId })
-            assertEquals(rows, searchMessages(rows, InboxSearch()))
+            assertEquals(rows, SearchableMail(rows).matching(InboxSearch()))
         }
 
     @Test
@@ -134,7 +134,7 @@ class UpcomingSourceTest {
         }
 
     @Test
-    fun aConversationStandsOnceAtTheDateItsStripShows() =
+    fun aConversationStandsOnceAtTheDateItsLineShows() =
         runTest {
             server.add(emailAt("m2", 10).replace("t-m2", "t-m1"))
             mail("other", "a")
@@ -240,7 +240,7 @@ class UpcomingSourceTest {
             server.add(emailAt("power", 2).replace("\"Hi\"", "\"Stromrechnung\""))
             val rows = upcoming("m1" to dated(10), "power" to dated(11)).page()
 
-            val found = searchMessages(rows, InboxSearch(query = "strom"))
+            val found = SearchableMail(rows).matching(InboxSearch(query = "strom"))
 
             assertEquals(listOf("power"), found.map { it.emailId })
         }

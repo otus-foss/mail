@@ -18,7 +18,6 @@ import com.otusfoss.mail.core.mail.ORIGINAL_TO_PROPERTY
 import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.core.mail.objects
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole

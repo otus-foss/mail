@@ -6,30 +6,33 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import com.otusfoss.core.designsystem.shared.pages.elements.turnDim
 import com.otusfoss.core.designsystem.shared.pages.elements.turnSeam
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageContent
+import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import kotlinx.coroutines.flow.Flow
 
 /**
  * The conversation's pages side by side, newest first and leftmost; swiping left goes back in
  * time. Each page loads its body with [loadContent] as it or its neighbor shows, so swiping is
- * instant. The sender details show on the page on screen while [ReadState.details] is on; the pill
- * of a quoted person they list opens them. While a drag of [swipes] heads to another page, the page
+ * instant. Its [lines] show above its text. The sender details show on the page on screen while
+ * [ReadState.details] is on; the pill of a quoted person they list opens them. While a drag of
+ * [swipes] heads to another page, the page
  * that letting go lands on is the bright one, and a line marks the edge between the two.
  */
 @Composable
 internal fun ReadPages(
-    state: ReadState,
     swipes: ReadSwipes,
-    look: ReadPageLook,
+    lines: PageLines,
     loadContent: (MailMessage) -> Flow<MessageContent?>,
     onDetails: () -> Unit,
     modifier: Modifier = Modifier,
     insets: PaddingValues = PaddingValues(),
 ) {
+    val state = lines.state
     // The pager's own drag is off: [ReadSwipes.pages] in [modifier] turns the pages, more strictly.
     HorizontalPager(
         swipes.pager,
@@ -42,12 +45,21 @@ internal fun ReadPages(
         LaunchedEffect(page.id) { state.bodies.load(page, loadContent) }
         val body = state.bodies.body(page)
         val showPerson = { address: String -> onDetails.takeIf { page.shows(address) } }
+        val look = lines.look
         val quotes = PageQuotes(look.hidesQuote(index), showPerson)
         val turning = Modifier.fillMaxSize().turnSeam(index, swipes.turn).turnDim(index, swipes.turn)
         val relayImages = look.relayImages(page, body, quotes.hide)
-        ReadPageBody(page, body, look.images(page, body, relayImages), look.links, turning, quotes, insets) {
-            look.Banner(page, body, relayImages)
-        }
+        ReadPageBody(
+            page,
+            body,
+            look.images(page, body, relayImages),
+            look.links,
+            turning,
+            state.scroll(page),
+            quotes,
+            insets,
+            lines.room(page, (body as? PageBody.Loaded)?.content, LocalDensity.current.fontScale),
+        ) { ReadLines(lines, index, body, relayImages) }
     }
 }
 

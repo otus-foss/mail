@@ -40,6 +40,8 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
 `SqlMailCache` keeps the cache in one SQLite database through SQLDelight. The schema is in
 `shared/src/commonMain/sqldelight/com/otusfoss/mail/core/cache/`. Every read and write runs on
 `Dispatchers.IO`, and each `write {}` is one transaction, so a failed write saves nothing.
+A read of up to 500 ids is one query without a transaction: on Android every transaction starts as a
+write, so a read in one would wait for a sync that is saving.
 
 - Android opens `otus_mail_sealed_cache.db` in the app's private databases folder. The manifest
   sets `allowBackup="false"` and its backup and data extraction rules exclude every domain, so
@@ -67,7 +69,8 @@ serves the cache, every store, and the image cache.
   before it is written, and opens them when they are read. Logins, kinds, ids, and received times
   stay readable, because the database finds and trims rows by them; subjects, addresses, bodies,
   contacts, sync states, and list contents do not. Each text is tied to its login, kind, and id, so
-  a row copied over another does not open.
+  a row copied over another does not open. A list's rows are opened and decoded in chunks that run
+  in parallel, off the UI thread (`mapInParallel`). A write is sealed before its transaction opens.
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
   [reminders](reminders.md), waiting contact changes, folder settings, address pins, saved views,
   the [dates](dates.md) the user changed, removed, put away, or put in the calendar, where
@@ -121,7 +124,7 @@ each one from the account's `downloadUrl` (RFC 8620, section 6.2) through Core's
 its write, so a file of any size downloads without the JMAP client's 16 MiB response limit. A
 server that sends more than the size the message gives for the part, its decoded size (RFC 8621,
 section 4.1.4), is stopped, so it cannot fill the disk. A part whose size the server gives as 0
-or leaves out is stopped at the 256 MiB budget for unkept files. The read view's strip skips
+or leaves out is stopped at the 256 MiB budget for unkept files. The Read view skips
 the thumbnail of an image without a size, so a thumbnail never downloads more than 2 MiB.
 
 - `core/files/DownloadFolder` is the contract, and `FileDownloadFolder` keeps it on disk on both

@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import java.util.TimeZone as JavaTimeZone
 
 /**
- * Remind me on a deadline through the whole app: the strip and the Reminders page show and change the
+ * Remind me on a deadline through the whole app: the line and the Reminders page show and change the
  * one reminder of the mail.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -26,7 +26,7 @@ class DateRemindFlowTest {
     private val app = DateRemindApp(compose)
 
     @Test
-    fun theStripSetsChangesAndRemovesTheOneReminder() {
+    fun theLineSetsChangesAndRemovesTheOneReminder() {
         app.open()
         compose.onNodeWithText("Welcome").performClick()
         compose.waitForNode(hasText("In 5 days"))
@@ -50,7 +50,7 @@ class DateRemindFlowTest {
     }
 
     @Test
-    fun undoInTheToastBringsTheStripBackToRemindMe() {
+    fun undoInTheToastBringsTheLineBackToRemindMe() {
         app.open()
         compose.onNodeWithText("Welcome").performClick()
         compose.waitForNode(hasText("In 5 days"))
@@ -65,7 +65,7 @@ class DateRemindFlowTest {
     }
 
     @Test
-    fun undoInTheToastBringsTheEarlierTimeBackToTheStrip() {
+    fun undoInTheToastBringsTheEarlierTimeBackToTheLine() {
         val earlier =
             app.waitingAt(
                 app.due.day
@@ -75,7 +75,7 @@ class DateRemindFlowTest {
         app.open(showing = "Your inbox is empty")
         app.openFromReminders()
         compose.waitForNode(hasText("Reminds you", substring = true))
-        val line = app.stripText()
+        val line = app.lineText()
         compose.onNodeWithText("Change").performClick()
         app.chooseAndUndo("Tomorrow morning")
 
@@ -83,12 +83,12 @@ class DateRemindFlowTest {
         compose.waitForNode(hasText("Welcome"))
         compose.onNodeWithText("Welcome").performClick()
         compose.waitForNode(hasText("Reminds you", substring = true))
-        assertEquals(line, app.stripText())
+        assertEquals(line, app.lineText())
         compose.onNodeWithText("Change").assertExists()
     }
 
     @Test
-    fun theOpenStripsTimeFollowsAChangeOfTimeZone() {
+    fun theOpenLinesTimeFollowsAChangeOfTimeZone() {
         val home = JavaTimeZone.getDefault()
         try {
             JavaTimeZone.setDefault(JavaTimeZone.getTimeZone("GMT"))
@@ -114,7 +114,7 @@ class DateRemindFlowTest {
     }
 
     @Test
-    fun theStripsSheetSetsTheDayBefore() {
+    fun theLinesSheetSetsTheDayBefore() {
         app.open()
         compose.onNodeWithText("Welcome").performClick()
         compose.waitForNode(hasText("In 5 days"))

@@ -20,24 +20,20 @@ sealed interface PageBody {
     data object Failed : PageBody
 }
 
-/**
- * The Read view's page bodies by message id, the pages whose remote images the user showed, and
- * those whose images banner the user swiped away.
- */
+/** The Read view's page bodies by message id, and the pages whose remote images the user showed. */
 @Stable
 class PageBodies {
     private val bodies = mutableStateMapOf<String, PageBody>()
     private val complete = mutableSetOf<String>()
     private val loading = mutableMapOf<String, Mutex>()
     private val imagesShown = mutableStateListOf<String>()
-    private val bannersDismissed = mutableStateListOf<Pair<String, String>>()
 
     fun body(message: MailMessage): PageBody = bodies[message.id] ?: PageBody.Loading
 
     /**
      * Loads [message]'s body once, showing each version [loadContent] gives, such as the text before
      * its inline images; a failure shows only after the load answered. A load cut short runs again.
-     * Whoever asks while it loads waits for it, so a page and the date strip fetch it once.
+     * Whoever asks while it loads waits for it, so a page and the date line fetch it once.
      */
     suspend fun load(
         message: MailMessage,
@@ -60,21 +56,5 @@ class PageBodies {
     /** Blocks [message]'s remote images again after the user showed them. */
     fun hideImages(message: MailMessage) {
         imagesShown -= message.id
-    }
-
-    /**
-     * Whether the user swiped away [message]'s images banner of [kind], such as the one that blocks
-     * images; a banner of another kind, such as a later status, can still show.
-     */
-    fun bannerDismissed(
-        message: MailMessage,
-        kind: String,
-    ): Boolean = (message.id to kind) in bannersDismissed
-
-    fun dismissBanner(
-        message: MailMessage,
-        kind: String,
-    ) {
-        if ((message.id to kind) !in bannersDismissed) bannersDismissed += message.id to kind
     }
 }

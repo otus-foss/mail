@@ -25,7 +25,7 @@ data class RowDates(
     private val kept get() = events.dates
 
     /**
-     * The date [message]'s row names on [today], the one the strip of its open mail names. A row
+     * The date [message]'s row names on [today], the one the line of its open mail names. A row
      * of Drafts, Scheduled, Sent, Trash, or Spam names none. It looks up this row's mail only.
      */
     fun of(

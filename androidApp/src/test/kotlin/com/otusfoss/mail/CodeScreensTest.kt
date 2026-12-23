@@ -29,7 +29,7 @@ import com.otusfoss.mail.core.messages.presentation.MailClock
 import com.otusfoss.mail.core.messages.presentation.components.LocalMailClock
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
 import com.otusfoss.mail.feature.inbox.presentation.components.ConversationRow
-import com.otusfoss.mail.feature.inbox.presentation.conversationRows
+import com.otusfoss.mail.feature.inbox.presentation.conversationRow
 import kotlinx.datetime.TimeZone
 import org.junit.Rule
 import org.junit.Test
@@ -38,7 +38,7 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
-/** The code strip in each of its states and a list with codes, in each theme, for review. */
+/** The code line in each of its states and a list with codes, in each theme, for review. */
 @RunWith(RobolectricTestRunner::class)
 class CodeScreensTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
@@ -50,7 +50,7 @@ class CodeScreensTest {
         theme: ThemeBase = scene.theme,
     ) = compose.screenshot("codes/${name}_${theme.name.lowercase()}")
 
-    private fun strips(
+    private fun lines(
         name: String,
         at: String,
     ) = themes.forEach { base ->
@@ -60,36 +60,36 @@ class CodeScreensTest {
     }
 
     @Test
-    fun aCodeThatStillWorks() = strips("strip_valid", at = "2026-12-22T14:25:00Z")
+    fun aCodeThatStillWorks() = lines("line_valid", at = "2026-12-22T14:25:00Z")
 
     @Test
-    fun anEndedCode() = strips("strip_expired", at = "2026-12-22T14:40:00Z")
+    fun anEndedCode() = lines("line_expired", at = "2026-12-22T14:40:00Z")
 
     @Test
     fun aCodeThatNamesNoTime() {
         scene.lifetime = null
-        strips("strip_no_lifetime", at = "2026-12-22T14:25:00Z")
+        lines("line_no_lifetime", at = "2026-12-22T14:25:00Z")
     }
 
     @Test
     fun aCopiedCode() {
         scene.open()
         compose.onNodeWithText("Copy").performClick()
-        capture("strip_copied")
+        capture("line_copied")
     }
 
     @Test
     fun aCodeThatEndsAnotherDay() {
         scene.lifetime = (2 * 24 * 60).minutes
         scene.open()
-        capture("strip_other_day")
+        capture("line_other_day")
     }
 
     @Test
-    fun aRightToLeftStrip() {
+    fun aRightToLeftLine() {
         scene.direction = LayoutDirection.Rtl
         scene.open()
-        compose.screenshot("codes/strip_rtl")
+        compose.screenshot("codes/line_rtl")
     }
 
     @Test
@@ -146,7 +146,7 @@ class CodeScreensTest {
         val mail = listOf(bank, cloud, parcel)
         val look = RowLook(codeEnds = CodeEnds({ true }) { 10.minutes })
         val formatter = DateFormatter(DateFormatPreference.DayMonthYearDots, "en_US")
-        val models = conversationRows(mail, look, formatter, clock.today)
+        val models = mail.associate { it.id to conversationRow(it, look, formatter, clock.today, mixed = false) }
         compose.show {
             CompositionLocalProvider(LocalMailClock provides clock, LocalLayoutDirection provides direction) {
                 OtusTheme(palette(theme)) {

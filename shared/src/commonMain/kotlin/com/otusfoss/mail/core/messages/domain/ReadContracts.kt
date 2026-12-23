@@ -59,13 +59,11 @@ fun List<MailFolder>.messageFoldersById(): Map<String, MessageFolder> =
 enum class RemoteImages { Always, Known, Never }
 
 /**
- * A mailing list a message came from. [name] is the list or sender name, [perWeek] how many
- * mails it sends a week, null when too few arrived to tell. [olderIds] are the server ids of the
- * list's older mails in the account.
+ * A mailing list a message came from. [name] is the list or sender name, and [olderIds]
+ * are the server ids of the list's older mails in the account.
  */
 data class MailingList(
     val name: String,
-    val perWeek: Double?,
     val olderIds: List<String>,
 )
 

@@ -22,7 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Frames 4 to 6 of the due date design: the strip's Remind me, the sheet, and the strip once set. */
+/** Frames 4 to 6 of the due date design: the line's Remind me, the sheet, and the line once set. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DateRemindScreenshotTest {
@@ -32,13 +32,13 @@ class DateRemindScreenshotTest {
     private val context = dateContext(listOf(DateScene.bill), mailDates("bill" to DateScene.due))
 
     @Test
-    fun theStripInOtus() = strips(OtusPalette.Otus, "otus")
+    fun theLineInOtus() = lines(OtusPalette.Otus, "otus")
 
     @Test
-    fun theStripInLight() = strips(palette(ThemeBase.Light), "light")
+    fun theLineInLight() = lines(palette(ThemeBase.Light), "light")
 
     @Test
-    fun theStripInBlack() = strips(palette(ThemeBase.Black), "black")
+    fun theLineInBlack() = lines(palette(ThemeBase.Black), "black")
 
     @Test
     fun theSheetInOtus() = sheet("otus", OtusPalette.Otus)
@@ -53,30 +53,30 @@ class DateRemindScreenshotTest {
     fun theSheetWithTheDayBeforeInUse() = sheet("chosen", chosen = dayBefore)
 
     @Test
-    fun theStripInLargeText() = strips(OtusPalette.Otus, "large_text", fontScale = 2f)
+    fun theLineInLargeText() = lines(OtusPalette.Otus, "large_text", fontScale = 2f)
 
     @Test
     fun theSheetInLargeText() = sheet("large_text", fontScale = 2f)
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
-    fun theStripOnANarrowScreen() = strips(OtusPalette.Otus, "narrow")
+    fun theLineOnANarrowScreen() = lines(OtusPalette.Otus, "narrow")
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
-    fun theStripOnANarrowScreenInLargeText() = strips(OtusPalette.Otus, "narrow_large_text", fontScale = 2f)
+    fun theLineOnANarrowScreenInLargeText() = lines(OtusPalette.Otus, "narrow_large_text", fontScale = 2f)
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun theSheetOnANarrowScreen() = sheet("narrow")
 
     @Test
-    fun theStripMirrored() = strips(OtusPalette.Otus, "mirrored", direction = LayoutDirection.Rtl)
+    fun theLineMirrored() = lines(OtusPalette.Otus, "mirrored", direction = LayoutDirection.Rtl)
 
     @Test
     fun theSheetMirrored() = sheet("mirrored", direction = LayoutDirection.Rtl)
 
-    private fun strips(
+    private fun lines(
         palette: OtusPalette,
         name: String,
         fontScale: Float = 1f,

@@ -32,7 +32,10 @@ class DateRemoveTest {
     private val bill = DateScene.bill
     private val toasts = ToastState()
     private val tap =
-        SemanticsMatcher("shows the date") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Show the date" }
+        isShown() and
+            SemanticsMatcher(
+                "shows the date",
+            ) { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Show the date" }
     private val remove = hasText("Remove date") and hasClickAction()
     private val undo = hasText("Undo") and hasClickAction()
 
@@ -58,7 +61,7 @@ class DateRemoveTest {
         pass()
     }
 
-    /** Lets the sheet, the strip and the toast finish moving. */
+    /** Lets the sheet, the line and the toast finish moving. */
     private fun pass() {
         compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
         compose.waitForIdle()

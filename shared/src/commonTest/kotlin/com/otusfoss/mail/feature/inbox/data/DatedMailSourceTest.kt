@@ -19,7 +19,7 @@ import com.otusfoss.mail.core.messages.domain.listedAt
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
-import com.otusfoss.mail.feature.inbox.domain.searchMessages
+import com.otusfoss.mail.feature.inbox.domain.SearchableMail
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeListDates
 import com.otusfoss.mail.testing.FakeMailServer
@@ -69,7 +69,7 @@ class DatedMailSourceTest {
                 InboxFilters(sort = FilterSort.OldestFirst)
             assertEquals(
                 listOf("old", "filed", "m2"),
-                searchMessages(rows, InboxSearch(), oldestFirst).take(3).map { it.emailId },
+                SearchableMail(rows).matching(InboxSearch(), oldestFirst).take(3).map { it.emailId },
             )
         }
 
@@ -129,8 +129,8 @@ class DatedMailSourceTest {
             val rows = source.messages(MailScope.Inbox, MailQuery()).messages
             assertEquals(listOf("bill", "m1", "m2"), rows.map { it.emailId })
 
-            val searched = searchMessages(rows, InboxSearch(query = "Hi"))
-            val filtered = searchMessages(rows, InboxSearch(), InboxFilters(status = ReadStatus.Unread))
+            val searched = SearchableMail(rows).matching(InboxSearch(query = "Hi"))
+            val filtered = SearchableMail(rows).matching(InboxSearch(), InboxFilters(status = ReadStatus.Unread))
 
             assertEquals(listOf("m1", "m2", "bill"), searched.map { it.emailId })
             assertEquals(listOf("m1", "m2", "bill"), filtered.map { it.emailId })

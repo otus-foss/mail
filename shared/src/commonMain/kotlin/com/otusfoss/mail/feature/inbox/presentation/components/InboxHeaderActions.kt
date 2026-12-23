@@ -11,7 +11,6 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.panels.components.PanelExpansion
 import com.otusfoss.mail.core.messages.domain.FolderRef
-import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.countScope
 import com.otusfoss.mail.feature.inbox.presentation.InboxContext
@@ -85,22 +84,16 @@ internal class InboxHeaderActions(
     }
 }
 
-/** The [messages] loaded so far, and whether more are [loading]. */
-internal class LoadedMail(
-    val messages: List<MailMessage>,
-    val loading: Boolean,
-)
-
 /**
  * The control panel's actions on [page], and the room it grows into: the quick view's modules
- * read [filters] and [mail] and open a file's mail by [rows].
+ * read [filters] and the [loaded] mail and open a file's mail by [rows].
  */
 @Composable
 internal fun rememberHeaderActions(
     state: InboxState,
     page: InboxContext,
     filters: InboxFilterState,
-    mail: LoadedMail,
+    loaded: LoadedMail,
     rows: InboxRows,
     onOpenNavigation: () -> Unit,
     dateFormatter: DateFormatter,
@@ -118,9 +111,9 @@ internal fun rememberHeaderActions(
     // Results showing take the cursor from the field, so a tap on it is a fresh focus again.
     LaunchedEffect(state.resultsShown) { if (state.resultsShown) focus.clearFocus() }
     val overlays = rememberInboxOverlays(filters)
-    val sources = QuickSources(filters, page, mail.messages, rows.gestures.onOpen) { expansion.collapse() }
+    val sources = QuickSources(filters, page, loaded.messages, rows.gestures.onOpen) { expansion.collapse() }
     val room =
-        SearchRoom(state, sources, rows.gestures, dateFormatter, changes, mail.loading) {
+        SearchRoom(state, sources, rows.gestures, dateFormatter, changes, loaded) {
             focus.clearFocus()
             expansion.expandTo(Int.MAX_VALUE)
         }
@@ -131,7 +124,7 @@ internal fun rememberHeaderActions(
         expansion,
         grownPanel(expansion, sources, room, dateFormatter),
         changes,
-        people = { filters.people(page.filterOptions, mail.messages) },
+        people = { filters.people(page.filterOptions, loaded.messages) },
     )
 }
 

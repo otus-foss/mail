@@ -10,7 +10,7 @@ import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.messages.domain.MailAttributes
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
-import com.otusfoss.mail.feature.inbox.presentation.conversationRows
+import com.otusfoss.mail.feature.inbox.presentation.conversationRow
 import com.otusfoss.mail.testing.mailMessage
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -23,12 +23,13 @@ class RowDatePillTest {
         mailMessage("m1")
             .copy(attributes = MailAttributes(unread = true, hasAttachment = true, invite = true))
             .let {
-                conversationRows(
-                    listOf(it),
+                conversationRow(
+                    it,
                     RowLook(),
                     DateFormatter(DateFormatPreference.DayMonthYearDots),
                     day,
-                ).getValue(it.id).text
+                    mixed = false,
+                ).text
             }
 
     private fun marks(kind: DateKind) =

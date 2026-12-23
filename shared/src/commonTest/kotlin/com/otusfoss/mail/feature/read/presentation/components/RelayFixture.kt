@@ -105,7 +105,7 @@ internal class RelayFixture {
             sender = ReadSender(blocks = null),
         ),
         ReadEffects(toasts, launch = { work += it }, ArchivedNewsletters()),
-        ReadDisplay(showQuotes = { false }, zen = { false }, setZen = {}),
+        ReadDisplay(showQuotes = { false }),
         ReadReplies(OwnAddresses(emptyMap()), onCompose = {}),
     )
 

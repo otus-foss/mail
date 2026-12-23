@@ -61,7 +61,7 @@ class MessageSelectionTest {
     @Test
     fun systemBackClearsTheSelection() {
         selectWelcome()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         assertNothingSelected()
     }
 

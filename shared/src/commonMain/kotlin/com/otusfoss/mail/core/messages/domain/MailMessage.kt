@@ -82,6 +82,16 @@ internal val MailMessage.lastReceived: ReceivedAt
     get() = conversation?.last?.received ?: received
 
 /**
+ * What this row stands for among the rows of every account: its conversation, or its own email in a
+ * folder that lists each email apart. Two rows of one conversation share it.
+ */
+internal val MailMessage.threadKey: String
+    get() {
+        val thread = conversation?.threadId?.takeIf { location.mailboxRole?.listsConversations != false }
+        return if (thread == null) "email:$id" else "${location.accountId}/$thread"
+    }
+
+/**
  * A row's place in a list by the time [at] instead of by when its newest email arrived. An [upcoming]
  * row is listed before all others, the soonest first, as on the Reminders page. A [dated] row is
  * there for a date its mail names, so it still shows when it arrived. A row that [shows] a date, as on

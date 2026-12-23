@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
-/** A date must not show for a moment on a page whose own strip the body still brings. */
+/** A date must not show for a moment on a page whose own line the body still brings. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DateAwaitedTest {
@@ -51,7 +51,7 @@ class DateAwaitedTest {
     private fun invited() = DateScene.bill.copy(attributes = DateScene.bill.attributes.copy(invite = true))
 
     @Test
-    fun aMailWithNoStripOfItsOwnShowsItsDateWhileTheBodyLoads() {
+    fun aMailWithNoLineOfItsOwnShowsItsDateWhileTheBodyLoads() {
         open(DateScene.bill)
 
         compose.onNode(date).assertExists()

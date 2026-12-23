@@ -5,7 +5,6 @@ import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.isAnswered
 import com.otusfoss.mail.core.mail.isFlagged
 import com.otusfoss.mail.core.mail.isSeen
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mail.receivedTime
 import com.otusfoss.mail.core.messages.domain.FiledEmail
 import com.otusfoss.mail.core.messages.domain.MailConversation
@@ -16,6 +15,7 @@ import com.otusfoss.mail.core.messages.domain.ReplyState
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.messages.domain.lastReceived
+import com.otusfoss.mail.core.messages.domain.threadKey
 import kotlinx.datetime.TimeZone
 
 /**
@@ -93,11 +93,8 @@ private val EmailObject.flags: Set<MessageFlag>
  * mailboxes stays under the first. A row of a folder that lists each email apart stays apart.
  */
 internal fun List<MailMessage>.mergedByThread(): List<MailMessage> =
-    groupBy { row ->
-        row.conversation
-            ?.threadId
-            ?.takeIf { row.location.mailboxRole?.listsConversations != false } ?: "email:${row.id}"
-    }.values
+    groupBy { it.threadKey }
+        .values
         .map { rows -> rows.reduce(::merge) }
         .sortedByDescending { it.lastReceived.sortKey }
 

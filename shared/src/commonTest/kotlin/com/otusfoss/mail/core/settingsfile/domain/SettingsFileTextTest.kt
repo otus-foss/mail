@@ -10,7 +10,7 @@ class SettingsFileTextTest {
     private val file =
         SettingsFile(
             accounts = listOf(FileAccount("1", "ada@example.org", mapOf("1" to listOf("Clients", "2024")))),
-            sections = mapOf("reading" to JsonObject(mapOf("read_zen" to JsonPrimitive(true)))),
+            sections = mapOf("reading" to JsonObject(mapOf("show_quotes" to JsonPrimitive(true)))),
         )
 
     private fun problemOf(text: String) = assertIs<SettingsFileRead.Refused>(readSettingsFile(text)).problem

@@ -38,6 +38,9 @@ internal fun ComposeTestRule.waitForNode(matcher: SemanticsMatcher) =
 internal fun ComposeTestRule.waitForNoNode(matcher: SemanticsMatcher) =
     waitFor { onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
 
+/** Lets the time of a double tap pass, in which a button that took another's place takes no press. */
+internal fun ComposeTestRule.passDoubleTap() = mainClock.advanceTimeBy(DOUBLE_TAP_MILLIS)
+
 /** Waits until some node's text contains [text]. */
 internal fun ComposeTestRule.waitForText(text: String) = waitForNode(hasText(text, substring = true))
 
@@ -56,6 +59,7 @@ internal fun ComposeTestRule.callsWith(
     return server.calls.filter { call -> mentions.all { it in call } }
 }
 
+private const val DOUBLE_TAP_MILLIS = 1_000L
 private const val SETTLE_ROUNDS = 12
 private const val SETTLE_ROUND_MILLIS = 100L
 private const val SETTLE_SLEEP_MILLIS = 25L

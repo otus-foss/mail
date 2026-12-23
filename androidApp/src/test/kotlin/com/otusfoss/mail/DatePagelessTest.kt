@@ -27,7 +27,10 @@ class DatePagelessTest {
     private val toasts = ToastState()
     private val dates = mailDates("invoiced" to DateScene.due)
     private val tap =
-        SemanticsMatcher("shows the date") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Show the date" }
+        isShown() and
+            SemanticsMatcher(
+                "shows the date",
+            ) { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Show the date" }
     private val remove = hasText("Remove date") and hasClickAction()
     private val change = hasText("Change date") and hasClickAction()
     private val undo = hasText("Undo") and hasClickAction()
@@ -52,7 +55,7 @@ class DatePagelessTest {
         compose.waitForIdle()
     }
 
-    /** Lets the sheet, the strip and the toast finish moving, without running the toast out. */
+    /** Lets the sheet, the line and the toast finish moving, without running the toast out. */
     private fun pass() {
         compose.mainClock.advanceTimeBy(SETTLED_MILLIS)
         compose.waitForIdle()

@@ -20,17 +20,17 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * One mailbox's list: the mail in [mailboxId] that [filter] finds, in [sort] order, with one row per
+ * One list: the mail in [mailboxIds] that [filter] finds, in [sort] order, with one row per
  * conversation, or per email when [conversations] is false (`collapseThreads`, RFC 8621, section
  * 4.4.3).
  */
 internal class ListingQuery(
-    val mailboxId: String,
+    val mailboxIds: Set<String>,
     val filter: JmapFilter,
     val sort: FilterSort,
     val conversations: Boolean = true,
 ) {
-    /** The saved-value key of this list's [Listing]; the filter names the mailbox. */
+    /** The saved-value key of this list's [Listing]; the filter names the mailboxes. */
     val key: String
         get() = "$LISTING_PREFIX${sort.name}:${if (conversations) "" else EMAILS}${filter.toJson()}"
 
@@ -97,6 +97,22 @@ internal class PageRequest(
     val anchor: String? = null,
 )
 
+/** Lists to bring up to date, with the [saved] listings the device has of them, by key. */
+internal class ListPages(
+    val requests: List<PageRequest>,
+    val saved: Map<String, Listing>,
+)
+
+/** [queries] to bring up to date, each as long as it has loaded so far and at least [minimum] rows. */
+internal suspend fun MailCache.listPages(
+    loginId: String,
+    queries: List<ListingQuery>,
+    minimum: Int,
+): ListPages {
+    val saved = listings(loginId, queries)
+    return ListPages(queries.map { PageRequest(it, limit = maxOf(minimum, saved[it.key]?.ids?.size ?: 0)) }, saved)
+}
+
 /**
  * The row ids of each page in [pages], one `Email/query` per page, with a row per conversation or
  * per email as its [ListingQuery] says. The pages share as few requests as the
@@ -116,7 +132,7 @@ internal suspend fun JmapConnection.queryPagesOrNull(
     pages: List<PageRequest>,
 ): List<Listing?> = sendAll(pages.map { page -> queryGroup(accountId, page) { unlessRefused(it) } })
 
-private fun <T> queryGroup(
+internal fun <T> queryGroup(
     accountId: String,
     page: PageRequest,
     read: (() -> Listing) -> T,

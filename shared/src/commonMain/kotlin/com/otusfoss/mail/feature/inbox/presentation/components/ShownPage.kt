@@ -14,7 +14,7 @@ import com.otusfoss.mail.feature.inbox.presentation.InboxState
 
 /**
  * [context] showing the selected folder pill and named after it. This loads the pill's folders, or
- * what a search looks in, and the page's own mail again once neither applies. The pill is dropped
+ * what a search looks in with its text, and the page's own mail again once neither applies. The pill is dropped
  * once the user takes it off the row.
  */
 @Composable
@@ -26,7 +26,8 @@ internal fun shownPage(
     val shown = context.pills.option(state.folderPill)
     val searchFolders = shown?.scope?.let(::pillFolderRefs) ?: context.searchFolders
     val scope = resolvedScope(state, context, filters.applied, shown, searchFolders)
-    LaunchedEffect(scope) { context.mailboxSearch.load(scope) }
+    val asked = state.asked
+    LaunchedEffect(scope, asked) { context.mailboxSearch.load(scope, asked) }
     DropUnavailablePill(state, context, shown)
     return context.withFolderPill(shown, searchFolders).withSearchFoldersOption(state.searching)
 }

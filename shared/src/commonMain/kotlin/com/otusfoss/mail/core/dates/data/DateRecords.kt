@@ -14,7 +14,6 @@ import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.allObjects
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mail.putObject
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.verifiedDomain
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey

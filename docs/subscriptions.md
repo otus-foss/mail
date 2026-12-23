@@ -40,7 +40,7 @@ page then only adds rows below the ones shown.
 
 ## Leaving one
 
-**Unsubscribe** does what the newsletter strip of an open mail does, with the same routes, checks,
+**Unsubscribe** does what the newsletter line of an open mail does, with the same routes, checks,
 toast, and errors; see [network destinations](network.md#unsubscribing). It acts on the newest mail
 of the row that names a way out, read from the server at that moment, since the cached list rows do
 not hold every header it needs. A row whose mail names no way out has no button, and neither has
@@ -49,7 +49,7 @@ is on another domain, or it is on the account's own. A list that only offers a w
 stays subscribed, because Mail cannot tell what happened there.
 
 A row reads **Unsubscribed** once tapped. The device remembers the request after it went out, so it
-survives a restart, and the strip of the list's open mail offers no second one. Undo, a failed
+survives a restart, and the line of the list's open mail offers no second one. Undo, a failed
 request, or closing the app before the toast closes leaves the list subscribed. Lists get 14 days to
 stop, which covers the ten business days US law gives them. Mail that arrives later than that shows
 the row as subscribed again. Removing the account forgets what it left.

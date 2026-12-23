@@ -12,7 +12,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -152,7 +151,6 @@ internal fun dateContext(
     pages: List<MailMessage>,
     dates: MailDates,
     today: () -> LocalDate = { DateScene.today },
-    zen: () -> Boolean = { false },
     toasts: ToastState = ToastState(),
     loads: ((MailMessage) -> Flow<MessageContent>)? = null,
     events: DateEvents = DateEvents(dates),
@@ -182,7 +180,7 @@ internal fun dateContext(
                 invites = invites,
                 events = events,
             )
-        display = ReadDisplay(display.showQuotes, zen, display.setZen, today)
+        display = ReadDisplay(display.showQuotes, today)
     }
 
 /** This Read view with [dates] behind it too, keeping the services it has. */
@@ -271,9 +269,9 @@ internal fun AndroidComposeTestRule<*, MainActivity>.tapExpectingToast(
     says: String,
     toasts: ToastState,
 ) {
-    waitForNode(hasText(text))
+    waitForShown(text)
     mainClock.autoAdvance = false
-    onNodeWithText(text).performClick()
+    shown(text).performClick()
     waitFor {
         mainClock.advanceTimeByFrame()
         toasts.messages.any { it.text == says }

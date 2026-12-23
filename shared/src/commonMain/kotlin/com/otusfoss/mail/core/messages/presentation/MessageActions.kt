@@ -23,7 +23,7 @@ class ReadLaterChange(
 /**
  * Reminders for the messages of a list and of the open mail. [choose] opens the times for messages
  * that [can] have one and runs its last callback once the user picked. The open mail passes its own
- * `dayBefore`, from the date its strip counts, while a list passes null and leaves it to the app to
+ * `dayBefore`, from the date its line counts, while a list passes null and leaves it to the app to
  * read that off the row. [opened] hears that the user opened one. [waiting] says when a
  * conversation comes back.
  */

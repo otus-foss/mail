@@ -2,6 +2,7 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.PeopleSearch
+import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
@@ -84,6 +85,13 @@ internal fun MailSource.watched(foreground: Foreground): MailSource {
             scope: MailScope,
             query: MailQuery,
         ): InboxSnapshot = foreground.during { source.more(scope, query) }
+
+        override suspend fun search(
+            scope: MailScope,
+            query: MailQuery,
+            search: InboxSearch,
+            limit: Int,
+        ): InboxSnapshot = foreground.during { source.search(scope, query, search, limit) }
 
         override suspend fun count(
             scope: MailScope,

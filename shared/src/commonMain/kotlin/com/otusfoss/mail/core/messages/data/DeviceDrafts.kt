@@ -55,6 +55,8 @@ class DeviceDrafts(
 
     override suspend fun identities(accountId: String): List<SendIdentity> = server.identities(accountId)
 
+    override suspend fun keptIdentities(accountId: String): List<SendIdentity> = server.keptIdentities(accountId)
+
     override suspend fun isDraft(
         accountId: String,
         emailId: String,
@@ -74,12 +76,12 @@ class DeviceDrafts(
             when {
                 result.isUnreachable -> {
                     val kept = shelf.keep(waiting?.id ?: newId(), copy.withoutUnuploaded())
-                    follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), kept)
+                    follower.follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), kept)
                     Result.success(kept)
                 }
 
                 result.isSuccess -> {
-                    follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), result.getOrThrow())
+                    follower.follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), result.getOrThrow())
                     if (waiting != null) shelf.arrive(waiting.id, result.getOrThrow())
                     result
                 }
@@ -120,15 +122,6 @@ class DeviceDrafts(
     // A draft kept while the login was being removed must not wait for it to come back.
     override suspend fun removed(loginId: String): Unit = removing(loginId)
 
-    /** Tells [follower] that the draft [loginId] had under each of [ids] is now [to], or gone for null. */
-    private suspend fun follow(
-        loginId: String,
-        ids: Set<String>,
-        to: String?,
-    ) = (ids - setOfNotNull(to)).forEach { id ->
-        follower.moved(MessageKey(loginId, id), to?.let { MessageKey(loginId, it) })
-    }
-
     /** Sends [due] in order; true when the server could not be reached. */
     private suspend fun send(due: List<WaitingDraft>): Boolean {
         for (listed in due) {
@@ -148,7 +141,11 @@ class DeviceDrafts(
                 }
 
                 result.isSuccess || waiting.discarded -> {
-                    follow(waiting.loginId, setOfNotNull(waiting.id, waiting.draft.emailId), result.getOrNull())
+                    follower.follow(
+                        waiting.loginId,
+                        setOfNotNull(waiting.id, waiting.draft.emailId),
+                        result.getOrNull(),
+                    )
                     shelf.arrive(waiting.id, result.getOrNull())
                 }
             }
@@ -168,7 +165,7 @@ class DeviceDrafts(
     ): Result<Unit> {
         val replaced = shelf.serverCopy(id, waiting)
         val entry = waiting?.id ?: newId()
-        follow(loginId, setOfNotNull(id, replaced), to = null)
+        follower.follow(loginId, setOfNotNull(id, replaced), to = null)
         if (replaced != null) shelf.keep(entry, Draft(loginId, emailId = replaced), discarded = true)
         val result =
             replacedCopy(loginId, replaced, waiting, id).then { copy ->
@@ -196,6 +193,13 @@ private suspend fun DeviceDrafts.replacedCopy(
     } else {
         isDraft(loginId, replaced).map { draft -> replaced.takeIf { draft } }
     }
+
+/** Tells this follower that the draft [loginId] had under each of [ids] is now [to], or gone for null. */
+private suspend fun DraftFollower.follow(
+    loginId: String,
+    ids: Set<String>,
+    to: String?,
+) = (ids - setOfNotNull(to)).forEach { id -> moved(MessageKey(loginId, id), to?.let { MessageKey(loginId, it) }) }
 
 private inline fun <T, R> Result<T>.then(next: (T) -> Result<R>): Result<R> = fold(next) { Result.failure(it) }
 

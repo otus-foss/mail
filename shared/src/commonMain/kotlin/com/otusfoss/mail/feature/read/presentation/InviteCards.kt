@@ -38,6 +38,9 @@ internal class InviteCards(
     /** Whether the invite file of [messageId] is still to be looked at. */
     fun awaits(messageId: String): Boolean = invites != null && messageId !in cards && messageId !in without
 
+    /** Whether [messageId]'s invite cannot show as one, so its file has to. */
+    fun missing(messageId: String): Boolean = messageId !in cards && !awaits(messageId)
+
     /**
      * Looks for the invite in [source] once; it stays while the view is open. It looks again after
      * the date sheet changed the calendar, which [changes] counts, and the next time again when

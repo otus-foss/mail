@@ -37,7 +37,7 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.presentation.RowDates
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
 import com.otusfoss.mail.feature.inbox.presentation.components.ConversationRow
-import com.otusfoss.mail.feature.inbox.presentation.conversationRows
+import com.otusfoss.mail.feature.inbox.presentation.conversationRow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
@@ -81,7 +81,7 @@ class DateRowTest {
                 dates = RowDates(DateEvents(dates), ToastState(), mapOf("acc" to folders)),
             )
         val formatter = DateFormatter(DateFormatPreference.DayMonthYearDots, "en_US")
-        val model = conversationRows(listOf(message), look, formatter, clock.today).getValue(message.id)
+        val model = conversationRow(message, look, formatter, clock.today, mixed = false)
         compose.show {
             CompositionLocalProvider(LocalMailClock provides clock, LocalDateFormatter provides formatter) {
                 OtusTheme(palette(ThemeBase.Otus)) {

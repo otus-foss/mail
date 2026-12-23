@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The strip, the date sheet and the event sheet as a date goes into the calendar, in each theme. */
+/** The line, the date sheet and the event sheet as a date goes into the calendar, in each theme. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DateCalendarScreenshotTest {
@@ -73,19 +73,19 @@ class DateCalendarScreenshotTest {
     @Config(qualifiers = "w320dp-h640dp-mdpi")
     fun aSavedDayBeforeAtTwiceTheTextSizeOnASmallScreen() = savedDayBefore(ThemeBase.Otus, "large", fontScale = 2f)
 
-    /** The strip with Open ticket, and its sheet with the row that button took over. */
+    /** The line with Open ticket, and its sheet with the row that button took over. */
     private fun dayBefore(
         theme: ThemeBase,
         name: String,
         fontScale: Float = 1f,
     ) {
         show(DateScene.ticket, theme, fontScale, DAY_BEFORE, content = ::withTicket)
-        shot("Open ticket", "${name}_open_ticket_strip")
+        shot("Open ticket", "${name}_open_ticket_line")
         tap("Tomorrow")
         shot("Add to calendar", "${name}_open_ticket_sheet")
     }
 
-    /** The strip of a saved date, which keeps Open ticket. */
+    /** The line of a saved date, which keeps Open ticket. */
     private fun savedDayBefore(
         theme: ThemeBase,
         name: String,
@@ -93,21 +93,21 @@ class DateCalendarScreenshotTest {
     ) {
         calendar.event = EventState.AtDate
         show(DateScene.ticket, theme, fontScale, DAY_BEFORE, content = ::withTicket)
-        shot("In your calendar", "${name}_open_ticket_saved_strip")
+        shot("In your calendar", "${name}_open_ticket_saved_line")
     }
 
-    /** The strip with its button, the event sheet, the saved strip and the saved date's sheet. */
+    /** The line with its button, the event sheet, the saved line and the saved date's sheet. */
     private fun ticket(
         theme: ThemeBase,
         name: String,
         fontScale: Float = 1f,
     ) {
         show(DateScene.ticket, theme, fontScale)
-        shot("Add to calendar", "${name}_ticket_strip")
+        shot("Add to calendar", "${name}_ticket_line")
         tap("Add to calendar")
         shot("Save", "${name}_ticket_event")
         tap("Save")
-        shot("In your calendar", "${name}_ticket_saved_strip")
+        shot("In your calendar", "${name}_ticket_saved_line")
         tap("Fri 12 Mar, 20:00")
         shot("Remove from calendar", "${name}_ticket_saved_sheet")
     }

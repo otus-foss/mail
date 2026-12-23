@@ -1,9 +1,9 @@
 package com.otusfoss.mail
 
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -38,7 +38,7 @@ class DateRemindThreadTest {
         val services = app.open(dated = "m0")
         compose.onNodeWithText("Welcome").performClick()
         compose.waitForNode(hasText("In 5 days"))
-        compose.onNodeWithText("Remind me").performClick()
+        compose.shown("Remind me").performClick()
         app.chooseTheDayBefore()
         val eight =
             app.due.day
@@ -55,19 +55,19 @@ class DateRemindThreadTest {
         compose.waitForNode(hasText("Welcome"))
         compose.onNodeWithText("Welcome").performClick()
         compose.waitForNode(hasText(", 8:00", substring = true))
-        val line = app.stripText()
+        val line = app.lineText()
         turnToTheOlderMail(to = 2)
-        assertEquals(line, app.stripText())
+        assertEquals(line, app.lineText())
         turnToTheOlderMail(to = 1)
-        assertEquals(line, app.stripText())
+        assertEquals(line, app.lineText())
 
-        compose.onNodeWithText("Change").performClick()
+        compose.shown("Change").performClick()
         app.chooseAndUndo("Tomorrow morning")
         compose.waitFor { app.waitingFor() == app.millis(eight) }
         compose.waitForNode(hasText("Welcome"))
         compose.onNodeWithText("Welcome").performClick()
         compose.waitForNode(hasText(", 8:00", substring = true))
-        assertEquals(line, app.stripText())
+        assertEquals(line, app.lineText())
 
         // The list reads the date off its row, which is the newest mail.
         back()
@@ -79,16 +79,16 @@ class DateRemindThreadTest {
     }
 
     @Test
-    fun theStripsSheetNamesTheDayBeforeTheDateOfAMailNewerThanTheList() {
+    fun theLinesSheetNamesTheDayBeforeTheDateOfAMailNewerThanTheList() {
         server.replies["m0"] = OLDER
         arriveAfterTheList(app.open(), moved)
         compose.waitForNode(hasText("In 15 days"))
-        compose.onNodeWithText("Remind me").performClick()
+        compose.shown("Remind me").performClick()
         app.chooseTheDayBefore(moved)
     }
 
     @Test
-    fun theOpenMailsMenuNamesTheSameDayAsItsStrip() {
+    fun theOpenMailsMenuNamesTheSameDayAsItsLine() {
         server.replies["m0"] = OLDER
         arriveAfterTheList(app.open(), moved)
         compose.waitForNode(hasText("In 15 days"))
@@ -97,7 +97,7 @@ class DateRemindThreadTest {
     }
 
     @Test
-    fun aStripWithNoDateLeavesTheDayBeforeOutThoughTheListHadOne() {
+    fun aLineWithNoDateLeavesTheDayBeforeOutThoughTheListHadOne() {
         app.open()
         server.folders += """{"id": "j", "name": "Junk", "role": "junk"}"""
         server.alsoIn += "j"
@@ -127,11 +127,12 @@ class DateRemindThreadTest {
         compose.waitForIdle()
     }
 
-    /** Swipes the thread strip to the next older mail, which is message [to] of the three. */
+    /** Swipes to the next older mail, which is message [to] of the three. */
     private fun turnToTheOlderMail(to: Int) {
-        val from = "message ${to + 1} of 3"
-        compose.onNode(hasContentDescription(from, substring = true)).performTouchInput { swipeLeft() }
-        compose.waitForNode(hasContentDescription("message $to of 3", substring = true))
+        compose.waitForShown("${to + 1} of 3 messages")
+        compose.onRoot().performTouchInput { swipeLeft() }
+        compose.waitForShown("$to of 3 messages")
+        compose.waitForIdle()
     }
 
     private companion object {

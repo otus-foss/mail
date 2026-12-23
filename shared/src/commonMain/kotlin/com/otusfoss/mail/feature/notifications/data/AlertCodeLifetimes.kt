@@ -9,7 +9,6 @@ import com.otusfoss.mail.core.mail.EmailBodyValue
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.messages.data.htmlBeside
 import com.otusfoss.mail.core.messages.data.isHtml
 import com.otusfoss.mail.core.messages.data.textBodyValues

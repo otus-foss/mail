@@ -16,7 +16,6 @@ import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.allObjects
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.putObject
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.Mailboxes

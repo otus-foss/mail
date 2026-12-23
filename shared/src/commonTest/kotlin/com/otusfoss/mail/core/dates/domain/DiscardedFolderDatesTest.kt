@@ -9,7 +9,7 @@ import com.otusfoss.mail.feature.read.presentation.messageFolders
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** A folder below Trash or Spam holds discarded mail, whose dates count for no list and no strip. */
+/** A folder below Trash or Spam holds discarded mail, whose dates count for no list and no line. */
 class DiscardedFolderDatesTest {
     private val folders =
         listOf(
@@ -34,7 +34,7 @@ class DiscardedFolderDatesTest {
     }
 
     @Test
-    fun theStripsFoldersFollowTheSameRuleAndKeepTheirNames() {
+    fun theLinesFoldersFollowTheSameRuleAndKeepTheirNames() {
         val shown = AccountFolders("ada", "Ada", folders).messageFolders { null }.associateBy { it.id }
 
         assertEquals(listOf("work"), counting(shown))
