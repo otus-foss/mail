@@ -15,6 +15,7 @@ fun readFolders(
     ReadFolders(
         of = { message -> account(message.location.accountId)?.messageFolders(colorOf).orEmpty() },
         newFolder = newFolder,
+        oneEach = { message -> account(message.location.accountId)?.limits?.maxFoldersPerMessage == 1 },
     )
 
 /** The account's folders in tree order, each with its full path and saved color. */

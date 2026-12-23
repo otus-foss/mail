@@ -1,35 +1,23 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentActions
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentFile
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentList
-import com.otusfoss.core.designsystem.mail.quickview.components.QuickJump
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_code
-import com.otusfoss.core.designsystem.shared.controls.elements.Chip
-import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
-import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.panels.components.GrownPanelLayers
@@ -38,28 +26,21 @@ import com.otusfoss.core.designsystem.shared.panels.components.grownStopHeight
 import com.otusfoss.core.designsystem.shared.panels.components.quickViewHeight
 import com.otusfoss.core.designsystem.shared.panels.components.rememberLastStopShows
 import com.otusfoss.core.designsystem.shared.panels.components.rememberPanelExpansion
-import com.otusfoss.core.designsystem.shared.rows.components.DetailRows
 import com.otusfoss.core.designsystem.shared.settings.components.SettingPageRow
 import com.otusfoss.core.designsystem.theme.tokens.layout.QuickViewTokens
-import com.otusfoss.mail.core.mailbox.presentation.symbol
-import com.otusfoss.mail.core.messages.domain.MailAction
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.presentation.MoveTarget
-import com.otusfoss.mail.core.messages.presentation.actions.offerFolder
-import com.otusfoss.mail.core.messages.presentation.actions.offerMove
-import com.otusfoss.mail.core.messages.presentation.actions.symbol
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.presentation.actions.waitsInScheduled
 import com.otusfoss.mail.core.messages.presentation.attachmentSummary
-import com.otusfoss.mail.core.messages.presentation.components.rememberSuggestedMove
-import com.otusfoss.mail.core.messages.presentation.ownFolders
-import com.otusfoss.mail.core.messages.presentation.shortcuts
+import com.otusfoss.mail.core.messages.presentation.fullLabel
 import com.otusfoss.mail.feature.read.presentation.ReadSheet
 import com.otusfoss.mail.feature.read.presentation.ReadState
 
 /**
  * How far the Read view's control panel is dragged open: regular, its usual height; expanded, the
- * quick view, [quick] tall once measured and else as tall as its Move to row; and full, every detail of
- * the message, [details] tall. Back steps down to regular.
+ * message's details, [quick] tall once measured; and full, everything about the message, [details]
+ * tall. Back steps down to regular.
  */
 @Composable
 internal fun rememberReadExpansion(
@@ -95,6 +76,17 @@ internal class ReadRoom(
         state.sheet = sheet
     }
 
+    /**
+     * What a tap in the details does. The add button is absent where the server allows one folder per
+     * mail, and for scheduled mail, which stays where it waits.
+     */
+    fun detailActions(): DetailActions {
+        val folders = { state.sheet = ReadSheet.Folders }
+        val adds = !parts.read.folders.oneEach(page) && !parts.row.waitsInScheduled
+        val showPerson = { person: MailSender -> state.sheet = ReadSheet.Person(person) }
+        return DetailActions(folders, folders.takeIf { adds }, showPerson.takeIf { parts.read.services.person != null })
+    }
+
     /** The page's files as the panel shows them; null until its body loads and when it has none. */
     fun files(): PanelFiles? {
         val files = parts.content(page)?.attachments?.takeIf { it.isNotEmpty() } ?: return null
@@ -114,9 +106,9 @@ internal class PanelFiles(
 )
 
 /**
- * The Read view's grown room: the message's details at both stops, which stay still between them;
- * under them the Move to row around the expanded stop, then every file and the message's source
- * toward the full stop, each fading with how far the panel is open.
+ * The Read view's grown room: the message's details at both stops, which stay still between them, and
+ * under them, toward the full stop, how it was delivered, every file, more mail from its sender, and
+ * its source, which fade with how far the panel is open.
  */
 @Composable
 internal fun ReadExpandedContent(
@@ -124,37 +116,22 @@ internal fun ReadExpandedContent(
     onQuickHeight: (Dp) -> Unit,
 ) {
     val density = LocalDensity.current
-    var detailsHeight by remember { mutableStateOf(0.dp) }
-    var restHeight by remember { mutableStateOf(0.dp) }
-    LaunchedEffect(detailsHeight, restHeight) {
-        if (detailsHeight > 0.dp && restHeight > 0.dp) onQuickHeight(detailsHeight + restHeight)
-    }
     GrownPanelLayers(
         room.expansion,
         lastStopOpen = rememberLastStopShows(room.expansion),
-        quick = {
-            // Measured at its full height, also while the panel is still opening toward it.
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight(Alignment.Top, unbounded = true)
-                    .onSizeChanged { restHeight = with(density) { it.height.toDp() } }
-                    .sheetInset()
-                    .padding(top = QuickViewTokens.moduleGap),
-                verticalArrangement = Arrangement.spacedBy(QuickViewTokens.moduleGap),
-            ) {
-                ReadMoveRow(room)
-            }
-        },
+        quick = {},
         lastStop = { ReadDetails(room) },
         shared = {
-            DetailRows(
-                room.look.detailLines(room.page),
+            // Measured at its full height, also while the panel is still opening toward it.
+            MessageRecord(
+                room.page,
+                LocalDateFormatter.current.fullLabel(room.page.received),
+                room.look.foldersOf(room.page),
+                room.detailActions(),
                 Modifier
                     .wrapContentHeight(Alignment.Top, unbounded = true)
-                    .onSizeChanged { detailsHeight = with(density) { it.height.toDp() } }
-                    .sheetInset()
-                    .padding(top = QuickViewTokens.moduleGap),
+                    .onSizeChanged { onQuickHeight(with(density) { it.height.toDp() }) }
+                    .sheetInset(),
             )
         },
     )
@@ -173,7 +150,7 @@ private fun ReadDetails(room: ReadRoom) {
             ?.deliveredTo
             .orEmpty()
     Column(Modifier.fillMaxWidth()) {
-        DetailRows(deliveryLines(room.page, delivered), Modifier.sheetInset(), divided = true)
+        DeliveryRecord(room.page, delivered, Modifier.sheetInset())
         room.files()?.let { AttachmentList(it.shown, it.summary, it.actions) }
         Box(Modifier.sheetInset()) { ReadMoreMail(room) }
         // The row insets its own text, so it takes the smaller inset to line up with the rows above.
@@ -185,47 +162,3 @@ private fun ReadDetails(room: ReadRoom) {
         )
     }
 }
-
-/**
- * The folders this mail likely goes to, the usual one first, then the system folders and the
- * user's own; a tap moves the conversation and goes back to the list. All folders opens the Move to
- * sheet. Scheduled mail has no row, since it stays where it waits.
- */
-@Composable
-private fun ReadMoveRow(room: ReadRoom) {
-    val parts = room.parts
-    val row = parts.row
-    val actions = parts.actions?.takeUnless { row.waitsInScheduled } ?: return
-    val targets = remember(row) { actions.moves.targets(row) }
-    val usual = rememberSuggestedMove(listOf(row), actions)
-    val chips =
-        (
-            listOfNotNull(usual?.let { suggested -> targets.firstOrNull { it.folderId == suggested.folderId } }) +
-                targets.shortcuts() + targets.ownFolders()
-        ).distinctBy { it.folderId }
-            .filter { it.folderId != row.location.mailboxId }
-            .take(MOVE_CHIPS)
-    val move =
-        @Composable {
-            IconButton("All folders", {
-                room.expansion.collapse()
-                actions.offerMove(listOf(row), parts.moveChoice::choose)?.run?.invoke()
-            }) { Symbol(MailAction.Move.symbol) }
-        }
-    QuickJump(move) {
-        chips.forEach { target ->
-            Chip(target.chipLabel, {
-                actions.offerFolder(listOf(row), target)?.let(parts::perform)
-            }) { Symbol(target.chipIcon) }
-        }
-    }
-}
-
-private val MoveTarget.chipLabel: String
-    get() = shortcut?.title ?: name
-
-private val MoveTarget.chipIcon
-    get() = shortcut.symbol
-
-/** Folder chips the Move to row offers before its Move button. */
-private const val MOVE_CHIPS = 6

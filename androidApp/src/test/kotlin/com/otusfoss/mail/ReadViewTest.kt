@@ -228,7 +228,7 @@ class ReadViewTest {
         showThread()
         compose.onNodeWithContentDescription("From Grace Hopper. Show details").performClick()
         compose.onNodeWithText("Oct 12, 2026, 09:14").assertIsDisplayed()
-        compose.onNodeWithText("Folders").assertIsDisplayed()
+        compose.onNodeWithText("Reply-to").assertDoesNotExist()
         compose.screenshot("read/sender_details")
     }
 

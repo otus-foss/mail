@@ -54,6 +54,9 @@ them first, then the panel, then the mail.
 scrolls down past the header's room. Scrolling up brings back the full header, and the words for the
 files and the messages stay pinned under it until the page is back at its top.
 
-Pulling the header down opens the panel, at either size. The expanded stop shows the details and
-Move, and the full stop adds how the mail was delivered, its file list, and its source. Files are
-not on the expanded stop, since their word is on the page.
+Pulling the header down opens the panel, at either size. The expanded stop shows who the mail is from
+and went to, its date, and its folders. Only people have a label. The add button after the folders opens
+the Folders sheet. It is absent where the server allows one folder per mail, and for scheduled mail.
+
+The full stop adds how the mail was delivered, its file list, more mail from the sender, and its source.
+Files are not on the expanded stop, since their word is on the page.
