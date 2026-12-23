@@ -24,8 +24,9 @@ internal fun pageInvite(
 ): InviteCardState? {
     val file = content?.attachments.orEmpty().firstOrNull { it.isInvite }
     if (file == null || lines.inJunk(page)) return null
-    LaunchedEffect(page.id, file.blobId) { lines.act.invites.load(InviteFile(page, file)) }
-    return lines.act.invites.of(page.id)
+    val invites = lines.act.invites
+    LaunchedEffect(invites, page.id, file.blobId) { invites.load(InviteFile(page, file)) }
+    return invites.of(page.id)
 }
 
 /** The invite of [card] with its answers; a tap grows it into the day it falls on. */

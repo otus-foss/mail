@@ -46,11 +46,12 @@ Actions that need a message, such as Archive in **Same everywhere** mode, are di
 
 Tapping a row opens the message as a page over the list (`MessageScreen`), and the back chevron and
 system Back close it. See [Read view](read-view.md) for the header and the lines above the text. The
-text body shows at once. When the message has an HTML body, it replaces the text in the shared
-`HtmlView`, which scrolls on its own. Remote images stay hidden until the user taps **Show** on the
-images line. A tap on a blocked image's placeholder only asks, with an "Images blocked" toast whose
-**Show** loads them, since the placeholder sits inside the message's own HTML. A tapped
-link opens in the browser or mail app. While the page is open, accessibility services skip the list under it.
+text body shows at once. Its text can be selected, and web and mail addresses in it are links
+(`LinkedText`). When the message has an HTML body, it replaces the text in the shared `HtmlView`,
+which scrolls on its own. Remote images stay hidden until the user taps **Show** on the images line.
+A tap on a blocked image's placeholder only asks, with an "Images blocked" toast whose **Show** loads
+them, since the placeholder sits inside the message's own HTML. A tapped link opens in the browser or
+mail app. While the page is open, accessibility services skip the list under it.
 
 The bar shows the **Open message** layout. **More actions** opens a menu in sections: what acts on
 the page's own message (the other reply, Forward, Mark read or unread, Flag, View details, Print),
@@ -74,6 +75,9 @@ is a reply, its shell names who the reply goes to:
 - **Reply all** shows the sender's avatar and a count of the others (`BarToken.People`), and
   "3 people" beside them. The count covers the sender, To, and Cc, each address once, without the
   account's own address. With one person, it shows that person as Reply does.
+
+Mail from a discussion list offers **Reply** to the sender in **More actions** when the bar's reply
+goes to the list. A newsletter, whose only reply goes to the sender, offers none.
 
 This page replaced the Material `AlertDialog` preview and its `MessageActionRow`.
 

@@ -47,6 +47,7 @@ import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.messages.presentation.actions.offerFolder
 import com.otusfoss.mail.core.messages.presentation.actions.offerMove
 import com.otusfoss.mail.core.messages.presentation.actions.symbol
+import com.otusfoss.mail.core.messages.presentation.actions.waitsInScheduled
 import com.otusfoss.mail.core.messages.presentation.attachmentSummary
 import com.otusfoss.mail.core.messages.presentation.components.rememberSuggestedMove
 import com.otusfoss.mail.core.messages.presentation.ownFolders
@@ -189,13 +190,13 @@ private fun ReadDetails(room: ReadRoom) {
 /**
  * The folders this mail likely goes to, the usual one first, then the system folders and the
  * user's own; a tap moves the conversation and goes back to the list. All folders opens the Move to
- * sheet.
+ * sheet. Scheduled mail has no row, since it stays where it waits.
  */
 @Composable
 private fun ReadMoveRow(room: ReadRoom) {
     val parts = room.parts
-    val actions = parts.actions ?: return
     val row = parts.row
+    val actions = parts.actions?.takeUnless { row.waitsInScheduled } ?: return
     val targets = remember(row) { actions.moves.targets(row) }
     val usual = rememberSuggestedMove(listOf(row), actions)
     val chips =

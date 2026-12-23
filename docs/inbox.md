@@ -196,6 +196,10 @@ A new filter shows mail in three steps, each replacing the one before.
 - **From the device**, the filter's saved list, or the matches in the folders' own lists.
 - **From the server**, one list across all folders of the page; see [JMAP](jmap.md).
 
+A search, filter, or category that matches nothing loaded so far loads older pages by itself, since
+an empty list has nothing to scroll (`IdlePaging`). It stops after three pages in a row that add
+nothing, and says the list is empty only then.
+
 ## Folder pages and message actions
 
 A page opened again, such as Trash, shows the list of its last visit in its first frame. The

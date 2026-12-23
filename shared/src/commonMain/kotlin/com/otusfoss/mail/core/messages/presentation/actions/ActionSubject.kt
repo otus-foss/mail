@@ -95,9 +95,12 @@ internal fun ActionSubject.offer(button: BarButton): OfferedAction? =
         is MailAction -> offer(button)
     }
 
-/** Whether a message here waits in Scheduled. Filing it would leave its send running; Edit and Send now handle it. */
 private val ActionSubject.holdsScheduled: Boolean
-    get() = messages.any { it.location.mailboxRole == MailboxRole.Scheduled }
+    get() = messages.any { it.waitsInScheduled }
+
+/** Whether it waits in Scheduled. Filing it would leave its send running; Edit, Send now, and Cancel send handle it. */
+internal val MailMessage.waitsInScheduled: Boolean
+    get() = location.mailboxRole == MailboxRole.Scheduled
 
 private fun ActionSubject.offer(action: MailAction): OfferedAction? =
     when (action) {

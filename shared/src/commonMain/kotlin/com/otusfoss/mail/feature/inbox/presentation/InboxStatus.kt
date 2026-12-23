@@ -13,8 +13,11 @@ data class InboxStatus(
     /** What the server found for the search the messages are for; null while it has not answered. */
     val found: FoundMail? = null,
 ) {
-    /** Whether mail is still on its way, so a list without matches is not a final answer yet. */
-    val fetching: Boolean get() = loading || loadingMore
+    /** Whether mail is still on its way, so an empty list is not a final answer yet. */
+    val busy: Boolean get() = loading || loadingMore
+
+    /** Whether the next page can load now. */
+    val canLoadMore: Boolean get() = hasMore && !busy
 }
 
 /** [InboxFeedState]'s loading state, for an account list that is [connected]. */

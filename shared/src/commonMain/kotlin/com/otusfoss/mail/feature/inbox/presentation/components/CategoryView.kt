@@ -50,6 +50,10 @@ internal fun rememberCategoryView(
     val paging = rememberCategoryPaging(tabs?.selected, shown.size, status, page.onLoadMore)
     val searchable = remember(shown) { SearchableMail(shown) }
     val applied = filters.applied
-    val listed = remember(searchable, applied, status.found) { ListedMail(shown, applied, status.found, searchable) }
+    val category = tabs?.selected
+    val listed =
+        remember(searchable, applied, category, status.found) {
+            ListedMail(shown, applied, category, status.found, searchable)
+        }
     return CategoryView(tabs, shown, listed, paging)
 }

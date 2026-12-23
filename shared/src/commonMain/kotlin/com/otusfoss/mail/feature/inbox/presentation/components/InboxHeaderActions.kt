@@ -16,7 +16,6 @@ import com.otusfoss.mail.feature.inbox.domain.countScope
 import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
 import com.otusfoss.mail.feature.inbox.presentation.InboxState
-import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
 
 /**
  * Closes [state]'s search and the keyboard, also on system back while searching, and turns off the
@@ -50,7 +49,7 @@ internal class InboxHeaderActions(
     val expansion: PanelExpansion,
     val grown: @Composable () -> Unit,
     private val searchChanges: SearchFilterChanges,
-    val status: InboxStatus,
+    private val people: () -> FilterPeople,
 ) {
     /** Whether an overlay or the grown panel covers the list. */
     fun covers(state: InboxState): Boolean = overlays.cover(state) || expansion.expanded
@@ -66,8 +65,12 @@ internal class InboxHeaderActions(
         expansion.expandTo(Int.MAX_VALUE)
     }
 
-    /** Shows the mail the panel's filters pick and brings the panel back to its usual height. */
+    /**
+     * Shows the mail the panel's filters pick and brings the panel back to its usual height, unless
+     * a name typed in From or To still fits nobody or several people.
+     */
     fun showFiltered() {
+        if (!overlays.filters.pickTyped(people())) return
         // The filters Show applies are the user's now, also those a search turned on.
         searchChanges.keep()
         expansion.collapse()
@@ -115,7 +118,7 @@ internal fun rememberHeaderActions(
         expansion,
         grownPanel(expansion, sources, room, dateFormatter),
         changes,
-        loaded.status,
+        people = { filters.people(page.filterOptions, loaded.messages) },
     )
 }
 

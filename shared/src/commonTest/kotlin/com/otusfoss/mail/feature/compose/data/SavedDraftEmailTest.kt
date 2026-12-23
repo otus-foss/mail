@@ -40,8 +40,29 @@ class SavedDraftEmailTest {
         val formatted = "Hi<br><div class=\"otus-signature\"><img src=\"cid:logo@otus.mail\"></div>"
         val saved = email("Hi\n\n-- \nAda", formatted).toDraft("ada", whole = false)
         assertEquals(listOf("plan.pdf"), saved.attachments.map { it.name })
+        assertEquals(listOf("logo@otus.mail" to "b-logo"), saved.signature.images.map { it.cid to it.blob?.blobId })
         val whole = email("Hi\n\n-- \nAda", formatted).toDraft("ada", whole = true)
         assertEquals(listOf("logo.png" to true, "plan.pdf" to false), whole.attachments.map { it.name to it.inline })
+    }
+
+    @Test
+    fun aSignatureImageAnotherAppNamedGetsTheNameOfItsPart() {
+        val renamed = logo.copy(cid = "part1@example.org")
+        val formatted = "Hi<br><div class=\"otus-signature\"><img src=\"cid:part1@example.org\"></div>"
+        val saved = email("Hi", formatted).copy(attachments = listOf(renamed)).toDraft("ada", whole = false)
+        assertEquals("<img src=\"cid:b-logo@otus.mail\">", saved.signature.html)
+        assertEquals(listOf("b-logo@otus.mail"), saved.signature.images.map { it.cid })
+    }
+
+    @Test
+    fun oneImageUnderTwoNamesInTheTextAndTheSignatureIsOnePart() {
+        val photo = logo.copy(cid = "photo@otus.mail")
+        val formatted =
+            "<img src=\"cid:photo@otus.mail\"><br><div class=\"otus-signature\"><img src=\"cid:logo@otus.mail\"></div>"
+        val saved = email("Hi", formatted).copy(attachments = listOf(photo, logo)).toDraft("ada", whole = false)
+        assertEquals(listOf("photo@otus.mail"), saved.attachments.map { it.cid })
+        assertEquals("<img src=\"cid:photo@otus.mail\">", saved.signature.html)
+        assertEquals(listOf("photo@otus.mail"), saved.signature.images.map { it.cid })
     }
 
     @Test

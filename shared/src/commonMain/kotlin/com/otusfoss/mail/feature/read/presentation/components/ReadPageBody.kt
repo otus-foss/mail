@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +41,7 @@ import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
+import com.otusfoss.mail.core.text.presentation.components.LinkedText
 import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PageScroll
@@ -179,7 +181,8 @@ private fun HtmlBody(
 
 /**
  * The message's text with its quote folded. As with HTML, a long text splits off the main thread
- * and the page shows once it is done; its pieces lay out only as they scroll into view.
+ * and the page shows once it is done; its pieces lay out only as they scroll into view. Its web and
+ * mail addresses open and its text can be selected, as in HTML.
  */
 @Composable
 private fun PlainBody(
@@ -201,28 +204,34 @@ private fun PlainBody(
             .orEmpty()
             .map { it.shown(quotes.showPerson) }
     val partTop = Modifier.padding(top = ReadTokens.partGap)
-    LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = textSide),
-        list,
-        contentPadding = PaddingValues(bottom = PageTokens.contentInset + room.calculateBottomPadding()),
-    ) {
-        // An item, not padding, so the lines above the text know how far it scrolled under them.
-        item { Spacer(Modifier.height(room.calculateTopPadding())) }
-        // Each paragraph takes the direction of its first letter, so Arabic or Hebrew reads right to
-        // left; the full width lets it start at the right edge.
-        items(page.chunks) {
-            Text(
-                it,
-                Modifier.fillMaxWidth(),
-                style = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-            )
+    SelectionContainer {
+        LazyColumn(
+            Modifier.fillMaxSize().padding(horizontal = textSide),
+            list,
+            contentPadding = PaddingValues(bottom = PageTokens.contentInset + room.calculateBottomPadding()),
+        ) {
+            // An item, not padding, so the lines above the text know how far it scrolled under them.
+            item { Spacer(Modifier.height(room.calculateTopPadding())) }
+            items(page.chunks) { PlainText(it) }
+            if (levels.isNotEmpty()) {
+                item { QuoteFold(levels.first(), expanded, { expanded = !expanded }, partTop, deeper = levels.drop(1)) }
+            }
+            note?.let { item { Text(it, partTop, color = OtusColors.text2) } }
         }
-        if (levels.isNotEmpty()) {
-            item { QuoteFold(levels.first(), expanded, { expanded = !expanded }, partTop, deeper = levels.drop(1)) }
-        }
-        note?.let { item { Text(it, partTop, color = OtusColors.text2) } }
     }
 }
+
+/**
+ * A piece of the text, with its links. Each paragraph takes the direction of its first letter, so
+ * Arabic or Hebrew reads right to left; the full width lets it start at the right edge.
+ */
+@Composable
+private fun PlainText(text: String) =
+    LinkedText(
+        text,
+        Modifier.fillMaxWidth(),
+        LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+    )
 
 /** This level as the fold shows it: the person's pill, when the quote names them, runs [showPerson]. */
 private fun QuoteLevelText.shown(showPerson: (address: String) -> (() -> Unit)?): QuotedLevel =

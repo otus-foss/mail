@@ -33,7 +33,7 @@ import com.otusfoss.mail.feature.inbox.presentation.showLabel
  * filter, its Show button takes the bar's place, and while it shows a typed search, the search's.
  */
 internal fun inboxBar(
-    listed: ListedMail,
+    loaded: LoadedMail,
     state: InboxState,
     rows: InboxRows,
     actions: MessageActions?,
@@ -48,9 +48,9 @@ internal fun inboxBar(
         header.showsSearchBar(state) -> {
             {
                 SearchResultsBar(
-                    listed,
+                    loaded.listed,
                     state,
-                    header.status,
+                    loaded.status,
                 ) { header.expansion.let { !it.moving && it.position >= 1f } }
             }
         }
@@ -72,7 +72,7 @@ internal fun inboxBar(
                 rows.selectAll,
                 page.onCompose,
                 page.folderPage,
-            ).let { bar -> { InboxBar(listed, state, actions, bar) } }
+            ).let { bar -> { InboxBar(loaded.listed, state, actions, bar) } }
         }
     }
 

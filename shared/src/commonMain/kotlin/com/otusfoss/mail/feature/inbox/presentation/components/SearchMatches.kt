@@ -188,7 +188,7 @@ internal fun SearchResultsBar(
     val matches = listed.matching(state.matching).size
     val count =
         when {
-            matches == 0 && status.fetching -> FilterCount.Counting
+            matches == 0 && status.busy -> FilterCount.Counting
             matches > 0 && status.hasMore -> FilterCount.Unknown
             else -> FilterCount.Known(matches.toLong())
         }
@@ -206,7 +206,7 @@ internal fun SearchResultsBar(
 
 /** Why a search shows no mail: it is not done, an account did not answer, or nothing matches. */
 private val InboxStatus.emptySearchNote: String
-    get() = if (fetching) "Searching mail" else notice ?: "No matching mail"
+    get() = if (busy) "Searching mail" else notice ?: "No matching mail"
 
 /** Whether the keyboard is up or rising, rather than down or closing. */
 @Composable
