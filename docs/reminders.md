@@ -29,6 +29,30 @@ saves the draft first and the page stays open. A draft that cannot be saved gets
 toast. The draft stays in Drafts; at the time it is also at the top of the Inbox, and tapping the row
 or the notification opens it in Write.
 
+## Mail without a reply
+
+**Remind if no reply** in Write's ⋯ menu brings sent mail back when nobody answers it in time; see
+[Remind if no reply](compose.md#remind-if-no-reply) for how it is set and what counts as a reply. The
+sent mail then has a reminder like any other, with its own reason. It differs in this:
+
+- While it waits, nothing is hidden. The conversation stays in the Inbox and new mail in it behaves as
+  always.
+- When it comes back and its conversation is in the Inbox, the conversation moves up as its one row.
+  Otherwise the sent mail has a row of its own.
+- At the time, the mail comes back only if nobody replied. A reply before then drops the reminder.
+- The row shows the avatar of who did not reply and, in place of the people, "No reply from Mara
+  König", or "No reply from Mara König +2" for several. Once opened, it reads like any sent mail and
+  keeps its place and the avatar.
+- The opened mail says "No reply yet" above its bar, also when it is opened again.
+- A reply after the mail came back takes away the reminder, its place in the list, the strip, and the
+  notification.
+- The notification has the subject as its title and the row's line as its text.
+- The Reminders page lists it like any other sent mail, with the time it is checked. **Remind me** there
+  offers **Remove reminder**. Choosing another time makes it an ordinary reminder, which comes back
+  with or without a reply.
+- The reminder belongs to the sent mail alone, so **Remind me** on another mail of the conversation
+  neither shows nor replaces it.
+
 ## When a reminder ends
 
 - Deleting the mail, or moving it to Trash or Spam, drops its reminder without a word. Undo brings it
@@ -36,7 +60,9 @@ or the notification opens it in Write.
 - Mail that came back drops it once it leaves the Inbox, here or on another device.
 - A draft that was sent, scheduled, or discarded drops it. Undo of a send or a discard keeps it.
 - Removing an account drops all of its reminders.
-- Setting a reminder again replaces the earlier one. A conversation has one reminder.
+- Setting a reminder again replaces the earlier one. A conversation has one reminder, and one more for
+  each sent mail that waits for a reply.
+- A reply ends the reminder of mail that waits for one.
 
 ## How it works
 
@@ -48,7 +74,10 @@ or the notification opens it in Write.
   [device store](storage.md), written at once, and asks the platform to check the next due one after
   every change.
 - `ReminderRules` is the one place that decides what a due reminder does, by its `ReminderReason`,
-  and `returnedLine` what its row says. A new kind of reminder adds a reason there.
+  and `returnedLine` what its row says. A new kind of reminder adds a reason there. `Asked` brings mail
+  back in any case, and `NoReply` asks `ReplyLookup` first.
+- `RepliedReminders` asks `ReplyLookup` again when new mail arrives, only for reminders with the
+  `NoReply` reason. An answer nobody can give, as offline, changes nothing.
 - `DueReminders.check` brings back what is due. It looks the mail up on the server, or else on the
   device. Mail neither knows yet, as offline, stays waiting and is looked up again 15 minutes later.
   It posts the notification before it saves the return, so a process that ends in between repeats a

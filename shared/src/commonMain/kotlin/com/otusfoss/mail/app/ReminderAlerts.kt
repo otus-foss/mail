@@ -7,6 +7,8 @@ import com.otusfoss.mail.core.reminders.domain.RemindedMails
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.ReturnedMail
+import com.otusfoss.mail.core.reminders.domain.awaited
+import com.otusfoss.mail.core.reminders.domain.returnedLine
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
@@ -25,19 +27,38 @@ internal fun MailAlerts.show(returned: ReturnedMail) {
 }
 
 /** The alert of mail that came back, at the time it did. Archive is no button for mail outside the inbox. */
-private fun ReturnedMail.alert(): NewMail =
-    NewMail(
+private fun ReturnedMail.alert(): NewMail {
+    val (title, text) = lines()
+    return NewMail(
         reminder.loginId,
         reminder.emailId,
-        mail.sender?.shownName.orEmpty(),
-        mail.subject,
+        title,
+        text,
         mail.preview,
         receivedAt = reminder.at,
-        recipients = mail.recipients,
+        recipients = ownSide(),
         mailboxRoles = if (mail.inInbox) mail.mailboxRoles else mail.mailboxRoles - MailboxRole.Archive,
         canSend = mail.canSend,
         draft = reminder.draft,
     )
+}
+
+/**
+ * Who sent the mail and its subject, as for new mail. The user sent mail that got no reply, so its
+ * alert says what its row says: the subject, then who did not reply.
+ */
+private fun ReturnedMail.lines(): Pair<String, String> {
+    val line = reminder.reason.returnedLine
+    return when {
+        reminder.reason.awaited == null -> mail.sender?.shownName.orEmpty() to mail.subject
+        mail.subject.isBlank() -> line to ""
+        else -> mail.subject to line
+    }
+}
+
+/** The addresses that can be the user's, whose preview setting the alert follows. */
+private fun ReturnedMail.ownSide(): List<String> =
+    if (reminder.reason.awaited == null) mail.recipients else listOfNotNull(mail.sender?.address)
 
 /**
  * The due reminders the user has not opened, by the mail of their alert. One counts before its return

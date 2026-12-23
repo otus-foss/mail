@@ -268,7 +268,8 @@ Each row is Core's `CompactContentRow`. The first line is the subject, bold whil
 message arrived: the time today, "Yesterday", the weekday within the last week, and the saved date
 format before that (`receivedLabel`). The second line is the sender's name, or the address when
 the message has none. Mail that a [reminder](reminders.md) brought back shows and sorts by the time it
-came back, and its second line starts with "Reminder" until it is opened.
+came back, and its second line starts with "Reminder" until it is opened. Sent mail
+[without a reply](reminders.md#mail-without-a-reply) shows who did not reply there.
 
 Read rows step back through weight and color, not opacity: regular weight, with the text, icons,
 and count in text3. Rows touching each other in a list form a group, rounding 4 dp where they meet

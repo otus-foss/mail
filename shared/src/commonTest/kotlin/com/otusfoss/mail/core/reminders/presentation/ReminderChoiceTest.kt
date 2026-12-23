@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.reminders.presentation
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.reminders.data.DeviceReminders
 import com.otusfoss.mail.core.reminders.domain.drop
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
@@ -10,6 +11,7 @@ import com.otusfoss.mail.testing.ADA_INBOX
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.conversationOf
 import com.otusfoss.mail.testing.mailMessage
+import com.otusfoss.mail.testing.noReplyReminder
 import com.otusfoss.mail.testing.reminder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -53,6 +55,24 @@ class ReminderChoiceTest {
             choice.remind(listOf(first), monday)
             choice.remind(listOf(message("m2").copy(conversation = first.conversation)), monday)
             assertEquals(listOf("m2"), all().map { it.emailId })
+        }
+
+    @Test
+    fun waitingForAReplyIsTheSentMailsOwnReminder() =
+        runTest {
+            val choice = choice()
+            val conversation = conversationOf(listOf(ThreadMember("s1", emptySet(), "s")))
+            val row = lunch.copy(conversation = conversation)
+            val waiting = noReplyReminder("s1", Instant.parse("2026-10-25T08:00:00Z"))
+            reminders.set(waiting)
+
+            assertNull(choice.chosen(listOf(row), all()))
+            choice.remind(listOf(row), monday)
+            choice.remind(listOf(row), at = null)
+            assertEquals(listOf(waiting), all().toList())
+
+            choice.remind(listOf(message("s1")), at = null)
+            assertEquals(emptyList(), all().toList())
         }
 
     @Test

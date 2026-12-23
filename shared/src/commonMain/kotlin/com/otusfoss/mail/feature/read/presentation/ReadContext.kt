@@ -15,6 +15,7 @@ import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.presentation.actions.ScheduledActions
 import com.otusfoss.mail.core.messages.presentation.empty
+import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.Deliveries
@@ -129,8 +130,8 @@ class ReadFiles(
  * [person], what tapping a person or the menu's contact entries open, and the Inbox's
  * [categories]; each is null where none is wired, and without [person] the pills stay plain.
  * [files] handles attachments and printing, [sender] acts on the message's sender, and
- * [deliveries] says which recipients a sent mail did not reach, and [invites] reads and answers
- * the calendar invitations that mail brings.
+ * [deliveries] says which recipients a sent mail did not reach, [invites] reads and answers the
+ * calendar invitations that mail brings, and [reminders] tell why a mail came back.
  */
 class ReadServices(
     val newsletters: Newsletters?,
@@ -142,6 +143,7 @@ class ReadServices(
     val sender: ReadSender,
     val deliveries: Deliveries? = null,
     val invites: Invites? = null,
+    val reminders: Reminders? = null,
 )
 
 /**

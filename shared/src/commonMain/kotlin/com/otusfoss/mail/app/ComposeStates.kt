@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.HeldSend
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.messages.domain.accountId
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.compose.presentation.ComposeAccount
@@ -93,6 +94,9 @@ internal class ComposeStates(
     /** The send still waiting for [message]; null when none waits or the server cannot say. */
     suspend fun held(message: MailMessage): HeldSend? =
         services.scheduled.held(message.location.accountId, message.emailId)
+
+    /** How long the waiting send [held] waits for a reply; null when it asked for no reminder. */
+    suspend fun replyWait(held: HeldSend): ReplyWait? = services.outbox.reminders.replyWait(held.message)
 
     /**
      * What removing [accountId] would lose, for the question before it: the messages only this

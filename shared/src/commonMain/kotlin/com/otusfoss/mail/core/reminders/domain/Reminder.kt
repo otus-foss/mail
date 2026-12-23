@@ -1,6 +1,8 @@
 package com.otusfoss.mail.core.reminders.domain
 
 import com.otusfoss.core.jmap.JmapJson
+import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.remoteimages.domain.MESSAGE_KEY_TEXT
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.StoreSpec
@@ -33,6 +35,10 @@ data class Reminder(
     val setAt: Instant get() = Instant.fromEpochMilliseconds(setMillis)
 
     val waits: Boolean get() = back == null
+
+    /** When the mail went out, once it came back because nobody replied; else null. */
+    val unansweredSince: Instant?
+        get() = (reason as? ReminderReason.NoReply)?.sentAt?.takeUnless { waits }
 }
 
 /**
@@ -55,6 +61,22 @@ sealed interface ReminderReason {
     @Serializable
     @SerialName("asked")
     data object Asked : ReminderReason
+
+    /**
+     * Nobody replied to this sent mail, whose Message-ID is [messageId], to any of [recipients]. It
+     * went out at [sentAt], or will when the server still holds it. [wait] is what the user chose, so
+     * the mail can wait as long again when it is edited or sent at another time.
+     */
+    @Serializable
+    @SerialName("noReply")
+    data class NoReply(
+        val messageId: String?,
+        val recipients: List<MailSender>,
+        val sentAtMillis: Long,
+        val wait: ReplyWait,
+    ) : ReminderReason {
+        val sentAt: Instant get() = Instant.fromEpochMilliseconds(sentAtMillis)
+    }
 }
 
 /** The reminders by their mail. The server knows nothing of them, so they are written at once. */

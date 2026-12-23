@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.messages.domain.SendException
 import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SendTime
 import com.otusfoss.mail.core.messages.domain.SentMessage
+import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.feature.compose.domain.MailOutbox
 import com.otusfoss.mail.feature.compose.domain.OutboxServer
 import com.otusfoss.mail.feature.compose.domain.SendCheck
@@ -57,9 +58,9 @@ internal abstract class OutgoingMailFixture {
                 ?: Result.success(SentMessage("a1", "e9", "s1"))
         }
 
-    protected fun TestScope.outgoing(): OutgoingMail {
+    protected fun TestScope.outgoing(reminders: Reminders? = null): OutgoingMail {
         val now = { NOW + testScheduler.currentTime.milliseconds }
-        val outbox = MailOutbox(null, OutboxServer(sender, checker, scheduled), now = now)
+        val outbox = MailOutbox(null, OutboxServer(sender, checker, scheduled), now = now, reminders = reminders)
         return OutgoingMail(backgroundScope, toasts, scheduled, outbox, { DAY_FIRST }, now) { hold }
     }
 

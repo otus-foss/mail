@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.messages.domain.DraftFollower
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
+import com.otusfoss.mail.feature.compose.domain.OutboxServer
 import com.otusfoss.mail.feature.compose.domain.SavedDrafts
 import kotlin.time.Instant
 
@@ -40,6 +41,9 @@ class JmapComposeMail(
         DeviceDrafts(JmapDraftRepository(connections, copies, cache, newMessageId), waiting, wake, follower = follower)
     val sender: JmapDraftSender = JmapDraftSender(connections, copies, changes)
     val uploads: AttachmentUploads = JmapAttachmentUploads(connections, copies.files)
+
+    /** What the outbox asks the server about the messages it sends. */
+    val server: OutboxServer = OutboxServer(sender, JmapSendChecker(connections, changes), sender)
     val saved: SavedDrafts = DeviceSavedDrafts(drafts, JmapSavedDrafts(connections))
 }
 

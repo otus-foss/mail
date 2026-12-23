@@ -3,7 +3,6 @@ package com.otusfoss.mail.feature.compose.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.core.designsystem.mail.compose.elements.RichText
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
@@ -25,7 +24,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -109,6 +107,10 @@ class ComposeState(
 
     /** When Send has the server send the draft, as chosen in Send later; null sends it now. */
     var sendAt by mutableStateOf((request as? ComposeRequest.Resume)?.sendAt)
+
+    /** Whether and when the mail comes back without a reply, as chosen in Remind if no reply. */
+    val reminder =
+        DraftReminder((request as? ComposeRequest.Resume)?.replyWait, { sendAt }, origin.now)
 
     /** How far ahead the draft's account may schedule it, in seconds; 0 hides Schedule send. */
     val maxDelaySeconds: Long get() = delayLimits[draft.accountId] ?: 0L
@@ -287,13 +289,6 @@ class ComposeState(
             },
         )
     }
-}
-
-/** Copies every change of the body into the draft, which saves it. Runs until cancelled. */
-suspend fun ComposeState.followBody() {
-    snapshotFlow { body.text to body.html }
-        .drop(1)
-        .collect { (text, html) -> edit { it.copy(body = text, html = html) } }
 }
 
 private const val SAVE_DELAY_MILLIS = 2_000L

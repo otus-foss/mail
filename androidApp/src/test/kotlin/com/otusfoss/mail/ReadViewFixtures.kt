@@ -21,6 +21,7 @@ import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
+import com.otusfoss.mail.core.messages.presentation.FolderCleanup
 import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarks
@@ -224,21 +225,23 @@ internal object ReadViewFixtures {
         return ReadEdits(MailEdits(writer, scope, MoveToasts(toasts, scope)), feed)
     }
 
-    fun actions(targets: List<MoveTarget> = emptyList()) =
-        MessageActions(
-            moves =
-                MessageMoves(targets = { targets }, onMove = {
-                    _,
-                    _,
-                    ->
-                }, suggested = { null }, futureSorting = { null }),
-            marks = MessageMarks(can = { _, _ -> true }, set = { _, _, _ -> }),
-            ruleForSender = { null },
-            readLater = { null },
-            saved = { ActionBehavior() },
-            markReadOnOpen = { true },
-            cleanup = null,
-        )
+    fun actions(
+        targets: List<MoveTarget> = emptyList(),
+        cleanup: FolderCleanup? = null,
+    ) = MessageActions(
+        moves =
+            MessageMoves(targets = { targets }, onMove = {
+                _,
+                _,
+                ->
+            }, suggested = { null }, futureSorting = { null }),
+        marks = MessageMarks(can = { _, _ -> true }, set = { _, _, _ -> }),
+        ruleForSender = { null },
+        readLater = { null },
+        saved = { ActionBehavior() },
+        markReadOnOpen = { true },
+        cleanup = cleanup,
+    )
 
     private class FakeNewsletters(
         private val older: Int,

@@ -16,6 +16,8 @@ data class RemindedMail(
     val mailboxRoles: Set<MailboxRole> = emptySet(),
     /** Whether its account can send, as far as the device can tell now. */
     val canSend: Boolean = false,
+    /** Its conversation, which mail sent from here only has once the server filed it; empty when unknown. */
+    val threadId: String = "",
 )
 
 sealed interface MailLookup {

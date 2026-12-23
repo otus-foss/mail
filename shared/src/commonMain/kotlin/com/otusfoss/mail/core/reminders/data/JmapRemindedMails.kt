@@ -78,7 +78,7 @@ internal class JmapRemindedMails(
 
     private companion object {
         val PROPERTIES =
-            listOf("id", "mailboxIds", "keywords", "from", "to", "cc", "subject", "preview", "receivedAt")
+            listOf("id", "threadId", "mailboxIds", "keywords", "from", "to", "cc", "subject", "preview", "receivedAt")
     }
 }
 
@@ -103,6 +103,7 @@ private fun EmailObject.lookup(
                 inInbox = holding.any { it.role == MailboxRole.Inbox },
                 mailboxRoles = folders.mapNotNull { it.role }.toSet(),
                 canSend,
+                threadId,
             ),
         )
     }

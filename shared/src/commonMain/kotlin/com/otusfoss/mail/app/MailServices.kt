@@ -38,13 +38,13 @@ import com.otusfoss.mail.core.messages.domain.PeopleSearch
 import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
+import com.otusfoss.mail.core.reminders.data.JmapRemindedMails
+import com.otusfoss.mail.core.reminders.data.JmapReplyLookup
 import com.otusfoss.mail.feature.compose.data.JmapComposeMail
 import com.otusfoss.mail.feature.compose.data.JmapIdentities
-import com.otusfoss.mail.feature.compose.data.JmapSendChecker
 import com.otusfoss.mail.feature.compose.data.JmapThreadHistory
 import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
 import com.otusfoss.mail.feature.compose.domain.MailOutbox
-import com.otusfoss.mail.feature.compose.domain.OutboxServer
 import com.otusfoss.mail.feature.compose.domain.SavedDrafts
 import com.otusfoss.mail.feature.compose.domain.ThreadHistory
 import com.otusfoss.mail.feature.contacts.data.JmapContactRepository
@@ -159,7 +159,8 @@ class MailServices(
 
     /** The mail that comes back at a time; see docs/reminders.md. */
     val reminders: ReminderServices by lazy {
-        ReminderServices(connections, cache, mailboxes, { compose.drafts.list }, stores, host, io)
+        val mails = { JmapRemindedMails(connections, cache, mailboxes, compose.drafts.list) }
+        ReminderServices(mails, JmapReplyLookup(connections) { accounts.addressesWith(it) }, stores, host, io)
     }
 
     /** The changes a notification's buttons make to one email. */
@@ -178,20 +179,12 @@ class MailServices(
     }
     internal val drafts: DeviceDrafts get() = compose.drafts
     internal val sender: DraftSender get() = compose.sender
-    internal val scheduled: ScheduledSends get() = compose.sender
+    internal val scheduled: ScheduledSends get() = outgoing.scheduled
     internal val savedDrafts: SavedDrafts get() = compose.saved
     internal val uploads: AttachmentUploads get() = compose.uploads
 
-    /** Messages handed over for sending, kept until the server has them; see docs/compose.md. */
-    internal val outbox by lazy {
-        MailOutbox(
-            stores.waiting.outbox,
-            OutboxServer(compose.sender, JmapSendChecker(connections, changes), compose.sender),
-            host.wakeOutbox,
-            io = io,
-            drafts = compose.drafts.outbox,
-        )
-    }
+    private val outgoing by lazy { OutgoingServices(compose, stores, host, reminders.kept, io) }
+    internal val outbox: MailOutbox get() = outgoing.outbox
     internal val identities: JmapIdentities by lazy { JmapIdentities(connections) }
     internal val threads: ThreadHistory by lazy { JmapThreadHistory(connections) }
     internal val addressBook: AddressBook by lazy { JmapAddressBook(connections) }
