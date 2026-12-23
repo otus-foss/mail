@@ -78,7 +78,7 @@ private fun ViewEditorPage(
             { FolderColor.named(states.folders.colors.colorOf(it)) },
             ListKind.View,
             FilterLayout(),
-        ),
+        ).copy(bins = true),
         LocalDateFormatter.current,
         onSave = {
             states.saveView(it)

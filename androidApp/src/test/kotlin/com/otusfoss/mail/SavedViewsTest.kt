@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.FolderRef
 import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
@@ -152,4 +154,35 @@ class SavedViewsTest {
         compose.onNodeWithText("Missing folder", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Missing account", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun choosingAnotherFolderReplacesAMissingOne() {
+        val filters = InboxFilters(folders = setOf(FolderRef("ada", "gone")))
+        val scene = SavedViewScene(compose, SavedViewScene.unread.copy(filters = filters)).apply { show() }
+        scene.openEditor()
+        openFolderPicker("Missing folder")
+        compose.onNode(hasText("Amazon") and hasAnyAncestor(isDialog())).performClick()
+        scene.tap("Done")
+        scene.tap("Save")
+        assertEquals(setOf(FolderRef("ada", "z", includeSubfolders = false)), scene.savedFilters().folders)
+    }
+
+    @Test
+    fun theEditorTakesOutTheSpamAViewIncludes() {
+        val filters = SavedViewScene.unread.filters.copy(includedBins = setOf(MailboxRole.Junk))
+        val scene = SavedViewScene(compose, SavedViewScene.unread.copy(filters = filters)).apply { show() }
+        scene.openEditor()
+        openFolderPicker("Any + Spam")
+        compose.onNode(hasText("Spam") and hasAnyAncestor(isDialog())).performClick()
+        scene.tap("Done")
+        scene.tap("Save")
+        assertEquals(SavedViewScene.unread.filters, scene.savedFilters())
+    }
+
+    private fun openFolderPicker(value: String) {
+        compose.onNodeWithText(value, useUnmergedTree = true).performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun SavedViewScene.savedFilters() = store.read().getValue("unread").filters
 }
