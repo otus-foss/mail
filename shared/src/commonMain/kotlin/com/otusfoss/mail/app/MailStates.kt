@@ -105,7 +105,7 @@ internal class MailStates(
     val outOfOffice: OutOfOfficeState get() = services.outOfOffice
 
     val accounts: AccountsState =
-        AccountsState(services.accounts, scope) {
+        AccountsState(services.accounts, scope, services.signIns) {
             list.refreshAll()
             outOfOffice.refresh()
             contacts.reload()

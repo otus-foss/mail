@@ -13,6 +13,8 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | Destination | Contacted | Default | Can be turned off |
 | --- | --- | --- | --- |
 | The account's JMAP server | Sign-in and all mail work | On | Only by removing the account |
+| Fastmail, `api.fastmail.com` and `www.fastmailusercontent.com` | Sign in with Fastmail, and that account's mail work | Off | Not signing in with Fastmail |
+| A server's authorization server | Looking for sign-in in the browser at setup; that sign-in, token renewal, and account removal | Off | Signing in with an app password stops all but the look at setup |
 | Hosts the user approved at sign-in | API or blob calls the session points there | Off | Not approved means not contacted |
 | Remote content in a message | Opening a message that may load it, with Load images through › Directly | Contacts only | Load images › Never |
 | Message images, through the image relay | New mail syncing, never opening it, with a relay chosen | Off | Load images through › Directly, or Load images › Never |
@@ -51,14 +53,30 @@ Every account talks to one JMAP server (RFC 8620), at the address typed on the s
   alerted mail when it comes on screen and when it finds a change there, to remove the alerts of
   mail read elsewhere. See [JMAP](jmap.md) and [notifications](notifications.md).
 - **Sends:** nothing but the request itself on the sign-in page's check. After that, the username
-  and password as HTTP Basic on every request, or a stored bearer token
+  and password as HTTP Basic on every request, or the access token of a sign-in with a provider
   ([`JmapAuth.kt`](https://github.com/otus-foss/core/blob/main/jmap/src/commonMain/kotlin/com/otusfoss/core/jmap/JmapAuth.kt)),
   plus everything the user does with their mail: reads, changes, sent messages, uploads,
   contacts, Sieve scripts, and push subscriptions with the push endpoint and its keys.
 - **Off:** only by removing the account.
 
-Mail has no OAuth sign-in flow. `JmapAuth.Bearer` accepts an OAuth access token, but no Mail
-screen obtains one, so no OAuth endpoint is contacted.
+### Sign-in with a provider
+
+On Android, account setup also offers sign-in in the user's browser. Core's
+[decision 0024](https://github.com/otus-foss/core/blob/main/docs/decisions/0024-provider-sign-in.md)
+has the rules.
+
+- **Host:** for Fastmail, the fixed addresses on `api.fastmail.com` in
+  [`ProviderDeclaration.kt`](https://github.com/otus-foss/core/blob/main/accounts/src/commonMain/kotlin/com/otusfoss/core/accounts/data/ProviderDeclaration.kt).
+  For any other server, the authorization server its metadata names, which may be another host.
+- **When:** once a typed server answers like JMAP, Mail reads its OAuth metadata without
+  credentials: `/.well-known/oauth-protected-resource`, then `/.well-known/oauth-authorization-server`.
+  A tap on **Sign in with** registers the app at that server, except at Fastmail, and opens the
+  sign-in page in the browser. After that, Mail asks for tokens once, renews them shortly before they
+  end or when the server rejects one, and revokes them when the account is removed or signed in again.
+- **Sends:** the name Otus Mail, the redirect address, and the permissions it asks for at
+  registration; then the client id with the code and its proof, or with the refresh token. The
+  password is typed in the browser, so Mail never sees it.
+- **Off:** sign in with a server and an app password.
 
 ### Other hosts the session names
 

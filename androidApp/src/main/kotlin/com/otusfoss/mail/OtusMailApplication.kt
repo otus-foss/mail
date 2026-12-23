@@ -3,6 +3,8 @@ package com.otusfoss.mail
 import android.app.Application
 import android.content.Context
 import androidx.work.Configuration
+import com.otusfoss.core.accounts.data.SignInClient
+import com.otusfoss.core.accounts.data.fastmail
 import com.otusfoss.core.avatar.FileAvatarStore
 import com.otusfoss.core.jmap.login.AndroidLoginStore
 import com.otusfoss.core.jmap.push.PushSubscriptions
@@ -11,6 +13,7 @@ import com.otusfoss.core.storage.PreferenceMap
 import com.otusfoss.core.storage.SealedMapStore
 import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.core.storage.TextCipher
+import com.otusfoss.mail.app.BrowserSignIn
 import com.otusfoss.mail.app.MailDeviceStores
 import com.otusfoss.mail.app.MailPickers
 import com.otusfoss.mail.app.MailPlatform
@@ -119,6 +122,7 @@ open class OtusMailApplication :
                     wakeReminders = { ReminderWorker.wake(this, it) },
                     trackForwards = BuildConfig.CHANNEL == ReleaseChannel.Dev.name,
                     savedBehavior = { behavior },
+                    signIn = browserSignIn(),
                 ),
         )
     }
@@ -138,6 +142,21 @@ open class OtusMailApplication :
 
     /** The print dialog needs the activity in front, which attaches itself here. */
     val printer: AndroidMessagePrinter by lazy { AndroidMessagePrinter() }
+
+    /** A provider's page opens over the activity in front, which attaches itself here. */
+    val signInBrowser: AndroidSignInBrowser by lazy { AndroidSignInBrowser() }
+
+    /** The waiting sign-in is written before the browser opens, since Android may end Mail behind it. */
+    private fun browserSignIn(): BrowserSignIn =
+        BrowserSignIn(
+            SignInClient(
+                "Otus Mail",
+                redirectScheme = BuildConfig.APPLICATION_ID,
+                declared = listOfNotNull(fastmail(BuildConfig.FASTMAIL_CLIENT_ID)),
+            ),
+            signInBrowser,
+            sealedPreferences("sign_in", commit = true),
+        )
 
     val instantPush: AndroidInstantPush by lazy { AndroidInstantPush(this) }
 
