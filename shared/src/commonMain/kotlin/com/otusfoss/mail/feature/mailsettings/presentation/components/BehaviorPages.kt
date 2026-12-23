@@ -7,6 +7,7 @@ class BehaviorPages(
     val filterPanel: (setting: String?) -> Unit,
     val actionBar: (setting: String?) -> Unit,
     val signatures: (setting: String?) -> Unit,
+    val storage: (setting: String?) -> Unit,
     /** Null while no account's server can reply automatically, which hides the row. */
     val outOfOffice: OutOfOfficeRow? = null,
 )

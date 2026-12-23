@@ -57,6 +57,7 @@ is in no section and has no reason to be left out.
 | Folder colors | `folder_colors` | |
 | Pinned addresses | `pinned_addresses` | |
 | Allowed senders | No | They would load images from hosts not allowed on the other device. |
+| Keep mail for, on the Storage page | No | How much mail fits depends on the device. |
 | Load images through | No | A relay is a host to choose on each device. |
 | Icons from, Bulwark address | No | Also hosts to choose on each device. |
 | Relay access token, relay tokens | No | Credentials. |

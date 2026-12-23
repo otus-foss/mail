@@ -141,7 +141,8 @@ class MailServices(
         JmapOwnAvatars(connections, avatars, options)
 
     internal val accounts: AccountRepository by lazy {
-        val device = DeviceAccountData(stores, outbox, instantPush, host.alerts) { remoteImages.forget(it) }
+        val device =
+            DeviceAccountData(stores, outbox, instantPush, host.alerts, host.savedBehavior) { remoteImages.forget(it) }
         JmapAccountRepository(
             client,
             connections,

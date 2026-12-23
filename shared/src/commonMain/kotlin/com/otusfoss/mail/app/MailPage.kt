@@ -72,6 +72,10 @@ internal sealed interface MailPage {
         override val parent = Behavior
     }
 
+    data object Storage : Fixed, SettingsPage {
+        override val parent = Behavior
+    }
+
     data object Privacy : Fixed {
         override val parent = Settings
     }
@@ -190,6 +194,7 @@ internal sealed interface MailPage {
                 ThemeSettings,
                 MailListSettings,
                 ActionBarSettings,
+                Storage,
                 Privacy,
                 AllowedSenders,
                 Folders,

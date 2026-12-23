@@ -16,8 +16,14 @@ import com.otusfoss.mail.core.messages.domain.BodyPrefetch
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 
-/** The Mail behavior page's Reading rows: marking mail read, quoted text, and downloading mail ahead. */
-internal fun readingRows(state: MailBehaviorState): List<SettingRowSpec> {
+/**
+ * The Mail behavior page's Reading rows: marking mail read, quoted text, downloading mail ahead,
+ * and [storage], the page of what stays on the device.
+ */
+internal fun readingRows(
+    state: MailBehaviorState,
+    storage: SettingRowSpec,
+): List<SettingRowSpec> {
     val read = state.behavior.read
     return listOf(
         ToggleRowSpec(
@@ -42,6 +48,7 @@ internal fun readingRows(state: MailBehaviorState): List<SettingRowSpec> {
             description = "New mail opens without waiting",
             keywords = listOf("Prefetch", "Mobile data", "Offline"),
         ),
+        storage,
     )
 }
 

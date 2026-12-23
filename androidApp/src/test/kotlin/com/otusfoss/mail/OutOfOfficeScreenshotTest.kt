@@ -1,5 +1,7 @@
 package com.otusfoss.mail
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -15,8 +17,10 @@ import androidx.compose.ui.test.performTextInput
 import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.feature.mailsettings.presentation.StorageState
 import com.otusfoss.mail.feature.mailsettings.presentation.components.BehaviorPages
 import com.otusfoss.mail.feature.mailsettings.presentation.components.OutOfOfficeRow
+import com.otusfoss.mail.feature.mailsettings.presentation.components.storageRow
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.MailBehaviorScreen
 import com.otusfoss.mail.feature.outofoffice.domain.OutOfOfficeReply
 import com.otusfoss.mail.feature.outofoffice.presentation.screens.OutOfOfficeReplyScreen
@@ -42,8 +46,12 @@ class OutOfOfficeScreenshotTest {
         scene.state.refresh()
         compose.showPage {
             val summary = scene.state.summary(scene.dates, OutOfOfficeScene.TODAY)
-            val pages = BehaviorPages({}, {}, {}, {}, {}, OutOfOfficeRow(summary) {})
-            MailBehaviorScreen(MailBehaviorState(), emptyList(), emptyList(), emptyList(), pages, onBack = {})
+            val pages = BehaviorPages({}, {}, {}, {}, {}, {}, OutOfOfficeRow(summary) {})
+            val behavior = remember { MailBehaviorState() }
+            val scope = rememberCoroutineScope()
+            val sizes = remember { StorageState(behavior, { null }, {}, scope) }
+            val storage = storageRow(sizes, emptyList(), pages.storage)
+            MailBehaviorScreen(behavior, emptyList(), emptyList(), emptyList(), pages, storage, onBack = {})
         }
         compose.onNodeWithText("Company A until Nov 13").performScrollTo()
         compose.screenshot("out_of_office/settings_row")

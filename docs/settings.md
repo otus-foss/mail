@@ -55,12 +55,17 @@ left, the control on the right, and large section titles. Search covers every pa
   - **Actions**: **Swipe right** and **Swipe left** open a `ChoiceSheet` of message actions, whose
     **Move to folder…**, **Label as folder…**, and **Chain of actions…** rows each open a second
     sheet, and **Action bar** opens its page.
-  - **Reading**: **Mark as read when opened**, **Show quoted text**, and the Read view's
-    **Quick view**, which opens an ordered sheet.
+  - **Reading**: **Mark as read when opened**, **Show quoted text**, **Download mail ahead**, and
+    **Storage**, which opens its page.
   - **Writing**: **Undo send** opens a `ChoiceSheet`, and **Signatures** opens its page, which
     has **Add to replies** and one signature for each address the user sends from. **Out of
     office** opens the accounts' [automatic replies](out-of-office.md). It shows only when an
     account's server can send one, and says who is away and until when.
+- **Storage** (`StorageScreen`), under Mail behavior, says that all mail stays on the server, then
+  has a **Keep mail for** row for each account: 30 days, 90 days, 1 year, or everything, in a
+  `ChoiceSheet`. Under each row is what the account's mail and attachments take on the device. With
+  one account the row is called **Keep mail for**; with several, that is the heading and the rows
+  carry the accounts' names. See [storage](storage.md#retention-and-removal).
 - **Sidebar** (`SidebarSettingsScreen`), under Mail behavior, arranges the sidebar for every
   account: drag a section's handle to move it, or switch it off to hide it. **Mailboxes and
   folders** opens the Pinned page; it waits, disabled, while the Pinned section is off, since
@@ -228,8 +233,8 @@ load also cancels the fallback. `StartPageTest` covers the resolution and fallba
 The settings home searches `mailSettingsIndex` in `app/MailSettings.kt`. Each Mail page declares
 its rows once in `feature/mailsettings/presentation/components`, as Core's `SettingsSectionSpec`
 values built from the current state: `mailListSettings`, `mailBehaviorSettings`,
-`sidebarSettings`, `pinnedSettings`, `filterPanelSettings`, `actionBarSettings`, and
-`privacySettings`, with `mailListRow` for Appearance and `alertButtonsRow` for Notifications. The
+`sidebarSettings`, `pinnedSettings`, `filterPanelSettings`, `actionBarSettings`,
+`storageSettings`, and `privacySettings`, with `mailListRow` for Appearance and `alertButtonsRow` for Notifications. The
 screen shows that list with `SettingSections`, and the index walks the same list with `sections`,
 so titles, values, options, icons, and disabled reasons cannot drift apart. Previews, the Pinned
 editors, the action bar cards, and the Sidebar's reorderable sections stay in the screens around

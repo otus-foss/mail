@@ -288,9 +288,27 @@ already in the target book counts as that card, like a matching address.
 
 ## Retention and removal
 
-At each start the app removes cached bodies and Inbox categories of mail received more than 90 days
-ago (`trimCache` in `app/MailCacheUpkeep.kt`). Opening such a message fetches its body again, and a
-list that shows it sorts it again. The other kinds stay until sync replaces or destroys them.
+Mail stays on the server. Settings › Mail behavior › **Storage** sets, for each account, how long the
+device keeps message bodies after the server received them: 30 days, 90 days (the default), 1 year,
+or everything. The choice is saved with the other Mail behavior settings under `keep_mail`, one line
+per login, and only when it differs from the default. Removing the account drops it.
+
+At each start the app removes the cached bodies and Inbox categories of mail older than its account
+keeps (`trimCache` in `app/MailCacheUpkeep.kt`). Choosing a shorter time does the same when the
+choice sheet closes. A longer time keeps from then on and downloads nothing. Opening a trimmed
+message fetches its body again, and a list that shows it sorts it again.
+
+What a trim leaves:
+
+- Every other kind: mailboxes, list rows, threads, contacts, and sync states stay until sync
+  replaces or destroys them, so lists still open offline.
+- Mail without a received time, and mail dated in the future, since neither is known to be old.
+- The body of a mail with a file the user keeps offline, since the file opens only from its mail.
+  It goes at the next trim after the file is removed.
+- The bodies of an account with such files while the cipher's key lasts only this process, since
+  what they hold cannot be read then.
+- The bodies a list saves ahead for its first 20 rows, even when they are older. They come back
+  when that list loads, and go again at the next trim.
 
 The same start-up trim, `AttachmentRetention.trim`, deletes `.partial` files that an earlier process left, and downloaded
 attachments that are not kept offline and were last used more than 7 days ago. Opening or
@@ -309,6 +327,22 @@ starts a new generation and keeps its cached mail.
 If credential deletion or its preceding cleanup fails, the retained login can start new cache
 operations again. Requests from before the attempted removal remain canceled and cannot write
 into the restored account generation. A completed removal stays inactive.
+
+## What Storage counts
+
+The page shows each account's **Mail** and **Attachments**, measured off the main thread when it
+opens and after a trim (`storageUse` in `app/MailStorage.kt`). A count that fails, also because the
+saved logins cannot be read, keeps the sizes shown before.
+
+- **Mail** is the bytes of the account's cached objects and values as they are stored, which is
+  sealed, plus its relay images.
+- **Attachments** is the size of its downloaded files, kept or not. How long mail stays does not
+  change them; they follow the rules above.
+
+The database file itself does not shrink when rows go: SQLite keeps the free pages and fills them
+again. So the page adds up the stored rows instead, which falls as soon as they are removed. The
+count leaves out keys, indexes, free pages, and the small device stores, so Android's own app size
+reads higher.
 
 ## Storage failures
 

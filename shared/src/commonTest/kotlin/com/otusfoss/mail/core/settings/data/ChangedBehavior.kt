@@ -16,6 +16,7 @@ import com.otusfoss.mail.core.settings.domain.FilterSection
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.core.settings.domain.InboxContents
 import com.otusfoss.mail.core.settings.domain.InboxPill
+import com.otusfoss.mail.core.settings.domain.KeepMail
 import com.otusfoss.mail.core.settings.domain.ListBehavior
 import com.otusfoss.mail.core.settings.domain.ListOrder
 import com.otusfoss.mail.core.settings.domain.MailBehavior
@@ -100,4 +101,5 @@ internal val changedBehavior =
                 startPage = SidebarPin.Folder(listOf("clients", "a/b testing")),
             ),
         lettersAtEnd = true,
+        keepMail = mapOf("ada@example.org https://example.org/jmap" to KeepMail.Everything),
     )

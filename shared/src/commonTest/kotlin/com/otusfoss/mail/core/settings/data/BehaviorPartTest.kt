@@ -77,6 +77,7 @@ class BehaviorPartTest {
                         iconSource = here.avatars.iconSource,
                         bulwarkAddress = here.avatars.bulwarkAddress,
                     ),
+                keepMail = here.keepMail,
             )
         assertEquals(expected, here.importing(before.exported()))
     }
@@ -175,6 +176,7 @@ class BehaviorPartTest {
                 "image_route" to "a relay is a host the user must choose here",
                 "website_icon_source" to "a host the user must choose here",
                 "bulwark_address" to "a host the user must choose here",
+                "keep_mail" to "how much mail fits depends on the device",
                 "onboarded" to "whether this device finished the first run",
                 "action_bar_defaults_marked" to "how this device's store was written",
             )

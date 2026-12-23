@@ -18,6 +18,7 @@ import com.otusfoss.mail.core.settings.domain.FilterLayout
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.core.settings.domain.InboxContents
 import com.otusfoss.mail.core.settings.domain.InboxPill
+import com.otusfoss.mail.core.settings.domain.KeepMail
 import com.otusfoss.mail.core.settings.domain.ListBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehaviorStore
@@ -55,6 +56,7 @@ class KeyValueMailBehaviorStore(
                 lettersAtEnd = flag(LETTERS_AT_END, MailBehavior().lettersAtEnd),
                 // A device that never saved it has not finished the first run.
                 onboarded = flag(ONBOARDED, false),
+                keepMail = KeepMail.decode(string(KEEP_MAIL)?.let(TextCodec.Lines.decode).orEmpty()),
             )
         }
 
@@ -71,6 +73,7 @@ class KeyValueMailBehaviorStore(
             put(UPDATE_TOASTS, behavior.updateToasts)
             put(LETTERS_AT_END, behavior.lettersAtEnd)
             put(ONBOARDED, behavior.onboarded)
+            put(KEEP_MAIL, TextCodec.Lines.encode(KeepMail.encode(behavior.keepMail)))
         }
     }
 }
@@ -197,6 +200,7 @@ internal const val SHOW_QUOTES = "show_quotes"
 internal const val UPDATE_TOASTS = "update_toasts"
 internal const val LETTERS_AT_END = "contact_letters_at_end"
 private const val ONBOARDED = "onboarded"
+private const val KEEP_MAIL = "keep_mail"
 internal const val ZEN_READ = "read_zen"
 internal const val PHOTO_CLEANING = "photo_cleaning"
 private const val RECENT_FROM = "recent_from"

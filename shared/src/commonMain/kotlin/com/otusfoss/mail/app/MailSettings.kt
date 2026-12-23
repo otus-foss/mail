@@ -28,6 +28,7 @@ import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButto
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailBehaviorSettings
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailListRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.privacySettings
+import com.otusfoss.mail.feature.mailsettings.presentation.components.storageRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.updateToastRow
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.MAIL_BEHAVIOR_TITLE
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
@@ -80,7 +81,8 @@ internal fun mailSettingsIndex(
             summary = "Inbox, sidebar, swipes, reading, and writing",
         ) {
             val startPages = sidebarPinOptions(states.folders.all.accounts, states.folders.colors::groupColorOf)
-            sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, behaviorPages))
+            val storage = storageRow(states.storage, states.accounts.accounts, behaviorPages.storage)
+            sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, behaviorPages, storage))
         }
         privacy(states, open)
         page(
@@ -104,6 +106,7 @@ internal fun behaviorPages(
         filterPanel = open(MailPage.FilterPanelSettings),
         actionBar = open(MailPage.ActionBarSettings),
         signatures = open(MailPage.Signatures),
+        storage = open(MailPage.Storage),
         outOfOffice = outOfOfficeSummary(states)?.let { OutOfOfficeRow(it, open(MailPage.OutOfOffice)) },
     )
 
