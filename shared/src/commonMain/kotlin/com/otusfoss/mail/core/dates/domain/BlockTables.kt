@@ -32,7 +32,15 @@ internal fun tableDays(
             val cell = row.cells[timeColumn]
             val arrives = BlockWords.arrivalTime.containsMatchIn(row.folded.substring(cell))
             val time = row.timeFrom(cell.first).takeUnless { arrives }
-            time?.let { lines.visit(Day(at, date, date.range), it, table, context) }
+            time?.let {
+                lines
+                    .visit(
+                        Day(at, date, date.range),
+                        it,
+                        table,
+                        context,
+                    )?.markedIfMovedTo(lines, at, context)
+            }
         }.firstOfEachDay()
 }
 

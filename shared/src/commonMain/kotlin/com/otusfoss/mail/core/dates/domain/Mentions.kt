@@ -15,6 +15,9 @@ internal class Mention(
     val leaves: Boolean = false,
     val anew: Boolean = false,
 ) {
+    /** The day a visit moved to. */
+    fun asNew(): Mention = Mention(kind, days, time, words, earliest, leaves, anew = true)
+
     /** A visit with no time of its own takes the one [times] has for its days. */
     fun timedBy(times: Map<Set<LocalDate>, EventTime>): Mention =
         times[days]

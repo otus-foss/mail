@@ -17,7 +17,8 @@ internal object BlockWords {
             """travel date|besuchsdatum|termindatum|veranstaltungsdatum|reisedatum|date de la visite|""" +
             """date du rendez-vous|date du voyage|data della visita|data dell'appuntamento|data del viaggio|""" +
             """date|datum|data|day|tag|jour|giorno|eintritt|appointment|termin|rendez-vous|appuntamento|""" +
-            """when|wann|quand|quando|$STARTS"""
+            """when|wann|quand|quando|(?<=new )visit|(?<=neuer )besuch|(?<=nouvelle )visite|""" +
+            """(?<=nuova )visita|$STARTS"""
     private const val TRIP_ENDS =
         """pick-?up|drop-?off|collection|return|check-?in|check-?out|departure|arrival|outbound|abholung|""" +
             """übernahme|anmietung|rückgabe|abgabe|anreise|abreise|abfahrt|ankunft|hinflug|rückflug|hinfahrt|""" +

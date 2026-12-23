@@ -287,7 +287,11 @@ whether the sender can be trusted.
     no visit. What stands before a colon is an answer and leaves no doubt ("Sì, si può fare: vi ho
     spostati a domenica"). A booking stated again ("your new time is", "is replaced by") gives its
     day the same way, past words that took the old one. A table's row "New visit" or "Neuer Beginn"
-    needs no colon. A mail that gives a visit one new day in words no phrase knows ("that works for
+    needs no colon. A block's day stands as the new one, with its hour, under or beside a line that
+    announces it ("Neues Datum", "Ecco il nuovo appuntamento", "New visit", "Nouvelle date"), when
+    the subject or a line says that something moved (`MovedBlock.kt`). "Est repoussé au" is such a
+    word. A day asked about, offered, or called the old one is not marked, and neither is
+    a block whose subject or text moves a deadline, payment, or delivery. A mail that gives a visit one new day in words no phrase knows ("that works for
     me, so it's Thursday at 11:00") has that day as its own (`NewDay.kt`), when it speaks of meeting
     the reader and states no other event day. An offer ("can see you"), a day that is full, and a
     day the mail calls off give none.

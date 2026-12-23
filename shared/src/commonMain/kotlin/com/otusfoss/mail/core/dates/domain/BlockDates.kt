@@ -44,9 +44,10 @@ private fun labelledDays(
         val mention = lines.visit(day, hour.time, block, context, showsOnly = hour.rank == Rank.Beside)
         // A receipt is dated the day it arrives, and names that day with no label or only beside its time.
         val receipt = hour.rank == Rank.Beside || day.said.isEmpty()
-        mention?.takeUnless { receipt && context.arrived in it.days }?.let {
-            if (BlockWords.leaving.matches(day.said)) it.asDeparture() else it
-        }
+        mention
+            ?.takeUnless { receipt && context.arrived in it.days }
+            ?.let { if (BlockWords.leaving.matches(day.said)) it.asDeparture() else it }
+            ?.markedIfMovedTo(lines, day.at, context)
     }
 }
 
@@ -69,7 +70,8 @@ internal fun timesUnderDays(
         }.toMap()
 
 /** Of the days a trip leaves on the earliest is the one, and its time is when to be there. */
-internal fun Mention.asDeparture(): Mention = Mention(kind, days, time, words, earliest = true, leaves = true)
+internal fun Mention.asDeparture(): Mention =
+    Mention(kind, days, time, words, earliest = true, leaves = true, anew = anew)
 
 /** The visit on [day] at [time], when the mail or the rows of the [block] speak of one. */
 internal fun List<DateLine>.visit(

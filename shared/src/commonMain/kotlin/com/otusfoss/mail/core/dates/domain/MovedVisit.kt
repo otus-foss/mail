@@ -93,7 +93,7 @@ internal val MOVING_YOURS =
 private val MOVED_TO =
     Regex(
         """(?<![\p{L}])(?:rescheduled|moved|postponed|changed|brought forward|put back|verlegt|verschoben|""" +
-            """reportee?|deplacee?|avancee?|decalee?|""" +
+            """reportee?|repoussee?|deplacee?|avancee?|decalee?|""" +
             """spostat[oaie]|rinviat[oaie]|anticipat[oaie]|posticipat[oaie]|$MOVING)""" +
             """(?![\p{L}])[^!?;]{0,60}?(?<![\p{L}])(?:to|for|auf|au|al|a)(?: den| the)?,? (?:\p{L}{2,12},? )?$""",
     )
@@ -148,7 +148,7 @@ private val NOW_ON =
     )
 
 /** A deadline, a payment or a parcel that moves is no visit. */
-private val NO_VISIT =
+internal val NO_VISIT =
     wholeWords(
         listOf("deadline", "due date", "payment", "invoice", "delivery", "parcel", "package", "shipment") +
             listOf("\\p{L}{0,14}frist", "\\p{L}{0,14}zahlung(?:s\\p{L}{0,8})?", "\\p{L}{0,14}lieferung", "paket") +
