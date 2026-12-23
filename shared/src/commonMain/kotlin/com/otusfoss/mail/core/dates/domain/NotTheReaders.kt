@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.SAME_SENTENCE
+import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 import com.otusfoss.mail.core.text.wordsAfter
@@ -27,12 +28,37 @@ internal fun DateLine.isNotTheReaders(
         (context.words.deposit && said.isAMaturity())
 }
 
-/** "Sarah's rent", "le loyer de Julien": somebody else pays it, unless the sentence speaks to them. */
+/** "Sarah's rent", "le loyer de Julien": somebody else pays it, unless the reader is asked to. */
 private fun DateLine.isAnothersRent(cue: Cue): Boolean {
     val around = sentence(cue.range)
     val written = text.substring(around)
-    return ANOTHERS_RENT.containsMatchIn(written) && !speaksToTheReader(folded.substring(around), written)
+    val asked = NEWS_ONLY.replace(written) { " ".repeat(it.value.length) }
+    return ANOTHERS_RENT.containsMatchIn(written) &&
+        !speaksToTheReader(asked.folded(), asked) &&
+        !ASKED_TO_PAY_IT.containsMatchIn(asked.folded())
 }
+
+/** "Just so you know", "comme tu sais": words to the reader that only bring news. */
+private val NEWS_ONLY =
+    Regex(
+        """(?<![\p{L}])(?:(?:just )?(?:so|as) (?:that )?you (?:may )?know|you know|(?:to )?let(?:ting)? you know|""" +
+            """i(?:'ll| will) (?:let you know|tell you|keep you posted)|for your information|""" +
+            """wie (?:du|ihr|Sie) (?:ja )?(?:wei(?:ss|ß)t|wisst|wissen)|damit (?:du|ihr|Sie) (?:es |das )?""" +
+            """(?:bescheid )?(?:wei(?:ss|ß)t|wisst|wissen)|zu (?:deiner|eurer|Ihrer) (?:info|information)|""" +
+            """ich (?:sage|gebe) (?:dir|euch|Ihnen) (?:dann )?bescheid|comme (?:tu sais|vous savez)|""" +
+            """pour (?:ta|ton|votre) info(?:rmation)?|je (?:te|vous) (?:tiens|tiendrai) au courant|""" +
+            """je (?:te|vous) (?:dirai|pr[ée]viendrai)|come (?:sai|sapete)|per (?:tua|vostra|sua) informazione|""" +
+            """(?:ti|vi) (?:faccio|far[oò]) sapere|(?:ti|vi) (?:tengo|terr[oò]) aggiornat[oaie])(?![\p{L}])""",
+        RegexOption.IGNORE_CASE,
+    )
+
+/** "Bitte überweise du sie": a request that the reader pays, without a word for "you". */
+private val ASKED_TO_PAY_IT =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:please|bitte) """ +
+            """(?:pay|send|transfer|überweis\p{L}{0,2}|bezahl\p{L}{0,2}|zahl\p{L}{0,2})|""" +
+            """(?:überweis|bezahl|zahl|übernimm)\p{L}{0,2} du|merci de (?:payer|régler|verser))(?![\p{L}])""",
+    )
 
 private val ANOTHERS_RENT =
     Regex(

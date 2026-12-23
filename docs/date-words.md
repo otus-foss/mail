@@ -381,7 +381,8 @@ whether the sender can be trusted.
     A line beside the date takes back nothing that it does not speak of: when replies can be expected
     ("wir melden uns in der Regel innert zwei Arbeitstagen"), a support act that is off, an option or
     an add-on that ended, or a price list below an appointment. A booking the reader started and never
-    finished gives nothing, and neither does another person's rent ("Sarah's rent is due").
+    finished gives nothing, and neither does another person's rent ("Sarah's rent is due"), also when
+    "just so you know" or "comme tu sais" comes before it.
 17. **Agreement.** All mentions of a kind must fit one day. Of two instalments, each named as one,
     the earlier counts. Two different times leave an event without a time. A trial and a renewal on
     the same day are the trial.

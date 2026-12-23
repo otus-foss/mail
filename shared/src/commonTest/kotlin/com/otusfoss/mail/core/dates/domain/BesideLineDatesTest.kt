@@ -50,6 +50,17 @@ class BesideLineDatesTest {
         )
 
     @Test
+    fun newsAboutAnothersRentIsNoBill() =
+        check(
+            tuesday("so you know", "Hi, just so you know, Nina's rent is due on 29 January and I will chase her."),
+            tuesday("weisst", "Wie du weisst, ist Noras Miete bis 29. Januar fällig."),
+            tuesday("sais", "Comme tu sais, le loyer de Hugo est à payer avant le 29 janvier."),
+            tuesday("sai", "Come sai, l'affitto di Elsa va pagato entro il 29 gennaio."),
+            tuesday("yours", "Just so you know, your rent is due on 29 January.", "Due 2027-01-29"),
+            tuesday("asked", "Noras Miete ist bis 29. Januar fällig, bitte überweise du sie.", "Due 2027-01-29"),
+        )
+
+    @Test
     fun anothersBillIsNoneAndTheReadersIsDue() =
         check(
             tuesday("Jonas", "Jonas's rent is due on 29 January."),
