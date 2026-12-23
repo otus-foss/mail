@@ -105,7 +105,7 @@ private fun ServerChangeEffects(
     LaunchedEffect(services) {
         services.visibility.shown
             .filter { it }
-            .collect { services.reminders.check() }
+            .collect { launch { services.reminders.check() } }
     }
     LaunchedEffect(services) {
         checkWhileShown(services.visibility.shown, SERVER_CHECK_INTERVAL) {

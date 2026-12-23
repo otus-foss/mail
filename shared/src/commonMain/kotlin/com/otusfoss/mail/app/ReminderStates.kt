@@ -1,5 +1,6 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -20,16 +21,17 @@ import kotlinx.coroutines.launch
 /**
  * Reminders as the lists and the open mail use them: the sheet that picks a time, [choice], and
  * what the mail that came back to the Inbox, which holds [contents], can do. They follow the
- * [edits] that file mail. One per [MailStates].
+ * [edits] that file mail, and their toasts write [dates] as the user does. One per [MailStates].
  */
 internal class ReminderStates(
     private val services: MailServices,
     edits: MailEdits,
+    dates: () -> DateFormatter,
     private val contents: () -> InboxContents,
 ) {
     private val kept = services.reminders.kept
 
-    val choice = ReminderChoice(kept, services.work)
+    val choice = ReminderChoice(kept, services.work, services.moveToasts.toasts, dates)
 
     init {
         edits.observe(ReminderEdits(kept, services.work) { contents().mailScope() })

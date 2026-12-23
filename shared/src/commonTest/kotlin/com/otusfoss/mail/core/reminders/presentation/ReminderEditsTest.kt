@@ -93,6 +93,33 @@ class ReminderEditsTest {
             assertEquals(listOf(returned), kept())
         }
 
+    @Test
+    fun undoingAnotherChangeOfTheMailRestoresNothing() =
+        runTest {
+            val archive = MailScope.Role(MailboxRole.Archive)
+            reminders.set(returned)
+            val edits = edits()
+            val archived = leaving(row)
+            edits.shown(archived)
+            edits.settled(archived, kept = true)
+
+            edits.shown(leaving(row, from = archive))
+            edits.reverted(leaving(row, from = archive))
+            edits.settled(MailEdit(row, setOf(row.emailId)), kept = false)
+            assertEquals(emptyList(), kept())
+        }
+
+    @Test
+    fun filingTheMailAgainForgetsWhatTheFirstTimeEnded() =
+        runTest {
+            reminders.set(returned)
+            val edits = edits()
+            edits.shown(leaving(row))
+            edits.shown(leaving(row))
+            edits.reverted(leaving(row))
+            assertEquals(emptyList(), kept())
+        }
+
     private fun TestScope.edits() = ReminderEdits(reminders, this) { MailScope.Inbox }
 
     private suspend fun TestScope.kept(): List<Reminder> {

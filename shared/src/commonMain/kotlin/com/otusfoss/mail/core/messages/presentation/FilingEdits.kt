@@ -23,8 +23,9 @@ internal fun MailEdits.move(
     message: MailMessage,
     target: MoveTarget,
     leaving: Set<String>,
+    edit: MailEdit = moveEdit(feed, message, target),
 ): Job =
-    save(moveEdit(feed, message, target), feed, "Couldn't move the message to ${target.label}. Try again.") {
+    save(edit, feed, "Couldn't move the message to ${target.label}. Try again.") {
         writer.move(message, target.folderId, leaving)
     }
 
@@ -41,8 +42,10 @@ internal fun MailEdits.moveWithUndo(
     target: MoveTarget,
     leaving: Set<String>,
 ) {
-    val move = move(feed, message, target, leaving)
-    toasts.moved(target) { moveBack(feed, message, target, leaving, after = move) }
+    // Made now: the list may show another scope by the time Undo is tapped.
+    val edit = moveEdit(feed, message, target)
+    val move = move(feed, message, target, leaving, edit)
+    toasts.moved(target) { moveBack(feed, message, target, leaving, edit, after = move) }
 }
 
 /**
@@ -56,12 +59,13 @@ internal suspend fun MailEdits.moveBack(
     message: MailMessage,
     target: MoveTarget,
     returning: Set<String>,
+    edit: MailEdit = moveEdit(feed, message, target),
     after: Job? = null,
 ) {
     after?.join()
     val done = writer.moveBack(message, target.folderId, returning)
     if (done) {
-        revert(moveEdit(feed, message, target))
+        revert(edit)
         feed.refresh()
     }
     undone(done)

@@ -1,26 +1,38 @@
 package com.otusfoss.mail.core.reminders.presentation
 
+import com.otusfoss.core.dateformat.DateFormatPreference
+import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.reminders.data.DeviceReminders
+import com.otusfoss.mail.core.reminders.domain.drop
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.testing.ADA_INBOX
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.conversationOf
 import com.otusfoss.mail.testing.mailMessage
 import com.otusfoss.mail.testing.noReplyReminder
+import com.otusfoss.mail.testing.reminder
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ReminderChoiceTest {
     private val reminders = DeviceReminders(store = null)
     private val monday = LocalDateTime(2026, 10, 19, 8, 0)
     private val lunch = message("m1")
+    private val toasts = ToastState()
+    private val dates = DateFormatter(DateFormatPreference.MonthDayYearSlashes)
+    private var now = Instant.parse("2026-10-18T08:00:00Z")
 
     @Test
     fun choosingAgainMovesTheOneReminder() =
@@ -100,12 +112,106 @@ class ReminderChoiceTest {
         runTest {
             choice().remindDraft({}, monday)
             assertEquals(emptyList(), all())
+            assertEquals(emptyList(), toasts.messages)
         }
+
+    @Test
+    fun undoTakesTheReminderBack() =
+        runTest {
+            choice().remind(listOf(lunch, message("m2")), monday)
+            assertEquals("Reminds you tomorrow, 8:00", toasts.messages.single().text)
+            undo()
+            assertEquals(emptyList(), all())
+        }
+
+    @Test
+    fun undoBringsTheReplacedTimeBack() =
+        runTest {
+            val choice = choice()
+            choice.remind(listOf(lunch), monday)
+            val before = all()
+            now += 1.minutes
+            choice.remind(listOf(lunch), LocalDateTime(2026, 10, 20, 8, 0))
+            assertEquals("Reminds you on Tue Oct 20, 8:00", toasts.messages.single().text)
+            undo()
+            assertEquals(before, all())
+        }
+
+    @Test
+    fun undoReachesTheReminderThatTwoEmailsOfOneConversationReplaced() =
+        runTest {
+            val choice = choice()
+            val first = lunch.copy(conversation = conversationOf(emptyList()))
+            val second = message("m2").copy(conversation = first.conversation)
+            choice.remind(listOf(first), monday)
+            val before = all()
+            now += 1.minutes
+            choice.remind(listOf(first, second), LocalDateTime(2026, 10, 20, 8, 0))
+            undo()
+            assertEquals(before, all())
+        }
+
+    @Test
+    fun undoLeavesMailAloneWhoseReminderIsGone() =
+        runTest {
+            val choice = choice()
+            choice.remind(listOf(lunch), monday)
+            now += 1.minutes
+            choice.remind(listOf(lunch), LocalDateTime(2026, 10, 20, 8, 0))
+            reminders.drop(MessageKey(ADA_LOGIN.id, "m1"))
+            undo()
+            assertEquals(emptyList(), all())
+        }
+
+    @Test
+    fun undoFollowsADraftToItsNextCopy() =
+        runTest {
+            val choice = choice()
+            val stored = MessageKey(ADA_LOGIN.id, "draft1")
+            val next = stored.copy(emailId = "draft2")
+            choice.remindDraft({ use -> use(stored) }, monday)
+            now += 1.minutes
+            choice.remindDraft({ use -> use(stored) }, LocalDateTime(2026, 10, 20, 8, 0))
+            reminders.moved(stored, next)
+            undo()
+            assertEquals(listOf("draft2" to Instant.parse("2026-10-19T08:00:00Z")), all().map { it.emailId to it.at })
+        }
+
+    @Test
+    fun aSentDraftNeitherShowsNorGetsBackItsDraftsTime() =
+        runTest {
+            val choice = choice()
+            reminders.set(reminder("m1", now + 1.minutes).copy(draft = true))
+            assertNull(choice.chosen(listOf(lunch), all()))
+
+            choice.remind(listOf(lunch), monday)
+            assertEquals(monday, choice.chosen(listOf(lunch), all()))
+            undo()
+            assertEquals(emptyList(), all())
+        }
+
+    @Test
+    fun removingAReminderSaysNothing() =
+        runTest {
+            reminders.set(reminder("m1", now))
+            choice().remind(listOf(lunch), at = null)
+            choice().remindDraft({ use -> use(MessageKey(ADA_LOGIN.id, "draft1")) }, at = null)
+            assertEquals(emptyList(), toasts.messages)
+        }
+
+    /** Taps Undo in the newest toast. */
+    private fun TestScope.undo() {
+        toasts.messages
+            .last()
+            .action
+            ?.onClick
+            ?.invoke()
+        runCurrent()
+    }
 
     private suspend fun all() = reminders.load().values.toList()
 
-    private fun TestScope.choice() =
-        ReminderChoice(reminders, this, { Instant.parse("2026-10-18T08:00:00Z") }) { TimeZone.UTC }
+    private fun TestScope.choice() = ReminderChoice(reminders, this, toasts, { dates }, { now }) { TimeZone.UTC }
 
     private fun message(id: String) = mailMessage(id, location = ADA_INBOX.copy(accountId = ADA_LOGIN.id), emailId = id)
 }

@@ -4,7 +4,6 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.jmapDecoding
 import com.otusfoss.core.jmap.login.JmapLogin
-import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.mail.mailAccount
@@ -32,8 +31,8 @@ import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 
 /**
- * The rows of single mails, read from [cache] like a list's. Only emails the cache lacks are asked
- * from the server, in one request per login; the [waiting] drafts come from the device.
+ * The rows of single mails, read from [cache] like a list's, which a load from the server first
+ * brings up to date. The [waiting] drafts come from the device.
  */
 internal class JmapMailRows(
     private val connections: JmapConnections,
@@ -72,7 +71,7 @@ internal class JmapMailRows(
         return InboxSnapshot(rows, gone = gone)
     }
 
-    /** Brings the emails of [ids] the cache lacks, and gives those the server does not have. */
+    /** Brings the emails [ids] up to date, and gives those the server does not have. */
     private suspend fun bring(
         login: JmapLogin,
         ids: Set<String>,
@@ -82,14 +81,8 @@ internal class JmapMailRows(
             if (mailboxes.cached(login.id).isEmpty()) mailboxes.of(connections.mailAccount(login))
             cache
                 .withAccount(login.id) { kept ->
-                    val lacking = ids - kept.read(login.id, CacheKind.Email, ids).keys
-                    if (lacking.isEmpty()) {
-                        emptySet()
-                    } else {
-                        waiting.changes.syncing(
-                            login.id,
-                        ) { lists(login, kept).bring(lacking) }
-                    }
+                    if (ids.isEmpty()) return@withAccount emptySet()
+                    waiting.changes.syncing(login.id) { lists(login, kept).bring(ids) }
                 }.map { MessageKey(login.id, it) }
                 .toSet()
         } catch (expected: JmapException) {

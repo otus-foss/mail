@@ -12,6 +12,7 @@ import com.otusfoss.mail.feature.inbox.domain.searchMessages
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.INBOX_AND_RECEIPTS
 import com.otusfoss.mail.testing.adaLogins
+import com.otusfoss.mail.testing.at
 import com.otusfoss.mail.testing.emailAt
 import com.otusfoss.mail.testing.noReplyReminder
 import com.otusfoss.mail.testing.reminder
@@ -20,6 +21,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -74,6 +77,20 @@ class RemindersSourceTest {
             reminders.set(reminder("gone", monday))
             assertEquals(emptyList(), page())
             assertEquals(listOf("m1"), reminders.load().keys.map { it.emailId })
+        }
+
+    @Test
+    fun mailTrashedElsewhereLeavesThePageOnTheNextLoad() =
+        runTest {
+            val trash = """{"id": "t", "name": "Trash", "role": "trash"}"""
+            val server = FakeMailServer("$INBOX_AND_RECEIPTS, $trash", emailAt("m1", 8))
+            val source = RemindersSource(server.source(adaLogins()), reminders) { zone }
+
+            suspend fun page() = source.messages(remindersScope, MailQuery()).messages.map { it.emailId }
+            reminders.set(reminder("m1", monday))
+            assertEquals(listOf("m1"), page())
+            server.update("m1") { it.at("mailboxIds/a", JsonNull).at("mailboxIds/t", JsonPrimitive(true)) }
+            assertEquals(emptyList(), page())
         }
 
     @Test

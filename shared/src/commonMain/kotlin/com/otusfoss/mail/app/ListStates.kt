@@ -56,7 +56,7 @@ internal class ListStates(
     /** What the list pages load, the Reminders page among them. */
     private val pageMail = RemindersSource(services.mail, services.reminders.kept)
 
-    val reminders = ReminderStates(services, edits) { behavior.behavior.list.inbox }
+    val reminders = ReminderStates(services, edits, dates) { behavior.behavior.list.inbox }
 
     val feed =
         feedIn(inboxScope, scope, RemindedMailSource(services.mail, services.reminders.kept) { inboxScope })
