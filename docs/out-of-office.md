@@ -28,7 +28,7 @@ A failed save shows what the server has, keeps the typed message, and stays in a
 **Retry**: "Couldn't turn on the reply", "Couldn't turn off the reply", or "Couldn't save the reply".
 
 - An emptied message is not saved while the reply is on. Leaving the page without a message turns
-  the reply off.
+  the reply off; a rotation does not count as leaving.
 - A reply whose last day has passed counts as off. Turning it on again removes its dates. Picking
   new dates does not turn it on.
 

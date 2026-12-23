@@ -66,7 +66,8 @@ class OutOfOfficeState(
                 read.mapNotNull { account ->
                     val id = account.accountId
                     val current = accounts.reply(id)
-                    val fresh = account.reply?.takeIf { versions[id] == before[id] && current == saved[id] }
+                    val edited = versions[id] != before[id] || (current != null && current != saved[id])
+                    val fresh = account.reply?.takeIf { !edited }
                     if (fresh != null) saved[id] = fresh
                     (fresh ?: current)?.let { ReplyAccount(id, account.accountName, it) }
                 }

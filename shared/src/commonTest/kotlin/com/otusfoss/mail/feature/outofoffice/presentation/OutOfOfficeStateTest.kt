@@ -169,6 +169,20 @@ class OutOfOfficeStateTest {
         }
 
     @Test
+    fun anAccountAddedAgainComesBack() =
+        runTest {
+            val state = state("ada" to AWAY)
+            server.stored.clear()
+            state.refresh()
+            runCurrent()
+            assertTrue(state.accounts.isEmpty())
+            server.stored["ada"] = AWAY.copy(message = "Back soon")
+            state.refresh()
+            runCurrent()
+            assertEquals("Back soon", state.accounts.reply("ada")?.message)
+        }
+
+    @Test
     fun theSettingsRowNamesWhoIsAway() =
         runTest {
             val dates = DateFormatter(DateFormatPreference.YearMonthDayDashes)

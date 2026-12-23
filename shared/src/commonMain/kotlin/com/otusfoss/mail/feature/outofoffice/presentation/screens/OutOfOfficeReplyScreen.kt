@@ -3,10 +3,10 @@ package com.otusfoss.mail.feature.outofoffice.presentation.screens
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.retain.RetainedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -43,7 +43,8 @@ fun OutOfOfficeReplyScreen(
     val reply = account.reply
     var pickingDates by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state, account.id) { state.checkRules(account.id) }
-    DisposableEffect(state, account.id) { onDispose { state.leave(account.id) } }
+    // A rotation recreates the page without the user leaving it.
+    RetainedEffect(state, account.id) { onRetire { state.leave(account.id) } }
     Subpage(OUT_OF_OFFICE, onBack) {
         accountLabel(listOf(account.name), state.accounts.size)?.let {
             Text(it, Modifier.padding(horizontal = PageTokens.textInset).semantics { heading() }, OtusColors.text2)
