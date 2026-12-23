@@ -37,7 +37,7 @@ internal object BlockWords {
     val tripEnd = foldedRegex("""(?:$TRIP_ENDS):?""")
     val doors = foldedRegex("""^(?:$DOOR_TIMES)""")
     val arrivalTime = foldedRegex("""^(?:an|arr\.?|arrival|arrivee|arrivo) """)
-    val bareTime = foldedRegex("""(?:(?:ab|dep\.?) )?\d{1,2}[:.h]\d\d(?: ?(?:uhr|am|pm))?""")
+    val bareTime = foldedRegex("""(?:(?:ab|dep\.?|$LEAVING):? )?\d{1,2}[:.h]\d\d(?: ?(?:uhr|am|pm))?""")
     val departing = foldedRegex("""(?:$SETTING_OFF):?""")
     val fromHeading = foldedRegex("""(?:von|from|ab|da|de):?""")
 

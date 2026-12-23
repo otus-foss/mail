@@ -48,6 +48,7 @@ class TripLegDatesTest {
             mail("Your van", "COLLECT\nSat 3 April 2027\n11:25\nDepot\nRETURN\nMon 5 April 2027\n11:00", out),
             mail("Dein Flug", "Abflug\nAadorf\n3. April 2027\n11:25", out),
             mail("Votre billet", "Départ\n3 avril 2027\n11:25", out),
+            mail("Votre voyage", "ALLER\nSamedi 3 avril 2027\nDépart 11:25 Aadorf\nArrivée 13:10 Buchs", out),
             mail("Il tuo biglietto", "ANDATA\nPorto Aadorf\nsab 3 aprile 2027\n11:25", out),
         )
 

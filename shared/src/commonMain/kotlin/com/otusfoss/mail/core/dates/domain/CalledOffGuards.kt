@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.SAME_SENTENCE
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
@@ -97,10 +98,10 @@ private val STEMS =
         listOf("closed", "geschloss", "haben zu", "ferm", "chius", "released")
 
 /** The dot in "27. Januar" ends no sentence. */
-private const val UNTIL_REFUSED = """(?:[^.!?]|(?<=\d)\.){0,60}?"""
+private const val UNTIL_REFUSED = """$SAME_SENTENCE{0,60}?"""
 
 private const val DROPPED =
-    """(?:[^.!?]|(?<=\d)\.){0,60}?(?<![\p{L}])""" +
+    """$SAME_SENTENCE{0,60}?(?<![\p{L}])""" +
         """(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben|gestrichen|gelöscht|annulliert)(?![\p{L}])"""
 
 private val OFF_WORDS =

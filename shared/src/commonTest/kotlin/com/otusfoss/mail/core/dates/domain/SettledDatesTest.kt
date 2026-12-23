@@ -127,6 +127,12 @@ class SettledDatesTest {
                 "Event 2027-03-27 19:30",
             ),
             mail(
+                "Order complete - The Brass Otters",
+                "You're going!\nYour tickets are in the app.\nTHE BRASS OTTERS\nFriday 26 March 2027\n" +
+                    "Doors 6.30 pm, show 7.30 pm\nThe Leeds date on 28 March has been cancelled.",
+                "Event 2027-03-26 19:30",
+            ),
+            mail(
                 "You're booked in",
                 "Hi Max, you're booked in!\nTrim with Leila\nSaturday 30 January 2027\n11:00 - 11:45",
                 "Event 2027-01-30 11:00 45m",

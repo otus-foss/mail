@@ -96,7 +96,10 @@ internal fun List<DateLine>.daysAtTheNamedTime(context: SourceContext): List<Tim
             ?: return emptyList()
     val ahead =
         flatMap { line -> line.dates.map { Triple(line, it, line.daysAhead(it, context)) } }
-            .filter { (_, _, days) -> days.isNotEmpty() }
+            .filter { (line, date, days) ->
+                // "The Leeds date on 14 November has been cancelled" names no second day to go to.
+                days.isNotEmpty() && nothingIsOff(line.folded.substring(line.sentence(date.range)))
+            }
     val oneDay = ahead.map { (_, _, days) -> days }.distinct().size == 1
     val timed = ahead.map { (line, date, days) -> TimedDay(line, date, atDate(date, start), days) }
     return timed.takeIf { oneDay }.orEmpty()

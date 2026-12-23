@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.SAME_SENTENCE
 import com.otusfoss.mail.core.text.foldedRegex
 
 /*
@@ -89,7 +90,7 @@ internal fun MatchResult.factRange(): IntRange {
  * "27. Januar" ends none.
  */
 internal const val GAP =
-    """(?:(?! (?:if|unless|when|wenn|falls|sofern|si|se) )(?:[^.!?]|(?<=\d)\.)){0,60}?(?<![\p{L}])"""
+    """(?:(?! (?:if|unless|when|wenn|falls|sofern|si|se) )$SAME_SENTENCE){0,60}?(?<![\p{L}])"""
 
 private const val EN_MUST =
     """(?:must|have to|had to|having to|need to|needed to|got to|(?:forced|obliged|compelled) to|going to have to|""" +

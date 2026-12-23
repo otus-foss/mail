@@ -91,7 +91,7 @@ private val SETTLED_FOR_READER =
             """you(?:'re| are| have been|'ve been) (?:all )?(?:booked|registered|confirmed|signed up|invited|""" +
             """down for|on the (?:list|guest list))|""" +
             """you(?:'ve| have) (?:booked|registered|signed up|got (?:a|your))|""" +
-            """you(?:'re| are) in(?=[:,!.])|""" +
+            """you(?:'re| are) (?:in(?=[:,!.])|going(?=[:!.]|$))|""" +
             """we(?:'ve| have) (?:booked|registered|reserved|entered|put|signed|saved|added) (?:you|your)|""" +
             """(?:look|looking) forward to (?:seeing|welcoming|""" +
             """having) you|come to (?:our|my) |booked you (?:on|onto|in)|""" +
