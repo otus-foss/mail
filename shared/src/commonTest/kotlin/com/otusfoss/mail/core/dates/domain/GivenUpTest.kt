@@ -24,6 +24,16 @@ class GivenUpTest {
         )
 
     @Test
+    fun aPlaceGivenToSomeoneElseTakesItBack() =
+        visitTakenBack(
+            "We had to give your place to someone else.",
+            "I've given your appointment to another patient.",
+            "Wir haben Ihren Platz anderweitig vergeben.",
+            "Nous avons dû donner votre place à quelqu'un d'autre.",
+            "Abbiamo dovuto dare il suo posto a un'altra persona.",
+        )
+
+    @Test
     fun somethingThatCameUpTakesItBack() =
         visitTakenBack(
             "Something has come up at work.",
@@ -38,5 +48,7 @@ class GivenUpTest {
             "We've removed you from our mailing list.",
             "Your cancellation fee cover starts today.",
             "If something has come up, just ring us.",
+            "After ten minutes we may have to give your place to someone else.",
+            "If you are late we have to give your place to someone else.",
         )
 }

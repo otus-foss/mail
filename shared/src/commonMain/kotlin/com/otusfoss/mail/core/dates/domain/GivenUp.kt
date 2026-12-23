@@ -66,6 +66,10 @@ private val GIVEN_UP =
             """assegnat[oa]|dat[oa]|gone) (?:to |à |a |an )?$FEW_WORDS(?:else|someone|somebody|another|other|""" +
             """jemand|andere[nr]?|autre|""" +
             """altr[oa])""",
+        """(?:gave|given|had to give|(?:ai|avons) (?:dû )?(?:donner|donné|attribuer|attribué)|""" +
+            """(?:ho|abbiamo) (?:dovuto )?(?:dare|dato|assegnare|assegnato)) (?:your|votre|ta|(?:il|la) (?:suo|sua|""" +
+            """tuo|tua)) (?:$CALLED_OFF_THING|spot|place|posto) (?:to |à |a )$FEW_WORDS(?:un')?(?:else|someone|""" +
+            """somebody|another|quelqu'un|autre|qualcun|altr[oa])""",
         """(?:anderweitig|weiter) vergeben|(?:platz|termin|tisch) [^.!?]{0,20}?an jemand[^.!?]{0,30}? (?:gegangen|""" +
             """vergeben)""",
         """(?:pull|pulled|pulling|back|backing) out of|scrapp(?:ed|ing)|muss [^.!?]{0,30}?passen|l'impasse sur""",
@@ -92,6 +96,7 @@ private val GIVEN_UP =
 private val GIVEN_UP_STEMS =
     listOf("cancellation", "absage", "stornier", "abmeld", "annulation", "disdett", "cancellazion") +
         listOf("freed", "given away", "let go", "kalender", "terminplan", "freigegeb", "libere", "liberat") +
+        listOf("give your", "gave your", "given your", " dare ") +
         listOf("to cancel", "removed", "deleted", "taken you", "ausgetragen", "herausgenomm", "abgemeld") +
         listOf("ausgebucht", "instead", "stattdessen", "la place", "plutot", "invece") +
         listOf("retire", "enleve", "raye", "desinscri", "tolt", "cancellat", "rimoss", "depennat") +
