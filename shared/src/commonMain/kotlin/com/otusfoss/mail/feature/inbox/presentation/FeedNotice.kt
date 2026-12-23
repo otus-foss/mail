@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -17,7 +20,11 @@ internal class FeedNotice(
         private set
     private var reported: String? = null
 
+    private val reports = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val failures: Flow<String> = reports.asSharedFlow()
+
     fun report(text: String) {
+        reports.tryEmit(text)
         reported = text
         shown = text
     }

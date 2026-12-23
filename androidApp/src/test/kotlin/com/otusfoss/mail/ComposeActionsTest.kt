@@ -80,9 +80,7 @@ class ComposeActionsTest {
                                     MessageScreen(
                                         opened.message,
                                         messageActions,
-                                        null,
                                         read,
-                                        emptySet(),
                                         opened.close,
                                     )
                                 }

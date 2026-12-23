@@ -87,14 +87,11 @@ class ReadDisplay(
 )
 
 /**
- * The folders of a message's account as the Read view names them. [cameFrom] is the folders the
- * list shows the message from, which the lines leave out; empty without a folder context.
- * [newFolder] shows the New folder sheet for an account until it runs its `onDismiss`; null where
- * folders cannot be made.
+ * The folders of a message's account as the Read view names them. [newFolder] shows the New folder
+ * sheet for an account until it runs its `onDismiss`; null where folders cannot be made.
  */
 class ReadFolders(
     val of: (MailMessage) -> List<MessageFolder>,
-    val cameFrom: (MailMessage) -> Set<String>,
     val newFolder: NewFolderSheet?,
 )
 
@@ -176,11 +173,11 @@ class ReadCategories(
  * The Read view's [toasts], and [launch], which runs work in the process's scope, so an
  * unsubscribe sent once its Undo toast closes still runs after the page, or the activity, has
  * closed. [unsubscriptions] knows which lists the user left, here or on the Subscriptions page, and
- * [archived] whose older mail went too, so a reopened message's line stands where it did.
+ * [copiedCodes] knows which mails had their code copied.
  */
 class ReadEffects(
     val toasts: ToastState,
     val launch: (suspend () -> Unit) -> Unit,
-    val archived: ArchivedNewsletters,
+    val copiedCodes: CopiedCodes,
     val unsubscriptions: Unsubscriptions = Unsubscriptions(),
 )

@@ -36,6 +36,7 @@ class UnsubscribeFlowTest {
     private val toasts = ToastState()
     private val kept = Unsubscriptions()
     private val opened = mutableListOf<String>()
+    private val onceLeft = mutableListOf<String>()
     private val flow =
         UnsubscribeFlow(
             Unsubscriber { _, _ ->
@@ -44,7 +45,8 @@ class UnsubscribeFlowTest {
             },
             kept,
             toasts,
-            tasks::add,
+            onLeft = { onceLeft += it.id },
+            launch = tasks::add,
         )
 
     private fun unsubscribe(how: Unsubscribe = oneClick) = flow.unsubscribe(message, how, opened::add)
@@ -69,6 +71,7 @@ class UnsubscribeFlowTest {
             assertEquals(1, requests)
             assertEquals(true, left())
             assertEquals(setOf(key), kept.left.value.confirmed.keys)
+            assertEquals(listOf(message.id), onceLeft)
         }
 
     @Test
@@ -101,6 +104,7 @@ class UnsubscribeFlowTest {
             closeToast()
             assertEquals("Couldn't unsubscribe. Try again.", toasts.messages.last().text)
             assertEquals(false, left())
+            assertEquals(emptyList(), onceLeft)
             assertNull(flow.webPage)
         }
 

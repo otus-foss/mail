@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.dateformat.clockTime
 import com.otusfoss.core.dateformat.shortWeekday
-import com.otusfoss.core.designsystem.mail.read.components.ShipmentLine
+import com.otusfoss.core.designsystem.mail.read.components.ShipmentItem
 import com.otusfoss.core.designsystem.mail.read.components.ShipmentUpdate
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
@@ -32,11 +32,11 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 /**
- * The parcel [page] is about. A grouped parcel's line stays open from one of its mails to the next,
+ * The parcel [page] is about. A grouped parcel stays open from one of its mails to the next,
  * since the updates in it turn the pages.
  */
 @Composable
-internal fun ParcelLine(
+internal fun ParcelItem(
     lines: PageLines,
     page: MailMessage,
     parcel: PageFact.Parcel,
@@ -45,7 +45,7 @@ internal fun ParcelLine(
     val scope = rememberCoroutineScope()
     val shipment = parcel.shipment
     val open = lines.state.openLines
-    val owner = if (lines.grouped) lines.source.row.id else page.id
+    val owner = lines.parcelOwner(page)
     var copied by remember(page.id, shipment.number) { mutableStateOf(false) }
     val copy =
         UiAction(
@@ -55,10 +55,11 @@ internal fun ParcelLine(
             scope.launch {
                 clipboard.setClipEntry(plainTextClip("Tracking number", shipment.number, sensitive = true))
                 copied = true
+                lines.act.sayCopied()
             }
         }
-    ShipmentLine(
-        shipment.stage?.label ?: "Parcel",
+    ShipmentItem(
+        shipment.stageLabel,
         shipment.number,
         copy,
         track = UiAction("Open tracking") { lines.act.openLink(shipment.url) },
@@ -66,8 +67,15 @@ internal fun ParcelLine(
         onToggle = { open.toggle(owner, PageLine.Parcel) },
         estimate = shipment.expectedArrival?.label(LocalDateFormatter.current),
         updates = parcel.updates,
+        copied = copied,
     )
 }
+
+/** Whose parcel is open: the row's when it groups several mails, else [page]'s. */
+internal fun PageLines.parcelOwner(page: MailMessage): String = if (grouped) source.row.id else page.id
+
+/** Where the parcel is, or only what it is while no mail said. */
+internal val Shipment.stageLabel: String get() = stage?.label ?: "Parcel"
 
 /**
  * What each page of a grouped parcel reports, newest first by page id: its body's shipment once

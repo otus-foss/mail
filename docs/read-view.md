@@ -1,29 +1,49 @@
 # Read view
 
-An open mail gives its text the screen. Everything Mail knows about the mail sits in one surface
-above the text (`ReadLines`), a 48 dp line each, and scrolls away with it. Nothing but the header and
-the [action bar](action-bar.md) stays in place.
+An open mail gives its text the screen. What Mail knows about the mail sits above the text
+(`ReadLines`) and scrolls away with it: one item on a card, then a quiet row of words. Nothing but
+the header and the [action bar](action-bar.md) stays in place.
 
-## Lines
+## The item
 
-The lines come in this order, and a mail shows only the ones it has:
+The item is the one thing the mail is opened for. `pageFacts` lists what the page has in this order,
+and the first that still needs the user is the item (`arranged`):
 
-| Line | Says | Tap or button |
+| Item | Says | Tap or button |
 | --- | --- | --- |
-| Messages | "5 of 6 messages", with the conversation's other folders, else "Latest" on the newest | Grows into the list of messages over the page |
+| Failed delivery | "Not delivered to Martin Keller" over the server's reason, or "Not delivered to Martin and 2 others" | Opens the server's reply |
+| [One-time code](codes.md) | The code and "One-time code" | **Copy**, then **Delete** |
+| [Invitation](jmap.md#invitations) | The time, whether the user is free, and the answers | Opens the day |
+| [Parcel](tracking.md) | The stage and the estimated arrival | Opens the number, **Open tracking**, and earlier updates |
 | No reply | "No reply yet" and "Sent a week ago", on mail a [reminder](reminders.md#mail-without-a-reply) brought back | |
-| Failed delivery | "Not delivered to Anna Berg and 2 others" | Opens the server's reply |
-| What it is about | One of a [one-time code](codes.md), a [parcel](tracking.md), an [invitation](jmap.md#invitations), a mailing list, or "Also in Invoices" | Copy, open, answer, Unsubscribe, or the Folders sheet |
-| Attachments | One file by name and size, or the count and their total size | **Save**, or opens a row for each file and **Save all** |
-| Images | "Images blocked for privacy" or "Images shown" | **Show** or **Hide** |
 
-`pageFact` picks the one line for what the mail is about, in the order of the table. A mailing list
-and other folders show only on a mail that is not part of a conversation. A notice, such as when a
-scheduled mail goes out, is a caption above the surface.
+An answered invitation, a delivered parcel, and a code that was copied before the mail was opened
+again are settled, so they are words. A parcel's word opens it as the item, and closing it makes it a
+word again.
 
-A line opens its room as it comes and closes it as it goes (`LineSlot`), so the text slides. An HTML
-body gets the most room its lines can take when it loads (`PageLines.room`), because a page loads
-again to get more.
+## The row of words
+
+`pageWords` gives the row its words in this order, each only where it applies:
+
+1. The files: one file by its name with a save symbol, or "3 files", which opens a card with a row
+   for each file and **Save all**.
+2. The conversation: "6 messages" on the newest mail and "4 of 6" on an older one. It grows into the
+   list of messages over the page.
+3. What else the mail is about: "Accepted", "Delivered", a code, or a second thing that would be an
+   item on its own.
+4. The images: **Show images** while they are blocked, and how the
+   [relay](network.md#through-the-image-relay) is doing. Once the images show, the word leaves and
+   **Hide images** is in More actions.
+
+Where the row runs out of room, a file's name fades out and "4 of 6" becomes "4". Large text wraps
+the row.
+
+The mail's other folders are in the panel. Leaving a mailing list is in More actions; see
+[Unsubscribe](action-bar.md). A change the server refused shows as a toast over the open mail.
+
+A card opens its room as it comes and closes it as it goes (`LineSlot`), so the text slides. An HTML
+body gets the most room they can take when it loads (`PageLines.room`), because a page loads again to
+get more.
 
 The messages and the invitation's day grow over the page (`GrownLineOverlay`) and dim it. Back closes
 them first, then the panel, then the mail.
@@ -31,9 +51,9 @@ them first, then the panel, then the mail.
 ## Header
 
 `HeaderShrink` shrinks the header to Back, one line of the subject, and **More actions** once the page
-scrolls down past the header's room. Scrolling up brings back the full header, and in a conversation
-the messages line stays pinned under it until the page is back at its top.
+scrolls down past the header's room. Scrolling up brings back the full header, and the words for the
+files and the messages stay pinned under it until the page is back at its top.
 
 Pulling the header down opens the panel, at either size. The expanded stop shows the details and
 Move, and the full stop adds how the mail was delivered, its file list, and its source. Files are
-not on the expanded stop, since their line is on the page.
+not on the expanded stop, since their word is on the page.

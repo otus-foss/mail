@@ -8,22 +8,24 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.people.elements.decodeImage
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailingList
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
 import com.otusfoss.mail.core.messages.presentation.drawable
 import com.otusfoss.mail.core.newsletters.domain.LeftNewsletters
 import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
+import com.otusfoss.mail.core.newsletters.presentation.UNSUBSCRIBED
 import com.otusfoss.mail.core.newsletters.presentation.UnsubscribeFlow
+import com.otusfoss.mail.feature.read.domain.Newsletters
 import com.otusfoss.mail.feature.read.presentation.AttachmentTransfers
+import com.otusfoss.mail.feature.read.presentation.CopiedCodes
 import com.otusfoss.mail.feature.read.presentation.InviteCards
-import com.otusfoss.mail.feature.read.presentation.NewsletterStep
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * What the lines above a page's text do with its files and its mailing list. Downloads and requests run
- * in the process's scope, so they finish after the page closes, and say how they went in a toast.
+ * What the item and the words above a page's text do, and how the page leaves its mailing list.
+ * Downloads and requests run in the process's scope, so they finish after the page closes, and say
+ * how they went in a toast.
  * A file is downloaded to the device once, for its thumbnail, Open, and Save alike; see
  * [AttachmentTransfers]. [left] holds the lists the user left. [openLink] opens a web page outside the
  * app. Show the web prompt of [leaving] once beside them.
@@ -34,14 +36,14 @@ internal class ReadLineActions(
     internal val openLink: (String) -> Unit,
 ) {
     private val toasts get() = read.effects.toasts
-    private val archived get() = read.effects.archived
     internal val transfers =
         AttachmentTransfers(read.services.files.downloads, read.services.files.saved, toasts, read.effects.launch)
 
-    /** How the newsletter line leaves a list; null without newsletter services. */
+    /** How More actions leaves a mailing list; null without newsletter services. */
     internal val leaving =
         read.services.newsletters?.let {
-            UnsubscribeFlow(it, read.effects.unsubscriptions, read.effects.toasts, read.effects.launch)
+            val effects = read.effects
+            UnsubscribeFlow(it, effects.unsubscriptions, effects.toasts, ::offerArchive, effects.launch)
         }
 
     /** Opening, saving, and saving every one of [files] of [message]. */
@@ -96,26 +98,19 @@ internal class ReadLineActions(
     /** Why a mail came back; null where nothing keeps reminders. */
     val reminders get() = read.services.reminders
 
-    /** Where the newsletter line of [message], whose list takes [how], stands. */
-    fun step(
+    /** The mails whose code the user copied. */
+    val copiedCodes: CopiedCodes get() = read.effects.copiedCodes
+
+    /** Confirms a copy that leaves no other mark. */
+    fun sayCopied() = toasts.show(ToastMessage("Copied", group = CopiedToast))
+
+    /** Whether the user still gets the list of [message], which takes [how]. */
+    fun subscribed(
         message: MailMessage,
         how: Unsubscribe,
-    ): NewsletterStep =
-        when {
-            !left.value.covers(
-                SubscriptionKey.of(message, how),
-                message.received.instant(),
-            ) -> NewsletterStep.Subscribed
+    ): Boolean = !left.value.covers(SubscriptionKey.of(message, how), message.received.instant())
 
-            message in archived -> NewsletterStep.Archived
-
-            else -> NewsletterStep.Unsubscribed
-        }
-
-    /** The mailing list [message] came from; null when it is from none or the server failed. */
-    suspend fun list(message: MailMessage): MailingList? = read.services.newsletters?.list(message)
-
-    /** Unsubscribes from [message]'s list; its [step] shows that at once. */
+    /** Unsubscribes from [message]'s list, then offers to archive its older mail. */
     fun unsubscribe(
         message: MailMessage,
         how: Unsubscribe,
@@ -123,28 +118,30 @@ internal class ReadLineActions(
         leaving?.unsubscribe(message, how, openLink)
     }
 
-    /**
-     * Archives the [list]'s older mail, after unsubscribing. The line goes at once and the mail
-     * moves only when the Undo toast closes, as with [unsubscribe].
-     */
-    fun archiveOlder(
-        message: MailMessage,
-        list: MailingList,
-    ) {
+    private suspend fun offerArchive(message: MailMessage) {
         val lists = read.services.newsletters ?: return
-        archived.add(message)
-        val undo = UiAction("Undo") { archived.remove(message) }
+        val older = lists.list(message)?.olderIds.orEmpty()
+        if (older.isEmpty()) return
+        val archive = UiAction("Archive ${older.size}") { archive(lists, message.location.accountId, older) }
+        toasts.show(ToastMessage(UNSUBSCRIBED, archive))
+    }
+
+    /** Archives [emailIds] of a list the user left, once the Undo toast closes, as with [unsubscribe]. */
+    private fun archive(
+        lists: Newsletters,
+        accountId: String,
+        emailIds: List<String>,
+    ) {
         val archive = {
             read.effects.launch {
-                if (!lists.archive(message.location.accountId, list.olderIds)) {
-                    archived.remove(message)
-                    toasts.show(ToastMessage("Couldn't archive them. Try again."))
-                }
+                if (!lists.archive(accountId, emailIds)) toasts.show(ToastMessage("Couldn't archive them. Try again."))
             }
         }
-        toasts.show(ToastMessage("Archived", undo, onClose = archive))
+        toasts.show(ToastMessage("Archived", UiAction("Undo") {}, onClose = archive))
     }
 }
+
+private data object CopiedToast
 
 /** The largest image the app downloads only to show its picture, on Wi-Fi, which fits most phone photos. */
 private const val THUMBNAIL_MAX_BYTES = 20L * 1024 * 1024

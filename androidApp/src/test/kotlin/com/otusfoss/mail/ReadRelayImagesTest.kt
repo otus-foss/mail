@@ -64,7 +64,7 @@ class ReadRelayImagesTest {
         compose.show {
             OtusTheme {
                 ProvideTextStyle(panelTextStyle()) {
-                    MessageScreen(fixtures.digest, fixtures.actions(), null, context, emptySet(), onClose = {})
+                    MessageScreen(fixtures.digest, fixtures.actions(), context, onClose = {})
                 }
             }
         }
@@ -102,7 +102,7 @@ class ReadRelayImagesTest {
     fun showingABlockedMessageLoadsThroughTheRelay() {
         open(RemoteImages.Never, ImageRoute.OtusRelay)
         assertFalse("A blocked message keeps its placeholder", digestLoads.any { CHART in it })
-        compose.onNodeWithText("Show").performClick()
+        compose.onNodeWithText("Show images").performClick()
         compose.waitFor { images.loads.isNotEmpty() }
         assertEquals(listOf(CHART), images.loads.single().second)
         assertFalse("The web view never fetches", CountingWebView.loads.any { CHART in it })

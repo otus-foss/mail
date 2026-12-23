@@ -43,9 +43,9 @@ sent mail then has a reminder like any other, with its own reason. It differs in
 - The row shows the avatar of who did not reply and, in place of the people, "No reply from Mara
   König", or "No reply from Mara König +2" for several. Once opened, it reads like any sent mail and
   keeps its place and the avatar.
-- The opened mail says "No reply yet" and when it was sent in a line above its text, also when it is
+- The opened mail says "No reply yet" and when it was sent on a card above its text, also when it is
   opened again.
-- A reply after the mail came back takes away the reminder, its place in the list, the line, and the
+- A reply after the mail came back takes away the reminder, its place in the list, the card, and the
   notification.
 - The notification has the subject as its title and the row's line as its text.
 - The Reminders page lists it like any other sent mail, with the time it is checked. **Remind me** there

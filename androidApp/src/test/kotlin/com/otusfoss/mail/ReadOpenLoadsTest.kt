@@ -90,7 +90,7 @@ class ReadOpenLoadsTest {
         compose.show {
             OtusTheme {
                 ProvideTextStyle(panelTextStyle()) {
-                    MessageScreen(row, fixtures.actions(), null, context, emptySet(), onClose = {})
+                    MessageScreen(row, fixtures.actions(), context, onClose = {})
                 }
             }
         }
@@ -146,15 +146,14 @@ class ReadOpenLoadsTest {
     }
 
     @Test
-    fun theNewsletterStripsStepsKeepTheLoadedPage() {
-        open(fixtures.digest, content = fixtures::content)
-        tap("Unsubscribe")
-        tap("Archive 23")
+    fun openingAndClosingTheFilesKeepsTheLoadedPage() {
+        open(fixtures.digest) { fixtures.content(it).copy(attachments = fixtures.attachments) }
+        repeat(2) { tap("3 files") }
         assertEquals("Loads of the digest's page", 1, loadsOf("Your weekly digest"))
     }
 
     @Test
-    fun aStripThatArrivesLaterKeepsTheLoadedPage() {
+    fun anItemThatArrivesLaterKeepsTheLoadedPage() {
         val failed = CompletableDeferred<List<FailedDelivery>>()
         val sent = fixtures.digest.copy(location = fixtures.digest.location.copy(mailboxIds = setOf("se")))
         open(sent, setup = { sentWith(Deliveries { failed.await() }) }, content = fixtures::content)
@@ -167,7 +166,7 @@ class ReadOpenLoadsTest {
     /** The message is in Sent, whose pages report the recipients that [deliveries] says were not reached. */
     private fun ReadContextBuilder.sentWith(deliveries: Deliveries) {
         val sentFolder = MessageFolder("se", listOf("Sent"), role = MailboxRole.Sent)
-        folders = ReadFolders(of = { listOf(sentFolder) }, cameFrom = { emptySet() }, newFolder = null)
+        folders = ReadFolders(of = { listOf(sentFolder) }, newFolder = null)
         services =
             ReadServices(
                 newsletters = null,
