@@ -56,11 +56,13 @@ class SidebarLayoutTest {
                 SidebarPin.Contacts,
                 scheduled,
                 SidebarPin.Reminders,
+                SidebarPin.Subscriptions,
                 SidebarPin.Upcoming,
             ),
             saved.pinned,
         )
-        val unpinned = saved.copy(pinned = saved.pinned - SidebarPin.introduced.toSet())
+        val introduced = SidebarPin.introduced.toSet()
+        val unpinned = saved.copy(pinned = saved.pinned - introduced)
         assertEquals(unpinned, SidebarLayout.decode(SidebarLayout.encode(unpinned)))
     }
 
@@ -68,7 +70,8 @@ class SidebarLayoutTest {
     fun aSavedLayoutGetsUpcomingLastSoNoTileMoves() {
         val saved =
             SidebarLayout.decode(
-                "pinned=inbox,role:sent,folder:work\noffered=contacts,inbox,role:scheduled,reminders",
+                "pinned=inbox,role:sent,folder:work\n" +
+                    "offered=contacts,inbox,role:scheduled,reminders,subscriptions",
             )
 
         assertEquals(

@@ -13,6 +13,8 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | Destination | Contacted | Default | Can be turned off |
 | --- | --- | --- | --- |
 | The account's JMAP server | Sign-in and all mail work | On | Only by removing the account |
+| Fastmail, `api.fastmail.com` and `www.fastmailusercontent.com` | Sign in with Fastmail, and that account's mail work | Off | Not signing in with Fastmail |
+| A server's authorization server | Looking for sign-in in the browser at setup; that sign-in, token renewal, and account removal | Off | Signing in with an app password stops all but the look at setup |
 | Hosts the user approved at sign-in | API or blob calls the session points there | Off | Not approved means not contacted |
 | Remote content in a message | Opening a message that may load it, with Load images through › Directly | Contacts only | Load images › Never |
 | Message images, through the image relay | New mail syncing, never opening it, with a relay chosen | Off | Load images through › Directly, or Load images › Never |
@@ -26,7 +28,7 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | A UnifiedPush app's server | Android push with that app chosen | Off | Notifications › Off |
 | The APNs bridge and Apple | iOS push with Apple Push chosen | Off | Notifications › Off |
 | `api.github.com` and GitHub downloads | Nightly app launch and update | Nightly only | No; other builds never check |
-| A list's one-click unsubscribe address | A tap on Unsubscribe, when no mail can be sent | — | Not tapping |
+| A list's one-click unsubscribe address | A tap on Unsubscribe, when no mail can be sent; never for listing | — | Not tapping |
 | Links the user taps | Only on a tap, in another app | — | Not tapping |
 
 ## The JMAP server
@@ -39,7 +41,8 @@ Every account talks to one JMAP server (RFC 8620), at the address typed on the s
   [`JmapServerAddress.kt`](https://github.com/otus-foss/core/blob/main/accounts/src/commonMain/kotlin/com/otusfoss/core/accounts/domain/JmapServerAddress.kt).
 - **When:** on the sign-in page, half a second after the typed address stops changing and looks
   like a host, a request without credentials asks whether it answers like a JMAP server. Then at
-  sign-in, on every inbox, folder, search, read, send, contact, and rule action, and
+  sign-in, on every inbox, folder, search, read, send, contact, and rule action, when
+  [Subscriptions](subscriptions.md) opens or is pulled down, and
   in the background: the Android check about every 15 minutes
   ([`JmapNewMailChecker.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/notifications/data/JmapNewMailChecker.kt)),
   [`OutboxWorker`](../androidApp/src/main/kotlin/com/otusfoss/mail/OutboxWorker.kt) once the network
@@ -50,14 +53,30 @@ Every account talks to one JMAP server (RFC 8620), at the address typed on the s
   alerted mail when it comes on screen and when it finds a change there, to remove the alerts of
   mail read elsewhere. See [JMAP](jmap.md) and [notifications](notifications.md).
 - **Sends:** nothing but the request itself on the sign-in page's check. After that, the username
-  and password as HTTP Basic on every request, or a stored bearer token
+  and password as HTTP Basic on every request, or the access token of a sign-in with a provider
   ([`JmapAuth.kt`](https://github.com/otus-foss/core/blob/main/jmap/src/commonMain/kotlin/com/otusfoss/core/jmap/JmapAuth.kt)),
   plus everything the user does with their mail: reads, changes, sent messages, uploads,
   contacts, Sieve scripts, and push subscriptions with the push endpoint and its keys.
 - **Off:** only by removing the account.
 
-Mail has no OAuth sign-in flow. `JmapAuth.Bearer` accepts an OAuth access token, but no Mail
-screen obtains one, so no OAuth endpoint is contacted.
+### Sign-in with a provider
+
+On Android, account setup also offers sign-in in the user's browser. Core's
+[decision 0024](https://github.com/otus-foss/core/blob/main/docs/decisions/0024-provider-sign-in.md)
+has the rules.
+
+- **Host:** for Fastmail, the fixed addresses on `api.fastmail.com` in
+  [`ProviderDeclaration.kt`](https://github.com/otus-foss/core/blob/main/accounts/src/commonMain/kotlin/com/otusfoss/core/accounts/data/ProviderDeclaration.kt).
+  For any other server, the authorization server its metadata names, which may be another host.
+- **When:** once a typed server answers like JMAP, Mail reads its OAuth metadata without
+  credentials: `/.well-known/oauth-protected-resource`, then `/.well-known/oauth-authorization-server`.
+  A tap on **Sign in with** registers the app at that server, except at Fastmail, and opens the
+  sign-in page in the browser. After that, Mail asks for tokens once, renews them shortly before they
+  end or when the server rejects one, and revokes them when the account is removed or signed in again.
+- **Sends:** the name Otus Mail, the redirect address, and the permissions it asks for at
+  registration; then the client id with the code and its proof, or with the refresh token. The
+  password is typed in the browser, so Mail never sees it.
+- **Off:** sign in with a server and an app password.
 
 ### Reading mail ahead for its dates
 
@@ -309,9 +328,11 @@ Mail sends nothing to these hosts itself, except the one-click unsubscribe reque
 
 ## Unsubscribing
 
-A tap on **Unsubscribe** leaves a list by the first route that works
-([`ListUnsubscriber.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/data/ListUnsubscriber.kt)).
-Mail in Spam shows no Unsubscribe.
+A tap on **Unsubscribe**, on an open mail or on the [Subscriptions](subscriptions.md) page, leaves a
+list by the first route that works
+([`ListUnsubscriber.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/newsletters/data/ListUnsubscriber.kt)).
+Mail in Spam shows no Unsubscribe. Listing subscriptions asks only the JMAP server and contacts no
+sender; their avatars follow the Website icons switch like everywhere else.
 
 - **By mail.** A list with a `mailto:` address gets one mail through the JMAP server. The list's
   host never sees the device.
@@ -327,7 +348,7 @@ Mail in Spam shows no Unsubscribe.
     the user wrote to for remote images.
 - **One-click request.** When no mail can be sent and the message has
   `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, Mail sends the HTTPS POST of RFC 8058 itself
-  ([`OneClickPost.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/data/OneClickPost.kt)).
+  ([`OneClickPost.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/newsletters/data/OneClickPost.kt)).
   - **Host:** the HTTPS address in the message's `List-Unsubscribe` header, which the sender wrote.
     It must be on port 443 at a public name, without a user or password. Any other address gets
     no request and opens as a web page.

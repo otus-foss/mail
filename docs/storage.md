@@ -27,6 +27,7 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   [read ahead](dates.md#reading-ahead) without keeping the body: its dates, the verified sender's
   registrable domain, the finder's version, and the blob id of a calendar file with what the server
   read in it; see [dates](dates.md#what-is-kept).
+- The newsletter mail the last [Subscriptions](subscriptions.md) load found, replaced by each one.
 - Each login's identities with their signatures, so Write offers the From addresses and signs a
   message offline, and Settings › Signatures lists them. A load that the server answers replaces
   them; one it does not answer returns the kept ones.
@@ -48,8 +49,8 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   use stays.
 - Tests, previews, and any platform without a driver use `InMemoryMailCache`.
 
-The device stores beside the cache, such as the outbox, waiting mail and contact changes, and
-folder settings, use the same split. Android keeps them in shared preferences, which the backup
+The device stores beside the cache, such as the outbox, waiting mail and contact changes, folder
+settings, and the newsletters the user left (account, list or sender, and when), use the same split. Android keeps them in shared preferences, which the backup
 rules leave out. iOS keeps each in a JSON file, `FileMapStore`, in `Application Support/stores`.
 That folder is marked to stay out of backups and its files take the protection class
 `NSFileProtectionCompleteUntilFirstUserAuthentication`. User defaults would be backed up, so the
@@ -70,7 +71,8 @@ serves the cache, every store, and the image cache.
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
   [reminders](reminders.md), waiting contact changes, folder settings, address pins, saved views,
   the [dates](dates.md) the user changed, removed, put away, or put in the calendar, where
-  [reading ahead](dates.md#reading-ahead) stands, mail states, push subscriptions, and the image
+  [reading ahead](dates.md#reading-ahead) stands, mail states, templates, push subscriptions, a
+  sign-in that waits for the browser, and the image
   relay's queue, states, and data count, whose image addresses name the recipient to senders, and
   its unspent Privacy Pass tokens, which are written at once. A store is kept as one sealed value,
   so its keys are hidden too. The own relay's static token is a credential and lives apart, like

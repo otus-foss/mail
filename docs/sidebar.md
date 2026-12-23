@@ -62,6 +62,9 @@ fills the sidebar for the chosen scope.
   [combined folders](folders.md#combined-folders).
 - **Reminders** is a page like Conversations: it lists the mail that waits for its
   [reminder](reminders.md), is pinned by default, and can be pinned, moved, and unpinned in Settings.
+- **Subscriptions** is a page like Conversations: it lists every account's
+  [newsletters](subscriptions.md), without a folder or a count, and is pinned after Reminders unless
+  the user moved it.
 - **Upcoming** lists the mail with a [date still coming](dates.md#the-upcoming-page). It is pinned
   by default, last among the mailboxes, so no tile moves in a saved layout, and it can be pinned,
   moved, resized, and unpinned like Reminders. It shows no count. While **Find dates in mail** is

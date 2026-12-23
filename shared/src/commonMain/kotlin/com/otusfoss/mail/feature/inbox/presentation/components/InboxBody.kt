@@ -87,6 +87,7 @@ private fun ConversationList(
             conversationRows(messages, frame.look, dateFormatter, today, mixed)
         }
     val ids = remember(messages) { messages.map { it.id } }
+    val currentMessages by rememberUpdatedState(messages)
     val currentIds by rememberUpdatedState(ids)
     val currentGestures by rememberUpdatedState(gestures)
     val selectionSwipe = rememberSelectionSwipe { currentGestures.onSelect(emptySet()) }
@@ -95,6 +96,7 @@ private fun ConversationList(
             listState,
             ids = { currentIds },
             selectedIds = { currentGestures.selectedIds },
+            startsAt = { id -> currentMessages.none { it.id == id && currentGestures.previews(it) } },
         ) { currentGestures.onSelect(it) },
         state = listState,
         contentPadding =
@@ -160,9 +162,10 @@ private fun LazyItemScope.ConversationItem(
         ConversationRow(
             message,
             model,
+            Modifier.placesPreview(gestures.preview, message),
             selection = selection,
             neighbors = entryNeighbors(index, ids.size),
-            onLongClick = { gestures.onToggle(message) },
+            hold = gestures.hold(message),
             onCodeCopied = { gestures.codeCopied(message, model.read) },
             onDate = { gestures.onDate(message, it) },
         ) { gestures.tap(message) }

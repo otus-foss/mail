@@ -43,10 +43,12 @@ internal fun ListPage(
     val messageActions = rememberMessageActions(states, feed, navigation)
     val mailboxSearch = mailboxSearch(states, base, feed)
     val searchFolders = rememberSearchFolders(base, feed, states)
+    val read = rememberReadContext(states, feed, navigation, page, rowLook.own, base.categories != null)
     InboxScreen(
         labeled,
         LocalDateFormatter.current,
-        navigation.openSidebar,
+        // A list reached from another page leads back to it instead of opening the sidebar.
+        if (page.parent != null) ({ navigation.back(page) }) else navigation.openSidebar,
         feed.status(connected = states.accounts.accounts.isNotEmpty()),
         onRefresh = { states.pulled(feed) },
         context =
@@ -63,16 +65,8 @@ internal fun ListPage(
                 filters = filters,
                 filterOptions = rememberFilterOptions(states, base, filters.applied),
                 rowLook = rowLook,
-                readView =
-                    rememberReadView(
-                        states,
-                        feed,
-                        navigation,
-                        page,
-                        messageActions,
-                        rowLook.own,
-                        base.categories != null,
-                    ),
+                readView = read.view(messageActions),
+                previewBody = read.previewBody(),
                 nudge = rememberNudge(states, labeled),
                 onLoadMore = feed::loadMore,
                 folderPage = rememberFolderPage(states, navigation),
@@ -83,6 +77,7 @@ internal fun ListPage(
                 searchPrompt = base.searchPrompt,
                 searchFolders = searchFolders,
                 views = viewActions(page, states, navigation),
+                navigationLabel = if (page.parent != null) "Back" else "Open navigation",
                 strips = if (page == MailPage.Inbox) outOfOfficeStrips(states) else emptyList(),
             ),
         messageActions = messageActions,

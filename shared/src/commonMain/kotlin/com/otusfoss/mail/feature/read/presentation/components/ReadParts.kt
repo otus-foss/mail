@@ -94,25 +94,19 @@ fun interface NewFolderSheet {
 
 /** How the pages look, once the account's known people have loaded for the image rule. */
 @Composable
-internal fun rememberPageLook(parts: ReadParts): ReadPageLook {
-    val account = parts.row.location.accountId
-    val toasts = parts.read.effects.toasts
+internal fun rememberPageLook(
+    read: ReadContext,
+    state: ReadState,
+    row: MailMessage,
+): ReadPageLook {
+    val account = row.location.accountId
+    val toasts = read.effects.toasts
     // The images toast's Show acts on this screen's pages, so the toast leaves with the screen.
     DisposableEffect(toasts) { onDispose { toasts.dismiss(ImagesPrompt) } }
     val known by produceState<Set<EmailAddressKey>?>(null, account) {
-        value =
-            parts.read.privacy.known
-                .addresses(account)
+        value = read.privacy.known.addresses(account)
     }
-    return ReadPageLook(
-        parts.read,
-        parts.state,
-        parts.row,
-        known,
-        parts.read.folders
-            .of(parts.row)
-            .associateBy { it.id },
-    )
+    return ReadPageLook(read, state, row, known, read.folders.of(row).associateBy { it.id })
 }
 
 /**

@@ -36,6 +36,9 @@ android {
         versionCode = providers.gradleProperty("otus.versionCode").map(String::toInt).getOrElse(1)
         versionName = providers.gradleProperty("otus.versionName").getOrElse("1.0")
         buildConfigField("String", "CHANNEL", "\"Dev\"")
+        // The address of Mail's client metadata document. Without it, a build does not offer Fastmail.
+        val fastmailClientId = providers.gradleProperty("otus.fastmail.clientId").getOrElse("")
+        buildConfigField("String", "FASTMAIL_CLIENT_ID", "\"$fastmailClientId\"")
         buildConfigField("String", "COMMIT", "\"${commit.get()}\"")
     }
     buildFeatures { buildConfig = true }

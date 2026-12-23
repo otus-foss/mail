@@ -2,8 +2,8 @@ package com.otusfoss.mail.feature.read.presentation
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.dates.domain.DatedMail
@@ -202,17 +202,18 @@ class ReadState(
 /** The newsletter strip: before unsubscribing, after it, and after archiving the older mail too. */
 enum class NewsletterStep { Subscribed, Unsubscribed, Archived }
 
-/** How far each message's newsletter strip got, by message id, while the app runs. */
+/** The messages whose newsletter strip archived the list's older mail, while the app runs. */
 @Stable
-class NewsletterSteps {
-    private val steps = mutableStateMapOf<String, NewsletterStep>()
+class ArchivedNewsletters {
+    private val ids = mutableStateSetOf<String>()
 
-    fun of(message: MailMessage): NewsletterStep = steps[message.id] ?: NewsletterStep.Subscribed
+    operator fun contains(message: MailMessage): Boolean = message.id in ids
 
-    fun set(
-        message: MailMessage,
-        step: NewsletterStep,
-    ) {
-        steps[message.id] = step
+    fun add(message: MailMessage) {
+        ids += message.id
+    }
+
+    fun remove(message: MailMessage) {
+        ids -= message.id
     }
 }

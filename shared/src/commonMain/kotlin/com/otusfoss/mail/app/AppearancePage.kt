@@ -72,8 +72,8 @@ internal fun MailListSettingsPage(
 }
 
 /**
- * Mail behavior, whose Sidebar, Filter panel, Action bar, Signatures, Out of office, and Storage
- * rows open their own pages, and whose swipes can move mail to any shared folder.
+ * Mail behavior, whose Sidebar, Filter panel, Action bar, Signatures, Templates, Out of office,
+ * and Storage rows open their own pages, and whose swipes can move mail to any shared folder.
  */
 @Composable
 internal fun MailBehaviorPage(

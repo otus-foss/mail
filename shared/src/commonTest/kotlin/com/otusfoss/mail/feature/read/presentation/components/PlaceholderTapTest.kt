@@ -13,7 +13,7 @@ import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.domain.LinkCheck
-import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
+import com.otusfoss.mail.feature.read.presentation.ArchivedNewsletters
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
@@ -96,16 +96,8 @@ class PlaceholderTapTest {
                 known = KnownPeople { emptySet() },
                 allowSender = {},
             ),
-            ReadServices(
-                null,
-                null,
-                null,
-                null,
-                ReadFiles(null, null, null),
-                null,
-                ReadSender(null),
-            ),
-            ReadEffects(toasts, launch = {}, NewsletterSteps()),
+            ReadServices(null, null, null, null, ReadFiles(null, null, null), null, ReadSender(null)),
+            ReadEffects(toasts, launch = {}, ArchivedNewsletters()),
             ReadDisplay(showQuotes = { false }, zen = { true }, setZen = {}),
             ReadReplies(OwnAddresses(emptyMap()), onCompose = {}),
         )

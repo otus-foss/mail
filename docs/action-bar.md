@@ -105,8 +105,9 @@ This page replaced the Material `AlertDialog` preview and its `MessageActionRow`
 
 ### Selection
 
-Long-pressing a row selects it. While any row is selected, tapping a row adds or removes it
-instead of opening it, and long-pressing toggles it too. Dragging up or down after a long press,
+**Select** in a held row's [preview](inbox.md#preview) selects the row. Holding a draft selects it at
+once, since it has no preview. While any row is selected, tapping a row adds or removes it
+instead of opening it, and holding toggles it too. Dragging up or down after that hold,
 without lifting the finger, gives every row passed the pressed row's new state: drag from a newly
 selected row to select a run of messages, or from a deselected row to clear them. Dragging back
 restores the rows the finger leaves, and holding near the list's top or bottom edge scrolls it.

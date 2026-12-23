@@ -3,7 +3,6 @@ package com.otusfoss.mail
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -73,7 +72,7 @@ class DateRemindThreadTest {
         // The list reads the date off its row, which is the newest mail.
         back()
         compose.waitForNode(hasText("Welcome"))
-        compose.onNodeWithText("Welcome").performTouchInput { longClick() }
+        compose.startSelecting("Welcome")
         app.button("All actions").performClick()
         compose.onNodeWithText("Remind me").performClick()
         compose.waitForNode(hasText("The day before"))

@@ -43,6 +43,7 @@ class MailPageSaverTest {
             listOf(
                 MailPage.Compose(ComposeRequest.New(), parent = MailPage.Folder("acc", "f1")),
                 MailPage.SignatureEditor("acc", "id-1"),
+                MailPage.TemplateEditor("t1"),
                 MailPage.OutOfOfficeReply("acc"),
                 MailPage.FolderDetail("acc", "f1"),
                 MailPage.FolderDetail("acc", "f1", sharedIn = "shared"),
@@ -54,5 +55,6 @@ class MailPageSaverTest {
                 MailPage.Contact(CardKey("login", "acc", "card")),
                 MailPage.ContactEditor(),
                 MailPage.ContactEditor(CardKey("login", "acc", "card")),
+                MailPage.SubscriptionMail("acc", "Gazette", listOf("news@example.org", "digest@example.org")),
             )
 }

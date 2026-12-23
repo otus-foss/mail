@@ -43,14 +43,14 @@ private fun PageContent(
     when (page) {
         MailPage.Inbox -> InboxPage(states, navigation)
         is MailPage.Compose -> ComposePage(page, states, back)
-        MailPage.Signatures -> SignaturesPage(states, navigation, back)
-        is MailPage.SignatureEditor -> SignatureEditorPage(page, states, back)
+        is MailPage.WritingPage -> WritingPageContent(page, states, navigation, back)
         MailPage.OutOfOffice, is MailPage.OutOfOfficeReply -> OutOfOfficePages(page, states, navigation, back)
         is MailPage.SettingsPage -> SettingsPageContent(page, states, settings, navigation, back)
         MailPage.Privacy, MailPage.AllowedSenders -> PrivacyPage(page, states, navigation, back)
         is MailPage.Pinned -> PinnedListPage(page, states, navigation)
         is MailPage.FolderMail -> FolderMailPage(page, states, navigation)
         is MailPage.View, is MailPage.ViewEditor -> ViewPages(page, states, navigation)
+        MailPage.Subscriptions, is MailPage.SubscriptionMail -> SubscriptionPages(page, states, navigation)
         MailPage.Contacts, is MailPage.Contact, is MailPage.ContactEditor -> ContactsPages(page, states, navigation)
     }
 }

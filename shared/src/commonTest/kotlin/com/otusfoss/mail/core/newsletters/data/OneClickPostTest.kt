@@ -1,6 +1,6 @@
-package com.otusfoss.mail.feature.read.data
+package com.otusfoss.mail.core.newsletters.data
 
-import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribeResult
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData

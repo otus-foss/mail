@@ -44,11 +44,11 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
 - `core/messages`: the shared message model in `domain` (messages, scopes, drafts, the action
   model, `EmailWriter`, and in `domain/quotes` the split between what a reply says and what it
   quotes), the writer and change queue in `data`, and in `presentation` the edits every list and
-  Read view observe, the action offers and bars, toasts, the Move sheet, and `MailClock`, the time
-  the screens follow. Its `data` also holds what more than one background reader of mail needs:
-  the mail created since a state, the request for a body, and passing over mail that does not read.
-  `app` moves the clock while Mail is on screen and provides it as
-  `LocalMailClock`; screens ask `mailToday()`, `mailHasPassed()`, and `mailZone()`.
+  Read view observe, the action offers and bars, toasts, the Move sheet, the sheet that picks a time
+  (`TimeSheet`), and `MailClock`, the time the screens follow. Its `data` also holds what more than
+  one background reader of mail needs: the mail created since a state, the request for a body, and
+  passing over mail that does not read. `app` moves the clock while Mail is on screen and provides it
+  as `LocalMailClock`; screens ask `mailToday()`, `mailHasPassed()`, and `mailZone()`.
 - `core/settings`: the settings models, their store, and the labels settings and lists share.
 - `core/calendars`: the user's calendars, for invitations and for any other event Mail saves: the
   calendar as pickers name it in `domain`, in `data` whether a login has calendars and which of them
@@ -58,6 +58,9 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
 - `core/categories`: the Inbox's categories that the list, the Read view, and settings share: the
   categories, a message's verdict and its reasons, the user's category settings, and their labels.
   The classifier that makes verdicts stays in `inbox`; see [categories](categories.md).
+- `core/newsletters`: leaving a mailing list, for the Read view and Subscriptions: its headers,
+  the mail and one-click routes, the flow with its Undo toast and web page prompt, and what the
+  user left; see [Subscriptions](subscriptions.md).
 - `core/codes`: finding the one-time code a message gives, which the Read view and alerts share;
   see [one-time codes](codes.md).
 - `core/dates`: the [dates a mail gives](dates.md), such as a booking's: the model and the rules
@@ -75,7 +78,8 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
 - `core/remoteimages`: remote images fetched ahead through the relay: finding them in a message,
   the fetcher, the cache, and their state in an open message. See [image relay](image-relay.md).
 - `core/reminders`: mail and drafts that come back at a time: the records, the due check and its
-  rules, the time sheet, and what the user's changes do to them. See [reminders](reminders.md).
+  rules, the reply lookup in `data`, the time sheet, and what the user's changes do to them. See
+  [reminders](reminders.md).
 - `core/cache`, `core/files`, `core/text`: the mail cache, picked, saved, and downloaded files,
   size text, and clipboard text.
 - `core/storage`: `StoreSpec` and `DeviceStore`, the typed app-private stores each feature
@@ -98,9 +102,10 @@ Features:
 - `inbox`: the message list, search, filters, the quick view, and list actions.
 - `read`: the Read view, bodies and HTML, headers, unsubscribe, newsletters, invitations, CID
   images, and attachment downloads. The inbox shows it through a `ReadView` the app supplies.
-- `compose`: drafts, sending, the outbox, signatures, and inline images.
+- `compose`: drafts, sending, the outbox, signatures, templates, and inline images.
 - `outofoffice`: each account's automatic reply. The folders feature keeps the rules running beside
   it through core's `RulesBesideReply`, and `app` puts its strip in the inbox as a `ListStrip`.
+- `subscriptions`: the newsletters in the user's mail; see [Subscriptions](subscriptions.md).
 - `mailsettings`: the Mail settings screens and the rows they declare once for the screens and
   settings search.
 - `sidebar`: sidebar mailboxes, counts, and the folder tree; destinations are `SidebarPin`s, which
@@ -110,8 +115,8 @@ Features:
 - `contacts`, `notifications` (alert data, push status, Apple push), and `updates`.
 
 Features never import each other. When two features need something, it moves to `core`; when a
-feature shows another's screen, as the inbox shows the Read view, it takes a slot that `app`
-fills. The checker applies the layer rules inside a core slice too.
+feature shows another's screen, as the inbox shows the Read view and its preview of a mail, it
+takes a slot that `app` fills. The checker applies the layer rules inside a core slice too.
 
 Dependency direction: app wiring may assemble every layer; presentation depends on domain; data
 implements domain contracts. Domain depends only on portable contracts and libraries. Core and

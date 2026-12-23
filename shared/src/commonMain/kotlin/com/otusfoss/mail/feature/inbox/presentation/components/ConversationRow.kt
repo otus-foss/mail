@@ -8,6 +8,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import com.otusfoss.core.avatar.ui.presentation.toChipAvatar
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactContentRow
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactRowText
@@ -25,6 +28,7 @@ import com.otusfoss.mail.core.codes.presentation.components.offers
 import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.pictured
 import com.otusfoss.mail.core.messages.presentation.components.SenderAvatar
 import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.core.tracking.domain.Shipment
@@ -40,7 +44,8 @@ import kotlin.time.Duration.Companion.seconds
  * second line with the code as a quick use; a tap copies it, says "Copied" for a moment, and runs
  * [onCodeCopied]. Once the code has ended the row shows what it shows for other mail. A shipping
  * notice can use the same spot to open tracking. Else a date the mail names takes it, and a tap
- * runs [onDate]; while the list is selecting it selects, as the rest of the row does.
+ * runs [onDate]; while the list is selecting it selects, as the rest of the row does. Holding the
+ * row does what [hold] says.
  */
 @Composable
 fun ConversationRow(
@@ -49,7 +54,7 @@ fun ConversationRow(
     modifier: Modifier = Modifier,
     selection: RowSelection? = null,
     neighbors: EntryNeighbors = EntryNeighbors(),
-    onLongClick: (() -> Unit)? = null,
+    hold: RowHold? = null,
     onCodeCopied: () -> Unit = {},
     onDate: (DatedMail) -> Unit = {},
     onClick: () -> Unit,
@@ -90,17 +95,34 @@ fun ConversationRow(
         text = text,
         read = model.read,
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.selectAction(hold?.onSelect),
         selection = selection,
         neighbors = neighbors,
         size = model.size,
-        onLongClick = onLongClick,
+        onLongClick = hold?.onHold,
+        onLongClickLabel = hold?.label,
     ) {
         BadgedAvatar(model.badge?.let { badge -> { PersonBadge(badge.toChipAvatar()) } }) {
-            SenderAvatar(message.sender, size = model.size.avatarSize)
+            SenderAvatar(message.pictured, size = model.size.avatarSize)
         }
     }
 }
+
+/** Offers [onSelect] to screen readers, for a row whose hold does something else. */
+private fun Modifier.selectAction(onSelect: (() -> Unit)?): Modifier =
+    if (onSelect == null) {
+        this
+    } else {
+        semantics {
+            customActions =
+                listOf(
+                    CustomAccessibilityAction(SELECT) {
+                        onSelect()
+                        true
+                    },
+                )
+        }
+    }
 
 @Composable
 private fun CompactRowText.withTracking(shipment: Shipment): CompactRowText {

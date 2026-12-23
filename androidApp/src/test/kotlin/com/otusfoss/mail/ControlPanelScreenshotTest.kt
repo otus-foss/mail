@@ -2,7 +2,6 @@ package com.otusfoss.mail
 
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -63,7 +62,7 @@ class ControlPanelScreenshotTest {
     @Test
     fun selecting() {
         compose.showControlInbox()
-        compose.onNodeWithText("Q4 launch plan").performTouchInput { longClick() }
+        compose.startSelecting("Q4 launch plan")
         compose.onNodeWithText("Notes from Thursday").performClick()
         compose.onNodeWithText("Launch numbers").performClick()
         compose.screenshot("control_panel/selecting")

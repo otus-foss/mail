@@ -19,6 +19,7 @@ import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.core.settings.presentation.AddressPinsState
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
 import com.otusfoss.mail.feature.inbox.presentation.SavedViewsState
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
@@ -84,8 +85,14 @@ internal class MailStates(
 
     val addressPins = AddressPinsState(services.stores.addressPins)
 
+    /** The templates Write inserts and Settings edits. */
+    val templates = TemplatesState(services.stores.templates)
+
     /** How long each account's mail stays on the device; a shorter time trims in [work]. */
     val storage = StorageState(behavior, services::storageUse, services::trimMail, services.work)
+
+    /** The newsletters page's rows, kept while the app runs. */
+    val subscriptions = subscriptionsState(services, behavior)
 
     fun cachedShipment(message: MailMessage) = services.bodies.cachedShipment(message)
 
@@ -111,7 +118,7 @@ internal class MailStates(
     val outOfOffice: OutOfOfficeState get() = services.outOfOffice
 
     val accounts: AccountsState =
-        AccountsState(services.accounts, scope) {
+        AccountsState(services.accounts, scope, services.signIns) {
             list.refreshAll()
             outOfOffice.refresh()
             contacts.reload()

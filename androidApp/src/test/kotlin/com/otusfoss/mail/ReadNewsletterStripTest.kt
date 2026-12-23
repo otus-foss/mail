@@ -45,6 +45,8 @@ class ReadNewsletterStripTest {
         open(older = 23)
         compose.onNode(button("Unsubscribe")).performClick()
         compose.waitForNode(button("Archive 23"))
+        // A button that took another's place takes no press for the time of a double tap.
+        compose.mainClock.advanceTimeBy(DOUBLE_TAP_MILLIS)
         tapAndStopMidway("Archive 23")
         compose.onNode(button("Archive 23")).assertExists()
         finishAndAwaitNo("Archive 23")
@@ -63,5 +65,6 @@ class ReadNewsletterStripTest {
     private companion object {
         /** Partway through the fold, which takes 240 ms. */
         const val MIDWAY_MILLIS = 100L
+        const val DOUBLE_TAP_MILLIS = 1_000L
     }
 }

@@ -49,7 +49,7 @@ is in no section and has no reason to be left out.
 | Mail behavior: inbox, pills, filter panel, list, categories and their senders, Read later | `inbox` | |
 | Mail behavior: sidebar, start page, letter index side | `sidebar` | |
 | Mail behavior: swipes and action bars | `actions` | |
-| Mail behavior: mark as read, quotes, full-screen reading, download ahead | `reading` | |
+| Mail behavior: mark as read, quotes, full-screen reading, download ahead, find dates | `reading` | |
 | Mail behavior: signature in replies, undo send | `writing` | |
 | Mail behavior: load images, photo details, avatars, screen, keyboard | `privacy` | |
 | Mail behavior: alert buttons, update toasts | `alerts` | |
@@ -60,6 +60,8 @@ is in no section and has no reason to be left out.
 | Keep mail for, on the Storage page | No | How much mail fits depends on the device. |
 | Reminders | No | They name mail on one device. |
 | Saved views and their sidebar pins | No | Views are not exported yet, so an import keeps the pins of this device. |
+| Templates | No | Not exported yet; they stay on this device. |
+| Newsletters the user left | No | A record of what this device sent. |
 | Load images through | No | A relay is a host to choose on each device. |
 | Icons from, Bulwark address | No | Also hosts to choose on each device. |
 | Relay access token, relay tokens | No | Credentials. |

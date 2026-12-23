@@ -33,9 +33,10 @@ import com.otusfoss.mail.feature.read.presentation.subtitle
  * in, else nothing. Until the pages load, the row's message count tells a conversation from a single
  * message, so the strip does not change kind until the page's body shows a code, whose strip then
  * takes the thread strip's place on that page. Above them, a page in Sent names the recipients it
- * did not reach. The thread strip follows the pages as [slide] turns them, and a drag on it turns
- * them too. A swipe up opens the thread strip's list or the folders sheet. [onFoldedHeight] gets the
- * stack's height, which the page leaves room for under its text.
+ * did not reach, and one that came back because nobody replied says so. The thread strip follows the
+ * pages as [slide] turns them, and a drag on it turns them too. A swipe up opens the thread strip's
+ * list or the folders sheet. [onFoldedHeight] gets the stack's height, which the page leaves room for
+ * under its text.
  */
 @Composable
 internal fun ReadBottomStack(
@@ -67,6 +68,8 @@ internal fun ReadBottomStack(
             carded = page.key.takeIf { state.awaitsCard(page, junk, actions.invites) },
         )
     ReadStripStack(date, page.id, onFoldedHeight, modifier) {
+        // On top, so that what follows stays in place when a reply takes it away.
+        actions.reminders?.let { NoReplyStrip(page, it, source.today) }
         DeliveryStrip(page, source, actions)
         val updates = reported?.let { state.shipmentUpdates(it, current, source.today, onTurn) }.orEmpty()
         when {
@@ -112,7 +115,7 @@ private fun ContextStrip(
         ReadNewsletterStrip(
             title,
             list?.subtitle() ?: "Mailing list",
-            actions.step(page),
+            actions.step(page, unsubscribe),
             list?.olderIds?.size ?: 0,
             onUnsubscribe = { actions.unsubscribe(page, unsubscribe) },
             onArchive = { list?.let { actions.archiveOlder(page, it) } },

@@ -12,6 +12,7 @@ import com.otusfoss.mail.testing.ADA_INBOX
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.conversationOf
 import com.otusfoss.mail.testing.mailMessage
+import com.otusfoss.mail.testing.noReplyReminder
 import com.otusfoss.mail.testing.reminder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -73,6 +74,24 @@ class ReminderChoiceTest {
             choice.remind(listOf(lunch), monday)
             reminders.change(MessageKey(ADA_LOGIN.id, "m1")) { it.copy(back = ReminderReturn(0, inInbox = true)) }
             assertNull(choice.chosen(listOf(lunch), all()))
+        }
+
+    @Test
+    fun waitingForAReplyIsTheSentMailsOwnReminder() =
+        runTest {
+            val choice = choice()
+            val conversation = conversationOf(listOf(ThreadMember("s1", emptySet(), "s")))
+            val row = lunch.copy(conversation = conversation)
+            val waiting = noReplyReminder("s1", Instant.parse("2026-10-25T08:00:00Z"))
+            reminders.set(waiting)
+
+            assertNull(choice.chosen(listOf(row), all()))
+            choice.remind(listOf(row), monday)
+            choice.remind(listOf(row), at = null)
+            assertEquals(listOf(waiting), all().toList())
+
+            choice.remind(listOf(message("s1")), at = null)
+            assertEquals(emptyList(), all().toList())
         }
 
     @Test

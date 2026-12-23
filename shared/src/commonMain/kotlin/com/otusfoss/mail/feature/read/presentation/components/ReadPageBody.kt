@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextDirection
 import com.otusfoss.core.designsystem.mail.read.components.QuoteFold
 import com.otusfoss.core.designsystem.mail.read.components.QuotedLevel
@@ -59,7 +62,6 @@ internal fun ReadPageBody(
     insets: PaddingValues = PaddingValues(),
     top: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val textInset = Modifier.padding(horizontal = textSide)
     // The parts on top are measured first, so the text gets its room before it first draws:
     // a new room would load an HTML page again.
     SubcomposeLayout(modifier) { constraints ->
@@ -81,7 +83,7 @@ internal fun ReadPageBody(
             )
         val bodies =
             subcompose(BODY) {
-                MessageText(message, body, images, links, quotes, room, textInset)
+                MessageText(message, body, images, links, quotes, room)
             }.map { it.measure(constraints) }
         layout(constraints.maxWidth, constraints.maxHeight) {
             bodies.forEach { it.place(0, 0) }
@@ -90,22 +92,26 @@ internal fun ReadPageBody(
     }
 }
 
-/** The message's HTML, or else its text, with [room] around it to scroll clear of what floats over it. */
+/**
+ * The message's HTML, or else its text, with [room] around it to scroll clear of what floats over
+ * it. It fills its page, or in a [preview] is as tall as its content, up to the height it may take.
+ */
 @Composable
-private fun MessageText(
+internal fun MessageText(
     message: MailMessage,
     body: PageBody,
     images: PageImages,
     links: LinkCheck,
     quotes: PageQuotes,
     room: PaddingValues,
-    textInset: Modifier,
+    preview: Boolean = false,
 ) {
+    val size = if (preview) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
     val content = (body as? PageBody.Loaded)?.content
     val html = content?.html
     if (html != null) {
         // Designed HTML runs edge to edge; HtmlView keeps only HTML without a layout off the sides.
-        HtmlBody(html, images, rememberPageLinks(message.sender, links), quotes.hide, room, Modifier.fillMaxSize())
+        HtmlBody(html, images, rememberPageLinks(message.sender, links), quotes.hide, room, preview, size)
     } else {
         val text = content?.text?.ifBlank { null } ?: message.preview.ifBlank { message.body }
         val note =
@@ -114,7 +120,7 @@ private fun MessageText(
                 content?.truncated == true -> "Only the start of this message was loaded."
                 else -> null
             }
-        PlainBody(text, note, quotes, room, Modifier.fillMaxSize().then(textInset))
+        PlainBody(text, note, quotes, room, preview, size)
     }
 }
 
@@ -130,6 +136,7 @@ private fun HtmlBody(
     links: PageLinks,
     hideQuote: Boolean,
     room: PaddingValues,
+    preview: Boolean,
     modifier: Modifier,
 ) {
     val quick = remember(html.html) { html.html.takeIf { it.length <= QUICK_FOLD_CHARS }?.let(::htmlFold) }
@@ -143,12 +150,13 @@ private fun HtmlBody(
         shown.main,
         images.load,
         links::tap,
-        modifier.fillMaxWidth(),
+        modifier,
         onHoldLink = links::hold,
         onShowRemote = images.onPlaceholder,
         quote = shown.quote?.takeUnless { hideQuote },
         insets = room,
         localImages = images.local,
+        preview = preview,
     )
     links.Sheet()
 }
@@ -156,7 +164,7 @@ private fun HtmlBody(
 /**
  * The message's text with its quote folded. As with HTML, a long text splits off the main thread
  * and the page shows once it is done; its pieces lay out only as they scroll into view. Its web and
- * mail addresses open and its text can be selected, as in HTML.
+ * mail addresses open and its text can be selected, as in HTML, but a [preview] selects none.
  */
 @Composable
 private fun PlainBody(
@@ -164,6 +172,7 @@ private fun PlainBody(
     note: String?,
     quotes: PageQuotes,
     room: PaddingValues,
+    preview: Boolean,
     modifier: Modifier,
 ) {
     val quick = remember(text) { text.takeIf { it.length <= QUICK_FOLD_CHARS }?.let(::plainPage) }
@@ -178,22 +187,29 @@ private fun PlainBody(
             .orEmpty()
             .map { it.shown(quotes.showPerson) }
     val partTop = Modifier.padding(top = ReadTokens.partGap)
-    SelectionContainer {
-        LazyColumn(
-            modifier.fillMaxWidth(),
-            contentPadding =
-                PaddingValues(
-                    top = room.calculateTopPadding(),
-                    bottom = PageTokens.contentInset + room.calculateBottomPadding(),
-                ),
-        ) {
-            items(page.chunks) { PlainText(it) }
-            if (levels.isNotEmpty()) {
-                item { QuoteFold(levels.first(), expanded, { expanded = !expanded }, partTop, deeper = levels.drop(1)) }
+    val direction = LocalLayoutDirection.current
+    val list =
+        @Composable {
+            LazyColumn(
+                modifier,
+                contentPadding =
+                    PaddingValues(
+                        start = room.calculateStartPadding(direction),
+                        end = room.calculateEndPadding(direction),
+                        top = room.calculateTopPadding(),
+                        bottom = PageTokens.contentInset + room.calculateBottomPadding(),
+                    ),
+            ) {
+                items(page.chunks) { PlainText(it) }
+                if (levels.isNotEmpty()) {
+                    item {
+                        QuoteFold(levels.first(), expanded, { expanded = !expanded }, partTop, deeper = levels.drop(1))
+                    }
+                }
+                note?.let { item { Text(it, partTop, color = OtusColors.text2) } }
             }
-            note?.let { item { Text(it, partTop, color = OtusColors.text2) } }
         }
-    }
+    if (preview) list() else SelectionContainer { list() }
 }
 
 /**

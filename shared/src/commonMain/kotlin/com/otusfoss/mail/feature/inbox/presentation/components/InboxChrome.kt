@@ -8,13 +8,11 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.filters.components.FilterShowBar
-import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
-import com.otusfoss.mail.core.messages.presentation.actions.ChooseFolder
 import com.otusfoss.mail.core.messages.presentation.actions.ListExtras
 import com.otusfoss.mail.core.messages.presentation.actions.ListFilters
 import com.otusfoss.mail.core.messages.presentation.actions.ListSubject
@@ -132,22 +130,22 @@ private fun InboxBar(
 }
 
 /**
- * Row taps, long presses, drags, and swipes: opening marks a message read as the saved behavior
- * asks, and a Move swipe picks its folder through [chooseFolder].
+ * Row taps, holds, drags, and swipes: opening marks a message read as the saved behavior
+ * asks. A Move swipe picks its folder in [sheets], where a date pill opens too.
  */
 internal fun rowGestures(
     actions: MessageActions?,
     selected: List<MailMessage>,
-    chooseFolder: ChooseFolder,
+    sheets: RowSheets,
     onToggle: (MailMessage) -> Unit,
     onSelect: (Set<String>) -> Unit,
-    onDate: (MailMessage, DatedMail) -> Unit,
+    preview: PreviewHold,
     onOpen: (MailMessage) -> Unit,
 ): RowGestures =
-    RowGestures(actions, selected, chooseFolder, onToggle, onSelect, { message ->
+    RowGestures(actions, selected, sheets.move::choose, onToggle, onSelect, preview, sheets.date::open) { message ->
         actions?.opened(message)
         onOpen(message)
-    }, onDate)
+    }
 
 /** Without [item] when it is in, else with it added at the end. */
 internal fun <T> List<T>.toggled(item: T): List<T> = if (item in this) this - item else this + item

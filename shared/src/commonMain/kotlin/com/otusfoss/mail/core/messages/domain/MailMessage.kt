@@ -7,6 +7,8 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlin.time.Instant
@@ -52,12 +54,21 @@ data class MailMessage(
      * the zone the list was loaded in. Null for supplied messages.
      */
     val arrived: Instant? = null,
+    /**
+     * Who has not replied to this mail, which came back for it: the row shows their avatar, and
+     * [returnedLine] names them in place of the row's people. Null for any other mail.
+     */
+    val awaited: MailSender? = null,
 ) {
     /** Source rows stay separate in the feed so a later match cannot widen a pending action. */
     internal val sourceRowIds: List<String> get() = shipmentPages.map { it.id }.ifEmpty { listOf(id) }
 
     internal val shipmentPages: List<MailMessage> get() = conversation?.shipmentPages.orEmpty()
 }
+
+/** Whose avatar the row shows: the sender's, or that of the person who has not replied. */
+val MailMessage.pictured: MailSender
+    get() = awaited ?: sender
 
 /** The rows this one stands for: each email of a parcel, or the row itself. */
 internal val MailMessage.shownEmails: List<MailMessage>
@@ -149,6 +160,9 @@ data class ReceivedAt(
     val date: String,
     val time: String,
 ) : Comparable<ReceivedAt> {
+    /** This moment, which the data source gave in the device's time zone. */
+    fun instant(): Instant = toLocalDateTime().toInstant(TimeZone.currentSystemDefault())
+
     override fun compareTo(other: ReceivedAt): Int = compareValuesBy(this, other, ReceivedAt::date, ReceivedAt::time)
 }
 

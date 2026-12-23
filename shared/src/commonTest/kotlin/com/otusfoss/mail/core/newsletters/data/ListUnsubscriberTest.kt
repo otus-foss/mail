@@ -1,4 +1,4 @@
-package com.otusfoss.mail.feature.read.data
+package com.otusfoss.mail.core.newsletters.data
 
 import com.otusfoss.core.avatar.AvatarDomainResolver
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -10,7 +10,7 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
-import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribeResult
 import com.otusfoss.mail.testing.FakeDrafts
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond

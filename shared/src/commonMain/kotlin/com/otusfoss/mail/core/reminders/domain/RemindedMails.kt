@@ -17,6 +17,8 @@ data class RemindedMail(
     val mailboxRoles: Set<MailboxRole> = emptySet(),
     /** Whether its account can send, as far as the device can tell now. */
     val canSend: Boolean = false,
+    /** Its conversation, which mail sent from here only has once the server filed it; empty when unknown. */
+    val threadId: String = "",
     /** When it arrived, which the end of its code counts from; null for a draft only the device has. */
     val arrived: Instant? = null,
     /** Whether a mailing list sent it, whose mail never gives a code. */

@@ -20,20 +20,24 @@ import com.otusfoss.mail.core.messages.presentation.components.rememberMoveChoic
 import com.otusfoss.mail.feature.inbox.presentation.OpenRequest
 
 /**
- * The open message, the selected rows, and the row gestures that change them; [selectAll] selects
- * the rows given. [sheets] are what a row opens over the list.
+ * The open message, the selected rows, the row whose [preview] is open, [previewed], and the row
+ * gestures that change them; [selectAll] selects the rows given. [sheets] are what a row or its
+ * preview opens over the list.
  */
 internal class InboxRows(
     val opened: MailMessage?,
     val selected: List<MailMessage>,
+    val previewed: MailMessage?,
     val gestures: RowGestures,
     val sheets: RowSheets,
-    val clearSelection: () -> Unit,
     val selectAll: (List<MailMessage>) -> Unit,
     val close: () -> Unit,
-)
+) {
+    val clearSelection: () -> Unit = { selectAll(emptyList()) }
+    val preview: PreviewHold get() = gestures.preview
+}
 
-/** The sheets a row opens over the list: Move to for its swipe, and the date sheet for its pill. */
+/** The sheets a row opens over the list: Move to for its swipe or preview, and the date sheet for its pill. */
 internal class RowSheets(
     val move: MoveChoice,
     val date: DateChoice,
@@ -55,6 +59,7 @@ internal fun rememberInboxRows(
     var selectedIds by rememberSaveable { mutableStateOf(emptyList<List<String>>()) }
     val selected = remember(messages, selectedIds) { messages.filter { it.sourceRowIds in selectedIds } }
     val clearSelection = { selectedIds = emptyList() }
+    val preview = rememberPreviewHold()
     NavigationBackHandler(
         rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = selected.isNotEmpty(),
@@ -73,27 +78,28 @@ internal fun rememberInboxRows(
             if (row != null) actions?.opened(row)
             openedIds = listOf(request.id)
         }
+        preview.end()
         request.taken()
     }
-    val moveChoice = rememberMoveChoice {}
-    val dateChoice = remember { DateChoice() }
+    val move = rememberMoveChoice {}
+    val sheets = remember(move) { RowSheets(move, DateChoice()) }
     val gestures =
         rowGestures(
             actions,
             selected,
-            moveChoice::choose,
+            sheets,
             onToggle = { if (actions.selects()) selectedIds = selectedIds.toggled(it.sourceRowIds) },
             onSelect = { ids ->
                 if (actions.selects()) selectedIds = messages.filter { it.id in ids }.map { it.sourceRowIds }
             },
-            onDate = dateChoice::open,
+            preview,
         ) { if (it.attributes.draft) opensDraft(it) else openedIds = it.sourceRowIds }
     return InboxRows(
         rememberOpenedRow(messages, openedIds),
         selected,
+        messages.openedRow(preview.ids),
         gestures,
-        RowSheets(moveChoice, dateChoice),
-        clearSelection,
+        sheets,
         selectAll = { rows -> selectedIds = rows.map { it.sourceRowIds } },
     ) { openedIds = emptyList() }
 }
@@ -105,7 +111,7 @@ internal fun InboxRows.panelSelection(shown: List<MailMessage>): PanelSelection?
     }
 
 /** Whether rows can be selected: everywhere but Scheduled, whose mail only its Read view edits or sends. */
-private fun MessageActions?.selects(): Boolean = this?.cleanup?.listRole?.invoke() != MailboxRole.Scheduled
+internal fun MessageActions?.selects(): Boolean = this?.cleanup?.listRole?.invoke() != MailboxRole.Scheduled
 
 /** The open row of [messages], which stays the one the user opened while its conversation is listed. */
 @Composable

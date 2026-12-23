@@ -25,11 +25,12 @@ import com.otusfoss.mail.feature.inbox.presentation.OpenRequest
 import com.otusfoss.mail.feature.inbox.presentation.QuickViewContext
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
 import com.otusfoss.mail.feature.inbox.presentation.ViewActions
+import com.otusfoss.mail.feature.inbox.presentation.components.PreviewBody
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.domain.LinkCheck
-import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
+import com.otusfoss.mail.feature.read.presentation.ArchivedNewsletters
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
 import com.otusfoss.mail.feature.read.presentation.ReadEffects
@@ -78,6 +79,7 @@ internal class InboxContextBuilder {
     var nudge: ListNudge? = null
     var onLoadMore: () -> Unit = {}
     var readView = ReadView {}
+    var previewBody = PreviewBody { _, _ -> }
     var scope: MailScopeSwitch? = null
     var quick = QuickViewContext(QuickViewModule.Defaults, targets = emptyList())
     var opening: OpenRequest? = null
@@ -104,6 +106,7 @@ internal class InboxContextBuilder {
             nudge = nudge,
             onLoadMore = onLoadMore,
             readView = readView,
+            previewBody = previewBody,
             scope = scope,
             quick = quick,
             opening = opening,
@@ -139,7 +142,7 @@ internal class ReadContextBuilder {
             categories = null,
             sender = ReadSender(blocks = null),
         )
-    var effects = ReadEffects(ToastState(), launch = {}, NewsletterSteps())
+    var effects = ReadEffects(ToastState(), launch = {}, ArchivedNewsletters())
     var display =
         ReadDisplay(showQuotes = { false }, zen = { false }, setZen = {})
     var own = OwnAddresses(emptyMap())

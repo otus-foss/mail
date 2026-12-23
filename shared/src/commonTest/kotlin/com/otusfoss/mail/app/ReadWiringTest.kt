@@ -65,6 +65,7 @@ class ReadWiringTest {
         val states =
             MailStates(
                 services,
+                SharedSettings(),
                 backgroundScope,
                 MailBehaviorState(),
                 chosenScope = { MailScopeChoice.All },

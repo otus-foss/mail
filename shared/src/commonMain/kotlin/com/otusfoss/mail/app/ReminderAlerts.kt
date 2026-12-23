@@ -12,6 +12,8 @@ import com.otusfoss.mail.core.reminders.domain.RemindedMails
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.ReturnedMail
+import com.otusfoss.mail.core.reminders.domain.awaited
+import com.otusfoss.mail.core.reminders.domain.returnedLine
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.notifications.data.overAfterADay
 import com.otusfoss.mail.feature.notifications.data.readForAlert
@@ -55,28 +57,50 @@ internal suspend fun MailCache.codeLifetime(mail: MessageKey): Duration? =
 
 /**
  * The alert of mail that came back, at the time it did. Archive is no button for mail outside the
- * inbox. A code it gives is offered as on new mail, but not one in the user's own draft.
+ * inbox. A code it gives is offered as on new mail, but not one in what the user wrote.
  */
 private fun ReturnedMail.alert(
     findDates: Boolean,
     recorded: Duration?,
     now: Instant,
-): NewMail =
-    NewMail(
+): NewMail {
+    val (title, text) = lines()
+    return NewMail(
         reminder.loginId,
         reminder.emailId,
-        mail.sender?.shownName.orEmpty(),
-        mail.subject,
+        title,
+        text,
         mail.preview,
         receivedAt = reminder.at,
-        recipients = mail.recipients,
+        recipients = ownSide(),
         recipientsPartial = mail.recipientsPartial,
         mailboxRoles = if (mail.inInbox) mail.mailboxRoles else mail.mailboxRoles - MailboxRole.Archive,
         canSend = mail.canSend,
         draft = reminder.draft,
         returned = true,
-    ).readForAlert(mail.fromList, findDates, mail.arrived, recorded)
+    ).readForAlert(mail.fromList, findDates, mail.arrived, recorded, own = reminder.draft || unanswered)
         .overAfterADay(mail.arrived.takeIf { findDates }, now)
+}
+
+/** Whether the user sent this mail and nobody replied. */
+private val ReturnedMail.unanswered: Boolean get() = reminder.reason.awaited != null
+
+/**
+ * Who sent the mail and its subject, as for new mail. The user sent mail that got no reply, so its
+ * alert says what its row says: the subject, then who did not reply.
+ */
+private fun ReturnedMail.lines(): Pair<String, String> {
+    val line = reminder.reason.returnedLine
+    return when {
+        !unanswered -> mail.sender?.shownName.orEmpty() to mail.subject
+        mail.subject.isBlank() -> line to ""
+        else -> mail.subject to line
+    }
+}
+
+/** The addresses that can be the user's, whose preview setting the alert follows. */
+private fun ReturnedMail.ownSide(): List<String> =
+    if (unanswered) listOfNotNull(mail.sender?.address) else mail.recipients
 
 /**
  * The due reminders the user has not opened, by the mail of their alert. One counts before its return

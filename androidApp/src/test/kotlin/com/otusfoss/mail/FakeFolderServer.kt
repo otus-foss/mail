@@ -3,6 +3,7 @@ package com.otusfoss.mail
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.app.FolderStores
 import com.otusfoss.mail.app.MailDeviceStores
 import com.otusfoss.mail.app.MailPickers
@@ -10,6 +11,8 @@ import com.otusfoss.mail.app.MailPlatform
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.messages.presentation.MailClock
+import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribedStore
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
@@ -37,6 +40,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.Instant
 
 /**
  * A JMAP server shaped like Stalwart that answers each method call of a request by name and
@@ -46,7 +50,10 @@ import java.util.concurrent.CopyOnWriteArrayList
  * folder. [FakeFolderMail] holds the mail.
  */
 class FakeFolderServer {
-    /** Every API request body, in order. The client adds to it while tests read it. */
+    /**
+     * Every API request body, in order, added once the server has acted on it, so a test that sees a
+     * call also sees what it changed. The client adds to it while tests read it.
+     */
     val calls: MutableList<String> = CopyOnWriteArrayList()
     val folders =
         mutableListOf(
@@ -75,6 +82,8 @@ class FakeFolderServer {
 
     /** Ids of older inbox messages from the sender that only a rule's inbox check sees. */
     val olderMail = mutableListOf<String>()
+
+    val newsletters = FakeNewsletters()
 
     /** The address books the account offers; null leaves contacts out of the session. */
     var contacts: FakeContactBooks? = null
@@ -114,6 +123,9 @@ class FakeFolderServer {
         reminders: DeviceStore<MessageKey, Reminder>? = null,
         clock: MailClock = MailClock(),
         pickers: MailPickers = MailPickers(),
+        unsubscribed: DeviceStore<SubscriptionKey, Instant> =
+            DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
+        templates: DeviceStore<String, String>? = null,
     ): MailServices {
         val store = InMemoryLoginStore()
         store.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
@@ -123,7 +135,13 @@ class FakeFolderServer {
         return MailServices(
             store,
             stores =
-                MailDeviceStores(FolderStores(colors = folderColorStore), reminders = reminders, views = views),
+                MailDeviceStores(
+                    FolderStores(colors = folderColorStore),
+                    reminders = reminders,
+                    views = views,
+                    unsubscribed = unsubscribed,
+                    templates = templates,
+                ),
             pickers = pickers,
             host = host,
             clock = clock,
@@ -153,9 +171,11 @@ class FakeFolderServer {
         return json("""{"accountId": "d1", "blobId": "B$state", "type": "application/sieve", "size": 1}""")
     }
 
-    private fun api(body: String): String {
+    private suspend fun api(body: String): String {
+        newsletters.hold(body)
+        val reply = jmapReply(body, ::answer)
         calls += body
-        return jmapReply(body, ::answer)
+        return reply
     }
 
     private fun answer(
@@ -255,14 +275,6 @@ class FakeFolderServer {
         val SIGN_INS = setOf("Basic YWRhQGV4YW1wbGUub3JnOnNlY3JldA==", "Basic Ym9iQGV4YW1wbGUub3JnOnNlY3JldA==")
         const val SHARED_ACCOUNT = "g1"
         const val SHARED_SLOT = "/*shared*/"
-        val CONTACT_METHODS =
-            setOf(
-                "AddressBook/get",
-                "AddressBook/changes",
-                "ContactCard/query",
-                "ContactCard/get",
-                "ContactCard/changes",
-            )
         const val SUBMISSION = """"urn:ietf:params:jmap:submission": {}"""
         const val CONTACTS = """"urn:ietf:params:jmap:contacts": {}"""
         const val SIEVE_SESSION = """, "urn:ietf:params:jmap:sieve": {"implementation": "Stalwart"}"""

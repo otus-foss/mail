@@ -2,10 +2,8 @@ package com.otusfoss.mail
 
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
@@ -127,7 +125,7 @@ class DateRemindFlowTest {
     @Test
     fun theSheetOpenedFromTheListLeadsWithTheDayBeforeToo() {
         app.open()
-        compose.onNodeWithText("Welcome").performTouchInput { longClick() }
+        compose.startSelecting("Welcome")
         app.button("All actions").performClick()
         compose.onNodeWithText("Remind me").performClick()
 

@@ -9,11 +9,14 @@ import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class RowGesturesTest {
     private val first = message("first")
     private val second = message("second")
     private val other = message("other")
+    private val preview = PreviewHold()
+    private val toggled = mutableListOf<String>()
 
     @Test
     fun aSwipeWithNothingSelectedActsOnItsRow() {
@@ -30,7 +33,45 @@ class RowGesturesTest {
         assertNull(gestures(listOf(first, second)).swiped(other))
     }
 
-    private fun gestures(selected: List<MailMessage>) = RowGestures(null, selected, { _, _ -> }, {}, {}, {})
+    @Test
+    fun aHoldOpensThePreviewAndSelectsNothing() {
+        val hold = checkNotNull(gestures(emptyList()).hold(first))
+        assertEquals("Preview", hold.label)
+        hold.onHold()
+        assertEquals(listOf("first"), preview.ids)
+        assertEquals(emptyList(), toggled)
+        checkNotNull(hold.onSelect)()
+        assertEquals(listOf("first"), toggled)
+    }
+
+    @Test
+    fun aHoldTogglesItsRowWhileOthersAreSelected() {
+        val hold = checkNotNull(gestures(listOf(first)).hold(second))
+        hold.onHold()
+        assertNull(hold.label)
+        assertEquals(listOf("second"), toggled)
+        assertEquals(emptyList(), preview.ids)
+    }
+
+    @Test
+    fun aHeldDraftIsSelectedSinceItOpensInWrite() {
+        val draft = first.copy(attributes = MailAttributes(draft = true))
+        checkNotNull(gestures(emptyList()).hold(draft)).onHold()
+        assertEquals(listOf("first"), toggled)
+        assertNull(gestures(emptyList()).hold(draft, inSearch = true))
+    }
+
+    @Test
+    fun aRowInTheSearchRoomPreviewsButNeverSelects() {
+        val hold = checkNotNull(gestures(emptyList()).hold(first, inSearch = true))
+        hold.onHold()
+        assertTrue(preview.inSearch)
+        assertNull(hold.onSelect)
+        assertNull(gestures(listOf(second)).hold(first, inSearch = true))
+    }
+
+    private fun gestures(selected: List<MailMessage>) =
+        RowGestures(null, selected, { _, _ -> }, { toggled += it.id }, {}, preview) {}
 
     private fun message(id: String) =
         MailMessage(

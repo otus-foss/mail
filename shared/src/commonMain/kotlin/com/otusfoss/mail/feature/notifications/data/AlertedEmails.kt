@@ -108,7 +108,7 @@ internal fun EmailObject.findCode(texts: List<String>): SignInCode? =
  * This alert as it is first built. A sender's words are cut to what an alert can use, before
  * anything reads or marks them, so none of that takes long. The addresses stay whole, since which
  * of them the user hides decides what the alert may show. Then comes the code those words give,
- * none in the user's own draft, and while [findDates] the end of that code, counted from when the
+ * none in the user's [own] words, and while [findDates] the end of that code, counted from when the
  * mail [arrived]; [recorded] is the lifetime the mail's saved record names.
  */
 internal fun NewMail.readForAlert(
@@ -116,10 +116,11 @@ internal fun NewMail.readForAlert(
     findDates: Boolean,
     arrived: Instant?,
     recorded: Duration? = null,
+    own: Boolean = draft,
 ): NewMail {
     val alert =
         copy(sender = sender.cutForAlert(), subject = subject.cutForAlert(), preview = preview.cutForAlert())
-    val found = if (draft) null else findSignInCode(CodeMail(alert.subject, listOf(alert.preview), fromList))
+    val found = if (own) null else findSignInCode(CodeMail(alert.subject, listOf(alert.preview), fromList))
     val end = found?.takeIf { findDates }?.let { codeEndOf(arrived, it) { recorded } }
     return alert.copy(code = found?.value, codeExpiresAt = end?.expiresAt)
 }

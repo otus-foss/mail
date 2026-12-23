@@ -41,6 +41,7 @@ class ForegroundWiringTest {
     private fun TestScope.states() =
         MailStates(
             services,
+            SharedSettings(),
             backgroundScope,
             MailBehaviorState(),
             { MailScopeChoice.All },

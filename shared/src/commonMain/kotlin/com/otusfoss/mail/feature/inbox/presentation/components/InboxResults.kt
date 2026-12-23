@@ -16,6 +16,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.panels.components.rememberPanelCollapse
 import com.otusfoss.core.designsystem.shared.rows.components.LoadMoreNearEnd
+import com.otusfoss.mail.core.messages.presentation.components.StayAtTop
 import com.otusfoss.mail.feature.inbox.domain.searchMessages
 import com.otusfoss.mail.feature.inbox.presentation.InboxState
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus

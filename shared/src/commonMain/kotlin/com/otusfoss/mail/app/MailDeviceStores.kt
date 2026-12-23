@@ -12,6 +12,9 @@ import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.messages.domain.EmailChangeStore
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
+import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribedStore
+import com.otusfoss.mail.core.newsletters.domain.Unsubscriptions
 import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenRecord
 import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenStore
 import com.otusfoss.mail.core.reminders.domain.Reminder
@@ -24,6 +27,7 @@ import com.otusfoss.mail.core.remoteimages.domain.PrefetchQueueStore
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchStateStore
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
 import com.otusfoss.mail.core.settings.domain.AddressPinStore
+import com.otusfoss.mail.core.settings.domain.TemplateStore
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.core.storage.StoreSpec
 import com.otusfoss.mail.feature.compose.domain.OutboxStore
@@ -38,14 +42,15 @@ import com.otusfoss.mail.feature.notifications.domain.MailStateStore
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviewStore
 import com.otusfoss.mail.feature.notifications.domain.forgetAccount
 import kotlinx.serialization.json.JsonObject
+import kotlin.time.Instant
 
 /**
  * App-private settings and mail kept on this device only; null where a platform keeps none. The
  * [cache], the [downloads] folder of attachments, and the relay route's [images] stay in memory
  * where a platform has no database, folder, or stores. [relayTokens] holds each image relay's
- * unspent Privacy Pass tokens, and [views] the saved views, which no account owns. [reminders] bring
- * mail back at a time; see docs/reminders.md. [dates] holds what the user made of a mail's dates;
- * see docs/dates.md.
+ * unspent Privacy Pass tokens. No account owns [views], the saved views, or [templates]. [reminders]
+ * bring mail back at a time; see docs/reminders.md. [dates] holds what the user made of a mail's
+ * dates; see docs/dates.md.
  */
 class MailDeviceStores(
     val folders: FolderStores = FolderStores(),
@@ -60,7 +65,12 @@ class MailDeviceStores(
     val reminders: DeviceStore<MessageKey, Reminder>? = null,
     val dates: DeviceStore<MessageKey, DateDecision>? = null,
     val views: DeviceStore<String, SavedView>? = null,
+    val unsubscribed: DeviceStore<SubscriptionKey, Instant> = DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
+    val templates: DeviceStore<String, String>? = null,
 ) {
+    /** The mailing lists the user left, which the Read view and the Subscriptions page share. */
+    internal val unsubscriptions by lazy { Unsubscriptions(unsubscribed) }
+
     /**
      * What each store keeps of one login, dropped when its account is removed. Every store that
      * keeps something per login is here; the outbox, the waiting changes, and the waiting drafts
@@ -77,6 +87,7 @@ class MailDeviceStores(
             alerts.previews?.let { store -> store::forgetAccount },
             contacts?.let { store -> { loginId: String -> store.update { ContactStore.forget(it, loginId) } } },
             alerts.mailStates?.forgetting { it },
+            unsubscribed.forgetting(SubscriptionKey::accountId),
         )
 
     /** Drops everything these stores keep for [loginId], when its account is removed. */
@@ -118,6 +129,8 @@ class MailDeviceStores(
                 opened(ReminderStore),
                 opened(MailDateStore),
                 opened(SavedViewStore),
+                opened(UnsubscribedStore),
+                opened(TemplateStore),
             )
         }
     }

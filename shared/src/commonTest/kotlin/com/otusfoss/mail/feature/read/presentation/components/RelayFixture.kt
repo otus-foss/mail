@@ -23,7 +23,7 @@ import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.domain.LinkCheck
-import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
+import com.otusfoss.mail.feature.read.presentation.ArchivedNewsletters
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
@@ -104,7 +104,7 @@ internal class RelayFixture {
             categories = null,
             sender = ReadSender(blocks = null),
         ),
-        ReadEffects(toasts, launch = { work += it }, NewsletterSteps()),
+        ReadEffects(toasts, launch = { work += it }, ArchivedNewsletters()),
         ReadDisplay(showQuotes = { false }, zen = { false }, setZen = {}),
         ReadReplies(OwnAddresses(emptyMap()), onCompose = {}),
     )

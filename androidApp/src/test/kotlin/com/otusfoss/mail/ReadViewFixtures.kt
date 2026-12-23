@@ -21,6 +21,7 @@ import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
+import com.otusfoss.mail.core.messages.presentation.FolderCleanup
 import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarks
@@ -28,6 +29,7 @@ import com.otusfoss.mail.core.messages.presentation.MessageMoves
 import com.otusfoss.mail.core.messages.presentation.MessageReminders
 import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribeResult
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailSource
@@ -38,8 +40,7 @@ import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.MessagePrinter
 import com.otusfoss.mail.feature.read.domain.Newsletters
-import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
-import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
+import com.otusfoss.mail.feature.read.presentation.ArchivedNewsletters
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
 import com.otusfoss.mail.feature.read.presentation.ReadEdits
 import com.otusfoss.mail.feature.read.presentation.ReadEffects
@@ -204,7 +205,7 @@ internal object ReadViewFixtures {
                 categories = null,
                 sender = ReadSender(SenderBlocks { BlockOutcome.Blocked }),
             )
-        effects = ReadEffects(toasts, launch, NewsletterSteps())
+        effects = ReadEffects(toasts, launch, ArchivedNewsletters())
         display =
             ReadDisplay(display.showQuotes, display.zen, display.setZen, today = { LocalDate(2026, 10, 19) })
         this.own = own
@@ -229,6 +230,7 @@ internal object ReadViewFixtures {
     fun actions(
         targets: List<MoveTarget> = emptyList(),
         reminders: MessageReminders? = null,
+        cleanup: FolderCleanup? = null,
         onMove: (MailMessage, MoveTarget) -> Unit = { _, _ -> },
     ) = MessageActions(
         moves =
@@ -238,7 +240,7 @@ internal object ReadViewFixtures {
         readLater = { null },
         saved = { ActionBehavior() },
         markReadOnOpen = { true },
-        cleanup = null,
+        cleanup = cleanup,
         reminders = reminders,
     )
 

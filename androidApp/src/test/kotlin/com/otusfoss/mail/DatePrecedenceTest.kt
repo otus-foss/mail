@@ -155,12 +155,8 @@ class DatePrecedenceTest {
         assertNoConcertStrip()
     }
 
-    /**
-     * An HTML page lays out again for every new room under it, so a date that is read after the page
-     * showed loads it once more, not once per frame of the strip's way in.
-     */
     @Test
-    fun aDateReadLaterLoadsAnHtmlPageOnceMore() {
+    fun aDateReadLaterKeepsTheLoadedHtmlPage() {
         val dates = mailDates()
         val context =
             dateContext(listOf(bill), dates) {
@@ -176,7 +172,7 @@ class DatePrecedenceTest {
         shows("Due Fri 29 Jan")
         compose.settlePages()
 
-        assertEquals(before + 1, pageLoads())
+        assertEquals(before, pageLoads())
     }
 
     private fun pageLoads() = CountingWebView.loads.count { "Rechnung" in it }

@@ -162,7 +162,9 @@ private fun SearchMail(
                     ConversationRow(
                         message,
                         it,
+                        Modifier.placesPreview(room.gestures.preview, message, inSearch = true),
                         neighbors = entryNeighbors(index, hits.size),
+                        hold = room.gestures.hold(message, inSearch = true),
                         onCodeCopied = { room.gestures.codeCopied(message, it.read) },
                         onDate = { dated ->
                             // The sheet opens over the room, without the keyboard.

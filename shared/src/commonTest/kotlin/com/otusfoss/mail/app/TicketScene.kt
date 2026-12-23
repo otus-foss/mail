@@ -68,7 +68,7 @@ internal class TicketScene(
             },
         )
     val states =
-        MailStates(services, scope, behavior, { MailScopeChoice.All }, {}) { error("no dates") }
+        MailStates(services, SharedSettings(), scope, behavior, { MailScopeChoice.All }, {}) { error("no dates") }
     val feed = states.list.feed
 
     init {

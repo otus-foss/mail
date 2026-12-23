@@ -14,6 +14,9 @@ enum class CacheKind {
     /** Thread objects (RFC 8621, section 3): the ids of a thread's emails. */
     Thread,
 
+    /** The list headers of newsletter emails, as the Subscriptions page last read them from the server. */
+    Newsletter,
+
     /** An email's text and HTML body values. Emails never change, so a body stays valid. */
     Body,
 

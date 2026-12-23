@@ -5,6 +5,9 @@ import com.otusfoss.mail.core.reminders.domain.ReturnedMail
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.feature.notifications.domain.NewMail
+import com.otusfoss.mail.testing.ADA
+import com.otusfoss.mail.testing.MARA
+import com.otusfoss.mail.testing.noReplyReminder
 import com.otusfoss.mail.testing.remindedMail
 import com.otusfoss.mail.testing.reminder
 import kotlin.test.Test
@@ -107,6 +110,28 @@ class ReminderAlertsTest {
         preview: String = "Your code is 482913. It is valid for 10 minutes.",
         arrived: Instant = Instant.parse("2026-10-19T09:00:30Z"),
     ) = remindedMail().copy(subject = "Sign in", preview = preview, arrived = arrived)
+
+    @Test
+    fun mailWithoutAReplySaysWhoDidNotReplyAndNeverNamesTheUser() {
+        val sent = remindedMail(sender = ADA, inInbox = false).copy(recipients = listOf(MARA.address))
+        show(ReturnedMail(noReplyReminder("m1", noon), sent))
+        val shown = alerts.shown.single()
+        assertEquals(listOf("Lunch", "No reply from Mara König"), listOf(shown.sender, shown.subject))
+        assertEquals(listOf(ADA.address), shown.recipients, "The preview setting is that of the user's address")
+    }
+
+    @Test
+    fun mailWithoutASubjectStillSaysWhoDidNotReply() {
+        show(ReturnedMail(noReplyReminder("m1", noon), remindedMail(sender = ADA).copy(subject = "")))
+        val shown = alerts.shown.single()
+        assertEquals(listOf("No reply from Mara König", ""), listOf(shown.sender, shown.subject))
+    }
+
+    @Test
+    fun aCodeTheUserWroteIsNotOfferedWhenNobodyReplied() {
+        show(ReturnedMail(noReplyReminder("m1", noon), codeMail().copy(sender = ADA)))
+        assertNull(alerts.shown.single().code)
+    }
 
     private class RecordedAlerts : MailAlerts {
         val calls = mutableListOf<String>()

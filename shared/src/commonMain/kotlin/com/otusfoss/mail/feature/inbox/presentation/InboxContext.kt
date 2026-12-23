@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.settings.presentation.InboxPills
 import com.otusfoss.mail.core.settings.presentation.title
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.SavedView
+import com.otusfoss.mail.feature.inbox.presentation.components.PreviewBody
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 import org.jetbrains.compose.resources.DrawableResource
 
@@ -46,6 +47,8 @@ data class InboxContext(
     val onLoadMore: () -> Unit,
     /** The Read view of an opened row, over the list. */
     val readView: ReadView,
+    /** The body in the preview a held row opens over the list. */
+    val previewBody: PreviewBody,
     /** Whose mail the page shows, which the account stack opens; null shows no stack. */
     val scope: MailScopeSwitch?,
     /** What pulling the control panel down shows. */
@@ -64,6 +67,8 @@ data class InboxContext(
     val searchFolders: Set<FolderRef> = emptySet(),
     /** Saves what the list shows as a view; null where views are not kept. */
     val views: ViewActions? = null,
+    /** What the header's chevron does, for screen readers: it opens the sidebar, or goes back. */
+    val navigationLabel: String = "Open navigation",
     /** Strips above the first row, such as one for each account that is out of office. */
     val strips: List<ListStrip> = emptyList(),
 ) {

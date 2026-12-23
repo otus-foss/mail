@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.dates.data
 
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.cache.TrimCutoffs
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.Withdrawal
@@ -104,7 +105,7 @@ class CalledOffVisitTest {
             shown(words("Your appointment has been cancelled."))
             val inLate2031 = LocalDate(2031, 12, 1).atStartOfDayIn(TimeZone.currentSystemDefault())
 
-            cache.trim(CacheKind.Dates, inLate2031.toEpochMilliseconds())
+            cache.trim(CacheKind.Dates, TrimCutoffs(inLate2031.toEpochMilliseconds()))
 
             val kept = cache.records().mapValues { (_, record) -> record.found.withdrawals }
             assertEquals(mapOf("newer" to listOf(Withdrawal(DateKind.Event)), "older" to emptyList()), kept)

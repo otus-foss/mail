@@ -144,7 +144,7 @@ data class EmailObject(
     @SerialName(LIST_UNSUBSCRIBE_PROPERTY)
     val listUnsubscribe: List<String>? = null,
     /** `List-Unsubscribe=One-Click` when the list takes the RFC 8058 one-click POST. */
-    @SerialName("header:List-Unsubscribe-Post:asText")
+    @SerialName(LIST_UNSUBSCRIBE_POST_PROPERTY)
     val listUnsubscribePost: String? = null,
     /** The list's name and id, such as `Weekly digest <weekly.example.org>` (RFC 2919). */
     @SerialName(LIST_ID_PROPERTY)
@@ -185,6 +185,14 @@ data class EmailObject(
     val giteaReason: String? = null,
     @SerialName(FORGEJO_PROPERTY)
     val forgejoReason: String? = null,
+    /** The Message-IDs of the messages this one answers. */
+    val inReplyTo: List<String>? = null,
+    /** The whole message's media type, raw, such as `multipart/report` for a delivery report. */
+    @SerialName(CONTENT_TYPE_PROPERTY)
+    val contentType: String? = null,
+    /** Where failure notices go, raw; `<>` on a message that is itself such a notice. */
+    @SerialName(RETURN_PATH_PROPERTY)
+    val returnPath: String? = null,
 ) {
     /** Whether a mailing list or newsletter sent it. */
     val fromList: Boolean
@@ -207,10 +215,15 @@ data class EmailObject(
 const val LIST_ID_PROPERTY = "header:List-Id:asText"
 const val AUTHENTICATION_RESULTS_PROPERTY = "header:Authentication-Results:asRaw:all"
 const val LIST_UNSUBSCRIBE_PROPERTY = "header:List-Unsubscribe:asURLs"
+const val LIST_UNSUBSCRIBE_POST_PROPERTY = "header:List-Unsubscribe-Post:asText"
 
 /** The `Email/get` properties that read the delivery headers behind [EmailObject.deliveredAddresses]. */
 const val DELIVERED_TO_PROPERTY = "header:Delivered-To:asAddresses:all"
 const val ORIGINAL_TO_PROPERTY = "header:X-Original-To:asAddresses:all"
+
+/** The `Email/get` properties that, beside `Auto-Submitted`, tell automatic mail by [EmailObject.isAutomatic]. */
+const val CONTENT_TYPE_PROPERTY = "header:Content-Type:asRaw"
+const val RETURN_PATH_PROPERTY = "header:Return-Path:asRaw"
 
 /** One header field as the message has it (RFC 8621, section 4.1.3). */
 @Serializable
@@ -271,22 +284,4 @@ data class VacationResponseObject(
     val toDate: String? = null,
     val textBody: String? = null,
     val htmlBody: String? = null,
-)
-
-/** Only the thread of each Email, to find the rest of a conversation (RFC 8621, section 3). */
-val EmailThreadType: JmapType<EmailThread> = JmapType("Email", JmapCapability.MAIL, EmailThread.serializer())
-
-@Serializable
-data class EmailThread(
-    val id: String,
-    val threadId: String = "",
-)
-
-/** A conversation's Emails, oldest first (RFC 8621, section 3). */
-val ThreadType: JmapType<ThreadObject> = JmapType("Thread", JmapCapability.MAIL, ThreadObject.serializer())
-
-@Serializable
-data class ThreadObject(
-    val id: String,
-    val emailIds: List<String> = emptyList(),
 )

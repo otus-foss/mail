@@ -106,7 +106,7 @@ class InviteCardsTest {
     fun theCardLooksAgainOnlyAfterTheDateSheetChangedTheCalendar() =
         runTest {
             val invites = SlowInvites(invite)
-            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, NewsletterSteps())
+            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, ArchivedNewsletters())
             val cards = InviteCards(invites, effects)
             cards.load(source)
             cards.load(source)
@@ -123,7 +123,7 @@ class InviteCardsTest {
     fun aLookThatFailedAfterAChangeIsTriedTheNextTime() =
         runTest {
             val invites = SlowInvites(invite)
-            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, NewsletterSteps())
+            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, ArchivedNewsletters())
             val cards = InviteCards(invites, effects)
             cards.load(source)
             invites.found = null
@@ -139,7 +139,7 @@ class InviteCardsTest {
     fun theCardTellsWhatItPutInTheCalendar() =
         runTest {
             val invites = SlowInvites(invite)
-            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, NewsletterSteps())
+            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, ArchivedNewsletters())
             val told = mutableListOf<Boolean>()
             val cards = InviteCards(invites, effects) { _, invite -> told += invite.stored }
             cards.load(source)
@@ -174,7 +174,7 @@ class InviteCardsTest {
     }
 
     private suspend fun TestScope.card(invites: SlowInvites): InviteCardState {
-        val effects = ReadEffects(ToastState(), { task -> launch { task() } }, NewsletterSteps())
+        val effects = ReadEffects(ToastState(), { task -> launch { task() } }, ArchivedNewsletters())
         val cards = InviteCards(invites, effects)
         cards.load(source)
         return checkNotNull(cards.of("m1"))

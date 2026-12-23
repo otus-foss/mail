@@ -67,7 +67,9 @@ class DatedListWiringTest {
             val services = services()
             services.dates.kept.add("ada", mapOf(services.ticketToday()))
             val states =
-                MailStates(services, backgroundScope, behavior, { MailScopeChoice.All }, {}) { error("no dates") }
+                MailStates(services, SharedSettings(), backgroundScope, behavior, { MailScopeChoice.All }, {}) {
+                    error("no dates")
+                }
             val feed = states.list.feed
             val ids = { feed.messages.map { it.emailId } }
 
@@ -90,7 +92,9 @@ class DatedListWiringTest {
             val services = services()
             services.dates.kept.add("ada", mapOf(services.ticketToday()))
             val states =
-                MailStates(services, backgroundScope, behavior, { MailScopeChoice.All }, {}) { error("no dates") }
+                MailStates(services, SharedSettings(), backgroundScope, behavior, { MailScopeChoice.All }, {}) {
+                    error("no dates")
+                }
             val feed = states.list.feed
             val ids = { feed.messages.map { it.emailId } }
             feed.refresh()
@@ -113,7 +117,9 @@ class DatedListWiringTest {
         runTest {
             val services = services()
             val states =
-                MailStates(services, backgroundScope, behavior, { MailScopeChoice.All }, {}) { error("no dates") }
+                MailStates(services, SharedSettings(), backgroundScope, behavior, { MailScopeChoice.All }, {}) {
+                    error("no dates")
+                }
             val feed = states.list.feedOf(MailScope.Upcoming, backgroundScope)
             val ids = { feed.messages.map { it.emailId } }
             feed.refresh()

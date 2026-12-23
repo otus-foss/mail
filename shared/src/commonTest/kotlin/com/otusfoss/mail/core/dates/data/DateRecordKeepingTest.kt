@@ -4,6 +4,7 @@ import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.AccountMailCache
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.cache.TrimCutoffs
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.testing.ADA_LOGIN
 import kotlinx.coroutines.CompletableDeferred
@@ -28,7 +29,7 @@ class DateRecordKeepingTest {
 
     /** The ids still kept once a trim drops everything older than the start of [day]. */
     private suspend fun keptAfterTrimming(day: String): Set<String> {
-        cache.trim(CacheKind.Dates, millisAt(day))
+        cache.trim(CacheKind.Dates, TrimCutoffs(millisAt(day)))
         return cache.records().keys
     }
 

@@ -1,4 +1,4 @@
-package com.otusfoss.mail.feature.read.presentation.components
+package com.otusfoss.mail.core.newsletters.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,13 +11,24 @@ import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
+import com.otusfoss.mail.core.newsletters.presentation.UnsubscribeFlow
+
+/** Asks whether to open the unsubscribe page that [flow] left waiting, if any. */
+@Composable
+internal fun UnsubscribeWebPrompt(
+    flow: UnsubscribeFlow,
+    openLink: (String) -> Unit,
+) {
+    val url = flow.webPage ?: return
+    UnsubscribeWebSheet(onOpen = { openLink(url) }, onDismiss = { flow.webPage = null })
+}
 
 /**
  * Asks before opening a list's unsubscribe page in the browser, after the request the app sent
  * did not go through. The page sees the device, so the app never opens it on its own.
  */
 @Composable
-internal fun UnsubscribeWebSheet(
+private fun UnsubscribeWebSheet(
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -33,11 +44,4 @@ internal fun UnsubscribeWebSheet(
             )
         }
     }
-}
-
-/** Asks whether to open the unsubscribe page that [ReadStripActions] left waiting, if any. */
-@Composable
-internal fun ReadStripActions.UnsubscribeWebPrompt() {
-    val url = webPage ?: return
-    UnsubscribeWebSheet(onOpen = { openLink(url) }, onDismiss = { webPage = null })
 }

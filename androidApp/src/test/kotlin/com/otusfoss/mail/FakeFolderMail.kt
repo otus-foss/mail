@@ -16,10 +16,11 @@ import kotlinx.serialization.json.putJsonObject
 /**
  * The mail of a [FakeFolderServer]: each mailbox holds one message from Grace Hopper, alone in its
  * thread unless a test gives the inbox's [FakeFolderServer.replies]. The inbox's is `m1` and any
- * other mailbox's is `m1-<mailbox>`, titled by [FakeFolderServer.subjects]. The server keeps no states, so `Email/changes`, `Thread/changes`,
- * and `Email/queryChanges` cannot be calculated and every load reads the lists again. Updates are
- * accepted, so tests read what was sent from [FakeFolderServer.calls]. Only keyword patches apply,
- * as on a real server, so a reload during a test keeps a message's read and flag marks.
+ * other mailbox's is `m1-<mailbox>`, titled by [FakeFolderServer.subjects]. The server keeps no
+ * states, so `Email/changes`, `Thread/changes`, and `Email/queryChanges` cannot be calculated and
+ * every load reads the lists again. Updates are accepted, so tests read what was sent from
+ * [FakeFolderServer.calls]. Only keyword patches apply, as on a real server, so a reload during a
+ * test keeps a message's read and flag marks.
  */
 internal class FakeFolderMail(
     private val server: FakeFolderServer,
@@ -35,7 +36,7 @@ internal class FakeFolderMail(
         arguments: JsonObject,
     ): JsonObject? =
         when (method) {
-            "Email/query" -> query(arguments).takeUnless { server.refuseQueries }
+            "Email/query" -> query(arguments).takeUnless { refuses(arguments) }
 
             "Email/get" -> emails(arguments)
 
@@ -53,6 +54,8 @@ internal class FakeFolderMail(
             else -> error("Unexpected call: $method")
         }
 
+    private fun refuses(query: JsonObject): Boolean = server.refuseQueries || server.newsletters.refuses(query)
+
     /**
      * A sender's earlier mail for a `from` filter; nothing for mail with attachments; mail a rule's
      * `AND` filter finds; otherwise the message of each mailbox the filter names, as a list's or
@@ -62,7 +65,7 @@ internal class FakeFolderMail(
         val filter = arguments["filter"] as? JsonObject ?: JsonObject(emptyMap())
         val boxes = mailboxesIn(filter)
         val ids =
-            when {
+            server.newsletters.query(filter) ?: when {
                 "from" in filter -> server.senderFolders.indices.map { "$HISTORY$it" }
                 WITH_FILES in filter.toString() -> emptyList()
                 arguments["collapseThreads"] != TRUE && filter["operator"] == AND -> ruleMatches(boxes)
@@ -96,7 +99,7 @@ internal class FakeFolderMail(
     }
 
     private fun email(id: String): JsonObject? =
-        when {
+        server.newsletters.email(id) ?: when {
             id.startsWith(HISTORY) -> historyEmail(id)
             id in server.replies -> graceEmail(id, INBOX)
             id == INBOX_EMAIL || id.startsWith(FOLDER_EMAIL) -> graceEmail(id, mailboxOf(id))

@@ -84,7 +84,7 @@ internal class JmapRemindedMails(
 
     private companion object {
         val PROPERTIES =
-            listOf("id", "mailboxIds", "keywords", "from", "to", "cc", "subject", "preview", "receivedAt") +
+            listOf("id", "threadId", "mailboxIds", "keywords", "from", "to", "cc", "subject", "preview", "receivedAt") +
                 listOf(LIST_ID_PROPERTY, DELIVERED_TO_PROPERTY, ORIGINAL_TO_PROPERTY)
     }
 }
@@ -111,6 +111,7 @@ private fun EmailObject.lookup(
                 inInbox = holding.any { it.role == MailboxRole.Inbox },
                 mailboxRoles = folders.mapNotNull { it.role }.toSet(),
                 canSend,
+                threadId,
                 arrived = received,
                 fromList = listId != null,
                 // As the mail's first alert does, take the server's word that there is no such header.

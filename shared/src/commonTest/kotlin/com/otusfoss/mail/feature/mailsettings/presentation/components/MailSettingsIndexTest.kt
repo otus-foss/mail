@@ -60,6 +60,7 @@ class MailSettingsIndexTest {
                 filterPanel = { opened += "Filter panel: $it" },
                 actionBar = { opened += "Action bar: $it" },
                 signatures = { opened += "Signatures: $it" },
+                templates = TemplatesRow(count = 0) { opened += "Templates: $it" },
                 storage = { opened += "Storage: $it" },
                 outOfOffice = outOfOffice,
             )
@@ -91,6 +92,7 @@ class MailSettingsIndexTest {
         assertEquals(listOf("Mail behavior"), found.path("Start page"))
         assertEquals(listOf("Mail behavior", "Sidebar", "Mailboxes and folders"), found.path("Show as"))
         assertEquals(listOf("Mail behavior", "Signatures"), found.path("Add to replies"))
+        assertEquals(listOf("Mail behavior"), found.path("Templates"))
         assertEquals(listOf("Appearance", "Mail list"), found.path("Show sender"))
     }
 
