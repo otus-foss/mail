@@ -22,9 +22,24 @@ internal fun DateLine.isNotTheReaders(
         (said == "einsendeschluss" && !HANDED_IN.containsMatchIn(sentence)) ||
         (context.words.order && SENT_BACK.containsMatchIn(sentence)) ||
         takenOn(cue, context) ||
+        isAnothersRent(cue) ||
         asksForNothingOwed("${context.subject} $sentence", "$folded ${context.below}") ||
         (context.words.deposit && said.isAMaturity())
 }
+
+/** "Sarah's rent", "le loyer de Julien": somebody else pays it, unless the sentence speaks to them. */
+private fun DateLine.isAnothersRent(cue: Cue): Boolean {
+    val around = sentence(cue.range)
+    val written = text.substring(around)
+    return ANOTHERS_RENT.containsMatchIn(written) && !speaksToTheReader(folded.substring(around), written)
+}
+
+private val ANOTHERS_RENT =
+    Regex(
+        """(?<![\p{L}])(?:(?!(?:Today|Here|That|It|St)')\p{Lu}\p{Ll}{1,20}'s rent|[Ll]oyer de \p{Lu}\p{Ll}{1,20}|""" +
+            """(?!(?:Ihre|Deine|Eure|Unsere|Diese|Jede)s? )\p{Lu}\p{Ll}{1,20}s Miete|""" +
+            """[Mm]iete von \p{Lu}\p{Ll}{1,20}|[Aa]ffitto di \p{Lu}\p{Ll}{1,20})(?![\p{L}])""",
+    )
 
 /** Whether the sentence, the rest of its line or the line under it says who sees to it. */
 private fun DateLine.takenOn(

@@ -84,6 +84,19 @@ private val PENDING =
                 listOf("your (?:booking |reservation )?request (?:has been |was )?received") +
                 listOf("we(?:'ll| will) (?:get back to you|be in touch)", "let you know (?:whether|within)") +
                 listOf("(?:complete|finish) your (?:booking|reservation|purchase)") +
+                listOf("you (?:started|began) (?:a )?(?:booking|reservation)") +
+                listOf(
+                    "(?:haven't|have not|didn't|did not) (?:yet )?(?:completed?|finish(?:ed)?) (?:your|the) " +
+                        "(?:booking|reservation)",
+                ) +
+                listOf(
+                    "vous avez commencé une réservation",
+                    "vous n'avez pas (?:encore )?(?:terminé|finalisé) " +
+                        "(?:votre|la) réservation",
+                ) +
+                listOf(
+                    "non (?:hai|ha|avete) (?:ancora )?(?:completato|concluso|finito) la (?:tua |sua )?prenotazione",
+                ) +
                 listOf("in your (?:basket|cart)", "you left (?:something )?behind") +
                 listOf("here(?:'s| is) (?:our|your) (?:offer|quote|proposal)") +
                 listOf("we can offer you (?:the following|a|an)", "we (?:would|'d) like to (?:propose|suggest|offer)") +
@@ -92,7 +105,11 @@ private val PENDING =
                 listOf("ihre (?:\\p{L}{0,20})?anfrage (?:erhalten|ist (?:bei uns )?eingegangen)") +
                 listOf("deine (?:\\p{L}{0,20})?anfrage (?:erhalten|ist (?:bei uns )?eingegangen)") +
                 listOf("(?:vielen dank|danke) für (?:ihre|deine) (?:\\p{L}{0,20})?anfrage") +
-                listOf("wir melden uns(?! nicht)", "melden (?:wir )?uns (?:mit|bei)", "wir schlagen") +
+                listOf(
+                    "wir melden uns(?! nicht| in der regel| normalerweise| üblicherweise)",
+                    "melden (?:wir )?uns (?:mit|bei)",
+                    "wir schlagen",
+                ) +
                 listOf("prüfen (?:wir )?die verfügbarkeit", "unterbreiten wir", "(?:folgendes|unser) angebot") +
                 listOf("sobald sie zusagen") +
                 listOf("im (?:\\p{L}{0,10})?warenkorb", "in (?:deinem|ihrem) warenkorb") +
@@ -163,7 +180,12 @@ private val CONFIRMED =
         listOf("confirmed", "(?:booking|reservation) confirmation", "you(?:'re| are) (?:all )?booked") +
             listOf("is booked", "we have (?:booked|reserved)", "confirmation of your (?:booking|reservation)") +
             listOf("bestätigt", "(?:buchungs|reservierungs|termin)bestätigung", "wir bestätigen") +
-            listOf("ist (?:für sie )?(?:gebucht|reserviert)", "confirmée?s?", "nous confirmons", "est réservée?") +
+            listOf(
+                "ist (?:(?:nun|jetzt|fest|verbindlich|für sie) ){0,2}(?:gebucht|reserviert)",
+                "confirmée?s?",
+                "nous confirmons",
+                "est réservée?",
+            ) +
             listOf("confirmation de (?:votre )?(?:réservation|rendez-vous)", "confermat[oaie]", "confermiamo") +
             listOf("conferma (?:di |della |di avvenuta )?prenotazione", "è prenotat[oa]"),
     )

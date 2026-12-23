@@ -338,6 +338,11 @@ whether the sender can be trusted.
       booking. A mail that says it is confirmed keeps its day beside any offer;
     - from a mailing list, any event, and any deadline unless the subject speaks of a bill, a
       payment, a subscription, or a trial.
+
+    A line beside the date takes back nothing that it does not speak of: when replies can be expected
+    ("wir melden uns in der Regel innert zwei Arbeitstagen"), a support act that is off, an option or
+    an add-on that ended, or a price list below an appointment. A booking the reader started and never
+    finished gives nothing, and neither does another person's rent ("Sarah's rent is due").
 17. **Agreement.** All mentions of a kind must fit one day. Of two instalments, each named as one,
     the earlier counts. Two different times leave an event without a time. A trial and a renewal on
     the same day are the trial.

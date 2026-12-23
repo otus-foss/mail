@@ -34,7 +34,17 @@ internal fun ruledOut(
  * Whether [sentence] states that a plan or a trial is over, in words for what happened, a label, or
  * what the reader did.
  */
-internal fun saysEnded(sentence: String): Boolean =
+internal fun saysEnded(sentence: String): Boolean = !endsAnOption(sentence) && saysPlanOver(sentence)
+
+/** An option or an add-on that ended leaves the plan it belonged to. */
+private fun endsAnOption(sentence: String): Boolean =
+    AN_OPTION.containsMatchIn(sentence) && !A_PLAN_BY_NAME.containsMatchIn(sentence)
+
+private val AN_OPTION = wholeWords(listOf("option", "opzione", "add-on", "\\p{L}{0,12}option", "zusatzpaket"))
+
+private val A_PLAN_BY_NAME = wholeWords(listOf(PLAN, "vertrag"))
+
+private fun saysPlanOver(sentence: String): Boolean =
     (!SWITCHED.containsMatchIn(sentence) && sentence.statesAny(ENDED)) ||
         OFF_LABEL.containsMatchIn(sentence) ||
         (TURNED_OFF_STEMS.any { it in sentence } && sentence.statesAny(TURNED_OFF))

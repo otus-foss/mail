@@ -23,7 +23,10 @@ private val AN_EXTRA =
         """(?<![\p{L}])(?:l'option|l'opzione|the option|(?:die|das) (?:zusatz)?(?:option|extra)|the add-on|""" +
             """the optional [\p{L}-]{1,20}|le supplément|il supplemento|""" +
             """(?:the|le|la|der|il) (?:shuttle(?: bus)?|bus|navette|navetta|pendelbus|shuttlebus)|""" +
-            """(?:the|die) (?:booking|admin|buchungs|service)[ -]?(?:fee|charge|gebühr))(?![\p{L}])""",
+            """(?:the|die) (?:booking|admin|buchungs|service)[ -]?(?:fee|charge|gebühr)|""" +
+            """(?:support|opening) (?:act|band|slot)|die vor(?:band|gruppe)|das vorprogramm|""" +
+            """la première partie(?! de (?:la|l'|notre|votre))|""" +
+            """l'apertura con|il gruppo (?:di apertura|spalla|ospite))(?![\p{L}])""",
     )
 
 /** "We are sorry your last appointment had to be cancelled", "last Tuesday's class". */
