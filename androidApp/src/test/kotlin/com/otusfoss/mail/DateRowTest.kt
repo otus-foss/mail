@@ -137,6 +137,7 @@ class DateRowTest {
         show(date = DateScene.concert)
 
         compose.onNodeWithText("12 Mar").assertIsDisplayed()
+        assertTrue(spoken(), spoken().endsWith("Event 12 Mar."))
     }
 
     @Test

@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.otusfoss.core.dateformat.currentLocalDate
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactRowText
+import com.otusfoss.core.designsystem.mail.inbox.components.RowMark
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
@@ -45,20 +46,21 @@ internal fun rememberRowDatePill(
     return pill
 }
 
-/** This row with [pill] in place of its folders, which [onClick] opens. Its marks stay. */
+/**
+ * This row with [pill] in place of its folders, which [onClick] opens. Its marks stay, except an
+ * invitation's beside an event's pill: both draw the same calendar.
+ */
 internal fun CompactRowText.withDate(
     pill: RowDatePill,
     onClick: () -> Unit,
-): CompactRowText =
-    copy(
-        quickUse =
-            UiAction(
-                pill.words,
-                Res.drawable.symbol_event.takeIf { pill.dated.date.kind == DateKind.Event },
-                onClick = onClick,
-            ),
+): CompactRowText {
+    val event = pill.dated.date.kind == DateKind.Event
+    return copy(
+        quickUse = UiAction(pill.words, Res.drawable.symbol_event.takeIf { event }, onClick = onClick),
         quickUseDescription = SHOW_DATE,
-        description = "$description ${pill.words}.",
+        marks = if (event) marks - RowMark.Invite else marks,
+        description = "$description ${if (event) "Event ${pill.words}" else pill.words}.",
     )
+}
 
 private const val SHOW_DATE = "Show the date"

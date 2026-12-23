@@ -325,7 +325,8 @@ came back, and its second line starts with "Reminder" until it is opened. A
 
 The second line can end in one pill, in this order: a [one-time code](codes.md) that is still
 offered, else a [parcel](tracking.md), else a [date the mail names](dates.md). A code or a parcel
-takes the place of the row's marks. A date keeps them, and takes only the place of the folders.
+takes the place of the row's marks. A date keeps them, and takes only the place of the folders. Only
+an invitation's mark goes beside an event's pill, since both are the same calendar symbol.
 
 | Date | On the day | The day before | Earlier |
 | --- | --- | --- | --- |
@@ -339,7 +340,7 @@ six months or more ahead. The pill names the date the open mail's strip names (`
 and goes once its day is over. Every list shows it except Drafts, Scheduled, Sent, Trash, and Spam.
 A tap opens the date sheet over the list, without opening the mail or marking it read. While rows
 are selected, a tap on a date pill selects the row. TalkBack reads the pill's words with the row,
-and its action is "Show the date".
+"Event 12 Mar" for an event, and its action is "Show the date".
 
 The pill is worked out while the row draws (`RowDates`), so a new date, a correction, and midnight
 redraw only the rows they change.
