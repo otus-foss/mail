@@ -76,7 +76,7 @@ private fun statesItIsSettled(line: DateLine): Boolean =
             !SUPPOSED.containsMatchIn(sentence) &&
             !OFFERED.containsMatchIn(sentence) &&
             !ASIDE.containsMatchIn(sentence) &&
-            nothingIsOff(sentence)
+            nothingIsOff(withoutWhatNotToBring(sentence))
     }
 
 private val SETTLED_SUBJECT =

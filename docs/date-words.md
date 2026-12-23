@@ -168,6 +168,8 @@ whether the sender can be trusted.
     attend", "vi aspettiamo", "ich lade euch"), or that the sender hosts it ("dinner is at ours",
     "wir feiern"). "Comme prévu" and its likes need a meal or a home beside them. A proposal ("at
     mine?"), a day open to everyone, a firm's anniversary, and "on vous invite à répondre" are none.
+    What was agreed before needs no hour when it is a meal or a celebration at the sender's home. A
+    remark on what not to bring ("bring nichts mit", "non portate niente") takes nothing back.
 11. **Visits without a time.** Here the rule is strict (`VisitSentence.kt`, which reads a sentence
     with a time too). The sentence is an opening of confirming or reminding, the booking, small
     words and names, and the date (`VisitWords.kt`), or the date first ("On … you have an

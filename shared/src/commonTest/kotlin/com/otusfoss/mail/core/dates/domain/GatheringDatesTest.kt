@@ -19,6 +19,27 @@ class GatheringDatesTest {
         )
 
     @Test
+    fun whatWasAgreedAtHomeNeedsNoHour() =
+        check(
+            tuesday(
+                "feiern",
+                "es bleibt dabei, wir feiern am Sonntag, 24. Januar bei uns. Bring nichts mit ausser Hunger!",
+                "Event 2027-01-24",
+            ),
+            tuesday("no hour", "On vous attend samedi 23 janvier chez nous."),
+            tuesday("no agreement", "Wir feiern am Sonntag, 24. Januar bei uns."),
+        )
+
+    @Test
+    fun aRemarkOnWhatNotToBringTakesNothingBack() =
+        check(
+            tuesday("portate", "Vi aspettiamo sabato 23 gennaio alle 19:00 da noi, non portate nulla!", EVENING),
+            tuesday("Geschenke", "Abgemacht: Samstag, 23. Januar um 19 Uhr bei uns, keine Blumen mitbringen.", EVENING),
+            tuesday("nichts", "Wir erwarten euch am Samstag, 23. Januar um 19 Uhr bei uns, bring nichts mit.", EVENING),
+            tuesday("off", "Sabato 23 gennaio alle 19:00 non si mangia da noi."),
+        )
+
+    @Test
     fun proposalsFirmsAndOtherPeoplesEveningsAreNone() =
         check(
             tuesday("time?", "Hast du am Samstag, 23. Januar um 19 Uhr Zeit? Wir könnten grillieren."),

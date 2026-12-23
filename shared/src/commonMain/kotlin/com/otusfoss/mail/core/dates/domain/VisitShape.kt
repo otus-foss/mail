@@ -95,9 +95,9 @@ private fun DateLine.shapeMention(
     val around = sentence(date.range)
     val time = timeBeside(date, around)
     val said = folded.substring(around)
-    val told = time != null || DAY_PART.containsMatchIn(said)
+    val told = time != null || DAY_PART.containsMatchIn(said) || isAgreedAtHome(said)
     if (!told || !isTheOnlyDayAhead(date, around, context)) return null
-    val cut = around(date, time, around)
+    val cut = around(date, time, around).withoutWhatNotToBring()
     val written = text.substring(around)
     val visit =
         (

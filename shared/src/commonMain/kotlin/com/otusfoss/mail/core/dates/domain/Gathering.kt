@@ -6,7 +6,8 @@ import com.otusfoss.mail.core.text.foldedRegex
  * A get-together said between people, with no word for a visit: "We're still on for Sunday",
  * "on t'attend dimanche", "Es bleibt dabei, wir feiern am". The sentence has to say that it is
  * agreed, that the reader is expected, or that the sender hosts it. A question, a condition or a
- * "maybe" is turned away by the rules that hold for every visit.
+ * "maybe" is turned away by the rules that hold for every visit, and a shop's occasion by
+ * [waitsForWhoeverComes].
  */
 
 /** Where in [around] the sentence says that its day is agreed or that the reader is part of it. */
@@ -22,6 +23,40 @@ internal fun gatheringIn(said: String): IntRange? =
                 ?: HOSTED.find(it)
                 ?: AGREED_AGAIN.find(it)?.takeIf { _ -> TOGETHER.containsMatchIn(said) }
         }?.range
+
+/**
+ * Whether [said] needs no hour: what was agreed before, and a meal or a celebration at the sender's
+ * home, as in "es bleibt dabei, wir feiern am Sonntag bei uns".
+ */
+internal fun isAgreedAtHome(said: String): Boolean =
+    (STILL_ON.containsMatchIn(said) || AGREED_AGAIN.containsMatchIn(said)) &&
+        HOME.containsMatchIn(said) &&
+        (HOSTED.containsMatchIn(said) || MEAL.containsMatchIn(said)) &&
+        gatheringIn(said) != null
+
+/**
+ * The sentence without a remark on what not to bring: "Bring nichts mit", "non portate niente". It
+ * says no to a cake or a bottle, and not to the day. Blanked at its own length, so places keep.
+ */
+internal fun withoutWhatNotToBring(said: String): String = BRING_NOTHING.replace(said) { " ".repeat(it.value.length) }
+
+internal fun AroundDate.withoutWhatNotToBring(): AroundDate =
+    AroundDate(
+        all = withoutWhatNotToBring(all),
+        head = withoutWhatNotToBring(head),
+        lead = withoutWhatNotToBring(lead),
+        tail = withoutWhatNotToBring(tail),
+    )
+
+private val BRING_NOTHING =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:bring|bringt|bringen sie)(?: bitte| ja)? (?:nichts|kein\p{L}{0,2})|""" +
+            """(?:nichts|kein\p{L}{0,2}(?: \p{L}{1,14})?) (?:mitbringen|mitzubringen|mitnehmen)|""" +
+            """non (?:portate|portare|porta|serve portare)(?: niente| nulla)?|(?:niente|nulla) da portare|""" +
+            """(?:n'|ne )(?:apportez|apporte|amenez) (?:rien|pas)|rien (?:à|a) apporter|""" +
+            """pas besoin d'apporter|(?:no need|not necessary) to (?:bring|pack)|nothing to bring|""" +
+            """(?:needn't|don't need to|do not need to|don't|do not) bring(?: anything| a thing)?)(?![\p{L}])""",
+    )
 
 /** "We're still on for": what was agreed stands. */
 private val STILL_ON =
@@ -66,12 +101,15 @@ private val AGREED_AGAIN =
             """it'?s (?:settled|sorted))(?![\p{L}])""",
     )
 
-private val TOGETHER =
-    foldedRegex(
-        """(?<![\p{L}])(?:beim|bei (?:uns|mir|dir)|ours|mine|our place|chez (?:nous|moi)|da (?:noi|me)|party|""" +
-            """dinner|lunch|brunch|essen|fondue|raclette|apéro|cena|pranzo|festa|fête|\p{L}{0,8}grill\p{L}{0,6})""" +
-            """(?![\p{L}])""",
-    )
+private const val AT_HOME =
+    "bei (?:uns|mir)|at (?:ours|mine|our place|my place)|chez (?:nous|moi)|da (?:noi|me)"
+
+private const val MEALS =
+    "party|dinner|lunch|brunch|essen|fondue|raclette|apéro|cena|pranzo|festa|fête|\\p{L}{0,8}grill\\p{L}{0,6}"
+
+private val HOME = foldedRegex("""(?<![\p{L}])(?:$AT_HOME)(?![\p{L}])""")
+private val MEAL = foldedRegex("""(?<![\p{L}])(?:$MEALS)(?![\p{L}])""")
+private val TOGETHER = foldedRegex("""(?<![\p{L}])(?:beim|bei dir|ours|mine|our place|$AT_HOME|$MEALS)(?![\p{L}])""")
 
 /** A firm that celebrates its years, or a day that is open to whoever comes, is between no people. */
 private val OPEN_TO_ALL =
