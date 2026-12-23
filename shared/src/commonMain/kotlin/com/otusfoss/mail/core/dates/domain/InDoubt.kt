@@ -18,6 +18,7 @@ internal fun mayBeOff(sentence: String): Boolean =
                 !leavesTheVisit(sentence)
         ) ||
         (saysTheServiceIsOff(sentence) && !isNoNews(sentence) && !isAboutAnother(sentence)) ||
+        (callsOffTheWholeDay(sentence) && !isNoNews(sentence) && !ANOTHERS.containsMatchIn(sentence)) ||
         isClosedThen(sentence)
 
 private fun namesADay(sentence: String): Boolean = A_DAY.containsMatchIn(withEachDaySpoken(sentence))
@@ -122,7 +123,9 @@ private val FOR_EVERY_ONE =
     foldedRegex(
         """(?<![\p{L}])(?:(?:all|any|alle|jede[rs]?|tous les|toutes les|tutti gli) """ +
             """(?:cancell?ed|missed|abgesagten?|stornierten?|rendez-vous|appuntamenti)|""" +
-            """(?:appointments|bookings) (?:that|which))(?![\p{L}])""",
+            """(?:appointments|bookings) (?:that|which))(?![\p{L}])""" +
+            // "Tutti gli appuntamenti di martedì" are those of one day, and no rule.
+            """(?! (?:di|du|de|am|vom|on|for) $NAMED_DAY)""",
     )
 
 private val BY_THE_SENDER =

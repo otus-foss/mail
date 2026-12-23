@@ -432,7 +432,13 @@ A later mail also takes a visit back in these ways:
   more for you to do" beside it denies nothing;
 - somebody else who **cannot come**, or an **extra** of the evening (a support act, the cloakroom),
   leaves the reader's visit (`OthersOff.kt`). A sentence with "I", "we", or a word of the reader's is
-  not such a one.
+  not such a one;
+- a **whole day** is called off ("annullare la giornata di martedì", "den Dienstag leider absagen",
+  `DayFails.kt`);
+- something **on board** that is off ("the buffet car is not running on your train") leaves the trip,
+  and a bus or a train leaves the visit when the mail speaks of the way to the sender ("to get to
+  us", or more time beside a bus, tram, or metro). A sentence that names an appointment or a booking
+  still counts.
 
 A call-off can also leave the reader's visit where it is (`Standing.kt`), in the mail that states it
 and in a later one:

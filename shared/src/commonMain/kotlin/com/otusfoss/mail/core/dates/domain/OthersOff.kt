@@ -3,14 +3,64 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.text.foldedRegex
 
 /*
- * Somebody else's cancellation leaves the reader's visit: another guest, a colleague or a family who
- * cannot come, a support act or another extra of the evening.
+ * What is off and leaves the reader's visit: another guest, a colleague or a family who cannot come, a
+ * support act or another extra of the evening, something on board, a bus on the way there.
  */
 
 /** Whether the folded [sentence] says only that an extra is off, or that somebody else cannot come. */
 internal fun isOffForAnother(sentence: String): Boolean =
     AN_EXTRA_OF_THE_EVENING.containsMatchIn(sentence) ||
+        // "The buffet car is not running on your train" leaves the train.
+        (ON_BOARD.containsMatchIn(sentence) && ABOARD.containsMatchIn(sentence)) ||
         (ANOTHER_CANNOT.containsMatchIn(sentence) && !OF_THE_READER_TOO.containsMatchIn(sentence))
+
+/**
+ * Whether the folded [sentences] of a mail speak of the way to the sender, so that a bus or a train
+ * that is off in it is not what the reader booked: "allow extra time to get to us".
+ */
+internal fun tellsTheWayThere(sentences: List<String>): Boolean =
+    sentences.any(TO_US::containsMatchIn) ||
+        (sentences.any(MORE_TIME::containsMatchIn) && sentences.any(A_LOCAL_LINE::containsMatchIn))
+
+/** Whether the folded [sentence] is of public transport and names no appointment or thing of the reader's. */
+internal fun isOfTheWayThere(sentence: String): Boolean =
+    (A_LOCAL_LINE.containsMatchIn(sentence) || A_TRAIN.containsMatchIn(sentence)) &&
+        !AN_APPOINTMENT.containsMatchIn(sentence)
+
+private val TO_US =
+    foldedRegex(
+        """(?<![\p{L}])(?:to (?:get|come|travel) (?:to us|here)|to reach us|(?:journey|way|trip) to us|""" +
+            """(?:weg|anfahrt) zu uns|um zu uns zu (?:kommen|gelangen)|pour (?:venir(?: chez nous| jusqu'à nous)?|""" +
+            """nous rejoindre)|per (?:raggiungerci|venire da noi))(?![\p{L}])""",
+    )
+
+private val MORE_TIME =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:extra|more) time|(?:leave|set off) (?:a (?:little|bit) )?earlier|mehr zeit|""" +
+            """früher (?:los\p{L}{0,8}|aufbrechen)|plus de temps|partez plus tôt|più tempo|partite prima)(?![\p{L}])""",
+    )
+
+private val A_LOCAL_LINE =
+    foldedRegex(
+        """(?<![\p{L}])(?:bus(?:es|se)?|trams?|metro|métro|tube|s-bahn|u-bahn|tramway|autobus|metropolitana)""" +
+            """(?![\p{L}])""",
+    )
+
+private val A_TRAIN = foldedRegex("""(?<![\p{L}])(?:trains?|zug|züge|treni|treno)(?![\p{L}])""")
+
+private val AN_APPOINTMENT =
+    foldedRegex(
+        """(?<![\p{L}])(?:appointments?|\p{L}{0,12}termine?|rendez-vous|appuntament[oi]|visit|booking|""" +
+            """reservation|buchung|réservation|prenotazione)(?![\p{L}])""",
+    )
+
+/** Said of a thing that is on a train or a flight, not of the train. */
+private val ABOARD =
+    foldedRegex(
+        """(?<![\p{L}])(?:on board|aboard|à bord|a bordo|(?:on|in|dans|sul|nel|del) (?:(?:your|the|this|ihrem|""" +
+            """dem|diesem|votre|le|ce|suo|vostro|questo) )?(?:\d{1,2}[:.h]\d{2} )?(?:train|service|flight|""" +
+            """coach|ferry|zug|flug|treno|volo|traghetto))(?![\p{L}])""",
+    )
 
 private val AN_EXTRA_OF_THE_EVENING =
     foldedRegex(

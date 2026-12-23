@@ -51,5 +51,23 @@ class SystemCallOffTest {
         )
 
     @Test
+    fun aWholeDayCalledOffTakesTheVisitBack() =
+        visitTakenBack(
+            "Il dottore ha dovuto annullare la giornata di martedì.",
+            "La dottoressa deve annullare tutti gli appuntamenti di martedì.",
+            "Frau Dr. Conti hat den Dienstag leider absagen müssen.",
+            "Malheureusement, le docteur a dû annuler la journée de mardi.",
+        )
+
+    @Test
+    fun aBusOnTheWayThereAndAThingOnBoardLeaveTheVisit() =
+        visitStays(
+            "The number 10 bus is not running on Tuesday, so please allow extra time to get to us.",
+            "Die S-Bahn fällt am 3. Februar aus, planen Sie für den Weg zu uns mehr Zeit ein.",
+            "The buffet car is not running on your train on 3 February.",
+            "La carrozza ristorante del suo treno del 3 febbraio è soppressa.",
+        )
+
+    @Test
     fun aRefundThatIsNotPaidIsNoSignOfTrouble() = visitStays("Die Buchungsgebühr können wir leider nicht erstatten.")
 }

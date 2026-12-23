@@ -65,10 +65,13 @@ private val OF_THIS_TRIP =
             """votre|vôtre|vos|il suo|la sua|booked|gebucht|réservée?|prenotat[oa])(?![\p{L}])""",
     )
 
-/** What is sold or served on the way is no service one travels on. */
-private val ON_BOARD =
+/** What is sold, served or fitted on the way is no service one travels on. */
+internal val ON_BOARD =
     foldedRegex(
         """(?<![\p{L}])(?:lift|elevator|aufzug|ascenseur|ascensore|vente|billetterie|verkauf|vendita|""" +
             """restauration|restaurant|catering|refreshments?|food|wi-?fi|trolley|toilets?|bar|""" +
-            """bistro|bordbistro|bordrestaurant|ristoro|servizio (?:bar|di ristorazione)|room service)(?![\p{L}])""",
+            """bistro|bordbistro|bordrestaurant|ristoro|servizio (?:bar|di ristorazione)|room service|""" +
+            """buffet(?: car)?|lounge|sockets?|steckdosen|wlan|air conditioning|klimaanlage|climatisation|""" +
+            """speisewagen|voiture[- ]bar|wagon-restaurant|carrozza (?:ristorante|bar)|aria condizionata)""" +
+            """(?![\p{L}])""",
     )

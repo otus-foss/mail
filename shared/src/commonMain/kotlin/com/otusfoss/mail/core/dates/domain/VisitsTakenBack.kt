@@ -21,7 +21,8 @@ internal fun visitsOff(
     endsAPlan: Boolean,
 ): List<Withdrawal> {
     val heading = datedSentences(title)
-    val all = (body + heading).filterNot { isOffForAnother(it.words) }
+    val onTheWay = tellsTheWayThere(body.map { it.words })
+    val all = (body + heading).filterNot { isOffForAnother(it.words) || (onTheWay && isOfTheWayThere(it.words)) }
     // Each sentence is judged once. Only asking for another day looks at what stands before it.
     val once = all.distinctBy { it.words }
     // One part of several leaves the others standing.

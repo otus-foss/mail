@@ -102,6 +102,24 @@ private val DAY_FAILS =
         """$IT_NO$IT_DO{0,2}(?: il| per)? $NAMED_DAY$ENDS""",
     ).map { foldedRegex("""(?<![\p{L}])(?:$it)""") }
 
+/**
+ * "Le docteur a dû annuler la journée de mardi": what is called off is a whole day, so the visit on it
+ * goes, whoever's name stands before it.
+ */
+internal fun callsOffTheWholeDay(sentence: String): Boolean =
+    A_WHOLE_DAY.containsMatchIn(sentence) && CALLING.containsMatchIn(sentence)
+
+private val A_WHOLE_DAY =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:all of|the whole of) (?:this |next )?$NAMED_DAY|""" +
+            """all (?:(?:of )?(?:his|her|the|our) )?appointments (?:on|for) $NAMED_DAY|""" +
+            """den ganzen $NAMED_DAY|den $NAMED_DAY(?= (?:leider )?(?:komplett )?(?:absagen|abgesagt))|""" +
+            """(?:alle(?:n)? termine|die (?:ganze )?sprechstunde) (?:am|vom|für) $NAMED_DAY|""" +
+            """la journée (?:de|du) $NAMED_DAY|(?:tous les|toutes les) (?:rendez-vous|consultations) """ +
+            """(?:de|du) $NAMED_DAY|la giornata di $NAMED_DAY|""" +
+            """(?:tutti gli appuntamenti|tutte le visite) di $NAMED_DAY)(?![\p{L}])""",
+    )
+
 private val FOR_NOW =
     foldedRegex(
         """until further notice|bis auf weiteres|jusqu'à nouvel (?:ordre|avis)|fino a nuov[oa] """ +
