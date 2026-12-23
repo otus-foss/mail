@@ -305,6 +305,8 @@ What a trim leaves:
 - Mail without a received time, and mail dated in the future, since neither is known to be old.
 - The body of a mail with a file the user keeps offline, since the file opens only from its mail.
   It goes at the next trim after the file is removed.
+- The bodies of an account with such files while the cipher's key lasts only this process, since
+  what they hold cannot be read then.
 - The bodies a list saves ahead for its first 20 rows, even when they are older. They come back
   when that list loads, and go again at the next trim.
 
@@ -329,7 +331,8 @@ into the restored account generation. A completed removal stays inactive.
 ## What Storage counts
 
 The page shows each account's **Mail** and **Attachments**, measured off the main thread when it
-opens and after a trim (`storageUse` in `app/MailStorage.kt`).
+opens and after a trim (`storageUse` in `app/MailStorage.kt`). A count that fails, also because the
+saved logins cannot be read, keeps the sizes shown before.
 
 - **Mail** is the bytes of the account's cached objects and values as they are stored, which is
   sealed, plus its relay images.

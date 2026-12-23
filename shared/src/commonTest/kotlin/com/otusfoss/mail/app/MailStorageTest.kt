@@ -2,6 +2,8 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.jmap.login.LoginStore
+import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.core.storage.storedName
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
@@ -14,6 +16,7 @@ import com.otusfoss.mail.feature.mailsettings.domain.StorageUse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class MailStorageTest {
     private val logins =
@@ -38,5 +41,15 @@ class MailStorageTest {
             val use = MailServices(logins, stores = stores).storageUse()
 
             assertEquals(mapOf("ada" to StorageUse(120, 0), "bob" to StorageUse(0, 10)), use)
+        }
+
+    @Test
+    fun loginsThatCannotBeReadLeaveTheSizesUnknown() =
+        runTest {
+            val unreadable =
+                object : LoginStore by logins {
+                    override fun logins(): List<JmapLogin> = throw LoginStoreException("locked")
+                }
+            assertNull(MailServices(unreadable).storageUse())
         }
 }

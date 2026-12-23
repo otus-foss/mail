@@ -1,5 +1,6 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.core.storage.storedName
 import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.files.DownloadFolderException
@@ -20,6 +21,8 @@ internal suspend fun MailServices.storageUse(): Map<String, StorageUse>? =
             null
         } catch (expected: DownloadFolderException) {
             null
+        } catch (expected: LoginStoreException) {
+            null
         }
     }
 
@@ -30,7 +33,8 @@ private suspend fun MailServices.measureStorage(): Map<String, StorageUse> {
             .entries()
             .groupBy({ it.key.group }, { it.bytes })
             .mapValues { it.value.sum() }
-    return logins().associate { login ->
+    // Unlike logins(), this fails when the saved logins cannot be read.
+    return notificationLogins().associate { login ->
         val images = stores.images.cache?.bytes(login.id) ?: 0L
         login.id to StorageUse((mail[login.id] ?: 0L) + images, files[storedName(login.id)] ?: 0L)
     }

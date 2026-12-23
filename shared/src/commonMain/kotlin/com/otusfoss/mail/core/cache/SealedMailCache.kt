@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.cache
 
+import com.otusfoss.core.storage.KeyLife
 import com.otusfoss.core.storage.TextCipher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -51,7 +52,11 @@ class SealedMailCache(
         kind,
         cutoffs,
         spared.mapValues { (loginId, spares) ->
-            { id, sealed -> cipher.open(sealed, objectContext(loginId, kind, id))?.let { spares(id, it) } ?: false }
+            { id, sealed ->
+                val opened = cipher.open(sealed, objectContext(loginId, kind, id))
+                // A row the device's own key sealed may open again later, and may have a kept file.
+                if (opened == null) cipher.keyLife == KeyLife.ProcessOnly else spares(id, opened)
+            }
         },
     )
 
