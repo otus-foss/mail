@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.SAME_SENTENCE
 import com.otusfoss.mail.core.text.foldedRegex
 import kotlinx.datetime.LocalDate
 
@@ -67,22 +68,31 @@ private fun isNoNews(sentence: String): Boolean =
 
 private fun isOfSomethingElse(sentence: String): Boolean =
     ANOTHERS.containsMatchIn(sentence) ||
+        isOnlyAFailure(sentence) ||
         isAboutAnother(sentence) ||
         OWN_NEWS.containsMatchIn(sentence) ||
         A_PLAN.containsMatchIn(sentence) ||
         callsOffWhatIsOwed(sentence) ||
         namesAnotherThing(sentence)
 
+/** "Leider muss die Stunde am 12. Mai ausfallen." */
+private const val MUST_FALL_OUT =
+    """(?:muss|müssen|mussten?)(?! sie(?![\p{L}]))(?=(?:(?! nicht )$SAME_SENTENCE){0,60}? ausfallen(?![\p{L}]))"""
+
 private const val CALL_WORDS =
     """(?:cancel(?:led|ed|ling|ing)?|released|postpon(?:e|ed|ing)|reschedul(?:e|ed|ing)|""" +
-        """rearrang(?:e|ed|ing)|call(?:ed|ing)?(?=[^.!?]{0,30}? off(?![\p{L}]))|""" +
+        """rearrang(?:e|ed|ing)|""" +
+        """call(?:ed|ing)?(?=[^.!?]{0,30}? off(?![\p{L}])| (?:your|our|the)$SAME_SENTENCE{0,60}? off$ENDS_HERE)|""" +
         """mov(?:e|ed|ing)(?! house| with the| on to| in(?![\p{L}]))|""" +
         """(?:is|are)(?: now)? off(?! (?:sick|ill|work|duty|today|on|for|until))|""" +
-        """abgesagt|absagen|abzusagen|sagen?(?=[^.!?]{0,60}? ab(?![\p{L}]))|storniert|stornieren|""" +
+        """abgesagt|absagen|abzusagen|""" +
+        """sagen?(?=[^.!?]{0,60}? ab(?![\p{L}])|$SAME_SENTENCE{0,60}? ab$ENDS_HERE)|storniert|stornieren|""" +
         """annulliert|gestrichen|gelöscht|verschoben|verschiebe[n]?|verlegt|verlege[n]?|""" +
-        """wird(?: \p{L}{1,14}){0,4}? nichts|(?:push(?:ed|ing)?|put)(?=[^.!?]{0,30}? back(?![\p{L}]))|""" +
-        """(?:schieben|geschoben)(?! sie)|fällt(?=[^.!?]{0,40}? aus(?![\p{L}]))|""" +
-        """(?:findet|finden)(?=[^.!?]{0,60}? nicht(?: mehr)? statt(?![\p{L}]))|""" +
+        """wird(?: \p{L}{1,14}){0,4}? nichts|(?:push(?:ed|ing)?|put)(?=$SAME_SENTENCE{0,60}? back(?![\p{L}]))|""" +
+        """(?:schieben|geschoben)(?! sie)|""" +
+        """(?:fällt|fallen)(?=$SAME_SENTENCE{0,60}? aus(?![\p{L}]))(?!$SAME_SENTENCE{0,60}? $TURNS_OUT aus)|""" +
+        """$MUST_FALL_OUT|""" +
+        """(?:findet|finden)(?=$SAME_SENTENCE{0,60}? nicht(?: mehr)? statt(?![\p{L}]))|""" +
         """put off|deferred|vertag(?:en|t)|auf(?:zu)?schieben|aufgeschoben|abgeblasen|""" +
         """repouss(?:é|ée|és|er|ons)|posticip(?:are|iamo|at[oaie])|slitta(?:re|no)?|""" +
         """annul(?:é|ée|és|ées|er|ons)|report(?:é|ée|és|er|ons)|déplac(?:é|ée|és|er|ons)|""" +
@@ -151,12 +161,12 @@ private const val PARTICIPLE =
 /** The thing done, or a word that is news by itself. */
 private val DONE =
     foldedRegex(
-        """(?<![\p{L}])(?:$AUXILIARY(?: [^ .!?]{1,20}){0,6}? $PARTICIPLE|""" +
+        """(?<![\p{L}])(?:$AUXILIARY(?: (?:[^ .!?]|(?<=\d)\.){1,20}){0,10}? $PARTICIPLE|""" +
             """$PARTICIPLE(?: [^ .!?]{1,20}){0,3}? $AUXILIARY|""" +
             """(?:is|are)(?: now)? off(?! (?:sick|ill|work|duty|today|on|for|until))|salta(?:no)?|slitta(?:no)?|""" +
             """(?:has|have) had to (?:cancel|postpone)|(?:a|ont) dû (?:annuler|reporter)|""" +
             """(?:ha|hanno) dovuto (?:annullare|rinviare)|""" +
-            """fällt|findet|finden|""" +
+            """fällt|fallen|findet|finden|$MUST_FALL_OUT|""" +
             """wird(?: \p{L}{1,14}){0,4}? nichts)(?![\p{L}])""",
     )
 
