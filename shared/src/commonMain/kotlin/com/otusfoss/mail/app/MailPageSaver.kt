@@ -17,7 +17,7 @@ private fun saved(page: MailPage): List<String> =
     when (page) {
         is MailPage.Fixed -> listOf(page.toString())
         is MailPage.Compose -> saved(page.parent)
-        is MailPage.SignatureEditor -> listOf(SIGNATURE_EDITOR, page.accountId, page.identityId)
+        is MailPage.WritingPage -> savedWriting(page)
         is MailPage.OutOfOfficeReply -> listOf(OUT_OF_OFFICE_REPLY, page.accountId)
         is MailPage.FolderDetail -> listOf(FOLDER_DETAIL, page.accountId, page.folderId, page.sharedIn.orEmpty())
         is MailPage.Folder -> listOf(FOLDER, page.accountId, page.folderId)
@@ -28,6 +28,13 @@ private fun saved(page: MailPage): List<String> =
         is MailPage.SubscriptionMail -> listOf(SUBSCRIPTION_MAIL, page.accountId, page.name) + page.addresses
         is MailPage.Contact -> listOf(CONTACT) + savedKey(page.key)
         is MailPage.ContactEditor -> listOf(CONTACT_EDITOR) + page.key?.let(::savedKey).orEmpty()
+    }
+
+private fun savedWriting(page: MailPage.WritingPage): List<String> =
+    when (page) {
+        MailPage.Signatures, MailPage.Templates -> listOf(page.toString())
+        is MailPage.SignatureEditor -> listOf(SIGNATURE_EDITOR, page.accountId, page.identityId)
+        is MailPage.TemplateEditor -> listOf(TEMPLATE_EDITOR, page.templateId)
     }
 
 private fun restored(saved: List<String>): MailPage {
@@ -43,11 +50,17 @@ private fun restored(saved: List<String>): MailPage {
         SUBSCRIPTION_MAIL -> MailPage.SubscriptionMail(args[0], args[1], args.drop(2))
         CONTACT -> MailPage.Contact(restoredKey(args))
         CONTACT_EDITOR -> MailPage.ContactEditor(args.takeIf { it.isNotEmpty() }?.let(::restoredKey))
-        SIGNATURE_EDITOR -> MailPage.SignatureEditor(args[0], args[1])
+        SIGNATURE_EDITOR, TEMPLATE_EDITOR -> restoredWriting(name, args)
         OUT_OF_OFFICE_REPLY -> MailPage.OutOfOfficeReply(args[0])
         else -> MailPage.fixed.firstOrNull { it.toString() == name } ?: MailPage.Inbox
     }
 }
+
+private fun restoredWriting(
+    name: String,
+    args: List<String>,
+): MailPage =
+    if (name == TEMPLATE_EDITOR) MailPage.TemplateEditor(args[0]) else MailPage.SignatureEditor(args[0], args[1])
 
 /** The combined page of [role]; a role without one, such as the inbox, opens the Inbox. */
 internal fun combinedPage(role: MailboxRole?): MailPage =
@@ -68,3 +81,4 @@ private const val CONTACT = "Contact"
 private const val CONTACT_EDITOR = "ContactEditor"
 private const val OUT_OF_OFFICE_REPLY = "OutOfOfficeReply"
 private const val SIGNATURE_EDITOR = "SignatureEditor"
+private const val TEMPLATE_EDITOR = "TemplateEditor"

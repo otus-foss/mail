@@ -20,6 +20,7 @@ import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
+import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.compose.presentation.ComposeExits
 import com.otusfoss.mail.feature.compose.presentation.ComposeServices
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
@@ -132,7 +133,7 @@ class ComposeAttachmentReminderTest {
                             saveDelayMillis = 60_000,
                         )
                     }
-                ComposeScreen(state, ActionBehavior(), emptyList(), CountingExits { sends++ }) {}
+                ComposeScreen(state, ActionBehavior(), emptyList(), CountingExits { sends++ }, TemplatesState()) {}
             }
         }
         compose.waitForIdle()

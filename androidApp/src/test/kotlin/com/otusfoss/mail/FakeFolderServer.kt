@@ -111,6 +111,7 @@ class FakeFolderServer {
         pickers: MailPickers = MailPickers(),
         unsubscribed: DeviceStore<SubscriptionKey, Instant> =
             DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
+        templates: DeviceStore<String, String>? = null,
     ): MailServices {
         val store = InMemoryLoginStore()
         store.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
@@ -125,6 +126,7 @@ class FakeFolderServer {
                     reminders = reminders,
                     views = views,
                     unsubscribed = unsubscribed,
+                    templates = templates,
                 ),
             pickers = pickers,
             host = host,

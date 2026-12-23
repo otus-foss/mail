@@ -87,7 +87,7 @@ Features:
 - `inbox`: the message list, search, filters, the quick view, and list actions.
 - `read`: the Read view, bodies and HTML, headers, unsubscribe, newsletters, invitations, CID
   images, and attachment downloads. The inbox shows it through a `ReadView` the app supplies.
-- `compose`: drafts, sending, the outbox, signatures, and inline images.
+- `compose`: drafts, sending, the outbox, signatures, templates, and inline images.
 - `outofoffice`: each account's automatic reply. The folders feature keeps the rules running beside
   it through core's `RulesBesideReply`, and `app` puts its strip in the inbox as a `ListStrip`.
 - `subscriptions`: the newsletters in the user's mail; see [Subscriptions](subscriptions.md).

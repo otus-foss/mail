@@ -7,12 +7,12 @@ import com.otusfoss.mail.core.messages.domain.SERVER_SPARE
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.messages.domain.answered
 import com.otusfoss.mail.core.reminders.domain.Reminder
+import com.otusfoss.mail.core.storage.LenientJson
 import com.otusfoss.mail.core.storage.StoreField
 import com.otusfoss.mail.core.storage.StoreSpec
 import com.otusfoss.mail.core.storage.TextCodec
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 import kotlin.time.Instant
 
 /**
@@ -99,20 +99,11 @@ enum class OutboxProblem {
 
 /**
  * Where the outbox keeps its messages, under [ENTRIES]. It must survive the process. Messages that
- * no longer read, as after a change of their format, move to [UNREADABLE], or the next free key of
- * [unreadableKeys] when an earlier set is there, rather than being lost.
+ * no longer read are set aside rather than lost.
  */
 object OutboxStore : StoreSpec<String, String>("outbox", TextCodec.Text, TextCodec.Text, commit = true) {
-    val ENTRIES = StoreField("entries", TextCodec.json(ListSerializer(OutboxEntry.serializer()), lenientJson))
-
-    const val UNREADABLE = "unreadable"
-
-    /** [UNREADABLE], then "unreadable-1", "unreadable-2", and so on. */
-    fun unreadableKeys(): Sequence<String> =
-        generateSequence(0) { it + 1 }.map { if (it == 0) UNREADABLE else "$UNREADABLE-$it" }
+    val ENTRIES = StoreField("entries", TextCodec.json(ListSerializer(OutboxEntry.serializer()), LenientJson))
 }
-
-private val lenientJson = Json { ignoreUnknownKeys = true }
 
 /** What the server says of a send whose answer was lost. */
 enum class SendCheck {

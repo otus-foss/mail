@@ -57,8 +57,9 @@ left, the control on the right, and large section titles. Search covers every pa
     sheet, and **Action bar** opens its page.
   - **Reading**: **Mark as read when opened**, **Show quoted text**, **Download mail ahead**, and
     **Storage**, which opens its page.
-  - **Writing**: **Undo send** opens a `ChoiceSheet`, and **Signatures** opens its page, which
-    has **Add to replies** and one signature for each address the user sends from. **Out of
+  - **Writing**: **Undo send** opens a `ChoiceSheet`. **Signatures** opens its page, which has
+    **Add to replies** and one signature for each address the user sends from. **Templates** says
+    how many are saved and opens their page (see [Templates](compose.md#templates)). **Out of
     office** opens the accounts' [automatic replies](out-of-office.md). It shows only when an
     account's server can send one, and says who is away and until when.
 - **Storage** (`StorageScreen`), under Mail behavior, says that all mail stays on the server, then

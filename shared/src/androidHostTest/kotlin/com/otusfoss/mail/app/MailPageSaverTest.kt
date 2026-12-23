@@ -43,6 +43,7 @@ class MailPageSaverTest {
             listOf(
                 MailPage.Compose(ComposeRequest.New(), parent = MailPage.Folder("acc", "f1")),
                 MailPage.SignatureEditor("acc", "id-1"),
+                MailPage.TemplateEditor("t1"),
                 MailPage.OutOfOfficeReply("acc"),
                 MailPage.FolderDetail("acc", "f1"),
                 MailPage.FolderDetail("acc", "f1", sharedIn = "shared"),

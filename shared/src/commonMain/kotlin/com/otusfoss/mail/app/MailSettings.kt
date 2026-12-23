@@ -24,6 +24,7 @@ import com.otusfoss.mail.feature.compose.presentation.name
 import com.otusfoss.mail.feature.folders.presentation.screens.FOLDERS_TITLE
 import com.otusfoss.mail.feature.mailsettings.presentation.components.BehaviorPages
 import com.otusfoss.mail.feature.mailsettings.presentation.components.OutOfOfficeRow
+import com.otusfoss.mail.feature.mailsettings.presentation.components.TemplatesRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButtonsRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailBehaviorSettings
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailListRow
@@ -106,6 +107,7 @@ internal fun behaviorPages(
         filterPanel = open(MailPage.FilterPanelSettings),
         actionBar = open(MailPage.ActionBarSettings),
         signatures = open(MailPage.Signatures),
+        templates = TemplatesRow(states.templates.templates.size, open(MailPage.Templates)),
         storage = open(MailPage.Storage),
         outOfOffice = outOfOfficeSummary(states)?.let { OutOfOfficeRow(it, open(MailPage.OutOfOffice)) },
     )

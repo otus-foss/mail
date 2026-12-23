@@ -19,6 +19,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_delete
+import com.otusfoss.core.designsystem.resources.symbol_notes
 import com.otusfoss.core.designsystem.resources.symbol_schedule_send
 import com.otusfoss.core.designsystem.resources.symbol_signature
 import com.otusfoss.core.designsystem.resources.symbol_visibility_off
@@ -37,6 +38,7 @@ import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.presentation.actions.label
 import com.otusfoss.mail.core.messages.presentation.actions.symbol
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
+import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.compose.presentation.ComposeExits
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
 import com.otusfoss.mail.feature.compose.presentation.HeaderField
@@ -59,7 +61,8 @@ import kotlinx.datetime.LocalDateTime
  * shows above the bar; Send, after asking about a missing subject or file, hands the draft to
  * [exits] for that time or now and leaves the page. Discard stops saving and hands [exits] what
  * deletes the saved copy, to run once Undo has passed. [onRemind] asks when the draft comes back.
- * While the keyboard is up, a formatting row takes the action bar's place.
+ * Templates, in the ⋯ menu, inserts one of [templates] or saves the text as one. While the keyboard
+ * is up, a formatting row takes the action bar's place.
  */
 @Composable
 fun ComposeScreen(
@@ -67,6 +70,7 @@ fun ComposeScreen(
     actions: ActionBehavior,
     recentFrom: List<String>,
     exits: ComposeExits,
+    templates: TemplatesState,
     onRemind: () -> Unit,
 ) {
     val onClose = exits::close
@@ -112,18 +116,21 @@ fun ComposeScreen(
                     options(
                         state,
                         RecipientField.Bcc in shown,
-                        onSchedule = { sheet = ComposeSheet.SendLater },
-                        onRemind = onRemind,
-                        onRemindUnanswered = { sheet = ComposeSheet.ReplyWait },
-                        onToggleBcc = { shown = shown.toggled(RecipientField.Bcc, state) },
-                        onDiscard = discard,
+                        MenuActions(
+                            schedule = { sheet = ComposeSheet.SendLater },
+                            remind = onRemind,
+                            remindUnanswered = { sheet = ComposeSheet.ReplyWait },
+                            templates = { sheet = ComposeSheet.Templates },
+                            toggleBcc = { shown = shown.toggled(RecipientField.Bcc, state) },
+                            discard = discard,
+                        ),
                     ),
                 padding = padding,
             )
         }
     }
     SendPrompt(asking, state, onSend = sendAfter, onDismiss = { asking = emptyList() })
-    OpenSheet(sheet, state) { sheet = null }
+    OpenSheet(sheet, state, templates) { sheet = null }
 }
 
 /** Loads what the page needs and follows its edits while it shows. */
@@ -184,36 +191,49 @@ private fun SendPrompt(
 }
 
 /**
- * The ⋯ menu: Schedule send where the server can, Remind me once there is a draft, Remind if no reply,
- * Bcc, the signature switch, then discard.
+ * The ⋯ menu, which runs [menu]: Schedule send where the server can, Remind me once there is a draft,
+ * Remind if no reply, Templates, Bcc, the signature switch, then discard.
  */
 private fun options(
     state: ComposeState,
     bcc: Boolean,
-    onSchedule: () -> Unit,
-    onRemind: () -> Unit,
-    onRemindUnanswered: () -> Unit,
-    onToggleBcc: () -> Unit,
-    onDiscard: () -> Unit,
+    menu: MenuActions,
 ): List<OptionsItem> =
     listOfNotNull(
         OptionsItem
-            .Action(UiAction("Schedule send", Res.drawable.symbol_schedule_send, onClick = onSchedule), opens = true)
+            .Action(UiAction("Schedule send", Res.drawable.symbol_schedule_send, onClick = menu.schedule), opens = true)
             .takeIf { state.maxDelaySeconds > 0 },
         OptionsItem
-            .Action(UiAction(MailAction.RemindMe.label, MailAction.RemindMe.symbol, onClick = onRemind), opens = true)
-            .takeIf { state.canRemind },
+            .Action(
+                UiAction(MailAction.RemindMe.label, MailAction.RemindMe.symbol, onClick = menu.remind),
+                opens = true,
+            ).takeIf { state.canRemind },
         OptionsItem.Action(
-            UiAction("Remind if no reply", MailAction.RemindMe.symbol, onClick = onRemindUnanswered),
+            UiAction("Remind if no reply", MailAction.RemindMe.symbol, onClick = menu.remindUnanswered),
             opens = true,
         ),
+        OptionsItem.Action(UiAction("Templates", Res.drawable.symbol_notes, onClick = menu.templates), opens = true),
         OptionsItem.Action(
-            UiAction(if (bcc) "Remove Bcc" else "Add Bcc", Res.drawable.symbol_visibility_off, onClick = onToggleBcc),
+            UiAction(
+                if (bcc) "Remove Bcc" else "Add Bcc",
+                Res.drawable.symbol_visibility_off,
+                onClick = menu.toggleBcc,
+            ),
         ),
         OptionsItem.Toggle("Signature", Res.drawable.symbol_signature, state.signatureOn, state::showSignature),
         OptionsItem.Divider,
-        OptionsItem.Action(UiAction("Discard draft", Res.drawable.symbol_delete, onClick = onDiscard)),
+        OptionsItem.Action(UiAction("Discard draft", Res.drawable.symbol_delete, onClick = menu.discard)),
     )
+
+/** What the ⋯ menu's entries run. */
+private class MenuActions(
+    val schedule: () -> Unit,
+    val remind: () -> Unit,
+    val remindUnanswered: () -> Unit,
+    val templates: () -> Unit,
+    val toggleBcc: () -> Unit,
+    val discard: () -> Unit,
+)
 
 /** The copy lines a draft opens with: those that already hold people. */
 private fun Draft.copyLines(): Set<RecipientField> =

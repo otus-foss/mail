@@ -25,6 +25,7 @@ import com.otusfoss.mail.core.remoteimages.domain.PrefetchQueueStore
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchStateStore
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
 import com.otusfoss.mail.core.settings.domain.AddressPinStore
+import com.otusfoss.mail.core.settings.domain.TemplateStore
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.core.storage.StoreSpec
 import com.otusfoss.mail.feature.compose.domain.OutboxStore
@@ -45,8 +46,8 @@ import kotlin.time.Instant
  * App-private settings and mail kept on this device only; null where a platform keeps none. The
  * [cache], the [downloads] folder of attachments, and the relay route's [images] stay in memory
  * where a platform has no database, folder, or stores. [relayTokens] holds each image relay's
- * unspent Privacy Pass tokens, and [views] the saved views, which no account owns. [reminders] bring
- * mail back at a time; see docs/reminders.md.
+ * unspent Privacy Pass tokens. No account owns [views], the saved views, or [templates]. [reminders]
+ * bring mail back at a time; see docs/reminders.md.
  */
 class MailDeviceStores(
     val folders: FolderStores = FolderStores(),
@@ -61,6 +62,7 @@ class MailDeviceStores(
     val reminders: DeviceStore<MessageKey, Reminder>? = null,
     val views: DeviceStore<String, SavedView>? = null,
     val unsubscribed: DeviceStore<SubscriptionKey, Instant> = DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
+    val templates: DeviceStore<String, String>? = null,
 ) {
     /** The mailing lists the user left, which the Read view and the Subscriptions page share. */
     internal val unsubscriptions by lazy { Unsubscriptions(unsubscribed) }
@@ -123,6 +125,7 @@ class MailDeviceStores(
                 opened(ReminderStore),
                 opened(SavedViewStore),
                 opened(UnsubscribedStore),
+                opened(TemplateStore),
             )
         }
     }

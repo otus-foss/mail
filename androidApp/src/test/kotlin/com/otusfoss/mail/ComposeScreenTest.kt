@@ -25,6 +25,7 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.OriginalMessage
 import com.otusfoss.mail.core.messages.domain.earliestPick
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
+import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.compose.presentation.ComposeServices
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
 import com.otusfoss.mail.feature.compose.presentation.screens.ComposeScreen
@@ -72,6 +73,7 @@ class ComposeScreenTest {
                         ActionBehavior(),
                         listOf("this@companya.example"),
                         exits,
+                        TemplatesState(),
                     ) { reminding = true }
                 }
             }

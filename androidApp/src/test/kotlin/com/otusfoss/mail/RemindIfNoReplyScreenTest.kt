@@ -16,6 +16,7 @@ import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
+import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.compose.presentation.ComposeAccount
 import com.otusfoss.mail.feature.compose.presentation.ComposeOrigin
 import com.otusfoss.mail.feature.compose.presentation.ComposeServices
@@ -60,7 +61,7 @@ class RemindIfNoReplyScreenTest {
             OtusTheme(palette(theme)) {
                 val scope = rememberCoroutineScope()
                 state = remember { ComposeState(services, scope, request, origin, saveDelayMillis = 60_000) }
-                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits) {}
+                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits, TemplatesState()) {}
             }
         }
         compose.waitForIdle()

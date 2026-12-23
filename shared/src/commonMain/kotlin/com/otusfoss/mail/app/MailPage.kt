@@ -24,6 +24,9 @@ internal sealed interface MailPage {
     /** A page of Settings, which the settings routing draws. */
     sealed interface SettingsPage : MailPage
 
+    /** A page under Writing in Mail behavior, which the writing routing draws. */
+    sealed interface WritingPage : MailPage
+
     /** A list of the mail in some folders, which the folder routing draws. */
     sealed interface FolderMail : MailPage
 
@@ -101,7 +104,7 @@ internal sealed interface MailPage {
         override val parent = Folders
     }
 
-    data object Signatures : Fixed {
+    data object Signatures : Fixed, WritingPage {
         override val parent = Behavior
     }
 
@@ -109,8 +112,19 @@ internal sealed interface MailPage {
     data class SignatureEditor(
         val accountId: String,
         val identityId: String,
-    ) : MailPage {
+    ) : WritingPage {
         override val parent = Signatures
+    }
+
+    data object Templates : Fixed, WritingPage {
+        override val parent = Behavior
+    }
+
+    /** Edits the template [templateId], or a new one while none has that id. */
+    data class TemplateEditor(
+        val templateId: String,
+    ) : WritingPage {
+        override val parent = Templates
     }
 
     /** The accounts' automatic replies, or an only account's reply itself. */
@@ -230,6 +244,7 @@ internal sealed interface MailPage {
                 Folders,
                 Rules,
                 Signatures,
+                Templates,
                 OutOfOffice,
                 ReadLater,
                 Conversations,
