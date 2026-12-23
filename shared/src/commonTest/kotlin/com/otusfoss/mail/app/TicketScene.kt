@@ -12,6 +12,7 @@ import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.MailDateStore
 import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.messages.domain.BarButton
+import com.otusfoss.mail.core.messages.domain.EmailChangeStore
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
@@ -54,6 +55,7 @@ internal class TicketScene(
                 MailDeviceStores(
                     cache = device.cache,
                     dates = DeviceStore(device.decisions, MailDateStore),
+                    waiting = WaitingStores(changes = DeviceStore(device.changes, EmailChangeStore)),
                 ),
             // A JVM test has no main thread.
             main = Dispatchers.Unconfined,
@@ -151,20 +153,30 @@ internal class TicketScene(
     fun search(scope: MailScope) = states.list.feedOf(scope, this.scope)
 }
 
-/** What outlasts a restart of the app: the server, the cache, and the date decisions. */
-internal class TicketDevice {
-    val server =
-        FakeMailServer(
-            """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "z", "name": "Archive", "role": "archive"},
-            {"id": "r", "name": "Receipts"}, {"id": "w", "name": "Work"},
-            {"id": "t", "name": "Trash", "role": "trash"}, {"id": "j", "name": "Spam", "role": "junk"},
-            {"id": "l", "name": "Read later"}""",
-            listOf(emailAt("m1", 9), emailAt("m2", 8), emailAt("old", 1, "z"), emailAt("paid", 2, "r"))
-                .joinToString(),
-        )
-    val cache = InMemoryMailCache()
-
+/** What outlasts a restart of the app: the server, the cache, the date decisions, and what waits to be sent. */
+internal class TicketDevice(
+    val server: FakeMailServer = ticketServer(),
+    val cache: InMemoryMailCache = InMemoryMailCache(),
+) {
     /** What an answer waits for, by request body; a test holds one back with it. */
     var held: suspend (String) -> Unit = {}
     val decisions = InMemoryStringMapStore()
+    val changes = InMemoryStringMapStore()
+
+    /** This device after the app was killed: a scene that still runs on this one writes nothing there. */
+    fun restarted() =
+        TicketDevice(server, cache).also {
+            it.decisions.write(decisions.read())
+            it.changes.write(changes.read())
+        }
 }
+
+private fun ticketServer() =
+    FakeMailServer(
+        """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "z", "name": "Archive", "role": "archive"},
+        {"id": "r", "name": "Receipts"}, {"id": "w", "name": "Work"},
+        {"id": "t", "name": "Trash", "role": "trash"}, {"id": "j", "name": "Spam", "role": "junk"},
+        {"id": "l", "name": "Read later"}""",
+        listOf(emailAt("m1", 9), emailAt("m2", 8), emailAt("old", 1, "z"), emailAt("paid", 2, "r"))
+            .joinToString(),
+    )

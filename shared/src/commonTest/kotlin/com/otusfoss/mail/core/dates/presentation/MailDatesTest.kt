@@ -2,7 +2,6 @@ package com.otusfoss.mail.core.dates.presentation
 
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.core.storage.InMemoryStringMapStore
-import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
 import com.otusfoss.mail.core.dates.domain.DateDecision
 import com.otusfoss.mail.core.dates.domain.DateKind
@@ -18,7 +17,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
 
@@ -246,23 +244,6 @@ class MailDatesTest {
         dates.removeWithUndo(ticket, toasts)
 
         assertEquals(listOf("Date removed"), toasts.messages.map { it.text })
-    }
-
-    @Test
-    fun nothingShowsBeforeItIsWritten() {
-        val failing =
-            DeviceStore(
-                object : StringMapStore by memory {
-                    override fun write(values: Map<String, String>) = error("No room")
-                },
-                MailDateStore,
-            )
-        val dates = MailDates(failing)
-        dates.add("ada", mapOf("ticket" to record(1, leg(12))))
-
-        assertFailsWith<IllegalStateException> { dates.remove(ticket) }
-
-        assertEquals(1, dates[ticket].size)
     }
 
     @Test

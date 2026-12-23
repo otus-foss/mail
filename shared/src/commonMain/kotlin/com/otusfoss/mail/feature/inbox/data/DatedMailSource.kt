@@ -6,7 +6,6 @@ import com.otusfoss.mail.core.dates.domain.conversationDate
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MessageFolder
-import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.domain.byMail
 import com.otusfoss.mail.core.messages.domain.listedQuietly
 import com.otusfoss.mail.core.messages.domain.sharesThread
@@ -16,13 +15,12 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
+import com.otusfoss.mail.feature.inbox.domain.placement
 import com.otusfoss.mail.feature.inbox.domain.upcomingFirst
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 
 /** The dates in mail as a list's source reads them. */
@@ -141,9 +139,6 @@ class DatedMailSource(
             takeUnless { listedQuietly }
                 ?.let { conversationDate(byMail(threadMailboxes), folders, days.start, dates::speaksFor, coming)?.date }
                 ?.takeIf { it.day in days }
-        return event?.let {
-            val at = it.day.atTime(it.time ?: LocalTime(0, 0))
-            copy(placedBy = RowPlacement(at, upcoming = true, dated = true))
-        }
+        return event?.let { copy(placedBy = it.placement(dated = true)) }
     }
 }

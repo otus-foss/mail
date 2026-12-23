@@ -21,7 +21,6 @@ import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.RecoveringMailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.DeviceDrafts
-import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.JmapEmailByIdWriter
 import com.otusfoss.mail.core.messages.data.JmapEmailWriter
 import com.otusfoss.mail.core.messages.data.ServerSites
@@ -157,9 +156,7 @@ class MailServices(
     internal val signIns: ProviderSignIns? get() = accountServices.signIns
 
     /** Marks and moves that wait for the server; see docs/storage.md. */
-    private val changes by lazy {
-        EmailChangeQueue(connections, cache, stores.waiting.changes, host.wakeOutbox, io = io, sent = this::endAlerts)
-    }
+    private val changes by lazy { changeQueue() }
 
     /** Every change to emails, also for a notification's buttons, which act without opening Mail. */
     val writer: EmailWriter by lazy { JmapEmailWriter(connections, cache, changes, compose.drafts.list) }

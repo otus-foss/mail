@@ -79,7 +79,8 @@ internal class AheadHarness(
     inner class Run {
         private val sites = ServerSites(testSuffixes())
         val records = dateRecords(cache, sites)
-        val files = DateFiles(records, JmapCalendarFiles(connections), found = { _, _ -> }) { TimeZone.UTC }
+        val files =
+            DateFiles(records, JmapCalendarFiles(connections), found = { _, _ -> }, time = time) { TimeZone.UTC }
         val ahead =
             DatesAhead(connections, cache, Mailboxes(cache), sites, { reach }, ::keep, clock = clock, time = time)
 

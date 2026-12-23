@@ -62,7 +62,7 @@ internal class JmapCalendarFiles(
             null
         }
 
-    private companion object {
+    companion object {
         /** Keeps the answer small, since a file's events can read far longer than the file. */
         const val FILES_PER_REQUEST = 5
     }

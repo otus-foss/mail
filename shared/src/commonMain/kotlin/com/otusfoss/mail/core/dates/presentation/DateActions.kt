@@ -23,5 +23,7 @@ fun MailDates.removeWithUndo(
 ) {
     if (this[mail].isEmpty()) return
     val undo = remove(mail)
+    // What could not be saved is still there.
+    if (this[mail].isNotEmpty()) return
     toasts.show(ToastMessage("Date removed", UiAction("Undo", onClick = undo)))
 }

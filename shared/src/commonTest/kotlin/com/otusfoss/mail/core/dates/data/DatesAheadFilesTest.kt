@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
 
 /** Reading ahead that waits for the server to read calendar files, when that fails or hangs. */
 class DatesAheadFilesTest {
@@ -79,6 +80,25 @@ class DatesAheadFilesTest {
 
             assertEquals(8, harness.read().size)
             assertEquals(setOf("m3"), harness.waiting())
+        }
+
+    @Test
+    fun aFileThatNeverAnswersHoldsUpNoOtherOfItsLogin() =
+        runTest {
+            val app = harness.Run()
+            app.records.read(harness.cache, "ada", (1..8).map { fileMail("m$it") }) { app.files.note("ada", it) }
+            server.before = { calls -> if (calls.any { "\"b-m1\"" in it.arguments.toString() }) stall() }
+
+            // The first cut is in the middle of five files, the second and the third at the one alone.
+            repeat(3) {
+                stalled = CompletableDeferred()
+                val retry = launch { app.files.retry() }
+                stalled.await()
+                harness.time += 11.seconds
+                retry.cancelAndJoin()
+            }
+
+            assertEquals(setOf("m1"), harness.waiting())
         }
 
     @Test

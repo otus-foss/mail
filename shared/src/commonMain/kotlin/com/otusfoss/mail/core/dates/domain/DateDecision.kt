@@ -17,7 +17,8 @@ import kotlinx.serialization.Serializable
  * a save to Read later, kept apart, since taking the mail out again ends only that one. [events] are
  * the dates whose event this device saved or found in the calendar. [removed] are the kinds of the
  * dates the user took off, which go on speaking for older mail after a later finder no longer reads
- * them here.
+ * them here. [takenOff] is what a move that still waits for the server took off, to give it back when
+ * the server refuses it, also after a restart.
  */
 @Serializable
 data class DateDecision(
@@ -27,6 +28,7 @@ data class DateDecision(
     val events: List<SavedDate> = emptyList(),
     val removed: Set<DateKind> = emptySet(),
     val savedForLater: LocalDate? = null,
+    val takenOff: TakenOff? = null,
 ) {
     /** The day up to which the mail's tickets are put away, however that came about. */
     val awayUntil: LocalDate? get() = listOfNotNull(putAway, savedForLater).maxOrNull()
@@ -34,6 +36,27 @@ data class DateDecision(
     /** Whether it says nothing, so that there is nothing to keep. */
     val isEmpty: Boolean get() = dates == null && awayUntil == null && events.isEmpty()
 }
+
+/**
+ * The [dates], the [removed] kinds and the [until] of a [DateDecision] from before its dates were taken
+ * off. The mails [with] the conversation were on their way to Trash or Spam then; none when the user
+ * removed the dates themselves.
+ */
+@Serializable
+data class TakenOff(
+    val dates: List<MailDate>?,
+    val removed: Set<DateKind> = emptySet(),
+    val until: LocalDate? = null,
+    val with: Set<String> = emptySet(),
+)
+
+/** What there is to give back once the dates are taken off, [with] the mail that goes; also without a decision. */
+internal fun DateDecision?.takenOff(with: Set<String>): TakenOff =
+    TakenOff(this?.dates, this?.removed.orEmpty(), this?.until, with)
+
+/** This decision with the dates it had before [taken]. */
+internal fun DateDecision.givenBack(taken: TakenOff): DateDecision =
+    copy(dates = taken.dates, removed = taken.removed, until = taken.until ?: until, takenOff = null)
 
 /** What put a ticket away, each with a day of its own, so that taking one back leaves the other. */
 internal enum class AwayBy {

@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
 
 /** The dates in mail as `MailServices` keeps them: read from saved bodies, and gone with their account. */
@@ -124,6 +125,23 @@ class DateWiringTest {
 
             assertEquals(0, services.count())
             assertEquals(emptyMap(), cache.records())
+        }
+
+    @Test
+    fun aRemovalThatFailsLeavesTheUsersCorrections() =
+        runTest {
+            cache.saveBodies(bill)
+            val stuck =
+                object : MailCache by cache {
+                    override suspend fun forget(loginId: String) = error("Storage unavailable")
+                }
+            val services = services(stored = stuck)
+            services.dates.readMissing()
+            services.dates.kept.remove(invoice)
+
+            assertFailsWith<IllegalStateException> { services.accounts.remove("ada") }
+
+            assertEquals(setOf(invoice), services.dates.kept.decisions.keys)
         }
 
     @Test

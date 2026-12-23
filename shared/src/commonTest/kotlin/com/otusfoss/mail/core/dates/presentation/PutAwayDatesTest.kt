@@ -21,9 +21,9 @@ private class CountingStore(
     var writes = 0
         private set
 
-    override fun write(values: Map<String, String>) {
+    override fun commit(values: Map<String, String>): Boolean {
         writes++
-        inner.write(values)
+        return inner.commit(values)
     }
 }
 
@@ -41,7 +41,7 @@ class PutAwayDatesTest {
         val thread = conversationOf(mails.map { ThreadMember(it.emailId, setOf("inbox")) })
         val message = offerMessage("1").copy(conversation = thread)
 
-        val undo = dates.putAwayTickets(message, LocalDate(2027, 3, 10))
+        val undo = checkNotNull(dates.putAwayTickets(message, LocalDate(2027, 3, 10)))
 
         assertEquals(1, store.writes)
         assertEquals(3, dates.decisions.size)

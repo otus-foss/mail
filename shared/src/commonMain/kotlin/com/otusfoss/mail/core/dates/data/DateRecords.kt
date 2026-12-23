@@ -231,11 +231,12 @@ private fun EmailObject.namedBy(row: EmailObject?): EmailObject =
  * The time [MailCache.trim] goes by for this record. A record that only tells of a code goes by its
  * arrival. Any other speaks for the conversation's older mail, whose dates can be as far ahead as
  * the finder looks, and a later mail can move a booking that long. So it stays until then, or until
- * its own last date is over. If it went first, a replaced or removed date would show again.
+ * its own last date is over. If it went first, a replaced or removed date would show again. One whose
+ * calendar file the server has not answered for yet can still turn out to be such a record.
  */
 private fun DateRecord.keptFrom(zone: TimeZone): Long {
     val speaks = found.dates.isNotEmpty() || found.calledOff.isNotEmpty() || found.withdrawals.isNotEmpty()
-    if (!speaks) return arrived
+    if (!speaks && !awaitsFile) return arrived
     val asFarAsDatesGo =
         Instant
             .fromEpochMilliseconds(arrived)
