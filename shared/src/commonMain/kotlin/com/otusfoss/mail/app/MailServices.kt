@@ -2,13 +2,9 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.core.accounts.data.JmapAccountRepository
 import com.otusfoss.core.accounts.domain.AccountRepository
-import com.otusfoss.core.avatar.AvatarCacheConfig
 import com.otusfoss.core.avatar.AvatarOptions
-import com.otusfoss.core.avatar.AvatarService
 import com.otusfoss.core.avatar.AvatarStore
 import com.otusfoss.core.avatar.EmptyAvatarStore
-import com.otusfoss.core.avatar.HttpAvatarImageLoader
-import com.otusfoss.core.avatar.JmapContactAvatarSource
 import com.otusfoss.core.avatar.JmapOwnAvatars
 import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
@@ -136,17 +132,9 @@ class MailServices(
     private val mailboxes by lazy { Mailboxes(cache) }
     private val client by lazy(createClient)
     private val connections by lazy { JmapConnections(client, logins, io) }
-    private val avatarImages by lazy { HttpAvatarImageLoader() }
     private val domains by lazy { PublicSuffixDomainResolver() }
     private val serverSites by lazy { ServerSites(domains) }
-    internal val avatars by lazy {
-        AvatarService(
-            JmapContactAvatarSource(connections, avatarImages),
-            avatarImages,
-            domains = domains,
-            cacheConfig = AvatarCacheConfig(store = avatarStore),
-        )
-    }
+    internal val avatars by lazy { avatarService(connections, domains, avatarStore) }
 
     /** The avatar of each of the user's own addresses, read with [options] like any sender's. */
     internal fun ownAvatars(options: () -> AvatarOptions): JmapOwnAvatars =
@@ -257,6 +245,9 @@ class MailServices(
         JmapFolderRuleRepository(connections, mailboxes, changes, cache)
     }
     internal val folderRules by lazy { FolderRulesState(rules, work) }
+
+    /** Each account's automatic reply, which still saves an edit after its page closed. */
+    internal val outOfOffice by lazy { outOfOfficeState(connections, mailboxes, work, moveToasts.toasts) }
 
     /** Finds mail that arrived since the last check, for notifications, on a platform that keeps their state. */
     fun newMail(): NewMailChecker =

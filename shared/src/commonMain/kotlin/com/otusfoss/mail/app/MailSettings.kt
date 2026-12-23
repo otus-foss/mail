@@ -23,6 +23,7 @@ import com.otusfoss.mail.feature.compose.presentation.components.SENDER_NAME_ROW
 import com.otusfoss.mail.feature.compose.presentation.name
 import com.otusfoss.mail.feature.folders.presentation.screens.FOLDERS_TITLE
 import com.otusfoss.mail.feature.mailsettings.presentation.components.BehaviorPages
+import com.otusfoss.mail.feature.mailsettings.presentation.components.OutOfOfficeRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButtonsRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailBehaviorSettings
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailListRow
@@ -50,6 +51,7 @@ internal fun mailSettingsIndex(
     val dateFormatter = LocalDateFormatter.current
     val folderPills = rememberFolderPills(states)
     val open = navigation::finder
+    val behaviorPages = behaviorPages(states, open)
     return settingsIndex {
         page(
             EMAIL_ACCOUNTS_TITLE,
@@ -78,7 +80,7 @@ internal fun mailSettingsIndex(
             summary = "Inbox, sidebar, swipes, reading, and writing",
         ) {
             val startPages = sidebarPinOptions(states.folders.all.accounts, states.folders.colors::groupColorOf)
-            sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, behaviorPages(open)))
+            sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, behaviorPages))
         }
         page(
             PRIVACY_TITLE,
@@ -100,13 +102,18 @@ internal fun mailSettingsIndex(
 }
 
 /** The pages Mail behavior's rows lead to, each opened with [open]. */
-internal fun behaviorPages(open: (MailPage) -> (String?) -> Unit): BehaviorPages =
+@Composable
+internal fun behaviorPages(
+    states: MailStates,
+    open: (MailPage) -> (String?) -> Unit,
+): BehaviorPages =
     BehaviorPages(
         sidebar = open(MailPage.SidebarSettings),
         pinned = open(MailPage.PinnedSettings),
         filterPanel = open(MailPage.FilterPanelSettings),
         actionBar = open(MailPage.ActionBarSettings),
         signatures = open(MailPage.Signatures),
+        outOfOffice = outOfOfficeSummary(states)?.let { OutOfOfficeRow(it, open(MailPage.OutOfOffice)) },
     )
 
 /** The Appearance page, with Mail's App icon and [mailList] rows among the shared ones. */

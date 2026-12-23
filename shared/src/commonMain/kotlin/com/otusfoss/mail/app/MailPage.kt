@@ -106,6 +106,18 @@ internal sealed interface MailPage {
         override val parent = Signatures
     }
 
+    /** The accounts' automatic replies, or an only account's reply itself. */
+    data object OutOfOffice : Fixed {
+        override val parent = Behavior
+    }
+
+    /** Edits the automatic reply of the login [accountId], one of several. */
+    data class OutOfOfficeReply(
+        val accountId: String,
+    ) : MailPage {
+        override val parent = OutOfOffice
+    }
+
     /**
      * One folder's settings from Settings › Folders & rules: [accountId] is the login, [folderId]
      * the mailbox id, and [sharedIn] the JMAP account of a mailbox shared with the login, else null.
@@ -183,6 +195,7 @@ internal sealed interface MailPage {
                 Folders,
                 Rules,
                 Signatures,
+                OutOfOffice,
                 ReadLater,
                 Conversations,
                 Contacts,

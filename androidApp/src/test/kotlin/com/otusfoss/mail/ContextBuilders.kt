@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.messages.presentation.ListNudge
+import com.otusfoss.mail.core.messages.presentation.ListStrip
 import com.otusfoss.mail.core.messages.presentation.components.MailScopeSwitch
 import com.otusfoss.mail.core.settings.domain.QuickViewModule
 import com.otusfoss.mail.core.settings.presentation.InboxPills
@@ -76,6 +77,7 @@ internal class InboxContextBuilder {
     var categories: InboxCategories? = null
     var searchPrompt: String? = null
     var searchFolders: Set<FolderRef> = emptySet()
+    var strips: List<ListStrip> = emptyList()
 
     fun build(): InboxContext =
         InboxContext(
@@ -98,6 +100,7 @@ internal class InboxContextBuilder {
             categories = categories,
             searchPrompt = searchPrompt ?: if (title == "Inbox") "Search mail" else "Search $title",
             searchFolders = searchFolders,
+            strips = strips,
         )
 }
 

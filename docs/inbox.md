@@ -95,6 +95,14 @@ switcher open inside the panel the same way, over a scrim, with a grab handle; b
 outside, or a swipe up closes them. While rows are selected the header shows ✕, "N selected",
 and Select all.
 
+## Strips above the list
+
+While an account's [automatic reply](out-of-office.md) goes out, the Inbox shows a strip above its
+first row, such as "Out of office until Nov 13", with **Turn off**. It scrolls with the rows, shows
+above an empty inbox too, and hides during a search. Several accounts away get one strip each,
+which names the account. An account outside the chosen "Show mail from" has none. Folder pages show
+no strips. The list draws any `ListStrip` that `app` gives it in `InboxContext.strips`.
+
 ## Page width
 
 The control panel runs edge to edge; the page content below it has an 8 dp inset and full-width elements, such as

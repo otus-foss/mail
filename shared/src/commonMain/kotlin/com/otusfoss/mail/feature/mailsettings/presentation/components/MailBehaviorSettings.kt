@@ -42,7 +42,7 @@ fun mailBehaviorSettings(
         SettingsSectionSpec("Panels", panelRows(state, startPages, pages)),
         SettingsSectionSpec("Actions", actionRows(state, rtl, moveFolders, pages.actionBar)),
         SettingsSectionSpec("Reading", readingRows(state)),
-        SettingsSectionSpec("Writing", writingRows(state, pages.signatures)),
+        SettingsSectionSpec("Writing", writingRows(state, pages.outOfOffice, pages.signatures)),
     )
 
 /** What the Inbox lists, the inbox pills, and its categories, each in a sheet, and Read later. */
