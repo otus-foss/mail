@@ -8,8 +8,9 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MailboxScope
 import com.otusfoss.mail.core.messages.domain.QuickFacet
 import com.otusfoss.mail.core.messages.domain.ReadStatus
+import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.domain.TypeFacet
-import com.otusfoss.mail.core.messages.domain.lastReceived
+import com.otusfoss.mail.core.messages.domain.listedAt
 
 data class InboxSearch(
     val query: String = "",
@@ -34,7 +35,8 @@ fun InboxSearch.toggled(only: SearchField): InboxSearch =
 /**
  * All whitespace-separated terms must match; terms can match different message fields. The
  * [filters] the loaded data can tell, such as Unread or Flagged, apply here too, so mail changed
- * since it loaded and mail from sources without a server follow them. [filters] also set the order.
+ * since it loaded and mail from sources without a server follow them. [filters] also set the order,
+ * after the upcoming rows, which come first and the soonest first; see [RowPlacement].
  */
 fun searchMessages(
     messages: List<MailMessage>,
@@ -46,17 +48,23 @@ fun searchMessages(
             .trim()
             .split(Regex("\\s+"))
             .filter(String::isNotEmpty)
-    val newestFirst =
-        compareByDescending<MailMessage> { it.lastReceived.date }.thenByDescending { it.lastReceived.time }
-    return messages
-        .filter { message ->
-            matchesFilters(message, search) &&
-                message.passes(filters) &&
-                terms.all { term ->
-                    message.searchedText(search.field).any { it.contains(term, ignoreCase = true) }
-                }
-        }.sortedWith(if (filters.sort == FilterSort.NewestFirst) newestFirst else newestFirst.reversed())
+    val newestFirst = compareByDescending<MailMessage> { it.listedAt }
+    val (upcoming, listed) =
+        messages
+            .filter { message -> message.isMatch(search, filters, terms) }
+            .partition { it.placedBy?.upcoming == true }
+    return upcoming.sortedBy { it.placedBy?.at } +
+        listed.sortedWith(if (filters.sort == FilterSort.NewestFirst) newestFirst else newestFirst.reversed())
 }
+
+private fun MailMessage.isMatch(
+    search: InboxSearch,
+    filters: InboxFilters,
+    terms: List<String>,
+): Boolean =
+    matchesFilters(this, search) &&
+        passes(filters) &&
+        terms.all { term -> searchedText(search.field).any { it.contains(term, ignoreCase = true) } }
 
 private fun MailMessage.searchedText(field: SearchField): List<String> =
     when (field) {

@@ -52,6 +52,15 @@ kotlin {
     }
 }
 
+// The tests in com.otusfoss.mail.live drive the server these -Dotus.live.* properties name; without
+// them they are skipped. See docs/live-servers.md.
+val liveServer = providers.systemPropertiesPrefixedBy("otus.live.")
+tasks.withType<Test>().configureEach {
+    systemProperties(liveServer.get())
+    // The tests share one server's accounts, so they run one after another.
+    if (liveServer.get().isNotEmpty()) maxParallelForks = 1
+}
+
 // The device's copy of each login's mail. SqlMailCache in core/cache reads and writes it.
 sqldelight {
     databases {

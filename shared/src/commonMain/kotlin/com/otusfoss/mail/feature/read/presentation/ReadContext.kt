@@ -15,11 +15,14 @@ import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.presentation.actions.ScheduledActions
 import com.otusfoss.mail.core.messages.presentation.empty
+import com.otusfoss.mail.core.newsletters.domain.Unsubscriptions
+import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.Deliveries
 import com.otusfoss.mail.feature.read.domain.Invites
 import com.otusfoss.mail.feature.read.domain.KnownPeople
+import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.MessagePrinter
 import com.otusfoss.mail.feature.read.domain.Newsletters
@@ -49,10 +52,14 @@ class ReadContext(
     val replies: ReadReplies,
 )
 
-/** The conversation's [pages], and [content], which loads a page's full body, then with its inline images. */
+/**
+ * The conversation's [pages], [content], which loads a page's full body, then with its inline
+ * images, and [links], which checks where the links in it go.
+ */
 class ReadLoads(
     val pages: ConversationMessages,
     val content: (MailMessage) -> Flow<MessageContent?>,
+    val links: LinkCheck,
 )
 
 /**
@@ -124,8 +131,8 @@ class ReadFiles(
  * [person], what tapping a person or the menu's contact entries open, and the Inbox's
  * [categories]; each is null where none is wired, and without [person] the pills stay plain.
  * [files] handles attachments and printing, [sender] acts on the message's sender, and
- * [deliveries] says which recipients a sent mail did not reach, and [invites] reads and answers
- * the calendar invitations that mail brings.
+ * [deliveries] says which recipients a sent mail did not reach, [invites] reads and answers the
+ * calendar invitations that mail brings, and [reminders] tell why a mail came back.
  */
 class ReadServices(
     val newsletters: Newsletters?,
@@ -137,6 +144,7 @@ class ReadServices(
     val sender: ReadSender,
     val deliveries: Deliveries? = null,
     val invites: Invites? = null,
+    val reminders: Reminders? = null,
 )
 
 /**
@@ -170,10 +178,12 @@ class ReadCategories(
 /**
  * The Read view's [toasts], and [launch], which runs work in the process's scope, so an
  * unsubscribe sent once its Undo toast closes still runs after the page, or the activity, has
- * closed. [newsletters] remembers each newsletter strip's step, so a reopened message shows it.
+ * closed. [unsubscriptions] knows which lists the user left, here or on the Subscriptions page, and
+ * [archived] whose older mail went too, so a reopened message's strip stands where it did.
  */
 class ReadEffects(
     val toasts: ToastState,
     val launch: (suspend () -> Unit) -> Unit,
-    val newsletters: NewsletterSteps,
+    val archived: ArchivedNewsletters,
+    val unsubscriptions: Unsubscriptions = Unsubscriptions(),
 )

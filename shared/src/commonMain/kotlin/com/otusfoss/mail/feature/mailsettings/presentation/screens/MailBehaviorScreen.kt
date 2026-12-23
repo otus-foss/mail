@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
+import com.otusfoss.core.settings.presentation.components.SettingRowSpec
 import com.otusfoss.core.settings.presentation.components.SettingSections
 import com.otusfoss.mail.core.settings.presentation.FolderPillOption
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
@@ -14,7 +15,8 @@ import com.otusfoss.mail.feature.mailsettings.presentation.components.mailBehavi
 
 /**
  * Settings › Mail behavior, as [mailBehaviorSettings] lists it; [pages] open the pages its rows
- * lead to, and a swipe can move mail to one of [moveFolders].
+ * lead to, [storage] is the row of the Storage page, and a swipe can move mail to one of
+ * [moveFolders].
  */
 @Composable
 fun MailBehaviorScreen(
@@ -23,11 +25,12 @@ fun MailBehaviorScreen(
     startPages: List<SidebarPinOption>,
     moveFolders: List<FolderOption>,
     pages: BehaviorPages,
+    storage: SettingRowSpec,
     onBack: () -> Unit,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Subpage(MAIL_BEHAVIOR_TITLE, onBack) {
-        SettingSections(mailBehaviorSettings(state, folderPills, startPages, rtl, pages, moveFolders))
+        SettingSections(mailBehaviorSettings(state, folderPills, startPages, rtl, pages, storage, moveFolders))
     }
 }
 

@@ -50,7 +50,12 @@ internal class ReadWiring(
     private val relay: ReadRelay = ReadRelay(),
 ) {
     private val effects =
-        ReadEffects(edits.toasts.toasts, launch = { task -> services.work.launch { task() } }, services.newsletterSteps)
+        ReadEffects(
+            edits.toasts.toasts,
+            launch = { task -> services.work.launch { task() } },
+            services.archivedNewsletters,
+            services.stores.unsubscriptions,
+        )
     private val privacy =
         ReadPrivacy(
             setting = { behavior.behavior.read.remoteImages },
@@ -81,7 +86,7 @@ internal class ReadWiring(
         onCompose: (ComposeRequest) -> Unit,
     ): ReadContext =
         ReadContext(
-            loads = ReadLoads(services.conversationMessages, services.bodies::content),
+            loads = ReadLoads(services.conversationMessages, services.bodies::content, services.links),
             folders =
                 readFolders(
                     folders.all::account,
@@ -109,6 +114,7 @@ internal class ReadWiring(
                     ),
                     services.deliveries,
                     services.invites,
+                    services.reminders.kept,
                 ),
             effects = effects,
             display =

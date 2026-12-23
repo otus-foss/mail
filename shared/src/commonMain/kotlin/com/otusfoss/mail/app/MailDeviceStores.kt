@@ -10,8 +10,13 @@ import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.messages.domain.EmailChangeStore
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
+import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribedStore
+import com.otusfoss.mail.core.newsletters.domain.Unsubscriptions
 import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenRecord
 import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenStore
+import com.otusfoss.mail.core.reminders.domain.Reminder
+import com.otusfoss.mail.core.reminders.domain.ReminderStore
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchFacts
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchFactsStore
@@ -28,16 +33,20 @@ import com.otusfoss.mail.feature.folders.domain.FolderChangeStore
 import com.otusfoss.mail.feature.folders.domain.FolderColorStore
 import com.otusfoss.mail.feature.folders.domain.FolderNudgeStore
 import com.otusfoss.mail.feature.folders.domain.ReadLaterStore
+import com.otusfoss.mail.feature.inbox.domain.SavedView
+import com.otusfoss.mail.feature.inbox.domain.SavedViewStore
 import com.otusfoss.mail.feature.notifications.domain.MailStateStore
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviewStore
 import com.otusfoss.mail.feature.notifications.domain.forgetAccount
 import kotlinx.serialization.json.JsonObject
+import kotlin.time.Instant
 
 /**
  * App-private settings and mail kept on this device only; null where a platform keeps none. The
  * [cache], the [downloads] folder of attachments, and the relay route's [images] stay in memory
  * where a platform has no database, folder, or stores. [relayTokens] holds each image relay's
- * unspent Privacy Pass tokens, which no account owns.
+ * unspent Privacy Pass tokens, and [views] the saved views, which no account owns. [reminders] bring
+ * mail back at a time; see docs/reminders.md.
  */
 class MailDeviceStores(
     val folders: FolderStores = FolderStores(),
@@ -49,12 +58,19 @@ class MailDeviceStores(
     val downloads: DownloadFolder = InMemoryDownloadFolder(),
     val images: ImageStores = ImageStores(),
     val relayTokens: DeviceStore<String, RelayTokenRecord>? = null,
+    val reminders: DeviceStore<MessageKey, Reminder>? = null,
+    val views: DeviceStore<String, SavedView>? = null,
+    val unsubscribed: DeviceStore<SubscriptionKey, Instant> = DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
 ) {
+    /** The mailing lists the user left, which the Read view and the Subscriptions page share. */
+    internal val unsubscriptions by lazy { Unsubscriptions(unsubscribed) }
+
     /**
      * What each store keeps of one login, dropped when its account is removed. Every store that
      * keeps something per login is here; the outbox, the waiting changes, and the waiting drafts
      * forget theirs with the outbox, the change queue, and the device drafts, the waiting folder changes with the
-     * folder repository, and the relay route's [images] with its queue, which owns their lock.
+     * folder repository, the [reminders] with their own keeper, and the relay route's [images] with its
+     * queue, which owns their lock.
      */
     private val loginScoped: List<(String) -> Unit> =
         listOfNotNull(
@@ -65,6 +81,7 @@ class MailDeviceStores(
             alerts.previews?.let { store -> store::forgetAccount },
             contacts?.let { store -> { loginId: String -> store.update { ContactStore.forget(it, loginId) } } },
             alerts.mailStates?.forgetting { it },
+            unsubscribed.forgetting(SubscriptionKey::accountId),
         )
 
     /** Drops everything these stores keep for [loginId], when its account is removed. */
@@ -103,6 +120,9 @@ class MailDeviceStores(
                     imageCache,
                 ),
                 opened(RelayTokenStore),
+                opened(ReminderStore),
+                opened(SavedViewStore),
+                opened(UnsubscribedStore),
             )
         }
     }

@@ -49,7 +49,7 @@ internal class JmapSavedDrafts(
  * A split draft keeps the signature it was saved with, so Write knows to sign it again; a text-only
  * signature comes back with the HTML `Draft.htmlContent` made of it. Only HTML
  * that Write marked can be split; other HTML stays whole, so nothing of it is lost. Images only the
- * cut-off signature or quote showed are dropped, since Write adds those again.
+ * cut-off signature showed go with it rather than with the draft's files.
  */
 internal fun EmailObject.toDraft(
     accountId: String,
@@ -70,12 +70,13 @@ internal fun EmailObject.toDraft(
     val cut = fullHtml.savedHtmlBody()
     val split = !whole && (fullHtml.isEmpty() || cut != null)
     val html = if (split) cut.orEmpty() else fullHtml
+    val signatureHtml = if (split) fullHtml.savedHtmlSignature() else ""
     val parts = if (split) text.savedParts() else SavedText(text)
     val files =
         (htmlBody.orEmpty() + attachments.orEmpty())
             .filter { it.blobId != null && !it.isBody }
-            .distinctBy { it.blobId }
-            .filterNot { it.shows(fullHtml) && !it.shows(html) }
+            .distinctBy { it.blobId to it.cid }
+    val inBody = files.filter { it.shows(html) }
     return Draft(
         accountId = accountId,
         from = from?.firstOrNull()?.toSender(accountId),
@@ -84,26 +85,52 @@ internal fun EmailObject.toDraft(
         bcc = bcc.orEmpty().map { it.toSender(accountId) },
         subject = subject.orEmpty(),
         body = parts.body,
-        html =
-            files
-                .filter {
-                    it.shows(html)
-                }.fold(html) { body, file -> body.replace("cid:${file.cid}", "cid:${file.draftId}@otus.mail") },
+        html = html.renamed(inBody) { it.draftId },
         quote = parts.quote,
-        signature = if (split) Signature(fullHtml.savedHtmlSignature(), parts.signature) else Signature(),
+        signature = files.signature(signatureHtml, parts.signature, accountId, inBody),
         references = references.orEmpty(),
         inReplyTo = references.orEmpty().takeLast(1),
         emailId = id,
-        attachments = files.map { it.draftFile(accountId, inline = it.shows(html)) },
+        attachments =
+            files
+                .filterNot { it.shows(fullHtml) && !it.shows(html) }
+                .map { it.draftFile(accountId, inline = it.shows(html)) }
+                .distinctBy { it.id },
     )
 }
+
+/**
+ * The saved signature of [html] and [text] with those of these parts it shows. An image that is also
+ * [inBody] keeps the name it has there, so a save stores it once.
+ */
+private fun List<EmailBodyPart>.signature(
+    html: String,
+    text: String,
+    accountId: String,
+    inBody: List<EmailBodyPart>,
+): Signature {
+    val bodyIds = inBody.associate { it.blobId to it.draftId }
+    val idOf = { part: EmailBodyPart -> bodyIds[part.blobId] ?: part.draftId }
+    val shown = filter { it.shows(html) }
+    val images = shown.map { it.draftFile(accountId, inline = true).copy(id = idOf(it)) }
+    return Signature(html.renamed(shown, idOf), text, images.distinctBy { it.id })
+}
+
+/** This HTML with the `cid:` of each of [parts] made from its draft id, [idOf], as `DraftAttachment.cid` is. */
+private fun String.renamed(
+    parts: List<EmailBodyPart>,
+    idOf: (EmailBodyPart) -> String,
+): String = parts.fold(this) { html, part -> html.replace("cid:${part.cid}", "cid:${idOf(part)}@otus.mail") }
 
 /** Whether [html] shows this part by its `cid`, as an inline image. */
 private fun EmailBodyPart.shows(html: String): Boolean = cid != null && "cid:$cid" in html
 
-/** A part of the body itself, its text or HTML, rather than a file. */
+/** A part of the body itself, its text or HTML. An attached text file has a name or says it is attached. */
 private val EmailBodyPart.isBody: Boolean
-    get() = type.equals("text/plain", ignoreCase = true) || isHtml
+    get() =
+        (type.equals("text/plain", ignoreCase = true) || isHtml) &&
+            name == null &&
+            !disposition.equals("attachment", ignoreCase = true)
 
 /** The file's draft id, which its `cid` is made from; Write's own inline images keep theirs. */
 private val EmailBodyPart.draftId: String

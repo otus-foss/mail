@@ -7,6 +7,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
@@ -57,6 +58,16 @@ class MailNotificationsTest {
         assertEquals(Notification.VISIBILITY_PRIVATE, first.visibility)
         assertEquals("mail/ada", first.group)
         assertTrue(posted.getValue("ada").flags and Notification.FLAG_GROUP_SUMMARY != 0)
+    }
+
+    @Test
+    fun aDraftThatCameBackHasNoButtons() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val alerts = MailNotifications(app, chosenActions = { listOf(MailAction.Read) }) { PreviewChoices() }
+        alerts.show(listOf(mail("m1"), mail("d1").copy(draft = true)))
+        val buttons = manager.activeNotifications.associate { it.tag to it.notification.actions?.size }
+        assertEquals(1, buttons["ada/m1"])
+        assertEquals(null, buttons["ada/d1"])
     }
 
     @Test
@@ -111,6 +122,25 @@ class MailNotificationsTest {
         )
         notifications.clear(listOf(AlertedMail("ada", "m1"), AlertedMail("bob", "m3")))
         assertEquals(setOf("ada/m2", "ada"), manager.activeNotifications.map { it.tag }.toSet())
+    }
+
+    @Test
+    fun anAlertThatHidesItsMessageGoesWithItsSummary() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = MailNotifications(app) { PreviewChoices(all = NotificationPreviews.Hidden) }
+        notifications.show(listOf(mail("m1")))
+        assertEquals(setOf(AlertedMail("ada", "m1")), notifications.showing())
+        notifications.clear(notifications.showing().toList())
+        assertEquals(0, manager.activeNotifications.size)
+    }
+
+    @Test
+    fun theSameEmailIdInTwoAccountsClearsOnlyItsOwnAlert() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = MailNotifications(app) { PreviewChoices() }
+        notifications.show(listOf(mail("m1"), mail("m1", login = "bob")))
+        notifications.clear(listOf(AlertedMail("ada", "m1")))
+        assertEquals(setOf("bob/m1", "bob"), manager.activeNotifications.map { it.tag }.toSet())
     }
 
     @Test

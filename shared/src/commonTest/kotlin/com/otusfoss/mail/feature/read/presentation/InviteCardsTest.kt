@@ -115,7 +115,7 @@ class InviteCardsTest {
     }
 
     private suspend fun TestScope.card(invites: SlowInvites): InviteCardState {
-        val effects = ReadEffects(ToastState(), { task -> launch { task() } }, NewsletterSteps())
+        val effects = ReadEffects(ToastState(), { task -> launch { task() } }, ArchivedNewsletters())
         val cards = InviteCards(invites, effects)
         cards.load(source)
         return checkNotNull(cards.of("m1"))

@@ -23,6 +23,7 @@ import com.otusfoss.core.designsystem.shared.rows.components.RowSelection
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.pictured
 import com.otusfoss.mail.core.messages.presentation.components.SenderAvatar
 import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.core.tracking.domain.Shipment
@@ -85,7 +86,7 @@ fun ConversationRow(
         onLongClick = onLongClick,
     ) {
         BadgedAvatar(model.badge?.let { badge -> { PersonBadge(badge.toChipAvatar()) } }) {
-            SenderAvatar(message.sender, size = model.size.avatarSize)
+            SenderAvatar(message.pictured, size = model.size.avatarSize)
         }
     }
 }

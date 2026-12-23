@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.relay.data.platformRelayHttp
 import com.otusfoss.mail.core.relay.domain.RelayHealth
 import com.otusfoss.mail.core.relay.domain.RelayTokenStore
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
+import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import kotlin.time.Instant
@@ -26,8 +27,11 @@ import kotlin.time.Instant
  * relay, protected like login passwords where the platform can; one for the process. [wakeImages]
  * runs the relay route's background fetches at a time, or stops them with null; without it they
  * run from a timer while the process lives. [relayHealth] answers Settings' Test connection; null
- * asks the relay itself, over a connection of its own. [signIn] lets accounts sign in with a provider
- * in the device's browser; null offers a server and a password only.
+ * asks the relay itself, over a connection of its own. [wakeReminders] runs
+ * [ReminderServices.check] at a time, even with the app closed, where the platform can.
+ * [savedBehavior] is the settings the process keeps, which say how long each account's mail stays
+ * and drop a removed account's choice. [signIn] lets accounts sign in with a provider in the
+ * device's browser; null offers a server and a password only.
  */
 class MailPlatform(
     internal val nightly: NightlyUpdates = NightlyUpdates(),
@@ -42,6 +46,8 @@ class MailPlatform(
     internal val wakeImages: ((Instant?) -> Unit)? = null,
     relayHealth: RelayHealth? = null,
     internal val trackForwards: Boolean = false,
+    internal val wakeReminders: (Instant) -> Unit = {},
+    internal val savedBehavior: () -> MailBehaviorState? = { null },
     internal val signIn: BrowserSignIn? = null,
 ) {
     /** Answers Settings' Test connection; nothing of it is built before the first tap. */

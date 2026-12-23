@@ -1,8 +1,6 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.graphics.ImageBitmap
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentActions
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
@@ -13,7 +11,9 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailingList
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
 import com.otusfoss.mail.core.messages.presentation.drawable
-import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
+import com.otusfoss.mail.core.newsletters.domain.LeftNewsletters
+import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
+import com.otusfoss.mail.core.newsletters.presentation.UnsubscribeFlow
 import com.otusfoss.mail.feature.read.presentation.AttachmentTransfers
 import com.otusfoss.mail.feature.read.presentation.InviteCards
 import com.otusfoss.mail.feature.read.presentation.NewsletterStep
@@ -25,20 +25,24 @@ import kotlinx.coroutines.withContext
  * What the strips below a page do with its files and its mailing list. Downloads and requests run
  * in the process's scope, so they finish after the page closes, and say how they went in a toast.
  * A file is downloaded to the device once, for its thumbnail, Open, and Save alike; see
- * [AttachmentTransfers]. [openLink] opens a web page outside the app. Show [UnsubscribeWebPrompt]
- * once beside the strips.
+ * [AttachmentTransfers]. [left] holds the lists the user left. [openLink] opens a web page outside the
+ * app. Show the web prompt of [leaving] once beside the strips.
  */
 internal class ReadStripActions(
     private val read: ReadContext,
+    private val left: State<LeftNewsletters>,
     internal val openLink: (String) -> Unit,
 ) {
     private val toasts get() = read.effects.toasts
-    private val newsletters get() = read.effects.newsletters
-    private val transfers =
+    private val archived get() = read.effects.archived
+    internal val transfers =
         AttachmentTransfers(read.services.files.downloads, read.services.files.saved, toasts, read.effects.launch)
 
-    /** The unsubscribe page waiting for the user to open it, if any. */
-    internal var webPage by mutableStateOf<String?>(null)
+    /** How the strip leaves a list; null without newsletter services. */
+    internal val leaving =
+        read.services.newsletters?.let {
+            UnsubscribeFlow(it, read.effects.unsubscriptions, read.effects.toasts, read.effects.launch)
+        }
 
     /** Opening, saving, and saving every one of [files] of [message]. */
     fun files(
@@ -89,53 +93,34 @@ internal class ReadStripActions(
     /** Which recipients a sent mail did not reach; null when the server cannot say. */
     val deliveries get() = read.services.deliveries
 
-    /** Where [message]'s newsletter strip stands. */
-    fun step(message: MailMessage): NewsletterStep = newsletters.of(message)
+    /** Why a mail came back; null where nothing keeps reminders. */
+    val reminders get() = read.services.reminders
+
+    /** Where the newsletter strip of [message], whose list takes [how], stands. */
+    fun step(
+        message: MailMessage,
+        how: Unsubscribe,
+    ): NewsletterStep =
+        when {
+            !left.value.covers(
+                SubscriptionKey.of(message, how),
+                message.received.instant(),
+            ) -> NewsletterStep.Subscribed
+
+            message in archived -> NewsletterStep.Archived
+
+            else -> NewsletterStep.Unsubscribed
+        }
 
     /** The mailing list [message] came from; null when it is from none or the server failed. */
     suspend fun list(message: MailMessage): MailingList? = read.services.newsletters?.list(message)
 
-    /**
-     * Unsubscribes from [message]'s list. A list that takes a request shows the strip's after-state
-     * at once and sends the request only when the Undo toast closes, since a sent request cannot be
-     * taken back. A list that only has a web page opens it.
-     */
+    /** Unsubscribes from [message]'s list; its [step] shows that at once. */
     fun unsubscribe(
         message: MailMessage,
         how: Unsubscribe,
     ) {
-        val lists = read.services.newsletters ?: return
-        val web = how.web
-        if (!how.takesRequest && web != null) return openLink(web)
-        newsletters.set(message, NewsletterStep.Unsubscribed)
-        val undo = UiAction("Undo") { newsletters.set(message, NewsletterStep.Subscribed) }
-        val send = {
-            read.effects.launch {
-                when (val result = lists.unsubscribe(message, how)) {
-                    UnsubscribeResult.Done -> Unit
-                    is UnsubscribeResult.OpenLink -> finishOnTheWeb(message, result.url)
-                    UnsubscribeResult.Failed -> failed(message)
-                }
-            }
-        }
-        toasts.show(ToastMessage("Unsubscribed", undo, onClose = send))
-    }
-
-    /**
-     * The list took no request, so the user is subscribed until they finish on its page, which
-     * opens only once they agree.
-     */
-    private fun finishOnTheWeb(
-        message: MailMessage,
-        url: String,
-    ) {
-        newsletters.set(message, NewsletterStep.Subscribed)
-        webPage = url
-    }
-
-    private fun failed(message: MailMessage) {
-        newsletters.set(message, NewsletterStep.Subscribed)
-        toasts.show(ToastMessage("Couldn't unsubscribe. Try again."))
+        leaving?.unsubscribe(message, how, openLink)
     }
 
     /**
@@ -147,18 +132,12 @@ internal class ReadStripActions(
         list: MailingList,
     ) {
         val lists = read.services.newsletters ?: return
-        newsletters.set(message, NewsletterStep.Archived)
-        // A failed unsubscribe may have put the strip back to Subscribed meanwhile; that state wins.
-        val restore = {
-            if (newsletters.of(message) == NewsletterStep.Archived) {
-                newsletters.set(message, NewsletterStep.Unsubscribed)
-            }
-        }
-        val undo = UiAction("Undo", onClick = restore)
+        archived.add(message)
+        val undo = UiAction("Undo") { archived.remove(message) }
         val archive = {
             read.effects.launch {
                 if (!lists.archive(message.location.accountId, list.olderIds)) {
-                    restore()
+                    archived.remove(message)
                     toasts.show(ToastMessage("Couldn't archive them. Try again."))
                 }
             }

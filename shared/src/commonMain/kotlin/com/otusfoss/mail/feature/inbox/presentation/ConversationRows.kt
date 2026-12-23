@@ -23,12 +23,10 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.RowFolder
 import com.otusfoss.mail.core.messages.domain.SenderLine
-import com.otusfoss.mail.core.messages.domain.lastReceived
 import com.otusfoss.mail.core.messages.domain.receivedOn
 import com.otusfoss.mail.core.messages.domain.senderLine
 import com.otusfoss.mail.core.messages.domain.threadSubject
 import com.otusfoss.mail.core.messages.presentation.avatar
-import com.otusfoss.mail.core.messages.presentation.listDateLabel
 import com.otusfoss.mail.core.settings.domain.ListOrder
 import com.otusfoss.mail.core.settings.domain.MailListLayout
 import com.otusfoss.mail.core.settings.domain.PreviewLines
@@ -108,7 +106,7 @@ fun conversationRows(
             message.rowModel(
                 look,
                 receivedOn[message.id]?.takeIf { mixed },
-                dateFormatter.listDateLabel(message.lastReceived, today, look.layout),
+                message.dateLabel(look.layout, dateFormatter, today),
             )
     }
 }
@@ -134,18 +132,13 @@ private fun MailMessage.rowModel(
     val count = conversation?.messageCount?.takeIf { it >= 2 }
     val shownFolders = if (layout.folderIcons) labels.filterNot { it.readLater } else emptyList()
     val subjectLine = RowLine(listOf(RowTextPart(shownSubject)))
-    val peopleLine = people.toLine()
+    val peopleLine = awaitedLine ?: people.toLine()
     val previewText = preview.ifBlank { body }
     val rowMarks = marks(people)
     val text =
         CompactRowText(
             first = if (layout.order == ListOrder.SenderFirst && layout.showSender) peopleLine else subjectLine,
-            second =
-                when {
-                    !layout.showSender -> RowLine(listOf(RowTextPart(previewText)))
-                    layout.order == ListOrder.SenderFirst -> subjectLine
-                    else -> peopleLine
-                },
+            second = secondLine(layout, subjectLine, peopleLine, previewText),
             trailing = date,
             count = count?.toString(),
             countPlacement =
@@ -223,8 +216,9 @@ private fun MailMessage.description(
     buildList {
         add(if (attributes.unread) "Unread" else "Read")
         add(subject + (count?.let { ", $it messages" } ?: ""))
-        add(people.spoken())
+        if (awaitedLine == null) add(people.spoken())
         add(date)
+        returnedLine?.let(::add)
         addAll(marks.map { it.spoken })
         if (folders.isNotEmpty()) add(folders.joinToString(prefix = "Folders: ") { it.name })
         if (receivedOn != null) add("Received on $receivedOn")
@@ -271,6 +265,13 @@ private val RowSize.entrySize: EntrySize
 private const val MAX_FOLDERS = 2
 private const val NO_SUBJECT = "(No subject)"
 
-/** Whether the row steps back as read mail does; drafts and mail in Drafts, Scheduled, and Sent never do. */
+/**
+ * Whether the row steps back as read mail does. Drafts and mail in Drafts, Scheduled, and Sent never
+ * do, except sent mail that came back without a reply, once the user has opened it.
+ */
 private val MailMessage.looksRead: Boolean
-    get() = !attributes.unread && !attributes.draft && location.mailboxRole?.holdsOwnMail != true
+    get() =
+        when {
+            attributes.unread || attributes.draft || awaitedLine != null -> false
+            else -> awaited != null || location.mailboxRole?.holdsOwnMail != true
+        }

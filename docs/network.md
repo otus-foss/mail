@@ -28,7 +28,7 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | A UnifiedPush app's server | Android push with that app chosen | Off | Notifications › Off |
 | The APNs bridge and Apple | iOS push with Apple Push chosen | Off | Notifications › Off |
 | `api.github.com` and GitHub downloads | Nightly app launch and update | Nightly only | No; other builds never check |
-| A list's one-click unsubscribe address | A tap on Unsubscribe, when no mail can be sent | — | Not tapping |
+| A list's one-click unsubscribe address | A tap on Unsubscribe, when no mail can be sent; never for listing | — | Not tapping |
 | Links the user taps | Only on a tap, in another app | — | Not tapping |
 
 ## The JMAP server
@@ -41,14 +41,17 @@ Every account talks to one JMAP server (RFC 8620), at the address typed on the s
   [`JmapServerAddress.kt`](https://github.com/otus-foss/core/blob/main/accounts/src/commonMain/kotlin/com/otusfoss/core/accounts/domain/JmapServerAddress.kt).
 - **When:** on the sign-in page, half a second after the typed address stops changing and looks
   like a host, a request without credentials asks whether it answers like a JMAP server. Then at
-  sign-in, on every inbox, folder, search, read, send, contact, and rule action, and
+  sign-in, on every inbox, folder, search, read, send, contact, and rule action, when
+  [Subscriptions](subscriptions.md) opens or is pulled down, and
   in the background: the Android check about every 15 minutes
   ([`JmapNewMailChecker.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/notifications/data/JmapNewMailChecker.kt)),
   [`OutboxWorker`](../androidApp/src/main/kotlin/com/otusfoss/mail/OutboxWorker.kt) once the network
   is back, push subscription upkeep, and with an image relay chosen
   [`ImagePrefetchWorker`](../androidApp/src/main/kotlin/com/otusfoss/mail/ImagePrefetchWorker.kt) on
   Android and the background refresh on iOS, which find new mail and ask again about queued mail
-  right before its images are fetched. See [JMAP](jmap.md) and [notifications](notifications.md).
+  right before its images are fetched. On Android, while an alert shows, Mail also asks about the
+  alerted mail when it comes on screen and when it finds a change there, to remove the alerts of
+  mail read elsewhere. See [JMAP](jmap.md) and [notifications](notifications.md).
 - **Sends:** nothing but the request itself on the sign-in page's check. After that, the username
   and password as HTTP Basic on every request, or the access token of a sign-in with a provider
   ([`JmapAuth.kt`](https://github.com/otus-foss/core/blob/main/jmap/src/commonMain/kotlin/com/otusfoss/core/jmap/JmapAuth.kt)),
@@ -87,6 +90,8 @@ stops. Source:
 
 Blob downloads from these hosts include attachments, inline `cid:` images
 ([`CidImages.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/data/CidImages.kt)),
+the files of a forward or saved draft that moves to another account
+([`JmapAttachmentUploads.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/compose/data/JmapAttachmentUploads.kt)),
 and contact photos stored as blobs
 ([`JmapContactAvatarSource.kt`](https://github.com/otus-foss/core/blob/main/avatar/src/commonMain/kotlin/com/otusfoss/core/avatar/JmapContactAvatarSource.kt)).
 
@@ -95,7 +100,9 @@ and contact photos stored as blobs
 An HTML message can refer to images, style sheets, and fonts on any host. The message view is a
 WebView on Android and a WKWebView on iOS, with scripts, file access, and forms off.
 
-- **Host:** whatever the message's HTML names, over `http:` or `https:`.
+- **Host:** whatever the message's HTML names, always over `https:`. The page's policy upgrades
+  `http:` addresses (`upgrade-insecure-requests`), since Android blocks cleartext, so an image on a
+  host without HTTPS stays missing.
 - **When:** when the message opens and Settings › Privacy & security › **Load images** allows it:
   **In your contacts** (the default) loads them for contacts, people the user wrote to, and
   allowed senders, but only when the user's own server confirmed the sender: its topmost
@@ -277,15 +284,17 @@ Only the Android nightly build checks for updates. Other builds never do
 ## Links
 
 Links in a message, a list's unsubscribe page, and other web addresses open outside the app on a
-tap, in whatever app handles them
+tap, or from the sheet that a held or misleading link shows first, in whatever app handles them
 ([`ReadPageBody.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/presentation/components/ReadPageBody.kt)).
 Mail sends nothing to these hosts itself, except the one-click unsubscribe request below.
 
 ## Unsubscribing
 
-A tap on **Unsubscribe** leaves a list by the first route that works
-([`ListUnsubscriber.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/data/ListUnsubscriber.kt)).
-Mail in Spam shows no Unsubscribe.
+A tap on **Unsubscribe**, on an open mail or on the [Subscriptions](subscriptions.md) page, leaves a
+list by the first route that works
+([`ListUnsubscriber.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/newsletters/data/ListUnsubscriber.kt)).
+Mail in Spam shows no Unsubscribe. Listing subscriptions asks only the JMAP server and contacts no
+sender; their avatars follow the Website icons switch like everywhere else.
 
 - **By mail.** A list with a `mailto:` address gets one mail through the JMAP server. The list's
   host never sees the device.
@@ -301,7 +310,7 @@ Mail in Spam shows no Unsubscribe.
     the user wrote to for remote images.
 - **One-click request.** When no mail can be sent and the message has
   `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, Mail sends the HTTPS POST of RFC 8058 itself
-  ([`OneClickPost.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/data/OneClickPost.kt)).
+  ([`OneClickPost.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/newsletters/data/OneClickPost.kt)).
   - **Host:** the HTTPS address in the message's `List-Unsubscribe` header, which the sender wrote.
     It must be on port 443 at a public name, without a user or password. Any other address gets
     no request and opens as a web page.

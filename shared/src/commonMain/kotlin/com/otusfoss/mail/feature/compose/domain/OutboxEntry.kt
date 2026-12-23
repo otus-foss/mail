@@ -2,9 +2,11 @@ package com.otusfoss.mail.feature.compose.domain
 
 import com.otusfoss.mail.core.messages.domain.AnsweredMessage
 import com.otusfoss.mail.core.messages.domain.Draft
+import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.messages.domain.SERVER_SPARE
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.messages.domain.answered
+import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.storage.StoreField
 import com.otusfoss.mail.core.storage.StoreSpec
 import com.otusfoss.mail.core.storage.TextCodec
@@ -25,6 +27,9 @@ import kotlin.time.Instant
  * user asks of a waiting message is kept before the server hears of it. [withdrawn] after Undo: it
  * never goes, and stays only until a hold the server has, or may have, is canceled. [sendNow]
  * after the user asked for a held message to go at once, until the server sent it.
+ *
+ * [replyWait] when the message should come back without a reply. [reminder] is what that becomes
+ * once the server has the message, until it is set.
  */
 @Serializable
 data class OutboxEntry(
@@ -41,6 +46,8 @@ data class OutboxEntry(
     val sendNow: Boolean = false,
     /** The device id the draft waited under before it was sent, so Undo can put it back. */
     val deviceDraftId: String? = null,
+    val replyWait: ReplyWait? = null,
+    val reminder: Reminder? = null,
 ) {
     /** The time the message was given, or null when it goes as soon as it is due. */
     val sendAt: Instant? get() = sendAtMillis?.let(Instant::fromEpochMilliseconds)
@@ -51,11 +58,17 @@ data class OutboxEntry(
     /** Whether the server holds it and the user asked nothing more of it, so it goes by itself. */
     val goesByItself: Boolean get() = held != null && !withdrawn && !sendNow
 
+    /** Whether its message went and only its reminder is still to set, so nothing of it may go again. */
+    val onlyReminds: Boolean get() = reminder != null && held == null
+
+    /** Whether the device still has to send it, so dropping the entry loses the message. */
+    val onlyOnDevice: Boolean get() = !withdrawn && !goesByItself && !onlyReminds
+
     /** Whether its send failed in a way that may hide a lost answer, so only a lookup tells whether it went. */
     val mayHaveGone: Boolean get() = attempted && problem == OutboxProblem.Refused
 
     /** Whether it waits for the server to answer, so a background run should try again. */
-    val awaitsServer: Boolean get() = mayHaveGone || (problem == null && attempted && !goesByItself)
+    val awaitsServer: Boolean get() = mayHaveGone || (problem == null && attempted && !goesByItself && !onlyReminds)
 }
 
 /**

@@ -32,7 +32,8 @@ import kotlin.time.Instant
  * arrives. A change shows in [cache] at once. A later patch of an email merges into the one
  * waiting. The patches only set or remove keys, so sending one twice changes nothing more. [wake]
  * asks the platform to try again once the network is back. [store] is read and written on [io].
- * Without a store, changes last as long as the process.
+ * Without a store, changes last as long as the process. [sent] hears the changes the server took,
+ * by Email id.
  */
 class EmailChangeQueue(
     private val connections: JmapConnections,
@@ -41,6 +42,7 @@ class EmailChangeQueue(
     private val wake: (Instant) -> Unit = {},
     private val now: () -> Instant = { Clock.System.now() },
     private val io: CoroutineContext = Dispatchers.IO,
+    private val sent: suspend (loginId: String, patches: Map<String, JsonObject>) -> Unit = { _, _ -> },
 ) : LoginLifecycle {
     // A login's changes go out one batch after another, in the order they were made.
     private val locks = LoginLocks()
@@ -138,6 +140,8 @@ class EmailChangeQueue(
                 val shouldRetry = run.left.isNotEmpty() && run.retry
                 if (shouldRetry) wake(if (run.limited) now() + RATE_LIMIT_WAIT else now())
                 if (run.refused.isNotEmpty()) cache.forgetEmails(loginId, run.refused)
+                val taken = waiting - run.left.keys - run.refused
+                if (taken.isNotEmpty()) sent(loginId, taken)
                 SendResult(run.refused, retry = shouldRetry)
             }
 

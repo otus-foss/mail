@@ -17,6 +17,7 @@ import com.otusfoss.mail.core.settings.domain.FilterLayout
 import com.otusfoss.mail.core.settings.domain.FilterSection
 import com.otusfoss.mail.core.settings.domain.InboxContents
 import com.otusfoss.mail.core.settings.domain.InboxPill
+import com.otusfoss.mail.core.settings.domain.KeepMail
 import com.otusfoss.mail.core.settings.domain.ListOrder
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.MailListLayout
@@ -256,7 +257,7 @@ class MailBehaviorFormatsTest {
                         "sections=folders,mailboxes",
                         "hidden=folders",
                         "pinned=inbox,role:junk,folder:clients/acme",
-                        "offered=contacts,inbox,role:scheduled",
+                        "offered=contacts,inbox,role:scheduled,reminders",
                         "sizes=wide:role:junk",
                         "mailboxes=rows",
                         "counts=total",
@@ -274,6 +275,7 @@ class MailBehaviorFormatsTest {
                             SidebarPin.Inbox,
                             SidebarPin.Role(MailboxRole.Junk),
                             SidebarPin.Folder(listOf("clients", "acme")),
+                            SidebarPin.Subscriptions,
                         ),
                     sizes = mapOf(SidebarPin.Role(MailboxRole.Junk) to PinSize.Wide),
                     mailboxes = MailboxStyle.Rows,
@@ -283,6 +285,16 @@ class MailBehaviorFormatsTest {
                 startPage = SidebarPin.Role(MailboxRole.Sent),
             ),
             sidebar,
+        )
+    }
+
+    @Test
+    fun howLongMailStaysReadsItsSavedText() {
+        val kept = read("keep_mail" to "month ada@example.org https://example.org/jmap\neverything bob").keepMail
+
+        assertEquals(
+            mapOf("ada@example.org https://example.org/jmap" to KeepMail.Month, "bob" to KeepMail.Everything),
+            kept,
         )
     }
 }
