@@ -10,6 +10,8 @@ import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.SenderKey
 import com.otusfoss.mail.core.settings.presentation.label
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
+import com.otusfoss.mail.feature.inbox.presentation.components.people
+import com.otusfoss.mail.feature.inbox.presentation.components.pickTyped
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -160,5 +162,25 @@ class FilterPeopleTest {
         assertEquals(FilterPerson("", listOf("new@x.example")), openAi.typed("new@x.example"))
         assertEquals(null, openAi.typed("grace"), "A name is not an address")
         assertEquals(null, openAi.typed("a@x.example, b@x.example"))
+    }
+
+    @Test
+    fun showPicksWhoIsStillTypedAndAsksWhenANameFitsSeveral() {
+        val messages = listOf(message(1, sam), message(2, kim), message(3, noreply))
+        val state = InboxFilterState()
+        state.open()
+
+        fun picked(text: String): Boolean {
+            state.senders.search(text)
+            return state.pickTyped(state.people(FilterOptions(), messages))
+        }
+
+        assertTrue(picked("new@x.example"))
+        assertTrue(picked("sam"))
+        assertEquals(setOf("new@x.example", sam.address), state.draft?.fromAddresses)
+        assertEquals("", state.senders.text)
+        assertFalse(picked("x.example"), "Sam and Kim both write from x.example")
+        assertTrue(state.senders.suggesting)
+        assertEquals("x.example", state.senders.text)
     }
 }
