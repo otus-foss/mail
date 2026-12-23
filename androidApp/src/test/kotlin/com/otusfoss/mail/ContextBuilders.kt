@@ -1,5 +1,6 @@
 package com.otusfoss.mail
 
+import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
@@ -24,6 +25,7 @@ import com.otusfoss.mail.feature.inbox.presentation.RowLook
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
+import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
@@ -104,6 +106,9 @@ internal class InboxContextBuilder {
         )
 }
 
+/** Checks links against the endings the demo mails use, without reading the bundled list. */
+internal val demoLinks = LinkCheck(PublicSuffixDomainResolver { "com\nexample" }::site)
+
 @ContextDsl
 internal class ReadContextBuilder {
     var pages = ConversationMessages { null }
@@ -134,7 +139,7 @@ internal class ReadContextBuilder {
 
     fun build(): ReadContext =
         ReadContext(
-            ReadLoads(pages, loadContent),
+            ReadLoads(pages, loadContent, demoLinks),
             folders,
             privacy,
             services,

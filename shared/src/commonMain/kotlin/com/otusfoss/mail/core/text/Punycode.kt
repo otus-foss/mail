@@ -1,23 +1,17 @@
-package com.otusfoss.mail.core.settings.domain
+package com.otusfoss.mail.core.text
 
 /**
- * A host name label that holds letters outside ASCII, in its `xn--` form (RFC 3492), or null when
- * it is no label: it holds a lone surrogate, a character that is neither a letter, a digit, nor a
- * hyphen, or more characters than a label has room for. Beyond the basic plane, where Kotlin
- * knows no character classes, only the planes that hold scripts are accepted: not the unassigned
- * planes, tags and variation selectors, private use, or noncharacters. Case is the caller's to
- * fold; nothing else of IDNA's mapping is applied.
+ * A host name label that holds letters outside ASCII, in its `xn--` form (RFC 3492). Null when a
+ * surrogate stands alone in it, [accepts] refuses one of its code points, or it holds more of them
+ * than a label has room for. Case is the caller's to fold; nothing else of IDNA's mapping is applied.
  */
-internal fun punycodeLabel(label: String): String? {
-    val points = label.unicodePoints()?.takeIf { it.size <= MAX_POINTS && it.all(::isLabelPoint) } ?: return null
+internal fun punycodeLabel(
+    label: String,
+    accepts: (point: Int) -> Boolean = { true },
+): String? {
+    val points = label.unicodePoints()?.takeIf { it.size <= MAX_POINTS && it.all(accepts) } ?: return null
     return punycode(points)?.let { ACE_PREFIX + it }
 }
-
-private fun isLabelPoint(point: Int): Boolean =
-    when {
-        point < SUPPLEMENTARY_START -> point.toChar().let { it == '-' || it.isLetterOrDigit() }
-        else -> point < FIRST_UNASSIGNED_PLANE && point and PLANE_MASK < FIRST_NONCHARACTER
-    }
 
 /** The Unicode code points of this text, joining each surrogate pair; null when a surrogate stands alone. */
 private fun String.unicodePoints(): List<Int>? {
@@ -111,11 +105,6 @@ private const val MAX_POINTS = 59
 private const val FIRST_NON_ASCII = 0x80
 private const val SUPPLEMENTARY_START = 0x10000
 private const val SURROGATE_BITS = 10
-
-// Planes 1 to 3 hold scripts and ideographs; 4 to 13 are unassigned, 14 holds tags, 15 and 16 are private.
-private const val FIRST_UNASSIGNED_PLANE = 0x40000
-private const val PLANE_MASK = 0xFFFF
-private const val FIRST_NONCHARACTER = 0xFFFE
 
 // Punycode's parameters (RFC 3492, section 5).
 private const val BASE = 36

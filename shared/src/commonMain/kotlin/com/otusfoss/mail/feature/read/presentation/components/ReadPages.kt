@@ -45,7 +45,7 @@ internal fun ReadPages(
         val quotes = PageQuotes(look.hidesQuote(index), showPerson)
         val turning = Modifier.fillMaxSize().turnSeam(index, swipes.turn).turnDim(index, swipes.turn)
         val relayImages = look.relayImages(page, body, quotes.hide)
-        ReadPageBody(page, body, look.images(page, body, relayImages), turning, quotes, insets) {
+        ReadPageBody(page, body, look.images(page, body, relayImages), look.links, turning, quotes, insets) {
             look.Banner(page, body, relayImages)
         }
     }

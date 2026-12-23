@@ -261,7 +261,7 @@ Only the Android nightly build checks for updates. Other builds never do
 ## Links
 
 Links in a message, a list's unsubscribe page, and other web addresses open outside the app on a
-tap, in whatever app handles them
+tap, or from the sheet that a held or misleading link shows first, in whatever app handles them
 ([`ReadPageBody.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/presentation/components/ReadPageBody.kt)).
 Mail sends nothing to these hosts itself, except the one-click unsubscribe request below.
 
