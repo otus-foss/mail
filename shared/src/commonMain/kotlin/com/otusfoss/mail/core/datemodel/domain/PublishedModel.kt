@@ -1,4 +1,12 @@
-package com.otusfoss.mail.core.datemodel.data
+package com.otusfoss.mail.core.datemodel.domain
+
+/** A date model the project published: where its file is, and the size and SHA-256 the file must have. */
+class PublishedModel(
+    val version: Int,
+    val url: String,
+    val bytes: Int,
+    val sha256: String,
+)
 
 /** The model this build runs. `tools/date-model` makes it; its README says how to publish another. */
 internal val DATE_MODEL =

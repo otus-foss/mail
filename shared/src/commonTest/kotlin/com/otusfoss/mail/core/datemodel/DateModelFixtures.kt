@@ -1,7 +1,7 @@
 package com.otusfoss.mail.core.datemodel
 
 import com.otusfoss.mail.core.datemodel.data.DateModelFile
-import com.otusfoss.mail.core.datemodel.data.PublishedModel
+import com.otusfoss.mail.core.datemodel.domain.PublishedModel
 import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.relay.data.crypto.sha256

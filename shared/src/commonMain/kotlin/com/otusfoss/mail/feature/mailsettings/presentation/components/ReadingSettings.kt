@@ -15,7 +15,7 @@ import com.otusfoss.core.settings.presentation.components.ChoiceRowSpec
 import com.otusfoss.core.settings.presentation.components.SettingRowSpec
 import com.otusfoss.core.settings.presentation.components.ToggleRowSpec
 import com.otusfoss.core.settings.presentation.components.waitingOn
-import com.otusfoss.mail.core.datemodel.data.DATE_MODEL
+import com.otusfoss.mail.core.datemodel.domain.DATE_MODEL
 import com.otusfoss.mail.core.datemodel.presentation.DateModelStatus
 import com.otusfoss.mail.core.messages.domain.BodyPrefetch
 import com.otusfoss.mail.core.settings.domain.ReadBehavior

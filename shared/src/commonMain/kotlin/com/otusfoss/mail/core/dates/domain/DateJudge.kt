@@ -3,7 +3,7 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.text.folded
 
 /** What a [DateJudge] takes a day for, and how sure it is of it, from 0 to 1. */
-internal class Judgement(
+class Judgement(
     val kind: DateKind,
     val sureness: Float,
 )
@@ -12,7 +12,7 @@ internal class Judgement(
  * Says what the days in a mail are for when the finder does not know its words. It only judges days
  * the finder has read, so it cannot name one the mail does not have.
  */
-internal interface DateJudge {
+interface DateJudge {
     /** Tells the answers of one judge from another's, so that a mail is judged again by a new one. */
     val version: Int
 

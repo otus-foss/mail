@@ -328,7 +328,7 @@ of 13.2 MB.
 
 - **Host:** `github.com`, for a release asset of this repository, which GitHub redirects to its
   download host. The address and the file's SHA-256 are in
-  [`DateModelRelease.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/datemodel/data/DateModelRelease.kt).
+  [`PublishedModel.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/datemodel/domain/PublishedModel.kt).
 - **When:** once, when the switch is turned on, and again when a new version of the app brings a new
   model. A download that failed is tried again at the next start and when the app comes on screen,
   only on an unmetered network with Data Saver off.

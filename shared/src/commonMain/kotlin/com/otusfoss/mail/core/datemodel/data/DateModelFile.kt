@@ -1,6 +1,10 @@
 package com.otusfoss.mail.core.datemodel.data
 
+import com.otusfoss.mail.core.datemodel.domain.DATE_MODEL
 import com.otusfoss.mail.core.datemodel.domain.DateModel
+import com.otusfoss.mail.core.datemodel.domain.DateModelStore
+import com.otusfoss.mail.core.datemodel.domain.PublishedModel
+import com.otusfoss.mail.core.dates.domain.DateJudge
 import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.StoredKey
 import com.otusfoss.mail.core.relay.data.crypto.sha256
@@ -15,14 +19,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.seconds
 
-/** A date model the project published: where its file is, and the size and SHA-256 the file must have. */
-class PublishedModel(
-    val version: Int,
-    val url: String,
-    val bytes: Int,
-    val sha256: String,
-)
-
 /**
  * The file of the date model [model] in [folder], a folder of its own that neither backups nor
  * device transfer copy. The file goes in only when its SHA-256 is the one this build names, so
@@ -30,19 +26,16 @@ class PublishedModel(
  */
 class DateModelFile(
     private val folder: DownloadFolder,
-    val model: PublishedModel = DATE_MODEL,
+    private val model: PublishedModel = DATE_MODEL,
     createHttp: () -> HttpClient = ::downloadClient,
-) {
+) : DateModelStore {
+    override val version = model.version
     private val http by lazy(createHttp)
     private val key = StoredKey(GROUP, model.sha256)
 
-    suspend fun isHere(): Boolean = folder.find(key) != null
+    override suspend fun isHere(): Boolean = folder.find(key) != null
 
-    /**
-     * Downloads the file and puts it in the place of an earlier model's, telling [onPercent] how much
-     * has come. Any failure throws and leaves nothing behind.
-     */
-    suspend fun download(onPercent: suspend (Int) -> Unit) {
+    override suspend fun download(onPercent: suspend (Int) -> Unit) {
         val file = http.prepareGet(model.url).execute { it.wholeFile(onPercent) }
         val digest = withContext(Dispatchers.Default) { sha256(file).toHexString() }
         check(digest == model.sha256) { "The date model's SHA-256 is $digest" }
@@ -50,11 +43,10 @@ class DateModelFile(
         folder.write(key, FILE_NAME) { append -> append(file) }
     }
 
-    /** The model, or null when its file is not here. */
-    internal suspend fun read(): DateModel? =
-        folder.read(key)?.let { withContext(Dispatchers.Default) { DateModel.read(it, model.version) } }
+    override suspend fun read(): DateJudge? =
+        folder.read(key)?.let { withContext(Dispatchers.Default) { DateModel.read(it, version) } }
 
-    suspend fun delete() = folder.deleteGroup(GROUP)
+    override suspend fun delete() = folder.deleteGroup(GROUP)
 
     private suspend fun HttpResponse.wholeFile(onPercent: suspend (Int) -> Unit): ByteArray {
         check(status.isSuccess()) { "The date model's download answered $status" }

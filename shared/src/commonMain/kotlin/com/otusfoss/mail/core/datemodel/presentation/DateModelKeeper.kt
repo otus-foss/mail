@@ -3,7 +3,7 @@ package com.otusfoss.mail.core.datemodel.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.otusfoss.mail.core.datemodel.data.DateModelFile
+import com.otusfoss.mail.core.datemodel.domain.DateModelStore
 import com.otusfoss.mail.core.dates.domain.DateJudge
 import com.otusfoss.mail.core.files.DownloadFolderException
 import com.otusfoss.mail.core.messages.domain.BodyPrefetch
@@ -40,7 +40,7 @@ sealed interface DateModelStatus {
  * [scope]'s thread, the main one.
  */
 class DateModelKeeper(
-    private val file: DateModelFile,
+    private val file: DateModelStore,
     private val network: NetworkCost,
     private val scope: CoroutineScope,
 ) {
@@ -48,7 +48,7 @@ class DateModelKeeper(
         private set
 
     /** The version of the model that is ready to judge; null while none is. */
-    val version: Int? get() = file.model.version.takeIf { status == DateModelStatus.Ready }
+    val version: Int? get() = file.version.takeIf { status == DateModelStatus.Ready }
 
     private var wanted = false
     private var work: Job? = null
