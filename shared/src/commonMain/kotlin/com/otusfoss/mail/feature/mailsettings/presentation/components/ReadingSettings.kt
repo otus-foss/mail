@@ -23,15 +23,6 @@ import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.text.sizeText
 
 /**
- * What the Reading rows take from elsewhere in Mail: where the optional [dateModel] stands, and
- * [storage], the row that opens the Storage page.
- */
-class ReadingSources(
-    val dateModel: DateModelStatus,
-    val storage: SettingRowSpec,
-)
-
-/**
  * The Mail behavior page's Reading rows: marking mail read, quoted text, downloading mail ahead,
  * finding the dates in it, also with the date model, and what stays on the device.
  */
