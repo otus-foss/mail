@@ -154,7 +154,7 @@ internal const val CALLED =
 /** How a subject says so: "Your booking is cancelled", "Stornierungsbestätigung". */
 private val TITLE =
     foldedRegex(
-        """(?<![\p{L}])(?:$CALLED|cancellation confirm(?:ed|ation)|confirmation of cancellation|""" +
+        """(?<![\p{L}])(?:$CALLED|absage|cancellation confirm(?:ed|ation)|confirmation of cancellation|""" +
             """storn(?:ierungs|o)bestätigung|bestätigung (?:der|ihrer|deiner) stornierung|""" +
             """confirmation (?:d'|de (?:l'|votre |ton ))annulation|""" +
             """conferma (?:di |dell'|della )?(?:annullamento|cancellazione|disdetta))(?![\p{L}])""",

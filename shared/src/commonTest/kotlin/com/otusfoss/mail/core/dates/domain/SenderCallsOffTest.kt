@@ -48,6 +48,46 @@ class SenderCallsOffTest {
         )
 
     @Test
+    fun theReaderIsToldToStayAway() =
+        visitTakenBack(
+            "Please don't come in on 14 January, we are closed.",
+            "Bitte kommen Sie am 14. Januar nicht in die Praxis, wir haben zu.",
+            "Ne venez pas le 14 janvier, nous serons fermés.",
+            "Non venga il 14 gennaio, saremo chiusi.",
+        )
+
+    @Test
+    fun whatElseSaysAVisitIsOff() =
+        visitTakenBack(
+            "Leider müssen wir die Schnupperlektion vom 14. Januar absagen.",
+            "We regret that the clinic on 14 January will not take place.",
+            "Votre table du 14 janvier ne pourra malheureusement pas être honorée.",
+            "Your table on 14 January has had to be released.",
+            "Am 14. Januar können wir nicht zu Ihnen kommen, uns fehlt noch ein Ersatzteil.",
+            "We are moving your appointment to 21 January.",
+            "Spostiamo il suo appuntamento al 21 gennaio.",
+            "Je dois annuler notre déjeuner du 14 janvier.",
+        )
+
+    @Test
+    fun nothingFallsOutAndAClosedRoadShutsNoDoor() =
+        visitStays(
+            "Keine Sorge, am 14. Januar fällt nichts aus.",
+            "Bitte kommen Sie am 14. Januar nicht mit dem Auto, die Strasse ist gesperrt.",
+        )
+
+    @Test
+    fun anExtraOrAnExceptionIsNoVisit() =
+        visitStays(
+            "L'option « diable et couvertures » a été annulée.",
+            "Le bus de 8 h est supprimé.",
+            "The optional wine pairing has been cancelled.",
+            "Karten werden nicht zurückgenommen, außer eine Vorstellung fällt aus.",
+            "Es sei denn, die Vorstellung wird abgesagt, gibt es kein Geld zurück.",
+            "I had to call off my holiday.",
+        )
+
+    @Test
     fun theVisitHadToGo() =
         visitTakenBack(
             "Your appointment has had to be cancelled.",

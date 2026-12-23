@@ -58,7 +58,19 @@ internal fun callsOff(title: String): Boolean {
 /** Parts of every word below, so a text without one of them is not read sentence by sentence. */
 private val STEMS =
     listOf("cancel", "called off", "move", "moving", "schedul", "postpon", "absag", "abgesagt", "storn") +
-        listOf("verschob", "verschieb", "gestrichen", "annul", "disdett", "rinvi", "spostat", "report", "deplac") +
+        listOf(
+            "verschob",
+            "verschieb",
+            "gestrichen",
+            "annul",
+            "disdett",
+            "rinvi",
+            "spost",
+            "anticip",
+            "posticip",
+            "report",
+            "deplac",
+        ) +
         listOf("supprim", "soppress", "statt", " aus", "ahead", "place", "lieu", "luogo", "terr", "entfall") +
         listOf(
             "confirm",
@@ -75,12 +87,13 @@ private val STEMS =
         listOf("empfangen", "behandeln", "bedienen", "recevoir", "ricever", "visitar") +
         listOf("another", "new ", "nuova", "autre", "nouvelle", "anderen", "neuen", "salta", "someone else") +
         listOf("there ", "there's", "kein", "pas de", "non c", "operat", "diary", "calendar", "status") +
-        listOf("statut", "stato", " off", "pushed", "put back", "losch", "loesch", "disdir", "rimand", "sposta") +
+        listOf("statut", "stato", " off", "pushed", "put back", "losch", "loesch", "disdir", "rimand") +
         listOf("abzusag", "streich", "verleg", "ausfall", "wahrnehm", "einhalt", "durchfu", "anbieten", "decal") +
         listOf("maintenir", "assurer", "rispett", "manten", "garantir", "rearrang", "cannot", "can't", "able to") +
         listOf("can not", "can no", "svolger", "tenersi", "vederl", "vederti", "happen", "klappt") +
         listOf("kommen", "venir", "sospes", "schaff", "no class", "halten") +
-        listOf("nobody", "no one", "passer", "pas la", "non posso", "non possiamo")
+        listOf("nobody", "no one", "passer", "pas la", "non posso", "non possiamo") +
+        listOf("closed", "geschloss", "haben zu", "ferm", "chius", "released")
 
 /** The dot in "27. Januar" ends no sentence. */
 private const val UNTIL_REFUSED = """(?:[^.!?]|(?<=\d)\.){0,60}?"""
@@ -129,6 +142,11 @@ private const val CALLED_STATE =
         """(?: de (?:la|votre) réservation| della prenotazione)? ?: ?""" +
         """(?:cancell?ed|annulée?|storniert|annulliert|annullat[oa]|cancellat[oa])"""
 
+/** "We are moving your appointment", said of the visit itself and not of the sofa. */
+private val MOVING_YOURS =
+    "(?:$MOVING) (?:your|the|ihren?|deinen?|den|das|votre|ton|il suo|il tuo)(?: $WORD)?? (?:${THING_PATTERN})" +
+        "(?![^.!?]{0,40}? (?:not|nicht)(?![\\p{L}]))"
+
 /** As news of the reader's own: "Your cancellation is confirmed." */
 private val CANCELLATION_CONFIRMED =
     listOf("your cancellation (?:is|has been) (?:confirmed|received|processed)") +
@@ -149,7 +167,7 @@ private val CALLED_OFF =
                 listOf("we(?: have|'ve)? (?:cancell?ed|moved|rescheduled|postponed) your$NO_FEE") +
                 listOf("we(?: have|'ve)? cancell?ed (?:the|this)$NO_FEE") +
                 listOf("(?:have|has|'ve|been|was) (?:now )?(?:taken|removed) $OUT_OF_THE_DIARY") +
-                listOf(CALLED_STATE) +
+                listOf(CALLED_STATE, MOVING_YOURS) +
                 CANCELLATION_CONFIRMED +
                 listOf(
                     "unable to honou?r (?:this|your|the)",
@@ -192,8 +210,10 @@ private val NOT_HAPPENING =
             """(?:will not|won't|is not|isn't)(?: be)? (?:operat(?:e|ing)|running)|""" +
             """(?:kann|können|wird|werden)(?: $TOKEN){0,6}? nicht(?: mehr)? stattfinden|""" +
             """(?:findet|finden)(?: $TOKEN){0,6}? nicht(?: mehr)? statt|""" +
-            """(?:fällt|fallen)(?: $TOKEN){0,4}? aus|klappt(?: $TOKEN){0,3}? nicht|""" +
-            """ne (?:pourra|pourront|peut|peuvent) (?:pas|plus) avoir lieu|""" +
+            // "Es fällt nichts aus" says the opposite.
+            """(?:fällt|fallen)(?:(?! nichts? )(?: $TOKEN)){0,4}? aus|klappt(?: $TOKEN){0,3}? nicht|""" +
+            """ne (?:pourra|pourront|peut|peuvent)(?: \p{L}{1,14}ment)? (?:pas|plus) """ +
+            """(?:avoir lieu|être (?:honorée?|maintenue?))|""" +
             """n'au(?:ra|ront|rait)(?: \p{L}{1,14}ment)? (?:pas|plus) lieu|""" +
             """non (?:potra(?:nno)? (?:(?:avere|aver) (?:piu )?luogo|svolgersi|tenersi)|""" +
             """avra(?:nno)? (?:piu )?luogo|""" +

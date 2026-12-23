@@ -15,7 +15,13 @@ internal fun saysCannotKeep(sentence: String): Boolean {
         (
             CANNOT.findAll(said).filterNot { said.isForReaders(it) } +
                 CANNOT_GERMAN.findAll(said).filter { THIRD_PERSON.matchesAt(it.value, 0) || said.hasGermanSender(it) }
-        ).any { said.states(it.factRange()) }
+        ).any { said.statesUpToItsClause(it.factRange()) }
+}
+
+/** What follows the clause is a reason, and "uns fehlt noch ein Teil" is no part paid. */
+private fun String.statesUpToItsClause(fact: IntRange): Boolean {
+    val end = indexOf(',', fact.last).takeIf { it >= 0 } ?: length
+    return !endsWith('?') && take(end).states(fact)
 }
 
 /** Each written date read as "today", so that what is said of a named day is said of a written one too. */
@@ -55,7 +61,7 @@ private const val IT_CANNOT =
 
 private val CANNOT =
     foldedRegex(
-        """(?<![\p{L}])(?:($EN_CANNOT (?:see you$NOT_ON_A_LIST|(?:keep|hold|honou?r|make|make it to|""" +
+        """(?<![\p{L}])(?:($EN_CANNOT (?:(?:see|visit) you$NOT_ON_A_LIST|(?:keep|hold|honou?r|make|make it to|""" +
             """attend)$THE_VISIT))|""" +
             """($EN_CANNOT (?:do|make|come)(?: it)?(?: on| for| over)?(?: the)? $NAMED_DAY)|""" +
             """((?:nobody|no one) (?:will(?: be)?|can|is) com(?:e|ing)(?: on)?(?: the)? $NAMED_DAY)|""" +
@@ -93,8 +99,8 @@ private val CANNOT_GERMAN =
 /** What a sentence without a word for the visit does to the reader: "we can't see you". */
 internal val TAKES_YOU =
     foldedRegex(
-        """(?<![\p{L}])(?:see you(?! go(?![\p{L}]))$NOT_ON_A_LIST|(?:do|make|come|coming)(?: it)?(?: on| for|""" +
-            """ over)?(?: the)? $NAMED_DAY|""" +
+        """(?<![\p{L}])(?:(?:see|visit) you(?! go(?![\p{L}]))$NOT_ON_A_LIST|""" +
+            """(?:do|make|come|coming)(?: it)?(?: on| for| over)?(?: the)? $NAMED_DAY|""" +
             """vous recevoir|(?:venir|passer)(?: chez (?:vous|toi))?(?: le)? $NAMED_DAY|(?:serai|serons) pas là|""" +
             """riceverla|riceverti|vederla|vederti|venire $NAMED_DAY|venire da (?:lei|voi|te)|""" +
             """non passer(?:à|ò|emo)|$NAMED_DAY non (?:posso|possiamo)|""" +

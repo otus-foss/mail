@@ -102,6 +102,8 @@ private val CONDITION =
                 listOf("as soon as", "falls", "sofern", "sollten?", "wenn", "im falle?", "für den fall") +
                 listOf("sobald", "wann immer", "solange", "dans le cas où", "au cas où", "en cas de") +
                 listOf("lorsqu\\p{L}{0,3}", "quand", "dès qu\\p{L}{0,3}", "une fois") +
+                // "Außer eine Vorstellung fällt aus": what follows is the exception, and no news.
+                listOf("außer (?:wenn|falls|bei|eine)", "es sei denn", "sauf si", "sauf s'il", "salvo che") +
                 listOf("nel caso", "in caso di", "qualora", "quando", "appena", "non appena") +
                 // A rule for being late or giving notice.
                 listOf("less than", "after \\d{1,3} (?:minutes|mins|hours|days)", "nach \\d{1,3} (?:minuten|stunden)") +
@@ -140,7 +142,9 @@ private val WISHED =
 
 /** Before a negation these say that something is not possible: "we cannot see you". */
 private val CAN =
-    foldedRegex("""(?:can|could|kann|können|könnte\p{L}?|peux|peut|pouvons|pourrons|posso|possiamo|potremo)""")
+    foldedRegex(
+        """(?:can|could|kann|können|könnte\p{L}?|peux|peut|pouvons|pourr(?:a|ont|ons)|posso|possiamo|potremo)""",
+    )
 
 /** "Until it is paid", "bis die Rechnung bezahlt ist": the fact is not there yet. */
 private val NOT_YET_THERE =

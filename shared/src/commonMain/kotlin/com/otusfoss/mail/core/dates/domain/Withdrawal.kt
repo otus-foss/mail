@@ -107,7 +107,9 @@ private fun namesAVisit(sentence: String): Boolean =
     namesWhatIsBooked(ORDER_WORDS.replace(sentence, " ")) ||
         MEANS_A_VISIT.containsMatchIn(sentence) ||
         VISIT_WORDS.containsMatchIn(sentence) ||
-        namesOurs(sentence)
+        namesOurs(sentence) ||
+        // "The clinic on 11 March will not take place": what has a day and does not happen is one.
+        (saysDoesNotHappen(sentence) && writtenDates(sentence, sentence).isNotEmpty())
 
 /** "We have to cancel your appointment" reads as what anyone may do, and here it is done. */
 private fun asDone(sentence: String): String = sentence.replace(WE_MUST_CANCEL, "we have cancelled your")

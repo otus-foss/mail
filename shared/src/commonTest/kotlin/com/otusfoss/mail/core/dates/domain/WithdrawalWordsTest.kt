@@ -68,6 +68,7 @@ class WithdrawalWordsTest {
             "Invoice 1021 has been cancelled.",
             "Wir haben Ihre Zahlung erhalten.",
             "Ihre Rechnung wurde beglichen.",
+            "Damit ist die Rechnung beglichen.",
             "Votre facture est soldée.",
             "La fattura 1021 è stata annullata.",
         )

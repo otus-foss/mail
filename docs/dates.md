@@ -441,7 +441,8 @@ same check (`Statement.kt`). These state nothing:
 - a question, also one without a question mark ("Wurde die Rechnung bezahlt");
 - anything asked, wished, allowed, or still to come before the fact ("please make sure", "bis",
   "veuillez", "receipt to follow");
-- a condition or a rule ("if", "sobald", "au cas où", "when", a cancellation policy);
+- a condition or a rule ("if", "sobald", "au cas où", "when", "es sei denn", "außer eine Vorstellung
+  fällt aus", a cancellation policy);
 - anyone's case ("a booking that is cancelled", "passengers whose flight");
 - a part of the whole ("partly paid", "£50.00 is missing").
 
@@ -461,15 +462,22 @@ A visit is also called off without a sentence that says "is cancelled" (`SenderC
   Another hour or another way ("not before noon", "not by car") leaves the visit. A question that
   follows ("could we do Friday?") leaves the news as it is;
 - the **visit had to go**: "has had to be cancelled", "muss ausfallen", "a dû être annulé", "deve
-  essere annullato".
+  essere annullato";
+- the reader is told to **stay away** from a closed house: "do not come on 11 March, we are closed".
+  Without the closing it may only say not to come by car.
+
+"We are moving your appointment" and its kin take the old day back too. A meal the sender shares with
+the reader ("our lunch") is a visit. What does not take place on a written day is one, whatever it is
+called. After the clause of a "cannot" stands only a reason, so "uns fehlt noch ein Teil" is no part
+paid.
 
 A reader who must or may cancel is none of these. Neither is a possibility ("we may have to"), a
 rule with its notice ("24 hours", "vorher", "without a deposit"), a denial, or a sentence that says
 the reader's visit is not affected.
 
 What a sentence calls off can also be something else (`AnotherVisit.kt`): an older visit ("your last
-appointment"), somebody else's ("den Termin von Herrn Meier"), the sender's train, or only the
-room, which leaves the day.
+appointment"), somebody else's ("den Termin von Herrn Meier"), an option, an extra or the shuttle
+bus, the sender's train, or only the room, which leaves the day.
 
 ### Paid
 
@@ -477,7 +485,7 @@ A mail asks for money when an amount above zero stands beside a label for what i
 new bill, or when it asks the reader to pay. Such a mail keeps its bill unless a sentence states
 that this bill is paid:
 
-- by "this invoice" or "your bill";
+- by "this invoice" or "your bill", or "damit ist die Rechnung beglichen";
 - by its number, which the mail also gives elsewhere;
 - by the sum it asks for, told in the past below that sum ("£84.17 went through"). Money that
   went back or paid something else does not count;

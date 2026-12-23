@@ -4,17 +4,26 @@ import com.otusfoss.mail.core.text.foldedRegex
 
 /*
  * A sentence can call something off and leave the reader's visit as it is: it speaks of an older
- * visit, of somebody else's, of the sender's train or office, or of a move to another room, or it
- * goes on to say that the visit stays.
+ * visit, of somebody else's, of an extra, of the sender's train or office, or of a move to another
+ * room, or it goes on to say that the visit stays.
  */
 
 /** Whether this folded sentence calls off something other than the visit the mail is about. */
 internal fun isAboutAnother(sentence: String): Boolean =
-    AN_OLDER_ONE.containsMatchIn(sentence) ||
+    AN_EXTRA.containsMatchIn(sentence) ||
+        AN_OLDER_ONE.containsMatchIn(sentence) ||
         SOMEBODY_ELSES.containsMatchIn(sentence) ||
         THE_SENDERS_WAY.containsMatchIn(sentence) ||
         TO_ANOTHER_ROOM.containsMatchIn(sentence) ||
         STILL_ON.containsMatchIn(sentence)
+
+/** An option, an extra or the shuttle that is off is no visit. "Your bus" may be the booked trip. */
+private val AN_EXTRA =
+    foldedRegex(
+        """(?<![\p{L}])(?:l'option|l'opzione|the option|(?:die|das) (?:zusatz)?(?:option|extra)|the add-on|""" +
+            """the optional [\p{L}-]{1,20}|le supplément|il supplemento|""" +
+            """(?:the|le|la|der|il) (?:shuttle(?: bus)?|bus|navette|navetta|pendelbus|shuttlebus))(?![\p{L}])""",
+    )
 
 /** "We are sorry your last appointment had to be cancelled", "last Tuesday's class". */
 private val AN_OLDER_ONE =
@@ -32,7 +41,7 @@ private const val SOMEBODY = """(?:herrn?|frau|mr\.?|mrs\.?|ms\.?|m\.|mme|monsie
 /** "Den Termin von Herrn Meier", "I had to cancel my own appointment". */
 private val SOMEBODY_ELSES =
     foldedRegex(
-        """(?<![\p{L}])(?:(?:cancel|move|postpone|reschedule) (?:my|his|her|their)|""" +
+        """(?<![\p{L}])(?:(?:cancel|call off|move|postpone|reschedule) (?:my|his|her|their)|""" +
             """(?:mein|sein)e?n? \p{L}{0,20}(?:termin|kurs)|(?:annuler|reporter|déplacer) (?:mon|ma|son|sa|leur)|""" +
             """(?:il (?:mio|loro)|la (?:mia|loro)) (?:appuntamento|visita|lezione|prenotazione)|""" +
             """(?:von|of|de|di|del|della) $SOMEBODY)(?![\p{L}])""",

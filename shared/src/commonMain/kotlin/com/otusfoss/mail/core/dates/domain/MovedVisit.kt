@@ -46,7 +46,7 @@ private fun DateLine.movedAfter(date: WrittenDate): Boolean {
 }
 
 /** What the sender does to a visit, in the present: "we are moving", "nous déplaçons", "spostiamo". */
-private const val MOVING =
+internal const val MOVING =
     """we(?:'re| are) (?:moving|rescheduling|postponing)|i(?:'m| am) (?:moving|rescheduling)|""" +
         """wir (?:verschieben|verlegen)|(?:verschieben|verlegen) wir|nous (?:deplacons|reportons|decalons)|""" +
         """je (?:deplace|reporte|decale)|spostiamo|rinviamo|anticipiamo|posticipiamo|sposto|rinvio"""

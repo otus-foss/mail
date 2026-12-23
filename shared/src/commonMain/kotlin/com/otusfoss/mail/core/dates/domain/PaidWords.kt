@@ -44,6 +44,7 @@ internal val A_BILL_PAID =
             """$BILL_NOUN$A_NAME (?:a(?: bien)? ete|est(?: bien)?)""" +
             """(?: \p{L}{1,14})? (?:payee|reglee|acquittee|soldee)|""" +
             """$BILL_NOUN$A_NAME (?:e(?: stata)?|e gia stata|risulta)(?: \p{L}{1,12})? (?:pagata|saldata)|""" +
+            """(?:damit|somit) ist (?:die|ihre|deine) $BILL_NOUN$A_NAME (?:bezahlt|beglichen)|""" +
             """(?:money|payment) for (?:your |the |this )?$BILL_NOUN$A_NAME""" +
             """ (?:has )?(?:arrived|(?:been|was) received)|""" +
             """you(?: have|'ve)? (?:paid|settled) (?:your |the |this |our )?$BILL_NOUN|""" +

@@ -37,6 +37,7 @@ private val GERMAN_THINGS =
                 "sende|start|veröffentlichung|buchung|rechnung|fertigstellung|sperr",
         ),
         compound("gespräch"),
+        compound("lektion"),
         compound("stunde", "arbeit|öffnung|stern|viertel|über|mehr", prefix = 3),
         compound("kurs", "wechsel|aktien|börsen|devisen|tages|kon|ex|dis|ver"),
         compound("besuch"),

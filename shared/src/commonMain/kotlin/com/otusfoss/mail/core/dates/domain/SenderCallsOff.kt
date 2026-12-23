@@ -8,12 +8,31 @@ import com.otusfoss.mail.core.text.foldedRegex
  * matter. A reader who must or may cancel, a possibility, a rule and somebody else's visit are none.
  */
 
-/** Whether this folded sentence states one of these three. */
+/** Whether this folded sentence states one of these three, or tells the reader to stay away. */
 internal fun saysSenderCallsOff(sentence: String): Boolean {
     val said = ASKS_AFTERWARDS.replace(sentence, "")
     return !NOT_THIS_ONE.containsMatchIn(said) &&
-        (saysMustCallOff(said) || saysCannotKeep(said) || saysHadToGo(said))
+        (saysMustCallOff(said) || saysCannotKeep(said) || saysHadToGo(said) || saysStayAway(said))
 }
+
+/** "Do not come on 11 March, we are closed". Without the closing it may only say not to come by car. */
+private fun saysStayAway(sentence: String): Boolean =
+    STAY_AWAY.containsMatchIn(sentence) && CLOSED.containsMatchIn(sentence) && !sentence.isSupposed()
+
+private val STAY_AWAY =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:do not|don't) (?:come|travel)|""" +
+            """(?:kommen sie|komm) (?:(?:[^,.!?]|(?<=\d)\.){0,40}? )?nicht|""" +
+            """ne venez pas|inutile de (?:vous deplacer|venir)|non (?:venga|venite|venire))(?![\p{L}])""",
+    )
+
+private val CLOSED =
+    foldedRegex(
+        """(?<![\p{L}])(?:we(?:'re| are| will be) closed|wir (?:haben|bleiben) (?:[^,.!?]{0,30}? )?""" +
+            """(?:zu|geschlossen)|(?:ist|bleibt) (?:[\p{L}]{1,12} ){0,2}geschlossen|""" +
+            """(?:sera|serons|sommes|est) (?:\p{L}{1,12} )?fermée?s?|""" +
+            """(?:saremo|siamo|resteremo|sarà) (?:\p{L}{1,12} )?chius[oiae])(?![\p{L}])""",
+    )
 
 /** "I can't make tomorrow, could we do Friday?" states its first half. */
 private val ASKS_AFTERWARDS =
@@ -35,7 +54,8 @@ private fun saysMustCallOff(sentence: String): Boolean =
 
 /** A visit without a word for one: "we can't see you", "our meeting", "tomorrow's walk". */
 internal fun namesOurs(sentence: String): Boolean =
-    TAKES_YOU.containsMatchIn(sentence.withDaysSpoken()) || OUR_MEETING.containsMatchIn(sentence) ||
+    TAKES_YOU.containsMatchIn(sentence.withDaysSpoken()) ||
+        STAY_AWAY.containsMatchIn(sentence) || OUR_MEETING.containsMatchIn(sentence) ||
         BY_ITS_DAY.containsMatchIn(sentence)
 
 /** "Your appointment has had to be cancelled": the visit is the subject. */
@@ -120,8 +140,9 @@ private val GERMAN_SENDER = foldedRegex("""(?<![\p{L}])(?:wir|ich)(?![\p{L}])"""
 /** A meeting is a visit when it is the sender's and the reader's: "our meeting". */
 private val OUR_MEETING =
     foldedRegex(
-        """(?<![\p{L}])(?:our|your|unser\p{L}{0,2}|notre|votre|nostr[oa]) """ +
-            """(?:meeting|treffen|besprechung|réunion|incontro|riunione)(?![\p{L}])""",
+        """(?<![\p{L}])(?:our|your|unser\p{L}{0,2}|notre|votre|(?:il )?nostr[oa]) """ +
+            """(?:meeting|lunch|dinner|treffen|besprechung|mittagessen|abendessen|réunion|déjeuner|dîner|""" +
+            """incontro|riunione|pranzo|cena)(?![\p{L}])""",
     )
 
 private val BY_ITS_DAY = foldedRegex("""(?<![\p{L}])$NAMED_DAY's(?![\p{L}])""")
@@ -134,7 +155,7 @@ private val ENDS_WITH_THE_VERB =
             """ ?(?:[.!]|$)""",
     )
 
-private const val GONE_EN = """(?:cancell?ed|postponed|rescheduled|moved|called off|pushed back)"""
+private const val GONE_EN = """(?:cancell?ed|postponed|rescheduled|moved|called off|pushed back|released)"""
 private const val GONE_DE = """(?:abgesagt|verschoben|storniert|gestrichen|verlegt)"""
 
 private val HAD_TO_GO =
