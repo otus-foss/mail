@@ -45,6 +45,7 @@ private fun PageContent(
         is MailPage.Compose -> ComposePage(page, states, back)
         MailPage.Signatures -> SignaturesPage(states, navigation, back)
         is MailPage.SignatureEditor -> SignatureEditorPage(page, states, back)
+        MailPage.OutOfOffice, is MailPage.OutOfOfficeReply -> OutOfOfficePages(page, states, navigation, back)
         is MailPage.SettingsPage -> SettingsPageContent(page, states, settings, navigation, back)
         MailPage.Privacy, MailPage.AllowedSenders -> PrivacyPage(page, states, navigation, back)
         is MailPage.Folder -> FolderPage(page, states, navigation)

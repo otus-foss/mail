@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
+import com.otusfoss.mail.core.messages.domain.UNNAMED_FILE
 import com.otusfoss.mail.core.messages.domain.displayAddress
 import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.displayText
@@ -90,7 +91,7 @@ private fun MailSender.withBrand(
     serverSite: String,
 ) = copy(brandDomain = dmarcPassDomain(authenticationResults, address, serverSite))
 
-private fun EmailBodyPart.displayName(): String = name.orEmpty().displayLine().ifBlank { "Attachment" }
+private fun EmailBodyPart.displayName(): String = name.orEmpty().displayLine().ifBlank { UNNAMED_FILE }
 
 private fun Int.twoDigits() = toString().padStart(2, '0')
 

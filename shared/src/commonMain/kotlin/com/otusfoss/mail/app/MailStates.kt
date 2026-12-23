@@ -20,6 +20,7 @@ import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
+import com.otusfoss.mail.feature.outofoffice.presentation.OutOfOfficeState
 import com.otusfoss.mail.feature.read.presentation.ReadRelay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -91,9 +92,12 @@ internal class MailStates(
             list.refreshAll()
         }
 
+    val outOfOffice: OutOfOfficeState get() = services.outOfOffice
+
     val accounts: AccountsState =
         AccountsState(services.accounts, scope) {
             list.refreshAll()
+            outOfOffice.refresh()
             contacts.reload()
             folders.reload()
             addressPins.reload()

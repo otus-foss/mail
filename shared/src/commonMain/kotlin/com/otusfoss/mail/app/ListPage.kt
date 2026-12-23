@@ -88,6 +88,7 @@ internal fun ListPage(
                 categories = base.categories,
                 searchPrompt = base.searchPrompt,
                 searchFolders = searchFolders,
+                strips = if (page == MailPage.Inbox) outOfOfficeStrips(states) else emptyList(),
             ),
         messageActions = messageActions,
     )

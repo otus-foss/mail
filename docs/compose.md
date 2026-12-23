@@ -35,10 +35,8 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
   lists each address once. A reply to mail the account sent goes to that mail's recipients.
 - **Forward** gets "Fwd: " unless the subject already starts with "Fwd:" or "Fw:". The quote
   holds a "Forwarded message" block with From, Date, Subject, To, and Cc when present, then the
-  original text, which ends with the same note when only its start was loaded. The original's
-  files, without the images its HTML shows inline, attach as chips that ✕ removes. The draft
-  names their existing blobs, so nothing downloads or uploads again (RFC 8621, section 4.6). A
-  forward moved to another account cannot carry them, as with a reopened draft's files.
+  original text, which ends with the same note when only its start was loaded. It carries the
+  original's files; see [Forwarded files](#forwarded-files).
 
 ### Sending from
 
@@ -151,7 +149,8 @@ upload" rather than going with it. **Ask each time**, the default, shows a sheet
 details** attach without asking. Other files, such as GIF, attach unchanged. A file larger than this limit
 says "File is too large"; any other failure says "Couldn't upload", and tapping the chip
 offers Retry. ✕ removes a file. Choosing an identity of another account uploads every file again there,
-because a blob belongs to one account.
+because a blob belongs to one account. A file only the server holds, such as one of a forward or
+of a reopened draft, downloads first.
 
 A save or send puts each file uploaded to the draft's account after the body in
 `multipart/mixed`, by its `blobId`, with its name and `disposition: attachment`. A file still
@@ -172,6 +171,21 @@ tag. Deleting the image with Backspace right after it removes the file too.
 The signature editor uses the same image bar, with Small, Medium, and Large and Remove image. A save or send puts each inline image beside the HTML in
 `multipart/related` with its `cid` and `disposition: inline`, so the mail shows it where it
 sits; the plain-text part leaves it out.
+
+### Forwarded files
+
+A forward starts with the original's files as chips that ✕ removes; a reply and a reply to all
+start without them. The images the original shows in its body attach too, after the files, since
+the quote is text and cannot show them.
+
+The draft names the blobs the account already holds, so nothing downloads or uploads while it
+stays in that account (RFC 8621, section 4.6). The upload limit counts only when the draft moves
+to another account, and moving back uses the first blobs again. A file without a name shows as
+"Attachment" and is sent without one.
+
+Read opens a forward once the message's body has loaded. When the body cannot load, as offline
+for a message never opened, the forward quotes the preview, ends with the note that the rest is
+missing, and carries no files.
 
 ### Signatures
 
@@ -221,6 +235,12 @@ offline. The draft is kept on this device and saves to Drafts when you're back o
 copy gets its own Message-ID. A save that gets no answer may still have stored its copy, so while
 the app runs it remembers that Message-ID, and the next save in that account looks for it in
 Drafts with the `header` filter and destroys what it finds, other than the copy it just stored.
+
+A server may name a file by the message that holds it, as Stalwart does, so the ids Write opened a
+draft with stop working once a save destroys that copy. After each save `DraftFiles` reads the ids
+the files have in the new copy, and the next save, send, or download uses those. They are kept by
+account while the app runs. When the server does not say them all, the older ids stay in use and the
+old copy stays in Drafts beside the new one.
 
 ### Sending
 
@@ -454,14 +474,15 @@ it saves over that copy like any other draft.
 - A file that cannot upload, such as one too large, keeps Send disabled until it is removed.
 - The total size is not checked against the server's `maxSizeAttachmentsPerEmail`; the server
   refuses such a message when it is sent.
-- A forward does not carry the original's attachments, and received attachments cannot be
-  opened yet ([Mail #25](https://github.com/otus-foss/mail/issues/25)).
+- A draft moved to another account deletes the old copy once the new one is saved, also while a
+  file is still on its way. If a reopened draft's upload then fails, Retry may find nothing to
+  download.
 - Crop and rotate, shown on the image options board, is not built.
 - Some keyboards send no Backspace key at the start of a line, so deleting an image that way may
   not work; its chip's ✕ always does.
 - Photos larger than 4096 px on a side show no preview, though they still send.
 - Picked files are read again for each upload while the app runs; a draft reopened after the app
-  closed cannot upload its files to another account.
+  closed downloads them from its saved copy instead.
 - iOS does not open `mailto:` links yet; it would need Mail registered for the `mailto` URL
   scheme and the link handed to `MailRequests.compose`.
 - iOS has no background job for the outbox, so a message the device held, or one waiting for
@@ -504,7 +525,9 @@ reading the submissions after a refused or lost cancel. `ScheduledChangesTest` c
 and `ScheduledFilingTest` filing scheduled mail between Drafts, Sent, and Scheduled.
 `ComposeAttachmentsTest` covers uploading a picked file, retrying a failed upload, uploading again
 after a move to another account, and removing a file. `ComposeAttachmentScreenTest` renders the
-chips under the body. `ComposeRecipientsTest` covers
+chips under the body. `ForwardTest`, `MessageExtrasTest`, and `ReadForwardTest` cover what a
+forward takes from the message, `ComposeForwardedFilesTest` its files as the draft changes account,
+and `ComposeForwardScreenTest` renders them. `ComposeRecipientsTest` covers
 chips, editing a chip, and suggestions. `ComposeScreenTest` types a draft into chips, checks that
 Send names its recipients, sends a draft, asks about a missing subject, saves on Back, chooses an
 identity of another account from the dropdown, adds Bcc and discards from the ⋯ menu, and opens

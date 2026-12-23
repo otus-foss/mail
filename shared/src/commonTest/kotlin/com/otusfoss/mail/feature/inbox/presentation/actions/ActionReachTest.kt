@@ -134,7 +134,10 @@ class ActionReachTest {
         actions(role),
         messages,
         moves = MoveOptions(suggestion = folders.last()),
-        page = page?.let { PageSubject(it, role, onCompose = {}, zen = ZenSwitch(on = false) {}, extras = extras) },
+        page =
+            page?.let {
+                PageSubject(it, role, onCompose = {}, onForward = {}, zen = ZenSwitch(on = false) {}, extras = extras)
+            },
     )
 
     private fun actions(role: MailboxRole) =

@@ -44,7 +44,10 @@ class MailSettingsIndexTest {
             notify = {},
         )
 
-    private fun index(behavior: MailBehavior = MailBehavior()): List<SettingsItem> {
+    private fun index(
+        behavior: MailBehavior = MailBehavior(),
+        outOfOffice: OutOfOfficeRow? = null,
+    ): List<SettingsItem> {
         val state = MailBehaviorState(initial = behavior)
         val pages =
             BehaviorPages(
@@ -53,6 +56,7 @@ class MailSettingsIndexTest {
                 filterPanel = { opened += "Filter panel: $it" },
                 actionBar = { opened += "Action bar: $it" },
                 signatures = { opened += "Signatures: $it" },
+                outOfOffice = outOfOffice,
             )
         return settingsIndex {
             page("Appearance", { opened += "Appearance: $it" }) {
@@ -126,6 +130,14 @@ class MailSettingsIndexTest {
     fun theSettingsFileIsFoundOnThePrivacyPage() {
         assertEquals(listOf("Privacy & security"), index().path("Export settings"))
         assertEquals(listOf("Export settings", "Import settings"), index().search("backup").map { it.title })
+    }
+
+    @Test
+    fun outOfOfficeIsFoundOnlyWhereAServerCanReply() {
+        val found = index(outOfOffice = OutOfOfficeRow("Until Nov 13") { opened += "Out of office: $it" })
+        assertEquals(listOf("Mail behavior"), found.path("Out of office"))
+        assertEquals("Out of office", found.search("vacation").single().title)
+        assertTrue(index().search("vacation").isEmpty())
     }
 
     @Test

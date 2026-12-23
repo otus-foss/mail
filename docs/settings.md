@@ -58,7 +58,9 @@ left, the control on the right, and large section titles. Search covers every pa
   - **Reading**: **Mark as read when opened**, **Show quoted text**, and the Read view's
     **Quick view**, which opens an ordered sheet.
   - **Writing**: **Undo send** opens a `ChoiceSheet`, and **Signatures** opens its page, which
-    has **Add to replies** and one signature for each address the user sends from.
+    has **Add to replies** and one signature for each address the user sends from. **Out of
+    office** opens the accounts' [automatic replies](out-of-office.md). It shows only when an
+    account's server can send one, and says who is away and until when.
 - **Sidebar** (`SidebarSettingsScreen`), under Mail behavior, arranges the sidebar for every
   account: drag a section's handle to move it, or switch it off to hide it. **Mailboxes and
   folders** opens the Pinned page; it waits, disabled, while the Pinned section is off, since
@@ -232,7 +234,8 @@ screen shows that list with `SettingSections`, and the index walks the same list
 so titles, values, options, icons, and disabled reasons cannot drift apart. Previews, the Pinned
 editors, the action bar cards, and the Sidebar's reorderable sections stay in the screens around
 the list. The Signatures page belongs to the compose feature, so its Add to replies switch is
-repeated in `writingRows` for search. The top-level pages and the Notifications page's other
+repeated in `writingRows` for search. The Out of office page belongs to the `outofoffice` feature
+and `app` hands its row in through `BehaviorPages`. The top-level pages and the Notifications page's other
 rows are listed by hand in `app/MailSettings.kt`.
 
 A search finds a page, setting, option, or keyword, such as "Dark mode" for Theme, "drawer" for
