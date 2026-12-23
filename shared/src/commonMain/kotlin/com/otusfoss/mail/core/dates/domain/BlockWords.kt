@@ -5,7 +5,7 @@ import com.otusfoss.mail.core.text.wholeWords
 
 /** The labels of a block's day and times, and what a mail that prints one speaks of. All folded. */
 internal object BlockWords {
-    private const val LEAVING = """departure|departs?|abfahrt|depart|partenza|sailing"""
+    private const val LEAVING = """departure|departs?|abfahrt|abflug|depart|decollage|partenza|decollo|sailing"""
     private const val STARTS =
         """start time|starts?|beginn|debut|heure de debut|inizio|ora di inizio|anpfiff|kick-off|""" +
             """coup d'envoi|calcio d'inizio|first session|$LEAVING"""
@@ -19,7 +19,10 @@ internal object BlockWords {
             """übernahme|anmietung|rückgabe|abgabe|anreise|abreise|abfahrt|ankunft|hinflug|rückflug|hinfahrt|""" +
             """rückfahrt|depart|arrivee|retour|aller|prise en charge|restitution|partenza|arrivo|ritiro|""" +
             """riconsegna|restituzione|andata|ritorno"""
-    private const val TIMES = """appointment time|entry time|time|uhrzeit|zeit|heure|orario|ora"""
+    private const val TIMES = """appointment time|entry time|time|uhrzeit|zeitfenster|zeit|heure|orario|ore|ora"""
+    private const val SETTING_OFF =
+        """$LEAVING|outbound|outward|hinflug|hinfahrt|hinreise|abholung|anmietung|übernahme|pick-?up|""" +
+            """collect(?:ion)?|aller|andata|ritiro|prise en charge"""
     private const val DOOR_TIMES =
         """doors(?: open)?|admission|einlass|ouverture des portes|apertura (?:delle )?porte"""
 
@@ -34,6 +37,15 @@ internal object BlockWords {
     val doors = foldedRegex("""^(?:$DOOR_TIMES)""")
     val arrivalTime = foldedRegex("""^(?:an|arr\.?|arrival|arrivee|arrivo) """)
     val bareTime = foldedRegex("""(?:ab )?\d{1,2}[:.h]\d\d(?: ?(?:uhr|am|pm))?""")
+    val departing = foldedRegex("""(?:$SETTING_OFF):?""")
+    val fromHeading = foldedRegex("""(?:von|from|ab|da|de):?""")
+
+    /** A line that names the time of something else than leaving. */
+    val notLeaving =
+        wholeWords(
+            listOf("check-?in", "boarding", "arrival", "ankunft", "arrivee", "arrivo", "doors", "einlass") +
+                listOf("enregistrement", "embarquement", "imbarco"),
+        )
     val homeward = foldedRegex("""(?:return|retour|rückflug|rückfahrt|rückreise|ritorno|inbound):?""")
     val outbound =
         wholeWords(
@@ -48,7 +60,17 @@ internal object BlockWords {
                 listOf("e-?tickets?", "konzert", "vorstellung", "aufführung", "sitzplatz\\p{L}{0,14}", "gleis") +
                 listOf("veranstaltung", "flug", "fahrkarte", "billett", "plätze", "tribüne", "billets?") +
                 listOf("séance", "spectacle", "représentation", "voie", "bigliett[oi]", "spettacolo", "concerto") +
-                listOf("binario", "volo", "platea", "posti", "departure", "abfahrt", "départ", "partenza") +
+                listOf(
+                    "binario",
+                    "volo",
+                    "votre vol",
+                    "platea",
+                    "posti",
+                    "departure",
+                    "abfahrt",
+                    "départ",
+                    "partenza",
+                ) +
                 listOf("sailing", "ferry"),
         )
 

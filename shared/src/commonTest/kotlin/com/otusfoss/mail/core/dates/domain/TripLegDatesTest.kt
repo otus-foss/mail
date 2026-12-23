@@ -3,8 +3,10 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.messages.data.htmlToText
 import kotlin.test.Test
 
-/** A leg's heading with its day, over rows that each open with a time. */
+/** A leg of a trip: its day and its time to leave, however the cells are cut. */
 class TripLegDatesTest {
+    private val out = "Event 2027-04-03 11:25"
+
     @Test
     fun aWayBackShowsATripInAMailThatSpeaksOfAnOrder() =
         check(
@@ -30,6 +32,39 @@ class TripLegDatesTest {
             mail("Webinaire gratuit", "Date : 21 janvier 2027\nDébut : 17h00\nPlaces limitées\nInscrivez-vous"),
             mail("Webinar gratuito", "Data: 21 gennaio 2027\nInizio: 17:00\nPosti limitati\nIscriviti"),
         )
+
+    @Test
+    fun aLegsTimeMayStandUnderItsFlightNumber() =
+        check(
+            mail("Your flight", "Outbound, Saturday 3 April 2027\nAX 418\n11:25 Aadorf\n13:10 Buchs", out),
+            mail("Deine Fahrkarte", "Hinfahrt am 03.04.2027\nHalt\tZeit\nAadorf\tab 11:25\nBuchs\tan 13:10", out),
+            mail("Votre vol", "Aller, 3 avril 2027\nAX 418\n11h25 Aadorf", out),
+            mail("Il tuo volo", "Andata, sabato 3 aprile 2027\nAX 418\n11:25 Aadorf", out),
+        )
+
+    @Test
+    fun aWordForLeavingOverADayAndItsTimeIsALeg() =
+        check(
+            mail("Your van", "COLLECT\nSat 3 April 2027\n11:25\nDepot\nRETURN\nMon 5 April 2027\n11:00", out),
+            mail("Dein Flug", "Abflug\nAadorf\n3. April 2027\n11:25", out),
+            mail("Votre billet", "Départ\n3 avril 2027\n11:25", out),
+            mail("Il tuo biglietto", "ANDATA\nPorto Aadorf\nsab 3 aprile 2027\n11:25", out),
+        )
+
+    @Test
+    fun aDepartureColumnGivesItsTimeWhenNoColumnIsHeadedTime() =
+        check(
+            mail("Dein Flug", flights("Flug|Datum|Von|Nach"), out),
+            mail("Your flight", flights("Flight|Date|From|To"), out),
+            mail("Votre vol", flights("Vol|Date|De|A"), out),
+            mail("Il tuo volo", flights("Volo|Data|Da|A"), out),
+        )
+
+    private fun flights(headings: String) =
+        listOf(headings, "AX 418|3.4.2027|Aadorf 11:25|Buchs 13:10")
+            .joinToString("", "<table>", "</table>") { row ->
+                row.split("|").joinToString("", "<tr>", "</tr>") { "<td>$it</td>" }
+            }.htmlToText(markCells = true)
 
     private fun legs(
         out: String,

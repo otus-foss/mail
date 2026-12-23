@@ -108,7 +108,7 @@ class TableRowDatesTest {
             tuesday(
                 "train order",
                 "Votre e-billet est en pièce jointe.\nAller\nVendredi 22 janvier 2027\n18h07 Lyon Part-Dieu",
-                "Event 2027-01-22",
+                "Event 2027-01-22 18:07",
                 subject = "Confirmation de votre commande - Lyon Paris",
             ),
             tuesday(

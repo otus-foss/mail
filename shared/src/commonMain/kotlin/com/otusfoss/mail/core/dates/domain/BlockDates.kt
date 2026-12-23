@@ -17,7 +17,7 @@ internal fun blockDates(
     return labelledDays(lines, context) +
         lines.indices.flatMap {
             tableDays(lines, it, context) + tripDay(lines, it, context) +
-                pairDay(lines, it, context)
+                departureDay(lines, it, context)
         }
 }
 
