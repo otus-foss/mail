@@ -14,6 +14,13 @@ internal fun namedDates(
 /** Whether [word] of folded text names a month. */
 internal fun isMonth(word: String): Boolean = word in MONTH_NUMBERS
 
+/** The months folded [text] writes out. A name of three letters may be another word, as "may" is. */
+internal fun monthsIn(text: String): List<Int> =
+    MONTH_NAME
+        .findAll(text)
+        .mapNotNull { MONTH_NUMBERS[it.value] }
+        .toList()
+
 private fun dayFirst(
     line: String,
     folded: String,
@@ -58,6 +65,8 @@ private val MONTH_NUMBERS: Map<String, Int> =
     MESSAGE_MONTHS
         .flatMapIndexed { index, names -> names.map { it.folded() to index + 1 } }
         .toMap()
+
+private val MONTH_NAME = Regex("""(?<![\p{L}])\p{L}{4,}""")
 
 private const val SHORT_NAME = 4
 private const val DAY_BEFORE_WIDTH = 8

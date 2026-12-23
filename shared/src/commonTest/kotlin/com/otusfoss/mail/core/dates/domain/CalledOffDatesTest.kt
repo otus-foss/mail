@@ -66,6 +66,17 @@ class CalledOffDatesTest {
         )
 
     @Test
+    fun aCallOffOfAnotherMonthKeepsTheVisit() {
+        stands(
+            "The July day was called off for that reason.",
+            "Der Kurs im Februar wurde abgesagt.",
+            "La visite de décembre a été annulée.",
+            "La lezione di marzo è stata annullata.",
+        )
+        off("The January day was called off.", "Der Termin im Januar wurde abgesagt.")
+    }
+
+    @Test
     fun theDayOfAnotherClauseIsNotTheOneCalledOff() =
         stands(
             "Our choir concert has been cancelled, but I'll still be round on 29 January.",

@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
 
 /*
  * Which visit a call-off speaks of. The mail that states a visit and a later mail that takes it back
@@ -13,11 +14,13 @@ internal class Taken(
     val days: List<LocalDate>,
     /** One of them names no day, so it is about whatever the mail is about. */
     val undated: Boolean,
+    /** The months named with no day, as in "the July day was called off". */
+    val months: List<Int> = emptyList(),
     /** As [undated], and not about one leg of a trip, which leaves the other standing. */
     val all: Boolean = undated,
 ) {
     /** Whether a visit that the calling-off mail names itself, on one of [visit], is off. */
-    fun takes(visit: Set<LocalDate>): Boolean = undated || visit.any { it in days }
+    fun takes(visit: Set<LocalDate>): Boolean = undated || visit.any { it in days || it.month.number in months }
 
     companion object {
         val ALL = Taken(emptyList(), undated = true)
@@ -30,6 +33,7 @@ internal class Taken(
             return Taken(
                 each.flatMap { it.days }.distinct(),
                 undated = each.any { it.undated },
+                months = each.flatMap { it.months }.distinct(),
                 all = each.any { it.all },
             )
         }
@@ -48,7 +52,8 @@ private fun Said.takenDays(arrived: LocalDate): Taken {
     val read = off.map { possibleDays(it.date, arrived, DateKind.Event) }
     val named = read.mapNotNull { it?.singleOrNull() }
     val undated = named.isEmpty() && stays.isEmpty() && read.none { it == null }
-    return Taken(named, undated, all = undated && !ONE_WAY.containsMatchIn(words))
+    val months = if (undated) monthsIn(words) else emptyList()
+    return Taken(named, undated && months.isEmpty(), months, all = undated && !ONE_WAY.containsMatchIn(words))
 }
 
 private val CALLS_OFF =
