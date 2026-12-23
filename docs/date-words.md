@@ -474,10 +474,14 @@ opposite of paid.
 A later mail of the conversation can say it in more ways (`MoneyArrived.kt`): the reader's money
 came in ("your transfer landed", "your £185.70 landed", "we can see your payment"), an insurer paid,
 the account is clear or even, nothing is owed, a credit note covers the whole sum, or the bill was a
-mistake and can be ignored. "Nothing to do" counts only in a mail that names money. "Not yet", money
-that goes to the reader, a part of the sum, something on top, and another month's bill do not count.
+mistake and can be ignored. A sum may stand behind an article ("die 640 Franken"). "Nothing to do"
+counts only in a mail that names money. "Not yet", money that goes to the reader, a part of the sum,
+something on top, one thing that is free ("nothing to pay for delivery, the rest is as invoiced"),
+and another month's bill do not count.
 
 A deadline need not be money (`PaperSettled.kt`). A later mail also takes it back when it says that
 the paper or form **came in**, that it is **no longer needed**, or that the earlier message is
 **void**. It stays when the mail asks for money, when something is still missing, when another way of
-handing it in is named ("an email will do"), or when the void message is about something else.
+handing it in is named ("an email will do"), when what need not be sent is no paper ("a packed
+lunch"), when only some forms came in ("lots of forms"), or when the void message is about something
+else.

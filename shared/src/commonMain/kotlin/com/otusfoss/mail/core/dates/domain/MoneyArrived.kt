@@ -89,8 +89,9 @@ private const val CURRENCY = """(?:£|€|\$|chf|fr\.|eur|gbp)"""
 
 /** "Your £185.70", "Deine 85,50 €": the reader's sum stands for the payment. */
 private const val THEIR_SUM =
-    """(?:your|the|deine?|ihre?|eure?|vos|votre|tes|ton|i (?:suoi|tuoi|vostri)|il (?:suo|tuo|vostro))""" +
-        """ (?:$CURRENCY ?\d[\d.,']{0,11}|\d[\d.,']{0,11} ?(?:$CURRENCY|euros?|franken|francs|pounds))"""
+    """(?:your|the|deine?|ihre?|eure?|vos|votre|tes|ton|i (?:suoi|tuoi|vostri)|il (?:suo|tuo|vostro)|""" +
+        """die|den|der|les|le|i|il) (?:$CURRENCY ?\d[\d.,']{0,11}|""" +
+        """\d[\d.,']{0,11} ?(?:$CURRENCY|euros?|franken|francs|franchi|pounds))"""
 
 private const val CAME =
     """(?:received|arrived|see|c[ao]me (?:in|through)|gone through|went through|cleared|landed|reached us|""" +
@@ -150,7 +151,11 @@ private val NOTHING_TO_DO =
             """(?:don't|do not) (?:need|have) to do anything|all (?:good|sorted|settled) (?:on|at) our|""" +
             """nichts (?:mehr |weiter )?(?:zu tun|zu unternehmen|tun|unternehmen)|(?:damit|""" +
             """somit) ist alles erledigt|""" +
-            """alles erledigt|rien (?:d'autre )?à faire|aucune démarche|tout est (?:réglé|en ordre)|""" +
+            """alles erledigt|""" +
+            """(?:damit|somit) ist die (?:sache|angelegenheit) für (?:uns|mich) erledigt|""" +
+            """(?:settles|closes) (?:it|the matter) (?:as far as we(?:'re| are) concerned|on our side)|""" +
+            """l'affaire est (?:donc )?(?:réglée|close) pour nous|per noi la (?:questione|pratica) è chiusa|""" +
+            """rien (?:d'autre )?à faire|aucune démarche|tout est (?:réglé|en ordre)|""" +
             """non deve fare (?:nulla|niente|altro)|tutto (?:a posto|saldato|in regola|sistemato))(?![\p{L}])""",
     )
 
@@ -239,16 +244,32 @@ private val NOTHING_OPEN =
 /** "Nothing to pay for the materials" leaves the rest of the bill. */
 private val FOR_ONE_THING =
     foldedRegex(
-        """(?<![\p{L}])(?:for|für|pour|per) (?:(?:the|die|den|das|le|la|les|il|lo|i|gli) |l')?""" +
+        """(?<![\p{L}])(?:for|für|pour|per) (?:(?:the|die|den|das|le|la|les|il|lo|i|gli|this|diese[rsnm]?|cette|""" +
+            """ce|questa|questo|your|ihre[nrs]?|votre|la sua|il suo) |l')?""" +
             """(?!(?:full|whole|entire|total|amount|invoice|bill|balance|rechnung|ganze|gesamte|betrag|facture|""" +
             """montant|totalité|fattura|bolletta|importo|intero|intera|tutta|the|die|den|das|le|la|les|il|lo|i|""" +
-            """gli|l|you|us|this|that|it|now|today|sie|dich|euch|uns|vous|toi|moi|voi|te|lei|$MONTH)(?![\p{L}]))""" +
+            """gli|l|you|us|this|that|it|now|today|diese[rsnm]?|cette|ce|questa|questo|""" +
+            """your|ihre[nrs]?|votre|sie|dich|euch|uns|vous|toi|moi|voi|te|lei|$MONTH)(?![\p{L}]))""" +
             """\p{L}""",
+    )
+
+/** "Nothing to pay for delivery, the rest is as invoiced": one thing is free and the bill stands. */
+internal fun saysOnlyOneThingIsFree(sentence: String): Boolean =
+    (NOTHING_OPEN.containsMatchIn(sentence) && FOR_ONE_THING.containsMatchIn(sentence)) ||
+        ONLY_AS_BILLED.containsMatchIn(sentence)
+
+private val ONLY_AS_BILLED =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:only|just) (?:what|the amount)[^.!?]{0,30}?(?:invoice|bill)|""" +
+            """(?:only|just) for [^.!?]{0,40}?on the (?:invoice|bill)|the rest (?:is )?as (?:invoiced|billed)|""" +
+            """nur (?:das, )?was (?:auf|in) der rechnung|der rest (?:ist|bleibt) wie|""" +
+            """(?:seulement|uniquement) (?:le montant|ce qui)[^.!?]{0,30}?facture|""" +
+            """solo (?:quanto|quello)[^.!?]{0,30}?fattura)(?![\p{L}])""",
     )
 
 private val A_REST_IS_OPEN =
     foldedRegex(
         """(?<![\p{L}])(?:in più|still (?:to come|owing|due|outstanding|open|owe)|steht noch aus|noch offen|""" +
             """manca(?:no)? ancora|reste (?:dû|à payer)|solde reste|pay the difference|zusätzlich|extra|""" +
-            """en plus|on top)(?![\p{L}])""",
+            """en plus|on top|il (?:nous )?reste (?:encore )?\d|restano|rimangono)(?![\p{L}])""",
     )

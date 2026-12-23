@@ -93,6 +93,7 @@ private fun takesBackADeadline(
         (
             sentences.none(UNSETTLED::containsMatchIn) &&
                 !body.leavesARest &&
+                body.sentences.none { saysOnlyOneThingIsFree(it.words) } &&
                 (
                     paidOn || saysPaid(title, body, dueAhead = ASKS_TO_PAY.containsMatchIn(whole.page)) ||
                         (!body.asksForMoney && body.saysMoneyIsIn(title, namesMoney(whole.page)))

@@ -25,6 +25,8 @@ class MoneyArrivedTest {
             "Ihr Konto ist ausgeglichen. Besten Dank.",
             "Votre mutuelle a réglé la totalité.",
             "Per questa fattura Lei non deve fare nulla.",
+            "Die 640 Franken sind eingegangen, damit ist die Sache für uns erledigt.",
+            "I 640 franchi sono arrivati, per noi la questione è chiusa.",
         )
 
     @Test
@@ -37,6 +39,9 @@ class MoneyArrivedTest {
             "Your insurance has covered 80% of the bill.",
             "Have you already paid? Then please ignore this invoice.",
             "Non risulta ancora il Suo bonifico.",
+            "Nothing to pay for delivery, the rest is as invoiced.",
+            "There's nothing to pay for the callout itself, only what is on the invoice.",
+            "Les 200 francs sont arrivés, il reste 440 francs à régler.",
         )
 
     private fun takesTheBillBack(text: String): Boolean =

@@ -11,8 +11,14 @@ import com.otusfoss.mail.core.text.foldedRegex
  * Whether the folded [sentences] of a later mail say that no paper is due any more. A paper that
  * still lacks a page, a signature or a copy stays due.
  */
-internal fun saysThePaperIsSettled(sentences: List<String>): Boolean =
-    sentences.none(STILL_WANTED::containsMatchIn) && sentences.any(::settlesThePaper)
+internal fun saysThePaperIsSettled(sentences: List<String>): Boolean {
+    // "Es fehlt keines mehr" says that all are there.
+    val said = sentences.map { NONE_MISSING.replace(it, "") }
+    return said.none(STILL_WANTED::containsMatchIn) && said.any(::settlesThePaper)
+}
+
+private val NONE_MISSING =
+    foldedRegex("""(?<![\p{L}])(?:es )?(?:fehlt|fehlen)(?: uns)? (?:keine?[rs]?|nichts)(?: mehr)?(?![\p{L}])""")
 
 /** Whether [text], folded, may hold such a sentence, so that most mails are not read for it. */
 internal fun mayTakeBackAPaper(text: String): Boolean = PAPER_STEMS.any { it in text }
@@ -25,13 +31,17 @@ private fun settlesThePaper(sentence: String): Boolean =
 /** "We've received your form". A form for money is a bill, and one still on its way has not come. */
 private fun saysThePaperCame(sentence: String): Boolean =
     PAPER_CAME.containsMatchIn(sentence) &&
+        // "We've received lots of forms" does not say that the reader's is among them.
+        (!SOME_FORMS.containsMatchIn(sentence) || THE_READERS_PAPER.containsMatchIn(sentence)) &&
         !NOT_YET_HERE.containsMatchIn(sentence) &&
         !MONEY_TO_THE_READER.containsMatchIn(sentence) &&
         !OWED_MONEY.containsMatchIn(sentence)
 
 /** "Just upload it" or "an email will do" keeps the paper due in another way. */
 private fun saysItIsNotNeeded(sentence: String): Boolean =
-    NOT_NEEDED.containsMatchIn(sentence) && !ANOTHER_WAY.containsMatchIn(sentence)
+    NOT_NEEDED.containsMatchIn(sentence) &&
+        !ANOTHER_WAY.containsMatchIn(sentence) &&
+        !SOMETHING_ELSE.containsMatchIn(sentence)
 
 /** "Please ignore my message about the slip". A message about another matter says nothing of a paper. */
 private fun saysTheMessageIsVoid(sentence: String): Boolean =
@@ -69,8 +79,33 @@ private const val CAME_IN =
 private val PAPER_CAME =
     foldedRegex(
         """(?<![\p{L}])(?:$PAPER$FEW $CAME_IN|$CAME_IN$FEW $PAPER|""" +
-            """(?:thanks|thank you|danke?|merci|grazie) (?:\p{L}{1,10} ){0,2}?(?:for|für|pour|per)$FEW $PAPER)""" +
+            """(?:thanks|thank you|danke?|merci|grazie) (?:\p{L}{1,10} ){0,2}?(?:for|für|pour|per)$FEW $PAPER|""" +
+            """(?:every|all(?: the)?) (?:\p{L}{1,14} )?$PAPER (?:is|are) (?:now )?in|""" +
+            """alle (?:\p{L}{1,14} )?$PAPER sind (?:nun |jetzt )?da|""" +
+            """tous les $PAPER sont (?:bien )?là|tutti i $PAPER (?:ci )?sono)""" +
             """(?![\p{L}])""",
+    )
+
+private val SOME_FORMS =
+    foldedRegex(
+        """(?<![\p{L}])(?:lots of|a lot of|plenty of|many|most(?: of the)?|some|several|a number of|viele[sn]?|""" +
+            """etliche|einige|zahlreiche|die meisten|beaucoup de|plusieurs|certains|la plupart des|molti|molte|""" +
+            """parecchi|alcuni|alcune|diversi|la maggior parte dei) (?:\p{L}{1,14} )?$PAPER(?![\p{L}])""",
+    )
+
+private val THE_READERS_PAPER =
+    foldedRegex(
+        """(?<![\p{L}])(?:yours|(?:your|ihre?[mnrs]?|deine?[mnrs]?|eure?[mnrs]?|votre|ton|ta|il suo|la sua|""" +
+            """il vostro) (?:\p{L}{1,14} )?$PAPER)(?![\p{L}])""",
+    )
+
+/** "No need to send a packed lunch": what is sent or brought there is named, and is no paper. */
+private val SOMETHING_ELSE =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:send|return|bring|hand|post|envoyer|renvoyer|fournir|remettre|mandare|inviare|""" +
+            """consegnare|portare)(?: (?:us|me|in|nous|ci))? (?:a|an|the|your|any|some|un|une|des|du|de la|le|la|""" +
+            """les|uno|una|il|i|gli) (?!(?:[\p{L}'-]{1,20} ){0,3}?(?:$PAPER|thing|one|copy|original|same|""" +
+            """attached)(?![\p{L}]))|(?:anything|nothing) to (?:eat|drink|wear)(?![\p{L}]))""",
     )
 
 /** Still to come, or not there. */

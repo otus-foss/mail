@@ -44,6 +44,22 @@ class PaperSettledTest {
         )
 
     @Test
+    fun allOfThemBeingInTakesItBack() =
+        deadlineTakenBack(
+            "Thank you all, every form is now in.",
+            "Alle Formulare sind da, es fehlt keines mehr.",
+        )
+
+    @Test
+    fun othersFormsAndWhatIsNoPaperLeaveIt() =
+        deadlineStays(
+            "We've received lots of forms already.",
+            "Nous avons déjà reçu beaucoup de formulaires.",
+            "No need to send a packed lunch, the museum has a café.",
+            "There is no need to send anything to eat.",
+        )
+
+    @Test
     fun aSumInThePlaceOfPaymentTakesTheBillBack() =
         deadlineTakenBack(
             "Just checked the bank and your £185.70 landed on Saturday.",
