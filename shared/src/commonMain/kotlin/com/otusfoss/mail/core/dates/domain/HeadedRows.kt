@@ -23,7 +23,7 @@ internal fun headedRows(
         .toList()
         .flatMap { (column, value) -> value.read(column, context.under(headings)) }
         .filter { it.kind != DateKind.Due || context.words.asksSomething }
-        .ofOneKind(context.arrived)
+        .ofOneKind(context.arrived, headings.headsSessions())
 }
 
 private fun DateLine.inOrder(rows: Sequence<DateLine>): Sequence<Pair<DateColumn, DateLine>> {
@@ -85,14 +85,20 @@ private fun DateLine.read(
         mentionsOf(0, cuesBefore().filter { it.range.last < column.label.length }, emptyList(), context)
     }
 
-/** Rows of one kind: of bills and renewals the earliest day that is not past speaks. */
-private fun List<Mention>.ofOneKind(arrived: LocalDate): List<Mention> =
+/**
+ * Rows of one kind: of bills, renewals and the [sessions] of a course the earliest day that is not
+ * past speaks.
+ */
+private fun List<Mention>.ofOneKind(
+    arrived: LocalDate,
+    sessions: Boolean,
+): List<Mention> =
     when {
         map { it.kind }.distinct().size > 1 -> {
             emptyList()
         }
 
-        firstOrNull()?.kind == DateKind.Event -> {
+        firstOrNull()?.kind == DateKind.Event && !sessions -> {
             this
         }
 

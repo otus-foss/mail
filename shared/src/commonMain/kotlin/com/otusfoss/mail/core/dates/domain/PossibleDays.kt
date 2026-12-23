@@ -9,7 +9,7 @@ import kotlinx.datetime.plus
  * The days [date] can mean for a date of [kind] in mail that arrived on [arrived]. Null when it
  * lies behind the arrival and so says nothing; empty when the mail contradicts itself, as with a
  * weekday that does not fit. A date with two readings keeps both, even when one has passed, since
- * the mail may well mean that one.
+ * the mail may well mean that one. A list of days gives the first of them that is still to come.
  */
 internal fun possibleDays(
     date: WrittenDate,
@@ -26,6 +26,7 @@ internal fun possibleDays(
     return days
         .takeIf { found -> found.any { it >= arrived } }
         ?.filter { it <= latest && (date.weekdays.isEmpty() || it.dayOfWeek in date.weekdays) }
+        ?.let { found -> if (date.inTurn) listOfNotNull(found.filter { it >= arrived }.minOrNull()) else found }
         ?.toSet()
 }
 

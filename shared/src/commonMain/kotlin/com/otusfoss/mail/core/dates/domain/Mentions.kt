@@ -58,12 +58,18 @@ internal fun mentions(
 ): List<Mention> =
     lines.indices.filter(lines::hasADayInReach).flatMap {
         val here = context.beside(lines, it)
-        lines[it].mentions(here) +
-            sentenceAboveMentions(lines, it, here) +
-            labeled(lines, it, here) +
-            headedRows(lines, it, here) +
-            dueBesideSum(lines, it, here)
+        val found =
+            lines[it].mentions(here) +
+                sentenceAboveMentions(lines, it, here) +
+                labeled(lines, it, here) +
+                headedRows(lines, it, here) +
+                dueBesideSum(lines, it, here)
+        // Each row of a course says its own day, and they are sessions of one thing.
+        if (lines.isUnderSessionHeadings(it)) found.map(Mention::asSession) else found
     } + blockDates(lines, context)
+
+private fun Mention.asSession(): Mention =
+    if (kind == DateKind.Event) Mention(kind, days, time, words, earliest = true, leaves, anew) else this
 
 /** Whether the line at [index] or a row under it writes a day, without which no rule here reads one. */
 private fun List<DateLine>.hasADayInReach(index: Int): Boolean =

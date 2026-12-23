@@ -27,7 +27,11 @@ internal fun settledDates(
     val series = listOfNotNull(seriesStart(lines, context))
     val stays =
         if (timed.isEmpty()) {
-            (lines.stays(context) + writtenStays(lines, context)).distinctBy { it.days }
+            (
+                lines.stays(
+                    context,
+                ) + writtenStays(lines, context) + listedSessions(lines, context)
+            ).distinctBy { it.days }
         } else {
             emptyList()
         }
@@ -96,7 +100,7 @@ private val SETTLED_FOR_READER =
             // English
             """your (?:\p{L}{1,14} )?(?:booking|reservation|place|seats?|table|tickets|appointment|""" +
             """registration|spot)|""" +
-            """you(?:'re| are| have been|'ve been) (?:all |now |already )?(?:booked|registered|confirmed|""" +
+            """you(?:'re| are| have been|'ve been) (?:all |now |already )?(?:booked|registered|enrolled|confirmed|""" +
             """signed up|invited|""" +
             """down for|on the (?:list|guest list)|in (?:the|our) (?:diary|calendar|book) for)|""" +
             """you(?:'ve| have) (?:booked|registered|signed up|got (?:a|your))|""" +

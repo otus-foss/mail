@@ -19,12 +19,14 @@ internal fun Reading.near(other: LocalDate): LocalDate? =
 
 /**
  * A date written at [range] of a line, which includes a weekday before it. It has two [readings]
- * when the day and the month could be either way round.
+ * when the day and the month could be either way round. One [inTurn] is a list of days, whose
+ * readings come one after another.
  */
 internal data class WrittenDate(
     val range: IntRange,
     val readings: List<Reading>,
     val weekdays: Set<DayOfWeek> = emptySet(),
+    val inTurn: Boolean = false,
 )
 
 /** The date of [year], [month] and [day], or null when the calendar has no such day. */
@@ -49,12 +51,18 @@ internal fun writtenDate(
 internal fun writtenDates(
     line: String,
     folded: String,
-): List<WrittenDate> =
-    (numericDates(folded) + namedDates(line, folded) + weekdayDates(folded))
+): List<WrittenDate> {
+    val dated = withListedDays(folded, numericDates(folded) + namedDates(line, folded))
+    // "martedi 2, 9 e 16 febbraio" opens a list, and its first two words are no date of their own.
+    val lists = dated.filter { it.inTurn }
+    val byWeekday =
+        weekdayDates(folded).filterNot { day -> lists.any { it.range.first in day.range } }
+    return (dated + byWeekday)
         .filter { standsAlone(line, folded, it.range) }
         .sortedBy { it.range.first }
         .let(::apart)
         .let { withWeekdays(folded, it) }
+}
 
 /** Each of the [dates] with its weekday, which none takes from inside the date before it. */
 private fun withWeekdays(

@@ -36,7 +36,10 @@ whether the sender can be trusted.
    renewal and for a date with its weekday. A renewal date without a year that passed within the
    last 31 days gives nothing. A date before the arrival, more than five years after it, or on the
    wrong weekday does not count. A weekday and a day of the month with no month ("Thursday the
-   14th", "den 29.") is the next such day that falls on that weekday (`WeekdayDates.kt`).
+   14th", "den 29.") is the next such day that falls on that weekday (`WeekdayDates.kt`). A list of
+   days that writes its month once ("5, 12 et 19 mai", "March 4, 11 and 18", `ListedDays.kt`) is one
+   date whose days come one after another: the first still to come speaks, and never the last.
+   Two days need "and" or its like, and a stretch ("between 5 and 12 May") is no list.
 4. **Phrases.** Each kind has its own phrases, in `DuePhrases.kt`, `LimitLabels.kt`,
    `RenewalPhrases.kt`, `TrialPhrases.kt`, `EventPhrases.kt`, `TravelLabels.kt`, and
    `ComingPhrases.kt`. Only a colon, a dash, a weekday, an amount, a time, and up to three small
@@ -225,7 +228,11 @@ whether the sender can be trusted.
     for the confirmation or makes it a condition. The last day of such a stretch is never a date of
     its own, for a visit or for a deadline. A course's numbered dates and a tour's numbered days
     start on the first still to come (`SeriesDays.kt`): numbered from one, each with a time beside
-    it or opening the next line, and nothing in words after the time. A date after "please note" or
+    it or opening the next line, and nothing in words after the time. A table headed "Session",
+    "Kursteil", "Séance", "Lezione" or the like has a row for each session: its rows need no time,
+    may go on in words, and count as days in turn. A list of days starts a settled mail's series
+    when its sentence speaks of sessions ("we meet on", "die Kursabende sind") and not of opening
+    days, closures, holidays or a choice. A date after "please note" or
     "also" is beside what the mail is about, and one whose sentence has something against it (10)
     does not count. The German "Also: Freitag" means "so" and counts.
 

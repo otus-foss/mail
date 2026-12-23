@@ -53,7 +53,7 @@ private fun monthFirst(
     val month = MONTH_NUMBERS[name] ?: return null
     val after = match.range.last + 1
     val unread = listOf(SHORT_YEAR, TIME_UNIT, NO_YEAR)
-    val open = year.isEmpty() && unread.any { it.matchesAt(folded, after) }
+    val open = year.isEmpty() && unread.any { it.matchesAt(folded, after) } && !startsADayList(folded, after)
     // "mar 29 gennaio" is a Tuesday before a date, and "Miete Januar 29. Januar 2027" January's rent.
     val beforeMonth = NEXT_WORD.matchAt(folded, after)?.let { isMonth(it.groupValues[1]) } == true
     // "29 January 27" is a day in 2027 at most, never 27 January. A full year settles it.
