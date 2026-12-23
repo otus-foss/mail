@@ -60,7 +60,6 @@ internal fun ImportSheet(
         "Import contacts",
         onDismiss,
         done = UiAction("Import $count", enabled = count > 0, onClick = { if (plan != null) onImport(plan, mode) }),
-        closeButton = true,
     ) {
         Column(
             Modifier

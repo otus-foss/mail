@@ -63,13 +63,13 @@ class FolderRulesUiTest {
         openReceipts()
         tap("Add rule")
         compose.waitForNode(hasText("File into") and hasText("Receipts"))
-        compose.onNodeWithContentDescription("Save").assertIsNotEnabled()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
         tap("Add condition")
         compose.waitForNode(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performTextInput("grace@example.org")
-        compose.onNodeWithContentDescription("Add").performClick()
-        compose.waitForNode(hasContentDescription("Save") and isEnabled())
-        compose.onNodeWithContentDescription("Save").performClick()
+        compose.onNodeWithText("Add").performClick()
+        compose.waitForNode(hasText("Save") and isEnabled())
+        compose.onNodeWithText("Save").performClick()
         waitForSave { "grace@example.org" in it && "\"r\"" in it }
         compose.waitForNode(hasText("grace@example.org") and hasClickAction())
     }
@@ -98,7 +98,7 @@ class FolderRulesUiTest {
         compose.onNodeWithText("Sort into Receipts").assertExists()
         compose.onNode(hasText("grace@example.org") and isSelectable()).assertIsSelected()
         compose.waitForText("Move the 1 that is already here")
-        compose.onNodeWithContentDescription("Add").performClick()
+        compose.onNodeWithText("Add").performClick()
         waitForSave { "grace@example.org" in it }
         compose.waitForCall(server, "Email/set", "\"mailboxIds/r\":true")
     }

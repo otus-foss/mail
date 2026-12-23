@@ -83,7 +83,6 @@ private fun AddPeopleSheet(
         "Add people",
         onDismiss,
         done = UiAction("Add ${peopleCount(chosen.size)}", enabled = chosen.isNotEmpty(), onClick = { onAdd(chosen) }),
-        closeButton = true,
     ) {
         PickerSearch(query, { query = it }, "Search people…", Modifier.sheetInset())
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {

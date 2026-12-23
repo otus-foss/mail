@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -70,7 +69,7 @@ class DateNavigationPickerTest {
         compose.onNodeWithText("Go").performClick()
         val end = LocalDate.of(2020, 1, 2)
         compose.onNodeWithText(relativeIsoRange(end.toString(), start.toString())).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.appliedDateRange(end.toString(), start.toString()).performScrollTo().assertIsDisplayed()
     }
 

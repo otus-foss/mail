@@ -9,7 +9,6 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -27,7 +26,6 @@ import com.otusfoss.mail.core.relay.domain.RelayToken
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,7 +58,7 @@ class ImageRouteSettingsTest {
     private fun option(title: String) = compose.onNode(hasText(title) and isSelectable())
 
     /** The Done of the own relay's sheet, which lies over the route sheet's. */
-    private fun ownDone() = compose.onNode(hasContentDescription("Done") and hasAnyAncestor(pane("My own relay")))
+    private fun ownDone() = compose.onNode(hasText("Done") and hasAnyAncestor(pane("My own relay")))
 
     private fun pane(title: String) = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)
 
@@ -80,7 +78,7 @@ class ImageRouteSettingsTest {
         compose.waitForIdle()
         assertEquals(RemoteImages.Always, read.remoteImages)
         option("Otus relay").assertIsSelected()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Otus relay").assertIsDisplayed()
     }
@@ -113,7 +111,7 @@ class ImageRouteSettingsTest {
         compose.waitForIdle()
         assertEquals(RemoteImages.Known, read.remoteImages)
         option("My own relay").assertIsSelected()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
         // The row names the relay by its host.
         compose.onNodeWithText("relay.example.org").assertIsDisplayed()

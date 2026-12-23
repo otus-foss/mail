@@ -4,7 +4,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -42,7 +41,7 @@ class SavedViewsTest {
         compose.onNodeWithContentDescription("Save view").assertIsEnabled()
         scene.tap("Save view")
         compose.onNode(hasSetTextAction() and hasText("Unread")).performTextReplacement("Catch up")
-        scene.tap("Save")
+        compose.onNodeWithText("Save").performClick()
         compose.onNodeWithText("Search Catch up").assertIsDisplayed()
         val view =
             scene.store
@@ -61,7 +60,7 @@ class SavedViewsTest {
         scene.tap("Save view")
         compose.onNode(hasSetTextAction() and hasText("Unread")).performTextReplacement(" ")
         compose.onNodeWithText("Enter a name.").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Save").assertIsNotEnabled()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
     }
 
     @Test
@@ -84,7 +83,7 @@ class SavedViewsTest {
         scene.openEditor()
         compose.onNodeWithText("Name").performClick()
         compose.onNode(hasSetTextAction() and hasText("Unread receipts")).performTextReplacement("Receipts to read")
-        compose.onNode(hasContentDescription("Save") and hasAnyAncestor(isDialog())).performClick()
+        compose.onNode(hasText("Save") and hasAnyAncestor(isDialog())).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Attachments").performScrollTo().performClick()
         scene.tap("Save")
@@ -173,7 +172,7 @@ class SavedViewsTest {
         scene.openEditor()
         openFolderPicker("Missing folder")
         compose.onNode(hasText("Amazon") and hasAnyAncestor(isDialog())).performClick()
-        scene.tap("Done")
+        compose.onNodeWithText("Done").performClick()
         scene.tap("Save")
         assertEquals(setOf(FolderRef("ada", "z", includeSubfolders = false)), scene.savedFilters().folders)
     }
@@ -185,7 +184,7 @@ class SavedViewsTest {
         scene.openEditor()
         openFolderPicker("Any + Spam")
         compose.onNode(hasText("Spam") and hasAnyAncestor(isDialog())).performClick()
-        scene.tap("Done")
+        compose.onNodeWithText("Done").performClick()
         scene.tap("Save")
         assertEquals(SavedViewScene.unread.filters, scene.savedFilters())
     }
