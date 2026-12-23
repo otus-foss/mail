@@ -49,7 +49,10 @@ import kotlin.time.Instant
  * folder. [FakeFolderMail] holds the mail.
  */
 class FakeFolderServer {
-    /** Every API request body, in order. The client adds to it while tests read it. */
+    /**
+     * Every API request body, in order, added once the server has acted on it, so a test that sees a
+     * call also sees what it changed. The client adds to it while tests read it.
+     */
     val calls: MutableList<String> = CopyOnWriteArrayList()
     val folders =
         mutableListOf(
@@ -158,8 +161,9 @@ class FakeFolderServer {
 
     private suspend fun api(body: String): String {
         newsletters.hold(body)
+        val reply = jmapReply(body, ::answer)
         calls += body
-        return jmapReply(body, ::answer)
+        return reply
     }
 
     private fun answer(
