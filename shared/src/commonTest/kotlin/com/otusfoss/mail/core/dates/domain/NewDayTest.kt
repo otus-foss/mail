@@ -18,6 +18,8 @@ class NewDayTest {
     @Test
     fun aDayAgreedOnInsteadIsGiven() {
         gives("2027-02-05 11:00", "That works for me. So it's Friday 5 February at 11:00.")
+        gives("2027-02-05 10:15", "Das passt mir gut. Dann also neu Freitag, 5. Februar um 10.15 Uhr.")
+        gives("2027-02-05 10:15", "Parfait, ce sera donc le vendredi 5 février à 10h15.")
         gives(
             "2027-02-07 12:30",
             "J'ai libéré la table de samedi et je vous ai mis dimanche 7 février à 12h30 à la place.",

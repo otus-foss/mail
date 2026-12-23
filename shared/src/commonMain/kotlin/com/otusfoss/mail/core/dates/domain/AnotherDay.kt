@@ -44,7 +44,8 @@ private fun givesAnotherDay(
 /** "That works for me. So it's Thursday 11 February at 11", "we had to make a change to your visit". */
 internal val AGREED_ANEW =
     foldedRegex(
-        """(?<![\p{L}])(?:(?:works|fine|good|ok|okay) (?:for|with) (?:me|us)|passt (?:mir|uns|für mich)|""" +
+        """(?<![\p{L}])(?:(?:works|fine|good|ok|okay) (?:for|with|by) (?:me|us)|suits (?:me|us)|""" +
+            """passt (?:mir|uns|für mich)|dann (?:also )?neu|ce sera donc|""" +
             """ça me va|ça nous va|me convient|mi va bene|ci va bene|""" +
             """(?:make|made) (?:a |some )?changes? to your|(?:mussten|müssen|haben) [^.!?]{0,40}?(?:geändert|""" +
             """ändern)|""" +
@@ -87,7 +88,9 @@ private val BY_THEN =
 /** Another visit beside the first: "your next one is on 4 February". */
 private val AS_WELL =
     foldedRegex(
-        """(?<![\p{L}])(?:also|as well|too|next|second|follow-up|further|additional|auch|zusätzlich|nächste[nrs]?|""" +
+        // German "dann also neu" says "so", and no second visit.
+        """(?<![\p{L}])(?:(?<!dann )also(?! (?:neu|neue[rnm]?|nun|am|dann|der|bis|um)(?![\p{L}]))|""" +
+            """as well|too|next|second|follow-up|further|additional|auch|zusätzlich|nächste[nrs]?|""" +
             """zweite[nrs]?|weitere[nrs]?|aussi|également|prochaine?|deuxième|anche|prossim[oa]|second[oa])""" +
             """(?![\p{L}])""",
     )
