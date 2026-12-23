@@ -228,6 +228,11 @@ whether the sender can be trusted.
     it or opening the next line, and nothing in words after the time. A date after "please note" or
     "also" is beside what the mail is about, and one whose sentence has something against it (10)
     does not count. The German "Also: Freitag" means "so" and counts.
+
+    An outing is asked before this (`Outings.kt`): a class, a club or a group goes somewhere on one
+    day, and the mail tells its reader where to be, what to bring, or when they are back. The hour is
+    the one of setting off ("Besammlung um 8.15 Uhr", "départ à 9h"). Without that it is news, and an
+    advert, a trip that is off or in doubt, and one the mail names no group for give nothing.
 13. **Event labels.** "When", with a colon or as a table's cell, and its likes give only a day after
     the arrival, and only where a visit is named: in the subject, in the first three lines, or on a
     line beside it. A water cut, maintenance, and a parcel name none. They give nothing in a mail
