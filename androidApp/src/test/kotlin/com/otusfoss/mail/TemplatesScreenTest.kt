@@ -170,10 +170,10 @@ class TemplatesScreenTest {
         openTemplates()
         compose.onNodeWithText("Save this text as a template").performClick()
         compose.waitForIdle()
-        compose.onNode(hasText("Save") and hasContentDescription("Save").not()).assertIsNotEnabled()
+        compose.onNode(hasText("Save")).assertIsNotEnabled()
         compose.onNode(hasSetTextAction() and hasContentDescription("Name")).performTextReplacement("Opening hours")
         compose.screenshot("templates/save_sheet")
-        compose.onNode(hasText("Save") and hasContentDescription("Save").not()).assertIsEnabled().performClick()
+        compose.onNode(hasText("Save")).assertIsEnabled().performClick()
         compose.waitForIdle()
         assertEquals(listOf("Opening hours" to HOURS), state.templates.map { it.name to it.text })
     }
@@ -186,7 +186,7 @@ class TemplatesScreenTest {
         compose.waitForIdle()
         compose.onNode(hasSetTextAction() and hasContentDescription("Name")).performTextReplacement("Refund")
         compose.onNodeWithText("A template named Refund already exists.").assertExists()
-        compose.onNode(hasText("Save") and hasContentDescription("Save").not()).assertIsNotEnabled()
+        compose.onNode(hasText("Save")).assertIsNotEnabled()
         compose.screenshot("templates/save_sheet_taken")
     }
 

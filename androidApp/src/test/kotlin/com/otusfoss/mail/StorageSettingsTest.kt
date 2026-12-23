@@ -4,7 +4,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.otusfoss.core.accounts.domain.ConnectedAccount
@@ -69,7 +68,7 @@ class StorageSettingsTest {
         compose.onNodeWithText("30 days").performClick()
         compose.waitForIdle()
         assertEquals(0, trims)
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
 
         assertEquals(1, trims)
@@ -79,7 +78,7 @@ class StorageSettingsTest {
     private fun choose(time: String) {
         compose.tapRow("Keep mail for")
         compose.onNodeWithText(time).performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
     }
 }

@@ -62,7 +62,7 @@ internal fun PersonContactSheet(
         state.notice = "Added to contact"
         onDismiss()
     }
-    SheetFrame(name, onDismiss, done = null, closeButton = true) {
+    SheetFrame(name, onDismiss) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),

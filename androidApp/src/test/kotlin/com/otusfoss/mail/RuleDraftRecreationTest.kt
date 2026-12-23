@@ -46,7 +46,7 @@ class RuleDraftRecreationTest {
         compose.onNode(hasSetTextAction()).performTextInput("grace@example.org")
         scenario.recreate()
         compose.waitForNode(hasSetTextAction() and hasText("grace@example.org"))
-        compose.onNodeWithContentDescription("Add").performClick()
+        compose.onNodeWithText("Add").performClick()
         compose.waitForNode(hasText("grace@example.org") and hasClickAction())
         compose.onNode(hasText("File into") and hasText("Receipts")).assertExists()
     }

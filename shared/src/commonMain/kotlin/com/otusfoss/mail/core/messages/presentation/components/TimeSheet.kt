@@ -62,7 +62,7 @@ internal fun TimeSheet(
     onDismiss: () -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
-    SheetFrame(title, onDismiss, done = null, closeButton = true) {
+    SheetFrame(title, onDismiss) {
         Column(
             Modifier.sheetBodyInset(),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
