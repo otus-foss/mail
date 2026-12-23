@@ -26,7 +26,7 @@ internal fun PeopleSheet(
     onPick: (MailSender) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    SheetFrame("People", onDismiss, done = null, closeButton = true) {
+    SheetFrame("People", onDismiss) {
         // A long Cc list can name hundreds of people, so only the rows on screen are composed.
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
             people.groupBy { it.role }.forEach { (role, group) ->

@@ -31,7 +31,7 @@ fun MessageDetailsSheet(
     val headers by produceState<HeadersLoad>(HeadersLoad.Loading, message.id) {
         value = loadHeaders()?.let(HeadersLoad::Loaded) ?: HeadersLoad.Failed
     }
-    SheetFrame("Details", onDismiss, done = null, closeButton = true) {
+    SheetFrame("Details", onDismiss) {
         Column(
             Modifier
                 .weight(1f, fill = false)

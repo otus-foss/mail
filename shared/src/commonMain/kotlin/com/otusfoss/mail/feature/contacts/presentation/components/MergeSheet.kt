@@ -64,12 +64,7 @@ internal fun MergeSheet(
     onDismiss: () -> Unit,
 ) {
     val bookOf = { key: BookKey -> books.firstOrNull { it.key == key } }
-    SheetFrame(
-        "Same person?",
-        onDismiss,
-        done = null,
-        closeButton = true,
-    ) {
+    SheetFrame("Same person?", onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()

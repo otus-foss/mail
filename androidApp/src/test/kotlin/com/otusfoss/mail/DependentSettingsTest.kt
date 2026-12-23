@@ -7,7 +7,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -55,7 +54,7 @@ class DependentSettingsTest {
         waiting("Quick filters", QUICK_REASON).assertIsDisplayed().assertIsNotEnabled()
         row("Sections").performClick()
         compose.onNode(hasText("Quick filters") and isToggleable()).performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
         row("Quick filters").assertIsEnabled()
         compose.onNodeWithText(QUICK_REASON).assertDoesNotExist()
