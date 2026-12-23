@@ -460,6 +460,12 @@ blood test) beside no word for a booking or a visit, and another practitioner's 
 Coste is away, her appointments are cancelled"). A later mail cannot tell whether that was all the
 older one booked, so there the older date goes.
 
+In a later mail, a condition and a rule for any one of them are no news (`NoNews.kt`): a German
+sentence that opens with its verb and goes on after a comma ("Wird das Zimmer anderweitig vergeben,
+entfällt die Gebühr"), and "every", "any", "each", "jeder", "ogni" or "tout" before a visit or a
+booking ("Tout rendez-vous annulé ou non honoré est dû"). The second is news all the same when it
+names a day, says what has happened, or apologizes.
+
 A later mail also takes a visit back in these ways:
 
 - a train, coach, flight, ferry, departure, or other **service** is withdrawn, suspended, not

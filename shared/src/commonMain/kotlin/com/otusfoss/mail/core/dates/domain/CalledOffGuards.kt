@@ -50,13 +50,6 @@ internal fun callsOff(title: String): Boolean {
     return news.statesAny(OFF_WORDS) || (saysDoesNotHappen(news) && statesItDoesNotHappen(news))
 }
 
-/** "Fällt Ihr Zug aus, ist die Zugbindung aufgehoben" asks what if, with no "wenn". */
-private val VERB_FIRST_CONDITION =
-    foldedRegex(
-        """^(?:fällt|fallen|sollten?)(?![\p{L}])[^.!?,]{0,60}, ?""" +
-            """(?:ist|sind|so|dann|wird|werden|erhalten|bekommen|können|kann|gilt|haben|melden)(?![\p{L}])""",
-    )
-
 /** Parts of every word below, so a text without one of them is not read sentence by sentence. */
 private val STEMS =
     listOf("cancel", "called off", "move", "moving", "schedul", "postpon", "absag", "abgesagt", "storn") +
