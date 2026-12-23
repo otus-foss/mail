@@ -28,16 +28,20 @@ jobs:
           path: core
           fetch-depth: 0
           persist-credentials: false
-      # Core's branch with this branch's name when there is one, else main, so every Core action
-      # and the build come from the Core that lands with this change.
+      # Core's branch with this branch's name, else with the name of the pull request's base, else
+      # main, so every Core action and the build come from the Core that lands with this change.
       - name: Use the Core partner branch
         working-directory: core
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
+          BASE_BRANCH: ${{ github.base_ref }}
         run: |
-          if git rev-parse --verify --quiet "origin/$BRANCH" > /dev/null; then
-            git checkout --quiet --detach "origin/$BRANCH"
-          fi
+          for branch in "$BRANCH" "$BASE_BRANCH"; do
+            if git rev-parse --verify --quiet "origin/$branch" > /dev/null; then
+              git checkout --quiet --detach "origin/$branch"
+              break
+            fi
+          done
           git log --oneline -1
       - id: gate
         uses: ./core/.github/actions/ready-gate
@@ -60,16 +64,20 @@ jobs:
           path: core
           fetch-depth: 0
           persist-credentials: false
-      # Core's branch with this branch's name when there is one, else main, so every Core action
-      # and the build come from the Core that lands with this change.
+      # Core's branch with this branch's name, else with the name of the pull request's base, else
+      # main, so every Core action and the build come from the Core that lands with this change.
       - name: Use the Core partner branch
         working-directory: core
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
+          BASE_BRANCH: ${{ github.base_ref }}
         run: |
-          if git rev-parse --verify --quiet "origin/$BRANCH" > /dev/null; then
-            git checkout --quiet --detach "origin/$BRANCH"
-          fi
+          for branch in "$BRANCH" "$BASE_BRANCH"; do
+            if git rev-parse --verify --quiet "origin/$branch" > /dev/null; then
+              git checkout --quiet --detach "origin/$branch"
+              break
+            fi
+          done
           git log --oneline -1
       - uses: ./core/.github/actions/size-label
       - uses: ./core/.github/actions/screenshot-comment
