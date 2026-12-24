@@ -209,7 +209,9 @@ the user's own events, the mail shows as before. Opening a mail never writes to 
   `updated`, and the newer one shows. A higher sequence with a new time says where it moved from
   and asks again.
 - The event goes to the calendar that already has it, else the account's default, else the first
-  the user can write to. The opened invitation names it, and tapping the name picks another.
+  the user can write to. The opened invitation names it, and tapping the name picks another. Once
+  answered, the calendar stands under the time, where the invitation said before how it fits into the
+  day.
 - Answering sets the user's `participationStatus` with `CalendarEvent/set` and
   `sendSchedulingMessages`, so the server replies to the organizer. An event the user is not asked
   about is only added.
