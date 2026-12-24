@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.otusfoss.core.designsystem.shared.pages.components.BottomClearance
@@ -88,6 +89,24 @@ class ComposeAttachmentScreenTest {
         compose.onNodeWithText("Send as file").performClick()
         compose.onNodeWithText("Whiteboard.png").assertExists()
         compose.screenshot("compose/attachments")
+    }
+
+    @Test
+    fun anImageKeepsTheDescriptionWrittenForIt() {
+        open(files.take(1))
+        attach("Whiteboard.png")
+        compose.onNodeWithContentDescription("Whiteboard.png").performClick()
+        describe()
+        compose.onNodeWithContentDescription("Description").performTextReplacement("Whiteboard with the floor plan")
+        compose.screenshot("compose/image_description")
+        compose.onNodeWithText("Save").performClick()
+        describe()
+        compose.onNodeWithText("Whiteboard with the floor plan").assertExists()
+    }
+
+    private fun describe() {
+        compose.onNodeWithContentDescription("Image options").performClick()
+        compose.onNodeWithText("Description").performClick()
     }
 
     @Test

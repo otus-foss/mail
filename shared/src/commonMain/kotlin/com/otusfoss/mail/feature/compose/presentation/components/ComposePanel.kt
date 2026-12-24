@@ -1,15 +1,13 @@
 package com.otusfoss.mail.feature.compose.presentation.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.Text
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.otusfoss.core.designsystem.mail.compose.elements.AddressPill
 import com.otusfoss.core.designsystem.resources.Res
@@ -21,7 +19,9 @@ import com.otusfoss.core.designsystem.shared.panels.components.ChipPlacement
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanel
 import com.otusfoss.core.designsystem.shared.panels.components.PanelMotion
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigation
+import com.otusfoss.core.designsystem.shared.panels.elements.PanelTitle
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
+import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
 import com.otusfoss.core.designsystem.theme.tokens.people.SenderTokens
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.presentation.components.OptionsButton
@@ -58,7 +58,7 @@ internal fun ComposePanel(
         },
         motion = motion,
     ) {
-        Text(title, Modifier.semantics { heading() }, maxLines = 1)
+        PanelTitle(title, Modifier.padding(start = PanelTokens.titleStart))
     }
 }
 
