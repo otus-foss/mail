@@ -3,7 +3,6 @@ package com.otusfoss.mail.feature.contacts.presentation.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
@@ -13,18 +12,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_group_add
 import com.otusfoss.core.designsystem.resources.symbol_person_add
 import com.otusfoss.core.designsystem.shared.contacts.components.ContactRow
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
-import com.otusfoss.core.designsystem.shared.controls.elements.PlainAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
+import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
-import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.feature.contacts.domain.CardKey
@@ -37,6 +37,7 @@ import com.otusfoss.mail.feature.contacts.presentation.addAddress
 import com.otusfoss.mail.feature.contacts.presentation.avatar
 import com.otusfoss.mail.feature.contacts.presentation.book
 import com.otusfoss.mail.feature.contacts.presentation.withAddress
+import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * What the app offers for a person a message names: their card when the address is saved already;
@@ -67,7 +68,12 @@ internal fun PersonContactSheet(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            Text(person.address, Modifier.sheetInset(), color = OtusColors.text2)
+            Text(
+                person.address,
+                Modifier.sheetInset().fillMaxWidth(),
+                color = OtusColors.text2,
+                textAlign = TextAlign.Center,
+            )
             val create = {
                 state.prefill = newDraft(person)
                 onNew()
@@ -101,7 +107,7 @@ private fun SavedContacts(
     contacts: List<ContactCard>,
     onOpen: (CardKey) -> Unit,
 ) {
-    SectionCaption("In your contacts", RowInset)
+    SectionCaption("In your contacts", Modifier.sheetRowInset())
     contacts.forEach { card -> CardRow(card) { onOpen(card.key) } }
 }
 
@@ -114,25 +120,31 @@ private fun NewContactOptions(
     onPick: (() -> Unit)?,
 ) {
     if (match != null) {
-        SectionCaption("Maybe already in your contacts", RowInset)
+        SectionCaption("Maybe already in your contacts", Modifier.sheetRowInset())
         CardRow(match) { onOpen(match.key) }
         ActionButton("Add this address there", { onAdd(match) }, Modifier.sheetInset().fillMaxWidth(), primary = true)
     }
-    // Each action's touch target already spaces its label, so the sheet's gap stays out from between them.
+    // The rows space their own labels, so the sheet's gap stays out from between them.
     Column {
-        PlainAction("New contact", Res.drawable.symbol_person_add, onNew, Modifier.fillMaxWidth())
-        if (onPick != null) {
-            PlainAction("Add to another contact…", Res.drawable.symbol_group_add, onPick, Modifier.fillMaxWidth())
-        }
+        OptionRow("New contact", Res.drawable.symbol_person_add, onNew)
+        if (onPick != null) OptionRow("Add to another contact", Res.drawable.symbol_group_add, onPick)
     }
 }
+
+@Composable
+private fun OptionRow(
+    label: String,
+    icon: DrawableResource,
+    onClick: () -> Unit,
+) = SettingRow(label, onClick, Modifier.sheetRowInset(), icon = icon)
 
 @Composable
 private fun CardRow(
     card: ContactCard,
     onClick: () -> Unit,
 ) {
-    ContactRow(card.displayName, card.emails.firstOrNull()?.value ?: "No address", card.avatar, onClick, RowInset)
+    val address = card.emails.firstOrNull()?.value ?: "No address"
+    ContactRow(card.displayName, address, card.avatar, onClick, Modifier.sheetRowInset())
 }
 
 /** A draft named and addressed as the message names [person]. */
@@ -150,6 +162,3 @@ private fun newDraft(person: ContactAddress): ContactDraft {
 }
 
 private const val PICKER_LIMIT = 50
-
-// Captions and contact rows pad their own text by the page's text inset, so they add only the rest.
-private val RowInset = Modifier.padding(horizontal = SheetTokens.inset - PageTokens.textInset)

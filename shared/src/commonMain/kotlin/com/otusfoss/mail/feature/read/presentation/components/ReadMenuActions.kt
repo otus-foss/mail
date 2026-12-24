@@ -4,12 +4,12 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_all_inbox
 import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.resources.symbol_group
+import com.otusfoss.core.designsystem.resources.symbol_image
 import com.otusfoss.core.designsystem.resources.symbol_info
 import com.otusfoss.core.designsystem.resources.symbol_label
 import com.otusfoss.core.designsystem.resources.symbol_notifications_off
 import com.otusfoss.core.designsystem.resources.symbol_person_add
 import com.otusfoss.core.designsystem.resources.symbol_print
-import com.otusfoss.core.designsystem.resources.symbol_verified_user
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.mail.core.categories.presentation.label
@@ -68,7 +68,7 @@ internal class ReadMenuActions(
                 },
         )
 
-    /** The [menu]'s sections, each after a line and its caption, then [more], what the bar leaves out. */
+    /** The [menu]'s sections, each under its caption, then [more], what the bar leaves out, after a line. */
     fun items(
         menu: ReadMenu,
         more: List<OfferedAction>,
@@ -77,8 +77,7 @@ internal class ReadMenuActions(
             menu.sections
                 .map { section -> section.part.title() to section.entries.mapNotNull(::item) }
                 .filter { (_, items) -> items.isNotEmpty() }
-                .forEachIndexed { index, (title, items) ->
-                    if (index > 0) add(OptionsItem.Divider)
+                .forEach { (title, items) ->
                     title?.let { add(OptionsItem.Caption(it)) }
                     addAll(items)
                 }
@@ -89,7 +88,7 @@ internal class ReadMenuActions(
     private fun item(
         offered: OfferedAction,
         detail: String? = null,
-    ) = OptionsItem.Action(UiAction(offered.label, offered.symbol) { perform(offered) }, offered.asks, detail)
+    ) = OptionsItem.Action(UiAction(offered.label, offered.symbol) { perform(offered) }, detail = detail)
 
     private fun item(entry: ReadMenuEntry): OptionsItem? =
         when (entry) {
@@ -111,7 +110,7 @@ internal class ReadMenuActions(
             }
 
             is ReadMenuEntry.AlwaysShowImages -> {
-                action("Always show images from ${entry.sender}", Res.drawable.symbol_verified_user) {
+                action("Always show images", Res.drawable.symbol_image, entry.sender?.let { "From $it" }) {
                     read.privacy.allowSender(page.sender.address)
                 }
             }
@@ -135,7 +134,7 @@ internal class ReadMenuActions(
             }
 
             ReadMenuEntry.CategorizeSender -> {
-                sheetItem("Categorize sender…", Res.drawable.symbol_label, ReadSheet.Category, sorted, opens = true)
+                sheetItem("Categorize sender", Res.drawable.symbol_label, ReadSheet.Category, sorted)
             }
         }
 
@@ -167,9 +166,7 @@ internal class ReadMenuActions(
         sheet: ReadSheet,
         offers: Boolean,
         detail: String? = null,
-        opens: Boolean = false,
-    ): OptionsItem? =
-        OptionsItem.Action(UiAction(label, symbol) { state.sheet = sheet }, opens, detail).takeIf { offers }
+    ): OptionsItem? = action(label, symbol, detail) { state.sheet = sheet }.takeIf { offers }
 
     private fun offer(action: MailAction): OfferedAction? =
         if (action == MailAction.Read || action == MailAction.Flag) pageSubject.offer(action) else subject.offer(action)
