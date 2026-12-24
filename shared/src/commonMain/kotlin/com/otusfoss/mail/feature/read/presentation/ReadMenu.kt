@@ -88,8 +88,9 @@ sealed interface ReadMenuEntry {
     /** Deletes only the page's message; offered on older pages of a conversation. */
     data object DeleteThisMessage : ReadMenuEntry
 
+    /** Shows remote images in all mail from the sender. [sender] names them where no heading does. */
     data class AlwaysShowImages(
-        val sender: String,
+        val sender: String?,
     ) : ReadMenuEntry
 
     /** Mute as a switch that stays on until the user turns it off. */
@@ -122,9 +123,10 @@ sealed interface ReadMenuEntry {
  * A single message moves from its own section and has no conversation section. A newsletter to the
  * user alone offers no reply, but mail from a discussion list does, since the big button there
  * answers everyone. The user's own message has no reply or sender section. Always show images
- * appears only while images are blocked, and the category entries only while the Inbox sorts the
- * conversation. People appears once anyone besides the sender takes part: with the conversation's
- * entries in a thread, else with the message's.
+ * appears only while images are blocked, under a newsletter's sender, else with the message. The
+ * category entries appear only while the Inbox sorts the conversation. People appears once anyone
+ * besides the sender takes part: with the conversation's entries in a thread, else with the
+ * message's.
  */
 fun readMenu(page: ReadPage): ReadMenu =
     ReadMenu(
@@ -134,6 +136,7 @@ fun readMenu(page: ReadPage): ReadMenu =
                 val entries =
                     listOfNotNull(
                         page.unsubscribeEntry,
+                        ReadMenuEntry.AlwaysShowImages(sender = null).takeIf { page.newsletter && page.imagesBlocked },
                         ReadMenuEntry.SenderContact,
                         ReadMenuEntry.Act(MailAction.BlockSender),
                         ReadMenuEntry.Act(MailAction.Spam),
@@ -166,7 +169,6 @@ private val ReadPage.withheld: Set<MailAction>
 
 private fun ReadPage.messageEntries(): List<ReadMenuEntry> =
     buildList {
-        if (imagesBlocked && !fromUser) add(ReadMenuEntry.AlwaysShowImages(senderName))
         if (repliable) message.otherReply(own)?.let { add(ReadMenuEntry.Act(it)) }
         add(ReadMenuEntry.Act(MailAction.Forward))
         add(ReadMenuEntry.Act(MailAction.Read))
@@ -175,6 +177,7 @@ private fun ReadPage.messageEntries(): List<ReadMenuEntry> =
         add(ReadMenuEntry.ViewDetails)
         category?.let { add(ReadMenuEntry.WhyCategory(it.category)) }
         add(ReadMenuEntry.Print)
+        if (imagesBlocked && !newsletter && !fromUser) add(ReadMenuEntry.AlwaysShowImages(senderName))
         if (thread && index > 0) add(ReadMenuEntry.DeleteThisMessage)
         if (!thread) peopleEntry?.let(::add)
     }
