@@ -2,12 +2,12 @@ package com.otusfoss.mail.feature.mailsettings.presentation.components
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_all_inbox
 import com.otusfoss.core.designsystem.resources.symbol_bookmark
+import com.otusfoss.core.designsystem.resources.symbol_filter_alt
 import com.otusfoss.core.designsystem.resources.symbol_filter_list
 import com.otusfoss.core.designsystem.resources.symbol_inbox
+import com.otusfoss.core.designsystem.resources.symbol_label
 import com.otusfoss.core.designsystem.resources.symbol_menu
-import com.otusfoss.core.designsystem.resources.symbol_tune
 import com.otusfoss.core.settings.presentation.components.ChoiceRowSpec
 import com.otusfoss.core.settings.presentation.components.PageRowSpec
 import com.otusfoss.core.settings.presentation.components.SettingRowSpec
@@ -73,7 +73,7 @@ private fun inboxRows(
             "Categories",
             categoriesSummary(behavior.list.categories),
             { CategoriesSheet(state, it) },
-            icon = Res.drawable.symbol_all_inbox,
+            icon = Res.drawable.symbol_label,
             description = "Primary, Transactions, Notifications, and Newsletters",
             keywords = listOf("Primary", "Transactions", "Notifications", "Newsletters", "Promotions", "Sort"),
         ),
@@ -122,7 +122,7 @@ private fun panelRows(
             "Filter panel",
             pages.filterPanel,
             value = filterPanelSummary(behavior.list.filters.sections.size),
-            icon = Res.drawable.symbol_tune,
+            icon = Res.drawable.symbol_filter_alt,
             keywords = listOf("Control panel", "Filters"),
         ) { filterPanelSettings(state) },
     )

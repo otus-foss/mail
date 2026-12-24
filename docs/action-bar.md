@@ -252,13 +252,11 @@ The Mail behavior page's **Actions** section has an **Action bar** row, which op
 The action bar page starts with a **Layout** row that shows the mode and opens a `ChoiceSheet`
 with **Per screen** and **Same everywhere**. **Per screen** shows a card for **Message list**,
 **Selected messages**, **Open message**, and **Writing**. **Same everywhere** shows one **Every
-screen** card instead. Each card is a Core `PreviewCard`: a title, where the bar shows, a sketch of
-the page, and the saved bar. Tapping the card or its bar opens the bar's editor.
+screen** card instead. Each card is a Core `PreviewCard`: a title, where the bar shows, and the saved
+bar. Tapping the card or its bar opens the bar's editor.
 
-The editor (`ActionBarEditSheet`) is a `SheetFrame` titled with the place. It shows the bar in a
-`PreviewCard`. While the bar has room, its group ends in an empty slot, Core's `BarAddButton`: a
-dashed circle with a plus, so it reads as room for another button rather than as an action. Its
-screen reader label is **Add action**. Tapping a button, or the empty slot, opens the picker for that slot (`ActionPickerSheet`), titled
+The editor (`ActionBarEditSheet`) is a `SheetFrame` titled with the place. It shows the bar as
+it is. While the bar has room, its group ends in a plus, whose screen reader label is **Add action**. Tapping a button, or the plus, opens the picker for that slot (`ActionPickerSheet`), titled
 **Main button** or **Button 1** to **Button 3**.
 
 - A search field narrows the actions by name. The actions sit in groups by what they act on:
@@ -274,23 +272,23 @@ screen reader label is **Add action**. Tapping a button, or the empty slot, open
   (`CustomButtonChoice`): **Move to folder…**, **Label as folder…**, and **Chain of actions…**
   under Messages, **Filter…** and **Go to folder…** under Message list, and **Write to…** under
   Anywhere. A row that picks a folder shows only while the accounts have folders of their own.
-- The folder rows open a `ChoiceSheet` of the user's folders across all accounts, and the picked
+- The folder rows open a `ChoiceSheet` with a search over the user's folders of all accounts, and the picked
   folder becomes the slot's button. Each slot can hold a button for a different folder. An empty
   slot lists only folders without a button of that kind; a filled slot lists all of them, and a
   folder in another slot says it will swap. **Filter…** lists the filters the same way.
 - **Write to…** opens a sheet with one field for the addresses. **Chain of actions…** opens the
   chain's sheet (`ChainSheet`): its name, switches for Mark read and Flag, the label it adds, and
   what it does last.
-- While the slot holds one of these buttons, its row names the kind, such as **Move to**, with the
-  user's choice in Core's `ValuePicker`. Screen readers hear, for example, "Travel, change".
-  Tapping it opens the same sheet, so the choice changes without removing the button. When no
+- While the slot holds one of these buttons, its row is checked and names the kind, such as **Move to
+  folder**, with the user's choice at its end. Tapping it opens the same sheet, so the choice changes
+  without removing the button. When no
   account has a button's folder any more, the row says "Folder not found. Pick another."
 - Each change is saved at once.
 
 The editor's copy button opens **Copy to** (`ActionBarCopySheet`), which lists the other places to
 tick. Each row says what that place would get: only the actions it can offer, in the same order.
 When it cannot offer the main button, it keeps its own. A place that would get none of the buttons
-is named in a note instead. Done replaces the ticked places' bars; closing any other way changes
+is named in a note instead. **Replace** changes the ticked places' bars; closing any other way changes
 nothing.
 
 ### Model and storage
