@@ -69,7 +69,7 @@ class DeviceRemindersTest {
             val work = reminder("m1", noon, loginId = "work")
             reminders.set(lunch)
             reminders.set(work)
-            reminders.removing(lunch.loginId)
+            reminders.removed(lunch.loginId)
             assertEquals(listOf(work), reminders().load().values.toList())
         }
 

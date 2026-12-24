@@ -49,7 +49,7 @@ class MailOutbox(
     reminders: Reminders? = null,
 ) {
     // One send at a time, so Undo, a retry, and a background run never send the same message twice.
-    private val lock = Mutex()
+    internal val lock = Mutex()
     private val entries = OutboxEntries(store, io)
     private val reminding = OutboxReminders(entries, reminders)
     private val sends = OutboxSends(entries, reminding, server.sender, server.checker, wake, now)
@@ -183,6 +183,9 @@ class MailOutbox(
     /** Whether a message waits for the server to answer, so a background run should try again. */
     suspend fun waiting(): Boolean = entries.all().any { it.awaitsServer }
 }
+
+/** Waits until no message is on its way to the server, as before an account's credentials go. */
+internal suspend fun MailOutbox.settle(): Unit = lock.withLock {}
 
 /**
  * What [entry] needs without the user, [due] once its time has come, done through [sends], [holds],

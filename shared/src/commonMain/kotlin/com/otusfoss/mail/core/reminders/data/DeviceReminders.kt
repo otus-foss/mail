@@ -46,10 +46,8 @@ class DeviceReminders(
         (all - mail) + listOfNotNull(edited).associateBy { it.mail }
     }
 
-    override suspend fun removing(loginId: String) = edit { all -> all.filterKeys { it.loginId != loginId } }
-
-    // One set while the login was being removed must not wait for it to come back.
-    override suspend fun removed(loginId: String) = removing(loginId)
+    /** Only now, since a removal can still stop before and leave the account with its reminders. */
+    override suspend fun removed(loginId: String) = edit { all -> all.filterKeys { it.loginId != loginId } }
 
     /** Saves what [change] makes of the reminders, also for a caller that is cancelled meanwhile. */
     private suspend fun edit(change: (Map<MessageKey, Reminder>) -> Map<MessageKey, Reminder>) {

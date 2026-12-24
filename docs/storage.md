@@ -247,8 +247,8 @@ more.
 - Android keeps the queue in the `otus_mail_pending_changes` shared preferences file, written at
   once, and `OutboxWorker` sends it once the network is back. iOS keeps it in a file, described
   below.
-- Removing an account drops its changes, before its login is deleted and again after, so a change
-  made in between does not wait for the same account to be added again. Deleting, muting, and
+- Removing an account drops its changes once its login is deleted. A removal that stops before that,
+  such as when the app closes, leaves the account signed in with everything that waits. Deleting, muting, and
   newsletter cleanup still need the server at once.
 
 A draft waits too. `DeviceDrafts` wraps the server's drafts: a save the server cannot be reached
@@ -272,7 +272,7 @@ or a send made with that id acts on the server's copy the draft replaces, if it 
   remembered for the life of the process.
 - Files attached while offline are not uploaded, so they are not part of the waiting draft; Write
   tells the user when it keeps a draft on the device without those files.
-- Removing an account drops its waiting drafts, after a question that
+- Removing an account drops its waiting drafts in the same way, after a question that
   [counts them](compose.md#outbox).
 - Each id a draft gets is told to a `DraftFollower`, so its [reminder](reminders.md) stays with it.
 
@@ -282,7 +282,8 @@ A server that cannot be reached or asks to be tried later (HTTP 408, 429, 502 to
 that is not JMAP, such as a captive portal's, or a sign-in the user must fix keeps a change
 waiting, as does a `maxConcurrentRequests` limit. An answer that says nothing clear, such as
 HTTP 500 or `serverFail`, keeps it for three tries in a process. A refusal drops it, and so does
-the third unclear failure; either way the next load reads every folder again. Removing an account drops them.
+the third unclear failure; either way the next load reads every folder again. Removing an account drops them
+once its login is deleted.
 
 Contact changes wait in `ContactSync` the same way. A new card is kept as sent before it goes.
 When that request gets no answer, the server may have stored the card anyway, so the next try

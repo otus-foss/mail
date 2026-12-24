@@ -113,16 +113,16 @@ class EmailChangeQueue(
 
     private suspend fun pending(loginId: String): Map<String, JsonObject> = saved()[loginId].orEmpty()
 
-    /** Drops [loginId]'s changes, as the account is removed. */
-    override suspend fun removing(loginId: String) {
+    /** Lets a send under way finish while the login can still sign in. A removal that stops loses nothing. */
+    override suspend fun removing(loginId: String): Unit = locks.of(loginId).withLock {}
+
+    /** Drops [loginId]'s changes, which must not wait for the account to be added again. */
+    override suspend fun removed(loginId: String) {
         locks.of(loginId).withLock {
             tries.remove(loginId)
             write(loginId, emptyMap())
         }
     }
-
-    // A change queued while the login was being removed must not wait for it to come back.
-    override suspend fun removed(loginId: String): Unit = removing(loginId)
 
     /**
      * Sends waiting changes batch by batch and drops each one the server answered. A batch that
