@@ -5,7 +5,6 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.FloatState
@@ -13,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -22,6 +20,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.otusfoss.core.designsystem.mail.read.components.MailWords
+import com.otusfoss.core.designsystem.shared.actionbar.elements.BarFade
 import com.otusfoss.core.designsystem.shared.pages.elements.EdgeFade
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
@@ -60,7 +59,7 @@ internal fun BoxScope.ReadEdges(
                 layout(fade.width, fade.height) { fade.place(0, 0) }
             },
     )
-    EdgeFade(Modifier.align(Alignment.BottomCenter).height(bottom + PageTokens.edgeFade), atBottom = true)
+    BarFade(bottom)
     if (pin == 0f) return
     PinnedWords(
         lines,

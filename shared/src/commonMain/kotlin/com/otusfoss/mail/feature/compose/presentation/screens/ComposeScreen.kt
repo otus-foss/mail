@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.compose.presentation.screens
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,8 @@ import com.otusfoss.core.designsystem.resources.symbol_schedule_send
 import com.otusfoss.core.designsystem.resources.symbol_signature
 import com.otusfoss.core.designsystem.resources.symbol_visibility_off
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
+import com.otusfoss.core.designsystem.shared.actionbar.components.barReach
+import com.otusfoss.core.designsystem.shared.actionbar.elements.BarFade
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.input.elements.isKeyboardUp
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
@@ -112,6 +115,7 @@ fun ComposeScreen(
                 )
             },
             Modifier.belowControlPanel(),
+            fades = false,
         ) { padding ->
             val menu =
                 MenuActions(
@@ -159,16 +163,19 @@ private fun ComposePage(
     padding: PaddingValues,
     panel: @Composable () -> Unit,
 ) {
-    PanelOverPage(room, padding.calculateBottomPadding(), panel) {
-        Column {
-            CollapsibleValue(state.notice, Modifier.pageSideInset()) {
-                PageNotice(
-                    Res.drawable.symbol_cloud_off,
-                    it,
-                    Modifier.padding(top = Sizes.chipOverhang, bottom = PageTokens.rowGap),
-                )
+    PanelOverPage(room, padding.barReach(), panel) {
+        Box {
+            Column {
+                CollapsibleValue(state.notice, Modifier.pageSideInset()) {
+                    PageNotice(
+                        Res.drawable.symbol_cloud_off,
+                        it,
+                        Modifier.padding(top = Sizes.chipOverhang, bottom = PageTokens.rowGap),
+                    )
+                }
+                ComposeContent(state, copies.shown, Modifier.weight(1f).pageSideInset(), padding, room)
             }
-            ComposeContent(state, copies.shown, Modifier.weight(1f).pageSideInset(), padding, room)
+            BarFade(padding.calculateBottomPadding())
         }
     }
 }

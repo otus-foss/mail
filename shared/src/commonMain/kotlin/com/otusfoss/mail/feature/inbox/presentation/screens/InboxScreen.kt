@@ -84,6 +84,7 @@ fun InboxScreen(
                         .belowControlPanel()
                         // What an open message or an overlay covers, accessibility services skip too.
                         .hiddenWhen(rows.opened != null),
+                    fades = false,
                 ) { barPadding ->
                     UnderAccountSwitcher(page, headerActions.overlays, barPadding) { panelSize ->
                         // Message rows reach the screen edges so a swipe's color does; everything else keeps the inset.
@@ -91,6 +92,7 @@ fun InboxScreen(
                             status.loading,
                             rowsShown = sorted.messages.isNotEmpty(),
                             onRefresh,
+                            barRoom = barPadding.calculateBottomPadding(),
                             holdInset = selecting != null,
                             expansion = headerActions.expansion,
                             panel = { collapse, modifier ->
