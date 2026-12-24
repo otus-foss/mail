@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -78,7 +79,10 @@ fun TemplateEditorScreen(
         },
         action = if (editor.isStored) deleteAction { editor.delete()?.let(onDeleted) } else null,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(PageTokens.contentInset)) {
+        Column(
+            Modifier.padding(top = PageTokens.rowGap),
+            verticalArrangement = Arrangement.spacedBy(PageTokens.contentInset),
+        ) {
             InputField(
                 "Name",
                 editor.name,
