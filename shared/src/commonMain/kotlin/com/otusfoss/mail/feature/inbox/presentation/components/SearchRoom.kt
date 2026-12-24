@@ -67,7 +67,7 @@ internal fun SearchRoomContent(room: SearchRoom) {
 @Composable
 internal fun searchRoomHeight(typed: Boolean): Dp {
     if (!typed) {
-        return QuickViewTokens.moduleGap + Sizes.touchTarget + PanelTokens.handleRoom
+        return QuickViewTokens.topGap + Sizes.touchTarget + PanelTokens.handleRoom
     }
     val window =
         with(LocalDensity.current) {
