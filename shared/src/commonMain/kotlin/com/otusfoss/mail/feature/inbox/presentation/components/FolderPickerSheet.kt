@@ -16,9 +16,12 @@ import com.otusfoss.core.designsystem.shared.filters.components.FilterSection
 import com.otusfoss.core.designsystem.shared.folders.elements.FolderGlyph
 import com.otusfoss.core.designsystem.shared.overlays.components.ListSheet
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.rows.components.AccountGroupRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
 import com.otusfoss.core.designsystem.theme.tokens.controls.ControlTokens
+import com.otusfoss.core.designsystem.theme.tokens.selection.FilterTokens
 import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.pathText
@@ -82,7 +85,7 @@ internal fun FolderPickerSheet(
             if (options.accounts.size > 1) {
                 AccountGroupRow(account.name, account.avatar, open, { shown ->
                     foldedAccounts = if (shown) foldedAccounts - account.id else foldedAccounts + account.id
-                })
+                }, Modifier.sheetRowInset())
             }
             if (open) {
                 FolderRows(account, query, collapsed, shown, options, edit) { key, fold ->
@@ -99,7 +102,7 @@ private fun AlsoIncludeBins(
     draft: InboxFilters,
     onEdit: FilterEdit,
 ) {
-    FilterSection("Also include") {
+    FilterSection("Also include", Modifier.sheetInset()) {
         BIN_ROLES.forEach { role ->
             val on = role in draft.includedBins
             Chip(
@@ -143,7 +146,7 @@ private fun FolderRows(
                 } else {
                     null
                 },
-        ) { FolderGlyph(folder.color, icon = folder.icon, size = ControlTokens.chipIconSize) }
+        ) { FolderGlyph(folder.color, icon = folder.icon, size = FilterTokens.valueIconSize) }
     }
 }
 

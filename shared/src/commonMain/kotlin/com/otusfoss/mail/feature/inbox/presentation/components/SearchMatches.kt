@@ -1,7 +1,6 @@
 package com.otusfoss.mail.feature.inbox.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,14 +24,13 @@ import com.otusfoss.core.designsystem.resources.symbol_search
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBar
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarAction
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.rows.components.FoldingSection
 import com.otusfoss.core.designsystem.shared.rows.components.SectionFold
 import com.otusfoss.core.designsystem.shared.rows.components.rememberSectionFold
 import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
 import com.otusfoss.core.designsystem.theme.tokens.layout.QuickViewTokens
-import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.InboxTokens
 import com.otusfoss.mail.core.mail.EmailAddressKey
@@ -86,7 +84,7 @@ internal fun SearchMatches(
         // Mail needs its caption only to set it apart from the people above it.
         if (people.isNotEmpty()) {
             SearchPeople(room, people, looksLikeAddress(query), fold)
-            SectionCaption("Mail", Modifier.sheetInset())
+            SectionCaption("Mail", Modifier.sheetRowInset())
         }
         SearchMail(room, hits, Modifier.weight(1f))
     }
@@ -105,7 +103,7 @@ private fun SearchPeople(
     fold: SectionFold,
 ) {
     val state = room.state
-    FoldingSection("People", fold, Modifier.sheetInset()) {
+    FoldingSection("People", fold, Modifier.sheetRowInset()) {
         ScrollingFaces(
             people.map { person ->
                 QuickFace(
@@ -140,12 +138,7 @@ private fun SearchMail(
         verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
     ) {
         if (hits.isEmpty()) {
-            // In line with the captions, which sit further in than the rows.
-            item(key = EMPTY_KEY) {
-                Box(
-                    Modifier.padding(horizontal = SheetTokens.inset - InboxTokens.pageInset),
-                ) { PageNote(room.loaded.status.emptySearchNote) }
-            }
+            item(key = EMPTY_KEY) { PageNote(room.loaded.status.emptySearchNote) }
         }
         items(hits, key = { it.id }) { message ->
             val model =

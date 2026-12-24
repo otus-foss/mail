@@ -23,8 +23,7 @@ import com.otusfoss.core.designsystem.shared.contacts.components.letterIndexHand
 import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
 import com.otusfoss.core.designsystem.shared.rows.components.EntryTaps
 import com.otusfoss.core.designsystem.shared.rows.components.rowSelection
-import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
-import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
+import com.otusfoss.core.designsystem.shared.rows.elements.ListCaption
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
@@ -102,7 +101,7 @@ private fun LazyListScope.groupRows(
     actions: ContactListActions,
 ) {
     if (content.groups.isEmpty()) return
-    item("groups") { SectionCaption("Groups", Modifier.padding(top = PageTokens.rowGap)) }
+    item("groups") { ListCaption("Groups") }
     val groupKeys = content.groups.map { it.key }
     itemsIndexed(content.groups, key = { _, group -> "group:${group.key}" }) { index, group ->
         ListRow(
@@ -131,12 +130,7 @@ private fun LazyListScope.letterSections(
         }
     sections.forEach { (letter, people) ->
         item("letter:$letter") {
-            SectionCaption(
-                letter,
-                Modifier
-                    .padding(top = PageTokens.rowGap)
-                    .letterIndexHandle(letterIndex, letter, indexLetters, onJump),
-            )
+            ListCaption(letter, Modifier.letterIndexHandle(letterIndex, letter, indexLetters, onJump))
         }
         val keys = people.map { it.main.key }
         itemsIndexed(people, key = { _, person -> person.main.key.toString() }) { index, person ->

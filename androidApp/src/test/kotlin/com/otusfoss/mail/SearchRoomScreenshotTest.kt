@@ -5,6 +5,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -27,11 +29,27 @@ class SearchRoomScreenshotTest {
     @Test
     fun filterChips() = compose.screenshot("search_room/chips")
 
+    /** People first, then the mail that matches. */
+    @Test
+    fun typedName() {
+        compose.searchField().performTextInput("gra")
+        compose.screenshot("search_room/typed")
+    }
+
     @Test
     fun peopleSheet() {
         compose.onNodeWithText("People").performClick()
         compose.pickRow("grace.hopper@example.org").performClick()
         compose.screenshot("search_room/people")
+    }
+
+    @Test
+    fun peopleSheetInLight() {
+        compose.showControlInbox(palette(ThemeBase.Light))
+        compose.openSearch()
+        compose.onNodeWithText("People").performClick()
+        compose.pickRow("grace.hopper@example.org").performClick()
+        compose.screenshot("search_room/people_light")
     }
 
     @Test
@@ -54,6 +72,7 @@ class SearchRoomScreenshotTest {
         compose.onNodeWithContentDescription("All filters").performClick()
         compose.onNodeWithContentDescription("Folders, Any, opens page").performScrollTo().performClick()
         compose.waitForText("Spam")
+        compose.pickRow("Acme").performScrollTo().performClick()
         compose.screenshot("search_room/folders_sheet")
     }
 }
