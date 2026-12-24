@@ -50,10 +50,13 @@ class ComposeAttachmentScreenTest {
 
     private val photo = png(PHOTO_WIDTH, PHOTO_HEIGHT)
 
+    /** Why the server refuses each type of file, if it does. */
+    private val failures = mutableMapOf("video/quicktime" to UploadFailure.TooLarge)
+
     private val files =
         listOf(
             PickedFile("Whiteboard.png", "image/png", photo.size.toLong()) { photo },
-            PickedFile("Quarterly plan.pdf", "application/pdf", 1_572_864) { ByteArray(0) },
+            PickedFile("Quarterly plan.pdf", PDF, 1_572_864) { ByteArray(0) },
             PickedFile("Site walkthrough.mov", "video/quicktime", 734_003_200) { ByteArray(0) },
         )
 
@@ -85,7 +88,7 @@ class ComposeAttachmentScreenTest {
     }
 
     @Test
-    fun aTallImageShowsTheGuideLabelsUnderItWhileItsTopIsScrolledAway() {
+    fun aTallImageShowsTheGuideLabelsUnderIt() {
         val tall = png(PHOTO_HEIGHT, PHOTO_WIDTH * 3)
         open(listOf(PickedFile("Screenshot.png", "image/png", tall.size.toLong()) { tall }))
         attach("Screenshot.png")
@@ -103,6 +106,19 @@ class ComposeAttachmentScreenTest {
         }
         compose.screenshot("compose/attachment_drag_tall")
         handle.performTouchInput { up() }
+    }
+
+    @Test
+    fun aFailedUploadTriesAgainWhenItsChipIsTapped() {
+        failures[PDF] = UploadFailure.Failed
+        open(files.drop(1))
+        compose.onNodeWithContentDescription("Attach").performClick()
+        compose.onNodeWithText("Couldn't upload").assertExists()
+        compose.screenshot("compose/attachment_failed")
+        failures -= PDF
+        compose.onNodeWithContentDescription("Quarterly plan.pdf, Couldn't upload").performClick()
+        compose.onNodeWithContentDescription("Quarterly plan.pdf, 1.5 MB").assertExists()
+        compose.onNodeWithText("Retry").assertDoesNotExist()
     }
 
     @Test
@@ -143,11 +159,8 @@ class ComposeAttachmentScreenTest {
                                 TwoAccountDrafts(),
                                 { _, _ -> emptyList() },
                                 uploads = { account, _, type ->
-                                    if (type.startsWith("video/")) {
-                                        Result.failure(UploadException(UploadFailure.TooLarge))
-                                    } else {
-                                        Result.success(AttachmentBlob(account, "b1"))
-                                    }
+                                    failures[type]?.let { Result.failure(UploadException(it)) }
+                                        ?: Result.success(AttachmentBlob(account, "b1"))
                                 },
                                 files = { files },
                             ),
@@ -177,6 +190,7 @@ class ComposeAttachmentScreenTest {
             .pngBytes()
 
     private companion object {
+        const val PDF = "application/pdf"
         const val PHOTO_WIDTH = 640
         const val PHOTO_HEIGHT = 400
         const val PHOTO_COLOR = 0xFF4F7A9A.toInt()
