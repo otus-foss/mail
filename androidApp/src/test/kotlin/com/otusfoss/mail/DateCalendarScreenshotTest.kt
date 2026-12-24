@@ -3,7 +3,6 @@ package com.otusfoss.mail
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.presentation.DateEvents
@@ -153,7 +152,7 @@ class DateCalendarScreenshotTest {
 
     private fun tap(text: String) {
         compose.waitForNode(hasText(text))
-        compose.onNodeWithText(text).performClick()
+        compose.onNodeWithText(text).clickWithoutTouch()
     }
 
     private fun shot(

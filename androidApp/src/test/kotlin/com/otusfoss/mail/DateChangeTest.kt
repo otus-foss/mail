@@ -58,7 +58,7 @@ class DateChangeTest {
     ) {
         compose.showDated(message, dateContext(listOf(message), dates, today))
         compose.waitForNode(tap)
-        compose.onNode(tap).performClick()
+        compose.onNode(tap).clickWithoutTouch()
         compose.waitForNode(sheet)
     }
 

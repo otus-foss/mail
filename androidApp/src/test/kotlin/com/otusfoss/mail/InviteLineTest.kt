@@ -3,7 +3,6 @@ package com.otusfoss.mail
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
@@ -13,7 +12,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
@@ -104,8 +102,7 @@ class InviteLineTest {
     @Test
     fun tappingTheItemOpensTheDayWhereItCanBeAnsweredToo() {
         val invites = show(invite)
-        // Without a touch, whose ripple fades in real time under the card's edge.
-        compose.onNodeWithText("Free").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Free").clickWithoutTouch()
         compose.onNodeWithText("Free, 30 min after Lunch with Nina").assertIsDisplayed()
         compose.onNode(event).assertIsDisplayed()
         compose.screenshot("read/invite_open")
