@@ -10,12 +10,13 @@ import com.otusfoss.core.jmap.calendars.Calendar
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.CalendarEventType
 import com.otusfoss.core.jmap.calendars.CalendarType
+import com.otusfoss.core.jmap.calendars.InvitationFile
 import com.otusfoss.core.jmap.calendars.ParseEventsMethod
 import com.otusfoss.core.jmap.calendars.ParticipantIdentity
 import com.otusfoss.core.jmap.calendars.ParticipantIdentityType
+import com.otusfoss.core.jmap.calendars.singleEvent
 import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.mail.core.calendars.data.calendarAccount
-import com.otusfoss.mail.core.calendars.data.singleEvent
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.feature.read.domain.Invite
@@ -57,7 +58,7 @@ class JmapInvites(
         answer: InviteAnswer?,
     ): Boolean =
         change(source) { accountId, lookup ->
-            if (lookup.cancelled) null else lookup.saving(accountId, calendarId, answer)
+            lookup.file.takeUnless { it.cancelled }?.set(accountId, calendarId, answer)
         }
 
     override suspend fun move(
@@ -66,12 +67,16 @@ class JmapInvites(
     ): Boolean =
         change(source) { accountId, lookup ->
             val target = buildJsonObject { put("calendarIds", JsonObject(mapOf(calendarId to JsonPrimitive(true)))) }
-            lookup.stored?.id?.let { SetMethod(CalendarEventType, accountId, update = mapOf(it to target)) }
+            lookup.file.stored
+                ?.id
+                ?.let { SetMethod(CalendarEventType, accountId, update = mapOf(it to target)) }
         }
 
     override suspend fun remove(source: InviteFile): Boolean =
         change(source) { accountId, lookup ->
-            lookup.stored?.id?.let { SetMethod(CalendarEventType, accountId, destroy = listOf(it)) }
+            lookup.file.stored
+                ?.id
+                ?.let { SetMethod(CalendarEventType, accountId, destroy = listOf(it)) }
         }
 
     /** Looks [source] up again and sends the [set] for it; false when there is none or it is refused. */
@@ -102,7 +107,7 @@ class JmapInvites(
                 identities = call(GetMethod(ParticipantIdentityType, id))
             }
         val parsed = response[events].singleEvent()?.takeIf { it.method in InviteLookup.METHODS } ?: return null
-        return InviteLookup(parsed, storedCopy(parsed, zone()), response[calendars].list, response[identities].list)
-            .takeUnless { it.ownEvent }
+        val file = InvitationFile(parsed, storedCopy(parsed, zone()), response[identities].list)
+        return InviteLookup(file, response[calendars].list).takeUnless { file.ownEvent }
     }
 }
