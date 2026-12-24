@@ -51,7 +51,7 @@ Primary.
 common Kotlin: deterministic, no network, no model. Each step decides only when its evidence is
 clear, and the first step that decides wins:
 
-1. **Your choice for the sender.** "Categorize sender…" puts all mail from one address in a
+1. **Your choice for the sender.** "Categorize sender" puts all mail from one address in a
    category, like Apple's Categorize Sender. It is applied when the list shows the message, not
    stored in the verdict, so changing it takes effect at once (`InboxCategories.placement`).
 2. **schema.org markup** in an opened body, JSON-LD `@type` or microdata `itemtype`: `Order`,
@@ -96,7 +96,7 @@ Every verdict keeps its reasons as `CategoryReason`s, a kind and the fact it res
 header names, the schema.org type, the listed domain, or the words found. The Read view's ⋯ menu
 offers **Why is this in Transactions?**, which opens a sheet with the reasons as sentences, for
 example "In Newsletters & promotions. It has mailing list headers: List-Unsubscribe. Its subject
-or text says “% off”." The same sheet is **Categorize sender…**: Automatic, or one of the shown
+or text says “% off”." The same sheet is **Categorize sender**: Automatic, or one of the shown
 categories.
 
 ## What the device reads

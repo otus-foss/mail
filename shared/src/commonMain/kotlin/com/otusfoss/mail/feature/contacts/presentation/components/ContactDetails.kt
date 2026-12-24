@@ -214,14 +214,14 @@ private fun GroupMember(
             person.avatar,
             EntryTaps({ onOpen(person.main.key) }, onRemove?.let { { open = true } }),
         )
-        if (open && onRemove != null) {
+        if (onRemove != null) {
             val remove =
                 OptionsItem.Action(
                     UiAction("Remove from group", Res.drawable.symbol_group_remove, onClick = {
                         onRemove(person)
                     }),
                 )
-            OptionsMenu(listOf(remove)) { open = false }
+            OptionsMenu(listOf(remove), open) { open = false }
         }
     }
 }
