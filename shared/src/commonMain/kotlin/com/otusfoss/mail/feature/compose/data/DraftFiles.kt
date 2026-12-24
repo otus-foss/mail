@@ -29,6 +29,9 @@ internal class DraftFiles {
     private val lock = Mutex()
     private val newest = mutableMapOf<FileKey, String>()
 
+    /** The blob ids each held send was stored with, by the login and the copy's Email id. */
+    private val held = mutableMapOf<Pair<String, String>, List<String>>()
+
     /** Creates [email] as [creationId] with the newest ids of its files. */
     suspend fun create(
         account: MailAccount,
@@ -50,13 +53,39 @@ internal class DraftFiles {
         account: MailAccount,
         email: JsonObject,
         copy: String,
+    ): Boolean = learn(account, email.blobIds(), copy)
+
+    private suspend fun learn(
+        account: MailAccount,
+        sent: List<String>,
+        copy: String,
     ): Boolean {
-        val sent = email.blobIds()
         val stored = if (sent.isEmpty()) emptyList() else account.filesIn(copy)
         if (stored?.size != sent.size) return false
         // The server lists the parts in the order they were sent (RFC 8621, section 4.1.4).
         lock.withLock { newest += sent.map { FileKey(account.login.id, it) }.zip(stored) }
         return true
+    }
+
+    /**
+     * Remembers what [email] was stored as [copy] with, for [learnHeld]. A held send asks the server
+     * nothing more, since Undo waits for it to return.
+     */
+    suspend fun hold(
+        account: MailAccount,
+        email: JsonObject,
+        copy: String,
+    ) {
+        val sent = email.blobIds()
+        if (sent.isNotEmpty()) lock.withLock { held[account.login.id to copy] = sent }
+    }
+
+    /** [learn]s the ids of the files in [copy], a held send that became a draft again. */
+    suspend fun learnHeld(
+        account: MailAccount,
+        copy: String,
+    ) {
+        lock.withLock { held.remove(account.login.id to copy) }?.let { learn(account, it, copy) }
     }
 
     /** Downloads the file Write knows as [blobId], by its newest id or else by that one. */

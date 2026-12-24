@@ -75,7 +75,7 @@ private class SearchableMessage(
 }
 
 /** Whether the message meets everything [search] asks but its terms. */
-private fun MailMessage.meets(search: InboxSearch): Boolean =
+internal fun MailMessage.meets(search: InboxSearch): Boolean =
     (search.senders.isEmpty() || sender.address in search.senders) &&
         (!search.withFiles || attributes.attachments.isNotEmpty()) &&
         (search.dateStart == null || received.date >= search.dateStart) &&

@@ -22,14 +22,9 @@ data class NewMail(
     val receivedAt: Instant,
     /**
      * The To and Cc addresses and those the server delivered it to, which name the user's address
-     * for Bcc and list mail, for previews chosen per address.
+     * for Bcc and list mail, for previews chosen per address; null when the device cannot tell them all.
      */
-    val recipients: List<String> = emptyList(),
-    /**
-     * Whether [recipients] may lack addresses, left out to fit [encoded] or never read, so previews
-     * count it as sent to any address.
-     */
-    val recipientsPartial: Boolean = false,
+    val recipients: List<String>? = emptyList(),
     /** The roles of its account's mailboxes, such as Archive, which decide the alert's buttons. */
     val mailboxRoles: Set<MailboxRole> = emptySet(),
     /** Whether its account can send, so the alert can offer Reply. */
@@ -47,20 +42,17 @@ data class NewMail(
 ) {
     /**
      * This alert as one line of JSON. WorkManager throws above 10,240 bytes, so the words are cut
-     * short and a long list of addresses is left out whole, which [recipientsPartial] records.
+     * short and a long list of addresses is left out whole, as one the device cannot tell.
      */
     fun encoded(): String = Json.encodeToString(carried())
 
-    private fun carried(): NewMail {
-        val fits = recipients.sumOf { it.length + 1 } <= MAX_CARRIED_ADDRESSES
-        return copy(
+    private fun carried(): NewMail =
+        copy(
             sender = sender.cutTo(MAX_CARRIED_SENDER),
             subject = subject.cutTo(MAX_CARRIED_SUBJECT),
             preview = preview.cutTo(MAX_CARRIED_PREVIEW),
-            recipients = recipients.takeIf { fits }.orEmpty(),
-            recipientsPartial = recipientsPartial || !fits,
+            recipients = recipients?.takeIf { all -> all.sumOf { it.length + 1 } <= MAX_CARRIED_ADDRESSES },
         )
-    }
 
     companion object {
         // Alerts and their queued work outlive an update, so a field another build added or dropped

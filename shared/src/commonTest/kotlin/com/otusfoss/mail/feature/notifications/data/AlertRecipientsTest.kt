@@ -45,10 +45,7 @@ class AlertRecipientsTest {
             val mail = alerts.shown.single()
             val hiding =
                 PreviewChoices().withAddress(mail.loginId, "ada@example.org", NotificationPreviews.Hidden)
-            assertEquals(
-                NotificationPreviews.Hidden,
-                hiding.forMail(mail.loginId, mail.recipients, mail.recipientsPartial),
-            )
+            assertEquals(NotificationPreviews.Hidden, hiding.forMail(mail.loginId, mail.recipients))
             assertEquals(named, mail.recipients)
             assertEquals(named, ruled.single().to)
         }

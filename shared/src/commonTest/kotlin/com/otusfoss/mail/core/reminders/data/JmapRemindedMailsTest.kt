@@ -15,9 +15,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
+import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class JmapRemindedMailsTest {
@@ -87,32 +86,29 @@ class JmapRemindedMailsTest {
         }
 
     @Test
-    fun itNamesTheAddressItWasDeliveredToAndSaysSoWhenItCannotTell() =
+    fun mailToAListNamesTheAddressItWasDeliveredTo() =
         runTest {
-            val headers =
-                """{"to": [{"email": "list@lists.example.org"}],
-                    "header:Delivered-To:asAddresses:all": [[{"email": "ada@example.org"}]],
-                    "header:X-Original-To:asAddresses:all": [], "id""""
-            val delivered = email("a").replace("{\"id\"", headers)
+            val copies = """[[{"email": "secret@home"}], [{"email": "old@home"}]]"""
+            val delivered = """"header:Delivered-To:asAddresses:all": $copies"""
+            val found = assertIs<MailLookup.Found>(holding(email("a", more = ", $delivered")).find(due)).mail
+            assertEquals(listOf("team@example.org", "secret@home"), found.recipients)
+        }
 
-            val found = assertIs<MailLookup.Found>(holding(delivered).find(due)).mail
-
-            assertEquals(listOf("list@lists.example.org", "ada@example.org"), found.recipients)
-            assertFalse(found.recipientsPartial)
-
-            // The device's copy of a list was read without the delivery headers.
+    @Test
+    fun aCachedRowCannotTellEveryAddressItWentTo() =
+        runTest {
             cache.write(ADA_LOGIN.id) { put(CacheKind.Email, "m1", email("a")) }
-            val offline = mails { throw IOException("offline") }
-            assertTrue(assertIs<MailLookup.Found>(offline.find(due)).mail.recipientsPartial)
+            assertNull(assertIs<MailLookup.Found>(mails { throw IOException("offline") }.find(due)).mail.recipients)
         }
 
     @Test
     fun aMailTheServerNamesNoDeliveryHeaderForHidesNoMoreThanItsFirstAlert() =
         runTest {
-            val asNull = email("a").replace("{\"id\"", """{"header:Delivered-To:asAddresses:all": null, "id"""")
+            val asNull = email("a", more = """, "header:Delivered-To:asAddresses:all": null""")
 
             for (answered in listOf(email("a"), asNull)) {
-                assertFalse(assertIs<MailLookup.Found>(holding(answered).find(due)).mail.recipientsPartial)
+                val found = assertIs<MailLookup.Found>(holding(answered).find(due)).mail
+                assertEquals(listOf("team@example.org"), found.recipients)
             }
         }
 
@@ -132,8 +128,10 @@ class JmapRemindedMailsTest {
     private fun email(
         box: String,
         keywords: String = "",
+        more: String = "",
     ) = """{"id": "m1", "threadId": "t1", "mailboxIds": {"$box": true}, "keywords": {$keywords}, "subject": "Lunch",
-        "from": [{"name": "Grace", "email": "grace@example.org"}], "receivedAt": "2026-10-01T09:00:00Z"}"""
+        "from": [{"name": "Grace", "email": "grace@example.org"}], "receivedAt": "2026-10-01T09:00:00Z",
+        "to": [{"email": "team@example.org"}]$more}"""
 
     private companion object {
         const val FOLDERS =

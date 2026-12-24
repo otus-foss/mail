@@ -12,12 +12,11 @@ import com.otusfoss.core.jmap.JmapResponse
 import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
-import com.otusfoss.mail.core.mail.DELIVERED_TO_PROPERTY
+import com.otusfoss.mail.core.mail.DELIVERY_PROPERTIES
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.MailAccount
-import com.otusfoss.mail.core.mail.ORIGINAL_TO_PROPERTY
 import com.otusfoss.mail.core.mail.ThreadType
 import com.otusfoss.mail.core.mail.isMuted
 import com.otusfoss.mail.core.mail.mailAccount
@@ -271,10 +270,8 @@ class JmapNewMailChecker(
                 "subject",
                 "preview",
                 "receivedAt",
-                DELIVERED_TO_PROPERTY,
-                ORIGINAL_TO_PROPERTY,
                 LIST_ID_PROPERTY,
-            )
+            ) + DELIVERY_PROPERTIES
         val MEMBER_PROPERTIES = listOf("id", "threadId", "keywords", "receivedAt")
 
         /** One per process, since each run builds its own checker. */

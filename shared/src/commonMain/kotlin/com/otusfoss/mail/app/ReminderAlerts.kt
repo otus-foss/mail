@@ -73,7 +73,6 @@ private fun ReturnedMail.alert(
         mail.preview,
         receivedAt = reminder.at,
         recipients = ownSide(),
-        recipientsPartial = mail.recipientsPartial,
         mailboxRoles = if (mail.inInbox) mail.mailboxRoles else mail.mailboxRoles - MailboxRole.Archive,
         canSend = mail.canSend,
         draft = reminder.draft,
@@ -98,8 +97,8 @@ private fun ReturnedMail.lines(): Pair<String, String> {
     }
 }
 
-/** The addresses that can be the user's, whose preview setting the alert follows. */
-private fun ReturnedMail.ownSide(): List<String> =
+/** The addresses that can be the user's, whose preview setting the alert follows; null when not all are known. */
+private fun ReturnedMail.ownSide(): List<String>? =
     if (unanswered) listOfNotNull(mail.sender?.address) else mail.recipients
 
 /**

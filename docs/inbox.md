@@ -93,7 +93,7 @@ Show all or the keyboard's search key puts every result in the list under the fi
 People, Date, and Accounts pills. The chevron closes search. The filter panel and the account
 switcher open inside the panel the same way, over a scrim, with a grab handle; back, a tap
 outside, or a swipe up closes them. The action bar stays bright above the scrim and keeps working. While rows are selected the header shows ✕, "N selected",
-and Select all.
+and Select all, which selects the rows the search and the filters show.
 
 ## Strips above the list
 
@@ -187,7 +187,9 @@ conversations of each account.
 The server matches whole words in full bodies and the device any part of a word in what a row holds,
 so either can find mail the other misses. `FoundMail` names the conversations the server found, and
 those match without the device checking the text again. While the text's end changes, the last answer
-stays until the next one arrives, so rows do not leave and come back between two letters.
+stays until the next one arrives, so rows do not leave and come back between two letters. The server
+can find a conversation by an older email than the one its row shows, such as one by the person
+searched for. The row then shows the email that was found, whichever answer came first.
 
 Until the server answers, a search without matches says "Searching mail". When an account cannot be
 reached, the search says so in place of "No matching mail". The Show button names no number while

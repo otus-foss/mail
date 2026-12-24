@@ -9,12 +9,11 @@ import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.MailCache
-import com.otusfoss.mail.core.mail.DELIVERED_TO_PROPERTY
+import com.otusfoss.mail.core.mail.DELIVERY_PROPERTIES
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.MailAccount
-import com.otusfoss.mail.core.mail.ORIGINAL_TO_PROPERTY
 import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.core.mail.objects
@@ -84,7 +83,7 @@ internal class JmapRemindedMails(
     private companion object {
         val PROPERTIES =
             listOf("id", "threadId", "mailboxIds", "keywords", "from", "to", "cc", "subject", "preview", "receivedAt") +
-                listOf(LIST_ID_PROPERTY, DELIVERED_TO_PROPERTY, ORIGINAL_TO_PROPERTY)
+                DELIVERY_PROPERTIES + LIST_ID_PROPERTY
     }
 }
 
@@ -106,16 +105,15 @@ private fun EmailObject.lookup(
                 from?.firstOrNull()?.toSender(reminder.loginId),
                 subject.orEmpty().displayLine(),
                 preview.displayText(),
-                (to.orEmpty() + cc.orEmpty()).map { it.email } + deliveredAddresses,
+                // As the mail's first alert does, take the server's word that there is no such header.
+                // The device's copy may have been read without asking for them.
+                alertRecipients.takeIf { fromServer || deliveredTo != null || originalTo != null },
                 inInbox = holding.any { it.role == MailboxRole.Inbox },
                 mailboxRoles = folders.mapNotNull { it.role }.toSet(),
                 canSend,
                 threadId,
                 arrived = received,
                 fromList = listId != null,
-                // As the mail's first alert does, take the server's word that there is no such header.
-                // The device's copy may have been read without asking for them.
-                recipientsPartial = !fromServer && deliveredTo == null && originalTo == null,
             ),
         )
     }

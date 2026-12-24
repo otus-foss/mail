@@ -104,11 +104,13 @@ private suspend fun MailAccount.liveSubmissions(
 
 /**
  * Marks the copy of a canceled [message] as a draft again, back in Drafts if it moved to Sent,
- * and then takes back the mark its send gave the original it answered.
+ * and then takes back the mark its send gave the original it answered. Write can open the copy
+ * then, so [files] learns what the server calls its files.
  */
 internal suspend fun MailAccount.restoreCanceledDraft(
     message: SentMessage,
     changes: EmailChangeQueue,
+    files: DraftFiles,
 ) {
     val emailId = message.emailId
     val patch =
@@ -121,6 +123,8 @@ internal suspend fun MailAccount.restoreCanceledDraft(
         if (emailId !in restored.updated || emailId in restored.notUpdated) throw DraftRestoreException()
     } catch (error: JmapException) {
         throw DraftRestoreException(error)
+    } finally {
+        files.learnHeld(this, emailId)
     }
     message.marked?.let { changes.mark(login.id, it, on = false) }
 }
@@ -132,9 +136,10 @@ internal suspend fun MailAccount.restoreCanceledDraft(
 internal suspend fun MailAccount.restoredAfterCancel(
     message: SentMessage,
     changes: EmailChangeQueue,
+    files: DraftFiles,
 ): SendCancel {
     try {
-        restoreCanceledDraft(message, changes)
+        restoreCanceledDraft(message, changes, files)
     } catch (expected: DraftRestoreException) {
         // The send is gone all the same.
     }

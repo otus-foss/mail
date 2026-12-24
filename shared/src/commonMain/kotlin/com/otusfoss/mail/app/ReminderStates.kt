@@ -15,6 +15,7 @@ import com.otusfoss.mail.core.reminders.domain.drop
 import com.otusfoss.mail.core.reminders.domain.isAbout
 import com.otusfoss.mail.core.reminders.presentation.ReminderChoice
 import com.otusfoss.mail.core.reminders.presentation.ReminderEdits
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.settings.domain.InboxContents
 import com.otusfoss.mail.feature.folders.presentation.account
 import com.otusfoss.mail.feature.inbox.presentation.mailScope
@@ -92,6 +93,9 @@ internal class ReminderStates(
             }
         }
     }
+
+    /** The reminder that brought [mail] back; null when none did. */
+    suspend fun returned(mail: MessageKey): Reminder? = kept.load()[mail]?.takeUnless { it.waits }
 
     /** The reminders that brought [message] back. */
     fun returned(message: MailMessage): List<Reminder> =

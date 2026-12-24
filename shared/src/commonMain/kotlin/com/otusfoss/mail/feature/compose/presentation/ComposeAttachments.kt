@@ -12,6 +12,7 @@ import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,7 +31,7 @@ class ComposeAttachments(
     services: ComposeAttachmentServices,
     private val scope: CoroutineScope,
     private val body: RichText,
-    private val accountId: () -> String,
+    private val accountId: () -> String?,
     private val attachments: () -> List<DraftAttachment>,
     private val change: ((List<DraftAttachment>) -> List<DraftAttachment>) -> Unit,
     initialSources: Map<String, PickedFile> = emptyMap(),
@@ -61,7 +62,7 @@ class ComposeAttachments(
 
     /** Whether [attachment] is still on its way to the draft's account. */
     fun uploading(attachment: DraftAttachment): Boolean =
-        !attachment.uploadedTo(accountId()) && attachment.id !in failures
+        accountId()?.let { !attachment.uploadedTo(it) && attachment.id !in failures } ?: false
 
     /** Lets the user pick files and attaches each of them. */
     fun attach() {
@@ -124,7 +125,7 @@ class ComposeAttachments(
     suspend fun follow() =
         coroutineScope {
             launch {
-                snapshotFlow(accountId).collect { account ->
+                snapshotFlow(accountId).filterNotNull().collect { account ->
                     val (there, missing) = attachments().partition { it.uploadedTo(account) }
                     there.forEach { transfers.end(it.id) }
                     missing.forEach { retry(it.id) }
