@@ -77,7 +77,6 @@ private fun DraftAttachment.options(
                 }),
             ),
         )
-        add(OptionsItem.Divider)
         add(
             OptionsItem.Action(
                 UiAction("Remove image", Res.drawable.symbol_delete, onClick = {

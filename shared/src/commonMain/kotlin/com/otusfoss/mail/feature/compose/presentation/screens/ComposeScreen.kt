@@ -219,7 +219,7 @@ private fun options(
             ),
         ),
         OptionsItem.Toggle("Signature", Res.drawable.symbol_signature, state.signatureOn, state::showSignature),
-        OptionsItem.Divider,
+        OptionsItem.Space,
         OptionsItem.Action(UiAction("Discard draft", Res.drawable.symbol_delete, onClick = menu.discard)),
     )
 
