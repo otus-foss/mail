@@ -41,7 +41,8 @@ internal val previewHtml =
 /** Mail to preview among the rest of the inbox, dated so both show without scrolling. */
 internal val previewMail: List<MailMessage> = ControlPanelFixtures.messages + previewText + previewHtml
 
-private val folders =
+/** The system folders mail can move to, so every action of a bar is on. */
+internal val systemFolders =
     listOf(
         MoveTarget("in", listOf("Inbox"), MailboxRole.Inbox),
         MoveTarget("ar", listOf("Archive"), MailboxRole.Archive),
@@ -70,7 +71,7 @@ internal fun PreviewInbox(
                         previewBody =
                             PreviewBody { message, onLoaded -> MessagePreviewBody(message, context, onLoaded) }
                     },
-                messageActions = ReadViewFixtures.actions(folders),
+                messageActions = ReadViewFixtures.actions(systemFolders),
             )
         }
     }

@@ -85,13 +85,10 @@ class ControlPanelScreenshotTest {
     }
 
     @Test
-    fun selecting() {
-        compose.showControlInbox()
-        compose.startSelecting("Q4 launch plan")
-        compose.onNodeWithText("Notes from Thursday").performClick()
-        compose.onNodeWithText("Launch numbers").performClick()
-        compose.screenshot("control_panel/selecting")
-    }
+    fun selecting() = selectThree("control_panel/selecting", ThemeBase.Otus)
+
+    @Test
+    fun selectingInLight() = selectThree("control_panel/selecting_light", ThemeBase.Light)
 
     @Test
     fun accountSwitcherLeavesTheActionBarBright() {
@@ -125,6 +122,17 @@ class ControlPanelScreenshotTest {
         compose.screenshot("control_panel/settings_search_50")
         compose.mainClock.autoAdvance = true
         compose.screenshot("control_panel/settings_search_100")
+    }
+
+    private fun selectThree(
+        name: String,
+        base: ThemeBase,
+    ) {
+        compose.showControlInbox(palette(base), actions = ReadViewFixtures.actions(systemFolders))
+        compose.startSelecting("Q4 launch plan")
+        compose.onNodeWithText("Notes from Thursday").performClick()
+        compose.onNodeWithText("Launch numbers").performClick()
+        compose.screenshot(name)
     }
 
     private companion object {
