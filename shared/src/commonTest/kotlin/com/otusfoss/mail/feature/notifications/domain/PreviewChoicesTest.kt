@@ -12,6 +12,13 @@ class PreviewChoicesTest {
             .withAddress("home", "private@example.com", NotificationPreviews.Device)
 
     @Test
+    fun mailWithUnknownAddressesHidesWhenOneOfThemWould() {
+        assertEquals(NotificationPreviews.Hidden, choices.forMail("home", null), "It may have gone to the boss address")
+        assertEquals(NotificationPreviews.Hidden, choices.forMail("work", null), "The login itself hides")
+        assertEquals(NotificationPreviews.Device, choices.forMail("other", null))
+    }
+
+    @Test
     fun anAddressWinsOverItsLoginWhichWinsOverAll() {
         assertEquals(NotificationPreviews.Device, choices.forMail("home", emptyList()))
         assertEquals(NotificationPreviews.Hidden, choices.forMail("work", listOf("someone@example.com")))
@@ -89,16 +96,16 @@ class PreviewChoicesTest {
     }
 
     @Test
-    fun aListThatMayLackAddressesCountsEveryChoiceThatHides() {
+    fun unknownAddressesCountEveryChoiceThatHides() {
         val choosing =
             PreviewChoices()
                 .withAddress("home", "ada@example.org", NotificationPreviews.Hidden)
                 .withAddress("work", "ada@example.org", NotificationPreviews.Device)
 
         assertEquals(NotificationPreviews.Device, choosing.forMail("home", emptyList()))
-        assertEquals(NotificationPreviews.Hidden, choosing.forMail("home", emptyList(), partial = true))
+        assertEquals(NotificationPreviews.Hidden, choosing.forMail("home", null))
         // Another login's choice and a choice that shows hide nothing.
-        assertEquals(NotificationPreviews.Device, choosing.forMail("work", emptyList(), partial = true))
+        assertEquals(NotificationPreviews.Device, choosing.forMail("work", null))
 
         val quietLogin =
             PreviewChoices()
@@ -106,10 +113,10 @@ class PreviewChoicesTest {
                 .withAddress("home", "ada@example.org", NotificationPreviews.Device)
 
         assertEquals(NotificationPreviews.Device, quietLogin.forMail("home", listOf("ada@example.org")))
-        assertEquals(NotificationPreviews.Hidden, quietLogin.forMail("home", listOf("ada@example.org"), partial = true))
+        assertEquals(NotificationPreviews.Hidden, quietLogin.forMail("home", null))
 
         val unclaimed = PreviewChoices(unclaimed = mapOf("ada@example.org" to NotificationPreviews.Hidden))
 
-        assertEquals(NotificationPreviews.Hidden, unclaimed.forMail("home", emptyList(), partial = true))
+        assertEquals(NotificationPreviews.Hidden, unclaimed.forMail("home", null))
     }
 }

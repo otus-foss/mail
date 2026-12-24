@@ -48,23 +48,23 @@ data class PreviewChoices(
      * login's own choice for it, else the login's choice, which falls back to the choice for all
      * mail, and the more private one wins. A wildcard address such as `*@example.org` covers every
      * address of its domain without a choice of its own. An [unclaimed] choice counts only when it
-     * hides, because its login is not known yet. A [partial] list may lack any address, so then
-     * every choice that hides counts.
+     * hides, because its login is not known yet. Null [recipients] are not all known, so any choice
+     * that hides one of the login's addresses hides the mail.
      */
     fun forMail(
         loginId: String,
-        recipients: List<String>,
-        partial: Boolean = false,
+        recipients: List<String>?,
     ): NotificationPreviews {
-        val addressed = recipients.map(String::lowercase)
         val own = addresses[loginId].orEmpty()
         val login = forLogin(loginId)
-        val missing = if (partial) own.values + unclaimed.values + login else emptyList()
-        val shown =
-            addressed.map { own.choiceFor(it) ?: login }.ifEmpty { listOf(login) } +
-                addressed.mapNotNull { unclaimed.choiceFor(it) }.filter { it == NotificationPreviews.Hidden } +
-                missing
-        return if (NotificationPreviews.Hidden in shown) NotificationPreviews.Hidden else NotificationPreviews.Device
+        val addressed = recipients?.map(String::lowercase)
+        val shown = addressed?.map { own.choiceFor(it) ?: login }?.ifEmpty { listOf(login) } ?: (own.values + login)
+        val undecided = addressed?.mapNotNull { unclaimed.choiceFor(it) } ?: unclaimed.values
+        return if (NotificationPreviews.Hidden in shown + undecided) {
+            NotificationPreviews.Hidden
+        } else {
+            NotificationPreviews.Device
+        }
     }
 
     /** What mail of [loginId] shows when no address choice applies. */

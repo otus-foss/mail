@@ -41,7 +41,8 @@ device shows the mail as always.
   the one that comes back first on top, with the time it does.
 
 A draft gets its reminder from **Remind me** in Write's ⋯ menu, once something is written. Mail
-saves the draft first and the page stays open. A draft that cannot be saved gets no reminder and no
+saves the draft first and the page stays open. A draft that was saved offline and reached the server
+since gets the reminder on the server's copy. A draft that cannot be saved gets no reminder and no
 toast. The draft stays in Drafts; at the time it is also at the top of the Inbox, and tapping the row
 or the notification opens it in Write.
 
@@ -138,7 +139,10 @@ Android 12 and later allow. A notification can come that much late on a phone in
 battery saver Android holds the alarm longer, at worst for hours on a phone that lies unused. The mail
 then comes back, with its notification, at the next run.
 
-A reminder's notification uses the "New mail" channel, look, preview settings, and buttons. Mail
+A reminder's notification uses the "New mail" channel, look, preview settings, and buttons. The
+preview settings of the addresses the mail went to count, and a mail whose recipients Mail does not
+know shows only "New mail" while any address of its account has that choice. Tapping the notification
+of a sent mail opens its conversation in the Inbox, and Reply answers the mail it names. Mail
 outside the inbox offers no Archive button, and a draft no buttons at all. A
 [one-time code](codes.md) is offered as on new mail and [ends](notifications.md#buttons) as in a
 list, so mail that comes back days later offers no dead code. It

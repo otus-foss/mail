@@ -164,6 +164,6 @@ internal fun EmailObject.toNewMail(
         preview = preview.displayText(),
         // One malformed date must not stop every later check.
         receivedAt = arrived ?: Clock.System.now(),
-        recipients = (to.orEmpty() + cc.orEmpty()).map { it.email } + deliveredAddresses,
+        recipients = alertRecipients,
     ).readForAlert(fromList = listId != null, findDates, arrived)
 }

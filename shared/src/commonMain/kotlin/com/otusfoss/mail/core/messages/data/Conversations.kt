@@ -6,6 +6,8 @@ import com.otusfoss.mail.core.mail.isAnswered
 import com.otusfoss.mail.core.mail.isFlagged
 import com.otusfoss.mail.core.mail.isSeen
 import com.otusfoss.mail.core.mail.receivedTime
+import com.otusfoss.mail.core.mailbox.MailFolder
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.FiledEmail
 import com.otusfoss.mail.core.messages.domain.MailConversation
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -23,7 +25,8 @@ import kotlinx.datetime.TimeZone
  * the newest of the thread in that mailbox, as `Email/query` with `collapseThreads` returns it.
  * [thread] holds the thread's emails; it may lack some, or be empty when the server sent none, and
  * then the row stands for its own email. The read and flag marks and the mailboxes cover the whole
- * conversation, so marking and moving the row act on what it shows.
+ * conversation, so marking and moving the row act on what it shows. A list across several mailboxes
+ * has one row for the thread, so the emails in the other ones, [alsoListed], are listed with it.
  */
 internal fun MailMessage.inConversation(
     row: EmailObject,
@@ -31,10 +34,13 @@ internal fun MailMessage.inConversation(
     mailboxId: String,
     view: ThreadView,
     zone: TimeZone,
+    alsoListed: List<MailFolder> = emptyList(),
 ): MailMessage {
     // The row's own copy comes first: it has every row property, a thread member's copy fewer.
     val newestFirst = (listOf(row) + thread).distinctBy { it.id }.sortedByDescending { it.received }
-    val listed = listOf(row) + newestFirst.filter { it.id != row.id && mailboxId in it.boxes }
+    // The row's own mailbox comes first, so an email in several of them is listed where the row is.
+    val roles = mapOf(mailboxId to location.mailboxRole) + alsoListed.associate { it.id to it.role }
+    val listed = listOf(row) + newestFirst.filter { it.id != row.id && it.boxes.any(roles::containsKey) }
     val listedIds = listed.map { it.id }.toSet()
     val counted = newestFirst.filter { view.counts(it) || it.id in listedIds }
     val last = counted.first()
@@ -56,7 +62,7 @@ internal fun MailMessage.inConversation(
                     .distinctBy { EmailAddressKey(it.address) },
             answered = counted.any { it.isAnswered },
             invite = counted.any { it.hasInvite },
-            members = listed.map { ThreadMember(it.id, it.boxes, mailboxId, it.flags, location.mailboxRole) },
+            members = listed.map { it.listedIn(roles, mailboxId) },
             emails =
                 newestFirst.mapNotNull { email ->
                     email.received?.let { FiledEmail(email.id, email.boxes, it) }
@@ -80,6 +86,15 @@ internal fun MailMessage.inConversation(
             ),
         location = location.copy(mailboxIds = newestFirst.flatMap { it.boxes }.toSet()),
     )
+}
+
+/** This email as listed in the first of the mailboxes in [roles] that holds it, or in the row's [own]. */
+private fun EmailObject.listedIn(
+    roles: Map<String, MailboxRole?>,
+    own: String,
+): ThreadMember {
+    val mailboxId = roles.keys.firstOrNull { it in boxes } ?: own
+    return ThreadMember(id, boxes, mailboxId, flags, roles[mailboxId])
 }
 
 /** The marks this email has, which [ThreadMember.flags] keeps. */

@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftAttachment
 import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.SendCancel
 import com.otusfoss.mail.core.messages.domain.SendTime
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.BLOB_SESSION
@@ -19,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /** Saving and sending a draft whose files the server names by the stored copy they are in. */
 class DraftFilesTest {
@@ -47,6 +49,22 @@ class DraftFilesTest {
             val third = mail.drafts.save(opened.copy(body = "Three", emailId = second)).getOrThrow()
             assertEquals(mapOf(third to listOf("$second-0", "$second-1")), server.copies)
             assertTrue(mail.sender.send(opened.copy(emailId = third), answered = null, SendTime.Now).isSuccess)
+        }
+
+    /** Undo waits for a held send to return, so the files are asked about once it is canceled. */
+    @Test
+    fun aHeldSendAsksNothingMoreAndItsCanceledCopySavesAgain() =
+        runTest {
+            val first = mail.drafts.save(opened).getOrThrow()
+            val asked = server.fileReads
+            val held = SendTime.Held(Instant.parse("2026-11-02T08:00:00Z"))
+            val sent = mail.sender.send(opened.copy(emailId = first), answered = null, held).getOrThrow()
+            assertEquals(asked, server.fileReads)
+
+            server.copies -= first
+            assertEquals(SendCancel.Stopped, mail.sender.cancel(sent))
+            val again = mail.drafts.save(opened.copy(body = "Two", emailId = sent.emailId))
+            assertEquals(listOf("${sent.emailId}-0", "${sent.emailId}-1"), server.copies[again.getOrThrow()])
         }
 
     @Test

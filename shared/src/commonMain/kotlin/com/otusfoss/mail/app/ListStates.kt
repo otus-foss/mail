@@ -6,6 +6,7 @@ import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.mail.core.dates.presentation.foundChangesFrom
 import com.otusfoss.mail.core.dates.presentation.rowChoices
 import com.otusfoss.mail.core.mailbox.folderTree
+import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.domain.MailboxScope
@@ -17,6 +18,7 @@ import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarking
 import com.otusfoss.mail.core.messages.presentation.MessageMoves
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.mayMark
 import com.otusfoss.mail.feature.inbox.data.DatedMailSource
@@ -68,7 +70,7 @@ internal class ListStates(
     /** What the list pages load, the Reminders and Upcoming pages among them. */
     private val pageMail =
         UpcomingSource(
-            RemindersSource(dated(services.folderMail) { null }, services.reminders.kept),
+            RemindersSource(services.dated(services.folderMail) { null }, services.reminders.kept),
             services.dates.lists,
             services::messageFolders,
             today = { services.clock.today },
@@ -80,7 +82,7 @@ internal class ListStates(
 
     val feed =
         feedIn(
-            RemindedMailSource(dated(services.mail) { inboxScope }, services.reminders.kept) { inboxScope },
+            RemindedMailSource(services.dated(services.mail) { inboxScope }, services.reminders.kept) { inboxScope },
             inboxScope,
             scope,
         )
@@ -106,19 +108,6 @@ internal class ListStates(
                 }
         }
     }
-
-    /** The rows of [mail] with the dates loaded first, and the tickets on top of [ownScope]'s own list. */
-    private fun dated(
-        mail: MailSource,
-        ownScope: () -> MailScope?,
-    ): MailSource =
-        DatedMailSource(
-            mail,
-            services.dates.lists,
-            services::messageFolders,
-            today = { services.clock.today },
-            ownScope,
-        )
 
     val pageFilters = PageFilters()
 
@@ -211,6 +200,15 @@ internal class ListStates(
         refreshPages()
     }
 
+    /** The email [mail] as a row of its own, from the device or else the server; null when neither gives it. */
+    suspend fun email(mail: MessageKey): MailMessage? =
+        listOf(true, false).firstNotNullOfOrNull { cached ->
+            services.folderMail
+                .rowsOf(setOf(mail), cached)
+                .messages
+                .firstOrNull { it.emailId == mail.emailId }
+        }
+
     /** Every account's folders in folder order, once each by role or name, for search to choose from. */
     fun searchMailboxes(): List<MailboxScope> =
         folders.all.accounts
@@ -245,6 +243,12 @@ internal class ListStates(
             putAway = { putAway.archive(feed, it) },
         )
 }
+
+/** The rows of [mail] with the dates loaded first, and the tickets on top of [ownScope]'s own list. */
+private fun MailServices.dated(
+    mail: MailSource,
+    ownScope: () -> MailScope?,
+): MailSource = DatedMailSource(mail, dates.lists, ::messageFolders, today = { clock.today }, ownScope)
 
 /** [loginId]'s folders by id, as the device kept them. */
 private suspend fun MailServices.messageFolders(loginId: String): Map<String, MessageFolder> =
