@@ -88,11 +88,13 @@ class ReadDisplay(
 
 /**
  * The folders of a message's account as the Read view names them. [newFolder] shows the New folder
- * sheet for an account until it runs its `onDismiss`; null where folders cannot be made.
+ * sheet for an account until it runs its `onDismiss`; null where folders cannot be made. [oneEach]
+ * says whether the server keeps a message in one folder at a time.
  */
 class ReadFolders(
     val of: (MailMessage) -> List<MessageFolder>,
     val newFolder: NewFolderSheet?,
+    val oneEach: (MailMessage) -> Boolean = { false },
 )
 
 /**

@@ -174,7 +174,7 @@ private fun MenuValueRow(
     var open by remember { mutableStateOf(false) }
     Box {
         ContactValueRow(title, subtitle, icon = icon, onClick = { open = true }.takeIf { choices != null })
-        if (open && choices != null) OptionsMenu(choices) { open = false }
+        if (choices != null) OptionsMenu(choices, open) { open = false }
     }
 }
 
