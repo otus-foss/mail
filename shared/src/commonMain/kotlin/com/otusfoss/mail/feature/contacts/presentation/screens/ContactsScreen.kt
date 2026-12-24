@@ -16,6 +16,7 @@ import com.otusfoss.core.designsystem.shared.contacts.components.LetterIndexStat
 import com.otusfoss.core.designsystem.shared.contacts.components.rememberLetterIndexState
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
 import com.otusfoss.core.designsystem.shared.pages.components.pageSideInset
+import com.otusfoss.core.designsystem.shared.pages.elements.hiddenWhen
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.presentation.ContactsNavigation
@@ -26,8 +27,10 @@ import com.otusfoss.mail.feature.contacts.presentation.components.ContactList
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactListActions
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactListContent
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactsEmpty
+import com.otusfoss.mail.feature.contacts.presentation.components.ContactsFilterPanel
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactsPageBar
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactsPanel
+import com.otusfoss.mail.feature.contacts.presentation.components.ContactsSearch
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactsSheets
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactsView
 import com.otusfoss.mail.feature.contacts.presentation.components.ListNotices
@@ -59,12 +62,20 @@ internal fun ContactsScreen(
                 bar = { ContactsPageBar(state, view, chosen, navigation) },
                 Modifier.fillMaxSize().belowControlPanel(),
             ) { barPadding ->
-                Column(Modifier.fillMaxSize()) {
-                    ContactsHeader(state, view, navigation.onOpenNavigation)
+                val filter = BookFilter(state.books, view.books, { view.books = it }, { view.filtering = true })
+                Column(Modifier.fillMaxSize().hiddenWhen(view.filtering)) {
+                    ContactsHeader(view, filter, navigation.onOpenNavigation)
                     Box(Modifier.weight(1f).pageSideInset()) {
                         ContactsBody(state, view, navigation.onOpen, barPadding, letterIndex)
                     }
                 }
+                ContactsFilterPanel(
+                    view.filtering,
+                    filter,
+                    view.panelHeight,
+                    barPadding.calculateBottomPadding(),
+                    onDismiss = { view.filtering = false },
+                ) { ContactsSearch(view.query) { view.query = it } }
             }
         }
     }
@@ -74,15 +85,15 @@ internal fun ContactsScreen(
 /** The header, which reports its height so the filter panel can grow from it. */
 @Composable
 private fun ContactsHeader(
-    state: ContactsState,
     view: ContactsView,
+    filter: BookFilter,
     onOpenNavigation: () -> Unit,
 ) {
     val density = LocalDensity.current
     ContactsPanel(
         view.query,
         { view.query = it },
-        BookFilter(state.books, view.books, { view.books = it }, { view.filtering = true }),
+        filter,
         view.selected.size,
         onOpenNavigation,
         view::clearSelection,
@@ -102,7 +113,7 @@ private fun ContactsBody(
     val content = state.listContent(view)
     val empty = emptyKind(state, content.people.isEmpty() && content.groups.isEmpty(), view.query.isNotBlank())
     if (empty != null) {
-        ContactsEmpty(empty, state.importAction())
+        ContactsEmpty(empty, state.importAction(), state::refresh)
     } else {
         ContactList(
             content,

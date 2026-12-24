@@ -29,7 +29,8 @@ private fun ContactsState.listBarActions(
     onNew: () -> Unit,
 ): ListBarActions =
     ListBarActions(
-        onNew,
+        // Without a book to save to, the form could only be discarded.
+        onNew.takeIf { defaultBook != null },
         onNewGroup = { view.naming = true }.takeIf { defaultBook != null },
         onFindDuplicates = duplicates.firstOrNull()?.let { { view.merging = mergePlan(it) } },
         duplicates = duplicates.size,
