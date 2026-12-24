@@ -8,16 +8,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.folders.elements.DestinationPill
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_bookmark
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetControlInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.rows.elements.Caption
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.core.mailbox.presentation.symbol
 import com.otusfoss.mail.core.messages.presentation.components.MoveFolderList
-import com.otusfoss.mail.core.messages.presentation.components.RowTextInset
 import com.otusfoss.mail.core.messages.presentation.containsSearch
 import com.otusfoss.mail.core.messages.presentation.matchesSearch
 import com.otusfoss.mail.core.messages.presentation.ownFolders
@@ -37,9 +39,9 @@ internal fun RuleFolderPicker(
     val system = folders.system.filter { folders.nameOf(it).containsSearch(query) || it.matchesSearch(query) }
     val own = folders.all.ownFolders().filter { it.matchesSearch(query) }
     Column(verticalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
-        PickerSearch(query, { query = it }, "Search folders…")
+        PickerSearch(query, { query = it }, "Search folders", Modifier.sheetControlInset())
         if (system.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap)) {
+            FlowRow(Modifier.sheetControlInset(), horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap)) {
                 system.forEach { folder ->
                     DestinationPill(
                         folders.nameOf(folder),
@@ -53,7 +55,11 @@ internal fun RuleFolderPicker(
         }
         MoveFolderList(own, current, searching = query.isNotBlank(), onMove = { onPick(it.folderId) })
         if (system.isEmpty() && own.isEmpty()) {
-            Caption(if (query.isBlank()) "No folders yet." else "No folders match.", RowTextInset, heading = false)
+            Caption(
+                if (query.isBlank()) "No folders yet." else "No folders match.",
+                Modifier.sheetInset(),
+                heading = false,
+            )
         }
     }
 }
