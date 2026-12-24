@@ -34,7 +34,8 @@ private object SenderAndDatePolicy : MultiContentMeasurePolicy {
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val datePill = date.measure(loose)
         val beside = datePill.width + Spacing.inlineGap.roundToPx()
-        val needed = minOf(sender.maxIntrinsicWidth(loose.maxHeight), SenderTokens.pillMinWidth.roundToPx())
+        val leastPill = (SenderTokens.pillMinWidth * fontScale).roundToPx()
+        val needed = minOf(sender.maxIntrinsicWidth(loose.maxHeight), leastPill)
         val fits = loose.maxWidth - beside >= needed
         val senderPill = sender.measure(if (fits) loose.copy(maxWidth = loose.maxWidth - beside) else loose)
         val height = if (fits) maxOf(senderPill.height, datePill.height) else senderPill.height + datePill.height

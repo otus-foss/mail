@@ -60,6 +60,15 @@ class ReadHeaderPillsTest {
     }
 
     @Test
+    fun largeTextKeepsTheNameWholeOverTheDate() {
+        val mail = DateScene.bill.copy(sender = DateScene.bill.sender.copy(name = "Radia Perlman"))
+        show(mail, fontScale = LARGE)
+
+        name(mail).assertWhole()
+        assertTrue(date.place().top >= name(mail).place().bottom)
+    }
+
+    @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun theDateGoesBelowANameThatNeedsTheLine() {
         show(DateScene.bill, fontScale = LARGE)
