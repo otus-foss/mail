@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextRange
@@ -247,6 +249,21 @@ class TemplatesScreenTest {
         }
         compose.onNodeWithContentDescription("Delete template").assertExists()
         compose.screenshot(name)
+    }
+
+    @Test
+    fun aLinkAsksForItsAddressFirst() {
+        val state = templates()
+        show { TemplateEditorScreen(remember { TemplateEditorState(state, "1") }, onBack = {}, onDeleted = {}) }
+        compose.onNodeWithContentDescription("Text").performClick()
+        compose.withKeyboard()
+        compose.onNodeWithContentDescription("Link").performScrollTo().performClick()
+        compose
+            .onNodeWithContentDescription(
+                "Web address",
+            ).assertIsFocused()
+            .performTextReplacement("example.org/plans")
+        compose.screenshot("compose/add_link")
     }
 
     private fun reply(written: String) =
