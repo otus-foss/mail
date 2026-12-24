@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.Banner
+import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.InboxTokens
 import com.otusfoss.mail.core.messages.presentation.ListStrip
 
@@ -18,6 +19,6 @@ internal fun ListStripBanner(
         strip.icon,
         strip.text,
         listOf(UiAction(strip.actionLabel, onClick = strip.action)),
-        modifier.padding(start = InboxTokens.pageInset, end = InboxTokens.pageInset, bottom = InboxTokens.stripGap),
+        modifier.padding(start = PageTokens.floatInset, end = PageTokens.floatInset, bottom = InboxTokens.stripGap),
     )
 }
