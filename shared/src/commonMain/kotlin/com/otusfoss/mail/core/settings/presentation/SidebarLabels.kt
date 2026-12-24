@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.settings.presentation
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_folder
 import com.otusfoss.core.designsystem.resources.symbol_inbox
+import com.otusfoss.core.designsystem.resources.symbol_keep
 import com.otusfoss.mail.core.settings.domain.MailboxStyle
 import com.otusfoss.mail.core.settings.domain.SidebarCount
 import com.otusfoss.mail.core.settings.domain.SidebarLayout
@@ -38,7 +39,7 @@ val SidebarLayout.sectionSummary: String
 val SidebarSection.icon: DrawableResource
     get() =
         when (this) {
-            SidebarSection.Mailboxes -> Res.drawable.symbol_inbox
+            SidebarSection.Mailboxes -> Res.drawable.symbol_keep
             SidebarSection.Folders -> Res.drawable.symbol_folder
         }
 

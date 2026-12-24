@@ -180,7 +180,7 @@ class ActionBarSettingsTest {
             .performClick()
             .assertIsOn()
         compose.onNodeWithText("Replace").performClick()
-        // Replace copies once the sheet has slid away.
+        // Replace leads back to the bar it copied.
         compose.waitForNoNode(hasText("Copy to"))
 
         val saved = AndroidMailBehaviorStore(compose.activity).read()

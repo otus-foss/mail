@@ -1,33 +1,30 @@
 package com.otusfoss.mail.feature.mailsettings.presentation.components
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_folder
-import com.otusfoss.core.designsystem.shared.controls.elements.LocalIconTint
-import com.otusfoss.core.designsystem.shared.rows.components.RowDensity
+import com.otusfoss.core.designsystem.shared.rows.components.SheetRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
-import com.otusfoss.core.designsystem.shared.selection.components.ValuePicker
-import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.mail.core.mailbox.pathText
 import com.otusfoss.mail.core.messages.domain.ActionBarLayout
 import com.otusfoss.mail.core.messages.domain.BarButton
 import com.otusfoss.mail.core.messages.domain.BarSlot
+import com.otusfoss.mail.core.messages.presentation.actions.label
 import com.otusfoss.mail.core.messages.presentation.icon
 import com.otusfoss.mail.core.messages.presentation.label
 
 /**
- * The row of [kind] in [slot]'s picker. While the slot holds a button of that kind, the row shows
- * the user's choice in a [ValuePicker], or says its folder is gone. Otherwise it shows the kind's
- * prompt. Either way a tap opens the kind's sheet, and what the user picks there becomes the
- * slot's button through [onPick].
+ * The row of [kind] in [slot]'s picker. While the slot holds a button of that kind, the row is checked
+ * and shows the user's choice, or says its folder is gone. Otherwise it shows the kind's prompt.
+ * Either way a tap opens the kind's sheet, and what the user picks there becomes the slot's button
+ * through [onPick].
  */
 @Composable
 internal fun CustomButtonChoice(
@@ -41,20 +38,20 @@ internal fun CustomButtonChoice(
     val current = layout.actionAt(slot)?.takeIf { it.customKind == kind }
     val open = { choosing = true }
     if (current == null) {
-        SettingRow(kind.prompt, open, icon = kind.symbol, density = RowDensity.Compact)
+        SheetRow(kind.symbol, kind.prompt, open, opens = true)
     } else {
         val folder = (current as? BarButton.ForFolder)?.let(choices::folder)
-        SettingRow(
-            kind.title,
-            onClick = null,
-            description = "Folder not found. Pick another.".takeIf { current is BarButton.ForFolder && folder == null },
-            icon = kind.symbol,
-            density = RowDensity.Compact,
-        ) {
-            CompositionLocalProvider(LocalIconTint provides FolderColor.named(folder?.color).tint) {
-                ValuePicker(current.choice, open, icon = kind.symbol)
-            }
-        }
+        val lost = current is BarButton.ForFolder && folder == null
+        SheetRow(
+            kind.symbol,
+            if (lost) current.label else kind.title,
+            open,
+            value = current.choice.takeUnless { lost },
+            opens = true,
+            checked = true,
+            valueTint = FolderColor.named(folder?.color).tint,
+            detail = "Folder not found. Pick another.".takeIf { lost },
+        )
     }
     if (choosing) {
         val look =
@@ -119,7 +116,17 @@ private fun FolderSheet(
     onDismiss: () -> Unit,
 ) {
     val rows = folders.associate { it.button to it.row }
-    PickSheet(kind.title, folders.map { it.button }, current, { rows[it] ?: ChoiceRow(it.choice) }, onPick, onDismiss)
+    PickSheet(
+        kind.title,
+        folders.map {
+            it.button
+        },
+        current,
+        { rows[it] ?: ChoiceRow(it.choice) },
+        onPick,
+        onDismiss,
+        "Search folders",
+    )
 }
 
 @Composable
@@ -143,6 +150,7 @@ private fun <T : BarButton> PickSheet(
     row: (T) -> ChoiceRow,
     onPick: (BarButton) -> Unit,
     onDismiss: () -> Unit,
+    search: String? = null,
 ) {
     ChoiceSheet(
         title,
@@ -153,5 +161,6 @@ private fun <T : BarButton> PickSheet(
             onDismiss()
         },
         onDismiss = onDismiss,
+        search = search,
     )
 }

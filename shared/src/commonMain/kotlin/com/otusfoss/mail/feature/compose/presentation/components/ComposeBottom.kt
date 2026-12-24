@@ -35,10 +35,9 @@ import kotlinx.datetime.atTime
 
 /**
  * The compose page's bottom: its action bar, or while the [keyboardUp] the formatting row with
- * Attach and a compact Send. While a time is scheduled, a notice above it names the time, and
- * Change runs [onChangeSchedule], as the bar's Schedule send does where the account can delay a
- * send. Another notice says when the mail comes back without a reply, and its Change runs
- * [onChangeReminder]. A reply's earlier messages sit above the bar and open the thread's sheet. Send runs
+ * Attach and a compact Send. One line above the bar says what stops the mail, or what goes with it, and
+ * then opens the [room]'s panel. The bar's Schedule send runs [onSchedule] where the account can delay
+ * a send. A reply's earlier messages sit above the bar and open the thread's sheet. Send runs
  * [onSend] and is disabled while it is null; Attach picks files, and is disabled where the
  * platform cannot pick them.
  */
@@ -49,8 +48,8 @@ internal fun ComposeBottom(
     keyboardUp: Boolean,
     onSend: (() -> Unit)?,
     onDiscard: () -> Unit,
-    onChangeSchedule: () -> Unit,
-    onChangeReminder: () -> Unit,
+    onSchedule: () -> Unit,
+    room: ComposeRoom,
 ) {
     var linking by remember { mutableStateOf(false) }
     val now = mailToday().atTime(0, 0)
@@ -63,12 +62,16 @@ internal fun ComposeBottom(
             onAttach = state.attachments::attach.takeIf { state.attachments.canAttach },
             onDiscard = onDiscard,
             scheduled = at != null,
-            onSchedule = onChangeSchedule.takeIf { state.maxDelaySeconds > 0 },
+            onSchedule = onSchedule.takeIf { state.maxDelaySeconds > 0 },
         )
     Column {
-        ComposeBarNotices(state, onChangeSchedule, onChangeReminder)
-        if (thread != null && !keyboardUp) {
-            Box(Modifier.padding(bottom = ActionBarTokens.gap)) { ReplyThreadStrip(thread) { showingThread = true } }
+        Column(Modifier.dimmedWith(room.expansion)) {
+            ComposeBarLines(state, room, shown = !keyboardUp)
+            if (thread != null && !keyboardUp) {
+                Box(Modifier.padding(bottom = ActionBarTokens.gap)) {
+                    ReplyThreadStrip(thread) { showingThread = true }
+                }
+            }
         }
         Bottom(state, actions, keyboardUp, subject, at) { linking = true }
     }

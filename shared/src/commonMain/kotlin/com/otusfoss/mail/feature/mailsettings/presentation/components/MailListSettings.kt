@@ -3,7 +3,13 @@ package com.otusfoss.mail.feature.mailsettings.presentation.components
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_format_list_bulleted
+import com.otusfoss.core.designsystem.resources.symbol_calendar_today
+import com.otusfoss.core.designsystem.resources.symbol_folder
+import com.otusfoss.core.designsystem.resources.symbol_person
+import com.otusfoss.core.designsystem.resources.symbol_schedule
+import com.otusfoss.core.designsystem.resources.symbol_short_text
+import com.otusfoss.core.designsystem.resources.symbol_swap_vert
+import com.otusfoss.core.designsystem.resources.symbol_view_agenda
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
@@ -35,7 +41,7 @@ fun mailListRow(
         "Mail list",
         open,
         value = state.behavior.list.layout.summary,
-        icon = Res.drawable.symbol_format_list_bulleted,
+        icon = Res.drawable.symbol_view_agenda,
         keywords = listOf("Rows", "Density"),
     ) { mailListSettings(state, dateFormatter) }
 
@@ -62,23 +68,36 @@ private fun rowSettings(state: MailBehaviorState): List<SettingRowSpec> {
             list.size.label,
             { SizeSheet(state, it) },
             RowSize.entries.map { it.label },
+            Res.drawable.symbol_view_agenda,
             keywords = listOf("Height", "Density"),
         ),
-        ToggleRowSpec("Show sender", list.showSender, { on -> state.changeList { it.copy(showSender = on) } }),
+        ToggleRowSpec(
+            "Show sender",
+            list.showSender,
+            { on -> state.changeList { it.copy(showSender = on) } },
+            Res.drawable.symbol_person,
+        ),
         ChoiceRowSpec(
             "Order",
             list.order.label,
             { OrderSheet(state, it) },
             ListOrder.entries.map { it.label },
+            Res.drawable.symbol_swap_vert,
         ).waitingOn(waiting),
         ChoiceRowSpec(
             "Preview",
             list.preview.label,
             { PreviewSheet(state, it) },
             PreviewLines.entries.map { it.label },
+            Res.drawable.symbol_short_text,
             keywords = listOf("Snippet", "Lines"),
         ).waitingOn(waiting),
-        ToggleRowSpec("Folder icons", list.folderIcons, { on -> state.changeList { it.copy(folderIcons = on) } }),
+        ToggleRowSpec(
+            "Folder icons",
+            list.folderIcons,
+            { on -> state.changeList { it.copy(folderIcons = on) } },
+            Res.drawable.symbol_folder,
+        ),
     )
 }
 
@@ -93,9 +112,15 @@ private fun dateSettings(
             list.dateStyle.label,
             { DateStyleSheet(state, dateFormatter, it) },
             DateStyle.entries.map { it.label },
+            Res.drawable.symbol_schedule,
             keywords = listOf("Relative"),
         ),
-        ToggleRowSpec("Show this year", list.showThisYear, { on -> state.changeList { it.copy(showThisYear = on) } }),
+        ToggleRowSpec(
+            "Show this year",
+            list.showThisYear,
+            { on -> state.changeList { it.copy(showThisYear = on) } },
+            Res.drawable.symbol_calendar_today,
+        ),
     )
 }
 

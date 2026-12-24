@@ -39,5 +39,13 @@ class SendContextTest {
         assertEquals("8:00, Grace", sendContext(listOf(grace), at, dates)?.subtitle)
 
     @Test
-    fun aMailToNobodyHasNothingToShow() = assertNull(sendContext(emptyList(), at, dates))
+    fun aMailForLaterShowsItsTimeBeforeItHasAnyone() {
+        val context = assertNotNull(sendContext(emptyList(), at, dates))
+        assertIs<BarToken.Date>(context.token)
+        assertEquals("8:00", context.subtitle)
+        assertEquals("Wednesday, 14 October 2026, 8:00", context.description)
+    }
+
+    @Test
+    fun aMailToNobodyWithoutATimeHasNothingToShow() = assertNull(sendContext(emptyList(), at = null, dates))
 }

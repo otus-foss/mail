@@ -60,7 +60,7 @@ class MoveToButtonsTest {
         done()
         // The first slot's picker switches its folder without removing the button.
         top("Move to Receipts").performClick()
-        compose.onNodeWithContentDescription("Receipts, change").performClick()
+        compose.onNode(hasText("Move to folder") and hasText("Receipts")).performClick()
         pick("Receipts / Amazon")
         done()
         compose.screenshot("messages/move_to_edit_sheet")

@@ -68,6 +68,12 @@ chevron returns there. The floating panel shows the title, **New message**, **Re
 **Reply all**, **Follow up**, or **Forward**. Below it are the Send-from pill, **+** until the Cc line shows,
 and ⋯. A long address fades out, so that both buttons stay in view.
 
+Dragging the panel down, or tapping the line above the bar, grows it over the mail (`ComposeDetails`).
+It then names everyone the mail goes to, and shows its files, send time, and reminder. A row shows only
+when the mail has something for it. A person leads back to their line, the files to where they are
+under the text, and the two times open their sheets. The mail stays where it is, dimmed, and Back or a
+tap on it brings the panel back. The bar stays bright, so the user can send from there.
+
 - The Send-from pill opens a dropdown with **Recent**, the last two addresses used, and then one
   section per account. It has a search field once there are eight or more addresses. The current
   address has a `bgRegular` fill without a checkmark.
@@ -128,6 +134,11 @@ the whole selection, even where only part of it has them, and the list from its 
 
 `BarMorph` turns one bar into the other as the keyboard starts to move: the parts take the other
 bar's height, then its width, with the content blurred while the width changes.
+
+One line can stand above the bar while the keyboard is down (`ComposeBarLines`). It names the first file
+that keeps the mail from going out, "Budget.xlsx couldn't upload" with **Retry** or "Video.mov is too
+large" with **Remove**. Otherwise it shows once a reminder is set, "3 files, reminds Fri Nov 6" or
+"Reminds Fri Nov 6 if no reply", and opens the panel.
 
 Send without a subject asks first: **Send** or **Add subject**, which puts the cursor in Subject.
 
@@ -421,10 +432,10 @@ sections 1.3.2 and 7), since the send carries an RFC 4865 `HOLDUNTIL` parameter.
 the server needs the same. The **Send later** sheet offers This evening at
 18:00 before 17:00, Tomorrow morning at 8:00, Monday morning at 8:00 from Friday to Sunday, and
 Pick date and time, within the server's limit. Choosing one only picks the time: the sheet closes,
-the page stays open, and a notice above the bar says "Scheduled for Mon 19 Oct, 8:00" with Change,
-which opens the sheet again; once a time is set the sheet also offers Send now. The main button
-then shows the day in place of the avatars, "Send" over "8:00, 4 people" or "8:00, Grace", and the
-schedule-send symbol. Accessibility services read the whole date, the time, and the people. Send sends with an explicit envelope whose `mailFrom`
+and the page stays open. The main button then shows the day in place of the avatars, "Send" over
+"8:00, 4 people" or "8:00, Grace", and the schedule-send symbol. It shows the time before anyone is in
+To, too. The panel's **Send later** row and the ⋯ menu open the sheet again, which then also offers
+Send now. Accessibility services read the whole date, the time, and the people. Send sends with an explicit envelope whose `mailFrom`
 carries `HOLDUNTIL` (RFC 4865), closes the page, and shows "Scheduled for Mon 19 Oct, 8:00" with Undo.
 The scheduled copy waits in the Scheduled folder without `$draft`. Undo sets the submission's
 `undoStatus` to `canceled`. Only after the server confirms cancellation does Mail mark the copy
@@ -439,9 +450,9 @@ a device that was offline over the time, and when Write stays open past it.
 ### Remind if no reply
 
 The ⋯ menu's **Remind if no reply** picks when the mail comes back if nobody answered it: **In 3
-days**, **In a week**, **In two weeks**, each at 8:00, or **Pick date and time** within a year. A
-notice above the bar, under the scheduled one, says "Reminds Fri Nov 6 if no reply" with Change,
-which opens the sheet again. There the time in use has a check, and **Don't remind** takes it off.
+days**, **In a week**, **In two weeks**, each at 8:00, or **Pick date and time** within a year. The
+line above the bar then says "Reminds Fri Nov 6 if no reply" and opens the panel, whose **Reminder** row
+opens the sheet again. There the time in use has a check, and **Don't remind** takes it off.
 
 `ReplyWait` keeps the choice as days after sending or as a picked time, so `DraftReminder` counts
 again when the schedule changes. A picked time that a later schedule passes becomes three days after
@@ -635,6 +646,7 @@ To line, and the quote choice in the sheet; `JmapThreadHistoryTest` the thread r
 signature HTML and images, copying and failed saves, `PresetTimeTest` the Send later times,
 `ReplyWaitTest` and `DraftReminderTest` when a mail without a reply comes back, `OutboxRemindersTest`
 setting and dropping its reminder on each way a send can end, `ReminderToastsTest` the toasts,
-`JmapReplyLookupTest` finding a reply, `RemindIfNoReplyScreenTest` the menu row, sheet, and notice,
+`JmapReplyLookupTest` finding a reply, `RemindIfNoReplyScreenTest` the menu row, sheet, and line above the bar,
+`ComposePanelTest` the grown panel, its rows, and the line that opens it,
 `OutgoingMailTest` the Undo window on the server and on the device, sending early with a swipe, and turning it off, `OfflineUndoTest` Undo and the swipe without a network, `HeldOutboxTest` Undo and the swipe finished after a restart, `SendNowAgainTest` sending a held message early a second time, `UndoSendSettingTest` the delay setting, Retry, and undoing a scheduled message, the list, the editor with its size list,
 and the copy sheet. Their screenshots of each state are written to `androidApp/build/reports/compose/`.
