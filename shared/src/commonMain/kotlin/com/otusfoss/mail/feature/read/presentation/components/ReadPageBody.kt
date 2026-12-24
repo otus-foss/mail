@@ -40,6 +40,7 @@ import com.otusfoss.core.designsystem.shared.people.components.NamedAvatar
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.content.ReadTokens
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
+import com.otusfoss.core.designsystem.theme.typography.TypeScale
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.domain.quotes.QuoteLevelText
@@ -234,7 +235,7 @@ private fun PlainBody(
                         QuoteFold(levels.first(), expanded, { expanded = !expanded }, partTop, deeper = levels.drop(1))
                     }
                 }
-                note?.let { item { Text(it, partTop, color = OtusColors.text2) } }
+                note?.let { item { Text(it, partTop, color = OtusColors.text2, fontSize = TypeScale.label) } }
             }
         }
     if (preview) body() else SelectionContainer { body() }
@@ -252,7 +253,7 @@ private fun PlainText(text: String) =
     LinkedText(
         text,
         Modifier.fillMaxWidth(),
-        LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+        LocalTextStyle.current.copy(lineHeight = ReadTokens.textLineHeight, textDirection = TextDirection.Content),
     )
 
 /** This level as the fold shows it: the person's pill, when the quote names them, runs [showPerson]. */
