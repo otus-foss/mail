@@ -12,18 +12,14 @@ Its month and year use the reusable [animated text element](motion.md), with dir
 fades following chronological order during scrolling and navigation.
 The scrolling content uses continuous Monday-based week rows. Weeks that span two months stay
 in one row, with no gaps or duplicate dates. A small 12 sp abbreviated month label appears above
-day 1 inside its cell, using accent-light when unselected and text-1 when selected. It has no
+day 1 inside its cell, in text-2 when unselected and in the color of its day when selected. It has no
 separate action. All day numbers share the same baseline. The large top control follows the newest
 month entered by the top visible week, retains previous/next arrows, and opens the month/year
 picker on its label. Only dates outside the allowed years leave empty cells at the timeline ends.
 Trailing space lets the final weeks reach the top without adding dates from the next year.
-Month backgrounds alternate between bg-dark and bg-regular. The tint fills each day's entire cell,
-including the space around the selection band, so the boundary remains visible within a mixed-month
-week. The alternation follows the calendar month and stays stable while scrolling, including across
-December and January. Selected dates keep their existing accent colors above the month tint.
-Each month has a continuous outline with 8 dp outer and inward corner curves at the stepped week
-boundaries. The cached outline is clipped to each visible week, without seams or rounding between
-ordinary rows. The shape mirrors in RTL. Day numbers stay vertically centered in their cells;
+Days outside the month in the top control are in text-2, and they come forward as scrolling reaches
+their month. The first and last day of a range are filled with the accent, and the days between them
+with the gray of a selected row. Day numbers stay vertically centered in their cells;
 the month marker is positioned independently above day 1. Cells grow with large text so the marker
 fits without overlapping the number.
 
