@@ -1,7 +1,6 @@
 package com.otusfoss.mail.feature.compose.presentation.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,14 +28,10 @@ import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarMorph
 import com.otusfoss.core.designsystem.shared.input.elements.isKeyboardUp
 import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmDialog
-import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
 import com.otusfoss.core.designsystem.shared.pages.components.pageSideInset
 import com.otusfoss.core.designsystem.shared.pages.elements.PageSurface
 import com.otusfoss.core.designsystem.shared.people.elements.rememberAvatarImage
-import com.otusfoss.core.designsystem.theme.shapes.SmoothCornerShape
-import com.otusfoss.core.designsystem.theme.shapes.darkSurface
-import com.otusfoss.core.designsystem.theme.tokens.editing.SignatureTokens
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.SignatureImage
 import com.otusfoss.mail.feature.compose.presentation.SignatureEditorState
@@ -44,14 +39,15 @@ import com.otusfoss.mail.feature.compose.presentation.SignaturesState
 import com.otusfoss.mail.feature.compose.presentation.components.CopySignatureSheet
 import com.otusfoss.mail.feature.compose.presentation.components.LinkSheet
 import com.otusfoss.mail.feature.compose.presentation.components.SignatureImageBar
+import com.otusfoss.mail.feature.compose.presentation.components.SignatureNotice
 import com.otusfoss.mail.feature.compose.presentation.components.SignaturePanel
 import com.otusfoss.mail.feature.compose.presentation.components.imageSizing
 import kotlin.io.encoding.Base64
 
 /**
  * Edits one identity's signature: the panel switches the address in place, adds an image, copies
- * signatures, or removes this one after asking. The text and its images sit in a box below; the
- * formatting row shows with the keyboard. Edits save as they happen. [onCopied] runs after a copy.
+ * signatures, or removes this one after asking. The text and its images follow it; the formatting
+ * row shows with the keyboard. Edits save as they happen. [onCopied] runs after a copy.
  */
 @Composable
 fun SignatureEditorScreen(
@@ -92,8 +88,8 @@ fun SignatureEditorScreen(
                     onRemove = { removing = true },
                 )
                 Column(Modifier.pageSideInset()) {
-                    signatures.notice?.let { Box(Modifier.padding(top = PageTokens.contentInset)) { PageNote(it) } }
-                    SignatureBox(editor)
+                    SignatureNotice(signatures)
+                    SignatureText(editor)
                 }
             }
         }
@@ -116,19 +112,11 @@ fun SignatureEditorScreen(
     if (linking) LinkSheet(editor.text.selectedText, editor.text::addLink) { linking = false }
 }
 
-/** The text and the images under it, in one `bgDark` box with a neutral outline, focused or not. */
+/** The text, and the images under it. */
 @Composable
-private fun SignatureBox(editor: SignatureEditorState) {
-    val shape = SmoothCornerShape(SignatureTokens.editorRadius)
-    Column(
-        Modifier
-            .padding(top = PageTokens.contentInset)
-            .fillMaxWidth()
-            .darkSurface(shape)
-            .padding(bottom = PageTokens.contentInset),
-        verticalArrangement = Arrangement.spacedBy(PageTokens.rowGap),
-    ) {
-        RichTextBody(editor.text, placeholder = "Write your signature", inset = PageTokens.contentInset)
+private fun SignatureText(editor: SignatureEditorState) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PageTokens.rowGap)) {
+        RichTextBody(editor.text, placeholder = "Write your signature")
         editor.images.forEachIndexed { index, image ->
             SignatureImageView(editor, index, image)
         }

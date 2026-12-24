@@ -6,13 +6,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.otusfoss.core.designsystem.mail.read.components.MailCard
 import com.otusfoss.core.designsystem.mail.read.components.MailWords
-import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.content.ReadTokens
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
@@ -22,6 +20,7 @@ import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.inJunk
+import com.otusfoss.mail.core.messages.presentation.components.LineSlot
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PageLine
 import com.otusfoss.mail.feature.read.presentation.ReadState
@@ -136,19 +135,3 @@ private fun TextGap(underWords: Boolean) {
 
 /** The margins of a card on the page. */
 internal val cardSides: Modifier = Modifier.padding(horizontal = ReadTokens.itemMargin)
-
-/** The [line] for [value], which opens once there is one, and closes with the last one once it is gone. */
-@Composable
-internal fun <T : Any> LineSlot(
-    value: T?,
-    line: @Composable (T) -> Unit,
-) {
-    val kept = remember { Kept(value) }
-    val shown = value ?: kept.value
-    kept.value = shown
-    Collapsible(value != null) { shown?.let { line(it) } }
-}
-
-private class Kept<T>(
-    var value: T,
-)

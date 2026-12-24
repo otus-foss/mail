@@ -45,7 +45,10 @@ internal class ReadTopText(
     val menu: List<OptionsItem>,
 )
 
-/** The room the Read view's header takes: its [resting] height, and where it ends now, at [bottom] pixels. */
+/**
+ * The room the Read view's header takes: its full height for the mail on screen, [resting], and where it
+ * ends now, at [bottom] pixels.
+ */
 @Stable
 internal class HeaderRoom {
     var resting: Dp by mutableStateOf(0.dp)
@@ -76,8 +79,10 @@ internal fun ReadTop(
             // A panel pulled open grows over the page.
             if (expansion.expanded) return@onSizeChanged
             header.bottom.floatValue = size.height.toFloat()
-            // The room stays the tallest header, so folding the subject does not move the text.
-            header.resting = maxOf(header.resting, with(density) { size.height.toDp() })
+            // The text keeps its place while the header shrinks over it, and follows every other change,
+            // such as a subject that unfolds or a turn to a mail whose pills need fewer lines.
+            val height = with(density) { size.height.toDp() }
+            header.resting = if (collapse() == 0f) height else maxOf(header.resting, height)
         },
     ) {
         ReadHeader(

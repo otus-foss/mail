@@ -7,13 +7,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.sidebar.components.EditableTile
 import com.otusfoss.core.designsystem.mail.sidebar.components.SidebarTileEditor
-import com.otusfoss.core.designsystem.mail.sidebar.elements.SidebarMailboxTile
-import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_remove
-import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
-import com.otusfoss.core.designsystem.shared.controls.elements.IconButtonLook
+import com.otusfoss.core.designsystem.mail.sidebar.elements.PinnedTile
+import com.otusfoss.core.designsystem.mail.sidebar.elements.RemovePinButton
 import com.otusfoss.core.designsystem.shared.controls.elements.LocalIconTint
-import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.reorder.components.ReorderableColumn
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.mail.core.settings.domain.PinSize
@@ -24,7 +20,7 @@ import com.otusfoss.mail.core.settings.presentation.pinSize
 import com.otusfoss.mail.core.settings.presentation.tileSize
 
 /**
- * The [pinned] mailboxes as the sidebar's grid draws them, in [layout]'s sizes: hold a tile to
+ * The [pinned] mailboxes as tiles in [layout]'s sizes: hold a tile to
  * move it, drag its corner to resize it, or tap its minus to unpin it.
  */
 @Composable
@@ -43,13 +39,7 @@ internal fun PinnedGridEditor(
         onRemove = onRemove,
     ) { option ->
         CompositionLocalProvider(LocalIconTint provides option.tint) {
-            SidebarMailboxTile(
-                option.title,
-                option.icon,
-                selected = false,
-                onClick = {},
-                size = layout.sizeOf(option.pin).tileSize,
-            )
+            PinnedTile(option.title, option.icon)
         }
     }
 }
@@ -68,9 +58,7 @@ internal fun PinnedRowsEditor(
         Row(verticalAlignment = Alignment.CenterVertically) {
             CompositionLocalProvider(LocalIconTint provides option.tint) {
                 SettingRow(option.title, onClick = null, Modifier.weight(1f), icon = option.icon) {
-                    IconButton("Remove ${option.title}", { onRemove(option) }, look = IconButtonLook.Bare) {
-                        Symbol(Res.drawable.symbol_remove)
-                    }
+                    RemovePinButton(option.title, { onRemove(option) })
                 }
             }
             DragHandle(option.title)

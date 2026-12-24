@@ -81,7 +81,7 @@ class ActionBarSettingsTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNode(hasContentDescription("Inbox", substring = true) and isSelectable()).performClick()
+        compose.onNode(hasText("Inbox") and isSelectable()).performClick()
         compose.onNodeWithText("Welcome").performClick()
         button("Spam").assertIsEnabled()
         button("Delete").assertDoesNotExist()
@@ -157,7 +157,7 @@ class ActionBarSettingsTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNode(hasContentDescription("Inbox", substring = true) and isSelectable()).performClick()
+        compose.onNode(hasText("Inbox") and isSelectable()).performClick()
         compose.onNodeWithText("Welcome").performClick()
         button("All actions").performClick()
         // The menu lists actions the bar leaves out, beside those it holds.

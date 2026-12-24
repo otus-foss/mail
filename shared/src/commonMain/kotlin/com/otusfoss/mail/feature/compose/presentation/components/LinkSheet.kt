@@ -16,7 +16,7 @@ import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 
 /**
- * Asks for a link's text and web address. Text starts as [selectedText], and a blank one shows
+ * Asks for a link's web address and text. The text starts as [selectedText], and a blank one shows
  * the address. Add runs [onAdd] with the address, with https:// when it has no scheme, and the text.
  */
 @Composable
@@ -37,7 +37,6 @@ internal fun LinkSheet(
             }),
     ) {
         Column(Modifier.sheetBodyInset(), verticalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
-            InputField("Text", text, { text = it }, placeholder = "Same as the address")
             InputField(
                 "Web address",
                 address,
@@ -45,6 +44,7 @@ internal fun LinkSheet(
                 kind = InputKind.Url,
                 startsFocused = true,
             )
+            InputField("Text", text, { text = it }, placeholder = "Same as the address")
         }
     }
 }
