@@ -19,6 +19,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import com.otusfoss.core.designsystem.theme.OtusTheme
+import com.otusfoss.core.designsystem.theme.colors.ThemeBase
+import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.MailSender
@@ -74,9 +76,12 @@ class SignatureScreensTest {
             ) = Result.success(Unit)
         }
 
-    private fun show(content: @Composable (SignaturesState) -> Unit) {
+    private fun show(
+        theme: ThemeBase = ThemeBase.Otus,
+        content: @Composable (SignaturesState) -> Unit,
+    ) {
         compose.show {
-            OtusTheme {
+            OtusTheme(ThemeChoice(theme).palette) {
                 val scope = rememberCoroutineScope()
                 val state =
                     androidx.compose.runtime.remember {
@@ -93,18 +98,11 @@ class SignatureScreensTest {
         compose.waitForIdle()
     }
 
-    @Test
-    fun theListShowsEachAddressWithTheStartOfItsSignature() {
-        show { SignaturesScreen(it, inReplies = true, onInRepliesChange = {}, onBack = {}, onEdit = {}) }
-        compose.onNodeWithText("Add to replies").assertExists()
-        compose.onNodeWithText("Alex Rivera · Product lead · Company A").assertExists()
-        compose.onNodeWithText("Rubylabs").assertExists()
-        compose.screenshot("compose/signatures_list")
-    }
+    private fun showList(theme: ThemeBase) =
+        show(theme) { SignaturesScreen(it, inReplies = true, onInRepliesChange = {}, onBack = {}, onEdit = {}) }
 
-    @Test
-    fun theEditorShowsTheTextAndASelectedImageWithItsSize() {
-        show { state ->
+    private fun showEditorWithSelectedImage(theme: ThemeBase) {
+        show(theme) { state ->
             androidx.compose.runtime.LaunchedEffect(Unit) { state.load() }
             val editor = androidx.compose.runtime.remember { SignatureEditorState(state, alex) }
             SignatureEditorScreen(state, editor, onBack = {}, onCopied = {})
@@ -114,6 +112,32 @@ class SignatureScreensTest {
             compose.onAllNodesWithContentDescription("Signature image").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithContentDescription("Signature image").performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    @Test
+    fun theListInLightTheme() {
+        showList(ThemeBase.Light)
+        compose.screenshot("compose/signatures_list_light")
+    }
+
+    @Test
+    fun theEditorInLightTheme() {
+        showEditorWithSelectedImage(ThemeBase.Light)
+        compose.screenshot("compose/signature_editor_light")
+    }
+
+    @Test
+    fun theListShowsEachAddressWithTheStartOfItsSignature() {
+        showList(ThemeBase.Otus)
+        compose.onNodeWithText("Add to replies").assertExists()
+        compose.onNodeWithText("Alex Rivera · Product lead · Company A").assertExists()
+        compose.onNodeWithText("Rubylabs").assertExists()
+        compose.screenshot("compose/signatures_list")
+    }
+
+    @Test
+    fun theEditorShowsTheTextAndASelectedImageWithItsSize() {
+        showEditorWithSelectedImage(ThemeBase.Otus)
         compose.onNodeWithText("Medium").assertExists()
         compose.screenshot("compose/signature_editor")
         compose.onNodeWithText("Medium").performClick().assertIsSelected()
