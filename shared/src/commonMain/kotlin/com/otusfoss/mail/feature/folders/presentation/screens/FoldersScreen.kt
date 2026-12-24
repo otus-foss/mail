@@ -88,7 +88,12 @@ fun FoldersScreen(
     Subpage(
         FOLDERS_TITLE,
         onBack,
-        chips = { if (accounts.size > 1) FolderAccountPicker(accounts, one) { chosen = it } },
+        chips =
+            if (accounts.size > 1) {
+                { FolderAccountPicker(accounts, one) { chosen = it } }
+            } else {
+                null
+            },
     ) {
         listOfNotNull(state.notice, rules.notice).forEach { PageNote(it) }
         RulesRow(rules.accounts.sumOf { it.mailRules.size }, onOpenRules)

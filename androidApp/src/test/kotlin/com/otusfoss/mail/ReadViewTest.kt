@@ -259,4 +259,11 @@ class ReadViewTest {
         compose.onNodeWithText("Show quoted text").performClick()
         compose.onNodeWithText("Hide quoted text").assertIsDisplayed()
     }
+
+    @Test
+    fun aQuotedReplyInLight() {
+        show(fixtures.threadRow, fixtures.thread, showQuotes = true, theme = ThemeBase.Light)
+        openPage("Katherine Johnson")
+        compose.screenshot("read/quoted_light")
+    }
 }
