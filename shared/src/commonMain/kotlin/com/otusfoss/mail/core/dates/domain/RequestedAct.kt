@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.closingGroup
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
@@ -19,7 +20,7 @@ internal fun isRequested(
     val said = NOTE.replace(sentence) { " ".repeat(it.value.length) }
     // A question asks by its own words: "Können Sie …?" opens like a command and is none.
     val commands = if (said.trimEnd().endsWith('?')) emptySequence() else COMMANDS.findAll(said)
-    val requests = REQUESTS.findAll(said).map { it.range } + commands.map { it.groups[1]?.range ?: it.range }
+    val requests = REQUESTS.findAll(said).map { it.range } + commands.map { it.closingGroup }
     return requests.any { request -> asksFor(said, request, place) }
 }
 

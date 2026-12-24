@@ -209,19 +209,27 @@ internal sealed interface MailPage {
     /** Every login's contacts. */
     data object Contacts : Fixed
 
-    /** One person, opened from the card [key]; a group card opens its members. */
+    /**
+     * One person, opened from the card [key]; a group card opens its members. Opened from a mail, it
+     * leads back to [parent], the page that mail is on.
+     */
     data class Contact(
         val key: CardKey,
-    ) : MailPage {
-        override val parent = Contacts
-    }
+        override val parent: MailPage = Contacts,
+    ) : MailPage
 
-    /** The editor for the card [key], or for a new contact while it is null. */
+    /** The editor for the card [key], or for a new contact while it is null; it closes back to [parent]. */
     data class ContactEditor(
         val key: CardKey? = null,
-    ) : MailPage {
-        override val parent: MailPage = key?.let(::Contact) ?: Contacts
-    }
+        override val parent: MailPage = key?.let { Contact(it) } ?: Contacts,
+    ) : MailPage
+
+    /** All mail from [address], under the person's [name], opened from a mail on [parent]. */
+    data class PersonMail(
+        val name: String,
+        val address: String,
+        override val parent: MailPage,
+    ) : MailPage
 
     companion object {
         /**

@@ -10,10 +10,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import com.otusfoss.core.designsystem.mail.compose.elements.AddressPill
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_add
-import com.otusfoss.core.designsystem.shared.controls.elements.ButtonPill
+import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.core.designsystem.shared.panels.components.ChipPlacement
@@ -29,7 +30,7 @@ import com.otusfoss.mail.feature.compose.presentation.ComposeState
 /**
  * The compose page's floating panel: Back and the [title], over pills for the address it is sent
  * from and for adding Cc, and a ⋯ menu of [options].
- * [onAddCc] is null once the Cc line shows.
+ * [onAddCc] is null once the Cc line shows. A long address fades out, so that the buttons stay in view.
  */
 @Composable
 internal fun ComposePanel(
@@ -45,9 +46,11 @@ internal fun ComposePanel(
         navigation = { PanelNavigation("Back", onBack) },
         trailingAction = { OptionsButton(options) },
         chips = {
-            item(FROM_PILL) { FromPill(state, recentFrom) }
-            if (onAddCc != null) {
-                item(CC_PILL) { ButtonPill("Cc", onAddCc, description = "Add Cc") { Symbol(Res.drawable.symbol_add) } }
+            fittedRow {
+                item(FROM_PILL) { FromPill(state, recentFrom, Modifier.weight(1f, fill = false)) }
+                if (onAddCc != null) {
+                    item(CC_PILL) { IconButton("Add Cc", onAddCc) { Symbol(Res.drawable.symbol_add) } }
+                }
             }
         },
     ) {
@@ -59,11 +62,17 @@ internal fun ComposePanel(
 private fun FromPill(
     state: ComposeState,
     recentFrom: List<String>,
+    modifier: Modifier,
 ) {
     val from = state.draft.from ?: return
     var choosing by remember { mutableStateOf(false) }
-    Box {
-        AddressPill(from.address, "Send from ${from.address}. Change", { choosing = true }) {
+    Box(modifier) {
+        AddressPill(
+            from.address,
+            "Send from ${from.address}. Change",
+            { choosing = true },
+            labelMaxWidth = Dp.Infinity,
+        ) {
             PersonAvatar(from.chipAvatar, SenderTokens.avatarSize)
         }
         if (choosing && state.identities.size > 1) {

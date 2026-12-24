@@ -1,5 +1,7 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -7,7 +9,8 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.shared.contacts.components.ContactRow
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
-import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
+import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
+import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.shownName
@@ -28,9 +31,12 @@ internal fun PeopleSheet(
 ) {
     SheetFrame("People", onDismiss) {
         // A long Cc list can name hundreds of people, so only the rows on screen are composed.
-        LazyColumn(Modifier.weight(1f, fill = false).sheetRowInset()) {
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f, fill = false).sheetRowInset(),
+            contentPadding = PaddingValues(bottom = SheetTokens.inset),
+        ) {
             people.groupBy { it.role }.forEach { (role, group) ->
-                item(role) { SectionCaption(role.title) }
+                item(role) { RowCaption(role.title) }
                 // A lazy list's key must fit in a Bundle on Android, so the value class is unwrapped.
                 items(group, key = { EmailAddressKey(it.person.address).value }) { participant ->
                     val person = participant.person
