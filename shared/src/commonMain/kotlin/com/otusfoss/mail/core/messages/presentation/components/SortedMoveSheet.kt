@@ -59,27 +59,7 @@ internal fun SortedMoveSheet(
                 move.person?.namedByAddress,
                 Modifier.sheetInset(),
             )
-            when {
-                checking -> {
-                    OlderMailRow("Checking Inbox and Archive…", "Older mail")
-                }
-
-                older == null -> {
-                    Caption(
-                        "Couldn't check Inbox and Archive for older mail.",
-                        Modifier.sheetInset(),
-                        heading = false,
-                    )
-                }
-
-                count == 0 -> {
-                    Caption("No older mail in Inbox or Archive matches.", Modifier.sheetInset(), heading = false)
-                }
-
-                else -> {
-                    OlderMailRow(olderTitle(count), "In Inbox or Archive")
-                }
-            }
+            OlderMailStatus(checking, older)
             if (checking || count > 0) {
                 val moveOlder = {
                     older?.move?.invoke()
@@ -99,6 +79,25 @@ internal fun SortedMoveSheet(
             }
         }
     }
+}
+
+/** Whether older mail matches the rule: still [checking], unknown while [older] is null, or how many. */
+@Composable
+private fun OlderMailStatus(
+    checking: Boolean,
+    older: OlderMail?,
+) {
+    when {
+        checking -> OlderMailRow("Checking Inbox and Archive…", "Older mail")
+        older == null -> OlderMailNote("Couldn't check Inbox and Archive for older mail.")
+        older.count == 0 -> OlderMailNote("No older mail in Inbox or Archive matches.")
+        else -> OlderMailRow(olderTitle(older.count), "In Inbox or Archive")
+    }
+}
+
+@Composable
+private fun OlderMailNote(text: String) {
+    Caption(text, Modifier.sheetInset(), heading = false)
 }
 
 @Composable
