@@ -1,8 +1,8 @@
 package com.otusfoss.mail.feature.compose.presentation.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
@@ -18,10 +18,9 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_add
 import com.otusfoss.core.designsystem.shared.overlays.components.InputSheet
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
-import com.otusfoss.core.designsystem.shared.rows.components.GroupRow
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.rows.components.PreviewRow
-import com.otusfoss.core.designsystem.shared.rows.components.RowGroup
+import com.otusfoss.core.designsystem.shared.rows.components.SheetRow
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
@@ -66,21 +65,19 @@ private fun ColumnScope.TemplateChoices(
         Modifier
             .weight(1f, fill = false)
             .verticalScroll(rememberScrollState())
-            .sheetBodyInset(),
-        verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
+            .padding(bottom = SheetTokens.inset),
     ) {
         if (templates.isEmpty()) {
             Text(
                 "Save text you send often, then insert it into any mail.",
+                Modifier.sheetInset().padding(bottom = SheetTokens.gap),
                 style = panelTextStyle(),
                 color = OtusColors.text2,
             )
         } else {
-            RowGroup(templates.map { { PreviewRow(it.name, it.preview, onClick = { onInsert(it) }) } })
+            templates.forEach { PreviewRow(it.name, it.preview, onClick = { onInsert(it) }) }
         }
-        if (onSave != null) {
-            RowGroup(listOf({ GroupRow(Res.drawable.symbol_add, "Save this text as a template", onSave) }))
-        }
+        if (onSave != null) SheetRow(Res.drawable.symbol_add, "Save this text as a template", onSave, adds = true)
     }
 }
 

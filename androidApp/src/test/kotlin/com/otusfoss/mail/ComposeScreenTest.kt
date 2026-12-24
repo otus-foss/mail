@@ -252,7 +252,7 @@ class ComposeScreenTest {
         button("More options").performClick()
         compose.onNodeWithText("Schedule send").performClick()
         compose.onNodeWithText("Pick date and time").performClick()
-        compose.onNode(hasText("Go") and hasClickAction()).performClick()
+        compose.confirmSheet("Done")
         compose.onNodeWithText("Choose time").assertExists()
         // The date chooser starts on the first day with a time left, so its first hour is the earliest's.
         // The wheel opens on 08:00 when that is still ahead, so scroll it to its first hour first.

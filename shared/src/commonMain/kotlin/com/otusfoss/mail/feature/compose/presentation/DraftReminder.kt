@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.compose.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.messages.domain.after
 import com.otusfoss.mail.core.messages.domain.remindAt
@@ -38,3 +39,7 @@ class DraftReminder(
         chosen = wait
     }
 }
+
+/** Whether there is a draft to come back to: one with something written, which is no edit of a scheduled mail. */
+internal val ComposeState.canRemind: Boolean
+    get() = (request as? ComposeRequest.Resume)?.held == null && (edited || stored != null)

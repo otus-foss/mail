@@ -1,9 +1,11 @@
 package com.otusfoss.mail
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -26,6 +28,12 @@ internal fun ComposeTestRule.pickerSearch(what: String): SemanticsNodeInteractio
 /** Taps the scrim above the sheet named [title], which drops what the sheet picked. */
 internal fun ComposeTestRule.dismissSheet(title: String) {
     onNodeWithContentDescription("Dismiss $title").performTouchInput { click(Offset(center.x, 10f)) }
+}
+
+/** Taps the [action] of the sheet page on top. The pages under it stay in the tree, but have no place. */
+internal fun ComposeTestRule.confirmSheet(action: String) {
+    val placed = SemanticsMatcher("is placed") { it.layoutInfo.isPlaced }
+    onNode(hasText(action) and hasClickAction() and placed).performClick()
 }
 
 /** Shows the search's results in the list, as submitting the field does. */
