@@ -1,32 +1,51 @@
 package com.otusfoss.mail
 
+import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Ada's address books for [FakeFolderServer]: `AddressBook/get`, and `ContactCard/query` and `/get`
  * over [cards], JSContact cards as JSON. It has no states to follow, so every load reads them all.
+ * With [studio] cards, Jordan shares the Studio book that holds them, which Ada can only read.
  */
 class FakeContactBooks(
     val cards: MutableList<String> = demoCards(),
+    private val studio: List<String> = emptyList(),
 ) {
+    /** When set, requests about contacts fail as they do without a connection. */
+    var offline = false
+
+    /** Jordan's account in Ada's session. */
+    val sharedAccount: String get() = if (studio.isEmpty()) "" else STUDIO_ACCOUNT
+
     fun answer(
         method: String,
         arguments: JsonObject,
-    ): JsonObject? =
-        when (method) {
-            "AddressBook/get" -> listResult("b1", BOOKS.map { Json.parseToJsonElement(it) })
+    ): JsonObject? {
+        if (offline) throw IOException("No connection")
+        val inStudio = arguments["accountId"]?.jsonPrimitive?.content == STUDIO_ID
+        val books = if (inStudio) listOf(STUDIO_BOOK) else BOOKS
+        val cards = (if (inStudio) studio else cards).map { Json.parseToJsonElement(it).jsonObject }
+        return when (method) {
+            "AddressBook/get" -> listResult("b1", books.map { Json.parseToJsonElement(it) })
             "AddressBook/changes", "ContactCard/changes" -> null
-            "ContactCard/query" -> buildJsonObject { put("ids", parsed().map { it.id }.toJsonArray()) }
-            "ContactCard/get" -> listResult("c1", parsed().filter { arguments.ids()?.contains(it.id) ?: true })
+            "ContactCard/query" -> buildJsonObject { put("ids", cards.map { it.id }.toJsonArray()) }
+            "ContactCard/get" -> listResult("c1", cards.filter { arguments.ids()?.contains(it.id) ?: true })
             else -> null
         }
-
-    private fun parsed() = cards.map { Json.parseToJsonElement(it).jsonObject }
+    }
 
     companion object {
+        private const val STUDIO_ID = "j1"
+        private const val STUDIO_ACCOUNT = """, "$STUDIO_ID": {"name": "Jordan", "isPersonal": false,
+              "accountCapabilities": {"urn:ietf:params:jmap:contacts": {}}}"""
+        private const val STUDIO_BOOK =
+            """{"id": "s", "name": "Studio", "isSubscribed": true,
+            "myRights": {"mayRead": true, "mayWrite": false, "mayShare": false, "mayDelete": false}}"""
         private val BOOKS =
             listOf(
                 """{"id": "p", "name": "Personal", "isDefault": true, "isSubscribed": true,
