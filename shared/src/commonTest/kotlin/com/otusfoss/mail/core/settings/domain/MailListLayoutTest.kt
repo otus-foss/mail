@@ -2,6 +2,8 @@ package com.otusfoss.mail.core.settings.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class MailListLayoutTest {
     @Test
@@ -17,6 +19,20 @@ class MailListLayoutTest {
                 size = RowSize.Compact,
             )
         assertEquals(layout, MailListLayout.decode(MailListLayout.encode(layout)))
+    }
+
+    @Test
+    fun aNewUserSeesTheMonthAndNoYearInThisYearsDates() {
+        val layout = MailListLayout.decode("")
+        assertEquals(DateStyle.RelativeMonths, layout.dateStyle)
+        assertFalse(layout.showThisYear)
+    }
+
+    @Test
+    fun savedListSettingsKeepTheirDates() {
+        val layout = MailListLayout.decode("size=compact\ndateStyle=relative\nshowThisYear=true")
+        assertEquals(DateStyle.Relative, layout.dateStyle)
+        assertTrue(layout.showThisYear)
     }
 
     @Test

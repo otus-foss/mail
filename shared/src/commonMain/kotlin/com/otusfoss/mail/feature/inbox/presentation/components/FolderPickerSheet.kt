@@ -1,6 +1,5 @@
 package com.otusfoss.mail.feature.inbox.presentation.components
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,8 +11,6 @@ import com.otusfoss.core.designsystem.mail.folders.components.FolderCheck
 import com.otusfoss.core.designsystem.mail.folders.components.FolderExpansion
 import com.otusfoss.core.designsystem.mail.folders.components.TreeFolder
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
-import com.otusfoss.core.designsystem.shared.controls.elements.ChipLook
-import com.otusfoss.core.designsystem.shared.controls.elements.ChipStyle
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.filters.components.FilterSection
 import com.otusfoss.core.designsystem.shared.folders.elements.FolderGlyph
@@ -22,7 +19,6 @@ import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
 import com.otusfoss.core.designsystem.shared.rows.components.AccountGroupRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
 import com.otusfoss.core.designsystem.theme.tokens.controls.ControlTokens
-import com.otusfoss.core.designsystem.theme.tokens.selection.FilterTokens
 import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.pathText
@@ -103,14 +99,13 @@ private fun AlsoIncludeBins(
     draft: InboxFilters,
     onEdit: FilterEdit,
 ) {
-    FilterSection("Also include", Modifier.padding(horizontal = FilterTokens.bodyInset)) {
+    FilterSection("Also include") {
         BIN_ROLES.forEach { role ->
             val on = role in draft.includedBins
             Chip(
                 role.title,
                 { onEdit { it.withBin(role, !on) } },
                 selected = on,
-                style = ChipStyle(look = ChipLook.Raised),
             ) {
                 Symbol(role.symbol, size = ControlTokens.chipIconSize)
             }
@@ -164,6 +159,5 @@ private fun OnlyThisFolder(
         "Only this folder",
         { onEdit { it.includeSubfolders(folder, include = only) } },
         selected = only,
-        style = ChipStyle(look = ChipLook.Raised),
     )
 }

@@ -17,7 +17,7 @@ Wrap each pill in `item(stableKey) { Chip(...) }` so its position drives a cutou
 unique within a panel. Use `ChipPlacement.Overlapping` for pills across the bottom edge,
 `ChipPlacement.Below` for pills under it, or `ChipPlacement.None` when there are no pills; `None`
 moves the trailing action into the header row. Use `transition(expanded) { mode -> ... }` inside
-the chip builder when replacing a two-mode pill group. The rail scrolls horizontally with an 8 dp
+the chip builder when replacing a two-mode pill group. The rail scrolls horizontally with a 14 dp
 inset that scrolls with it, so pills reach the screen edge when scrolled. Cutouts are pill shapes
 subtracted from the surface with a 4 dp ring.
 

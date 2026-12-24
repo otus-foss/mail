@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -33,7 +32,6 @@ import com.otusfoss.core.designsystem.shared.rows.components.FoldingSection
 import com.otusfoss.core.designsystem.shared.rows.components.SectionFold
 import com.otusfoss.core.designsystem.shared.rows.components.rememberSectionFold
 import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
-import com.otusfoss.core.designsystem.theme.colors.LocalEntriesOnRaised
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.InboxTokens
@@ -135,36 +133,34 @@ private fun SearchMail(
     val today = currentLocalDate()
     val look = room.sources.page.rowLook
     val mixed = rememberMixedAddresses(hits, look.own, narrowed = false)
-    CompositionLocalProvider(LocalEntriesOnRaised provides true) {
-        LazyColumn(
-            modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = InboxTokens.pageInset),
-            verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
-        ) {
-            if (hits.isEmpty()) {
-                // In line with the captions, which sit further in than the rows.
-                item(key = EMPTY_KEY) {
-                    Box(
-                        Modifier.padding(horizontal = SheetTokens.inset - InboxTokens.pageInset),
-                    ) { PageNote(room.loaded.status.emptySearchNote) }
-                }
+    LazyColumn(
+        modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = InboxTokens.pageInset),
+        verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
+    ) {
+        if (hits.isEmpty()) {
+            // In line with the captions, which sit further in than the rows.
+            item(key = EMPTY_KEY) {
+                Box(
+                    Modifier.padding(horizontal = SheetTokens.inset - InboxTokens.pageInset),
+                ) { PageNote(room.loaded.status.emptySearchNote) }
             }
-            items(hits, key = { it.id }) { message ->
-                val model =
-                    remember(message, look, room.dateFormatter, today, mixed) {
-                        conversationRow(message, look, room.dateFormatter, today, mixed)
-                    }
-                ConversationRow(
-                    message,
-                    model,
-                    Modifier.placesPreview(room.gestures.preview, message, inSearch = true),
-                    hold = room.gestures.hold(message, inSearch = true),
-                    onCodeCopied = { room.gestures.codeCopied(message, model.read) },
-                ) {
-                    // The message opens over the room, without the keyboard.
-                    focus.clearFocus()
-                    room.gestures.tap(message)
+        }
+        items(hits, key = { it.id }) { message ->
+            val model =
+                remember(message, look, room.dateFormatter, today, mixed) {
+                    conversationRow(message, look, room.dateFormatter, today, mixed)
                 }
+            ConversationRow(
+                message,
+                model,
+                Modifier.placesPreview(room.gestures.preview, message, inSearch = true),
+                hold = room.gestures.hold(message, inSearch = true),
+                onCodeCopied = { room.gestures.codeCopied(message, model.read) },
+            ) {
+                // The message opens over the room, without the keyboard.
+                focus.clearFocus()
+                room.gestures.tap(message)
             }
         }
     }

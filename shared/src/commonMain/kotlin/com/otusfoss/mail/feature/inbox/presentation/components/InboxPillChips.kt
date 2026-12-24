@@ -8,7 +8,6 @@ import com.otusfoss.core.designsystem.resources.symbol_newspaper
 import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
-import com.otusfoss.core.designsystem.shared.controls.elements.ChipStyle
 import com.otusfoss.core.designsystem.shared.controls.elements.CountBadge
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanelScope
@@ -114,7 +113,7 @@ private fun ContextPanelScope.CategoryPills(tabs: CategoryTabs) {
                 category.label,
                 { tabs.press(category) },
                 selected = category == tabs.selected,
-                style = ChipStyle(ChipRole.Radio),
+                role = ChipRole.Radio,
             ) {
                 if (count != null) CountBadge(count) else Symbol(category.icon)
             }

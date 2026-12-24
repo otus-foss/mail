@@ -7,12 +7,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
-import com.otusfoss.core.designsystem.shared.controls.elements.ChipLook
-import com.otusfoss.core.designsystem.shared.controls.elements.ChipStyle
-import com.otusfoss.core.designsystem.shared.filters.components.FilterRowCard
+import com.otusfoss.core.designsystem.shared.filters.components.FilterCard
+import com.otusfoss.core.designsystem.shared.filters.components.FilterGroup
 import com.otusfoss.core.designsystem.shared.filters.components.FilterSection
 import com.otusfoss.core.designsystem.shared.forms.components.AddressInput
 import com.otusfoss.core.designsystem.shared.forms.components.RecipientLine
+import com.otusfoss.core.designsystem.shared.forms.elements.FormRowStyle
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
 import com.otusfoss.core.designsystem.shared.selection.components.Dropdown
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
@@ -53,13 +53,8 @@ internal fun PeopleSection(
     onEdit: FilterEdit,
     modifier: Modifier = Modifier,
 ) {
-    FilterSection("People", modifier) {
-        FilterRowCard(
-            listOf {
-                // One row: each line draws its own hairline below, so the card adds no divider.
-                PeopleInputs(draft, options, searches, onEdit)
-            },
-        )
+    FilterGroup("People", modifier) {
+        FilterCard { PeopleInputs(draft, options, searches, onEdit) }
     }
     if (draft.sentTo.isNotEmpty() || draft.to.isNotEmpty()) {
         FilterSection("Received in") {
@@ -69,7 +64,6 @@ internal fun PeopleSection(
                     field.label,
                     { onEdit { it.withField(field, !on) } },
                     selected = on,
-                    style = ChipStyle(look = ChipLook.Raised),
                 )
             }
         }
@@ -150,6 +144,7 @@ private fun FilterPeopleLine(
                 // The address, not the name, so leaving the line picks the person again.
                 search.search(chip.address)
             },
+            style = FormRowStyle.Card,
         )
         val matches = if (search.suggesting) people.filterNot(isPicked) else emptyList()
         if (matches.isNotEmpty()) {
