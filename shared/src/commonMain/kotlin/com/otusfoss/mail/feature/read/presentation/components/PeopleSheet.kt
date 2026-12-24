@@ -1,12 +1,12 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.shared.contacts.components.ContactRow
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.MailSender
@@ -28,7 +28,7 @@ internal fun PeopleSheet(
 ) {
     SheetFrame("People", onDismiss) {
         // A long Cc list can name hundreds of people, so only the rows on screen are composed.
-        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+        LazyColumn(Modifier.weight(1f, fill = false).sheetRowInset()) {
             people.groupBy { it.role }.forEach { (role, group) ->
                 item(role) { SectionCaption(role.title) }
                 // A lazy list's key must fit in a Bundle on Android, so the value class is unwrapped.
