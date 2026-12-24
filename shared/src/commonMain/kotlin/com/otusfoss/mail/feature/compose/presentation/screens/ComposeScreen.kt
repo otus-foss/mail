@@ -24,6 +24,8 @@ import com.otusfoss.core.designsystem.resources.symbol_schedule_send
 import com.otusfoss.core.designsystem.resources.symbol_signature
 import com.otusfoss.core.designsystem.resources.symbol_visibility_off
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
+import com.otusfoss.core.designsystem.shared.actionbar.components.barReach
+import com.otusfoss.core.designsystem.shared.actionbar.elements.BarFade
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.input.elements.isKeyboardUp
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
@@ -110,6 +112,7 @@ fun ComposeScreen(
                 )
             },
             Modifier.belowControlPanel(),
+            fades = false,
         ) { padding ->
             val menu =
                 MenuActions(
@@ -157,14 +160,17 @@ private fun ComposePage(
     padding: PaddingValues,
     panel: @Composable () -> Unit,
 ) {
-    PanelOverPage(room, padding.calculateBottomPadding(), panel) {
-        Column {
-            state.notice?.let {
-                Box(
-                    Modifier.pageSideInset(),
-                ) { Caption(it, Modifier.padding(horizontal = PageTokens.textInset), heading = false) }
+    PanelOverPage(room, padding.barReach(), panel) {
+        Box {
+            Column {
+                state.notice?.let {
+                    Box(
+                        Modifier.pageSideInset(),
+                    ) { Caption(it, Modifier.padding(horizontal = PageTokens.textInset), heading = false) }
+                }
+                ComposeContent(state, copies.shown, Modifier.weight(1f).pageSideInset(), padding, room)
             }
-            ComposeContent(state, copies.shown, Modifier.weight(1f).pageSideInset(), padding, room)
+            BarFade(padding.calculateBottomPadding())
         }
     }
 }
