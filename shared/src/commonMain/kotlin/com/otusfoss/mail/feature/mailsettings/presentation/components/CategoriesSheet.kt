@@ -7,7 +7,6 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_label
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
 import com.otusfoss.mail.core.categories.domain.InboxCategories
@@ -52,7 +51,6 @@ fun CategoriesSheet(
         SheetFootnote(
             "Mail stays in your Inbox. It is sorted on this device from its headers and the text it " +
                 "has; nothing is sent anywhere. A hidden category's mail shows in Primary.",
-            Modifier.sheetInset(),
         )
     }
 }

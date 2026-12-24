@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
@@ -57,7 +56,7 @@ internal fun ActionBarCopySheet(
             }
             if (unusable.isNotEmpty()) {
                 val names = unusable.joinToString(" and ") { it.title }
-                SheetFootnote("$names can't use these buttons.", Modifier.sheetInset())
+                SheetFootnote("$names can't use these buttons.")
             }
         }
         ActionButton(

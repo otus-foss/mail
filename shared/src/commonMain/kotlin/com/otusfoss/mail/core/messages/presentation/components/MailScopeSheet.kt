@@ -1,12 +1,15 @@
 package com.otusfoss.mail.core.messages.presentation.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.shared.overlays.components.ListSheet
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
 import com.otusfoss.core.designsystem.shared.selection.components.ScopeOption
@@ -33,12 +36,12 @@ fun MailScopeSheet(
         onDismiss,
         search =
             if (total >= SEARCH_FROM) {
-                { PickerSearch(query, { query = it }, "Search $total addresses…") }
+                { PickerSearch(query, { query = it }, "Search $total addresses") }
             } else {
                 null
             },
     ) {
-        MailScopeChoices(switch, query)
+        Column(Modifier.sheetRowInset()) { MailScopeChoices(switch, query) }
         SheetFootnote("Long-press to pin.")
     }
 }

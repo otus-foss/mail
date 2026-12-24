@@ -14,7 +14,6 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_remove
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.rows.components.SheetRow
 import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
@@ -71,7 +70,7 @@ internal fun ActionPickerSheet(
                     CustomButtonChoice(it, slot, layout, choices.from, onPick)
                 }
             }
-            if (groups.isEmpty()) SheetFootnote("No actions match.", Modifier.sheetInset())
+            if (groups.isEmpty()) SheetFootnote("No actions match.")
             if (onRemove != null) SheetRow(Res.drawable.symbol_remove, "Remove from bar", onRemove)
         }
     }

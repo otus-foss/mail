@@ -2,7 +2,7 @@ package com.otusfoss.mail.feature.contacts.presentation.components
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.Text
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -11,6 +11,7 @@ import com.otusfoss.core.designsystem.resources.symbol_close
 import com.otusfoss.core.designsystem.resources.symbol_contacts
 import com.otusfoss.core.designsystem.resources.symbol_filter_list
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
+import com.otusfoss.core.designsystem.shared.controls.elements.ChipLook
 import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
 import com.otusfoss.core.designsystem.shared.controls.elements.IconButtonLook
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
@@ -19,12 +20,14 @@ import com.otusfoss.core.designsystem.shared.panels.components.ChipPlacement
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanel
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigation
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigationIcon
+import com.otusfoss.core.designsystem.shared.panels.elements.PanelTitle
+import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
 import com.otusfoss.mail.feature.contacts.presentation.icon
 
 /**
  * The Contacts header: a search field, or the number selected while a selection is on. Once there
- * is more than one book, a pill row below picks any number, ending in the filter button that lists every
- * book by account, as the inbox's pill row ends in its filters.
+ * is more than one book, pills across the panel's edge pick any number of them. The filter button at
+ * their end lists every book by account, as the inbox's pills end in its filters.
  */
 @Composable
 internal fun ContactsPanel(
@@ -40,7 +43,7 @@ internal fun ContactsPanel(
     val chosen = filter.chosen
     ContextPanel(
         modifier,
-        placement = if (books.size > 1) ChipPlacement.Below else ChipPlacement.None,
+        placement = if (books.size > 1) ChipPlacement.Overlapping else ChipPlacement.None,
         navigation = { ContactsNavigation(selected, onOpenNavigation, onClearSelection) },
         trailingAction = {
             if (books.size > 1 && selected == 0) {
@@ -58,6 +61,7 @@ internal fun ContactsPanel(
                         "All",
                         { filter.onChange(emptySet()) },
                         selected = chosen.isEmpty(),
+                        look = ChipLook.Quiet,
                     ) { Symbol(Res.drawable.symbol_contacts) }
                 }
                 books.forEach { shown ->
@@ -66,12 +70,19 @@ internal fun ContactsPanel(
                             shown.name,
                             { filter.onChange(chosen.toggled(shown.key)) },
                             selected = shown.key in chosen,
+                            look = ChipLook.Quiet,
                         ) { Symbol(shown.icon) }
                     }
                 }
             }
         },
-    ) { PanelSearch(query, onQueryChange, selected) }
+    ) {
+        if (selected > 0) {
+            PanelTitle("$selected selected", Modifier.padding(start = PanelTokens.titleStart))
+        } else {
+            ContactsSearch(query, onQueryChange)
+        }
+    }
 }
 
 /** The header's leading button: clear the selection while one is on, or else open navigation. */
@@ -88,24 +99,17 @@ private fun ContactsNavigation(
     }
 }
 
-/** The search field with its clear button, or the number selected while a selection is on. */
+/** The search field, with a button that clears it once it holds text. */
 @Composable
-private fun PanelSearch(
+internal fun ContactsSearch(
     query: String,
     onQueryChange: (String) -> Unit,
-    selected: Int,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (selected > 0) {
-            Text("$selected selected")
-        } else {
-            SearchField(query, onQueryChange, "Search contacts", Modifier.weight(1f))
-            if (query.isNotEmpty()) {
-                IconButton(
-                    "Clear search",
-                    { onQueryChange("") },
-                    look = IconButtonLook.Plain,
-                ) { Symbol(Res.drawable.symbol_close) }
+        SearchField(query, onQueryChange, "Search contacts", Modifier.weight(1f))
+        if (query.isNotEmpty()) {
+            IconButton("Clear search", { onQueryChange("") }, look = IconButtonLook.Bare) {
+                Symbol(Res.drawable.symbol_close)
             }
         }
     }

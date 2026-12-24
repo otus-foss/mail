@@ -7,7 +7,6 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_folder
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -58,6 +57,6 @@ internal fun InboxContentsSheet(
                 icon = MailboxRole.Trash.symbol,
             )
         }
-        SheetFootnote("Mail stays in its own folders.", Modifier.sheetInset())
+        SheetFootnote("Mail stays in its own folders.")
     }
 }
