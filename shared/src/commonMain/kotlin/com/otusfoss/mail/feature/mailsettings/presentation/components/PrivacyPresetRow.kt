@@ -1,6 +1,8 @@
 package com.otusfoss.mail.feature.mailsettings.presentation.components
 
 import androidx.compose.runtime.Composable
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_shield
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
@@ -25,6 +27,7 @@ internal fun presetRow(
         state.behavior.privacyPreset()?.title ?: "Custom",
         { PresetSheet(state, onPreset, it) },
         PrivacyPreset.entries.map { it.title },
+        Res.drawable.symbol_shield,
     )
 
 @Composable

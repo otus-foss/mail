@@ -1,5 +1,6 @@
 package com.otusfoss.mail
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -42,7 +43,7 @@ class FoldersAndRulesTest {
         compose.waitForText("Welcome")
         compose.onNodeWithContentDescription("Open navigation").performClick()
         compose.waitForNode(hasText("Amazon") and isSelectable())
-        compose.onNode(hasContentDescription("Inbox, 1") and isSelectable()).assertIsDisplayed()
+        compose.onNode(hasText("Inbox") and hasText("1") and isSelectable()).assertIsDisplayed()
         // A collapsed folder hides its subfolders and counts their mail with its own.
         compose.onNodeWithContentDescription("Collapse Receipts").performClick()
         compose.onNode(hasText("Amazon") and isSelectable()).assertDoesNotExist()
@@ -88,19 +89,19 @@ class FoldersAndRulesTest {
         compose.waitForCall(server, "\"create\":{\"folder\":{\"name\":\"Read later\",\"parentId\":null")
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Open navigation").performClick()
-        val tile = hasContentDescription("Read later")
+        val tile = hasText("Read later") and isSelectable()
         compose.waitForNode(tile)
         val inbox =
             compose
                 .onNode(
-                    hasContentDescription("Inbox", substring = true) and isSelectable(),
+                    hasText("Inbox") and isSelectable(),
                 ).fetchSemanticsNode()
                 .boundsInRoot
         val readLater = compose.onNode(tile).fetchSemanticsNode().boundsInRoot
         val receipts = compose.onNode(hasText("Receipts") and isSelectable()).fetchSemanticsNode().boundsInRoot
         assertTrue(inbox.bottom <= readLater.top && readLater.bottom <= receipts.top)
         // Read later is a mailbox, not one of the user's folders.
-        compose.onNode(hasText("Read later") and isSelectable()).assertDoesNotExist()
+        compose.onAllNodes(tile).assertCountEquals(1)
     }
 
     @Test
@@ -124,11 +125,11 @@ class FoldersAndRulesTest {
         start()
         compose.waitForText("Welcome")
         compose.onNodeWithContentDescription("Open navigation").performClick()
-        val spam = hasContentDescription("Spam, 3")
+        val spam = hasText("Spam") and hasText("3") and isSelectable()
         compose.waitForNode(spam)
         // The app names each role in place of the server's names, above the user's own folders.
         assertTrue(compose.onAllNodes(hasText("Junk Mail")).fetchSemanticsNodes().isEmpty())
-        val trash = compose.onNode(hasContentDescription("Trash")).fetchSemanticsNode().boundsInRoot
+        val trash = compose.onNode(hasText("Trash") and isSelectable()).fetchSemanticsNode().boundsInRoot
         val receipts = compose.onNode(hasText("Receipts") and isSelectable()).fetchSemanticsNode().boundsInRoot
         assertTrue(trash.bottom <= receipts.top)
         compose.onNode(spam).performClick()

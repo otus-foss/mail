@@ -4,7 +4,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -130,7 +130,7 @@ class UpcomingSidebarTest {
 
     private fun startingOnUpcoming() = MailBehavior(sidebar = SidebarBehavior(startPage = SidebarPin.Upcoming))
 
-    private fun tile() = compose.onNode(hasContentDescription("Upcoming") and isSelectable())
+    private fun tile() = compose.onNode(hasText("Upcoming") and isSelectable())
 
     private fun goBack() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 

@@ -38,7 +38,6 @@ fun ContextPanelScope.FolderAccountPicker(
             avatars = (chosen?.let(::listOf) ?: accounts).map { it.avatar() },
             label = chosen?.accountName ?: ALL_ACCOUNTS,
             onClick = { open = true },
-            modifier = Modifier.fillRail(),
         )
     }
     if (open) {

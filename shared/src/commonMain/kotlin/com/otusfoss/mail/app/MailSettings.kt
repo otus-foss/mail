@@ -4,12 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_alternate_email
+import com.otusfoss.core.designsystem.resources.symbol_account_circle
 import com.otusfoss.core.designsystem.resources.symbol_folder
+import com.otusfoss.core.designsystem.resources.symbol_lock
 import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_palette
 import com.otusfoss.core.designsystem.resources.symbol_tune
-import com.otusfoss.core.designsystem.resources.symbol_visibility_off
 import com.otusfoss.core.settings.presentation.SettingsIndexScope
 import com.otusfoss.core.settings.presentation.SettingsItem
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
@@ -59,7 +59,7 @@ internal fun mailSettingsIndex(
         page(
             EMAIL_ACCOUNTS_TITLE,
             open(MailPage.EmailAccounts),
-            Res.drawable.symbol_alternate_email,
+            Res.drawable.symbol_account_circle,
             summary = accountsSummary(states.accounts.accounts.size),
         ) {
             keywords("JMAP", "Server", "Sign in")
@@ -143,7 +143,7 @@ private fun SettingsIndexScope.privacy(
     page(
         PRIVACY_TITLE,
         open(MailPage.Privacy),
-        Res.drawable.symbol_visibility_off,
+        Res.drawable.symbol_lock,
         summary = "Remote images, avatars, and this device",
     ) {
         keywords("Security")

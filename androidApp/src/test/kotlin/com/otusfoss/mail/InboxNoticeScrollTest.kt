@@ -18,7 +18,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
 import com.otusfoss.core.designsystem.theme.OtusTheme
-import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailLocation
@@ -26,6 +25,7 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.presentation.ListNudge
+import com.otusfoss.mail.feature.folders.presentation.NUDGE_COLORS
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
 import com.otusfoss.mail.feature.inbox.presentation.screens.InboxScreen
 import org.junit.Assert.assertEquals
@@ -180,13 +180,13 @@ class InboxNoticeScrollTest {
 
     private companion object {
         const val NOTICE = "Couldn't reach the server. Last updated 17:50."
-        const val NUDGE_TITLE = "Travel has no colour yet."
+        const val NUDGE_TITLE = "Travel has no color yet."
         const val TOLERANCE = 1f
 
         // A notice's text starts a little above where a row's first line does.
         const val ROW_PADDING = 48f
 
-        val NUDGE = ListNudge("Travel", FolderColor.entries, onPick = {}, onDismiss = {})
+        val NUDGE = ListNudge("Travel", NUDGE_COLORS, onPick = {}, onDismiss = {})
 
         fun message(n: Int) =
             MailMessage(

@@ -144,9 +144,9 @@ class SidebarEditTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onAllNodes(hasText("Receipts") and isSelectable()).assertCountEquals(1)
-        compose.onAllNodes(hasContentDescription("Receipts, 2") and isSelectable()).assertCountEquals(1)
-        compose.onAllNodes(hasContentDescription("Inbox", substring = true) and isSelectable()).assertCountEquals(0)
+        // Once pinned, and once in the folder tree.
+        compose.onAllNodes(hasText("Receipts") and hasText("2") and isSelectable()).assertCountEquals(2)
+        compose.onAllNodes(hasText("Inbox") and isSelectable()).assertCountEquals(0)
     }
 
     @Test

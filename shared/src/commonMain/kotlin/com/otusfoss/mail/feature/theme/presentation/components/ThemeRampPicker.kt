@@ -20,7 +20,6 @@ import com.otusfoss.core.designsystem.shared.pages.components.pageCardInset
 import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
 import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
 import com.otusfoss.core.designsystem.shared.settings.elements.HueSlider
-import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
 import com.otusfoss.core.designsystem.theme.colors.toHsl
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
@@ -63,7 +62,6 @@ fun ThemeRampPicker(
                     MODE_OPTIONS,
                     selected = if (light) 1 else 0,
                     onSelect = { light = it == 1 },
-                    track = OtusColors.bgDark,
                 )
                 ButtonPair(
                     secondary = UiAction("Shuffle") { seed++ },

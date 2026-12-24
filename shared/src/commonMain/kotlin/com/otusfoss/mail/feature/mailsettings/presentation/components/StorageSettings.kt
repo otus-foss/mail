@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.otusfoss.core.accounts.domain.ConnectedAccount
 import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_account_circle
 import com.otusfoss.core.designsystem.resources.symbol_archive
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
@@ -43,7 +44,7 @@ fun storageSettings(
     val single = accounts.size == 1
     val rows =
         accounts.map { account ->
-            keepRow(state, account.id, title = if (single) KEEP_TITLE else account.name)
+            keepRow(state, account.id, title = if (single) KEEP_TITLE else account.username)
         }
     return listOf(SettingsSectionSpec(KEEP_TITLE.takeUnless { single }, rows))
 }
@@ -58,6 +59,7 @@ private fun keepRow(
         state.keptFor(loginId).label,
         { KeepMailSheet(state, loginId, title, it) },
         KeepMail.entries.map { it.label },
+        Res.drawable.symbol_account_circle,
         // A line is held for the sizes before they are known, so the rows do not move.
         description = state.use[loginId]?.summary ?: " ",
         keywords = listOf("Keep mail", "Delete old mail"),

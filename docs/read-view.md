@@ -51,6 +51,9 @@ them first, then the panel, then the mail.
 
 ## Header
 
+The date's pill stands beside the sender's, whose name fades where it is too long. On a narrow screen or
+with large text the date goes below it. The text of the mail follows the header's full height.
+
 `HeaderShrink` shrinks the header to Back, one line of the subject, and **More actions** once the page
 scrolls down past the header's room. Scrolling up brings back the full header, and the words for the
 files and the messages stay pinned under it until the page is back at its top.

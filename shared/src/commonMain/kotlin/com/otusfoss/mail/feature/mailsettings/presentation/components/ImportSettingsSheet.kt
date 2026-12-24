@@ -1,6 +1,6 @@
 package com.otusfoss.mail.feature.mailsettings.presentation.components
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,17 +16,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_account_circle
 import com.otusfoss.core.designsystem.shared.controls.components.SegmentedToggle
+import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.controls.elements.fadeEdges
+import com.otusfoss.core.designsystem.shared.controls.elements.wideButtonSize
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
+import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
 import com.otusfoss.core.designsystem.shared.settings.components.SettingPageRow
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
+import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.core.settingsfile.domain.FileAccount
 import com.otusfoss.mail.core.settingsfile.domain.SettingsFileProblem
@@ -55,7 +62,7 @@ internal fun ImportSettingsSheet(state: SettingsFileState) {
         done =
             when (step) {
                 is SettingsImport.Refused -> UiAction("Done", onClick = state::dismiss)
-                is SettingsImport.Preview -> UiAction("Import", onClick = state::confirm)
+                is SettingsImport.Preview -> UiAction("Cancel", onClick = state::dismiss)
             },
     ) {
         when (step) {
@@ -73,7 +80,7 @@ internal fun ImportSettingsSheet(state: SettingsFileState) {
 
 @Composable
 private fun RefusedBody(problem: SettingsFileProblem) {
-    Text(problem.message, Modifier.sheetInset().padding(top = SheetTokens.gap, bottom = SheetTokens.inset))
+    Text(problem.message, Modifier.sheetBodyInset(), color = OtusColors.text2)
 }
 
 @Composable
@@ -90,20 +97,34 @@ private fun ColumnScope.PreviewBody(
             .weight(1f, fill = false)
             .fadeEdges(scroll)
             .verticalScroll(scroll),
-        verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
     ) {
-        Text(preview.choices.name, Modifier.sheetInset(), color = OtusColors.text2)
-        Text(preview.contents.sentence(), Modifier.sheetInset())
+        SmallText(preview.choices.name)
+        SmallText(preview.contents.sentence(), OtusColors.text1)
         AccountRows(state, preview.file.accounts, onAssign)
         SegmentedToggle(
             SettingsImportMode.entries.map { it.name },
             mode.ordinal,
             { state.choose(SettingsImportMode.entries[it]) },
-            Modifier.sheetInset(),
+            Modifier.padding(horizontal = PageTokens.floatInset, vertical = SheetTokens.rowPadding),
         )
-        Text(mode.note, Modifier.sheetInset(), color = OtusColors.text2)
+        SmallText(mode.note)
     }
+    ActionButton(
+        "Import",
+        state::confirm,
+        Modifier
+            .padding(horizontal = PageTokens.floatInset)
+            .padding(top = SheetTokens.gap, bottom = SheetTokens.inset)
+            .wideButtonSize(),
+        primary = true,
+    )
 }
+
+@Composable
+private fun SmallText(
+    text: String,
+    color: Color = OtusColors.text2,
+) = Box(Modifier.sheetRowInset()) { PageNote(text, color) }
 
 /** The accounts of the file, each with the account here that its settings go to. */
 @Composable
@@ -120,6 +141,7 @@ private fun AccountRows(
                 account.address,
                 { onAssign(account) },
                 description = here?.let { "Import to $it" } ?: DO_NOT_IMPORT,
+                icon = Res.drawable.symbol_account_circle,
             )
         }
     }

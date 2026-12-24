@@ -2,9 +2,8 @@
 
 Implemented in common Compose code for Mail. `Sidebar`, `SidebarHeader`, and `ListSheet` live in
 the shared design system's `components` (`com.otusfoss.core.designsystem`, from core), and
-`SidebarMailboxGrid` and `SidebarMailboxTile` in its `mail/sidebar` group. `SidebarCardEntry`
-draws the Inbox row, and `SidebarEntry`, `SidebarFolderEntry`, `SectionCaption`, and
-`SidebarDivider` are elements. None of them knows about Mail: the caller
+`SidebarMailboxGrid` and `SidebarMailboxTile` in its `mail/sidebar` group. `SidebarEntry`,
+`SidebarFolderEntry`, and `SidebarCaption` are elements. None of them knows about Mail: the caller
 supplies the header, the rows, and a `SidebarState`. App wiring owns the current page, the chosen
 "Show mail from" scope, and the `SidebarState`.
 `SidebarSwipeArea` wraps the page and handles swipe-to-open; `ContextPanel` marks the bottom of
@@ -50,15 +49,16 @@ fills the sidebar for the chosen scope.
   address over its account's name.
 - In a nightly build, a "Get nightly <number>" row leads the sections when a newer nightly is
   published. See [nightly builds](nightly.md).
-- **Mailboxes** starts with Inbox as a 52 dp row with a SemiBold label and the count at the end.
+- **Mailboxes** starts with Inbox as a `SidebarEntry` with its count in an accent badge at the end.
   The other built-in mailboxes follow in fixed order: [Read later](folders.md#read-later) while it
   is on, then Drafts, Sent, Archive, Spam, and Trash. With all mail shown, a mailbox appears once any account has it;
   Inbox always does. Each one opens every account's folder of that kind: Inbox the unified Inbox,
   Read later `MailPage.ReadLater`, and the rest `MailPage.Combined`. In the Grid style they are
-  `SidebarMailboxTile`s in three columns, an icon over a 12 sp label, with the count in a small
-  `accentDark` badge on the icon's corner; a count over 999 reads "999+". In the Rows style they
-  are `SidebarEntry` rows with the count at the end. The current mailbox has an `accentDark`
-  fill. Spam keeps the app's name, although the design calls it Junk; see
+  `SidebarMailboxTile`s in three columns, an icon over a 14 sp label, with the count in a small
+  `accentDark` badge on the icon's corner; a count over 999 reads "999+". A tile made wider is a
+  `SidebarEntry` row like the Inbox. In the Rows style they are `SidebarEntry` rows with the count
+  as plain text at the end. Only the current mailbox has a fill, `selectedFill`. Spam keeps the
+  app's name, although the design calls it Junk; see
   [combined folders](folders.md#combined-folders).
 - **Reminders** is a page like Conversations: it lists the mail that waits for its
   [reminder](reminders.md), is pinned by default, and can be pinned, moved, and unpinned in Settings.
@@ -75,24 +75,24 @@ fills the sidebar for the chosen scope.
   belong to the inbox feature. The pin is stored as `view:<id>`; deleting the view removes it.
 - **Folders** starts with a "Folders" caption in `text2` that ends with a New folder button, which
   opens Settings › Folders & rules, because each account still creates its own folders. The user's own
-  folders, [shared by every account](folders.md#shared-folders), follow as 36 dp
-  `SidebarFolderEntry` rows, indented 16 dp per level, with the count at the end. A folder with
-  subfolders shows an open folder icon while expanded and a closed one while collapsed. Tapping
-  the icon folds the subfolders away, and the folder then counts their mail with its own. Tapping
-  the row opens the folder. Collapsed folders last until the app process ends.
+  folders, [shared by every account](folders.md#shared-folders), follow as 48 dp
+  `SidebarFolderEntry` rows, indented one icon per level, with the count at the end. A folder with
+  subfolders shows an open folder icon while expanded and a closed one while collapsed. The
+  arrow at the row's end folds the subfolders away, and the folder then counts their mail with its
+  own. Tapping anywhere else on the row opens the folder. Collapsed folders last until the app process ends.
 - A folder's icon shows the folder's color, both the closed `folder` icon and the open
   `folder_open` one. A long press on one of the user's own folders offers **Color**, which opens
   the same `FolderColorSheet` as Settings › Folders & rules. A shared folder row has one color, and
   setting it writes that color to every account's folder in the group. The **Folder colors**
   switch on the Sidebar page hides every tint without deleting the stored colors. See
   [folder colors](folders.md#folder-colors).
-- A hairline divider separates the two sections, in the order the user chose.
+- A gap separates the two sections, in the order the user chose.
 - Settings › Mail behavior › Sidebar arranges the sidebar for every account. Dragging a
   section's handle moves it, and its switch hides it, except for the last section shown.
   **Mailboxes and folders** opens the Pinned page, and waits, disabled, while the Pinned section is
   off. The Pinned page starts with **Show as**, Grid or Rows, and shows only the editor for that
-  style: Grid's tiles move, resize, and unpin like Control Center; Rows have no sizes, so each pin
-  is a row with a drag handle and a remove button. **Counts** chooses Unread, Total, or Off. Each
+  style: Grid's tiles move, resize with the arc on their corner, and unpin with the minus on theirs; Rows have no sizes, so each pin
+  is a row with a drag handle and the same minus. **Counts** chooses Unread, Total, or Off. Each
   change is saved at once in `MailBehavior.sidebar` (`SidebarLayout`). Grid keeps the stored value
   `chips` from the pills it replaced, so a saved choice still reads.
 
