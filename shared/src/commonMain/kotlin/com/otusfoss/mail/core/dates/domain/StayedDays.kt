@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
+import com.otusfoss.mail.core.text.openingGroup
 import com.otusfoss.mail.core.text.wordsBefore
 import kotlinx.datetime.daysUntil
 
@@ -62,10 +63,10 @@ internal fun DateLine.endsAStretch(date: WrittenDate): Boolean =
 /** "vom 3. bis 10. Juli": the first day borrows the month and the year of the second. */
 internal fun DateLine.dayNumberBefore(last: WrittenDate): WrittenDate? {
     val from = maxOf(0, last.range.first - LONGEST_JOIN)
-    val number = DAY_NUMBER.find(folded.substring(from, last.range.first))?.groups?.get(1) ?: return null
-    val day = number.value.toInt()
+    val number = DAY_NUMBER.find(folded.substring(from, last.range.first)) ?: return null
+    val day = number.groupValues[1].toInt()
     val readings = last.readings.filter { day < it.day }.map { it.copy(day = day) }
-    return writtenDate(from + number.range.first..from + number.range.last, readings)
+    return writtenDate(from + number.openingGroup.first..from + number.openingGroup.last, readings)
 }
 
 /** Whether the sentence tells of a stay, and not of what may be done or had between two days. */

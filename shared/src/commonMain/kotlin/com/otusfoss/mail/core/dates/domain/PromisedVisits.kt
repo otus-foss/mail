@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.SAME_SENTENCE
 import com.otusfoss.mail.core.text.foldedRegex
+import com.otusfoss.mail.core.text.openingGroup
 import com.otusfoss.mail.core.text.wholeWords
 import kotlinx.datetime.LocalDate
 
@@ -73,7 +74,7 @@ private fun stands(
     around: AroundDate,
 ): Boolean = !speaksAgainst(around) && !isADelivery(said) && !CHANGED.containsMatchIn(said)
 
-private fun invitationIn(said: String): IntRange? = (MAY_COME.find(said) ?: COME_AT.find(said))?.groups?.get(1)?.range
+private fun invitationIn(said: String): IntRange? = (MAY_COME.find(said) ?: COME_AT.find(said))?.openingGroup
 
 /** "You can view it on Saturday at 11" sets a time, so an enquiry it answers is settled. */
 internal fun isInvitedAtATime(sentence: String): Boolean = isWelcomed(sentence) && AT_AN_HOUR.containsMatchIn(sentence)
