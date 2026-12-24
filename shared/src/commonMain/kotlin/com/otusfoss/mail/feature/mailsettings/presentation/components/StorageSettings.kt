@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.otusfoss.core.accounts.domain.ConnectedAccount
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_smartphone
+import com.otusfoss.core.designsystem.resources.symbol_archive
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
@@ -28,7 +28,7 @@ fun storageRow(
     PageRowSpec(
         STORAGE_TITLE,
         open,
-        icon = Res.drawable.symbol_smartphone,
+        icon = Res.drawable.symbol_archive,
         keywords = listOf("Space", "Offline", "Cache", "Size", "Attachments"),
     ) { storageSettings(state, accounts) }
 

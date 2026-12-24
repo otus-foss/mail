@@ -4,9 +4,9 @@ import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_alternate_email
 import com.otusfoss.core.designsystem.resources.symbol_attach_file
-import com.otusfoss.core.designsystem.resources.symbol_folder
-import com.otusfoss.core.designsystem.resources.symbol_grid_on
-import com.otusfoss.core.designsystem.resources.symbol_group
+import com.otusfoss.core.designsystem.resources.symbol_bolt
+import com.otusfoss.core.designsystem.resources.symbol_expand_more
+import com.otusfoss.core.designsystem.resources.symbol_filter_alt
 import com.otusfoss.core.designsystem.resources.symbol_mark_email_unread
 import com.otusfoss.core.designsystem.resources.symbol_person
 import com.otusfoss.core.designsystem.resources.symbol_swap_vert
@@ -40,13 +40,13 @@ internal fun filterPanelSettings(state: MailBehaviorState): List<SettingsSection
                 "Sections",
                 shownCount(layout.sections.size),
                 { SectionChoices(state, it) },
-                icon = Res.drawable.symbol_tune,
+                icon = Res.drawable.symbol_filter_alt,
             ),
             ChoiceRowSpec(
                 "Quick filters",
                 shownCount(layout.quick.size),
                 { QuickChoices(state, it) },
-                icon = Res.drawable.symbol_mark_email_unread,
+                icon = Res.drawable.symbol_bolt,
             ).waitingOn(QUICK_FILTERS_UNAVAILABLE.takeUnless { FilterSection.Quick in layout.sections }),
         )
     val pullDown =
@@ -54,7 +54,7 @@ internal fun filterPanelSettings(state: MailBehaviorState): List<SettingsSection
             "Quick view",
             shownCount(state.behavior.list.quickView.size),
             { QuickViewChoices(state, it) },
-            icon = Res.drawable.symbol_grid_on,
+            icon = Res.drawable.symbol_expand_more,
             description = "Pull the top panel down to see it",
         )
     return listOf(SettingsSectionSpec("Panel", panel), SettingsSectionSpec("Pull down", listOf(pullDown)))
@@ -121,8 +121,8 @@ private val QuickViewModule.title: String
 private val QuickViewModule.icon: DrawableResource
     get() =
         when (this) {
-            QuickViewModule.Counts -> Res.drawable.symbol_grid_on
-            QuickViewModule.People -> Res.drawable.symbol_group
+            QuickViewModule.Counts -> Res.drawable.symbol_mark_email_unread
+            QuickViewModule.People -> Res.drawable.symbol_person
             QuickViewModule.Addresses -> Res.drawable.symbol_alternate_email
             QuickViewModule.RecentFiles -> Res.drawable.symbol_attach_file
         }
@@ -144,8 +144,8 @@ private val FilterSection.icon: DrawableResource
     get() =
         when (this) {
             FilterSection.Status -> Res.drawable.symbol_mark_email_unread
-            FilterSection.Quick -> Res.drawable.symbol_tune
+            FilterSection.Quick -> Res.drawable.symbol_bolt
             FilterSection.People -> Res.drawable.symbol_person
-            FilterSection.Rows -> Res.drawable.symbol_folder
+            FilterSection.Rows -> Res.drawable.symbol_tune
             FilterSection.Sort -> Res.drawable.symbol_swap_vert
         }

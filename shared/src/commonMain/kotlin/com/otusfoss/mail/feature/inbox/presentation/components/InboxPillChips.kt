@@ -2,16 +2,13 @@ package com.otusfoss.mail.feature.inbox.presentation.components
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_inbox
-import com.otusfoss.core.designsystem.resources.symbol_label
-import com.otusfoss.core.designsystem.resources.symbol_newspaper
-import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
 import com.otusfoss.core.designsystem.shared.controls.elements.CountBadge
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanelScope
 import com.otusfoss.mail.core.categories.domain.MailCategory
+import com.otusfoss.mail.core.categories.presentation.icon
 import com.otusfoss.mail.core.categories.presentation.label
 import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.messages.presentation.icon
@@ -22,7 +19,6 @@ import com.otusfoss.mail.core.settings.presentation.InboxPills
 import com.otusfoss.mail.core.settings.presentation.icon
 import com.otusfoss.mail.core.settings.presentation.label
 import com.otusfoss.mail.feature.inbox.presentation.CategoryTabs
-import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * The row outside search: the [categories] pills first, while they are on, then the page's active
@@ -120,15 +116,6 @@ private fun ContextPanelScope.CategoryPills(tabs: CategoryTabs) {
         }
     }
 }
-
-private val MailCategory.icon: DrawableResource
-    get() =
-        when (this) {
-            MailCategory.Primary -> Res.drawable.symbol_inbox
-            MailCategory.Transactions -> Res.drawable.symbol_label
-            MailCategory.Notifications -> Res.drawable.symbol_notifications
-            MailCategory.Newsletters -> Res.drawable.symbol_newspaper
-        }
 
 /** Counts above 99 read "99+", so the badge stays small. */
 private fun Int.badgeText(): String = if (this > MAX_BADGE) "$MAX_BADGE+" else toString()
