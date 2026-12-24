@@ -113,13 +113,13 @@ class DeviceDrafts(
             .map { (login, due) -> turns.of(login).withLock { send(due) } }
             .any { it }
 
-    /** Drops [loginId]'s waiting drafts, as the account is removed. */
-    override suspend fun removing(loginId: String) {
+    /** Lets a save under way finish while the login can still sign in. A removal that stops loses nothing. */
+    override suspend fun removing(loginId: String): Unit = turns.of(loginId).withLock {}
+
+    /** Drops [loginId]'s waiting drafts, which must not wait for the account to be added again. */
+    override suspend fun removed(loginId: String) {
         turns.of(loginId).withLock { shelf.change { all -> all.filterValues { it.loginId != loginId } } }
     }
-
-    // A draft kept while the login was being removed must not wait for it to come back.
-    override suspend fun removed(loginId: String): Unit = removing(loginId)
 
     /** Sends [due] in order; true when the server could not be reached. */
     private suspend fun send(due: List<WaitingDraft>): Boolean {

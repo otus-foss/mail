@@ -167,7 +167,7 @@ class WaitingFolderChangesTest {
             down = true
             repository.rename(folder, "Bills")
 
-            waiting.removing(login.id)
+            waiting.removed(login.id)
 
             assertEquals(emptyMap(), map.read())
         }
