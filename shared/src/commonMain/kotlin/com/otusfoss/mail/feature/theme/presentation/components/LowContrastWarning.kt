@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_info
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
-import com.otusfoss.core.designsystem.shared.feedback.components.PageNotice
+import com.otusfoss.core.designsystem.shared.feedback.components.NoticeCard
 import com.otusfoss.core.designsystem.shared.pages.components.pageCardInset
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
@@ -32,7 +32,7 @@ fun LowContrastWarning(
     val issues = remember(choice) { choice.lowContrast() }
     val worst = issues.firstOrNull() ?: return
     val fixed = remember(choice) { choice.readable().takeIf { it.lowContrast().isEmpty() } }
-    PageNotice(
+    NoticeCard(
         Res.drawable.symbol_info,
         lowContrastText(worst, more = issues.size - 1),
         action = fixed?.let { UiAction("Fix") { onFix(it) } },
