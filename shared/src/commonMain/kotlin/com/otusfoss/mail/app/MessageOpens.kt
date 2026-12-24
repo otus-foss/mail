@@ -12,7 +12,6 @@ import com.otusfoss.mail.core.messages.domain.withContent
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.presentation.LEFT_INBOX_NOTICE
-import com.otusfoss.mail.feature.inbox.presentation.OpenRequest
 import com.otusfoss.mail.feature.inbox.presentation.openListing
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import kotlinx.coroutines.flow.filterNotNull
@@ -42,7 +41,7 @@ internal class MessageOpens(
             val message = answered.withContent(states.messageContent(answered))
             states.requests.compose(ComposeRequest.Reply(message.original(), all = false))
         } else {
-            states.requests.row = OpenRequest(row.id) { states.requests.row = null }
+            states.requests.openRow(MailPage.Inbox, row.id)
         }
     }
 

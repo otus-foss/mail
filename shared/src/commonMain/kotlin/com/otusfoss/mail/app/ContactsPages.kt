@@ -11,33 +11,9 @@ import com.otusfoss.mail.feature.contacts.domain.ContactAddress
 import com.otusfoss.mail.feature.contacts.presentation.ContactNavigation
 import com.otusfoss.mail.feature.contacts.presentation.ContactsNavigation
 import com.otusfoss.mail.feature.contacts.presentation.ContactsState
-import com.otusfoss.mail.feature.contacts.presentation.components.PersonContactSheet
 import com.otusfoss.mail.feature.contacts.presentation.screens.ContactEditorScreen
 import com.otusfoss.mail.feature.contacts.presentation.screens.ContactScreen
 import com.otusfoss.mail.feature.contacts.presentation.screens.ContactsScreen
-import com.otusfoss.mail.feature.read.presentation.components.PersonSheet
-
-/** The Read view's sheet for a person a message names: their card, or ways to save the address. */
-internal fun contactSheet(
-    contacts: ContactsState,
-    navigation: MailNavigation,
-): PersonSheet =
-    PersonSheet { person, onDismiss ->
-        LaunchedEffect(Unit) { if (contacts.snapshot == null) contacts.refresh() }
-        PersonContactSheet(
-            ContactAddress(person.name, person.address),
-            contacts,
-            onNew = {
-                onDismiss()
-                navigation.go(MailPage.ContactEditor())
-            },
-            onOpen = {
-                onDismiss()
-                navigation.go(MailPage.Contact(it))
-            },
-            onDismiss = onDismiss,
-        )
-    }
 
 /** The Contacts page, one person, and the contact editor. Opening any of them loads the contacts. */
 @Composable
@@ -78,8 +54,8 @@ private fun ContactPage(
         page.key,
         ContactNavigation(
             onBack = back,
-            onEdit = { navigation.go(MailPage.ContactEditor(it)) },
-            onOpen = { navigation.go(MailPage.Contact(it)) },
+            onEdit = { navigation.go(MailPage.ContactEditor(it, parent = page)) },
+            onOpen = { navigation.go(page.copy(key = it)) },
             onWrite = write,
         ),
     )
@@ -93,7 +69,7 @@ private fun ContactEditorPage(
     back: () -> Unit,
 ) {
     ContactEditorScreen(contacts, page.key, onClose = back) { saved ->
-        navigation.go(if (page.key == null) MailPage.Contact(saved) else page.parent)
+        navigation.go(if (page.key == null) MailPage.Contact(saved, page.parent) else page.parent)
     }
 }
 
