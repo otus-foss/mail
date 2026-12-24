@@ -12,9 +12,11 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
+import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.feature.read.presentation.ReadFolders
 import com.otusfoss.mail.feature.read.presentation.components.NewFolderSheet
 import org.junit.Rule
@@ -27,10 +29,17 @@ import org.robolectric.RobolectricTestRunner
 class ReadQuickViewTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val fixtures = ReadViewFixtures
+    private val targets =
+        listOf(
+            MoveTarget("in", listOf("Inbox"), MailboxRole.Inbox),
+            MoveTarget("ar", listOf("Archive"), MailboxRole.Archive),
+            MoveTarget("tr", listOf("Trash"), MailboxRole.Trash),
+        )
 
     private fun showThread(
         row: MailMessage = fixtures.threadRow,
         oneFolderEach: Boolean = false,
+        theme: ThemeBase = ThemeBase.Otus,
     ) {
         val context =
             fixtures.read(
@@ -40,7 +49,7 @@ class ReadQuickViewTest {
                 folders =
                     ReadFolders({ fixtures.folders }, NewFolderSheet { _, _ -> }, { oneFolderEach })
             }
-        compose.showRead(row, fixtures.actions(), context)
+        compose.showRead(row, fixtures.actions(targets = targets), context, palette(theme))
     }
 
     private fun pull(distance: Dp) {
@@ -66,6 +75,14 @@ class ReadQuickViewTest {
         pull(DETAILS_PULL)
         compose.onNodeWithText("Show original").assertIsDisplayed()
         compose.screenshot("read/quick_view_details")
+    }
+
+    @Test
+    fun thePanelInLight() {
+        showThread(theme = ThemeBase.Light)
+        compose.waitFor { exists("Let's lock it in") }
+        pull(QUICK_PULL)
+        compose.screenshot("read/quick_view_quick_light")
     }
 
     @Test

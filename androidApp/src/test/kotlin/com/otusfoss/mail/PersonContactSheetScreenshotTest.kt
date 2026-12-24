@@ -25,7 +25,7 @@ class PersonContactSheetScreenshotTest {
     @Test
     fun aSenderWhoIsNotAContact() {
         openSender(alan)
-        compose.waitForText("Add to another contact…")
+        compose.waitForText("Add to another contact")
         compose.screenshot("contacts/sender_new")
     }
 
@@ -53,8 +53,8 @@ class PersonContactSheetScreenshotTest {
     @Test
     fun pickingTheContactToAddTheSenderTo() {
         openSender(alan)
-        compose.waitForText("Add to another contact…")
-        compose.onNodeWithText("Add to another contact…").performClick()
+        compose.waitForText("Add to another contact")
+        compose.onNodeWithText("Add to another contact").performClick()
         compose.waitForText("Alan Turing")
         compose.screenshot("contacts/sender_picking")
     }
