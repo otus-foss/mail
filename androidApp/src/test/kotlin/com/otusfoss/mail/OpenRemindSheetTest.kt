@@ -93,7 +93,7 @@ class OpenRemindSheetTest {
 
         tick(LocalDateTime(2031, 3, 10, 13, 0))
         compose.onNodeWithText("Pick date and time").performClick()
-        compose.onNode(hasText("Go") and hasClickAction()).performClick()
+        compose.confirmSheet("Done")
         compose.onNodeWithText("Set reminder").performClick()
 
         compose.waitFor { app.reminders.read().size == 1 }

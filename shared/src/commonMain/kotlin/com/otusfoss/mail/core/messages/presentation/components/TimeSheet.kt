@@ -1,7 +1,9 @@
 package com.otusfoss.mail.core.messages.presentation.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,9 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
-import com.otusfoss.core.designsystem.shared.rows.components.GroupRow
-import com.otusfoss.core.designsystem.shared.rows.components.RowGroup
+import com.otusfoss.core.designsystem.shared.rows.components.SheetRow
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.core.messages.domain.MORNING
 import com.otusfoss.mail.core.messages.domain.pickableTimes
@@ -33,7 +33,7 @@ internal data class TimeSheetRow(
 
 /**
  * The Pick date and time row of a [TimeSheet], which offers the [times] and hands the chosen one
- * to [onPick]. [confirmLabel] names the time picker's button, and [checked] marks the row while a
+ * to [onPick]. [confirmLabel] is the time picker's action, and [checked] marks the row while a
  * picked time is in use.
  */
 internal class TimePick(
@@ -46,7 +46,7 @@ internal class TimePick(
 
 /**
  * A sheet that picks a time: [presets], then a date and time from [pick], which is left out when it
- * has no times to offer. [clear] sits above them once a time is set and takes it back. Choosing
+ * has no times to offer. [clear] is above them once a time is set and takes it back. Choosing
  * anything closes the sheet through [onDismiss].
  */
 @Composable
@@ -59,26 +59,17 @@ internal fun TimeSheet(
 ) {
     var picking by remember { mutableStateOf(false) }
     SheetFrame(title, onDismiss) {
-        Column(
-            Modifier.sheetBodyInset(),
-            verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
-        ) {
-            if (clear != null) TimeRows(listOf(clear), onDismiss)
-            TimeRows(presets, onDismiss)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = SheetTokens.inset)) {
+            TimeRows(listOfNotNull(clear) + presets, onDismiss)
             if (!pick.times.isEmpty()) {
-                val open = { picking = true }
-                RowGroup(
-                    listOf {
-                        GroupRow(pick.icon, "Pick date and time", open, opens = true, checked = pick.checked)
-                    },
-                )
+                SheetRow(pick.icon, "Pick date and time", { picking = true }, opens = true, checked = pick.checked)
             }
         }
-    }
-    if (picking) {
-        DateAndTimePicker(pick, onClose = { picking = false }) { at ->
-            onDismiss()
-            pick.onPick(at)
+        if (picking) {
+            DateAndTimePicker(pick, onClose = { picking = false }) { at ->
+                onDismiss()
+                pick.onPick(at)
+            }
         }
     }
 }
