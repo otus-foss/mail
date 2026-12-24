@@ -2,16 +2,8 @@ package com.otusfoss.mail.feature.folders.presentation
 
 import com.otusfoss.core.designsystem.mail.folders.components.RuleChipLine
 import com.otusfoss.core.designsystem.mail.folders.components.RuleChipValue
-import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_all_inbox
-import com.otusfoss.core.designsystem.resources.symbol_filter_list
-import com.otusfoss.core.designsystem.resources.symbol_folder
-import com.otusfoss.core.designsystem.resources.symbol_report
-import com.otusfoss.core.designsystem.resources.symbol_schedule
 import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.isSubject
-import com.otusfoss.mail.feature.folders.presentation.components.kind
-import org.jetbrains.compose.resources.DrawableResource
 
 /** A condition as a rule chip, such as "From" with dim "anyone at " and bright "@github.com". */
 fun Condition.chipLine(folders: FolderNames): RuleChipLine =
@@ -20,9 +12,9 @@ fun Condition.chipLine(folders: FolderNames): RuleChipLine =
         is Condition.AllOf -> chip("All of", "${conditions.size} conditions")
         is Condition.AnyOf -> chip("Any of", "${conditions.size} conditions")
         is Condition.Leaf -> leafLine(folders)
-    }.let { line -> line.copy(icon = line.icon ?: icon) }
+    }
 
-/** The line of the condition inside, whose icon it keeps, with its value said the other way round. */
+/** The line of the condition inside, with its value said the other way round. */
 private fun Condition.Not.negatedLine(folders: FolderNames): RuleChipLine =
     condition.chipLine(folders).let { it.copy(value = condition.negatedValue() ?: it.value.negated()) }
 
@@ -41,24 +33,6 @@ private fun Condition.Leaf.leafLine(folders: FolderNames): RuleChipLine =
         is Condition.InCategory -> chip("Category", path.text)
         is Condition.HasRelevance -> chip("Needs me", relevance.name)
     }
-
-/** The icon at the start of a condition's chip, the condition sheet's where it has one. */
-private val Condition.icon: DrawableResource
-    get() =
-        when (this) {
-            is Condition.Address -> field.kind.icon
-            is Condition.Header -> kind.icon
-            is Condition.MailingList -> ConditionKind.MailingList.icon
-            is Condition.Body -> ConditionKind.Body.icon
-            is Condition.Attachment -> ConditionKind.AttachmentName.icon
-            is Condition.Size -> ConditionKind.Size.icon
-            Condition.KnownSender -> ConditionKind.KnownSender.icon
-            is Condition.When, is Condition.HasRelevance -> Res.drawable.symbol_schedule
-            is Condition.SpamScore -> Res.drawable.symbol_report
-            is Condition.InFolder -> Res.drawable.symbol_folder
-            is Condition.InCategory -> Res.drawable.symbol_all_inbox
-            is Condition.Not, is Condition.AllOf, is Condition.AnyOf -> Res.drawable.symbol_filter_list
-        }
 
 private fun Condition.Attachment.attachmentValue(): RuleChipValue =
     RuleChipValue(

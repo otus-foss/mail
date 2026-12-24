@@ -147,7 +147,7 @@ class FoldersAndRulesTest {
         server.scriptActive = true
         start()
         compose.openSettings("Folders & rules")
-        compose.waitForText("grace@example.org")
+        compose.waitForText("From grace@example.org")
         compose.onNodeWithText("grace@example.org", substring = true).assertIsDisplayed()
     }
 

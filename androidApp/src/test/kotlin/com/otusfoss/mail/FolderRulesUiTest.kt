@@ -62,14 +62,15 @@ class FolderRulesUiTest {
     fun addRuleStartsWithFilingIntoTheFolder() {
         openReceipts()
         tap("Add rule")
-        compose.waitForNode(hasText("File into") and hasText("Receipts"))
-        compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.waitForNode(hasText("File into Receipts"))
+        compose.onNodeWithText("Add").assertIsNotEnabled()
         tap("Add condition")
         compose.waitForNode(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performTextInput("grace@example.org")
-        compose.onNodeWithText("Add").performClick()
-        compose.waitForNode(hasText("Save") and isEnabled())
-        compose.onNodeWithText("Save").performClick()
+        compose.onNode(hasText("Add") and isEnabled()).performClick()
+        compose.waitForNode(hasText("From grace@example.org"))
+        compose.waitForNode(hasText("Add") and isEnabled())
+        compose.onNode(hasText("Add") and isEnabled()).performClick()
         waitForSave { "grace@example.org" in it && "\"r\"" in it }
         compose.waitForNode(hasText("grace@example.org") and hasClickAction())
     }
@@ -98,7 +99,7 @@ class FolderRulesUiTest {
         compose.onNodeWithText("Sort into Receipts").assertExists()
         compose.onNode(hasText("grace@example.org") and isSelectable()).assertIsSelected()
         compose.waitForText("Move the 1 that is already here")
-        compose.onNodeWithText("Add").performClick()
+        compose.onNode(hasText("Add") and isEnabled()).performClick()
         waitForSave { "grace@example.org" in it }
         compose.waitForCall(server, "Email/set", "\"mailboxIds/r\":true")
     }

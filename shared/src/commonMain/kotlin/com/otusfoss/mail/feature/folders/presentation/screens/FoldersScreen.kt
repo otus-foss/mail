@@ -15,12 +15,12 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.folders.components.RuleChipLine
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_add
-import com.otusfoss.core.designsystem.resources.symbol_auto_filter
+import com.otusfoss.core.designsystem.resources.symbol_filter_alt
 import com.otusfoss.core.designsystem.shared.actionbar.elements.BarIconButton
 import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.rows.components.TrailingIcons
-import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
+import com.otusfoss.core.designsystem.shared.settings.components.SettingPageRow
 import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.feature.folders.domain.canCreateIn
@@ -34,14 +34,13 @@ import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
 import com.otusfoss.mail.feature.folders.presentation.FoldersState
 import com.otusfoss.mail.feature.folders.presentation.KnownAddress
 import com.otusfoss.mail.feature.folders.presentation.account
-import com.otusfoss.mail.feature.folders.presentation.chipTexts
+import com.otusfoss.mail.feature.folders.presentation.chipLines
 import com.otusfoss.mail.feature.folders.presentation.components.AccountFolderGroup
 import com.otusfoss.mail.feature.folders.presentation.components.FolderAccountPicker
 import com.otusfoss.mail.feature.folders.presentation.components.FolderDialogs
 import com.otusfoss.mail.feature.folders.presentation.components.FolderListActions
 import com.otusfoss.mail.feature.folders.presentation.components.FolderReorderTree
 import com.otusfoss.mail.feature.folders.presentation.components.RulesReplaceDialog
-import com.otusfoss.mail.feature.folders.presentation.components.chipLine
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
 import com.otusfoss.mail.feature.folders.presentation.components.folderMenu
 import com.otusfoss.mail.feature.folders.presentation.folderRows
@@ -130,7 +129,7 @@ fun FoldersScreen(
  * mailboxes, so a mailbox shared with it shows none.
  */
 private fun FolderRulesState.chipLines(folder: MailFolder): List<RuleChipLine> =
-    if (folder.sharedIn == null) rules(folder).mapNotNull { it.chipTexts().firstOrNull()?.chipLine() } else emptyList()
+    if (folder.sharedIn == null) rules(folder).mapNotNull { it.chipLines().firstOrNull() } else emptyList()
 
 /** The collapsed rows and account groups by key, and what the folder rows do. */
 private class FolderTreeState(
@@ -219,7 +218,7 @@ private fun RulesRow(
     count: Int,
     onOpen: () -> Unit,
 ) {
-    SettingRow(
+    SettingPageRow(
         "Rules",
         onOpen,
         description =
@@ -228,6 +227,6 @@ private fun RulesRow(
                 1 -> "1 rule"
                 else -> "$count rules"
             },
-        icon = Res.drawable.symbol_auto_filter,
+        icon = Res.drawable.symbol_filter_alt,
     )
 }
