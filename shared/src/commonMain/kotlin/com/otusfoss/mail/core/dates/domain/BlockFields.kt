@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.closingGroup
+
 /*
  * The days and times that a block's labels head, on their line or on the next.
  */
@@ -102,8 +104,8 @@ private fun DateLine.labels(pattern: Regex): List<Pair<IntRange, String>> =
         pattern
             .findAll(folded.substring(cell))
             .map { match ->
-                val label = checkNotNull(match.groups[1])
-                (cell.first + label.range.first..cell.first + label.range.last) to label.value
+                val label = match.closingGroup
+                (cell.first + label.first..cell.first + label.last) to match.groupValues[1]
             }.toList()
     }
 
