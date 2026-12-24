@@ -1,6 +1,7 @@
 package com.otusfoss.mail
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Offset
@@ -16,6 +17,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import com.otusfoss.core.designsystem.shared.pages.components.BottomClearance
+import com.otusfoss.core.designsystem.shared.pages.components.LocalBottomClearance
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.mail.core.files.PickedFile
 import com.otusfoss.mail.core.files.UploadException
@@ -175,7 +178,9 @@ class ComposeAttachmentScreenTest {
                             saveDelayMillis = 60_000,
                         )
                     }
-                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits, TemplatesState()) {}
+                CompositionLocalProvider(LocalBottomClearance provides remember { BottomClearance() }) {
+                    ComposeScreen(state, ActionBehavior(), emptyList(), NoExits, TemplatesState()) {}
+                }
             }
         }
     }

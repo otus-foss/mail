@@ -37,11 +37,12 @@ import com.otusfoss.mail.feature.compose.presentation.source
 internal fun ComposeAttachmentList(
     files: List<DraftAttachment>,
     attachments: ComposeAttachments,
+    modifier: Modifier = Modifier,
 ) {
     val shown = files.filterNot { it.inline }
     if (shown.isEmpty()) return
     FlowRow(
-        Modifier
+        modifier
             .padding(horizontal = PageTokens.textInset)
             .padding(top = Spacing.xs, bottom = ComposeTokens.attachmentSpacing),
         horizontalArrangement = Arrangement.spacedBy(ComposeTokens.attachmentSpacing),

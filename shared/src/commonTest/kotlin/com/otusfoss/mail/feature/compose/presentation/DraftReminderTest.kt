@@ -3,7 +3,7 @@ package com.otusfoss.mail.feature.compose.presentation
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.mail.core.messages.domain.ReplyWait
-import com.otusfoss.mail.feature.compose.presentation.components.remindsLabel
+import com.otusfoss.mail.feature.compose.presentation.components.planLabel
 import com.otusfoss.mail.feature.compose.presentation.components.replyWaitLabel
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
@@ -45,6 +45,14 @@ class DraftReminderTest {
         val dates = DateFormatter(DateFormatPreference.DayMonthYearDots)
         assertEquals("Mon, 8:00", dates.replyWaitLabel(LocalDateTime(2026, 11, 2, 8, 0), now))
         assertEquals("Fri 6 Nov, 8:00", dates.replyWaitLabel(LocalDateTime(2026, 11, 6, 8, 0), now))
-        assertEquals("Reminds Fri 6 Nov if no reply", dates.remindsLabel(LocalDateTime(2026, 11, 6, 8, 0)))
+    }
+
+    @Test
+    fun theLineAboveTheBarNamesTheFilesAndTheDayOnceAReminderIsSet() {
+        val dates = DateFormatter(DateFormatPreference.DayMonthYearDots)
+        val friday = LocalDateTime(2026, 11, 6, 8, 0)
+        assertEquals("Reminds Fri 6 Nov if no reply", dates.planLabel(files = null, friday))
+        assertEquals("3 files, reminds Fri 6 Nov", dates.planLabel("3 files", friday))
+        assertNull(dates.planLabel("3 files", remindAt = null))
     }
 }

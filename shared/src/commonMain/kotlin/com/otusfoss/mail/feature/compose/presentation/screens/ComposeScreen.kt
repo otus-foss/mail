@@ -3,7 +3,6 @@ package com.otusfoss.mail.feature.compose.presentation.screens
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -19,6 +18,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_delete
+import com.otusfoss.core.designsystem.resources.symbol_hourglass_empty
 import com.otusfoss.core.designsystem.resources.symbol_notes
 import com.otusfoss.core.designsystem.resources.symbol_schedule_send
 import com.otusfoss.core.designsystem.resources.symbol_signature
@@ -30,6 +30,7 @@ import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
 import com.otusfoss.core.designsystem.shared.pages.components.pageSideInset
 import com.otusfoss.core.designsystem.shared.pages.elements.PageSurface
+import com.otusfoss.core.designsystem.shared.panels.components.PanelMotion
 import com.otusfoss.core.designsystem.shared.rows.elements.Caption
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
@@ -47,10 +48,14 @@ import com.otusfoss.mail.feature.compose.presentation.SendQuestion
 import com.otusfoss.mail.feature.compose.presentation.canRemind
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeBottom
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeContent
+import com.otusfoss.mail.feature.compose.presentation.components.ComposeDetails
 import com.otusfoss.mail.feature.compose.presentation.components.ComposePanel
+import com.otusfoss.mail.feature.compose.presentation.components.ComposeRoom
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeSheet
 import com.otusfoss.mail.feature.compose.presentation.components.OpenSheet
+import com.otusfoss.mail.feature.compose.presentation.components.PanelOverPage
 import com.otusfoss.mail.feature.compose.presentation.components.SendQuestionDialog
+import com.otusfoss.mail.feature.compose.presentation.components.rememberComposeRoom
 import com.otusfoss.mail.feature.compose.presentation.followBody
 import com.otusfoss.mail.feature.compose.presentation.sendQuestions
 import kotlinx.datetime.LocalDateTime
@@ -79,6 +84,7 @@ fun ComposeScreen(
         onBackCompleted = onClose,
     )
     ComposeEffects(state)
+    val room = rememberComposeRoom()
     val copies = retain(state) { CopyLines(state) }
     var asking by remember { mutableStateOf(emptyList<SendQuestion>()) }
     var sheet by remember { mutableStateOf<ComposeSheet?>(null) }
@@ -99,33 +105,33 @@ fun ComposeScreen(
                     keyboardUp = isKeyboardUp(),
                     onSend = send.takeIf { state.canSend },
                     onDiscard = discard,
-                    onChangeSchedule = { sheet = ComposeSheet.SendLater },
-                    onChangeReminder = { sheet = ComposeSheet.ReplyWait },
+                    onSchedule = { sheet = ComposeSheet.SendLater },
+                    room = room,
                 )
             },
             Modifier.belowControlPanel(),
         ) { padding ->
-            ComposePage(
-                state,
-                recentFrom,
-                copies.shown,
-                onAddCc = { copies.show(RecipientField.Cc) }.takeIf { RecipientField.Cc !in copies.shown },
-                onClose = onClose,
-                options =
-                    options(
-                        state,
-                        RecipientField.Bcc in copies.shown,
-                        MenuActions(
-                            schedule = { sheet = ComposeSheet.SendLater },
-                            remind = onRemind,
-                            remindUnanswered = { sheet = ComposeSheet.ReplyWait },
-                            templates = { sheet = ComposeSheet.Templates },
-                            toggleBcc = { copies.toggle(RecipientField.Bcc) },
-                            discard = discard,
-                        ),
-                    ),
-                padding = padding,
-            )
+            val menu =
+                MenuActions(
+                    open = { sheet = it },
+                    remind = onRemind,
+                    toggleBcc = { copies.toggle(RecipientField.Bcc) },
+                    discard = discard,
+                )
+            ComposePage(state, copies, room, padding) {
+                ComposePanel(
+                    state,
+                    state.request.title,
+                    recentFrom,
+                    onBack = onClose,
+                    onAddCc = { copies.show(RecipientField.Cc) }.takeIf { RecipientField.Cc !in copies.shown },
+                    options = options(state, RecipientField.Bcc in copies.shown, menu),
+                    motion =
+                        PanelMotion(expansion = room.expansion) {
+                            ComposeDetails(state, recentFrom, room, menu.open)
+                        },
+                )
+            }
         }
     }
     SendPrompt(asking, state, onSend = sendAfter, onDismiss = { asking = emptyList() })
@@ -142,32 +148,24 @@ private fun ComposeEffects(state: ComposeState) {
     DisposableEffect(state) { onDispose { state.close() } }
 }
 
-/** The panel, any notice, and the page's lines and body; [shown] says which copy lines show. */
+/** The [panel] over any notice and the page's lines and body; [copies] say which lines of people show. */
 @Composable
 private fun ComposePage(
     state: ComposeState,
-    recentFrom: List<String>,
-    shown: Set<RecipientField>,
-    onAddCc: (() -> Unit)?,
-    onClose: () -> Unit,
-    options: List<OptionsItem>,
+    copies: CopyLines,
+    room: ComposeRoom,
     padding: PaddingValues,
+    panel: @Composable () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize()) {
-        ComposePanel(
-            state,
-            state.request.title,
-            recentFrom,
-            onBack = onClose,
-            onAddCc = onAddCc,
-            options = options,
-        )
-        state.notice?.let {
-            Box(
-                Modifier.pageSideInset(),
-            ) { Caption(it, Modifier.padding(horizontal = PageTokens.textInset), heading = false) }
+    PanelOverPage(room, padding.calculateBottomPadding(), panel) {
+        Column {
+            state.notice?.let {
+                Box(
+                    Modifier.pageSideInset(),
+                ) { Caption(it, Modifier.padding(horizontal = PageTokens.textInset), heading = false) }
+            }
+            ComposeContent(state, copies.shown, Modifier.weight(1f).pageSideInset(), padding, room)
         }
-        ComposeContent(state, shown, Modifier.weight(1f).pageSideInset(), padding)
     }
 }
 
@@ -200,18 +198,23 @@ private fun options(
 ): List<OptionsItem> =
     listOfNotNull(
         OptionsItem
-            .Action(UiAction("Schedule send", Res.drawable.symbol_schedule_send, onClick = menu.schedule), opens = true)
-            .takeIf { state.maxDelaySeconds > 0 },
+            .Action(
+                UiAction("Schedule send", Res.drawable.symbol_schedule_send) { menu.open(ComposeSheet.SendLater) },
+                opens = true,
+            ).takeIf { state.maxDelaySeconds > 0 },
         OptionsItem
             .Action(
                 UiAction(MailAction.RemindMe.label, MailAction.RemindMe.symbol, onClick = menu.remind),
                 opens = true,
             ).takeIf { state.canRemind },
         OptionsItem.Action(
-            UiAction("Remind if no reply", MailAction.RemindMe.symbol, onClick = menu.remindUnanswered),
+            UiAction("Remind if no reply", Res.drawable.symbol_hourglass_empty) { menu.open(ComposeSheet.ReplyWait) },
             opens = true,
         ),
-        OptionsItem.Action(UiAction("Templates", Res.drawable.symbol_notes, onClick = menu.templates), opens = true),
+        OptionsItem.Action(
+            UiAction("Templates", Res.drawable.symbol_notes) { menu.open(ComposeSheet.Templates) },
+            opens = true,
+        ),
         OptionsItem.Action(
             UiAction(
                 if (bcc) "Remove Bcc" else "Add Bcc",
@@ -226,10 +229,8 @@ private fun options(
 
 /** What the ⋯ menu's entries run. */
 private class MenuActions(
-    val schedule: () -> Unit,
+    val open: (ComposeSheet) -> Unit,
     val remind: () -> Unit,
-    val remindUnanswered: () -> Unit,
-    val templates: () -> Unit,
     val toggleBcc: () -> Unit,
     val discard: () -> Unit,
 )
