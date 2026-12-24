@@ -131,7 +131,7 @@ class SettingsPagesTest {
         compose.onNodeWithText("mail.example.org").assertDoesNotExist()
         compose.onNodeWithText("ada@example.org").assertDoesNotExist()
         compose.onNodeWithText("Connect").assertIsNotEnabled()
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("Cancel").performClick()
         waitForAccountSheetToClose()
         compose.onNodeWithContentDescription("Server").assertDoesNotExist()
     }

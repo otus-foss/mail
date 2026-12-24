@@ -10,6 +10,7 @@ import com.otusfoss.core.accounts.domain.AccountService
 import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.accounts.presentation.components.ConnectStep
 import com.otusfoss.core.avatar.ui.presentation.components.rememberOfferedAvatar
+import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingAnswer
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingFrame
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
 import com.otusfoss.core.settings.presentation.themeTitle
@@ -23,7 +24,6 @@ import com.otusfoss.mail.feature.onboarding.presentation.components.Notification
 import com.otusfoss.mail.feature.onboarding.presentation.components.OnboardingSlots
 import com.otusfoss.mail.feature.onboarding.presentation.components.PrivacyStep
 import com.otusfoss.mail.feature.onboarding.presentation.components.ReadyStep
-import com.otusfoss.mail.feature.onboarding.presentation.components.StepChoice
 import com.otusfoss.mail.feature.onboarding.presentation.components.WelcomeStep
 
 /**
@@ -89,7 +89,7 @@ fun OnboardingScreen(
             }
 
             OnboardingStep.Ready -> {
-                ReadyStep(choices(accounts, behavior, theme, slots), onOpen = go, onAddAccount, onFinish)
+                ReadyStep(answers(accounts, behavior, theme, slots, go), onAddAccount, onFinish)
             }
         }
     }
@@ -111,16 +111,19 @@ private fun previousStep(
         OnboardingStep.Look -> if (hasDelivery) OnboardingStep.Notifications else OnboardingStep.Privacy
     }
 
-/** What the user chose in each step, for the last step's rows. */
-private fun choices(
+/** What the user chose in each step, for the last step, where each answer goes back to it through [go]. */
+private fun answers(
     accounts: AccountsState,
     behavior: MailBehaviorState,
     theme: ThemeSettingsState,
     slots: OnboardingSlots,
-): List<StepChoice> =
+    go: (OnboardingStep) -> Unit,
+): List<OnboardingAnswer> =
     listOfNotNull(
-        StepChoice(OnboardingStep.Connect, "Account", accounts.accounts.joinToString { it.name }),
-        StepChoice(OnboardingStep.Privacy, "Privacy", behavior.behavior.privacyPreset()?.title ?: "Custom"),
-        slots.deliveryLabel?.let { StepChoice(OnboardingStep.Notifications, "Notifications", it) },
-        StepChoice(OnboardingStep.Look, "Look", theme.choice.themeTitle),
+        OnboardingAnswer("Account", accounts.accounts.joinToString { it.name }) { go(OnboardingStep.Connect) },
+        OnboardingAnswer("Privacy", behavior.behavior.privacyPreset()?.title ?: "Custom") {
+            go(OnboardingStep.Privacy)
+        },
+        slots.deliveryLabel?.let { OnboardingAnswer("Notifications", it) { go(OnboardingStep.Notifications) } },
+        OnboardingAnswer("Look", theme.choice.themeTitle) { go(OnboardingStep.Look) },
     )
