@@ -1,6 +1,8 @@
 package com.otusfoss.mail.feature.mailsettings.presentation.components
 
 import androidx.compose.runtime.Composable
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_bolt
 import com.otusfoss.core.designsystem.shared.selection.components.OrderedChoice
 import com.otusfoss.core.designsystem.shared.selection.components.OrderedChoiceSheet
 import com.otusfoss.core.settings.presentation.components.ChoiceRowSpec
@@ -21,6 +23,7 @@ fun alertButtonsRow(state: MailBehaviorState): ChoiceRowSpec =
         shownCount(state.behavior.actions.notificationActions.size),
         { AlertButtonsSheet(state, it) },
         NotificationActionChoices.map { it.buttonLabel() },
+        Res.drawable.symbol_bolt,
         description = "Up to $NOTIFICATION_ACTION_LIMIT, in this order. Mail with a code also offers Copy code.",
         keywords = listOf("Notification actions", "Quick actions"),
     )

@@ -17,7 +17,9 @@ import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.motion.MotionCurve
 import com.otusfoss.core.designsystem.theme.motion.MotionSpeed
 import com.otusfoss.core.designsystem.theme.motion.motionTween
+import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.InboxTokens
+import com.otusfoss.core.designsystem.theme.typography.TypeScale
 import com.otusfoss.mail.core.messages.presentation.ListNudge
 import com.otusfoss.mail.core.messages.presentation.ListStrip
 
@@ -69,8 +71,11 @@ private fun <T : Any> Fading(
 private fun ListNotice(notice: String) {
     Text(
         notice,
-        Modifier.padding(horizontal = InboxTokens.pageInset + InboxTokens.rowPadding),
+        Modifier
+            .padding(horizontal = PageTokens.pageInset + PageTokens.textInset)
+            .padding(bottom = InboxTokens.stripGap),
         color = OtusColors.text2,
-        fontSize = InboxTokens.metadataSize,
+        fontSize = TypeScale.label,
+        lineHeight = TypeScale.bodyLineHeight,
     )
 }
