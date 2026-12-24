@@ -19,6 +19,9 @@ internal class CopyNamingServer {
     /** The blob ids each stored copy was made of, by its id. */
     val copies = mutableMapOf("opened" to listOf("u1", "u2"))
     val uploads = mutableSetOf<String>()
+
+    /** The copies another client sent in place, which keep their ids. */
+    val sent = mutableSetOf<String>()
     var refusesReads = false
     var refusesUploads = false
     var listsFiles = true
@@ -78,7 +81,8 @@ internal class CopyNamingServer {
                 .jsonPrimitive.content
         val files = copies[id].orEmpty().takeIf { listsFiles }.orEmpty()
         val parts = files.indices.joinToString { """{"blobId": "$id-$it"}""" }
-        val email = """{"id": "$id", "receivedAt": "2026-10-31T12:00:00Z", "attachments": [$parts]}"""
+        val email = """{"id": "$id", "receivedAt": "2026-10-31T12:00:00Z", "attachments": [$parts],
+            "keywords": {${"\"\$draft\": true".takeIf { id !in sent }.orEmpty()}}}"""
         return """{"state": "e", "list": [${email.takeIf { id in copies }.orEmpty()}]}"""
     }
 

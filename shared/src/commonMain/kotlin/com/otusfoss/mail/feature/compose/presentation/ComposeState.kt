@@ -268,7 +268,7 @@ class ComposeState(
 
     /** Saves what is new, while [saving] is held. */
     private suspend fun store() {
-        val savedId = copies.idIn(draft.accountId)
+        val savedId = copies.replacedIn(draft.accountId)
         val current = draft.withTyped(recipients).copy(emailId = savedId, signature = signature)
         val unchanged =
             if (stored == null) {

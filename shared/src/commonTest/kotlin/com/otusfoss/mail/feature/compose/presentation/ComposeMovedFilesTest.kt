@@ -99,6 +99,52 @@ class ComposeMovedFilesTest {
             assertEquals(emptySet(), server.copies.keys)
         }
 
+    @Test
+    fun aCopyAnotherClientSentWhileItsFilesMovedIsKept() =
+        runTest {
+            val state = openedAndMovedWithoutItsFiles()
+            server.sent += "opened"
+
+            server.refusesUploads = false
+            state.draft.attachments.forEach { state.attachments.retry(it.id) }
+            runCurrent()
+            state.withSaved()
+
+            assertEquals(setOf("opened", "copy2"), server.copies.keys)
+        }
+
+    @Test
+    fun discardingADraftKeepsTheCopyAnotherClientSent() =
+        runTest {
+            val state = openedAndMovedWithoutItsFiles()
+            server.sent += "opened"
+
+            state.discard()()
+            runCurrent()
+
+            assertEquals(setOf("opened"), server.copies.keys)
+        }
+
+    @Test
+    fun aDraftMovedBackDoesNotReplaceTheCopyAnotherClientSent() =
+        runTest {
+            val state = openedAndMovedWithoutItsFiles()
+            server.sent += "opened"
+
+            moveTo(state, ada)
+            state.withSaved()
+
+            assertEquals(setOf("opened", "copy2"), server.copies.keys)
+        }
+
+    private suspend fun TestScope.openedAndMovedWithoutItsFiles(): ComposeState {
+        val state = opened()
+        server.refusesUploads = true
+        moveTo(state, bo)
+        state.withSaved()
+        return state
+    }
+
     private var waitFor: CompletableDeferred<Unit>? = null
 
     private suspend fun answer(body: String): String {

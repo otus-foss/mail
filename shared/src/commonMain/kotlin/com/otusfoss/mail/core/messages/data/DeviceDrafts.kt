@@ -127,7 +127,7 @@ class DeviceDrafts(
             // A page may have saved or discarded it while this flush waited for its turn.
             val waiting = shelf.all()[listed.id] ?: continue
             val result =
-                replacedCopy(waiting.loginId, waiting.draft.emailId, waiting).then { replaced ->
+                copyStillDraft(waiting.loginId, waiting.draft.emailId).then { replaced ->
                     when {
                         !waiting.discarded -> server.save(waiting.draft.copy(emailId = replaced))
                         replaced != null -> server.discard(waiting.loginId, replaced).map { null }
@@ -155,7 +155,8 @@ class DeviceDrafts(
     /**
      * Drops the waiting draft [id] and destroys the server's copy it names. The draft becomes a
      * discarded entry before the server is asked, so the lists hide that copy and a process that
-     * ends meanwhile still destroys it; the entry goes once the server has answered.
+     * ends meanwhile still destroys it; the entry goes once the server has answered. The copy may be
+     * one a page left behind long ago, so it is looked up first in case another client sent it.
      */
     private suspend fun discard(
         loginId: String,
@@ -167,7 +168,7 @@ class DeviceDrafts(
         follower.follow(loginId, setOfNotNull(id, replaced), to = null)
         if (replaced != null) shelf.keep(entry, Draft(loginId, emailId = replaced), discarded = true)
         val result =
-            replacedCopy(loginId, replaced, waiting, id).then { copy ->
+            copyStillDraft(loginId, replaced).then { copy ->
                 copy?.let { server.discard(loginId, it) } ?: Result.success(Unit)
             }
         if (!result.isUnreachable) shelf.change { it - entry }
@@ -176,21 +177,30 @@ class DeviceDrafts(
 }
 
 /**
- * [replaced] when the server still holds it as a draft; null when it is gone or another client sent
- * it, which keeps its id (RFC 8621, section 7.5), so it must not be destroyed. Only a copy a
+ * [copy] when the server still holds it as a draft; null when it is gone or another client sent it,
+ * which keeps its id (RFC 8621, section 7.5), so it must not be destroyed.
+ */
+private suspend fun DeviceDrafts.copyStillDraft(
+    loginId: String,
+    copy: String?,
+): Result<String?> =
+    if (copy == null) Result.success(null) else isDraft(loginId, copy).map { draft -> copy.takeIf { draft } }
+
+/**
+ * The copy a save destroys: [replaced], unless [copyStillDraft] says otherwise. Only a copy a
  * [waiting] draft named before time offline is looked up; a page's own recent copy is not.
  */
 private suspend fun DeviceDrafts.replacedCopy(
     loginId: String,
     replaced: String?,
     waiting: WaitingDraft?,
-    emailId: String? = null,
+    emailId: String?,
 ): Result<String?> =
     // A device id still names the copy its draft replaced after Undo of a send, so it is looked up too.
     if (replaced == null || (waiting == null && emailId?.let(::isDeviceDraftId) != true)) {
         Result.success(replaced)
     } else {
-        isDraft(loginId, replaced).map { draft -> replaced.takeIf { draft } }
+        copyStillDraft(loginId, replaced)
     }
 
 /** Tells this follower that the draft [loginId] had under each of [ids] is now [to], or gone for null. */
