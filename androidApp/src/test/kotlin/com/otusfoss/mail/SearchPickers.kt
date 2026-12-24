@@ -21,9 +21,9 @@ import org.junit.Assert.assertEquals
 internal fun ComposeTestRule.pickRow(text: String): SemanticsNodeInteraction =
     onNode(hasText(text) and isToggleable() and hasAnyAncestor(isDialog()))
 
-/** The open sheet's own search field, such as "Search people…". */
+/** The open sheet's own search field, such as "Search people". */
 internal fun ComposeTestRule.pickerSearch(what: String): SemanticsNodeInteraction =
-    onNodeWithContentDescription("Search $what…")
+    onNodeWithContentDescription("Search $what")
 
 /** Taps the scrim above the sheet named [title], which drops what the sheet picked. */
 internal fun ComposeTestRule.dismissSheet(title: String) {
