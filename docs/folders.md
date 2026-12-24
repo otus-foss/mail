@@ -85,7 +85,7 @@ script, so they keep working while the app is closed.
   A selection from several senders gets no suggestion and no sort switch.
 - Where the account runs rules, the sheet's **Also sort future mail** switch also adds a rule for
   the tapped folder. The rule matches the sender, the sender's domain, the first To address, or a
-  word from the subject, chosen in **Sort mail that…**. For a selection, the first message supplies
+  word from the subject, chosen in **Sort mail that**. For a selection, the first message supplies
   them. The switch hides while the search field has focus and the keyboard is open, so the
   folders keep the room. A refused save is reported on the page. Rules edited in another app are left alone, with a
   notice to change them on the folder's page first.

@@ -135,12 +135,12 @@ class MoveSheetTest {
         compose.onNodeWithContentDescription("Also sort future mail").performClick()
         compose.screenshot("messages/move_sheet_sorting")
         compose.onNodeWithContentDescription("From grace@example.org, change").performClick()
-        compose.onNodeWithText("Sort mail that…").assertIsDisplayed()
+        compose.onNodeWithText("Sort mail that").assertIsDisplayed()
         compose.screenshot("messages/move_sheet_conditions")
         compose.onNodeWithText("Anyone at this company").performClick()
         // The condition sheet opened last, so its Done is the last one.
         compose.onAllNodesWithText("Done").onLast().performClick()
-        compose.waitForNoNode(hasText("Sort mail that…"))
+        compose.waitForNoNode(hasText("Sort mail that"))
         compose.onNodeWithText("Amazon").performClick()
         moveUpdate()
         compose.waitFor { server.script != null }
