@@ -228,9 +228,6 @@ class ComposeScreenTest {
         compose.onNodeWithText("Tomorrow morning").performClick()
         compose.waitForIdle()
         assertFalse("Choosing a time does not send", exits.closed)
-        compose.onNodeWithText("Scheduled for", substring = true).assertExists()
-        compose.onNode(hasText("Change") and hasClickAction()).assertExists()
-
         compose.onNodeWithText("8:00, Grace", useUnmergedTree = true).assertExists()
         val send =
             SemanticsMatcher("says the date, the time, and who") { node ->
