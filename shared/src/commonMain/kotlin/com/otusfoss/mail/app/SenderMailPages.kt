@@ -19,7 +19,10 @@ internal fun PersonMailPage(
     SenderMailPage(page, SenderKey(page.name, setOf(page.address)), states, navigation)
 }
 
-/** All mail filtered to [sender], in the login [accountId] if one is given, on [page], which leads back to its parent. */
+/**
+ * All mail filtered to [sender], in the login [accountId] if one is given, on [page], which leads back
+ * to its parent.
+ */
 @Composable
 internal fun SenderMailPage(
     page: MailPage,
