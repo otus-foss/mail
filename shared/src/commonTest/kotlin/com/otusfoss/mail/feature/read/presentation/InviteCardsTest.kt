@@ -3,11 +3,11 @@ package com.otusfoss.mail.feature.read.presentation
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.mail.core.calendars.domain.CalendarChoice
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.feature.read.domain.EventTime
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
-import com.otusfoss.mail.feature.read.domain.InviteCalendar
 import com.otusfoss.mail.feature.read.domain.InviteFile
 import com.otusfoss.mail.feature.read.domain.InviteKind
 import com.otusfoss.mail.feature.read.domain.Invites
@@ -27,8 +27,8 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalCoroutinesApi::class)
 class InviteCardsTest {
     private val source = InviteFile(mailMessage("m1"), MailAttachment("invite.ics", "text/calendar", 900, "ics"))
-    private val work = InviteCalendar("work", "Work", color = null)
-    private val home = InviteCalendar("home", "Home", color = null)
+    private val work = CalendarChoice("work", "Work", color = null)
+    private val home = CalendarChoice("home", "Home", color = null)
     private val time = EventTime(LocalDateTime(2026, 10, 14, 14, 0), LocalDateTime(2026, 10, 14, 15, 30))
     private val invite =
         Invite(
@@ -103,6 +103,65 @@ class InviteCardsTest {
         }
 
     @Test
+    fun theCardLooksAgainOnlyAfterTheDateSheetChangedTheCalendar() =
+        runTest {
+            val invites = SlowInvites(invite)
+            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, CopiedCodes())
+            val cards = InviteCards(invites, effects)
+            cards.load(source)
+            cards.load(source)
+            assertEquals(1, invites.finds)
+
+            invites.found = invite.copy(stored = true)
+            cards.load(source, changes = 1)
+
+            assertEquals(2, invites.finds)
+            assertEquals(true, cards.of("m1")?.invite?.stored)
+        }
+
+    @Test
+    fun aLookThatFailedAfterAChangeIsTriedTheNextTime() =
+        runTest {
+            val invites = SlowInvites(invite)
+            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, CopiedCodes())
+            val cards = InviteCards(invites, effects)
+            cards.load(source)
+            invites.found = null
+            cards.load(source, changes = 1)
+
+            invites.found = invite.copy(stored = true)
+            cards.load(source, changes = 1)
+
+            assertEquals(true, cards.of("m1")?.invite?.stored)
+        }
+
+    @Test
+    fun theCardTellsWhatItPutInTheCalendar() =
+        runTest {
+            val invites = SlowInvites(invite)
+            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, CopiedCodes())
+            val told = mutableListOf<Boolean>()
+            val cards = InviteCards(invites, effects) { _, invite -> told += invite.stored }
+            cards.load(source)
+            val card = checkNotNull(cards.of("m1"))
+
+            card.add()
+            runCurrent()
+            invites.settle(saved = true)
+            // Moving it to another calendar adds and takes out nothing.
+            card.pick(home)
+            runCurrent()
+            invites.settle(saved = true)
+            runCurrent()
+            card.remove()
+            runCurrent()
+            invites.settle(saved = false)
+            runCurrent()
+
+            assertEquals(listOf(true), told)
+        }
+
+    @Test
     fun datesNameBothDaysOnlyWhenThereAreTwo() {
         val dates = InviteDates(DateFormatter(DateFormatPreference.DayMonthYearDots), LocalDate(2026, 10, 12))
         val nextNight = LocalDateTime(2026, 10, 15, 1, 0)
@@ -124,9 +183,11 @@ class InviteCardsTest {
 
 /** Finds [invite], and saves each change once [settle] says how it went. */
 private class SlowInvites(
-    private val invite: Invite,
+    invite: Invite,
 ) : Invites {
     val sent = mutableListOf<String>()
+    var found: Invite? = invite
+    var finds = 0
     private var outcome = CompletableDeferred<Boolean>()
 
     fun settle(saved: Boolean) {
@@ -135,7 +196,7 @@ private class SlowInvites(
         current.complete(saved)
     }
 
-    override suspend fun find(source: InviteFile) = invite
+    override suspend fun find(source: InviteFile) = found.also { finds++ }
 
     override suspend fun save(
         source: InviteFile,

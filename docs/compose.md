@@ -42,7 +42,10 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
 
 The From pill offers the identities of every account (RFC 8621, `Identity/get`). Once every account
 has identities kept on the device, Write shows those at once and the server's when they come. An
-identity the server renamed takes its new name, and an address the user chose stays. A reply or
+identity the server renamed takes its new name, and an address the user chose stays, also when the
+server gave its identity a new id. When that address is gone, another one of the same account takes
+its place, never one of another account. An answer that comes after the page closed changes
+nothing. A reply or
 forward is sent from the address the original went to, preferring the original's account, and
 a follow-up from the one that sent it. A new message from one account's inbox comes from that
 account. A new message from all accounts comes from the address used last, which Mail keeps in
@@ -197,7 +200,9 @@ the quote is text and cannot show them.
 
 The draft names the blobs the account already holds, so nothing downloads or uploads while it
 stays in that account (RFC 8621, section 4.6). The upload limit counts only when the draft moves
-to another account. Moving back uses the first blobs again, unless a save deleted the copy in that
+to another account. When the account has no address to send from, Write picks one of another account,
+and the files stay where they are until the user picks an address or writes something. So opening
+and closing a forward copies no mail to another account. Moving back uses the first blobs again, unless a save deleted the copy in that
 account; then the files upload there again. A file without a name shows as "Attachment" and is sent
 without one.
 
@@ -288,7 +293,8 @@ A server may name a file by the message that holds it, as Stalwart does, so the 
 draft with stop working once a save destroys that copy. After each save `DraftFiles` reads the ids
 the files have in the new copy, and the next save, send, or download uses those. They are kept by
 account while the app runs. When the server does not say them all, the older ids stay in use and the
-old copy stays in Drafts beside the new one.
+old copy stays in Drafts beside the new one. A send the server holds asks for no ids, since Undo
+waits for it. The ids are read once the send is canceled and its copy is a draft again.
 
 ### Sending
 

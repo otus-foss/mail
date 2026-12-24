@@ -63,14 +63,16 @@ internal class HeldMail(
         ListingPage(
             listing.ids
                 .mapInParallel(Dispatchers.Default) { id ->
-                    lists.mapNotNull { row(id, it) }.filter { check?.invoke(it) ?: true }
+                    lists.mapNotNull { row(id, it, lists) }.filter { check?.invoke(it) ?: true }
                 }.flatten(),
             listing.hasMore && more,
         )
 
+    /** The row of email [id] in [list], one of the [lists] that show together. */
     fun row(
         id: String,
         list: ListedMailbox,
+        lists: List<ListedMailbox> = emptyList(),
     ): ListedRow? {
         val row = rows[id]?.takeIf { list.mailbox.id in it.boxes } ?: return null
         // A list of emails, not conversations, shows each row as its own email.
@@ -80,6 +82,7 @@ internal class HeldMail(
             } else {
                 threads[row.threadId]?.emailIds.orEmpty().mapNotNull { members[it] }
             }
+        val others = lists.map { it.mailbox }.filter { it.id != list.mailbox.id }
         val login = list.login
         val message =
             row
@@ -94,7 +97,7 @@ internal class HeldMail(
                     ),
                     list.zone,
                     list.serverSite,
-                ).inConversation(row, thread, list.mailbox.id, list.view, list.zone)
+                ).inConversation(row, thread, list.mailbox.id, list.view, list.zone, others)
         return ListedRow(message, row.receivedTime, row.fromList)
     }
 }

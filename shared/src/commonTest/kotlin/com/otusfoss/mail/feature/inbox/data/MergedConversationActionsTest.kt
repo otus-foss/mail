@@ -6,7 +6,11 @@ import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.domain.EmailWriter
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.messages.domain.MessageFlag
+import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.messages.domain.leavingFolders
+import com.otusfoss.mail.feature.inbox.domain.InboxFilters
+import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
@@ -31,8 +35,11 @@ class MergedConversationActionsTest {
         val source: MailSource,
         val writer: EmailWriter,
     ) {
-        /** The one row [scope] lists. */
-        suspend fun row(scope: MailScope): MailMessage = source.messages(scope).messages.single()
+        /** The one row [scope] lists of the mail [query] keeps. */
+        suspend fun row(
+            scope: MailScope,
+            query: MailQuery = MailQuery(),
+        ): MailMessage = source.messages(scope, query).messages.single()
     }
 
     private fun mail(emails: String): Mail {
@@ -93,6 +100,25 @@ class MergedConversationActionsTest {
 
             assertNull(mail.server.boxesOf("x1"), "The trashed email is destroyed")
             assertEquals(setOf(RECEIPTS), mail.server.boxesOf("r1"), "An email in a custom folder stays")
+        }
+
+    /** A filter asks for one list across the folders, which names only the newest email of the thread. */
+    @Test
+    fun markingAFilteredRowReadMarksItsEmailsInEveryChosenFolder() =
+        runTest {
+            val mail = mail("${received("r1", 1, INBOX)}, ${received("r2", 3, RECEIPTS)}, ${received("x1", 2, TRASH)}")
+            val row = mail.row(MailScope.AllMail, MailQuery(InboxFilters(status = ReadStatus.Unread)))
+            assertEquals(RECEIPTS, row.location.mailboxId)
+            assertEquals(
+                listOf("r2" to null, "r1" to MailboxRole.Inbox),
+                row.conversation!!.members.map { it.emailId to it.mailboxRole },
+            )
+
+            mail.writer.mark(listOf(row), MessageFlag.Read, on = true)
+
+            assertEquals(setOf("\$seen"), mail.server.keywordsOf("r1"))
+            assertEquals(setOf("\$seen"), mail.server.keywordsOf("r2"))
+            assertEquals(emptySet(), mail.server.keywordsOf("x1"), "Trash is not among the chosen folders")
         }
 
     @Test

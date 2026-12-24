@@ -68,7 +68,7 @@ internal fun MailPreview(
                 ActionSubject(
                     actions,
                     listOf(message),
-                    moves = MoveOptions(rows.moveChoice::choose),
+                    moves = MoveOptions(rows.sheets.move::choose),
                     // The preview offers no Forward.
                     page =
                         PageSubject(

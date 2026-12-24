@@ -1,5 +1,8 @@
 package com.otusfoss.mail.core.messages.data
 
+import com.otusfoss.mail.core.mail.EmailObject
+import com.otusfoss.mail.core.messages.domain.displayAddress
+
 /**
  * The domain of [fromAddress] when the topmost `Authentication-Results` field in [fields] (RFC 8601)
  * says the message passed DMARC for it, else null. The receiving server adds the topmost field, and
@@ -34,6 +37,23 @@ internal fun dmarcPassDomain(
                     words.drop(1).any { it.equals("header.from=$domain", ignoreCase = true) }
             }
     return domain.takeIf { passed }
+}
+
+/**
+ * The lowercase domain of this email's sender when the user's own server verified it, by
+ * [dmarcPassDomain] with [serverSite]; null when it did not, so anyone could have written the
+ * address. It needs `from` and the `Authentication-Results` fields.
+ */
+internal fun EmailObject.verifiedDomain(serverSite: String): String? {
+    val address =
+        from
+            ?.firstOrNull()
+            ?.email
+            .orEmpty()
+            .displayAddress()
+    // The address has to end in the very domain that passed, as MailSender.isVerified asks.
+    return dmarcPassDomain(authenticationResults, address, serverSite)
+        ?.takeIf { address.endsWith("@$it", ignoreCase = true) }
 }
 
 /** Whether [serverId] is [serverSite] or a host under it, such as `mx` beside `mail`. */

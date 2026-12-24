@@ -20,6 +20,7 @@ import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
 import com.otusfoss.mail.feature.notifications.domain.PreviewChoices
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,6 +32,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
+import java.io.IOException
+import java.util.concurrent.ExecutionException
 import kotlin.time.Instant
 
 /**
@@ -168,10 +171,24 @@ class AlertActionsTest {
     fun aButtonClearsItsAlertAndQueuesTheChange() {
         MailNotifications(app) { PreviewChoices() }.show(listOf(mail("m1"), mail("m2")))
         val markRead = posted().getValue("ada/m1").actions.single { it.title.toString() == "Mark read" }
-        AlertActionReceiver().onReceive(app, shadowOf(markRead.actionIntent).savedIntent)
+        AlertActionReceiver(Dispatchers.Unconfined).onReceive(app, shadowOf(markRead.actionIntent).savedIntent)
         assertEquals(setOf("ada/m2", "ada"), posted().keys)
         val queued = WorkManager.getInstance(app).getWorkInfosByTag(AlertActionWorker::class.java.name).get()
         assertEquals(1, queued.size)
+    }
+
+    @Test
+    fun aPressThatCannotBeSavedKeepsItsAlertWhichSaysSo() {
+        MailNotifications(app) { PreviewChoices() }.show(listOf(mail("m1")))
+        val archive = posted().getValue("ada/m1").actions.single { it.title.toString() == "Archive" }
+        val onAFullDisk =
+            AlertActionReceiver(Dispatchers.Unconfined) { _, _, _ -> throw ExecutionException(IOException("Full")) }
+
+        onAFullDisk.onReceive(app, shadowOf(archive.actionIntent).savedIntent)
+
+        val back = posted().getValue("ada/m1")
+        assertEquals("Archive didn't work", back.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+        assertEquals(setOf("ada/m1", "ada"), posted().keys)
     }
 
     @Test

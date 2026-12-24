@@ -28,6 +28,8 @@ data class Subscription(
     val leavable: NewsletterMail?,
     /** The addresses it sends from, the newest first, which its mail list filters by. */
     val addresses: List<String>,
+    /** All of its mail, the newest first. */
+    val mails: List<NewsletterMail>,
 )
 
 /** What a load has found so far. */

@@ -1,6 +1,6 @@
 ![Otus Mail](.github/banner.png)
 
-[![Latest nightly](https://img.shields.io/github/v/release/otus-foss/mail?include_prereleases&sort=date&display_name=release&label=latest&color=5a7ea4)](https://github.com/otus-foss/mail/releases)
+[![Latest nightly](https://img.shields.io/github/v/release/otus-foss/mail?include_prereleases&sort=date&display_name=release&filter=*nightly*&label=latest&color=5a7ea4)](https://github.com/otus-foss/mail/releases)
 
 Otus Mail is a mail app for Android and iOS. It uses JMAP with the server you choose, such as a
 self-hosted Stalwart. It is part of the Otus suite with

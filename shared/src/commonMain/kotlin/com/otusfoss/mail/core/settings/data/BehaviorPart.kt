@@ -129,13 +129,18 @@ private fun MailBehavior.withUndoSendOf(here: MailBehavior): MailBehavior =
 
 /**
  * These settings without what an import may not start by itself. Remote images and website icons
- * load at most what they load [here], since each makes Mail contact other servers. Read later stays
- * off while it is off here, since turning it on creates a folder on each account's server.
+ * load at most what they load [here], and the date model stays off while it is not in use here, since
+ * each makes Mail contact other servers. Read later stays off while it is off here, since turning it on
+ * creates a folder on each account's server.
  */
 private fun MailBehavior.staysAsClosedAs(here: MailBehavior): MailBehavior {
     val closed =
         copy(
-            read = read.copy(remoteImages = minOf(read.remoteImages, here.read.remoteImages, compareBy { it.reach })),
+            read =
+                read.copy(
+                    remoteImages = minOf(read.remoteImages, here.read.remoteImages, compareBy { it.reach }),
+                    dateModel = read.dateModel && here.read.dateModel && (here.read.findDates || !read.findDates),
+                ),
             avatars = avatars.copy(websiteIcons = avatars.websiteIcons && here.avatars.websiteIcons),
         )
     return if (readLater && here.readLater) closed else closed.withReadLater(false)

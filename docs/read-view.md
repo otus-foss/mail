@@ -16,10 +16,11 @@ and the first that still needs the user is the item (`arranged`):
 | [Invitation](jmap.md#invitations) | The time, whether the user is free, and the answers | Opens the day |
 | [Parcel](tracking.md) | The stage and the estimated arrival | Opens the number, **Open tracking**, and earlier updates |
 | No reply | "No reply yet" and "Sent a week ago", on mail a [reminder](reminders.md#mail-without-a-reply) brought back | |
+| [Date](dates.md#the-item) | "Due Fri 29 Jan" and "In 5 days", on a page without a code, an invitation, or a parcel | Opens the date's sheet; **Remind me**, **Add to calendar**, or **Open ticket** |
 
-An answered invitation, a delivered parcel, and a code that was copied before the mail was opened
-again are settled, so they are words. A parcel's word opens it as the item, and closing it makes it a
-word again.
+An answered invitation, a delivered parcel, and a code that was copied or had expired before the mail
+was opened are settled, so they are words. A parcel's word opens it as the item, and closing it makes
+it a word again. An item that gives way to another cross-fades with it (`PageItem`).
 
 ## The row of words
 
@@ -29,8 +30,8 @@ word again.
    for each file and **Save all**.
 2. The conversation: "6 messages" on the newest mail and "4 of 6" on an older one. It grows into the
    list of messages over the page.
-3. What else the mail is about: "Accepted", "Delivered", a code, or a second thing that would be an
-   item on its own.
+3. What else the mail is about: "Accepted", "Delivered", a code, "Code expired", or a second thing
+   that would be an item on its own, such as the date of a mail that also came back.
 4. The images: **Show images** while they are blocked, and how the
    [relay](network.md#through-the-image-relay) is doing. Once the images show, the word leaves and
    **Hide images** is in More actions.

@@ -17,7 +17,7 @@ class RepliedReminders(
      * Run it when new mail arrived; [ended] hears of each reminder that goes. A lookup that fails
      * leaves the reminder for the next one.
      */
-    suspend fun check(ended: (Reminder) -> Unit) {
+    suspend fun check(ended: suspend (Reminder) -> Unit) {
         reminders
             .load()
             .values

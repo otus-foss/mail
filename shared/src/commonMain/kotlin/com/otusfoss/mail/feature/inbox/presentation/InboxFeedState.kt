@@ -118,7 +118,7 @@ class InboxFeedState(
     override val failures: Flow<String> get() = notices.failures
 
     /** Shows edits in this list before the server saves them. */
-    internal val edits: EditObserver = FeedEdits(rows) { mailScope }
+    internal val edits: EditObserver = FeedEdits(rows, onMoved = { refresh(keepReport = true) }) { mailScope }
 
     /**
      * Loads [scope] in place of the page's own messages, or returns to them when it is null. The
@@ -282,7 +282,7 @@ class InboxFeedState(
                     !lists -> rows.kept(found)
                     snapshot.unavailable.isEmpty() -> rows.listed
                     else -> messages
-                }.withOthers(rows.pending.publish(incoming, request, mailScope))
+                }.withOthers(rows.pending.publish(incoming, request, mailScope), search.asked)
             // The page's own list names an account it cannot reach, and is no shorter without the search.
             if (!lists) notices.show(snapshot)
             return true

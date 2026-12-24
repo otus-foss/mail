@@ -38,7 +38,7 @@ class NewMailWorker(
         val pushed = inputData.getBoolean(PUSHED, false)
         checking.withLock {
             if (pushes.start(pushed)) {
-                app.services.newMail().check(MailNotifications(app))
+                app.services.newMail(app::codesEnd).check(MailNotifications(app))
             }
         }
         app.services.reminders.mailArrived()

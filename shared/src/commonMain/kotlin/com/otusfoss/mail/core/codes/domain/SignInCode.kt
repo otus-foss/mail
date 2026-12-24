@@ -1,18 +1,29 @@
 package com.otusfoss.mail.core.codes.domain
 
-/** A one-time code a message gives to sign in or to confirm an address. [value] is what the user types. */
+import kotlin.time.Duration
+
+/**
+ * A one-time code a message gives to sign in or to confirm an address. [value] is what the user
+ * types, and [lifetime] how long the message says it works, counted from its arrival.
+ */
 data class SignInCode(
     val value: String,
+    val lifetime: Duration? = null,
 ) {
-    /** How the code reads: six digits as two groups of three, eight as two groups of four. */
+    /**
+     * How the code reads: six digits as two groups of three, eight as two groups of four, kept in
+     * that order in a right-to-left layout too. It is for screens only; [value] is what is copied.
+     */
     val shown: String
         get() =
-            when {
-                value.any { !it.isDigit() } -> value
-                value.length == SIX -> "${value.take(SIX / 2)} ${value.drop(SIX / 2)}"
-                value.length == EIGHT -> "${value.take(EIGHT / 2)} ${value.drop(EIGHT / 2)}"
-                else -> value
-            }
+            leftToRight(
+                when {
+                    value.any { !it.isDigit() } -> value
+                    value.length == SIX -> "${value.take(SIX / 2)} ${value.drop(SIX / 2)}"
+                    value.length == EIGHT -> "${value.take(EIGHT / 2)} ${value.drop(EIGHT / 2)}"
+                    else -> value
+                },
+            )
 }
 
 /**
@@ -33,7 +44,8 @@ class CodeMail(
  * forward has no code of its own. A wrong code is worse than none, so any doubt gives null.
  */
 fun findSignInCode(mail: CodeMail): SignInCode? {
-    val sources = (listOf(mail.subject) + mail.texts).map(::codeLines)
+    val texts = listOf(mail.subject) + mail.texts
+    val sources = texts.map(::codeLines)
     val labeled = sources.any { lines -> lines.any { it.words.any(Word::names) } }
     val own = !mail.fromList && !REPLY.containsMatchIn(mail.subject)
     return sources
@@ -42,7 +54,7 @@ fun findSignInCode(mail: CodeMail): SignInCode? {
         .flatMap { lines -> lines.indices.flatMap { codesAt(lines, it) } }
         .distinctBy(::codeKey)
         .singleOrNull()
-        ?.let(::SignInCode)
+        ?.let { SignInCode(it, codeLifetime(texts)) }
 }
 
 /** The codes [lines] at [index] gives, beside a word on its line or alone under or over one. */
@@ -57,7 +69,7 @@ private fun codesAt(
 }
 
 /** Codes that differ only in case or a dash are one code. */
-private fun codeKey(value: String): String = value.uppercase().filter { it.isLetterOrDigit() }
+internal fun codeKey(value: String): String = value.uppercase().filter { it.isLetterOrDigit() }
 
 /** A reply or a forward, in the prefixes common mail apps write. */
 private val REPLY = Regex("""^\s*(?:re|fw|fwd|aw|wg|tr|rv|res|enc|sv|vs|antw)\s*:""", RegexOption.IGNORE_CASE)

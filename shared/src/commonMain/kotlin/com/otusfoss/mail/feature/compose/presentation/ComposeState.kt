@@ -16,12 +16,12 @@ import com.otusfoss.mail.core.messages.domain.answered
 import com.otusfoss.mail.core.messages.domain.answeredOriginal
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
-import com.otusfoss.mail.feature.compose.domain.preferredIdentity
 import com.otusfoss.mail.feature.compose.domain.startDraft
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,11 +29,10 @@ import kotlinx.coroutines.withContext
 
 /**
  * The draft [request] starts in the [origin] account, as the user edits it. Each change saves to the
- * Drafts folder [saveDelayMillis] after the last one, and [close] saves at once; each save
- * replaces the earlier copy. Saves run one at a time, and a started save finishes, so each save knows
- * the copy it replaces. A failed save shows a [notice] until the next one succeeds. [handOff] hands
- * the draft over for sending and reports the address it went from to [onSent].
- * [scope] must outlive the page, so a save started on closing finishes.
+ * Drafts folder [saveDelayMillis] after the last one, and [close] saves at once. Saves run one at a
+ * time, and a started save finishes, so each save knows the copy it replaces. A failed save shows a
+ * [notice] until the next one succeeds. [handOff] hands the draft over for sending and reports the
+ * address it went from to [onSent]. [scope] outlives the page, so a save started on closing finishes.
  */
 class ComposeState(
     services: ComposeServices,
@@ -78,7 +77,7 @@ class ComposeState(
             ComposeAttachmentServices(services.files, services.uploads, origin.photoCleaning),
             scope,
             body,
-            accountId = { draft.accountId },
+            accountId = { draft.accountId.takeIf { fromChosen || edited } },
             attachments = { draft.attachments },
             change = { files -> edit { it.copy(attachments = files(it.attachments)) } },
             initialSources = (request as? ComposeRequest.Resume)?.attachmentSources.orEmpty(),
@@ -153,29 +152,32 @@ class ComposeState(
     /** Whether the draft is still its stored copy as opened, which needs no save. */
     private var asOpened = (request as? ComposeRequest.Resume)?.asSaved == true
 
+    /** Whether the user picked the From address, now or before the draft was resumed. */
+    private var fromChosen by mutableStateOf((request as? ComposeRequest.Resume)?.draft?.from != null)
+    private var closed = false
+
     /** Nothing saves once set: the draft was discarded or sent, or it edits a send that still waits. */
     private var finished = (request as? ComposeRequest.Resume)?.held != null
 
     /**
-     * Offers the identities of every account and picks the one to send from, unless the one already
-     * chosen is still among them. The thread and the people to suggest load meanwhile. Does nothing
-     * once they are there, so a page shown again keeps the signature as the user set it.
+     * Offers every account's identities and picks the one to send from, unless the one chosen is
+     * still there. The thread and the people to suggest load meanwhile. Does nothing once they are
+     * there, so a page shown again keeps its signature. A closed page takes only the first that come.
      */
     fun loadIdentities() {
+        closed = false
         if (identities.isNotEmpty()) return
         thread?.load()
         scope.launch { delayLimits = accounts.loadEach { it to (scheduled?.maxDelaySeconds(it) ?: 0L) }.toMap() }
         scope.launch {
-            drafts.identitiesOf(accounts).collect { loaded ->
+            drafts.identitiesOf(accounts).takeWhile { !closed || identities.isEmpty() }.collect { loaded ->
                 val found = loaded.map(origin::withOwnAvatar)
                 val chosen = identities.firstOrNull { it.sender == draft.from }
                 if (identities.isEmpty()) signatureOn = request.startsSigned(origin.signatureInReplies, found)
                 identities = found
                 if (draft.from == null || chosen != null) {
-                    val preferred = request.preferredIdentity(found.map { it.sender }, origin.recentFrom)
-                    val identity =
-                        found.firstOrNull { it.key == chosen?.key } ?: found.firstOrNull { it.sender == preferred }
-                    if (identity != null && identity.sender != draft.from) chooseFrom(identity)
+                    val identity = request.identityAmong(found, chosen, fromChosen, origin.recentFrom)
+                    if (identity != null && identity.sender != draft.from) chooseFrom(identity, byUser = false)
                 }
                 launch { addressBook.prepare(draft.accountId) }
             }
@@ -188,10 +190,15 @@ class ComposeState(
     }
 
     /**
-     * Sends from [identity]. One of another account moves the draft there: the next save stores it
-     * in that account's Drafts before the copy in the old one is deleted.
+     * Sends from [identity]. One of another account moves the draft there: the next save stores it in
+     * that account's Drafts before the copy in the old one is deleted. The files of a forward go along
+     * once the user picked it ([byUser]) or edits the draft.
      */
-    fun chooseFrom(identity: SendIdentity) {
+    fun chooseFrom(
+        identity: SendIdentity,
+        byUser: Boolean = true,
+    ) {
+        if (byUser) fromChosen = true
         val kept = copies.idIn(identity.accountId)
         edit { it.copy(from = identity.sender, accountId = identity.accountId, emailId = kept) }
     }
@@ -202,15 +209,17 @@ class ComposeState(
     }
 
     /** Saves what is new and hands the stored copy to [use] before a later save can replace it. */
-    suspend fun withSaved(use: suspend (MessageKey) -> Unit = {}) {
+    suspend fun withSaved(use: (suspend (MessageKey) -> Unit)? = null) {
         saving.withLock {
             store()
-            stored?.key?.let { use(it) }
+            val copy = stored?.key ?: return
+            if (use != null) drafts.withCurrentId(copy.loginId, copy.emailId) { use(copy.copy(emailId = it)) }
         }
     }
 
     /** Saves what is new without waiting; for leaving the page. */
     fun close() {
+        closed = true
         pending?.cancel()
         scope.launch { withSaved() }
     }

@@ -11,9 +11,10 @@ import kotlinx.coroutines.launch
 /**
  * Offers to undo each move and mark with a toast, and to retry a change the server refused. Moves to
  * one folder while its toast is up count up in that toast, such as "3 emails deleted", and its Undo
- * puts every one of them back; marks of the same kind count up the same way. The undos and retries
- * run in [work], which outlives the activity like the toasts, so an Undo after a rotation still puts
- * the mail back.
+ * puts every one of them back. Deletes, archives, and spam count up together wherever they went,
+ * since their toast names no folder, and so do marks of one kind. The undos and retries run in
+ * [work], which outlives the activity like the toasts, so an Undo after a rotation still puts the
+ * mail back.
  */
 class MoveToasts(
     val toasts: ToastState,
@@ -25,7 +26,7 @@ class MoveToasts(
     fun moved(
         target: MoveTarget,
         undo: suspend () -> Unit,
-    ) = offer(target.folderId, count = 1, undo) { movedText(target, it) }
+    ) = offer(target.toastGroup, count = 1, undo) { movedText(target, it) }
 
     /** Offers to undo setting [flag] to [on] for [count] messages. */
     fun marked(
@@ -78,6 +79,10 @@ private data class MarkGroup(
     val flag: MessageFlag,
     val on: Boolean,
 )
+
+/** Deleted, archived, and spam mail reads the same whichever folder took it, so it counts up as one. */
+private val MoveTarget.toastGroup: Any
+    get() = shortcut?.takeIf { it.isBin || it == MailboxRole.Archive } ?: folderId
 
 /** What a toast says after [count] messages moved to [target]. */
 internal fun movedText(

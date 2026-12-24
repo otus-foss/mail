@@ -66,6 +66,7 @@ open class OtusMailApplication :
             SealedMailCache(SqlMailCache(mailCacheDriver(this, CACHE_DATABASE)), storageCipher),
             // Matches the `files-path` in `res/xml/shared_files.xml`, so Open can lend these files.
             FileDownloadFolder(File(filesDir, "attachments").absolutePath),
+            FileDownloadFolder(File(filesDir, "date-model").absolutePath),
             AndroidNotificationPreviewStore(this),
             imageCache = remoteImageCache,
         )
@@ -123,6 +124,7 @@ open class OtusMailApplication :
                     wakeImages = { ImagePrefetchWorker.wake(this, it) },
                     wakeReminders = { ReminderWorker.wake(this, it) },
                     trackForwards = BuildConfig.CHANNEL == ReleaseChannel.Dev.name,
+                    calendar = AndroidPhoneCalendar(this),
                     calendarLogins = AppLoginOffers(this, OtusApp.Calendar),
                     savedBehavior = { behavior },
                     signIn = browserSignIn(),
@@ -171,10 +173,10 @@ open class OtusMailApplication :
     private val pushStore: StringMapStore by lazy { sealedPreferences("push") }
 
     /**
-     * Work that outlives any screen, such as cache upkeep. It ends with the process. Protected so the
-     * tests' application can end it with each test, whose process runs on.
+     * Work that outlives any screen, such as cache upkeep. It ends with the process, and the tests'
+     * application ends it with each test, whose process runs on.
      */
-    protected val processScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    internal val processScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()

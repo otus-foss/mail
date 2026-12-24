@@ -1,8 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
@@ -45,14 +42,6 @@ class SwipeActionsTest {
     private fun waitForSwipe(label: String) {
         compose.waitForNode(offers(label))
     }
-
-    private fun offers(label: String) =
-        SemanticsMatcher("offers $label") { node ->
-            node.config
-                .getOrNull(SemanticsActions.CustomActions)
-                .orEmpty()
-                .any { it.label == label }
-        }
 
     private fun updates(): List<String> = server.calls.filter { "Email/set" in it }
 

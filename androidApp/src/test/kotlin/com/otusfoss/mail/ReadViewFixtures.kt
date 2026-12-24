@@ -26,6 +26,7 @@ import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarks
 import com.otusfoss.mail.core.messages.presentation.MessageMoves
+import com.otusfoss.mail.core.messages.presentation.MessageReminders
 import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.core.newsletters.domain.UnsubscribeResult
@@ -34,6 +35,7 @@ import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.MessagePrinter
@@ -184,7 +186,7 @@ internal object ReadViewFixtures {
         archived: MutableList<String> = mutableListOf(),
         block: ReadContextBuilder.() -> Unit = {},
     ) = readContext {
-        this.pages = ConversationMessages { pages }
+        this.pages = ConversationMessages { ConversationPages(pages, complete = true) }
         folders = ReadFolders(of = { ReadViewFixtures.folders }, newFolder = newFolder)
         privacy =
             ReadPrivacy(
@@ -205,7 +207,7 @@ internal object ReadViewFixtures {
             )
         effects = ReadEffects(toasts, launch, CopiedCodes())
         display =
-            ReadDisplay(display.showQuotes) { LocalDate(2026, 10, 19) }
+            ReadDisplay(display.showQuotes, today = { LocalDate(2026, 10, 19) })
         this.own = own
         loadContent = { flowOf(content(it)) }
         block()
@@ -227,20 +229,19 @@ internal object ReadViewFixtures {
 
     fun actions(
         targets: List<MoveTarget> = emptyList(),
+        reminders: MessageReminders? = null,
         cleanup: FolderCleanup? = null,
+        onMove: (MailMessage, MoveTarget) -> Unit = { _, _ -> },
     ) = MessageActions(
         moves =
-            MessageMoves(targets = { targets }, onMove = {
-                _,
-                _,
-                ->
-            }, suggested = { null }, futureSorting = { null }),
+            MessageMoves(targets = { targets }, onMove = onMove, suggested = { null }, futureSorting = { null }),
         marks = MessageMarks(can = { _, _ -> true }, set = { _, _, _ -> }),
         ruleForSender = { null },
         readLater = { null },
         saved = { ActionBehavior() },
         markReadOnOpen = { true },
         cleanup = cleanup,
+        reminders = reminders,
     )
 
     private class FakeNewsletters(

@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.inbox.data
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.messages.domain.isDated
 import com.otusfoss.mail.core.messages.domain.listedAt
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.Reminders
@@ -14,6 +15,7 @@ import com.otusfoss.mail.core.reminders.domain.returnedBy
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
+import com.otusfoss.mail.feature.inbox.domain.upcomingFirst
 import kotlinx.datetime.TimeZone
 
 /**
@@ -56,7 +58,7 @@ class RemindedMailSource(
         val rows =
             (messages.filterNot { row -> all.any { it.hides(row, here) } } + beyond)
                 .map { row -> returned.firstOrNull { it.isAbout(row) }?.let { row.returnedBy(it, here) } ?: row }
-        return copy(messages = rows.withinLoaded(this).sortedByDescending { it.listedAt })
+        return copy(messages = rows.withinLoaded(this).upcomingFirst())
     }
 
     /**
@@ -70,7 +72,8 @@ class RemindedMailSource(
         cached: Boolean,
     ): List<MailMessage> {
         if (returned.isEmpty()) return emptyList()
-        val found = source.rowsOf(returned.map { it.mail }.toSet(), cached)
+        // The Inbox's own load has just brought every login's mail up to date.
+        val found = source.rowsOf(returned.map { it.mail }.toSet(), cached, listed = true)
         val filed = returned.filter { found.messages.any(it::hasLeft) }
         if (!cached) (found.gone + filed.map { it.mail }).forEach { reminders.drop(it) }
         return found.messages.filterNot { row -> filed.any { it.isAbout(row) } }
@@ -82,6 +85,8 @@ private fun Reminder.hasLeft(row: MailMessage): Boolean =
 
 /** These rows without the ones placed below the last row [loaded] has while more remain, which a later page brings. */
 private fun List<MailMessage>.withinLoaded(loaded: InboxSnapshot): List<MailMessage> {
-    val end = loaded.messages.minOfOrNull { it.listedAt }.takeIf { loaded.hasMore } ?: return this
-    return filter { it.listedAt >= end }
+    // A row on top for its date can be far older than the loaded pages, and says nothing about them.
+    val rows = loaded.messages.filterNot { it.isDated }
+    val end = rows.minOfOrNull { it.listedAt }.takeIf { loaded.hasMore } ?: return this
+    return filter { it.isDated || it.listedAt >= end }
 }

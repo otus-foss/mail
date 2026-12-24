@@ -26,7 +26,7 @@ internal fun shownPage(
     val shown = context.pills.option(state.folderPill)
     val searchFolders = shown?.scope?.let(::pillFolderRefs) ?: context.searchFolders
     val scope = resolvedScope(state, context, filters.applied, shown, searchFolders)
-    val asked = state.asked
+    val asked = state.asked.takeUnless { context.filterOptions.kind.searchesOwnRows }
     LaunchedEffect(scope, asked) { context.mailboxSearch.load(scope, asked) }
     DropUnavailablePill(state, context, shown)
     return context.withFolderPill(shown, searchFolders).withSearchFoldersOption(state.searching)
@@ -56,6 +56,7 @@ private fun resolvedScope(
     searchFolders: Set<FolderRef>,
 ): MailScope? =
     when {
+        context.filterOptions.kind.searchesOwnRows -> null
         !state.searching -> shown?.scopeFor(state.search.accounts) ?: state.search.scopeToLoad(context.defaultSearch)
         shown != null && !applied.hasFolderOverride -> shown.scopeFor(state.search.accounts)
         else -> state.search.searchScope(searchFolders, applied)
@@ -75,9 +76,9 @@ private fun InboxContext.withFolderPill(
         )
     } ?: this
 
-/** A search offers the folder picker on every page, with Spam and Trash to add. */
+/** A search offers the folder picker, with Spam and Trash to add, on every page that searches beyond itself. */
 private fun InboxContext.withSearchFoldersOption(searching: Boolean): InboxContext =
-    if (searching && filterOptions.accounts.isNotEmpty()) {
+    if (searching && filterOptions.accounts.isNotEmpty() && !filterOptions.kind.searchesOwnRows) {
         copy(filterOptions = filterOptions.copy(folders = true, bins = true))
     } else {
         this

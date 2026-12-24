@@ -32,6 +32,12 @@ class SealedMailCache(
         kind: CacheKind,
     ): Map<String, String> = opened(loginId, kind, cache.readAll(loginId, kind))
 
+    /** Ids are not sealed, so nothing is opened; one of a row that does not open is listed too. */
+    override suspend fun ids(
+        loginId: String,
+        kind: CacheKind,
+    ): Set<String> = cache.ids(loginId, kind)
+
     override suspend fun value(
         loginId: String,
         key: String,

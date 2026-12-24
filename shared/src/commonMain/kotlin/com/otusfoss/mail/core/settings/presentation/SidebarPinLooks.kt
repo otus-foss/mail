@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.settings.presentation
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_bookmark
 import com.otusfoss.core.designsystem.resources.symbol_contacts
+import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.resources.symbol_filter_list
 import com.otusfoss.core.designsystem.resources.symbol_folder
 import com.otusfoss.core.designsystem.resources.symbol_forum
@@ -27,6 +28,7 @@ val SidebarPin.title: String?
             SidebarPin.Reminders -> "Reminders"
             SidebarPin.Subscriptions -> "Subscriptions"
             SidebarPin.Contacts -> "Contacts"
+            SidebarPin.Upcoming -> "Upcoming"
             is SidebarPin.Role -> role.title
             is SidebarPin.Folder, is SidebarPin.View -> null
         }
@@ -40,6 +42,7 @@ val SidebarPin.symbol: DrawableResource
             SidebarPin.Reminders -> Res.drawable.symbol_notifications
             SidebarPin.Subscriptions -> Res.drawable.symbol_newspaper
             SidebarPin.Contacts -> Res.drawable.symbol_contacts
+            SidebarPin.Upcoming -> Res.drawable.symbol_event
             is SidebarPin.Role -> role.symbol
             is SidebarPin.Folder -> Res.drawable.symbol_folder
             is SidebarPin.View -> Res.drawable.symbol_filter_list

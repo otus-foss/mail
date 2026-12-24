@@ -8,7 +8,6 @@ import com.otusfoss.mail.core.messages.domain.DraftFailure
 import com.otusfoss.mail.core.messages.domain.DraftFollower
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.HandedDrafts
-import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.messages.domain.WaitingDraftList
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
@@ -41,7 +40,7 @@ class DeviceDrafts(
     private val newId: () -> String = ::newDeviceDraftId,
     io: CoroutineContext = Dispatchers.IO,
     private val follower: DraftFollower = DraftFollower { _, _ -> },
-) : DraftRepository,
+) : DraftRepository by server,
     LoginLifecycle {
     private val shelf = WaitingDraftShelf(store, io, now, wake)
     private val turns = LoginLocks()
@@ -53,14 +52,14 @@ class DeviceDrafts(
     /** Hands waiting drafts to the outbox as they are sent, and takes them back on Undo. */
     val outbox: HandedDrafts = OutboxDrafts(shelf, turns)
 
-    override suspend fun identities(accountId: String): List<SendIdentity> = server.identities(accountId)
-
-    override suspend fun keptIdentities(accountId: String): List<SendIdentity> = server.keptIdentities(accountId)
-
-    override suspend fun isDraft(
+    override suspend fun withCurrentId(
         accountId: String,
         emailId: String,
-    ): Result<Boolean> = server.isDraft(accountId, emailId)
+        use: suspend (emailId: String) -> Unit,
+    ) = turns.of(accountId).withLock {
+        val arrived = if (emailId in shelf.all()) null else shelf.serverCopy(emailId, waiting = null)
+        use(arrived ?: emailId)
+    }
 
     override suspend fun save(draft: Draft): Result<String> =
         turns.of(draft.accountId).withLock {

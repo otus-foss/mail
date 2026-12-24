@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.subscriptions.domain
 
+import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
 
 /**
@@ -12,6 +13,19 @@ fun Iterable<NewsletterMail>.subscriptions(): List<Subscription> =
         .sortedByDescending { it.received }
         .groupBy { SubscriptionKey.of(it.accountId, it.listId, it.address) }
         .map { (key, mails) -> subscription(key, mails) }
+
+/**
+ * These newsletters with only the mail [scope] shows, the one that sent last first. One list can write
+ * to several of the user's addresses, each with its own way out, so a page for one address must
+ * never offer another's.
+ */
+fun List<Subscription>.within(scope: MailScopeChoice): List<Subscription> =
+    mapNotNull { row ->
+        row.mails
+            .filter { scope.shows(it.message) }
+            .ifEmpty { null }
+            ?.let { subscription(row.key, it) }
+    }.sortedByDescending { it.newest.received }
 
 private val NewsletterMail.accountId: String get() = message.location.accountId
 
@@ -32,6 +46,7 @@ private fun subscription(
         newest = newest,
         leavable = mails.firstOrNull { it.unsubscribe != null },
         addresses = addresses.take(MAX_ADDRESSES),
+        mails = mails,
     )
 }
 

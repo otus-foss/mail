@@ -33,10 +33,11 @@ internal fun FakeMailServer.source(
     limit: Int = PAGE,
     queue: EmailChangeQueue? = null,
     session: String = STALWART_SESSION,
+    zone: TimeZone = TimeZone.UTC,
 ): JmapMailSource {
     val connections = connections(store, session)
     val changes = queue ?: EmailChangeQueue(connections, cache, store = null)
-    return mailSource(connections, cache, limit, { TimeZone.UTC }, changes)
+    return mailSource(connections, cache, limit, { zone }, changes)
 }
 
 /** Connections to this server, which offers [session], for the saved logins of [store]. */

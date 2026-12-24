@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.messages.domain
 
 import com.otusfoss.core.avatar.ResolvedAvatar
 import com.otusfoss.mail.core.categories.domain.CategoryVerdict
+import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -49,6 +50,11 @@ data class MailMessage(
     /** Why the mail came back, which the row's second line says until it is opened; null for any other mail. */
     val returnedLine: String? = null,
     /**
+     * The moment the message arrived, which counting from it needs: [received] is the clock time in
+     * the zone the list was loaded in. Null for supplied messages.
+     */
+    val arrived: Instant? = null,
+    /**
      * Who has not replied to this mail, which came back for it: the row shows their avatar, and
      * [returnedLine] names them in place of the row's people. Null for any other mail.
      */
@@ -87,16 +93,32 @@ internal val MailMessage.threadKey: String
 
 /**
  * A row's place in a list by the time [at] instead of by when its newest email arrived. An [upcoming]
- * row is listed before all others, the soonest first, as on the Reminders page.
+ * row is listed before all others, the soonest first, as on the Reminders page. A [dated] row is
+ * there for a date its mail names, so it still shows when it arrived. A row that [shows] a date, as on
+ * the Upcoming page, names it in place of that. A row for a [wholeDay] comes before those at a time of
+ * that day, midnight too.
  */
 data class RowPlacement(
     val at: LocalDateTime,
     val upcoming: Boolean = false,
+    val dated: Boolean = false,
+    val shows: MailDate? = null,
+    val wholeDay: Boolean = false,
 )
 
-/** The date and time that place the row in a list, which it also shows. */
+/** Whether the row is placed by a date its mail names, on top of the Inbox. */
+internal val MailMessage.isDated: Boolean
+    get() = placedBy?.dated == true
+
+/** Whether every email the list holds of this row is in a folder that stays quiet, such as Sent or Trash. */
+internal val MailMessage.listedQuietly: Boolean
+    get() =
+        conversation?.members?.all { it.mailboxRole?.staysQuiet == true }
+            ?: (location.mailboxRole?.staysQuiet == true)
+
+/** The date and time the row shows, which also place it in a list unless a date its mail names does. */
 internal val MailMessage.listedAt: ReceivedAt
-    get() = placedBy?.at?.toReceivedAt() ?: lastReceived
+    get() = placedBy?.takeUnless { it.dated }?.at?.toReceivedAt() ?: lastReceived
 
 /**
  * A folder shown on a message's row. [color] is the saved folder color's name, null while it has

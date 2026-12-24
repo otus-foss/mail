@@ -21,6 +21,9 @@ internal sealed interface MailPage {
     /** A page without arguments, which saves as its name. */
     sealed interface Fixed : MailPage
 
+    /** A list page with a sidebar pin of its own, which holds mail from every folder. */
+    sealed interface Pinned : Fixed
+
     /** A page of Settings, which the settings routing draws. */
     sealed interface SettingsPage : MailPage
 
@@ -163,13 +166,16 @@ internal sealed interface MailPage {
     ) : FolderMail
 
     /** Every account's Read later folder. */
-    data object ReadLater : Fixed, FolderMail
+    data object ReadLater : Pinned
 
     /** Every thread where the user and someone else both wrote, across accounts. */
-    data object Conversations : Fixed
+    data object Conversations : Pinned
 
     /** The mail that waits to come back to the Inbox. */
-    data object Reminders : Fixed
+    data object Reminders : Pinned
+
+    /** Every conversation with a date still coming; see docs/dates.md. */
+    data object Upcoming : Pinned
 
     /** One of the user's folders, merged across accounts; [key] is its lower-case path. */
     data class Shared(
@@ -250,6 +256,7 @@ internal sealed interface MailPage {
                 Conversations,
                 Reminders,
                 Subscriptions,
+                Upcoming,
                 Contacts,
             )
         }

@@ -10,6 +10,7 @@ import com.otusfoss.mail.app.MailPickers
 import com.otusfoss.mail.app.MailPlatform
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.core.mailbox.FolderKey
+import com.otusfoss.mail.core.messages.presentation.MailClock
 import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
 import com.otusfoss.mail.core.newsletters.domain.UnsubscribedStore
 import com.otusfoss.mail.core.reminders.domain.Reminder
@@ -64,6 +65,12 @@ class FakeFolderServer {
     /** Mailboxes grace@example.org shares with Ada, in the session account `g1`; none leaves `g1` out. */
     val sharedFolders = mutableListOf<String>()
 
+    /**
+     * More mail of the inbox message's conversation, by id, with when it arrived. A test adds one at
+     * any time, as mail does.
+     */
+    val replies = mutableMapOf<String, String>()
+
     /** Folders the message is in besides the one it was loaded from. */
     val alsoIn = mutableListOf<String>()
 
@@ -90,6 +97,9 @@ class FakeFolderServer {
     /** When set, every `Email/set` update is refused as forbidden. */
     var refuseUpdates = false
 
+    /** When set, every `Email/query` fails, so the lists keep what they loaded. */
+    var refuseQueries = false
+
     /** When set, every `SieveScript/set` is refused as invalid. */
     var refuseScripts = false
 
@@ -111,6 +121,7 @@ class FakeFolderServer {
         views: DeviceStore<String, SavedView>? = null,
         host: MailPlatform = MailPlatform(instantPush = instantPush),
         reminders: DeviceStore<MessageKey, Reminder>? = null,
+        clock: MailClock = MailClock(),
         pickers: MailPickers = MailPickers(),
         unsubscribed: DeviceStore<SubscriptionKey, Instant> =
             DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
@@ -133,6 +144,7 @@ class FakeFolderServer {
                 ),
             pickers = pickers,
             host = host,
+            clock = clock,
         ) {
             JmapClient(engine)
         }
@@ -263,14 +275,6 @@ class FakeFolderServer {
         val SIGN_INS = setOf("Basic YWRhQGV4YW1wbGUub3JnOnNlY3JldA==", "Basic Ym9iQGV4YW1wbGUub3JnOnNlY3JldA==")
         const val SHARED_ACCOUNT = "g1"
         const val SHARED_SLOT = "/*shared*/"
-        val CONTACT_METHODS =
-            setOf(
-                "AddressBook/get",
-                "AddressBook/changes",
-                "ContactCard/query",
-                "ContactCard/get",
-                "ContactCard/changes",
-            )
         const val SUBMISSION = """"urn:ietf:params:jmap:submission": {}"""
         const val CONTACTS = """"urn:ietf:params:jmap:contacts": {}"""
         const val SIEVE_SESSION = """, "urn:ietf:params:jmap:sieve": {"implementation": "Stalwart"}"""

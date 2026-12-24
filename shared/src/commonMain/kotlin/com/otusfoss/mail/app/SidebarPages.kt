@@ -1,11 +1,10 @@
 package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
-import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.MailFolder
-import com.otusfoss.mail.core.mailbox.SharedFolder
 import com.otusfoss.mail.core.mailbox.presentation.READ_LATER_TITLE
 import com.otusfoss.mail.core.mailbox.sharedFolder
 import com.otusfoss.mail.core.mailbox.sharedFolders
@@ -43,7 +42,11 @@ internal fun SidebarSettingsPage(
 
 /** Every mailbox and saved view the sidebar can show, as Settings lists it. */
 internal fun MailStates.sidebarPinOptions(): List<SidebarPinOption> =
-    pinnableMailboxes(folders.all.accounts, views = sidebarViews).map { mailbox ->
+    pinnableMailboxes(
+        folders.all.accounts,
+        findDates = behavior.behavior.read.findDates,
+        views = sidebarViews,
+    ).map { mailbox ->
         val folder = mailbox.shared
         SidebarPinOption(
             mailbox.pin,
@@ -60,8 +63,23 @@ internal fun MailStates.sidebarPinOptions(): List<SidebarPinOption> =
         )
     }
 
+/** The list of a pinned [page]. */
 @Composable
-internal fun ReadLaterPage(
+internal fun PinnedListPage(
+    page: MailPage.Pinned,
+    states: MailStates,
+    navigation: MailNavigation,
+) {
+    when (page) {
+        MailPage.ReadLater -> ReadLaterPage(states, navigation)
+        MailPage.Conversations -> ConversationsPage(states, navigation)
+        MailPage.Reminders -> RemindersPage(states, navigation)
+        MailPage.Upcoming -> UpcomingPage(states, navigation)
+    }
+}
+
+@Composable
+private fun ReadLaterPage(
     states: MailStates,
     navigation: MailNavigation,
 ) {
@@ -79,7 +97,7 @@ internal fun ReadLaterPage(
 }
 
 @Composable
-internal fun ConversationsPage(
+private fun ConversationsPage(
     states: MailStates,
     navigation: MailNavigation,
 ) {
@@ -93,7 +111,23 @@ internal fun ConversationsPage(
 }
 
 @Composable
-internal fun RemindersPage(
+private fun UpcomingPage(
+    states: MailStates,
+    navigation: MailNavigation,
+) {
+    val finds = states.behavior.behavior.read.findDates
+    LaunchedEffect(finds) { if (!finds) navigation.go(MailPage.Inbox) }
+    FeedPage(
+        MailPage.Upcoming,
+        MailScope.Upcoming,
+        ListBase.upcoming(states.behavior.behavior.list.pills),
+        states,
+        navigation,
+    )
+}
+
+@Composable
+private fun RemindersPage(
     states: MailStates,
     navigation: MailNavigation,
 ) {

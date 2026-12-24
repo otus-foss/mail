@@ -7,7 +7,8 @@ services the operating system runs on its own.
 
 Android requests the `INTERNET` permission for this
 ([manifest](../androidApp/src/main/AndroidManifest.xml)), and `ACCESS_NETWORK_STATE` to tell
-whether the network is metered or Data Saver is on before it downloads mail ahead. The nightly
+whether the network is metered or Data Saver is on before it downloads mail ahead or goes on with
+an unfinished download of the date model. The nightly
 build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 
 | Destination | Contacted | Default | Can be turned off |
@@ -28,6 +29,7 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | A UnifiedPush app's server | Android push with that app chosen | Off | Notifications › Off |
 | The APNs bridge and Apple | iOS push with Apple Push chosen | Off | Notifications › Off |
 | `api.github.com` and GitHub downloads | Nightly app launch and update | Nightly only | No; other builds never check |
+| GitHub downloads, for the date model | Turning on Find more dates | Off | Find more dates switch |
 | A list's one-click unsubscribe address | A tap on Unsubscribe, when no mail can be sent; never for listing | — | Not tapping |
 | Links the user taps | Only on a tap, in another app | — | Not tapping |
 
@@ -77,6 +79,44 @@ has the rules.
   registration; then the client id with the code and its proof, or with the refresh token. The
   password is typed in the browser, so Mail never sees it.
 - **Off:** sign in with a server and an app password.
+
+### Reading mail ahead for its dates
+
+With **Find dates in mail** on, the app reads the text of new mail before any list shows it; see
+[reading ahead](dates.md#reading-ahead).
+
+- **When:** in the foreground only, after a list has loaded. **Download mail ahead** › **Never** and
+  Data Saver stop it, and the first pass over older mail waits for an unmetered network.
+- **Sends:** the JMAP server gets `Email/changes` or `Email/query`, then `Email/get` for envelopes,
+  25 mails a request, and `Email/get` for the text parts of those worth reading, 5 a request. When
+  such a request fails as one broken mail can make it fail, its mails are asked one by one, with an
+  `Email/get` of no mail to check that the server still answers. No other host hears of it.
+- **Calendar files:** for mail from a verified sender with a calendar file, the server also gets
+  `CalendarEvent/parse` with its blob id, up to five files a request. A ticket's file costs a few
+  hundred bytes both ways, measured with seven of them. A mail opened or listed asks the same,
+  whatever these settings say, and a file whose server could not be asked is asked about again
+  after a later list load and at the next launch; see [calendar files](dates.md#calendar-files).
+- **Off:** **Find dates in mail** off. **Download mail ahead** › **Never** stops reading mail ahead,
+  not the calendar files of mail already on the device.
+
+What one pass costs one login, measured against the test server with 4,000 bytes of text in each
+mail ([`AheadCostTest`](../shared/src/commonTest/kotlin/com/otusfoss/mail/core/dates/data/AheadCostTest.kt)).
+The bytes are request and response bodies, without HTTP headers and the session.
+While every body fails, a pass sends at most 11 requests. The pass after such an outage sends about
+one request more for each mail the outage left [in doubt](dates.md#reading-ahead).
+
+| Pass | Requests | Bytes |
+| --- | --- | --- |
+| No new mail, after a list loaded | 0 | 0 |
+| No new mail, no list loaded since the last pass | 1 | about 330 |
+| 10 new mails | 4 | about 50 kB |
+| 500 new mails | 125 | about 2.5 MB |
+| First pass over 500 mails | 122 | about 2.5 MB |
+
+A pass asks nothing about new mail when the `Email` state the last list load saved is the one it
+stands at. Mail that holds no date for certain, such as from an unverified sender, costs its
+envelope only. A login more than 500 mails behind reads up to 50 pages of `Email/changes` before it
+turns to `Email/query`.
 
 ### Other hosts the session names
 
@@ -280,6 +320,21 @@ Only the Android nightly build checks for updates. Other builds never do
 - **Sends:** the device's IP address and the HTTP client's default headers. No token, account, or
   installed version leaves the device; the comparison runs locally.
 - **Off:** not a setting. Install a non-nightly build. See [nightly builds](nightly.md).
+
+## The date model
+
+**Find more dates** in Settings › Mail behavior downloads the [date model](date-model.md), one file
+of 13.2 MB.
+
+- **Host:** `github.com`, for a release asset of this repository, which GitHub redirects to its
+  download host. The address and the file's SHA-256 are in
+  [`PublishedModel.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/datemodel/domain/PublishedModel.kt).
+- **When:** once, when the switch is turned on, or Find dates in mail while the switch is on, and
+  again when a new version of the app brings a new model. A download that failed is tried again at the
+  next start and when the app comes on screen, only on an unmetered network with Data Saver off.
+- **Sends:** the device's IP address and the HTTP client's default headers. No mail, account, or
+  setting leaves the device; the model runs on it.
+- **Off:** **Find more dates**, which is off by default.
 
 ## Links
 
