@@ -2,7 +2,6 @@ package com.otusfoss.mail.feature.onboarding.presentation.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.inbox.components.InboxPhoneScreen
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
+import com.otusfoss.core.designsystem.shared.controls.elements.wideButtonSize
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingStepBody
 import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
 import com.otusfoss.core.designsystem.shared.settings.components.ThemePhonePreview
@@ -43,7 +43,7 @@ internal fun ColumnScope.LookStep(
                     trying?.let(theme::select)
                     onNext()
                 },
-                Modifier.fillMaxWidth(),
+                Modifier.wideButtonSize(),
                 primary = true,
             )
         },

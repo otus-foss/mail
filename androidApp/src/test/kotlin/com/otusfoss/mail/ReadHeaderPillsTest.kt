@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The pills above an open mail: the sender's name comes first, and the date makes room for it. */
+/** The pills above an open mail: a long name fades beside the date, and gets its own line on a narrow screen. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ReadHeaderPillsTest {
@@ -48,6 +48,24 @@ class ReadHeaderPillsTest {
 
         name(DateScene.ticket).assertWhole()
         assertEquals(name(DateScene.ticket).place().center.y, date.place().center.y, 1f)
+    }
+
+    @Test
+    fun aLongNameGivesWayToTheDate() {
+        val mail = DateScene.bill.copy(sender = DateScene.bill.sender.copy(name = "Die Schweizerische Post"))
+        show(mail)
+
+        assertEquals(name(mail).place().center.y, date.place().center.y, 1f)
+        date.assertWhole()
+    }
+
+    @Test
+    fun largeTextKeepsTheNameWholeOverTheDate() {
+        val mail = DateScene.bill.copy(sender = DateScene.bill.sender.copy(name = "Radia Perlman"))
+        show(mail, fontScale = LARGE)
+
+        name(mail).assertWhole()
+        assertTrue(date.place().top >= name(mail).place().bottom)
     }
 
     @Test

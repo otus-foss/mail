@@ -2,13 +2,13 @@ package com.otusfoss.mail.feature.onboarding.presentation.components
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.brand.elements.MailAppIcon
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.controls.elements.TextLink
+import com.otusfoss.core.designsystem.shared.controls.elements.wideButtonSize
 import com.otusfoss.core.designsystem.shared.onboarding.components.ExampleNotification
 import com.otusfoss.core.designsystem.shared.onboarding.components.NotificationStack
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingStepBody
@@ -46,7 +46,7 @@ internal fun ColumnScope.NotificationsStep(
                         onAccept()
                         onNext()
                     },
-                    Modifier.fillMaxWidth(),
+                    Modifier.wideButtonSize(),
                     primary = true,
                 )
             } else {
@@ -57,7 +57,7 @@ internal fun ColumnScope.NotificationsStep(
                         onAccept()
                         onNext()
                     },
-                    Modifier.fillMaxWidth(),
+                    Modifier.wideButtonSize(),
                     primary = true,
                 )
                 TextLink("Not now", onNext, Modifier.align(Alignment.CenterHorizontally))

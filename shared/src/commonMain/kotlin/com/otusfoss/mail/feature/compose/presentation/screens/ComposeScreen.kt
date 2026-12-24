@@ -1,6 +1,5 @@
 package com.otusfoss.mail.feature.compose.presentation.screens
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -17,6 +16,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_cloud_off
 import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.resources.symbol_hourglass_empty
 import com.otusfoss.core.designsystem.resources.symbol_notes
@@ -29,11 +29,13 @@ import com.otusfoss.core.designsystem.shared.actionbar.elements.BarFade
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.input.elements.isKeyboardUp
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
+import com.otusfoss.core.designsystem.shared.pages.components.PageNotice
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
 import com.otusfoss.core.designsystem.shared.pages.components.pageSideInset
 import com.otusfoss.core.designsystem.shared.pages.elements.PageSurface
 import com.otusfoss.core.designsystem.shared.panels.components.PanelMotion
-import com.otusfoss.core.designsystem.shared.rows.elements.Caption
+import com.otusfoss.core.designsystem.shared.rows.components.CollapsibleValue
+import com.otusfoss.core.designsystem.theme.tokens.core.Sizes
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailAction
@@ -163,10 +165,12 @@ private fun ComposePage(
     PanelOverPage(room, padding.barReach(), panel) {
         Box {
             Column {
-                state.notice?.let {
-                    Box(
-                        Modifier.pageSideInset(),
-                    ) { Caption(it, Modifier.padding(horizontal = PageTokens.textInset), heading = false) }
+                CollapsibleValue(state.notice, Modifier.pageSideInset()) {
+                    PageNotice(
+                        Res.drawable.symbol_cloud_off,
+                        it,
+                        Modifier.padding(top = Sizes.chipOverhang, bottom = PageTokens.rowGap),
+                    )
                 }
                 ComposeContent(state, copies.shown, Modifier.weight(1f).pageSideInset(), padding, room)
             }

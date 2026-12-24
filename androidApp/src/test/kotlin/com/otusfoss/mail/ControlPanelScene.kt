@@ -42,6 +42,7 @@ import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 
 /** The status bar of the design's phone, which Robolectric leaves out, so the panel can fill it. */
 private const val STATUS_BAR_DP = 40
+private const val KEYBOARD_DP = 300
 
 /** A pull from the header row, past halfway to the tallest quick view, and too slow to count as a fling. */
 private val PULL_FROM = 60.dp
@@ -121,16 +122,25 @@ internal fun AndroidComposeTestRule<*, MainActivity>.back() {
 }
 
 /** Hands the window a status bar inset, as a phone has, so the full-bleed panel pads below it. */
-internal fun AndroidComposeTestRule<*, MainActivity>.withStatusBar() {
+internal fun AndroidComposeTestRule<*, MainActivity>.withStatusBar() =
+    withInsets(WindowInsetsCompat.Type.statusBars()) { Insets.of(0, (STATUS_BAR_DP * it).toInt(), 0, 0) }
+
+/** Hands the window a keyboard's inset, which brings up what only shows while typing. */
+internal fun AndroidComposeTestRule<*, MainActivity>.withKeyboard() =
+    withInsets(WindowInsetsCompat.Type.ime()) { Insets.of(0, 0, 0, (KEYBOARD_DP * it).toInt()) }
+
+private fun AndroidComposeTestRule<*, MainActivity>.withInsets(
+    type: Int,
+    insetsAt: (density: Float) -> Insets,
+) {
     // After the first layout, which applies the window's own, empty insets.
     waitForIdle()
     runOnUiThread {
-        val top = (STATUS_BAR_DP * activity.resources.displayMetrics.density).toInt()
         val insets =
             WindowInsetsCompat
                 .Builder()
-                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, top, 0, 0))
-                .setVisible(WindowInsetsCompat.Type.statusBars(), true)
+                .setInsets(type, insetsAt(activity.resources.displayMetrics.density))
+                .setVisible(type, true)
                 .build()
         // The content view's child is the ComposeView, whose insets listener feeds WindowInsets.
         val content = activity.findViewById<ViewGroup>(android.R.id.content)

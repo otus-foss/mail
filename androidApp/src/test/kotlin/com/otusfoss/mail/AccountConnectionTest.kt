@@ -1,7 +1,6 @@
 package com.otusfoss.mail
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -99,15 +98,15 @@ class AccountConnectionTest {
         compose.onNodeWithText("Connect").performClick()
         compose.waitForNode(hasText("ada@other.example"))
         compose.onNodeWithContentDescription("Server").assertDoesNotExist()
-        // The account's addresses are avatar pills now, so the detail below its name keeps only the server.
-        compose.onNodeWithText("mail.example.org").performScrollTo().assertIsDisplayed()
+        // The account's row names its sign-in and server, and "Address avatars" lists its addresses.
+        compose.onNodeWithText("ada@example.org\nmail.example.org").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("ada@example.org").assertIsDisplayed()
         compose.onNodeWithText("ada@other.example").assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("1 account connected").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNode(hasContentDescription("Inbox", substring = true) and isSelectable()).performClick()
+        compose.onNode(hasText("Inbox") and isSelectable()).performClick()
         compose.waitForNode(hasText("Engine notes"))
     }
 

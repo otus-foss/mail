@@ -3,7 +3,6 @@ package com.otusfoss.mail.feature.read.presentation.components
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -41,8 +40,7 @@ import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
  * and date, the bookmark, and ⋯. Its [motion] shrinks it to one line with Back and ⋯ while the page
  * scrolls, and grows it into the quick view and details.
  * The date reads [dateLabel], and screen readers read [fullDate]; like the sender pill, it shows or
- * hides the details, which hold the full date. When both do not fit beside each other, the date goes
- * to a second line, so the sender's name gets the first one to itself.
+ * hides the details, which hold the full date.
  */
 @Composable
 internal fun ReadHeader(
@@ -59,13 +57,11 @@ internal fun ReadHeader(
         trailingAction = { OptionsButton(actions.menu, "More actions") },
         chips = {
             Row(Modifier.fillRail(), horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap)) {
-                FlowRow(
+                SenderAndDate(
                     Modifier.weight(1f).alignBy { it.firstPillMiddle }.animateContentSize(motionTween()),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap),
-                ) {
-                    item(SENDER) { SenderPill(page, actions.senderOpen, actions.onDetails) }
-                    item(DATE) { DatePill(dateLabel, fullDate, actions.onDetails) }
-                }
+                    sender = { item(SENDER) { SenderPill(page, actions.senderOpen, actions.onDetails) } },
+                    date = { item(DATE) { DatePill(dateLabel, fullDate, actions.onDetails) } },
+                )
                 actions.readLater?.let { change ->
                     item(BOOKMARK) { Bookmark(change, Modifier.alignBy { it.firstPillMiddle }) }
                 }
@@ -103,7 +99,7 @@ private fun ExpandableSubject(
 
 private const val FOLDED_LINES = 2
 
-/** The sender's pill. Its name fades only where it is longer than the whole line. */
+/** The sender's pill. Its name takes the width [SenderAndDate] leaves it, and fades where it is longer. */
 @Composable
 private fun SenderPill(
     page: MailMessage,

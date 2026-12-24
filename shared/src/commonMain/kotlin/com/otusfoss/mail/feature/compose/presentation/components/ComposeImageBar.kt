@@ -35,7 +35,7 @@ internal fun ComposeImageBar(state: ComposeState) {
     ImageBar(sizing, file?.options(state) { describing = true }.orEmpty(), onDone = body.images::deselect)
     if (describing) {
         InputSheet(
-            "Image description",
+            "Description",
             "Description",
             "Save",
             onConfirm = { body.images.describe(source, it) },
