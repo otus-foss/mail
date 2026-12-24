@@ -96,8 +96,7 @@ private fun ConversationList(
         state = listState,
         contentPadding =
             PaddingValues(
-                // The item above the rows takes one gap even when it shows nothing.
-                top = InboxTokens.pageInset + frame.topInset - EntryTokens.gap,
+                top = InboxTokens.pageInset + frame.topInset,
                 bottom = InboxTokens.pageInset + frame.bottomInset,
             ),
     ) {

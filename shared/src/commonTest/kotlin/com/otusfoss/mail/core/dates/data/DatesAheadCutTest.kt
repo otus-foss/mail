@@ -60,17 +60,25 @@ class DatesAheadCutTest {
     @Test
     fun noBodyIsAskedForTwiceWhereverTheAppIsStopped() =
         runTest {
-            for (answered in 0..40) {
-                val one = AheadHarness()
-                (1..200).forEach { one.server.add(aheadMail("m$it", ago = it.hours)) }
+            val whole =
+                withManyMails()
+                    .apply { ahead().pass() }
+                    .server.requests.size
+
+            for (answered in 0..whole) {
+                val one = withManyMails()
                 one.passFor(one.ahead(), answered.seconds) { 1.seconds }
 
                 one.ahead().pass()
 
-                assertEquals(200, one.read().size, "stopped after $answered requests")
+                assertEquals(MANY, one.read().size, "stopped after $answered requests")
                 assertEquals(one.server.bodyAsks().distinct(), one.server.bodyAsks(), "after $answered requests")
             }
         }
+
+    /** Mails for three rounds of envelopes, each with its bodies, the last one not full. */
+    private fun withManyMails() =
+        AheadHarness().apply { repeat(MANY) { server.add(aheadMail("m$it", ago = (it + 1).hours)) } }
 
     @Test
     fun aBodyReadAloneIsKeptThoughThePassIsCutRightAfter() =
@@ -92,4 +100,8 @@ class DatesAheadCutTest {
             assertEquals(ids.toSet(), harness.read())
             assertEquals(setOf("m3", "m5", "m6", "m7", "m8"), bodyRequests().flatten().toSet())
         }
+
+    private companion object {
+        const val MANY = 60
+    }
 }
