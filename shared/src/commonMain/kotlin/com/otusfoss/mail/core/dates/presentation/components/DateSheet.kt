@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.LocalTextStyle
@@ -27,9 +28,8 @@ import com.otusfoss.core.designsystem.resources.symbol_edit_calendar
 import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.resources.symbol_remove
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
-import com.otusfoss.core.designsystem.shared.rows.components.GroupRow
-import com.otusfoss.core.designsystem.shared.rows.components.RowGroup
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.rows.components.SheetRow
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
@@ -62,40 +62,37 @@ fun DateSheet(
     val title = LocalDateFormatter.current.dateTitle(date, today)
     SheetFrame(title, onDismiss, done = null) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).sheetBodyInset().animateContentSize(motionTween()),
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = SheetTokens.inset)
+                .animateContentSize(motionTween()),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            DateOrigin(date.source)
-            RowGroup(
-                listOfNotNull(
-                    { GroupRow(Res.drawable.symbol_edit_calendar, "Change date", { changing = true }, opens = true) },
-                    onAdd?.let { add ->
-                        { GroupRow(Res.drawable.symbol_calendar_add_on, "Add to calendar", add, opens = true) }
-                    },
-                    onUnsave?.let { unsave ->
-                        {
-                            GroupRow(Res.drawable.symbol_event, "Remove from calendar", {
-                                onDismiss()
-                                unsave()
-                            })
-                        }
-                    },
-                    {
-                        GroupRow(Res.drawable.symbol_remove, "Remove date", {
-                            onDismiss()
-                            onRemove()
-                        })
-                    },
-                ),
-            )
+            DateOrigin(date.source, Modifier.sheetInset())
+            Column {
+                SheetRow(Res.drawable.symbol_edit_calendar, "Change date", { changing = true }, opens = true)
+                if (onAdd != null) {
+                    SheetRow(Res.drawable.symbol_calendar_add_on, "Add to calendar", onAdd, opens = true)
+                }
+                if (onUnsave != null) {
+                    SheetRow(Res.drawable.symbol_event, "Remove from calendar", {
+                        onDismiss()
+                        onUnsave()
+                    })
+                }
+                SheetRow(Res.drawable.symbol_remove, "Remove date", {
+                    onDismiss()
+                    onRemove()
+                })
+            }
         }
-    }
-    if (changing) {
-        DayAndTimePicker(date.day, date.time, today, onClose = { changing = false }) { day, time ->
-            onDismiss()
-            // Confirming what is there decides nothing, so a later mail can still change the date.
-            val moved = date.movedTo(day, time, zone)
-            if (moved != date) onChange(moved)
+        if (changing) {
+            DayAndTimePicker(date.day, date.time, today, onClose = { changing = false }) { day, time ->
+                onDismiss()
+                // Confirming what is there decides nothing, so a later mail can still change the date.
+                val moved = date.movedTo(day, time, zone)
+                if (moved != date) onChange(moved)
+            }
         }
     }
 }
@@ -105,19 +102,22 @@ fun DateSheet(
  * sender's, so they run in their own direction, and stacked marks on them cannot draw over the sheet.
  */
 @Composable
-private fun DateOrigin(source: DateSource) {
+private fun DateOrigin(
+    source: DateSource,
+    modifier: Modifier,
+) {
     when (source) {
         is DateSource.Words -> {
             Text(
                 quoted(source, mark = OtusColors.text1),
-                Modifier.fillMaxWidth().clipToBounds(),
+                modifier.fillMaxWidth().clipToBounds(),
                 color = OtusColors.text2,
                 style = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
             )
         }
 
         DateSource.Booking -> {
-            Text("From the booking data in this mail", color = OtusColors.text2)
+            Text("From the booking data in this mail", modifier, color = OtusColors.text2)
         }
     }
 }

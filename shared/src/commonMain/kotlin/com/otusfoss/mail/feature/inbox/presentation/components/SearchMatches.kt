@@ -31,6 +31,7 @@ import com.otusfoss.core.designsystem.shared.rows.components.FoldingSection
 import com.otusfoss.core.designsystem.shared.rows.components.SectionFold
 import com.otusfoss.core.designsystem.shared.rows.components.rememberSectionFold
 import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
+import com.otusfoss.core.designsystem.theme.tokens.layout.QuickViewTokens
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.InboxTokens
@@ -117,7 +118,7 @@ private fun SearchPeople(
                     },
                 )
             },
-            Modifier.padding(horizontal = InboxTokens.pageInset),
+            Modifier.padding(horizontal = QuickViewTokens.inset),
         )
     }
 }

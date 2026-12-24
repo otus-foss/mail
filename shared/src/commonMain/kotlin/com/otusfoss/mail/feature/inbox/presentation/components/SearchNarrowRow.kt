@@ -46,7 +46,7 @@ internal fun SearchNarrowRow(room: SearchRoom) {
     }
     val badgeCount = room.sources.filters.applied.activeCount
     PillRow(
-        Modifier.padding(top = QuickViewTokens.moduleGap),
+        Modifier.padding(top = QuickViewTokens.topGap),
         trailing = {
             IconButton(
                 if (badgeCount == 0) "All filters" else "All filters, $badgeCount active",

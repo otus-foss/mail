@@ -11,10 +11,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
+import com.otusfoss.mail.core.settings.domain.QuickViewModule
+import com.otusfoss.mail.feature.inbox.presentation.QuickViewContext
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** Each state of the control panel design, in the Otus theme, and the inbox and Read view in the other themes too. */
@@ -57,6 +60,28 @@ class ControlPanelScreenshotTest {
         compose.showControlInbox()
         compose.onNodeWithContentDescription("Open filters", substring = true).performClick()
         compose.screenshot("control_panel/filters")
+    }
+
+    @Test
+    fun quickView() {
+        compose.showControlInbox()
+        compose.pullDownQuickView()
+        compose.screenshot("control_panel/quick_view")
+    }
+
+    @Test
+    fun quickViewOfAddressesAndFilesInLight() {
+        compose.showControlInbox(palette(ThemeBase.Light), quick = addressesAndFiles)
+        compose.pullDownQuickView()
+        compose.screenshot("control_panel/quick_view_addresses_files_light")
+    }
+
+    @Test
+    fun quickViewInLargeText() {
+        RuntimeEnvironment.setFontScale(LARGE_TEXT)
+        compose.showControlInbox()
+        compose.pullDownQuickView()
+        compose.screenshot("control_panel/quick_view_large_text")
     }
 
     @Test
@@ -105,5 +130,13 @@ class ControlPanelScreenshotTest {
     private companion object {
         /** Half of the search field's 300 ms growth at the Regular speed. */
         const val SEARCH_HALF_MILLIS = 150L
+
+        const val LARGE_TEXT = 1.5f
+
+        val addressesAndFiles =
+            QuickViewContext(
+                listOf(QuickViewModule.Addresses, QuickViewModule.RecentFiles),
+                ControlPanelFixtures.quickTargets,
+            )
     }
 }

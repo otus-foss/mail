@@ -1,5 +1,9 @@
 package com.otusfoss.mail
 
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_archive
+import com.otusfoss.core.designsystem.resources.symbol_draft
+import com.otusfoss.core.designsystem.resources.symbol_send
 import com.otusfoss.mail.core.categories.domain.CategoryVerdict
 import com.otusfoss.mail.core.categories.domain.MailCategory
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -14,6 +18,7 @@ import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.presentation.components.MailScopeSwitch
 import com.otusfoss.mail.core.settings.domain.AddressPins
 import com.otusfoss.mail.feature.inbox.presentation.MailboxSearch
+import com.otusfoss.mail.feature.inbox.presentation.QuickJumpTarget
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.minus
 
@@ -59,6 +64,13 @@ internal object ControlPanelFixtures {
                 MailboxScope(null, "Sent", MailboxRole.Sent),
             ),
             accounts.map { MailLocation("", it.name, it.accountId, it.name) },
+        )
+
+    val quickTargets =
+        listOf(
+            QuickJumpTarget("Drafts", Res.drawable.symbol_draft) {},
+            QuickJumpTarget("Sent", Res.drawable.symbol_send) {},
+            QuickJumpTarget("Archive", Res.drawable.symbol_archive) {},
         )
 
     /** Every account's mail, with Florian's account counting 5 unread. */

@@ -36,6 +36,7 @@ import com.otusfoss.mail.feature.read.presentation.components.PersonSheet
 import com.otusfoss.mail.feature.read.presentation.readFolders
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 
 /**
  * Connects the Read view to the app: the services behind its pages, items, and menu, the saved
@@ -53,6 +54,8 @@ internal class ReadWiring(
     private val codeEnds: CodeEnds,
     private val relay: ReadRelay = ReadRelay(),
 ) {
+    val today: LocalDate get() = services.clock.today
+
     private val effects =
         ReadEffects(
             edits.toasts.toasts,
@@ -129,7 +132,7 @@ internal class ReadWiring(
             display =
                 ReadDisplay(
                     showQuotes = { behavior.behavior.read.showQuotes },
-                    today = { services.clock.today },
+                    today = ::today,
                     codeEnds = codeEnds,
                 ),
             replies = ReadReplies(own, onCompose, scheduled),
@@ -162,7 +165,7 @@ internal fun rememberReadContext(
 ): ReadContext {
     val scheduled = rememberScheduledActions(states, navigation, page)
     return remember(states, feed, own, sorted) {
-        states.reading.context(feed, contactSheet(states.contacts.cards, navigation), own, sorted, scheduled) {
+        states.reading.context(feed, personSheet(states, feed, navigation, page), own, sorted, scheduled) {
             navigation.go(MailPage.Compose(it, parent = page))
         }
     }

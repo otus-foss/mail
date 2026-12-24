@@ -23,7 +23,7 @@ import com.otusfoss.mail.feature.compose.presentation.source
 
 /**
  * The bar while an image in the body is selected: its sizes, ✓ to finish, and ⋯ with Send as
- * attachment, Description, Replace, and Remove image, and Retry after a failed upload.
+ * file, Description, Replace, and Remove image, and Retry after a failed upload.
  */
 @Composable
 internal fun ComposeImageBar(state: ComposeState) {

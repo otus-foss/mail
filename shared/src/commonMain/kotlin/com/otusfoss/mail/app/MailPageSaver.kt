@@ -26,8 +26,9 @@ private fun saved(page: MailPage): List<String> =
         is MailPage.View -> listOf(VIEW, page.id)
         is MailPage.ViewEditor -> listOf(VIEW_EDITOR, page.id)
         is MailPage.SubscriptionMail -> listOf(SUBSCRIPTION_MAIL, page.accountId, page.name) + page.addresses
-        is MailPage.Contact -> listOf(CONTACT) + savedKey(page.key)
-        is MailPage.ContactEditor -> listOf(CONTACT_EDITOR) + page.key?.let(::savedKey).orEmpty()
+        is MailPage.Contact -> listOf(CONTACT) + savedKey(page.key) + saved(page.parent)
+        is MailPage.ContactEditor -> listOf(CONTACT_EDITOR) + savedKey(page.key) + saved(page.parent)
+        is MailPage.PersonMail -> listOf(PERSON_MAIL, page.name, page.address) + saved(page.parent)
     }
 
 private fun savedWriting(page: MailPage.WritingPage): List<String> =
@@ -48,8 +49,8 @@ private fun restored(saved: List<String>): MailPage {
         VIEW -> MailPage.View(args[0])
         VIEW_EDITOR -> MailPage.ViewEditor(args[0])
         SUBSCRIPTION_MAIL -> MailPage.SubscriptionMail(args[0], args[1], args.drop(2))
-        CONTACT -> MailPage.Contact(restoredKey(args))
-        CONTACT_EDITOR -> MailPage.ContactEditor(args.takeIf { it.isNotEmpty() }?.let(::restoredKey))
+        CONTACT, CONTACT_EDITOR -> restoredContact(name, args)
+        PERSON_MAIL -> MailPage.PersonMail(args[0], args[1], restored(args.drop(2)))
         SIGNATURE_EDITOR, TEMPLATE_EDITOR -> restoredWriting(name, args)
         OUT_OF_OFFICE_REPLY -> MailPage.OutOfOfficeReply(args[0])
         else -> MailPage.fixed.firstOrNull { it.toString() == name } ?: MailPage.Inbox
@@ -66,9 +67,23 @@ private fun restoredWriting(
 internal fun combinedPage(role: MailboxRole?): MailPage =
     role?.takeIf { it in MailboxRole.combined }?.let(MailPage::Combined) ?: MailPage.Inbox
 
-private fun savedKey(key: CardKey): List<String> = listOf(key.loginId, key.accountId, key.cardId)
+private fun restoredContact(
+    name: String,
+    args: List<String>,
+): MailPage {
+    val key = restoredKey(args.take(KEY_PARTS))
+    val parent = restored(args.drop(KEY_PARTS))
+    return if (name == CONTACT && key != null) MailPage.Contact(key, parent) else MailPage.ContactEditor(key, parent)
+}
 
-private fun restoredKey(saved: List<String>): CardKey = CardKey(saved[0], saved[1], saved[2])
+/** The card's ids, blank without a card, so what follows them is always at the same place. */
+private fun savedKey(key: CardKey?): List<String> =
+    key?.let { listOf(it.loginId, it.accountId, it.cardId) } ?: List(KEY_PARTS) { "" }
+
+private fun restoredKey(saved: List<String>): CardKey? =
+    saved.takeIf { ids -> ids.any { it.isNotEmpty() } }?.let { (login, account, card) -> CardKey(login, account, card) }
+
+private const val KEY_PARTS = 3
 
 private const val FOLDER = "Folder"
 private const val FOLDER_DETAIL = "FolderDetail"
@@ -79,6 +94,7 @@ private const val VIEW_EDITOR = "ViewEditor"
 private const val SUBSCRIPTION_MAIL = "SubscriptionMail"
 private const val CONTACT = "Contact"
 private const val CONTACT_EDITOR = "ContactEditor"
+private const val PERSON_MAIL = "PersonMail"
 private const val OUT_OF_OFFICE_REPLY = "OutOfOfficeReply"
 private const val SIGNATURE_EDITOR = "SignatureEditor"
 private const val TEMPLATE_EDITOR = "TemplateEditor"
