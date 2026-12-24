@@ -49,7 +49,7 @@ internal fun rememberReadExpansion(
 ): PanelExpansion {
     // The expanded stop stays a row shorter than the full one, so long details never swap them.
     val expanded = quick?.let(::grownStopHeight)?.coerceAtMost(details - QuickViewTokens.jumpHeight)
-    val expansion = rememberPanelExpansion(listOf(expanded ?: quickViewHeight(modules = 0), details))
+    val expansion = rememberPanelExpansion(listOf(expanded ?: quickViewHeight(), details))
     NavigationBackHandler(
         rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = expansion.expanded,
