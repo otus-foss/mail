@@ -231,7 +231,7 @@ class FakeFolderServer {
         val shared = if (adaSignedIn && sharedFolders.isNotEmpty()) SHARED_SESSION_ACCOUNT else ""
         val withSieve = if (sieve) SESSION else SESSION.replace(SIEVE_SESSION, "").replace(SIEVE_ACCOUNT, "")
         val withContacts = if (contacts == null) withSieve else withSieve.replace(SUBMISSION, "$SUBMISSION, $CONTACTS")
-        return withContacts.replace(SHARED_SLOT, shared)
+        return withContacts.replace(SHARED_SLOT, shared + contacts?.sharedAccount.orEmpty())
     }
 
     private fun scripts(): JsonObject {

@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_person
-import com.otusfoss.core.designsystem.shared.contacts.components.ContactValueRow
 import com.otusfoss.core.designsystem.shared.controls.components.ButtonPair
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
@@ -30,14 +29,14 @@ import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsMenu
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
-import com.otusfoss.core.designsystem.shared.rows.components.RowDensity
-import com.otusfoss.core.designsystem.shared.rows.components.RowGroup
-import com.otusfoss.core.designsystem.shared.selection.components.PickMark
-import com.otusfoss.core.designsystem.shared.selection.components.PickRow
+import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
+import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
+import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.controls.ControlTokens
-import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
+import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.ContactBook
@@ -49,7 +48,7 @@ import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * A preview of the card that merging makes, already filled in: tap the name or the book to pick
- * another, tap an address to leave it out, and tick whether the other cards go. Merge saves it;
+ * another, tap an address to leave it out, and choose whether the other cards go. Merge saves it;
  * [alternative] is the other way out, such as Show as one, which joins the cards only in Otus,
  * or Show separately for cards already joined that way.
  */
@@ -78,22 +77,20 @@ internal fun MergeSheet(
                     "From ${plan.cards.size} cards: ${sources.joinToString(", ")}",
                     Modifier.weight(1f),
                     color = OtusColors.text2,
+                    fontSize = SheetTokens.detailSize,
                 )
                 InfoTip(MergeInfo)
             }
-            RowGroup(
-                buildList<@Composable () -> Unit> {
-                    add { NameRow(plan, onChange) }
-                    add { AddressRow(plan, onChange) }
-                    add { BookRow(plan, books, onChange) }
-                    if (plan.cards.size > 1) add { DeleteRow(plan, bookOf, onChange) }
-                },
-                Modifier.sheetInset(),
-            )
+            Column(Modifier.sheetRowInset()) {
+                NameRow(plan, onChange)
+                AddressRow(plan, onChange)
+                BookRow(plan, books, onChange)
+                if (plan.cards.size > 1) DeleteRow(plan, bookOf, onChange)
+            }
             ButtonPair(
                 UiAction(alternative, onClick = onAlternative),
                 UiAction("Merge", enabled = plan.addresses.isNotEmpty(), onClick = { onMerge(plan) }),
-                Modifier.sheetInset().padding(SheetTokens.inset),
+                Modifier.padding(SheetTokens.inset),
             )
         }
     }
@@ -116,7 +113,7 @@ private fun NameRow(
             val choose = UiAction(card.displayName, Res.drawable.symbol_person) { onChange(plan.copy(name = card.key)) }
             OptionsItem.Action(choose, current = card.key == plan.name)
         }
-    MenuValueRow(name, "Name", Res.drawable.symbol_person, choices.takeIf { named.size > 1 })
+    MenuValueRow("Name", name, Res.drawable.symbol_person, choices.takeIf { named.size > 1 })
 }
 
 /** Every address on the cards as a chip; a tap leaves one out of the merged card or puts it back. */
@@ -131,8 +128,8 @@ private fun AddressRow(
             .flatMap { card -> card.emails.map { card to it.value } }
             .distinctBy { it.second.lowercase() }
     FlowRow(
-        Modifier.padding(horizontal = SheetTokens.inset - Spacing.iconGap),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap),
+        Modifier.padding(horizontal = PageTokens.textInset),
+        horizontalArrangement = Arrangement.spacedBy(PageTokens.rowGap),
     ) {
         addresses.forEach { (card, address) ->
             val on = address in plan.addresses
@@ -160,25 +157,27 @@ private fun BookRow(
                     OptionsItem.Action(choose, current = other.key == plan.book)
                 }
         }
-    MenuValueRow(book.name, "Saved in · ${book.owner()}", book.icon, choices.takeIf { books.size > 1 })
+    MenuValueRow("Saved in", book.name, book.icon, choices.takeIf { books.size > 1 })
 }
 
-/** A value row that opens a menu of [choices] when tapped, and does nothing on a tap without them. */
+/** A row named [title] whose [value] opens a menu of [choices], or stands alone without them. */
 @Composable
 private fun MenuValueRow(
     title: String,
-    subtitle: String,
+    value: String,
     icon: DrawableResource,
     choices: List<OptionsItem>?,
 ) {
     var open by remember { mutableStateOf(false) }
-    Box {
-        ContactValueRow(title, subtitle, icon = icon, onClick = { open = true }.takeIf { choices != null })
-        if (choices != null) OptionsMenu(choices, open) { open = false }
+    SettingRow(title, onClick = { open = true }.takeIf { choices != null }, icon = icon) {
+        Box {
+            ValueButton(value)
+            if (choices != null) OptionsMenu(choices, open) { open = false }
+        }
     }
 }
 
-/** Whether the cards the merge does not save over are deleted; off unless ticked. */
+/** Whether the cards the merge does not save over are deleted; off unless turned on. */
 @Composable
 private fun DeleteRow(
     plan: MergePlan,
@@ -192,12 +191,10 @@ private fun DeleteRow(
             ?.books
             ?.firstNotNullOfOrNull(bookOf)
             ?.name
-    PickRow(
+    SettingToggleRow(
         if (name != null) "Delete the $name card" else "Delete the other cards",
-        null,
-        PickMark(plan.deleteOthers, multiple = true),
-        { onChange(plan.copy(deleteOthers = !plan.deleteOthers)) },
-        density = RowDensity.Compact,
+        plan.deleteOthers,
+        { onChange(plan.copy(deleteOthers = it)) },
     )
 }
 
