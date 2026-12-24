@@ -1,6 +1,5 @@
 package com.otusfoss.mail
 
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.hasText
@@ -17,16 +16,13 @@ import com.otusfoss.core.accounts.domain.ConnectOutcome
 import com.otusfoss.core.accounts.domain.ConnectedAccount
 import com.otusfoss.core.accounts.domain.JmapAccountDraft
 import com.otusfoss.core.accounts.presentation.AccountsState
-import com.otusfoss.core.designsystem.shared.rows.components.RowDensity
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
-import com.otusfoss.core.settings.presentation.components.PageRowSpec
-import com.otusfoss.core.settings.presentation.components.SettingSpecRow
 import com.otusfoss.core.storage.inMemoryChoice
+import com.otusfoss.mail.app.FirstRunPrivacyRows
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
-import com.otusfoss.mail.feature.mailsettings.presentation.components.privacyRows
 import com.otusfoss.mail.feature.notifications.domain.PushDistributor
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
 import com.otusfoss.mail.feature.notifications.presentation.components.DeliveryChoices
@@ -126,12 +122,7 @@ class OnboardingScreenshotTest {
                     behavior,
                     theme,
                     OnboardingSlots(
-                        privacySettings = {
-                            privacyRows(behavior, DevicePrivacy()) {}
-                                .flatMap { it.rows }
-                                .filterNot { it is PageRowSpec }
-                                .forEach { key(it.title) { SettingSpecRow(it, density = RowDensity.Compact) } }
-                        },
+                        privacySettings = { FirstRunPrivacyRows(behavior, DevicePrivacy()) },
                         onPreset = {},
                         delivery = { DeliveryChoices(notifications, private = true) },
                         deliveryLabel = "ntfy",

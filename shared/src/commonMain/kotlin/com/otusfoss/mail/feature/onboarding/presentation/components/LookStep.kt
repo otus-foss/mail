@@ -12,7 +12,7 @@ import com.otusfoss.core.designsystem.mail.inbox.components.InboxPhoneScreen
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.controls.elements.wideButtonSize
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingStepBody
-import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
+import com.otusfoss.core.designsystem.shared.rows.elements.StepCaption
 import com.otusfoss.core.designsystem.shared.settings.components.ThemePhonePreview
 import com.otusfoss.core.designsystem.shared.settings.components.rememberPhoneExpansion
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
@@ -51,9 +51,9 @@ internal fun ColumnScope.LookStep(
         ThemePhonePreview(preview, phone) { InboxPhoneScreen(preview, phone) }
         // One column, so each caption sets the room above itself.
         Column {
-            RowCaption("Any color you like")
+            StepCaption("Any color you like")
             controls { trying = it }
-            RowCaption("Themes")
+            StepCaption("Themes")
             ThemePicker(theme.choice, theme::select)
         }
     }
