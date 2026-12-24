@@ -20,15 +20,20 @@ private fun saved(page: MailPage): List<String> =
         is MailPage.WritingPage -> savedWriting(page)
         is MailPage.OutOfOfficeReply -> listOf(OUT_OF_OFFICE_REPLY, page.accountId)
         is MailPage.FolderDetail -> listOf(FOLDER_DETAIL, page.accountId, page.folderId, page.sharedIn.orEmpty())
-        is MailPage.Folder -> listOf(FOLDER, page.accountId, page.folderId)
-        is MailPage.Combined -> listOf(COMBINED, page.role.wire)
-        is MailPage.Shared -> listOf(SHARED) + page.key
+        is MailPage.FolderMail -> savedFolderMail(page)
         is MailPage.View -> listOf(VIEW, page.id)
         is MailPage.ViewEditor -> listOf(VIEW_EDITOR, page.id)
         is MailPage.SubscriptionMail -> listOf(SUBSCRIPTION_MAIL, page.accountId, page.name) + page.addresses
         is MailPage.Contact -> listOf(CONTACT) + savedKey(page.key) + saved(page.parent)
         is MailPage.ContactEditor -> listOf(CONTACT_EDITOR) + savedKey(page.key) + saved(page.parent)
         is MailPage.PersonMail -> listOf(PERSON_MAIL, page.name, page.address) + saved(page.parent)
+    }
+
+private fun savedFolderMail(page: MailPage.FolderMail): List<String> =
+    when (page) {
+        is MailPage.Folder -> listOf(FOLDER, page.accountId, page.folderId)
+        is MailPage.Combined -> listOf(COMBINED, page.role.wire)
+        is MailPage.Shared -> listOf(SHARED) + page.key
     }
 
 private fun savedWriting(page: MailPage.WritingPage): List<String> =
