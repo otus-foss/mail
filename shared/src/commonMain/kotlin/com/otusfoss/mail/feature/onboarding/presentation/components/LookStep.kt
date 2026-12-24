@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.onboarding.presentation.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -11,7 +12,7 @@ import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.inbox.components.InboxPhoneScreen
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingStepBody
-import com.otusfoss.core.designsystem.shared.pages.components.PageSection
+import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
 import com.otusfoss.core.designsystem.shared.settings.components.ThemePhonePreview
 import com.otusfoss.core.designsystem.shared.settings.components.rememberPhoneExpansion
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
@@ -48,10 +49,12 @@ internal fun ColumnScope.LookStep(
         },
     ) {
         ThemePhonePreview(preview, phone) { InboxPhoneScreen(preview, phone) }
-        PageSection("Any color you like") { controls { trying = it } }
-        PageSection("Themes") { ThemePicker(theme.choice, theme::select, columns = THEME_COLUMNS) }
+        // One column, so each caption sets the room above itself.
+        Column {
+            RowCaption("Any color you like")
+            controls { trying = it }
+            RowCaption("Themes")
+            ThemePicker(theme.choice, theme::select)
+        }
     }
 }
-
-/** Three theme cards a row, so the shipped themes take two rows and the step needs no scrolling. */
-private const val THEME_COLUMNS = 3
