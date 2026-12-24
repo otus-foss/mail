@@ -16,9 +16,11 @@ import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickRow
+import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.designsystem.theme.tokens.people.AvatarTokens
+import com.otusfoss.core.designsystem.theme.typography.TypeScale
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.SendIdentityKey
 import com.otusfoss.mail.core.messages.domain.signature
@@ -68,7 +70,8 @@ internal fun CopySignatureSheet(
                 "Replaces their signatures."
             },
             Modifier.padding(SheetTokens.inset),
-            color = OtusColors.text3,
+            color = OtusColors.text2,
+            fontSize = TypeScale.label,
         )
         others.forEach { identity ->
             val chosen = if (direction == FROM) source?.key == identity.key else identity.key in targets
@@ -95,7 +98,7 @@ private fun SignatureCopyRow(
     PickRow(
         sender.address,
         preview.ifEmpty { "No signature" },
-        PickMark(chosen, multiple = multiple),
+        PickMark(chosen, multiple, PickStyle.Check),
         onClick = onSelect.takeIf { multiple || preview.isNotEmpty() },
     ) { PersonAvatar(sender.chipAvatar, AvatarTokens.menuSize) }
 }

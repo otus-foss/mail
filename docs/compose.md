@@ -232,8 +232,8 @@ sent message has it after the body: in the text part after a `-- ` line, in the 
 own block.
 
 Settings › **Signatures** lists every address by account with the start of its signature, or
-"No signature". **Edit signature** opens the editor: the address pill switches to another
-address in place, **Add image** (Android only), **Copy**, and **Remove signature**, which asks
+"No signature". Tapping one opens the editor. Its address pill switches to another address in
+place, and its header holds **Copy**, **Add image** (Android only), and **Remove signature**, which asks
 first. Edits save a second after the last one and when the page closes, with `Identity/set`. A
 failed save restores that identity's last acknowledged signature and says so. Saves run in order
 for each identity. Copying to several identities preserves successful saves if another fails.
@@ -242,9 +242,9 @@ An editor acknowledges a change only after the server accepts it, so closing ret
 An added image is sampled during decoding, then shrunk to at most 600 px on either side. Its
 encoded size must fit 50 KB: PNG when small enough, JPEG at falling quality otherwise. Mail
 rejects an image that cannot fit the limit. It is stored in the signature as a `data:` URI. A selected
-image has a `text2` outline, a ✕, and one corner handle that keeps its aspect ratio between 48
-and 300 px and snaps to Small (96), Medium (132), or Large (200) within 6 px. The size pill under
-it names the preset or the pixel size. When a draft is saved or sent, each image is uploaded and
+image has an accent outline and one corner handle that keeps its aspect ratio between 48
+and 300 px and snaps to Small (96), Medium (132), or Large (200) within 6 px. A pill under
+it names the preset or the pixel size while the handle moves. When a draft is saved or sent, each image is uploaded and
 the HTML points at it by `cid:`, inside `multipart/related`, so the message carries it. Only the
 `src` of an `<img>` element changes: text that looks like a `data:` URI, as in a quote, and an
 image whose data is not valid base64 stay as written. Saving and sending each remember an image's upload for 30 minutes,
@@ -602,8 +602,6 @@ it saves over that copy like any other draft.
   lost. A recreated activity, as on rotation or a theme, language, or window size change, keeps
   Write open: `rememberPage` retains the page and `ComposePage` its `ComposeState`.
 - iOS has no image picker for signatures yet, so Add image is hidden there.
-- The signature list's account sections and the copy sheet's rows are flat, without the boards'
-  grouped `bgRegular` background.
 - Mark as important, shown on the "⋯ more options" board, is out of scope.
 - The disabled Send keeps the bar's layout, its label then the icon, in `text3`; the board puts
   the icon first.
