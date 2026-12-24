@@ -20,9 +20,9 @@ import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
-import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
+import com.otusfoss.core.designsystem.shared.rows.components.SheetRow
+import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
-import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
@@ -42,7 +42,7 @@ internal fun SameNameOptions(
     onNew: () -> Unit,
 ) {
     PersonAddress(person.address)
-    SectionCaption("Maybe already in your contacts", Modifier.sheetRowInset())
+    RowCaption("Maybe already in your contacts", Modifier.sheetRowInset())
     CardRow(match) { onOpen(match.key) }
     ActionButton(
         "Add this address there",
@@ -52,7 +52,7 @@ internal fun SameNameOptions(
             .padding(horizontal = PageTokens.floatInset, vertical = PageTokens.rowGap),
         primary = true,
     )
-    SettingRow("New contact", onNew, Modifier.sheetRowInset(), icon = Res.drawable.symbol_person_add)
+    SheetRow(Res.drawable.symbol_person_add, "New contact", onNew)
 }
 
 /** A page of the person's sheet that searches [contacts] for the one to add their address to. */
