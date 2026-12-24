@@ -15,31 +15,33 @@ import kotlinx.datetime.LocalDateTime
 /**
  * Who Send writes to, shown under it: "Grace" with her avatar, or the first two of [people] and how
  * many there are. A mail that waits until [at] shows that day in place of the avatars, and
- * "8:00, Grace"; [dates] writes the day out for screen readers. Null while the draft has nobody.
+ * "8:00, Grace"; [dates] writes the day out for screen readers. Null while the draft has neither.
  */
 internal fun sendContext(
     people: List<MailSender>,
     at: LocalDateTime?,
     dates: DateFormatter,
 ): BarContext? {
-    val first = people.firstOrNull() ?: return null
+    val first = people.firstOrNull() ?: return at?.let { timeContext(it, dates) }
     val who =
         if (people.size == 1) {
             BarContext(first.shownName.substringBefore(' '), BarToken.Person(first.chipAvatar), "to ${first.shownName}")
         } else {
             groupContext(people)
         }
-    return at?.let { who.sentAt(it, dates) } ?: who
+    return at?.let { timeContext(it, dates, who) } ?: who
 }
 
-private fun BarContext.sentAt(
+/** The day and time of [at], and [who] the mail goes to once it has anyone. */
+private fun timeContext(
     at: LocalDateTime,
     dates: DateFormatter,
+    who: BarContext? = null,
 ): BarContext {
     val time = clockTime(at.time)
     return BarContext(
-        "$time, $subtitle",
+        listOfNotNull(time, who?.subtitle).joinToString(),
         BarToken.Date(at.month.shortName, at.day.toString()),
-        "${dates.formatLongDay(at.date, withYear = true)}, $time, $description",
+        listOfNotNull(dates.formatLongDay(at.date, withYear = true), time, who?.description).joinToString(),
     )
 }

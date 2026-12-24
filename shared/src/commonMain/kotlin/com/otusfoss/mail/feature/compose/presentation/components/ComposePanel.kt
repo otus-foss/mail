@@ -19,6 +19,7 @@ import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.core.designsystem.shared.panels.components.ChipPlacement
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanel
+import com.otusfoss.core.designsystem.shared.panels.components.PanelMotion
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigation
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
 import com.otusfoss.core.designsystem.theme.tokens.people.SenderTokens
@@ -30,6 +31,7 @@ import com.otusfoss.mail.feature.compose.presentation.ComposeState
 /**
  * The compose page's floating panel: Back and the [title], over pills for the address it is sent
  * from and for adding Cc, and a ⋯ menu of [options].
+ * The [motion] grows it into everything the mail says about itself.
  * [onAddCc] is null once the Cc line shows. A long address fades out, so that the buttons stay in view.
  */
 @Composable
@@ -40,6 +42,7 @@ internal fun ComposePanel(
     onBack: () -> Unit,
     onAddCc: (() -> Unit)?,
     options: List<OptionsItem>,
+    motion: PanelMotion = PanelMotion(),
 ) {
     ContextPanel(
         placement = ChipPlacement.Overlapping,
@@ -53,16 +56,18 @@ internal fun ComposePanel(
                 }
             }
         },
+        motion = motion,
     ) {
         Text(title, Modifier.semantics { heading() }, maxLines = 1)
     }
 }
 
+/** The address the draft is sent from, which opens the choice of all of them, the [recentFrom] ones first. */
 @Composable
-private fun FromPill(
+internal fun FromPill(
     state: ComposeState,
     recentFrom: List<String>,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val from = state.draft.from ?: return
     var choosing by remember { mutableStateOf(false) }

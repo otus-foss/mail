@@ -4,6 +4,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -32,7 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Remind if no reply on the compose page: its row in the ⋯ menu, the sheet, and the notice above the bar. */
+/** Remind if no reply on the compose page: its row in the ⋯ menu, the sheet, and the line above the bar. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h780dp-xxhdpi")
 class RemindIfNoReplyScreenTest {
@@ -89,7 +90,7 @@ class RemindIfNoReplyScreenTest {
     @Test
     fun changeChecksTheWaitInUseAndTakesItOff() {
         open(ReplyWait.Days(7))
-        row("Change").performClick()
+        change()
         row("In a week").assertIsSelected()
         compose.screenshot("compose/remind_change")
         row("Don't remind").performClick()
@@ -116,7 +117,7 @@ class RemindIfNoReplyScreenTest {
         compose.waitForIdle()
         // The chooser starts at the first time after the send, today at 14:35.
         assertEquals(ReplyWait.Until(LocalDateTime(2026, 10, 30, 14, 35)), state.reopening().replyWait)
-        row("Change").performClick()
+        change()
         row("Pick date and time").assertIsSelected()
     }
 
@@ -124,7 +125,7 @@ class RemindIfNoReplyScreenTest {
     fun light() {
         open(ReplyWait.Days(7), theme = ThemeBase.Light)
         compose.screenshot("compose/remind_set_light")
-        row("Change").performClick()
+        change()
         compose.screenshot("compose/remind_change_light")
     }
 
@@ -137,13 +138,13 @@ class RemindIfNoReplyScreenTest {
         compose.screenshot("compose/remind_change_black")
     }
 
-    /** With large text the notice keeps its button and fades its text out. */
+    /** With large text the line above the bar fades its text out before the arrow. */
     @Test
     @Config(qualifiers = "w360dp-h780dp-xxhdpi", fontScale = 2f)
     fun largeText() {
         open(ReplyWait.Days(7))
         compose.screenshot("compose/remind_set_large_text")
-        row("Change").performClick()
+        change()
         compose.screenshot("compose/remind_change_large_text")
     }
 
@@ -152,8 +153,14 @@ class RemindIfNoReplyScreenTest {
     fun rightToLeft() {
         open(ReplyWait.Days(7))
         compose.screenshot("compose/remind_set_rtl")
-        row("Change").performClick()
+        change()
         compose.screenshot("compose/remind_change_rtl")
+    }
+
+    /** Opens the panel from the line above the bar, and the reminder's sheet from there. */
+    private fun change() {
+        compose.onNode(hasText("Reminds", substring = true) and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription("Reminder", substring = true)).performClick()
     }
 
     private companion object {

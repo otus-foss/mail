@@ -153,5 +153,5 @@ private fun SuggestedRecipient(
     ) { PersonAvatar(person.chipAvatar, AvatarTokens.menuSize) }
 }
 
-private fun MailSender.recipient(): Recipient =
+internal fun MailSender.recipient(): Recipient =
     Recipient(shownName, chipAvatar, if (name.isBlank()) address else "$name, $address")
