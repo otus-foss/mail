@@ -14,7 +14,6 @@ import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import com.otusfoss.mail.feature.inbox.presentation.ListBase
 import com.otusfoss.mail.feature.inbox.presentation.MailboxSearch
-import com.otusfoss.mail.feature.inbox.presentation.OpenRequest
 import com.otusfoss.mail.feature.inbox.presentation.QuickJumpTarget
 import com.otusfoss.mail.feature.inbox.presentation.QuickViewContext
 import com.otusfoss.mail.feature.inbox.presentation.defaultFolderRefs
@@ -25,8 +24,9 @@ import com.otusfoss.mail.feature.sidebar.presentation.sidebarMailboxes
 /**
  * A list of [feed]'s mail on [page], the Inbox and every folder page alike: [base] names the list
  * and says what its search starts from, and every page gets the same Read view, filters, quick
- * view, and scope switcher. [opening] is the row a tapped notification asks it to open. Only a
- * page whose [base] has categories sorts its mail into pills and offers them in the Read view.
+ * view, and scope switcher. It opens the row that [MailRequests.row] asks this page for, such as a
+ * tapped notification's. Only a page whose [base] has categories sorts its mail into pills and
+ * offers them in the Read view.
  */
 @Composable
 internal fun ListPage(
@@ -35,7 +35,6 @@ internal fun ListPage(
     base: ListBase,
     states: MailStates,
     navigation: MailNavigation,
-    opening: OpenRequest? = null,
 ) {
     val labeled = rememberLabeled(states, feed)
     val filters = rememberPageFilters(states, page, base, feed)
@@ -72,7 +71,10 @@ internal fun ListPage(
                 folderPage = rememberFolderPage(states, navigation),
                 scope = states.scopeSwitch(states.mailScope, states.chooseScope),
                 quick = rememberQuickView(states, page, navigation),
-                opening = opening,
+                opening =
+                    states.requests.row
+                        ?.takeIf { it.page == page }
+                        ?.opening,
                 categories = base.categories,
                 searchPrompt = base.searchPrompt,
                 searchFolders = searchFolders,

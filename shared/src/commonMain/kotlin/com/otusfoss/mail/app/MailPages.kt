@@ -51,6 +51,7 @@ private fun PageContent(
         is MailPage.FolderMail -> FolderMailPage(page, states, navigation)
         is MailPage.View, is MailPage.ViewEditor -> ViewPages(page, states, navigation)
         MailPage.Subscriptions, is MailPage.SubscriptionMail -> SubscriptionPages(page, states, navigation)
+        is MailPage.PersonMail -> PersonMailPage(page, states, navigation)
         MailPage.Contacts, is MailPage.Contact, is MailPage.ContactEditor -> ContactsPages(page, states, navigation)
     }
 }

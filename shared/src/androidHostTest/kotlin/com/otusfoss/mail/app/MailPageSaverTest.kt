@@ -55,6 +55,9 @@ class MailPageSaverTest {
                 MailPage.Contact(CardKey("login", "acc", "card")),
                 MailPage.ContactEditor(),
                 MailPage.ContactEditor(CardKey("login", "acc", "card")),
+                MailPage.Contact(CardKey("login", "acc", "card"), parent = MailPage.Folder("acc", "f1")),
+                MailPage.ContactEditor(parent = MailPage.Folder("acc", "f1")),
+                MailPage.PersonMail("Grace Hopper", "grace@example.org", parent = MailPage.Shared(listOf("work"))),
                 MailPage.SubscriptionMail("acc", "Gazette", listOf("news@example.org", "digest@example.org")),
             )
 }

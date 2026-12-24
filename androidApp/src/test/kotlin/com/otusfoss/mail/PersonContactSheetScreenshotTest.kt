@@ -6,7 +6,12 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.otusfoss.core.designsystem.theme.colors.ThemeBase
+import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
+import com.otusfoss.core.settings.presentation.ThemeSettingsState
+import com.otusfoss.core.storage.inMemoryChoice
 import com.otusfoss.mail.app.App
+import com.otusfoss.mail.app.SharedSettings
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +37,7 @@ class PersonContactSheetScreenshotTest {
     @Test
     fun aSenderWithNoOtherContactToAddTo() {
         openSender()
-        compose.waitForText("New contact")
+        compose.waitForText("Save contact")
         compose.screenshot("contacts/sender_new_only")
     }
 
@@ -45,26 +50,69 @@ class PersonContactSheetScreenshotTest {
 
     @Test
     fun aSavedSender() {
-        openSender(alan, FakeContactBooks.card("grace", "Grace Hopper", fields = email("grace@example.org")))
-        compose.waitForText("In your contacts")
+        openSender(alan, GRACE_CARD)
+        compose.waitForText("Open contact")
         compose.screenshot("contacts/sender_saved")
+    }
+
+    @Test
+    fun aSavedSenderInLight() {
+        openSender(alan, GRACE_CARD, theme = ThemeBase.Light)
+        compose.waitForText("Open contact")
+        compose.screenshot("contacts/sender_saved_light")
+    }
+
+    @Test
+    fun aSenderOnTwoCardsListsBoth() {
+        openSender(
+            GRACE_CARD,
+            FakeContactBooks.card("navy", "Rear Admiral Hopper", fields = email("grace@example.org")),
+        )
+        compose.waitForText("In your contacts")
+        compose.screenshot("contacts/sender_saved_twice")
+    }
+
+    @Test
+    fun theContactLeadsBackToTheMail() {
+        openSender(GRACE_CARD)
+        compose.waitForText("Open contact")
+        compose.onNodeWithText("Open contact").performClick()
+        leaveBackToTheMail()
+    }
+
+    @Test
+    fun allTheirMailOpensAsAListAndLeadsBackToTheMail() {
+        openSender(GRACE_CARD)
+        compose.onNodeWithText("Show all mail").performClick()
+        leaveBackToTheMail("contacts/sender_all_mail")
     }
 
     @Test
     fun pickingTheContactToAddTheSenderTo() {
         openSender(alan)
         compose.waitForText("Add to another contact")
-        compose.onNodeWithText("Add to another contact").performClick()
+        compose.onNodeWithText("Add to another contact…").performClick()
         compose.waitForText("Alan Turing")
         compose.screenshot("contacts/sender_picking")
     }
 
-    private fun email(address: String) = """"emails": {"e1": {"address": "$address"}}"""
+    /** Waits for the page that covers the mail, captures it as [shot] if given, and goes back. */
+    private fun leaveBackToTheMail(shot: String? = null) {
+        compose.waitFor { compose.onAllNodes(hasContentDescription(SHOW_DETAILS)).fetchSemanticsNodes().isEmpty() }
+        if (shot != null) compose.screenshot(shot)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForNode(hasContentDescription(SHOW_DETAILS))
+    }
 
     /** Signs in as Ada, whose books hold [cards], and taps the sender in the open message's details. */
-    private fun openSender(vararg cards: String) {
+    private fun openSender(
+        vararg cards: String,
+        theme: ThemeBase = ThemeBase.Otus,
+    ) {
         server.contacts = FakeContactBooks(cards.toMutableList())
-        compose.show { App(services = server.services(), behaviorState = MailBehaviorState()) }
+        val settings =
+            SharedSettings(theme = ThemeSettingsState(inMemoryChoice()).apply { select(ThemeChoice(theme)) })
+        compose.show { App(settings, server.services(), MailBehaviorState()) }
         compose.waitForText("Welcome")
         compose.onNodeWithText("Welcome").performClick()
         compose.waitForNode(hasContentDescription(SHOW_DETAILS))
@@ -76,6 +124,9 @@ class PersonContactSheetScreenshotTest {
     }
 
     private companion object {
+        fun email(address: String) = """"emails": {"e1": {"address": "$address"}}"""
+
+        val GRACE_CARD = FakeContactBooks.card("grace", "Grace Hopper", fields = email("grace@example.org"))
         const val SHOW_DETAILS = "From Grace Hopper. Show details"
         const val SENDER = "Grace Hopper, grace@example.org"
     }

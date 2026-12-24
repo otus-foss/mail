@@ -1,30 +1,32 @@
 package com.otusfoss.mail.feature.contacts.presentation.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import com.otusfoss.core.designsystem.mail.read.components.MailLine
+import com.otusfoss.core.designsystem.mail.read.components.MailLineRow
 import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_edit
 import com.otusfoss.core.designsystem.resources.symbol_group_add
+import com.otusfoss.core.designsystem.resources.symbol_person
 import com.otusfoss.core.designsystem.resources.symbol_person_add
-import com.otusfoss.core.designsystem.shared.contacts.components.ContactRow
-import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
+import com.otusfoss.core.designsystem.resources.symbol_search
+import com.otusfoss.core.designsystem.shared.contacts.components.PersonHeading
+import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
+import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
 import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
-import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
+import com.otusfoss.core.designsystem.shared.settings.components.SettingPageRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
-import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.feature.contacts.domain.CardKey
@@ -36,115 +38,118 @@ import com.otusfoss.mail.feature.contacts.presentation.ContactsState
 import com.otusfoss.mail.feature.contacts.presentation.addAddress
 import com.otusfoss.mail.feature.contacts.presentation.avatar
 import com.otusfoss.mail.feature.contacts.presentation.book
+import com.otusfoss.mail.feature.contacts.presentation.person
 import com.otusfoss.mail.feature.contacts.presentation.withAddress
-import org.jetbrains.compose.resources.DrawableResource
+
+/** A person's newest mail as [lines]: [onOpen] gets the index of a tapped one, and [onAll] shows the rest. */
+internal class PersonRecentMail(
+    val lines: List<MailLine>,
+    val onOpen: (Int) -> Unit,
+    val onAll: () -> Unit,
+)
+
+/** The pages a person's sheet closes for: a mail to them, the editor for a new contact, and a card. */
+internal class PersonSheetNavigation(
+    val onWrite: () -> Unit,
+    val onNew: () -> Unit,
+    val onOpen: (CardKey) -> Unit,
+)
 
 /**
- * What the app offers for a person a message names: their card when the address is saved already;
- * else a card with the same name to add the address to, a new contact, or any other card. People
- * are never merged by name alone; the user picks.
+ * Who a message names, and what the app offers for them: writing to them, their card or ways to save
+ * the address, and their [mail]. While the address is not saved but a card has the same name, the
+ * sheet asks about that card first. People are never merged by name alone; the user picks.
  */
 @Composable
 internal fun PersonContactSheet(
     person: ContactAddress,
+    avatar: ChipAvatar,
     state: ContactsState,
-    onNew: () -> Unit,
-    onOpen: (CardKey) -> Unit,
+    mail: PersonRecentMail,
+    navigation: PersonSheetNavigation,
     onDismiss: () -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    val name = shownName(person.name, person.address)
-    val saved = state.withAddress(person.address)
+    val saved = state.withAddress(person.address).distinctBy { state.person(it.key) ?: it.key }
     val writable = state.cards.filter { card -> !card.isGroup && card.books.any { state.book(it)?.canWrite == true } }
-    val sameName = writable.filter { it.displayName.equals(person.name.trim(), ignoreCase = true) && it !in saved }
+    val match =
+        writable
+            .firstOrNull { it.displayName.equals(person.name.trim(), ignoreCase = true) }
+            .takeIf { saved.isEmpty() }
     val add = { card: ContactCard ->
         state.addAddress(card, person.address)
         state.notice = "Added to contact"
         onDismiss()
     }
-    SheetFrame(name, onDismiss) {
+    val create = {
+        state.prefill = newDraft(person)
+        navigation.onNew()
+    }
+    val pick = { picking = true }.takeIf { writable.isNotEmpty() }
+    SheetFrame(shownName(person.name, person.address), onDismiss, showsTitle = match != null) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = SheetTokens.inset),
         ) {
-            Text(
-                person.address,
-                Modifier.sheetInset().fillMaxWidth(),
-                color = OtusColors.text2,
-                textAlign = TextAlign.Center,
-            )
-            val create = {
-                state.prefill = newDraft(person)
-                onNew()
+            if (match != null) {
+                SameNameOptions(person, match, navigation.onOpen, add, create)
+            } else {
+                PersonHeading(
+                    saved.singleOrNull()?.avatar ?: avatar,
+                    shownName(person.name, person.address),
+                    person.address.takeIf { person.name.isNotBlank() },
+                    listOfNotNull(
+                        UiAction("Write", Res.drawable.symbol_edit, onClick = navigation.onWrite),
+                        cardAction(saved, known = state.snapshot != null || !state.loading, navigation.onOpen, create),
+                    ),
+                )
+                if (saved.size > 1) SavedCards(saved, navigation.onOpen)
+                RecentMail(mail)
             }
-            val pick = { picking = true }.takeIf { writable.isNotEmpty() }
-            when {
-                picking -> PickContact(writable, query, { query = it }, add)
-                saved.isNotEmpty() -> SavedContacts(saved, onOpen)
-                else -> NewContactOptions(sameName.firstOrNull(), onOpen, add, create, pick)
+            if (saved.isEmpty() && pick != null) {
+                SettingRow(
+                    "Add to another contact…",
+                    pick,
+                    Modifier.sheetRowInset(),
+                    icon = Res.drawable.symbol_group_add,
+                )
             }
         }
+        if (picking) PickContactSheet(person, writable, add) { picking = false }
     }
 }
 
-@Composable
-private fun PickContact(
-    contacts: List<ContactCard>,
-    query: String,
-    onQuery: (String) -> Unit,
-    onAdd: (ContactCard) -> Unit,
-) {
-    PickerSearch(query, onQuery, "Search people…", Modifier.sheetInset())
-    contacts
-        .filter { query.isBlank() || it.displayName.contains(query, ignoreCase = true) }
-        .take(PICKER_LIMIT)
-        .forEach { card -> CardRow(card) { onAdd(card) } }
-}
+/**
+ * Opens the one card in [saved] or starts a new one, which waits until it is [known] whether the
+ * address is saved. Several cards are listed below instead, so it is null then.
+ */
+private fun cardAction(
+    saved: List<ContactCard>,
+    known: Boolean,
+    onOpen: (CardKey) -> Unit,
+    onNew: () -> Unit,
+): UiAction? =
+    when (saved.size) {
+        0 -> UiAction("Save contact", Res.drawable.symbol_person_add, enabled = known, onClick = onNew)
+        1 -> UiAction("Open contact", Res.drawable.symbol_person) { onOpen(saved.single().key) }
+        else -> null
+    }
 
 @Composable
-private fun SavedContacts(
-    contacts: List<ContactCard>,
+private fun SavedCards(
+    cards: List<ContactCard>,
     onOpen: (CardKey) -> Unit,
 ) {
     SectionCaption("In your contacts", Modifier.sheetRowInset())
-    contacts.forEach { card -> CardRow(card) { onOpen(card.key) } }
+    cards.forEach { card -> CardRow(card) { onOpen(card.key) } }
 }
 
 @Composable
-private fun NewContactOptions(
-    match: ContactCard?,
-    onOpen: (CardKey) -> Unit,
-    onAdd: (ContactCard) -> Unit,
-    onNew: () -> Unit,
-    onPick: (() -> Unit)?,
-) {
-    if (match != null) {
-        SectionCaption("Maybe already in your contacts", Modifier.sheetRowInset())
-        CardRow(match) { onOpen(match.key) }
-        ActionButton("Add this address there", { onAdd(match) }, Modifier.sheetInset().fillMaxWidth(), primary = true)
+private fun RecentMail(mail: PersonRecentMail) {
+    if (mail.lines.isNotEmpty()) SectionCaption("Recent mail", Modifier.sheetRowInset())
+    mail.lines.forEachIndexed { index, line ->
+        MailLineRow(line, { mail.onOpen(index) }, inset = SheetTokens.inset)
     }
-    // The rows space their own labels, so the sheet's gap stays out from between them.
-    Column {
-        OptionRow("New contact", Res.drawable.symbol_person_add, onNew)
-        if (onPick != null) OptionRow("Add to another contact", Res.drawable.symbol_group_add, onPick)
-    }
-}
-
-@Composable
-private fun OptionRow(
-    label: String,
-    icon: DrawableResource,
-    onClick: () -> Unit,
-) = SettingRow(label, onClick, Modifier.sheetRowInset(), icon = icon)
-
-@Composable
-private fun CardRow(
-    card: ContactCard,
-    onClick: () -> Unit,
-) {
-    val address = card.emails.firstOrNull()?.value ?: "No address"
-    ContactRow(card.displayName, address, card.avatar, onClick, Modifier.sheetRowInset())
+    SettingPageRow("Show all mail", mail.onAll, Modifier.sheetRowInset(), icon = Res.drawable.symbol_search)
 }
 
 /** A draft named and addressed as the message names [person]. */
@@ -160,5 +165,3 @@ private fun newDraft(person: ContactAddress): ContactDraft {
         emails = listOf(DraftValue(value = person.address)),
     )
 }
-
-private const val PICKER_LIMIT = 50
