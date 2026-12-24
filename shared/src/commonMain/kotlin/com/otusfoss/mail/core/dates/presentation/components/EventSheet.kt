@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.dates.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -16,9 +17,8 @@ import com.otusfoss.core.designsystem.resources.symbol_schedule
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
-import com.otusfoss.core.designsystem.shared.rows.components.GroupRow
-import com.otusfoss.core.designsystem.shared.rows.components.RowGroup
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.rows.components.SheetRow
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
@@ -57,25 +57,28 @@ fun EventSheet(
         }
     SheetFrame("Add to calendar", onDismiss, done = save) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).sheetBodyInset(),
+            Modifier.verticalScroll(rememberScrollState()).padding(bottom = SheetTokens.inset),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            InputField("Title", entry.title, { entry = entry.copy(title = titleWithinLimit(it)) })
-            RowGroup(
-                listOf(
-                    { TimeRow(entry.span, today) { pickingTime = true } },
-                    { CalendarRow(calendar, onPick = { pickingCalendar = true }.takeIf { calendars.size > 1 }) },
-                ),
+            InputField(
+                "Title",
+                entry.title,
+                { entry = entry.copy(title = titleWithinLimit(it)) },
+                Modifier.sheetInset(),
             )
+            Column {
+                TimeRow(entry.span, today) { pickingTime = true }
+                CalendarRow(calendar, onPick = { pickingCalendar = true }.takeIf { calendars.size > 1 })
+            }
         }
-    }
-    if (pickingTime) {
-        DayAndTimePicker(entry.span.firstDay, entry.span.startTime, today, { pickingTime = false }) { day, time ->
-            entry = entry.copy(span = entry.span.movedTo(day, time))
+        if (pickingTime) {
+            DayAndTimePicker(entry.span.firstDay, entry.span.startTime, today, { pickingTime = false }) { day, time ->
+                entry = entry.copy(span = entry.span.movedTo(day, time))
+            }
         }
-    }
-    if (pickingCalendar) {
-        CalendarSheet(calendars, calendar, { entry = entry.copy(calendarId = it.id) }) { pickingCalendar = false }
+        if (pickingCalendar) {
+            CalendarSheet(calendars, calendar, { entry = entry.copy(calendarId = it.id) }) { pickingCalendar = false }
+        }
     }
 }
 
@@ -86,7 +89,7 @@ private fun TimeRow(
     onPick: () -> Unit,
 ) {
     val value = LocalDateFormatter.current.dayLabel(span.firstDay, span.startTime, today)
-    GroupRow(Res.drawable.symbol_schedule, "Date and time", onPick, value = value, opens = true)
+    SheetRow(Res.drawable.symbol_schedule, "Date and time", onPick, value = value, opens = true)
 }
 
 /** The calendar the event goes to; [onPick] is null when there is no other. */
@@ -95,7 +98,7 @@ private fun CalendarRow(
     calendar: CalendarChoice,
     onPick: (() -> Unit)?,
 ) {
-    GroupRow(
+    SheetRow(
         Res.drawable.symbol_calendar_today,
         "Calendar",
         onPick,

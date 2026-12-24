@@ -15,7 +15,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -30,8 +32,10 @@ import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.components.LocalToday
+import com.otusfoss.mail.core.settings.domain.QuickViewModule
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
 import com.otusfoss.mail.feature.inbox.presentation.MailboxSearch
+import com.otusfoss.mail.feature.inbox.presentation.QuickViewContext
 import com.otusfoss.mail.feature.inbox.presentation.screens.InboxScreen
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
@@ -39,18 +43,24 @@ import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 /** The status bar of the design's phone, which Robolectric leaves out, so the panel can fill it. */
 private const val STATUS_BAR_DP = 40
 
+/** A pull from the header row, past halfway to the tallest quick view, and too slow to count as a fling. */
+private val PULL_FROM = 60.dp
+private val PULL_TO = 360.dp
+private const val PULL_MILLIS = 1_500L
+
 internal fun palette(base: ThemeBase): OtusPalette = ThemeChoice(base).palette
 
 /**
  * The inbox of [ControlPanelFixtures] in [palette], with its account stack and 33 conversations to
  * show, whose search offers [mailboxSearch]'s accounts and mailboxes, sorted into [categories]' pills.
- * It has an action bar when it gets [actions].
+ * It has an action bar when it gets [actions]. Pulled down, its panel shows [quick].
  */
 internal fun AndroidComposeTestRule<*, MainActivity>.showControlInbox(
     palette: OtusPalette = OtusPalette.Otus,
     mailboxSearch: MailboxSearch = MailboxSearch(),
     categories: InboxCategories? = null,
     actions: MessageActions? = null,
+    quick: QuickViewContext = QuickViewContext(QuickViewModule.Defaults, ControlPanelFixtures.quickTargets),
 ) {
     show {
         val scope = rememberCoroutineScope()
@@ -66,6 +76,7 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showControlInbox(
                             this.scope = ControlPanelFixtures.scope()
                             this.mailboxSearch = mailboxSearch
                             this.categories = categories
+                            this.quick = quick
                         },
                     messageActions = actions,
                 )
@@ -124,6 +135,14 @@ internal fun AndroidComposeTestRule<*, MainActivity>.withStatusBar() {
         // The content view's child is the ComposeView, whose insets listener feeds WindowInsets.
         val content = activity.findViewById<ViewGroup>(android.R.id.content)
         ViewCompat.dispatchApplyWindowInsets(content.getChildAt(0), insets)
+    }
+    waitForIdle()
+}
+
+/** Pulls the panel down to its first stop, the quick view. */
+internal fun AndroidComposeTestRule<*, MainActivity>.pullDownQuickView() {
+    onRoot().performTouchInput {
+        swipeDown(startY = PULL_FROM.toPx(), endY = PULL_TO.toPx(), durationMillis = PULL_MILLIS)
     }
     waitForIdle()
 }

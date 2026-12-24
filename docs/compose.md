@@ -65,7 +65,8 @@ is not in To or Cc falls back to the account's first identity.
 
 `ComposeScreen` follows the "Write" boards. It opens over the page it came from, and Back or the
 chevron returns there. The floating panel shows the title, **New message**, **Reply**,
-**Reply all**, **Follow up**, or **Forward**. Below it are three pills: the Send-from pill, **+ Cc** until the Cc line shows, and ⋯.
+**Reply all**, **Follow up**, or **Forward**. Below it are the Send-from pill, **+** until the Cc line shows,
+and ⋯. A long address fades out, so that both buttons stay in view.
 
 - The Send-from pill opens a dropdown with **Recent**, the last two addresses used, and then one
   section per account. It has a search field once there are eight or more addresses. The current
@@ -116,13 +117,12 @@ name, with their avatar at the start. For several it shows the first two avatars
 "4 people". Accessibility services read it as "Send, to Grace Hopper".
 
 With the keyboard up, the formatting row replaces the bar: Attach, then Bold, Italic, Bulleted
-list, Numbered list, Link, and Clear formatting, with a compact Send at the end. Attach and Send
-stay in place. When the formats do not fit between them, they scroll sideways and fade out at the
-divider after Attach and at the end. Link asks for a web address, or removes the link the cursor
+list, Numbered list, Link, and Clear formatting, with a round Send beside the row. Attach stays in
+place. When the formats do not fit after it, they scroll sideways and fade out at both ends. Link asks for a web address, or removes the link the cursor
 is in.
 
 While text is selected, the row shows only Bold, Italic, Link, and Clear formatting, next to Send.
-Attach, its divider, and the two list buttons shrink away, and the formats scroll back to their
+Attach and the two list buttons shrink away, and the formats scroll back to their
 start. They return once the selection ends. Clear formatting removes bold, italic, and links from
 the whole selection, even where only part of it has them, and the list from its line.
 
@@ -168,7 +168,7 @@ upload" rather than going with it. **Ask each time**, the default, shows a sheet
 **Remove details** checked; closing it removes them too. **Always remove details** and **Keep
 details** attach without asking. Other files, such as GIF, attach unchanged. A file larger than this limit
 says "File is too large"; any other failure says "Couldn't upload", and tapping the chip
-offers Retry. ✕ removes a file. Choosing an identity of another account uploads every file again there,
+tries again. Both turn the chip's mark and its second line red. ✕ removes a file. Choosing an identity of another account uploads every file again there,
 because a blob belongs to one account. A file only the server holds, such as one of a forward or
 of a reopened draft, downloads first.
 
@@ -178,11 +178,11 @@ uploading waits for a later save. The body no longer fills the page while files 
 the chips stay in view.
 
 A picked image starts inline: it goes into the body at the cursor as `<img src="cid:…">` and
-shows there as a preview, as wide as the text, without a chip. "Uploading…" or the upload
-failure shows over its corner. Tapping it gives it an outline and a corner handle, and the
+shows there as a preview, as wide as the text, without a chip. "Uploading…" shows over its corner,
+and an upload failure takes the picture's place. Tapping it gives it an outline and a corner handle, and the
 bottom bar morphs into the image bar: Small, Medium, Large, and Full, ⋯, and ✓ to finish.
-Dragging the handle shows dashed guides at each size and snaps to them with a haptic tick. ⋯
-grows the bar's group upward into its options: **Send as file**, which takes the image out of the body and gives it a chip,
+Dragging the handle shows guides at each size, named under the image, and snaps to them with a
+haptic tick. ⋯ opens the options above the bar: **Send as file**, which takes the image out of the body and gives it a chip,
 **Description**, its `alt` text, **Replace**, which picks another image for the same spot and
 size, **Remove image**, and Retry after a failed upload. A file image's chip offers **Show in
 message**, which puts it back at the cursor. The width and description go into the `<img>`

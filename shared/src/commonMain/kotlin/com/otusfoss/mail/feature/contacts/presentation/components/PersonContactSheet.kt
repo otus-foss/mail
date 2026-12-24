@@ -24,9 +24,8 @@ import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
+import com.otusfoss.core.designsystem.shared.rows.components.SheetRow
 import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
-import com.otusfoss.core.designsystem.shared.settings.components.SettingPageRow
-import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.feature.contacts.domain.CardKey
@@ -106,12 +105,7 @@ internal fun PersonContactSheet(
                 RecentMail(mail)
             }
             if (saved.isEmpty() && pick != null) {
-                SettingRow(
-                    "Add to another contact…",
-                    pick,
-                    Modifier.sheetRowInset(),
-                    icon = Res.drawable.symbol_group_add,
-                )
+                SheetRow(Res.drawable.symbol_group_add, "Add to another contact", pick, opens = true)
             }
         }
         if (picking) PickContactSheet(person, writable, add) { picking = false }
@@ -149,7 +143,7 @@ private fun RecentMail(mail: PersonRecentMail) {
     mail.lines.forEachIndexed { index, line ->
         MailLineRow(line, { mail.onOpen(index) }, inset = SheetTokens.inset)
     }
-    SettingPageRow("Show all mail", mail.onAll, Modifier.sheetRowInset(), icon = Res.drawable.symbol_search)
+    SheetRow(Res.drawable.symbol_search, "Show all mail", mail.onAll, opens = true)
 }
 
 /** A draft named and addressed as the message names [person]. */

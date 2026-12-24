@@ -91,7 +91,7 @@ class PersonContactSheetScreenshotTest {
     fun pickingTheContactToAddTheSenderTo() {
         openSender(alan)
         compose.waitForText("Add to another contact")
-        compose.onNodeWithText("Add to another contact…").performClick()
+        compose.onNodeWithText("Add to another contact").performClick()
         compose.waitForText("Alan Turing")
         compose.screenshot("contacts/sender_picking")
     }

@@ -132,10 +132,6 @@ class ComposeState(
     val edited: Boolean
         get() = draft.withTyped(recipients).content() != unwritten.content()
 
-    /** Whether there is a draft to come back to: one with something written, which is no edit of a scheduled mail. */
-    val canRemind: Boolean
-        get() = (request as? ComposeRequest.Resume)?.held == null && (edited || stored != null)
-
     /** Held while a save runs, so a reopen or send waits for the copy it writes. */
     internal val saving = Mutex()
     private var pending: Job? = null
