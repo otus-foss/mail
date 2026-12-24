@@ -8,7 +8,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -57,10 +58,8 @@ class ImageRouteSettingsTest {
 
     private fun option(title: String) = compose.onNode(hasText(title) and isSelectable())
 
-    /** The Done of the own relay's sheet, which lies over the route sheet's. */
-    private fun ownDone() = compose.onNode(hasText("Done") and hasAnyAncestor(pane("My own relay")))
-
-    private fun pane(title: String) = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)
+    /** The Done of the own relay's form, a page of the route sheet, beside its back arrow. */
+    private fun ownDone() = compose.onNode(hasText("Done") and hasAnySibling(hasContentDescription("Back")))
 
     /** Waits for what a tap left to the token store's thread. */
     private fun waitFor(done: () -> Boolean) = compose.waitUntil(timeoutMillis = 5_000) { done() }

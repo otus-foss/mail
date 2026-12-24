@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_add
-import com.otusfoss.core.designsystem.resources.symbol_notes
+import com.otusfoss.core.designsystem.resources.symbol_draft
 import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
 import com.otusfoss.core.designsystem.shared.controls.elements.IconButtonLook
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
@@ -35,7 +35,7 @@ fun TemplatesScreen(
         scrolls = templates.isNotEmpty(),
     ) {
         if (templates.isEmpty()) {
-            EmptyState("No templates yet", "Save text you send often.", Res.drawable.symbol_notes)
+            EmptyState("No templates yet", "Save text you send often.", Res.drawable.symbol_draft)
         } else {
             // Rows sit against each other, without the page's gap between its parts.
             Column {

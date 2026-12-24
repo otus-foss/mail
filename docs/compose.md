@@ -602,8 +602,6 @@ it saves over that copy like any other draft.
   lost. A recreated activity, as on rotation or a theme, language, or window size change, keeps
   Write open: `rememberPage` retains the page and `ComposePage` its `ComposeState`.
 - iOS has no image picker for signatures yet, so Add image is hidden there.
-- The signature list's account sections and the copy sheet's rows are flat, without the boards'
-  grouped `bgRegular` background.
 - Mark as important, shown on the "⋯ more options" board, is out of scope.
 - The disabled Send keeps the bar's layout, its label then the icon, in `text3`; the board puts
   the icon first.

@@ -13,7 +13,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.mail.core.datemodel.presentation.DateModelStatus
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
@@ -64,7 +63,7 @@ class OutOfOfficeScreenshotTest {
         val scene = OutOfOfficeScene()
         scene.state.refresh()
         compose.showPage {
-            OutOfOfficeScreen(scene.state, scene.dates, { ChipAvatar("AR", colorIndex = 0) }, {}) {}
+            OutOfOfficeScreen(scene.state, scene.dates, {}) {}
         }
         compose.onNodeWithText("Until Nov 13").assertExists()
         compose.screenshot("out_of_office/accounts")

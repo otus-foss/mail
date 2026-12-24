@@ -1,13 +1,22 @@
 package com.otusfoss.mail.feature.notifications.presentation.screens
 
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.otusfoss.core.accounts.domain.ConnectedAccount
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_account_circle
+import com.otusfoss.core.designsystem.resources.symbol_notifications
+import com.otusfoss.core.designsystem.resources.symbol_person
+import com.otusfoss.core.designsystem.resources.symbol_visibility_off
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoText
+import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
@@ -16,6 +25,7 @@ import com.otusfoss.core.designsystem.shared.settings.components.SettingPageRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingsSection
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
+import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.mail.core.text.ALL_ACCOUNTS
 import com.otusfoss.mail.core.text.accountLabel
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
@@ -28,7 +38,6 @@ import com.otusfoss.mail.feature.notifications.presentation.PreviewsInfo
 import com.otusfoss.mail.feature.notifications.presentation.choiceRow
 import com.otusfoss.mail.feature.notifications.presentation.description
 import com.otusfoss.mail.feature.notifications.presentation.overrideSummary
-import com.otusfoss.mail.feature.notifications.presentation.short
 import com.otusfoss.mail.feature.notifications.presentation.title
 
 /**
@@ -53,6 +62,7 @@ fun NotificationsScreen(
                 "Instant delivery",
                 { choosing = true },
                 description = state.deliverySummary,
+                icon = Res.drawable.symbol_notifications,
             ) {
                 ValueButton(state.deliveryLabel)
             }
@@ -63,18 +73,31 @@ fun NotificationsScreen(
         if (current != null) NotInstantSection(state, accounts)
         if (updates != null) SettingsSection("Updates") { updates() }
     }
-    if (choosing) {
-        ChoiceSheet(
-            "Instant delivery",
-            ChoiceOptions(listOf(null) + state.distributors, selected = current, default = null),
-            row = { it.choiceRow(state.periodicChecks) },
-            onSelect = {
-                state.choose(it)
-                choosing = false
-            },
-            onDismiss = { choosing = false },
-        )
+    if (choosing) DeliverySheet(state) { choosing = false }
+}
+
+/** Picks what delivers new mail, or says what it takes on a device with nothing to pick. */
+@Composable
+private fun DeliverySheet(
+    state: NotificationSettingsState,
+    onDismiss: () -> Unit,
+) {
+    if (state.distributors.isEmpty()) {
+        SheetFrame("Instant delivery", onDismiss) {
+            Text(state.deliveryNote(), Modifier.sheetBodyInset(), color = OtusColors.text2)
+        }
+        return
     }
+    ChoiceSheet(
+        "Instant delivery",
+        ChoiceOptions(listOf(null) + state.distributors, selected = state.current, default = null),
+        row = { it.choiceRow(state.periodicChecks) },
+        onSelect = {
+            state.choose(it)
+            onDismiss()
+        },
+        onDismiss = onDismiss,
+    )
 }
 
 /**
@@ -90,11 +113,19 @@ private fun PreviewsSection(
 ) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     SettingsSection("Previews", info = PreviewsInfo) {
-        SettingRow("All mail", { choosing = true }, description = previews.all.description) {
-            ValueButton(previews.all.short)
-        }
+        SettingRow(
+            "All mail",
+            { choosing = true },
+            description = previews.all.description,
+            icon = Res.drawable.symbol_visibility_off,
+        ) { ValueButton(previews.all.title) }
         if (accounts.isNotEmpty()) {
-            SettingPageRow("Accounts and addresses", onOpenOverrides, description = previews.overrideSummary(accounts))
+            SettingPageRow(
+                "Accounts and addresses",
+                onOpenOverrides,
+                description = previews.overrideSummary(accounts),
+                icon = Res.drawable.symbol_person,
+            )
         }
     }
     if (choosing) {
@@ -128,7 +159,12 @@ private fun NotInstantSection(
                 val names =
                     accountLabel(group.map { it.name }, accounts.size)
                         ?: ALL_ACCOUNTS.takeIf { accounts.size > 1 }
-                SettingRow(names ?: reason, onClick = null, description = reason.takeIf { names != null })
+                SettingRow(
+                    names ?: reason,
+                    onClick = null,
+                    description = reason.takeIf { names != null },
+                    icon = Res.drawable.symbol_account_circle,
+                )
             }
     }
 }

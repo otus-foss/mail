@@ -2,10 +2,10 @@ package com.otusfoss.mail.feature.mailsettings.presentation.components
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_edit
+import com.otusfoss.core.designsystem.resources.symbol_group
 import com.otusfoss.core.designsystem.resources.symbol_image
 import com.otusfoss.core.designsystem.resources.symbol_photo_camera
-import com.otusfoss.core.designsystem.resources.symbol_verified_user
+import com.otusfoss.core.designsystem.resources.symbol_smartphone
 import com.otusfoss.core.designsystem.resources.symbol_visibility_off
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoText
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
@@ -25,6 +25,7 @@ import com.otusfoss.mail.core.settings.domain.WriteBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.settings.presentation.allowedSummary
 import com.otusfoss.mail.core.settings.presentation.description
+import com.otusfoss.mail.core.settings.presentation.short
 import com.otusfoss.mail.core.settings.presentation.title
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
 import com.otusfoss.mail.feature.mailsettings.presentation.SettingsFileState
@@ -71,20 +72,21 @@ fun privacyRows(
                 { ImagesSheet(state, it) },
                 RemoteImages.entries.map { it.title },
                 Res.drawable.symbol_image,
-                keywords = listOf("Remote content", "Tracking pixels"),
+                behavior.read.remoteImages.description,
+                listOf("Remote content", "Tracking pixels"),
             ),
             PageRowSpec(
                 "Allowed senders",
                 openAllowed,
                 value = allowedSummary(behavior.read.allowedSenders.size, behavior.read.remoteImages),
-                icon = Res.drawable.symbol_verified_user,
+                icon = Res.drawable.symbol_group,
             ),
             route?.let(::imageRouteRow),
         )
     val photos =
         ChoiceRowSpec(
             "Photo details",
-            behavior.write.photoCleaning.title,
+            behavior.write.photoCleaning.short,
             { PhotosSheet(state, it) },
             PhotoCleaning.entries.map { it.title },
             Res.drawable.symbol_photo_camera,
@@ -109,7 +111,7 @@ private fun deviceRows(
             "Screen security",
             privacy.screenSecurity,
             { on -> state.updatePrivacy { it.copy(screenSecurity = on) } },
-            Res.drawable.symbol_visibility_off,
+            Res.drawable.symbol_smartphone,
             description = "Hides Mail from recent apps and screenshots",
             keywords = listOf("Screenshots", "Recent apps"),
         ).takeIf { device.screen },
@@ -117,7 +119,7 @@ private fun deviceRows(
             "Incognito keyboard",
             privacy.incognitoKeyboard,
             { on -> state.updatePrivacy { it.copy(incognitoKeyboard = on) } },
-            Res.drawable.symbol_edit,
+            Res.drawable.symbol_visibility_off,
             description = "Asks the keyboard not to learn what you type",
             info = InfoText("Incognito keyboard", "Some keyboards ignore the request and learn anyway."),
             keywords = listOf("Typing", "Learning"),
