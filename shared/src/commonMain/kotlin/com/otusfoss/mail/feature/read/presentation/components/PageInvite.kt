@@ -3,10 +3,8 @@ package com.otusfoss.mail.feature.read.presentation.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.otusfoss.core.designsystem.mail.read.components.InviteItem
-import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
-import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
-import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import com.otusfoss.mail.core.calendars.presentation.components.CalendarSheet
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.isInvite
@@ -25,7 +23,8 @@ internal fun pageInvite(
     val file = content?.attachments.orEmpty().firstOrNull { it.isInvite }
     if (file == null || lines.inJunk(page)) return null
     val invites = lines.act.invites
-    LaunchedEffect(invites, page.id, file.blobId) { invites.load(InviteFile(page, file)) }
+    val changes = lines.act.services.events.changes[page.key]
+    LaunchedEffect(invites, page.id, file.blobId, changes) { invites.load(InviteFile(page, file), changes) }
     return invites.of(page.id)
 }
 
@@ -44,12 +43,5 @@ internal fun PageInviteItem(
 @Composable
 internal fun InviteCalendarSheet(card: InviteCardState) {
     if (!card.picking) return
-    val invite = card.invite
-    ChoiceSheet(
-        "Calendar",
-        ChoiceOptions(invite.calendars, invite.calendar),
-        row = { ChoiceRow(it.name, swatch = it.tint) },
-        onSelect = card::pick,
-        onDismiss = { card.picking = false },
-    )
+    CalendarSheet(card.invite.calendars, card.invite.calendar, card::pick) { card.picking = false }
 }

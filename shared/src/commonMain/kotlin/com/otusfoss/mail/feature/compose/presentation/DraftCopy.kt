@@ -15,10 +15,17 @@ internal suspend fun Draft.discardCopy(drafts: DraftRepository) {
 }
 
 /**
- * What the user wrote, without the sending identity, the account, the stored copy's id, or the
- * signature, which follows the identity.
+ * What the user wrote, without the sending identity, the account, where that account holds the
+ * files, the stored copy's id, or the signature, which follows the identity.
  */
-internal fun Draft.content(): Draft = copy(from = null, accountId = "", emailId = null, signature = Signature())
+internal fun Draft.content(): Draft =
+    copy(
+        from = null,
+        accountId = "",
+        emailId = null,
+        signature = Signature(),
+        attachments = attachments.map { it.copy(blob = null) },
+    )
 
 /** Plain text as paragraphs, for a body that starts without formatting. */
 internal fun String.plainHtml(): String =

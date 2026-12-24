@@ -13,7 +13,6 @@ import com.otusfoss.mail.core.messages.domain.ActionBarPlace
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
-import com.otusfoss.mail.core.messages.presentation.actions.ChooseFolder
 import com.otusfoss.mail.core.messages.presentation.actions.ListExtras
 import com.otusfoss.mail.core.messages.presentation.actions.ListFilters
 import com.otusfoss.mail.core.messages.presentation.actions.ListSubject
@@ -137,18 +136,18 @@ private fun InboxBar(
 
 /**
  * Row taps, holds, drags, and swipes: opening marks a message read as the saved behavior
- * asks, and a Move swipe picks its folder through [chooseFolder].
+ * asks. A Move swipe picks its folder in [sheets], where a date pill opens too.
  */
 internal fun rowGestures(
     actions: MessageActions?,
     selected: List<MailMessage>,
-    chooseFolder: ChooseFolder,
+    sheets: RowSheets,
     onToggle: (MailMessage) -> Unit,
     onSelect: (Set<String>) -> Unit,
     preview: PreviewHold,
     onOpen: (MailMessage) -> Unit,
 ): RowGestures =
-    RowGestures(actions, selected, chooseFolder, onToggle, onSelect, preview) { message ->
+    RowGestures(actions, selected, sheets.move::choose, onToggle, onSelect, preview, sheets.date::open) { message ->
         actions?.opened(message)
         onOpen(message)
     }

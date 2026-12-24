@@ -7,8 +7,10 @@ import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.compose.presentation.followRemovals
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
@@ -24,6 +26,7 @@ internal fun AppEffects(
     show: (MailPage) -> Unit,
 ) {
     LoadEffects(states, behaviorState, start, current, show)
+    LaunchedEffect(services) { services.clock.followWhileShown(services.visibility.shown) }
     val inbox = current() == MailPage.Inbox
     // Reload whenever the inbox is shown, including at launch.
     LaunchedEffect(inbox) {
@@ -36,6 +39,7 @@ internal fun AppEffects(
     AvatarEffects(states, behaviorState)
     ImageEffects(services, states, behaviorState)
     CategoryEffects(states, behaviorState)
+    DateEffects(services, behaviorState)
     PageRequestEffects(services, states, show)
     MessageOpenEffects(states, navigation::go)
 }
@@ -115,8 +119,12 @@ private fun ServerChangeEffects(
             .filter { it }
             .collect { launch { services.reminders.check() } }
     }
+    // A new day moves tickets on and off the top, so every list loads again as after a change.
     LaunchedEffect(services) {
-        checkWhileShown(services.visibility.shown, SERVER_CHECK_INTERVAL) {
+        services.clock.reloadOnNewDay(services.visibility.shown, services.serverChanges::changed)
+    }
+    LaunchedEffect(services) {
+        checkWhileShown(services.visibility.shown, { SERVER_CHECK_INTERVAL }) {
             if (services.serverStates.changed()) {
                 services.serverChanges.changed()
                 launch { services.clearHandledAlerts() }
@@ -190,3 +198,39 @@ private fun CategoryEffects(
             .collect { on -> if (on) states.list.feed.refresh() }
     }
 }
+
+/**
+ * Shows the dates in mail at launch, and a little later reads the bodies this version of the finder
+ * has not read. Turning Find dates in mail on does the same; off, both do nothing. New mail is read
+ * ahead after list loads; changing what it may do starts that over, as does the date model once it is
+ * ready.
+ */
+@Composable
+private fun DateEffects(
+    services: MailServices,
+    behaviorState: MailBehaviorState,
+) {
+    val read = behaviorState.behavior.read
+    LaunchedEffect(services) {
+        // Only a change is the user's own tap; the first value is what an earlier start left.
+        snapshotFlow { behaviorState.behavior.read.usesDateModel }
+            .withIndex()
+            .collect { (index, wanted) -> services.dates.model.follow(wanted, asked = index > 0) }
+    }
+    LaunchedEffect(services) {
+        services.visibility.shown
+            .filter { it }
+            .collect { services.dates.model.retry() }
+    }
+    LaunchedEffect(services, read.findDates, read.dateModel) {
+        services.dates.load()
+        delay(FIRST_LIST_TIME)
+        services.dates.readMissing()
+    }
+    LaunchedEffect(services, read.findDates, read.prefetch, services.dates.model.version) {
+        services.dates.readAhead(services.visibility.shown)
+    }
+}
+
+/** The first seconds after launch belong to the first list. */
+private val FIRST_LIST_TIME = 3.seconds

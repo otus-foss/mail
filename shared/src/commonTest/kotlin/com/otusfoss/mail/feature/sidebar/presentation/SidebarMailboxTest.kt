@@ -67,10 +67,25 @@ class SidebarMailboxTest {
                 SidebarPin.Contacts,
                 SidebarPin.Role(MailboxRole.Sent),
                 SidebarPin.Role(MailboxRole.Scheduled),
+                SidebarPin.Upcoming,
                 SidebarPin.Folder(listOf("work")),
                 SidebarPin.Folder(listOf("work", "clients")),
             ),
             pinnableMailboxes(listOf(ada)).map { it.pin },
+        )
+    }
+
+    @Test
+    fun upcomingShowsOnlyWhileDatesAreFound() {
+        val layout = SidebarLayout(pinned = listOf(SidebarPin.Inbox, SidebarPin.Upcoming))
+        val on = sidebarMailboxes(listOf(ada), layout = layout)
+        val off = sidebarMailboxes(listOf(ada), layout = layout, findDates = false)
+
+        assertEquals(listOf("Inbox", "Upcoming"), on.map { it.title })
+        assertEquals(listOf("Inbox"), off.map { it.title })
+        assertEquals(
+            emptyList(),
+            pinnableMailboxes(listOf(ada), findDates = false).filter { it.pin == SidebarPin.Upcoming },
         )
     }
 }

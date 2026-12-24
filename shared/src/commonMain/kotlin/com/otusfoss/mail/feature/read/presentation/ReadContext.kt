@@ -4,6 +4,9 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.categories.domain.CategoryPlacement
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.categories.domain.MailCategory
+import com.otusfoss.mail.core.codes.presentation.CodeEnds
+import com.otusfoss.mail.core.dates.presentation.DateEvents
+import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.files.SavedFiles
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -74,7 +77,8 @@ class ReadReplies(
 
 /**
  * How the Read view shows its pages: [showQuotes] tells whether replies show text quoted from
- * earlier messages of the conversation, and [today] is the day dates are shown against.
+ * earlier messages of the conversation, [today] is the day dates are shown against, and
+ * [codeEnds] says when the one-time codes on its pages end.
  */
 class ReadDisplay(
     val showQuotes: () -> Boolean,
@@ -84,6 +88,7 @@ class ReadDisplay(
             .toLocalDateTime(TimeZone.currentSystemDefault())
             .date
     },
+    val codeEnds: CodeEnds = CodeEnds(),
 )
 
 /**
@@ -128,7 +133,8 @@ class ReadFiles(
  * [categories]; each is null where none is wired, and without [person] the pills stay plain.
  * [files] handles attachments and printing, [sender] acts on the message's sender, and
  * [deliveries] says which recipients a sent mail did not reach, [invites] reads and answers the
- * calendar invitations that mail brings, and [reminders] tell why a mail came back.
+ * calendar invitations that mail brings, [events] holds the dates the mail names and which of them
+ * are in the calendar, and [reminders] tell why a mail came back.
  */
 class ReadServices(
     val newsletters: Newsletters?,
@@ -140,8 +146,12 @@ class ReadServices(
     val sender: ReadSender,
     val deliveries: Deliveries? = null,
     val invites: Invites? = null,
+    val events: DateEvents = DateEvents(MailDates()),
     val reminders: Reminders? = null,
-)
+) {
+    /** The dates in mail. */
+    val dates: MailDates get() = events.dates
+}
 
 /**
  * What the Read view does with a message's sender: [blocks] sends their mail to Spam, and [mail]

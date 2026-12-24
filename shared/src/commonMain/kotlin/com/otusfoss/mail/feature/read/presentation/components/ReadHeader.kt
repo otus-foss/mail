@@ -131,7 +131,6 @@ private fun Bookmark(change: ReadLaterChange) {
         if (change.saves) Res.drawable.symbol_bookmark else Res.drawable.symbol_bookmark_fill,
         selected = !change.saves,
         onClick = change.apply,
-        fill = OtusColors.bgDark,
     )
 }
 

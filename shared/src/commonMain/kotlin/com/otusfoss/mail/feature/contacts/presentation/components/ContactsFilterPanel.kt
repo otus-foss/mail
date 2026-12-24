@@ -13,9 +13,7 @@ import androidx.compose.ui.unit.Dp
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_contacts
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
-import com.otusfoss.core.designsystem.shared.controls.elements.ChipLook
 import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
-import com.otusfoss.core.designsystem.shared.controls.elements.ChipStyle
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.filters.components.FilterPanel
 import com.otusfoss.core.designsystem.shared.filters.components.FilterPanelFooter
@@ -76,7 +74,7 @@ internal fun ContactsFilterPanel(
             FilterSection("Show") {
                 Chip("All contacts", {
                     draft = emptySet()
-                }, selected = draft.isEmpty(), style = ChipStyle(ChipRole.Radio, ChipLook.Raised)) {
+                }, selected = draft.isEmpty(), role = ChipRole.Radio) {
                     Symbol(Res.drawable.symbol_contacts, size = ControlTokens.chipIconSize)
                 }
             }
@@ -87,7 +85,6 @@ internal fun ContactsFilterPanel(
                             book.name,
                             { draft = draft.toggled(book.key) },
                             selected = book.key in draft,
-                            style = ChipStyle(look = ChipLook.Raised),
                         ) {
                             Symbol(book.icon, size = ControlTokens.chipIconSize)
                         }

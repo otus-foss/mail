@@ -16,6 +16,7 @@ import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class JmapRemindedMailsTest {
@@ -51,6 +52,7 @@ class JmapRemindedMailsTest {
                 listOf("Grace", "Lunch", "true"),
                 listOf(found.sender?.name, found.subject, "${found.inInbox}"),
             )
+            assertEquals(Instant.parse("2026-10-01T09:00:00Z"), found.arrived)
         }
 
     @Test
@@ -84,6 +86,33 @@ class JmapRemindedMailsTest {
         }
 
     @Test
+    fun mailToAListNamesTheAddressItWasDeliveredTo() =
+        runTest {
+            val copies = """[[{"email": "secret@home"}], [{"email": "old@home"}]]"""
+            val delivered = """"header:Delivered-To:asAddresses:all": $copies"""
+            val found = assertIs<MailLookup.Found>(holding(email("a", more = ", $delivered")).find(due)).mail
+            assertEquals(listOf("team@example.org", "secret@home"), found.recipients)
+        }
+
+    @Test
+    fun aCachedRowCannotTellEveryAddressItWentTo() =
+        runTest {
+            cache.write(ADA_LOGIN.id) { put(CacheKind.Email, "m1", email("a")) }
+            assertNull(assertIs<MailLookup.Found>(mails { throw IOException("offline") }.find(due)).mail.recipients)
+        }
+
+    @Test
+    fun aMailTheServerNamesNoDeliveryHeaderForHidesNoMoreThanItsFirstAlert() =
+        runTest {
+            val asNull = email("a", more = """, "header:Delivered-To:asAddresses:all": null""")
+
+            for (answered in listOf(email("a"), asNull)) {
+                val found = assertIs<MailLookup.Found>(holding(answered).find(due)).mail
+                assertEquals(listOf("team@example.org"), found.recipients)
+            }
+        }
+
+    @Test
     fun aDraftKeptOnTheDeviceIsFoundThereUntilItIsDiscarded() =
         runTest {
             val id = "device-draft:1"
@@ -99,8 +128,10 @@ class JmapRemindedMailsTest {
     private fun email(
         box: String,
         keywords: String = "",
+        more: String = "",
     ) = """{"id": "m1", "threadId": "t1", "mailboxIds": {"$box": true}, "keywords": {$keywords}, "subject": "Lunch",
-        "from": [{"name": "Grace", "email": "grace@example.org"}], "receivedAt": "2026-10-01T09:00:00Z"}"""
+        "from": [{"name": "Grace", "email": "grace@example.org"}], "receivedAt": "2026-10-01T09:00:00Z",
+        "to": [{"email": "team@example.org"}]$more}"""
 
     private companion object {
         const val FOLDERS =

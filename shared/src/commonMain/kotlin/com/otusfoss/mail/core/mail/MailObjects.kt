@@ -59,6 +59,13 @@ val EMAIL_PROPERTIES =
         AUTHENTICATION_RESULTS_PROPERTY,
     ) + CATEGORY_HEADER_PROPERTIES
 
+/**
+ * The Email properties that tell where a mail is, who sent it, and when it came, which the
+ * background reads before it asks for any body.
+ */
+val ENVELOPE_PROPERTIES =
+    listOf("id", "mailboxIds", "keywords", "from", "receivedAt", AUTHENTICATION_RESULTS_PROPERTY)
+
 /** The Email properties [EmailFolders] reads. */
 val EMAIL_FOLDERS_PROPERTIES = listOf("id", "mailboxIds")
 
@@ -211,6 +218,13 @@ data class EmailObject(
                 .map { it.email.trim() }
                 .filter { it.isNotEmpty() }
                 .distinct()
+
+    /**
+     * The To and Cc addresses with the [deliveredAddresses], which name the user's own address for
+     * Bcc and list mail. Complete only on an email that was asked for [DELIVERY_PROPERTIES].
+     */
+    val alertRecipients: List<String>
+        get() = (to.orEmpty() + cc.orEmpty()).map { it.email } + deliveredAddresses
 }
 
 /** The `Email/get` properties that read a mailing list's headers, which mark newsletters. */
@@ -222,6 +236,7 @@ const val LIST_UNSUBSCRIBE_POST_PROPERTY = "header:List-Unsubscribe-Post:asText"
 /** The `Email/get` properties that read the delivery headers behind [EmailObject.deliveredAddresses]. */
 const val DELIVERED_TO_PROPERTY = "header:Delivered-To:asAddresses:all"
 const val ORIGINAL_TO_PROPERTY = "header:X-Original-To:asAddresses:all"
+val DELIVERY_PROPERTIES = listOf(DELIVERED_TO_PROPERTY, ORIGINAL_TO_PROPERTY)
 
 /** The `Email/get` properties that, beside `Auto-Submitted`, tell automatic mail by [EmailObject.isAutomatic]. */
 const val CONTENT_TYPE_PROPERTY = "header:Content-Type:asRaw"

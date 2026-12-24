@@ -68,7 +68,7 @@ internal class ReadMenuActions(
                 },
         )
 
-    /** The [menu]'s sections, each under its caption, then [more], what the bar leaves out, after a line. */
+    /** The [menu]'s sections, each under its caption, then [more], what the bar leaves out, after a gap. */
     fun items(
         menu: ReadMenu,
         more: List<OfferedAction>,
@@ -81,7 +81,7 @@ internal class ReadMenuActions(
                     title?.let { add(OptionsItem.Caption(it)) }
                     addAll(items)
                 }
-            if (more.isNotEmpty()) add(OptionsItem.Divider)
+            if (more.isNotEmpty()) add(OptionsItem.Space)
             addAll(more.map(::item))
         }
 

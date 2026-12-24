@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.messages.data
 
+import com.otusfoss.mail.core.mail.EmailAddress
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.decoded
 import kotlin.test.Test
@@ -41,6 +42,23 @@ class AuthenticationResultsTest {
             dmarcPassDomain(listOf("$id; dmarc=pass header.from=shop.com"), "a@shop.com", "192.0.2.7")
         assertEquals("shop.com", pass("192.0.2.7"))
         assertNull(pass("2.7"))
+    }
+
+    @Test
+    fun anEmailNamesItsSendersDomainOnlyWhenTheServerVerifiedIt() {
+        val email =
+            EmailObject(
+                id = "e1",
+                receivedAt = "2026-10-04T09:30:00Z",
+                from = listOf(EmailAddress(email = " News@Shop.com ")),
+                authenticationResults = listOf("$server; dmarc=pass header.from=shop.com"),
+            )
+
+        assertEquals("shop.com", email.verifiedDomain(site))
+        assertNull(email.verifiedDomain(""))
+        assertNull(email.copy(from = null).verifiedDomain(site))
+        assertNull(email.copy(authenticationResults = null).verifiedDomain(site))
+        assertNull(email.copy(from = listOf(EmailAddress(email = "news@ shop.com"))).verifiedDomain(site))
     }
 
     @Test

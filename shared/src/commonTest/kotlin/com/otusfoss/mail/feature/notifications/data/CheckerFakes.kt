@@ -11,6 +11,7 @@ import com.otusfoss.mail.feature.notifications.domain.MailStateStore
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.testing.STALWART_SESSION
 import com.otusfoss.mail.testing.adaConnections
+import kotlin.time.Instant
 
 /** Saved check states, read and written in memory. */
 internal class States(
@@ -18,6 +19,9 @@ internal class States(
 ) : InMemoryStringMapStore(saved) {
     val typed = DeviceStore(this, MailStateStore)
 }
+
+/** A check's own time, soon after the mail of these tests arrived. */
+private val CHECKED_AT = Instant.parse("2026-10-14T08:01:00Z")
 
 /** The device's alerts, with [alerted] already showing, and what was shown and cleared since. */
 internal class Alerts(
@@ -43,7 +47,9 @@ internal class Alerts(
 internal fun newMailChecker(
     connections: JmapConnections,
     states: States,
-) = JmapNewMailChecker(connections, Mailboxes(InMemoryMailCache()), states.typed)
+    findDates: Boolean = false,
+    now: Instant = CHECKED_AT,
+) = JmapNewMailChecker(connections, Mailboxes(InMemoryMailCache()), states.typed, now = { now }) { findDates }
 
 /** Runs one check for Ada against a server answering API calls with [reply]; the alerts it showed. */
 internal suspend fun checkMail(

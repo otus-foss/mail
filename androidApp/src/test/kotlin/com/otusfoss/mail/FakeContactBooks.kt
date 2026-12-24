@@ -76,3 +76,7 @@ class FakeContactBooks(
             )
     }
 }
+
+/** The methods a [FakeContactBooks] answers. */
+internal val CONTACT_METHODS =
+    setOf("AddressBook/get", "AddressBook/changes", "ContactCard/query", "ContactCard/get", "ContactCard/changes")

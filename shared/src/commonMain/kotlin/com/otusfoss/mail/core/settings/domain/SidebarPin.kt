@@ -39,6 +39,11 @@ sealed interface SidebarPin {
         override val storageValue = "contacts"
     }
 
+    /** The mail with a date still coming, from every folder. It shows while Find dates in mail is on. */
+    data object Upcoming : SidebarPin {
+        override val storageValue = "upcoming"
+    }
+
     /** Each account's folder with [role], such as `sent` (RFC 8621, section 2). */
     data class Role(
         val role: MailboxRole,
@@ -63,19 +68,20 @@ sealed interface SidebarPin {
     companion object {
         /**
          * Inbox, Read later, Conversations, Reminders and Subscriptions, then the system folders in the
-         * order the sidebar always listed them.
+         * order the sidebar always listed them, Contacts, and Upcoming.
          */
         val defaults: List<SidebarPin> =
             listOf(Inbox, ReadLater, Conversations, Reminders, Subscriptions) +
                 MailboxRole.combined.map(::Role) +
-                Contacts
+                Contacts +
+                Upcoming
 
         /**
          * Pins added to [defaults] after layouts were saved. A layout saved before one of them pins it
          * once; after that the user's choice stays. The Inbox was always shown before it became a pin.
          */
         val introduced: List<SidebarPin> =
-            listOf(Contacts, Inbox, Role(MailboxRole.Scheduled), Reminders, Subscriptions)
+            listOf(Contacts, Inbox, Role(MailboxRole.Scheduled), Reminders, Subscriptions, Upcoming)
 
         /** [pins] saved as one value without commas or line breaks, so it fits one layout line. */
         fun encode(pins: List<SidebarPin>): String = pins.joinToString(SEPARATOR) { it.storageValue }
@@ -96,6 +102,7 @@ sealed interface SidebarPin {
                 value == Reminders.storageValue -> Reminders
                 value == Subscriptions.storageValue -> Subscriptions
                 value == Contacts.storageValue -> Contacts
+                value == Upcoming.storageValue -> Upcoming
                 value.startsWith(ROLE_PREFIX) -> MailboxRole.of(value.removePrefix(ROLE_PREFIX))?.let(::Role)
                 value.startsWith(FOLDER_PREFIX) -> folder(value.removePrefix(FOLDER_PREFIX))
                 value.startsWith(VIEW_PREFIX) -> View(value.removePrefix(VIEW_PREFIX))

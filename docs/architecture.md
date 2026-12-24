@@ -42,10 +42,17 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
 - `core/mail`: RFC 8621 wire objects, keywords, address keys, and `MailFailure`.
 - `core/mailbox`: folders, roles, the folder tree, shared folders, and the one `Mailboxes` source.
 - `core/messages`: the shared message model in `domain` (messages, scopes, drafts, the action
-  model, `EmailWriter`), the writer and change queue in `data`, and in `presentation` the edits
-  every list and Read view observe, the action offers and bars, toasts, the Move sheet, and the
-  sheet that picks a time (`TimeSheet`).
+  model, `EmailWriter`, and in `domain/quotes` the split between what a reply says and what it
+  quotes), the writer and change queue in `data`, and in `presentation` the edits every list and
+  Read view observe, the action offers and bars, toasts, the Move sheet, the sheet that picks a time
+  (`TimeSheet`), and `MailClock`, the time the screens follow. Its `data` also holds what more than
+  one background reader of mail needs: the mail created since a state, the request for a body, and
+  passing over mail that does not read. `app` moves the clock while Mail is on screen and provides it
+  as `LocalMailClock`; screens ask `mailToday()`, `mailHasPassed()`, and `mailZone()`.
 - `core/settings`: the settings models, their store, and the labels settings and lists share.
+- `core/calendars`: the user's calendars, for invitations and for any other event Mail saves: the
+  calendar as pickers name it in `domain`, in `data` whether a login has calendars and which of them
+  an event can go to, and in `presentation` the sheet that chooses one.
 - `core/settingsfile`: the [settings file](settings-file.md): its format, its limits, and
   `SettingsPart`, one section of it, which the feature that owns the settings implements.
 - `core/categories`: the Inbox's categories that the list, the Read view, and settings share: the
@@ -56,6 +63,14 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   user left; see [Subscriptions](subscriptions.md).
 - `core/codes`: finding the one-time code a message gives, which the Read view and alerts share;
   see [one-time codes](codes.md).
+- `core/dates`: the [dates a mail gives](dates.md), such as a booking's: the model and the rules
+  for which date counts in `domain`, in `data` the reader of a cached body, the records it keeps,
+  and the [events of dates](dates.md#the-calendar), and in `presentation` the state screens read,
+  their wording, and the date and event sheets.
+  `data` also reads new mail ahead for its dates and asks the server about
+  [calendar files](dates.md#calendar-files), by the rule in `core/calendars/data` that the invite card
+  shares. `app/DateServices` connects both to saved bodies,
+  and `app/Foreground` keeps the reading out of the way of what the user waits for.
 - `core/tracking` checks [package tracking](tracking.md) numbers and delivery stages for the inbox
   and Read view. The Read feature extracts structured data from HTML.
 - `core/relay`: the client of a blind image relay: its endpoint and credentials, the tunnel

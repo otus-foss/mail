@@ -45,7 +45,7 @@ internal class FeedRows(
         found: FoundMail?,
     ) {
         val edited = pending.publish(list, load.number, load.scope)
-        messages = edited.withOthers(of(found))
+        messages = edited.withOthers(of(found), found?.search)
         recent.keep(load.scope, load.query, edited)
         listedThreads = list.map { it.threadKey }.toSet()
         poolIsOld = false
@@ -57,7 +57,7 @@ internal class FeedRows(
         load: FeedLoad,
         found: FoundMail?,
     ) {
-        messages = pending.publish(incoming.withOthers(kept(found)), load.number, load.scope)
+        messages = pending.publish(incoming.withOthers(kept(found), found?.search), load.number, load.scope)
     }
 
     private fun of(found: FoundMail?): List<MailMessage> = messages.filter { it.threadKey in found?.threads.orEmpty() }

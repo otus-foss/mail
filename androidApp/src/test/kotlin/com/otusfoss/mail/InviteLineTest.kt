@@ -1,6 +1,8 @@
 package com.otusfoss.mail
 
 import androidx.compose.material.ProvideTextStyle
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -18,6 +20,7 @@ import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
 import com.otusfoss.mail.feature.read.domain.InviteKind
+import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,17 +46,21 @@ class InviteLineTest {
             day = emptyList(),
         )
 
+    private lateinit var read: MutableState<ReadContext>
+
+    private fun context(invites: FakeInvites) = InviteFixtures.read(invites, CoroutineScope(Dispatchers.Main))
+
     private fun show(
         invite: Invite,
         theme: ThemeBase = ThemeBase.Otus,
     ): FakeInvites {
         val invites = FakeInvites(invite)
-        val read = InviteFixtures.read(invites, CoroutineScope(Dispatchers.Main))
+        read = mutableStateOf(context(invites))
         compose.show {
             OtusTheme(palette(theme)) {
                 ProvideTextStyle(panelTextStyle()) {
                     val actions = ReadViewFixtures.actions()
-                    MessageScreen(InviteFixtures.mail, actions, read, onClose = {})
+                    MessageScreen(InviteFixtures.mail, actions, read.value, onClose = {})
                 }
             }
         }
@@ -82,6 +89,16 @@ class InviteLineTest {
         compose.waitForNoNode(hasText("Decline"))
         compose.screenshot("read/invite_accepted")
         assertEquals(listOf("work ${InviteAnswer.Accepted}"), invites.sent)
+    }
+
+    @Test
+    fun theCardIsLookedUpAgainWhenTheAccountsChangeUnderTheOpenMail() {
+        show(invite)
+
+        compose.runOnUiThread { read.value = context(FakeInvites(invite)) }
+        compose.waitForIdle()
+
+        compose.waitForNode(hasText("Accept"))
     }
 
     @Test

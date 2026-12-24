@@ -1,8 +1,8 @@
 package com.otusfoss.mail
 
-import kotlinx.coroutines.cancelAndJoin
+import android.os.Looper
 import kotlinx.coroutines.job
-import kotlinx.coroutines.runBlocking
+import org.robolectric.Shadows.shadowOf
 
 /**
  * The application Robolectric runs in place of [OtusMailApplication], which it finds by the `Test`
@@ -18,10 +18,17 @@ open class TestOtusMailApplication : OtusMailApplication() {
 
     /**
      * Robolectric calls this after each test, before it takes the app's files and databases away.
-     * Work still running then would fail, and the failure would land in the next test.
+     * Work still running then would fail, and the failure would land in the next test. A step of it
+     * on the main thread, which this holds, ends only when the thread runs what it was given.
      */
     override fun onTerminate() {
-        runBlocking { processScope.coroutineContext.job.cancelAndJoin() }
+        val work = processScope.coroutineContext.job
+        val main = shadowOf(Looper.getMainLooper())
+        work.cancel()
+        while (!work.isCompleted) {
+            main.idle()
+            Thread.sleep(1)
+        }
         super.onTerminate()
     }
 }

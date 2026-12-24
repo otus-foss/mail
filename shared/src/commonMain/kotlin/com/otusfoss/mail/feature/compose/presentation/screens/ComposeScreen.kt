@@ -33,7 +33,6 @@ import com.otusfoss.core.designsystem.shared.pages.elements.PageSurface
 import com.otusfoss.core.designsystem.shared.rows.elements.Caption
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
-import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.presentation.actions.label
 import com.otusfoss.mail.core.messages.presentation.actions.symbol
@@ -41,6 +40,7 @@ import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.compose.presentation.ComposeExits
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
+import com.otusfoss.mail.feature.compose.presentation.CopyLines
 import com.otusfoss.mail.feature.compose.presentation.HeaderField
 import com.otusfoss.mail.feature.compose.presentation.RecipientField
 import com.otusfoss.mail.feature.compose.presentation.SendQuestion
@@ -51,7 +51,6 @@ import com.otusfoss.mail.feature.compose.presentation.components.ComposeSheet
 import com.otusfoss.mail.feature.compose.presentation.components.OpenSheet
 import com.otusfoss.mail.feature.compose.presentation.components.SendQuestionDialog
 import com.otusfoss.mail.feature.compose.presentation.followBody
-import com.otusfoss.mail.feature.compose.presentation.recipients
 import com.otusfoss.mail.feature.compose.presentation.sendQuestions
 import kotlinx.datetime.LocalDateTime
 
@@ -79,8 +78,7 @@ fun ComposeScreen(
         onBackCompleted = onClose,
     )
     ComposeEffects(state)
-    val draft = state.draft
-    var shown by retain(state) { mutableStateOf(draft.copyLines()) }
+    val copies = retain(state) { CopyLines(state) }
     var asking by remember { mutableStateOf(emptyList<SendQuestion>()) }
     var sheet by remember { mutableStateOf<ComposeSheet?>(null) }
     val discard = { exits.discarded(state.discard()) }
@@ -109,19 +107,19 @@ fun ComposeScreen(
             ComposePage(
                 state,
                 recentFrom,
-                shown,
-                onAddCc = { shown = shown + RecipientField.Cc }.takeIf { RecipientField.Cc !in shown },
+                copies.shown,
+                onAddCc = { copies.show(RecipientField.Cc) }.takeIf { RecipientField.Cc !in copies.shown },
                 onClose = onClose,
                 options =
                     options(
                         state,
-                        RecipientField.Bcc in shown,
+                        RecipientField.Bcc in copies.shown,
                         MenuActions(
                             schedule = { sheet = ComposeSheet.SendLater },
                             remind = onRemind,
                             remindUnanswered = { sheet = ComposeSheet.ReplyWait },
                             templates = { sheet = ComposeSheet.Templates },
-                            toggleBcc = { shown = shown.toggled(RecipientField.Bcc, state) },
+                            toggleBcc = { copies.toggle(RecipientField.Bcc) },
                             discard = discard,
                         ),
                     ),
@@ -221,7 +219,7 @@ private fun options(
             ),
         ),
         OptionsItem.Toggle("Signature", Res.drawable.symbol_signature, state.signatureOn, state::showSignature),
-        OptionsItem.Divider,
+        OptionsItem.Space,
         OptionsItem.Action(UiAction("Discard draft", Res.drawable.symbol_delete, onClick = menu.discard)),
     )
 
@@ -234,20 +232,6 @@ private class MenuActions(
     val toggleBcc: () -> Unit,
     val discard: () -> Unit,
 )
-
-/** The copy lines a draft opens with: those that already hold people. */
-private fun Draft.copyLines(): Set<RecipientField> =
-    RecipientField.entries.filter { recipients(it).isNotEmpty() }.toSet()
-
-/** Shows [field], or hides it and drops its people from the draft. */
-private fun Set<RecipientField>.toggled(
-    field: RecipientField,
-    state: ComposeState,
-): Set<RecipientField> {
-    if (field !in this) return this + field
-    state.recipients.clear(field)
-    return this - field
-}
 
 private val ComposeRequest.title: String
     get() =

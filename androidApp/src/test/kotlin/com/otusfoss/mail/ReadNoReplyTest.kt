@@ -88,7 +88,7 @@ class ReadNoReplyTest {
 
     private fun context(): ReadContext =
         fixtures.read(listOf(mail()), own = OwnAddresses(mapOf("acc" to listOf(fixtures.alex.address)))) {
-            display = ReadDisplay(display.showQuotes) { LocalDate(2026, 11, 6) }
+            display = ReadDisplay(display.showQuotes, today = { LocalDate(2026, 11, 6) })
             services =
                 ReadServices(
                     services.newsletters,

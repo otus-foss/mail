@@ -62,8 +62,13 @@ class BehaviorPartTest {
                             ),
                     ),
             )
-        // The new device already loads website icons and has Read later, which an import never turns on.
-        val here = MailBehavior(readLater = true, avatars = AvatarBehavior(websiteIcons = true))
+        // The new device already has what an import never turns on.
+        val here =
+            MailBehavior(
+                readLater = true,
+                read = ReadBehavior(dateModel = true),
+                avatars = AvatarBehavior(websiteIcons = true),
+            )
         val expected =
             before.copy(
                 list =
@@ -112,16 +117,28 @@ class BehaviorPartTest {
         val file =
             MailBehavior(
                 readLater = true,
-                read = ReadBehavior(remoteImages = RemoteImages.Always),
+                read = ReadBehavior(remoteImages = RemoteImages.Always, dateModel = true),
                 actions = ActionBehavior(startToEnd = MailAction.ReadLater),
                 avatars = AvatarBehavior(websiteIcons = true, iconSource = IconSource.DuckDuckGo),
             ).exported()
         val after = MailBehavior(read = ReadBehavior(remoteImages = RemoteImages.Never)).importing(file)
         assertEquals(RemoteImages.Never, after.read.remoteImages)
+        assertFalse(after.read.dateModel)
         assertEquals(AvatarBehavior(), after.avatars)
         assertFalse(after.readLater)
         assertFalse(InboxPill.ReadLater in after.list.pills)
         assertEquals(ActionBehavior().startToEnd, after.actions.startToEnd)
+    }
+
+    @Test
+    fun theDateModelWaitsWhenOnlyTheFileTurnsFindDatesOn() {
+        val here = MailBehavior(read = ReadBehavior(findDates = false, dateModel = true))
+
+        val on = here.importing(MailBehavior(read = ReadBehavior(dateModel = true)).exported())
+        assertTrue(on.read.findDates)
+        assertFalse(on.read.usesDateModel)
+
+        assertEquals(here, here.importing(here.exported()), "The choice stays while nothing is in use")
     }
 
     @Test

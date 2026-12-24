@@ -84,7 +84,8 @@ A row (`data/Conversations.kt`) is the thread's newest email in the shown mailbo
 mail unless the list shows that mailbox; Sent mail counts. The row is unread when any of its emails
 in the mailbox is, flagged when any counted email is, and its `mailboxIds` cover the whole thread.
 When several chosen mailboxes hold one thread, their rows merge into one, and each member keeps
-the folder and role it was listed in. Marks apply to every listed email of the row. Moves and
+the folder and role it was listed in, also when a filter shows the row for one of its emails only.
+Marks apply to every listed email of the row. Moves and
 Archive build a patch per email from the folders that email belongs to and act only on emails in
 the folders the action leaves, so emails in Sent, Trash, or Spam stay put when filing from other
 folders, and Restore acts only on emails in Trash. Undo (`moveBack`) restores only the emails the
@@ -93,8 +94,8 @@ or destroys only emails listed in Trash or Spam, decides per email whether it is
 folder, and refuses to destroy from any other folder.
 
 The list shows each email's `preview`. An open message loads its body with a second `Email/get`
-(`JmapMessageBodies`): the `textBody` and `htmlBody` parts with `fetchAllBodyValues` and values up
-to 1 MB per part. The text shows the preview at once and then the full text, which replies and
+(`JmapMessageBodies`): the `textBody` and `htmlBody` parts with `fetchTextBodyValues` and `fetchHTMLBodyValues`, and
+values up to 1 MB per part. The text shows the preview at once and then the full text, which replies and
 forwards quote. The text is the `textBody` parts' values (RFC 8621, section 4.1.4), with each
 part's `type`. When a message has no plain alternative, that part is `text/html`, read as plain text. It drops comments and the content of `script`, `style`, `title`, and `template`, breaks
 lines at blocks and `<br>`, removes other tags, and decodes character references, in one pass that
@@ -217,6 +218,9 @@ the user's own events, the mail shows as before. Opening a mail never writes to 
   about is only added.
 - The day comes from `CalendarEvent/query` with `expandRecurrences`. When it cannot be read, the
   card still takes an answer.
+
+[Dates in mail](dates.md#the-calendar) save their events in the same calendars. Which calendars
+take events and the sheet that chooses one are shared, in `core/calendars`.
 
 ## Checks
 

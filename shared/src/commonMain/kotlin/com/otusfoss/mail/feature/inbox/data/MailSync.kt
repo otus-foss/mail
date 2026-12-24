@@ -20,6 +20,7 @@ import com.otusfoss.mail.core.mail.unlessRefused
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.CallGroup
+import com.otusfoss.mail.core.messages.data.EMAIL_STATE
 import kotlin.time.Instant
 
 /**
@@ -148,8 +149,7 @@ internal suspend fun MailCache.syncedAt(loginId: String): Instant? =
         null
     }
 
-/** Saved-value keys of the states the cached emails and threads match. */
-private const val EMAIL_STATE = "state:Email"
+/** The saved-value key of the state the cached threads match. */
 private const val THREAD_STATE = "state:Thread"
 
 /** The saved-value key of the time, in epoch milliseconds, the cache last matched the server. */

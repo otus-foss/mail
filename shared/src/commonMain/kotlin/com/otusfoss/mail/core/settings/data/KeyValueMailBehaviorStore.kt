@@ -110,6 +110,8 @@ private fun KeyValueStore.readBehavior(): ReadBehavior {
         allowedSenders = string(ALLOWED_SENDERS)?.let(TextCodec.Lines.decode).orEmpty(),
         prefetch = BodyPrefetch.entries.firstOrNull { it.storageValue == string(PREFETCH) } ?: defaults.prefetch,
         imageRoute = decodeImageRoute(string(IMAGE_ROUTE)),
+        findDates = flag(FIND_DATES, defaults.findDates),
+        dateModel = flag(DATE_MODEL, defaults.dateModel),
     )
 }
 
@@ -120,6 +122,8 @@ private fun KeyValueEditor.put(read: ReadBehavior) {
     put(ALLOWED_SENDERS, TextCodec.Lines.encode(read.allowedSenders))
     put(PREFETCH, read.prefetch.storageValue)
     put(IMAGE_ROUTE, read.imageRoute.storageValue)
+    put(FIND_DATES, read.findDates)
+    put(DATE_MODEL, read.dateModel)
 }
 
 private fun KeyValueStore.writeBehavior(): WriteBehavior {
@@ -208,6 +212,8 @@ internal const val FILTERS = "filter_layout"
 internal const val LIST = "mail_list"
 internal const val REMOTE_IMAGES = "remote_images_setting"
 internal const val PREFETCH = "body_prefetch"
+internal const val FIND_DATES = "find_dates"
+internal const val DATE_MODEL = "date_model"
 
 // The keys the setting had while images loaded always, and before that, by default.
 private const val ALWAYS_REMOTE_IMAGES = "load_remote_images"

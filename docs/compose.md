@@ -42,7 +42,10 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
 
 The From pill offers the identities of every account (RFC 8621, `Identity/get`). Once every account
 has identities kept on the device, Write shows those at once and the server's when they come. An
-identity the server renamed takes its new name, and an address the user chose stays. A reply or
+identity the server renamed takes its new name, and an address the user chose stays, also when the
+server gave its identity a new id. When that address is gone, another one of the same account takes
+its place, never one of another account. An answer that comes after the page closed changes
+nothing. A reply or
 forward is sent from the address the original went to, preferring the original's account, and
 a follow-up from the one that sent it. A new message from one account's inbox comes from that
 account. A new message from all accounts comes from the address used last, which Mail keeps in
@@ -68,9 +71,10 @@ chevron returns there. The floating panel shows the title, **New message**, **Re
   section per account. It has a search field once there are eight or more addresses. The current
   address has a `bgRegular` fill without a checkmark.
 - **To**, then **Cc** and **Bcc** while shown, hold recipient chips. A comma, a semicolon, Next,
-  or leaving the line turns typed addresses into chips; text that is not an address stays to fix.
-  Send turns them into chips too. When a line still holds other text, Send stops and puts the
-  cursor there, so no message goes without a person the user meant. Tapping a chip puts it back
+  or leaving the line turns typed addresses into chips. Text that is not an address turns red once
+  the user leaves the line, with "Finish this address to send" below it, and Send is disabled until
+  it is an address or gone, so no message goes without a person the user meant. Send turns the text
+  of a line that still has the cursor into chips too. Tapping a chip puts it back
   into the text to edit, with the cursor behind it, and Backspace in an empty line removes the
   last chip. A save counts an address that is still text, so a draft closed while one is being
   edited keeps it. Typing two or more characters suggests people from JMAP contacts and from the From
@@ -92,9 +96,9 @@ chevron returns there. The floating panel shows the title, **New message**, **Re
   preview, then **Quote in your reply** with **Whole thread**, **Latest only**, and **None**.
   Whole thread, the default, quotes the original as it arrived. Latest only quotes its text up
   to the first quoted line or "On … wrote:" or "Original message" marker. None sends no quote.
-- A To line with more than three people shows the first two and "+N more" until tapped; the
-  field for the next address returns once it opens. A line that holds text, or that the user typed
-  in, stays open.
+- To, Cc, and Bcc fold into one line while the cursor is elsewhere, such as "Grace, Ada and 3
+  others" with "1 in Bcc" after it. Tapping it shows every line, and going on to the subject or the
+  text folds them again. A draft without people, or with an unfinished address, keeps its lines.
 
 The ⋯ menu holds **Add Bcc**, which turns into **Remove Bcc** and then clears Bcc, **Templates**,
 which opens the [Templates](#templates) sheet, and **Discard draft**. Once something is written it
@@ -196,7 +200,9 @@ the quote is text and cannot show them.
 
 The draft names the blobs the account already holds, so nothing downloads or uploads while it
 stays in that account (RFC 8621, section 4.6). The upload limit counts only when the draft moves
-to another account. Moving back uses the first blobs again, unless a save deleted the copy in that
+to another account. When the account has no address to send from, Write picks one of another account,
+and the files stay where they are until the user picks an address or writes something. So opening
+and closing a forward copies no mail to another account. Moving back uses the first blobs again, unless a save deleted the copy in that
 account; then the files upload there again. A file without a name shows as "Attachment" and is sent
 without one.
 
@@ -287,7 +293,8 @@ A server may name a file by the message that holds it, as Stalwart does, so the 
 draft with stop working once a save destroys that copy. After each save `DraftFiles` reads the ids
 the files have in the new copy, and the next save, send, or download uses those. They are kept by
 account while the app runs. When the server does not say them all, the older ids stay in use and the
-old copy stays in Drafts beside the new one.
+old copy stays in Drafts beside the new one. A send the server holds asks for no ids, since Undo
+waits for it. The ids are read once the send is canceled and its copy is a draft again.
 
 ### Sending
 

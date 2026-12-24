@@ -11,7 +11,7 @@ import com.otusfoss.mail.feature.inbox.domain.MailQuery
 /** Whether this scope reads mail of the login with [loginId]. */
 internal fun MailScope.reads(loginId: String): Boolean =
     when (this) {
-        MailScope.AllMail, MailScope.AllMailboxes, is MailScope.Role, is MailScope.Roles -> true
+        MailScope.AllMail, MailScope.AllMailboxes, MailScope.Upcoming, is MailScope.Role, is MailScope.Roles -> true
         is MailScope.Mailboxes -> includesLogin(loginId)
         is MailScope.Folder -> accountId == loginId
         is MailScope.Folders -> folders.any { it.accountId == loginId }
@@ -53,6 +53,7 @@ private fun MailScope.scoped(
         is MailScope.Roles -> mailboxes.filter { it.role in roles || (ownFolders && it.isCustom) }
         MailScope.AllMail -> mailboxes.filterNot { it.inBin(mailboxes) }
         MailScope.AllMailboxes -> mailboxes
+        MailScope.Upcoming -> emptyList()
         is MailScope.Mailboxes -> mailboxes.filter { includesMailbox(it, loginId, mailboxes) }
         is MailScope.Folder -> mailboxes.filter { it.id == folderId }
         is MailScope.Folders -> mailboxes.filter { MailScope.Folder(loginId, it.id) in folders }

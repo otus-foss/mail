@@ -27,7 +27,7 @@ internal fun AppSidebar(
     onSelect: (MailPage) -> Unit,
 ) {
     val scope = states.mailScope
-    val layout = states.behavior.behavior.sidebar.layout
+    val behavior = states.behavior.behavior
     val coloring = remember(states.folders.colors) { SharedFolderColoring(states.folders.colors) }
     var picking by rememberSaveable { mutableStateOf(false) }
     MailSidebar(
@@ -36,10 +36,9 @@ internal fun AppSidebar(
         SidebarContent(
             states.folders.all.accounts
                 .inScope(scope),
-            layout,
-            states.behavior.behavior.list.inbox,
+            behavior,
             scopeHeader(scope, states.accountAddresses()),
-            SidebarCounter(scope.accountId, layout.counts),
+            SidebarCounter(scope.accountId, behavior.sidebar.layout.counts),
             states.folders.colors::groupColorOf,
             coloring::open,
             states.sidebarViews,

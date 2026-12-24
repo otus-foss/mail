@@ -24,6 +24,7 @@ import com.otusfoss.mail.feature.compose.presentation.name
 import com.otusfoss.mail.feature.folders.presentation.screens.FOLDERS_TITLE
 import com.otusfoss.mail.feature.mailsettings.presentation.components.BehaviorPages
 import com.otusfoss.mail.feature.mailsettings.presentation.components.OutOfOfficeRow
+import com.otusfoss.mail.feature.mailsettings.presentation.components.ReadingSources
 import com.otusfoss.mail.feature.mailsettings.presentation.components.TemplatesRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButtonsRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailBehaviorSettings
@@ -82,8 +83,8 @@ internal fun mailSettingsIndex(
             summary = "Inbox, sidebar, swipes, reading, and writing",
         ) {
             val startPages = states.sidebarPinOptions()
-            val storage = storageRow(states.storage, states.accounts.accounts, behaviorPages.storage)
-            sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, behaviorPages, storage))
+            val reading = readingSources(states, behaviorPages)
+            sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, behaviorPages, reading))
         }
         privacy(states, open)
         page(
@@ -94,6 +95,12 @@ internal fun mailSettingsIndex(
         ) { keywords("Filters", "Labels", "Rules", "Sieve", "Regex") }
     }
 }
+
+/** What the Reading rows of Mail behavior, whose rows lead to [pages], take from elsewhere in Mail. */
+internal fun readingSources(
+    states: MailStates,
+    pages: BehaviorPages,
+) = ReadingSources(states.dateModel, storageRow(states.storage, states.accounts.accounts, pages.storage))
 
 /** The pages Mail behavior's rows lead to, each opened with [open]. */
 @Composable

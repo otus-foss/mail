@@ -11,14 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import com.otusfoss.core.dateformat.currentLocalDate
 import com.otusfoss.core.designsystem.mail.quickview.components.QuickFace
 import com.otusfoss.core.designsystem.mail.quickview.components.QuickFaceLook
 import com.otusfoss.core.designsystem.mail.quickview.components.ScrollingFaces
@@ -33,7 +31,6 @@ import com.otusfoss.core.designsystem.shared.rows.components.FoldingSection
 import com.otusfoss.core.designsystem.shared.rows.components.SectionFold
 import com.otusfoss.core.designsystem.shared.rows.components.rememberSectionFold
 import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
-import com.otusfoss.core.designsystem.theme.colors.LocalEntriesOnRaised
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.InboxTokens
@@ -43,6 +40,7 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import com.otusfoss.mail.core.messages.presentation.components.firstName
+import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.feature.inbox.domain.SearchField
 import com.otusfoss.mail.feature.inbox.domain.looksLikeAddress
 import com.otusfoss.mail.feature.inbox.presentation.FilterCount
@@ -132,39 +130,42 @@ private fun SearchMail(
     modifier: Modifier,
 ) {
     val focus = LocalFocusManager.current
-    val today = currentLocalDate()
+    val today = mailToday()
     val look = room.sources.page.rowLook
     val mixed = rememberMixedAddresses(hits, look.own, narrowed = false)
-    CompositionLocalProvider(LocalEntriesOnRaised provides true) {
-        LazyColumn(
-            modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = InboxTokens.pageInset),
-            verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
-        ) {
-            if (hits.isEmpty()) {
-                // In line with the captions, which sit further in than the rows.
-                item(key = EMPTY_KEY) {
-                    Box(
-                        Modifier.padding(horizontal = SheetTokens.inset - InboxTokens.pageInset),
-                    ) { PageNote(room.loaded.status.emptySearchNote) }
-                }
+    LazyColumn(
+        modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = InboxTokens.pageInset),
+        verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
+    ) {
+        if (hits.isEmpty()) {
+            // In line with the captions, which sit further in than the rows.
+            item(key = EMPTY_KEY) {
+                Box(
+                    Modifier.padding(horizontal = SheetTokens.inset - InboxTokens.pageInset),
+                ) { PageNote(room.loaded.status.emptySearchNote) }
             }
-            items(hits, key = { it.id }) { message ->
-                val model =
-                    remember(message, look, room.dateFormatter, today, mixed) {
-                        conversationRow(message, look, room.dateFormatter, today, mixed)
-                    }
-                ConversationRow(
-                    message,
-                    model,
-                    Modifier.placesPreview(room.gestures.preview, message, inSearch = true),
-                    hold = room.gestures.hold(message, inSearch = true),
-                    onCodeCopied = { room.gestures.codeCopied(message, model.read) },
-                ) {
-                    // The message opens over the room, without the keyboard.
-                    focus.clearFocus()
-                    room.gestures.tap(message)
+        }
+        items(hits, key = { it.id }) { message ->
+            val model =
+                remember(message, look, room.dateFormatter, today, mixed) {
+                    conversationRow(message, look, room.dateFormatter, today, mixed)
                 }
+            ConversationRow(
+                message,
+                model,
+                Modifier.placesPreview(room.gestures.preview, message, inSearch = true),
+                hold = room.gestures.hold(message, inSearch = true),
+                onCodeCopied = { room.gestures.codeCopied(message, model.read) },
+                onDate = { dated ->
+                    // The sheet opens over the room, without the keyboard.
+                    focus.clearFocus()
+                    room.gestures.onDate(message, dated)
+                },
+            ) {
+                // The message opens over the room, without the keyboard.
+                focus.clearFocus()
+                room.gestures.tap(message)
             }
         }
     }

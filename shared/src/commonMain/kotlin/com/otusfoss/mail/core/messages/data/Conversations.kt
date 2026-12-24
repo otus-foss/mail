@@ -6,6 +6,9 @@ import com.otusfoss.mail.core.mail.isAnswered
 import com.otusfoss.mail.core.mail.isFlagged
 import com.otusfoss.mail.core.mail.isSeen
 import com.otusfoss.mail.core.mail.receivedTime
+import com.otusfoss.mail.core.mailbox.MailFolder
+import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.FiledEmail
 import com.otusfoss.mail.core.messages.domain.MailConversation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
@@ -22,7 +25,8 @@ import kotlinx.datetime.TimeZone
  * the newest of the thread in that mailbox, as `Email/query` with `collapseThreads` returns it.
  * [thread] holds the thread's emails; it may lack some, or be empty when the server sent none, and
  * then the row stands for its own email. The read and flag marks and the mailboxes cover the whole
- * conversation, so marking and moving the row act on what it shows.
+ * conversation, so marking and moving the row act on what it shows. A list across several mailboxes
+ * has one row for the thread, so the emails in the other ones, [alsoListed], are listed with it.
  */
 internal fun MailMessage.inConversation(
     row: EmailObject,
@@ -30,10 +34,13 @@ internal fun MailMessage.inConversation(
     mailboxId: String,
     view: ThreadView,
     zone: TimeZone,
+    alsoListed: List<MailFolder> = emptyList(),
 ): MailMessage {
     // The row's own copy comes first: it has every row property, a thread member's copy fewer.
     val newestFirst = (listOf(row) + thread).distinctBy { it.id }.sortedByDescending { it.received }
-    val listed = listOf(row) + newestFirst.filter { it.id != row.id && mailboxId in it.boxes }
+    // The row's own mailbox comes first, so an email in several of them is listed where the row is.
+    val roles = mapOf(mailboxId to location.mailboxRole) + alsoListed.associate { it.id to it.role }
+    val listed = listOf(row) + newestFirst.filter { it.id != row.id && it.boxes.any(roles::containsKey) }
     val listedIds = listed.map { it.id }.toSet()
     val counted = newestFirst.filter { view.counts(it) || it.id in listedIds }
     val last = counted.first()
@@ -55,7 +62,11 @@ internal fun MailMessage.inConversation(
                     .distinctBy { EmailAddressKey(it.address) },
             answered = counted.any { it.isAnswered },
             invite = counted.any { it.hasInvite },
-            members = listed.map { ThreadMember(it.id, it.boxes, mailboxId, it.flags, location.mailboxRole) },
+            members = listed.map { it.listedIn(roles, mailboxId) },
+            emails =
+                newestFirst.mapNotNull { email ->
+                    email.received?.let { FiledEmail(email.id, email.boxes, it) }
+                },
             exchanged = counted.any(view::isSent) && counted.any { !view.isSent(it) },
             reply =
                 ReplyState(
@@ -77,14 +88,23 @@ internal fun MailMessage.inConversation(
     )
 }
 
+/** This email as listed in the first of the mailboxes in [roles] that holds it, or in the row's [own]. */
+private fun EmailObject.listedIn(
+    roles: Map<String, MailboxRole?>,
+    own: String,
+): ThreadMember {
+    val mailboxId = roles.keys.firstOrNull { it in boxes } ?: own
+    return ThreadMember(id, boxes, mailboxId, flags, roles[mailboxId])
+}
+
 /** The marks this email has, which [ThreadMember.flags] keeps. */
 private val EmailObject.flags: Set<MessageFlag>
     get() = setOfNotNull(MessageFlag.Read.takeIf { isSeen }, MessageFlag.Flagged.takeIf { isFlagged })
 
 /**
  * One row per thread, newest conversation first. Each mailbox of a list lists its own row of a
- * thread, so rows of one thread merge: the newest row email stays, with every listed member and the
- * marks and mailboxes of all of them. Rows of the same age keep their order, so a message in two
+ * thread, so rows of one thread merge: the newest row email stays, with every listed member, every
+ * email, and the marks and mailboxes of all of them. Rows of the same age keep their order, so a message in two
  * mailboxes stays under the first. A row of a folder that lists each email apart stays apart.
  */
 internal fun List<MailMessage>.mergedByThread(): List<MailMessage> =
@@ -100,11 +120,16 @@ private fun merge(
     val (kept, other) = if (second.received.sortKey > first.received.sortKey) second to first else first to second
     val conversation = kept.conversation ?: return kept
     val members = (conversation.members + other.conversation?.members.orEmpty()).distinctBy { it.emailId }
+    val emails =
+        (conversation.emails + other.conversation?.emails.orEmpty())
+            .distinctBy { it.emailId }
+            .sortedByDescending { it.arrived }
     val latest = latest(conversation, other.conversation)
     return kept.copy(
         conversation =
             conversation.copy(
                 members = members,
+                emails = emails,
                 exchanged = conversation.exchanged || other.conversation?.exchanged == true,
                 invite = conversation.invite || other.conversation?.invite == true,
                 last = latest.last,

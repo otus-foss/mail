@@ -128,6 +128,11 @@ internal class AccountMailCache(
             kind: CacheKind,
         ): Map<String, String> = reading(loginId) { storage.readAll(loginId, kind) }
 
+        override suspend fun ids(
+            loginId: String,
+            kind: CacheKind,
+        ): Set<String> = reading(loginId) { storage.ids(loginId, kind) }
+
         override suspend fun value(
             loginId: String,
             key: String,

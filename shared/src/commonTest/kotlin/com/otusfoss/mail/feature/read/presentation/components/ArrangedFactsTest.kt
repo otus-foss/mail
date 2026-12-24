@@ -13,7 +13,7 @@ import kotlin.time.Instant
 class ArrangedFactsTest {
     private val failed = PageFact.NotDelivered(listOf(FailedDelivery("anna@example.org", reply = null)))
     private val noReply = PageFact.NoReply(Instant.fromEpochSeconds(0))
-    private val settled = PageFact.Code(SignInCode("482913"), settled = true)
+    private val settled = PageFact.Code(SignInCode("482913"), end = null, expired = false, settled = true)
     private val delivered =
         Shipment(
             carrier = "Planzer",

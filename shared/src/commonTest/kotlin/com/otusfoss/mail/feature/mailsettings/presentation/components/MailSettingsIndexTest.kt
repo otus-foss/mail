@@ -8,6 +8,7 @@ import com.otusfoss.core.settings.presentation.components.row
 import com.otusfoss.core.settings.presentation.components.sections
 import com.otusfoss.core.settings.presentation.search
 import com.otusfoss.core.settings.presentation.settingsIndex
+import com.otusfoss.mail.core.datemodel.presentation.DateModelStatus
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.relay.data.InMemoryRelayTokenStore
 import com.otusfoss.mail.core.relay.domain.RelayHealthResult
@@ -72,7 +73,8 @@ class MailSettingsIndexTest {
             page("Mail behavior", { opened += "Mail behavior: $it" }) {
                 val storage = StorageState(state, { null }, {}, scope)
                 val row = storageRow(storage, listOf(ADA), pages.storage)
-                sections(mailBehaviorSettings(state, emptyList(), emptyList(), rtl = false, pages, row))
+                val reading = ReadingSources(DateModelStatus.Off, row)
+                sections(mailBehaviorSettings(state, emptyList(), emptyList(), rtl = false, pages, reading))
             }
             page("Privacy & security", { opened += "Privacy: $it" }) {
                 val device = DevicePrivacy(screen = true, keyboard = true)
@@ -105,6 +107,15 @@ class MailSettingsIndexTest {
     @Test
     fun downloadingMailAheadIsFoundUnderMailBehavior() {
         assertEquals(listOf("Mail behavior"), index().path("Download mail ahead"))
+    }
+
+    @Test
+    fun findingDatesInMailIsFoundByWhatItIsFor() {
+        listOf("Find dates in mail", "deadlines", "bills", "reminders").forEach { query ->
+            val found = index().search(query).map { it.title }
+            assertTrue("Find dates in mail" in found, "$query found $found")
+        }
+        assertEquals(listOf("Mail behavior"), index().path("Find dates in mail"))
     }
 
     @Test

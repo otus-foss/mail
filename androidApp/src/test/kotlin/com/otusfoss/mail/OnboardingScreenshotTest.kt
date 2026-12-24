@@ -4,6 +4,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -32,6 +33,7 @@ import com.otusfoss.mail.feature.notifications.presentation.components.DeliveryC
 import com.otusfoss.mail.feature.onboarding.presentation.components.OnboardingSlots
 import com.otusfoss.mail.feature.onboarding.presentation.screens.OnboardingScreen
 import com.otusfoss.mail.feature.theme.presentation.components.ThemeHueSlider
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,6 +90,16 @@ class OnboardingScreenshotTest {
     }
 
     @Test
+    fun connectingWithACalendarAccount() {
+        showOnboarding(CalendarLogins("grace@example.org"), NoAnswer)
+        compose.onNodeWithText("Connect an account").performClick()
+        compose.waitForText("Continue as grace@example.org")
+        compose.onNodeWithText("Continue as grace@example.org").performClick()
+        compose.waitForNode(hasText("Continue as grace@example.org") and isNotEnabled())
+        compose.screenshot("onboarding/connect_calendar_connecting")
+    }
+
+    @Test
     fun connectWithTwoCalendarAccounts() {
         showOnboarding(CalendarLogins("grace@example.org", "grace@navy.example"), NoAccounts)
         compose.onNodeWithText("Connect an account").performClick()
@@ -137,6 +149,11 @@ class OnboardingScreenshotTest {
 
     private object NoAccounts : AccountRepository by AdaOnly {
         override suspend fun accounts() = emptyList<ConnectedAccount>()
+    }
+
+    /** A server that never answers a sign-in. */
+    private object NoAnswer : AccountRepository by NoAccounts {
+        override suspend fun connect(draft: JmapAccountDraft) = awaitCancellation()
     }
 
     /** A device that already holds Ada's account, so the sign-in step offers Continue. */

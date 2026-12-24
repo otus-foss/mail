@@ -154,7 +154,9 @@ what they show, in a `ChoiceSheet` that applies a choice at once, saved by
 **Accounts and addresses** opens a page that overrides the choice for one login's mail, or for
 that login's mail sent to one of its addresses. Mail counts as sent to an address when To or Cc
 names it, or when the topmost `Delivered-To` or `X-Original-To` header does, which covers Bcc and
-list mail. A wildcard identity such as `*@example.org` covers every address of its domain that has
+list mail. A [reminder's](reminders.md#notifications) alert reads the same headers. Offline it
+reads the device's copy, which lacks them, and then counts as sent to any address, so every choice
+that hides applies. A wildcard identity such as `*@example.org` covers every address of its domain that has
 no choice of its own. Its row on the Notifications page says how many have a setting of their own,
 and says nothing while none do.
 
@@ -229,9 +231,9 @@ already reads the account's mailbox roles to find its inboxes, so each `NewMail`
 roles and whether the account may use submission. An account without an Archive folder never shows
 Archive, rather than a button that fails.
 
-Every button but Reply acts without opening Mail: `AlertActionReceiver` removes the alert at
-once, and the account's summary with its last alert, then queues expedited `AlertActionWorker`
-work for when the device has a network. The worker runs `runAlertButton` from the same shared file,
+Every button but Reply acts without opening Mail: `AlertActionReceiver` queues expedited
+`AlertActionWorker` work for when the device has a network, waits until it is saved, and then
+removes the alert, and the account's summary with its last alert. The worker runs `runAlertButton` from the same shared file,
 which calls the by-id changes of `EmailWriter` (`Email/set`, RFC 8621, section 4.6). A button's
 label is its action's own label, the one the bar shows; Android keeps only the intents, the worker,
 and the semantic actions. Delete, Archive, and Spam first read the account's mailbox roles with
@@ -239,8 +241,18 @@ and the semantic actions. Delete, Archive, and Spam first read the account's mai
 once and waits in the change queue when the server cannot be reached. A refused change tries again,
 up to five runs in all, unless the account was removed, which ends the change at once and leaves
 no alert. When the last run fails too, the alert comes back with the same buttons, alerting again,
-and says which button failed, such as "Archive didn't work", in the header. Each button carries its alert's contents for that. Delete and Spam only move the
-email, never destroy it, so it can be restored from Trash or Spam; alerts have no Undo button.
+and says which button failed, such as "Archive didn't work", in the header. Delete and Spam only
+move the email, never destroy it, so it can be restored from Trash or Spam; alerts have no Undo
+button.
+
+A press that cannot be saved, as on a full disk, keeps the alert, which comes back the same way and
+says which button failed.
+
+Each button carries its alert for that, as `NewMail.encoded` writes it. WorkManager takes 10,240
+bytes and throws above that, so the sender is cut to 100 characters, the subject to 300 and the
+preview to 400, and a list of more than 500 characters of addresses is left out.
+`NewMail.recipientsPartial` records the last, and previews then count every address choice that hides,
+so an alert that comes back is never more open than the first one.
 
 Reply opens Mail as tapping the alert does, with `MailRequests.reply` instead of `openMessage`.
 The Inbox finds the message's row, loads its full body, and opens a reply to it on the compose
@@ -259,7 +271,37 @@ it in `NewMail.code`. Copy code is no `MailAction`: `AlertActionReceiver` puts t
 clipboard at once, marked sensitive so Android 13 and later leave it out of their copy preview, then
 removes the alert and queues Mark read like the Mark read button. Copy code already marks the
 message read, so an alert with a code has no Mark read button. Like the buttons, Copy code asks to
-unlock on a lock screen, and alerts that hide their message have none.
+unlock on a lock screen, and alerts that hide their message have none. A
+[reminder's](reminders.md#notifications) alert offers a code the same way, from the subject and the
+preview; the user's own draft gives none. Both are built with `readForAlert`, which first cuts the
+sender, the subject and the preview to 1,000 characters each, so a hostile mail does not hold alerts
+up. The addresses stay whole until the alert is posted, so previews chosen per address and the phone
+rules read every one of them.
+
+The alert of a code that says how long it works goes when the code ends, also when it hides its
+message. `toNewMail` reads the lifetime from the preview. When the preview has none,
+`AlertCodeLifetimes` reads the text of those mails alone, at most 16 KB of a plain part and 64 KB
+of an HTML part, whose styling comes before its words, and waits up to two seconds. After that the
+alert goes without an end. A code whose end nothing names is offered for a day from the mail's
+arrival, as in a list, and a check that finds such mail later, as after the phone was off, treats
+its code as ended. A reminder's alert takes the lifetime from the preview and else from the mail's
+saved record ([dates](dates.md)). `NewMail.codeExpiresAt` carries the end, and
+`MailNotifications` sets it as the notification's timeout. Android reports a timed-out alert the
+same way as a swiped one, and `AlertActionReceiver` then removes the account's summary if it was
+the last alert, never the mail's own alert, which a reminder may have posted again meanwhile. Up to
+Android 14 a timeout is a system alarm that outlives a re-post without one, so a reminder's alert,
+and an alert that comes back after a failed button, take a ten-year timeout when they have no end of
+their own, which replaces the old alarm. Android 7 has no timeout, so its alert stays. A Copy code pressed after the end
+copies nothing, marks the message read, and removes the alert. A check that finds mail after its
+code ended posts the alert without Copy code, with Mark read if chosen, and without system
+suggestions. While **Find dates in mail** is off, alerts get no end and Copy code always copies.
+An alert posted while the setting was on keeps its timeout.
+
+Posting and clearing share one lock, so a timeout or a swipe that lands while a check posts waits
+for it, and the summary is judged by what is really shown. The wait can be as long as a post, so
+nobody posts or clears on the main thread. Shared code moves to `MailServices.io`, and
+`AlertActionReceiver` and `AlertOpenActivity` hand the clear to a background scope. The receiver
+still puts a code on the clipboard on the main thread.
 
 The buttons also name their meaning to Android, for watches and cars: `SEMANTIC_ACTION_DELETE`,
 `SEMANTIC_ACTION_ARCHIVE`, and `SEMANTIC_ACTION_MARK_AS_READ`. Reply names none, because
@@ -297,14 +339,26 @@ cannot run are dropped and the rest keep their order, that no choice gives no bu
 the choice. `AlertActionsTest` checks that tapping an alert names its message and a summary names
 none, that only alerts that show the message have buttons, that they are the chosen ones the account
 can run, that Reply opens Mail on a reply, that every button but Reply asks to unlock, that a button
-clears its alert and queues the change, that a failed change brings the alert back saying so, and
-that a change for a removed account stops without one. `AlertButtonLockTest` checks that on Android
-11 a button on a locked phone keeps its alert and queues nothing, that it acts once unlocked, and
-that Android 12 and later never check the lock. `AlertCopyTest` checks that a code is a chip beside
+clears its alert and queues the change, that a failed change brings the alert back saying so, as
+does a press that cannot be saved, and that a change for a removed account stops without one.
+`AlertButtonLockTest` checks that on Android 11 a button on a locked phone keeps its alert and queues nothing, that it acts once unlocked, and
+that Android 12 and later never check the lock. `AlertButtonSizeTest` checks that every button of
+a mail with a thousand recipients and endless words queues its change, that the change is saved
+before the alert goes, and that the alert that comes back stays hidden where an address hides it.
+`AlertCopyTest` checks that a code is a chip beside
 all three chosen buttons, with an icon that names Mail's package and without system suggestions,
 that mail without a code and alerts that hide the message have no chip, that Android 9 shows Copy
 code as the first of three buttons, and that a press copies the code, clears the alert, and queues
-Mark read. `EmailShortcutsTest` checks the `Email/set` patches against a mock server, an account
+Mark read. `AlertCopyTest` also checks an ended code, a late press, and a code written in groups.
+`MailAlertEndTest` checks that a code's alert goes when the code ends, that the last one takes
+the summary, that none ends while Find dates is off, that a late end leaves a reminder's alert, that
+a clear waits while alerts post, and that an ended alert is handled off the main thread. `AlertCodeLifetimesTest` checks where the
+end comes from, and that a refused or slow text request still posts the alert. `ReminderAlertsTest`
+and `ReminderCodeAlertsTest` check how the code of returned mail ends, `AlertTextTest` that long
+text is cut, `AlertRecipientsTest` that an address named before 500 others still hides its alert,
+and `AlertThreadTest` and `AlertOpenActivityTest` that posting and clearing leave the caller's
+thread.
+`EmailShortcutsTest` checks the `Email/set` patches against a mock server, an account
 without an Archive, Trash, or Spam folder, and a removed login. `MessageListingTest` checks finding
 the row of a message inside a conversation. `AlertRemovalTest` checks that removing an account
 clears only its alerts and forgets its push registration before its credentials go. Opening the

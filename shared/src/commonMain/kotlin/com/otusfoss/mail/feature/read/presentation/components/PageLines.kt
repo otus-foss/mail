@@ -42,13 +42,15 @@ internal class ReadLineSource(
 
 /**
  * The item and the words of every page of [state]'s conversation: what they say, from [source] and how
- * pages [look], what they [act] on, and [turnTo], which shows another page.
+ * pages [look], what they [act] on, the conversation's [reminder], which a deadline's item shows and
+ * changes, and [turnTo], which shows another page.
  */
 internal class PageLines(
     val state: ReadState,
     val source: ReadLineSource,
     val act: ReadLineActions,
     val look: ReadPageLook,
+    val reminder: DateReminder,
     val turnTo: (Int) -> Unit,
 ) {
     /** Whether the row groups a parcel's mails, which the parcel lists in place of the history. */

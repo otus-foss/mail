@@ -16,7 +16,6 @@ import com.otusfoss.core.designsystem.resources.symbol_notes
 import com.otusfoss.core.designsystem.resources.symbol_short_text
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
-import com.otusfoss.core.designsystem.shared.controls.elements.IconButtonLook
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.panels.components.PillRow
 import com.otusfoss.core.designsystem.theme.tokens.layout.QuickViewTokens
@@ -52,7 +51,6 @@ internal fun SearchNarrowRow(room: SearchRoom) {
             IconButton(
                 if (badgeCount == 0) "All filters" else "All filters, $badgeCount active",
                 room.onAllFilters,
-                look = IconButtonLook.Outlined,
                 badgeCount = badgeCount,
             ) {
                 Symbol(Res.drawable.symbol_filter_list)

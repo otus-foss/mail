@@ -2,7 +2,9 @@ package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.mail.read.components.ShipmentUpdate
+import com.otusfoss.mail.core.codes.domain.CodeEnd
 import com.otusfoss.mail.core.codes.domain.SignInCode
+import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.tracking.domain.DeliveryStage
@@ -11,6 +13,7 @@ import com.otusfoss.mail.feature.read.domain.FailedDelivery
 import com.otusfoss.mail.feature.read.presentation.InviteCardState
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PageLine
+import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
 /**
@@ -26,9 +29,14 @@ internal sealed interface PageFact {
         val failed: List<FailedDelivery>,
     ) : PageFact
 
-    /** A one-time [code], [settled] once it was copied and the mail is opened again. */
+    /**
+     * A one-time [code], [expired] once the [end] its mail gives has passed. It is [settled] when it was
+     * copied, or had expired, before the mail was opened.
+     */
     class Code(
         val code: SignInCode,
+        val end: CodeEnd?,
+        val expired: Boolean,
         override val settled: Boolean,
     ) : PageFact
 
@@ -55,6 +63,12 @@ internal sealed interface PageFact {
     class NoReply(
         val sent: Instant,
     ) : PageFact
+
+    /** A date the conversation names, as of [today]; an item on its way out keeps the day it showed. */
+    class Date(
+        val dated: DatedMail,
+        val today: LocalDate,
+    ) : PageFact
 }
 
 /** What a page shows on its card, the [item], and what it only names in its row of words, the [rest]. */
@@ -69,7 +83,10 @@ internal fun List<PageFact>.arranged(): ArrangedFacts {
     return ArrangedFacts(item, filterNot { it === item })
 }
 
-/** The facts of [page], at [index], the most important first. */
+/**
+ * The facts of [page], at [index], the most important first. The conversation's date shows only on a
+ * page that brings no code, invitation, or parcel of its own.
+ */
 @Composable
 internal fun pageFacts(
     lines: PageLines,
@@ -78,16 +95,15 @@ internal fun pageFacts(
     body: PageBody,
 ): List<PageFact> {
     val content = (body as? PageBody.Loaded)?.content
-    return listOfNotNull(
-        notDelivered(lines, page),
-        content?.signInCode?.let { PageFact.Code(it, settled = lines.codeUsed(page)) },
-        pageInvite(lines, page, content)?.let(PageFact::Invite),
-        pageParcel(lines, page, index, content),
-        noReply(lines, page),
-    )
+    val own =
+        listOfNotNull(
+            pageCode(lines, page, content),
+            pageInvite(lines, page, content)?.let(PageFact::Invite),
+            pageParcel(lines, page, index, content),
+        )
+    val date = pageDate(lines, page, taken = own.isNotEmpty())
+    return listOfNotNull(notDelivered(lines, page)) + own + listOfNotNull(noReply(lines, page), date)
 }
-
-private fun PageLines.codeUsed(page: MailMessage): Boolean = page in act.copiedCodes && page.id !in state.copiedCodes
 
 /** A grouped parcel always has its newest update, whichever of its mails is on screen. */
 @Composable

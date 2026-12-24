@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
@@ -25,6 +24,7 @@ import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmDialog
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
+import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.feature.inbox.domain.SavedView
 import com.otusfoss.mail.feature.inbox.presentation.FilterOptions
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
@@ -69,8 +69,8 @@ fun ViewEditorScreen(
                     filters.recipients,
                     rememberFilterPeople(filters, options, messages = emptyList()),
                 ),
-                // The page insets its body already.
-                inset = 0.dp,
+                // The page insets its body already, but not up to its text.
+                inset = PageTokens.textInset,
             )
             SettingRow("Delete view", { deleting = true }, icon = Res.drawable.symbol_delete)
             BarSpace(barPadding)
