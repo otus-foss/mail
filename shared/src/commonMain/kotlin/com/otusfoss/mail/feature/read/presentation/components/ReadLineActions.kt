@@ -6,6 +6,7 @@ import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentActi
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.people.elements.decodeImage
+import com.otusfoss.mail.core.dates.presentation.cardStored
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
@@ -90,7 +91,22 @@ internal class ReadLineActions(
                 .let { if (it.metered || it.dataSaver) METERED_THUMBNAIL_MAX_BYTES else THUMBNAIL_MAX_BYTES }
 
     /** The pages' calendar invitations, once found. */
-    internal val invites = InviteCards(read.services.invites, read.effects)
+    internal val invites =
+        InviteCards(read.services.invites, read.effects) { message, invite ->
+            read.services.dates.cardStored(message.key, invite.stored, invite.zone)
+        }
+
+    /** The dates in mail. */
+    val dates get() = read.services.dates
+
+    /** When one-time codes end. */
+    val codeEnds get() = read.display.codeEnds
+
+    /** What the date's line asks: the calendar, and whether files can be opened. */
+    val services get() = read.services
+
+    /** How the date's line loads the mail that holds its date, for that mail's files. */
+    val loadContent get() = read.loads.content
 
     /** Which recipients a sent mail did not reach; null when the server cannot say. */
     val deliveries get() = read.services.deliveries

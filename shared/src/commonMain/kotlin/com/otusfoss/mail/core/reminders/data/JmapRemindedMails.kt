@@ -12,6 +12,7 @@ import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mail.DELIVERY_PROPERTIES
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
+import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.mayUse
@@ -62,8 +63,9 @@ internal class JmapRemindedMails(
             mailboxes.send(account) {
                 emails = call(GetMethod(EmailType, account.id, JmapIds.Of(listOf(reminder.emailId)), PROPERTIES))
             }
-        val email = response[emails].list.firstOrNull() ?: return MailLookup.Gone
-        return email.lookup(reminder, folders, email.alertRecipients, account.mayUse(JmapCapability.SUBMISSION))
+        val canSend = account.mayUse(JmapCapability.SUBMISSION)
+        return response[emails].list.firstOrNull()?.lookup(reminder, folders, canSend, fromServer = true)
+            ?: MailLookup.Gone
     }
 
     private suspend fun onDevice(reminder: Reminder): MailLookup =
@@ -72,8 +74,7 @@ internal class JmapRemindedMails(
                 .objects(reminder.loginId, CacheKind.Email, EmailObject.serializer(), listOf(reminder.emailId))
                 .values
                 .firstOrNull()
-                // The cached row does not say where the mail was delivered, so its recipients are not all known.
-                ?.lookup(reminder, mailboxes.cached(reminder.loginId), recipients = null, canSend = false)
+                ?.lookup(reminder, mailboxes.cached(reminder.loginId), canSend = false, fromServer = false)
                 ?: MailLookup.Unknown
         } catch (expected: CacheStorageException) {
             MailLookup.Unknown
@@ -82,15 +83,15 @@ internal class JmapRemindedMails(
     private companion object {
         val PROPERTIES =
             listOf("id", "threadId", "mailboxIds", "keywords", "from", "to", "cc", "subject", "preview", "receivedAt") +
-                DELIVERY_PROPERTIES
+                DELIVERY_PROPERTIES + LIST_ID_PROPERTY
     }
 }
 
 private fun EmailObject.lookup(
     reminder: Reminder,
     folders: List<MailFolder>,
-    recipients: List<String>?,
     canSend: Boolean,
+    fromServer: Boolean,
 ): MailLookup {
     val holding = folders.filter { it.id in boxes }
     // Sending a draft keeps its id (RFC 8621, section 7.5), so only its keyword or its folder tells that it went.
@@ -104,11 +105,15 @@ private fun EmailObject.lookup(
                 from?.firstOrNull()?.toSender(reminder.loginId),
                 subject.orEmpty().displayLine(),
                 preview.displayText(),
-                recipients,
+                // As the mail's first alert does, take the server's word that there is no such header.
+                // The device's copy may have been read without asking for them.
+                alertRecipients.takeIf { fromServer || deliveredTo != null || originalTo != null },
                 inInbox = holding.any { it.role == MailboxRole.Inbox },
                 mailboxRoles = folders.mapNotNull { it.role }.toSet(),
                 canSend,
                 threadId,
+                arrived = received,
+                fromList = listId != null,
             ),
         )
     }

@@ -105,7 +105,8 @@ class MessageActionsTest {
         val afterArchive = server.calls.indexOfFirst { "Email/set" in it }
         compose.waitFor { server.calls.drop(afterArchive).any { "Mailbox/get" in it } }
         compose.waitForIdle()
-        assertTrue(server.calls.drop(afterArchive).none { "Email/query" in it })
+        // Reading ahead for dates queries too, by when mail arrived, which no list does.
+        assertTrue(server.calls.drop(afterArchive).none { "Email/query" in it && "\"after\"" !in it })
         compose.onNodeWithText("Welcome").assertDoesNotExist()
     }
 

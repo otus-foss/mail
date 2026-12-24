@@ -4,6 +4,8 @@ import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.dates.domain.DateDecision
+import com.otusfoss.mail.core.dates.domain.MailDateStore
 import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.mailbox.FolderKey
@@ -47,7 +49,8 @@ import kotlin.time.Instant
  * [cache], the [downloads] folder of attachments, and the relay route's [images] stay in memory
  * where a platform has no database, folder, or stores. [relayTokens] holds each image relay's
  * unspent Privacy Pass tokens. No account owns [views], the saved views, or [templates]. [reminders]
- * bring mail back at a time; see docs/reminders.md.
+ * bring mail back at a time; see docs/reminders.md. [dates] holds what the user made of a mail's
+ * dates; see docs/dates.md.
  */
 class MailDeviceStores(
     val folders: FolderStores = FolderStores(),
@@ -60,6 +63,7 @@ class MailDeviceStores(
     val images: ImageStores = ImageStores(),
     val relayTokens: DeviceStore<String, RelayTokenRecord>? = null,
     val reminders: DeviceStore<MessageKey, Reminder>? = null,
+    val dates: DeviceStore<MessageKey, DateDecision>? = null,
     val views: DeviceStore<String, SavedView>? = null,
     val unsubscribed: DeviceStore<SubscriptionKey, Instant> = DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
     val templates: DeviceStore<String, String>? = null,
@@ -71,8 +75,8 @@ class MailDeviceStores(
      * What each store keeps of one login, dropped when its account is removed. Every store that
      * keeps something per login is here; the outbox, the waiting changes, and the waiting drafts
      * forget theirs with the outbox, the change queue, and the device drafts, the waiting folder changes with the
-     * folder repository, the [reminders] with their own keeper, and the relay route's [images] with its
-     * queue, which owns their lock.
+     * folder repository, the [reminders] with their own keeper, [dates] with theirs, which writes them on
+     * the main thread, and the relay route's [images] with its queue, which owns their lock.
      */
     private val loginScoped: List<(String) -> Unit> =
         listOfNotNull(
@@ -123,6 +127,7 @@ class MailDeviceStores(
                 ),
                 opened(RelayTokenStore),
                 opened(ReminderStore),
+                opened(MailDateStore),
                 opened(SavedViewStore),
                 opened(UnsubscribedStore),
                 opened(TemplateStore),

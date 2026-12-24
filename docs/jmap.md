@@ -94,8 +94,8 @@ or destroys only emails listed in Trash or Spam, decides per email whether it is
 folder, and refuses to destroy from any other folder.
 
 The list shows each email's `preview`. An open message loads its body with a second `Email/get`
-(`JmapMessageBodies`): the `textBody` and `htmlBody` parts with `fetchAllBodyValues` and values up
-to 1 MB per part. The text shows the preview at once and then the full text, which replies and
+(`JmapMessageBodies`): the `textBody` and `htmlBody` parts with `fetchTextBodyValues` and `fetchHTMLBodyValues`, and
+values up to 1 MB per part. The text shows the preview at once and then the full text, which replies and
 forwards quote. The text is the `textBody` parts' values (RFC 8621, section 4.1.4), with each
 part's `type`. When a message has no plain alternative, that part is `text/html`, read as plain text. It drops comments and the content of `script`, `style`, `title`, and `template`, breaks
 lines at blocks and `<br>`, removes other tags, and decodes character references, in one pass that
@@ -218,6 +218,9 @@ the user's own events, the mail shows as before. Opening a mail never writes to 
   about is only added.
 - The day comes from `CalendarEvent/query` with `expandRecurrences`. When it cannot be read, the
   card still takes an answer.
+
+[Dates in mail](dates.md#the-calendar) save their events in the same calendars. Which calendars
+take events and the sheet that chooses one are shared, in `core/calendars`.
 
 ## Checks
 

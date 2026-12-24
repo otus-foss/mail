@@ -23,6 +23,13 @@ enum class MailboxRole(
         get() = this == Drafts || this == Scheduled
 
     /**
+     * Sent, Drafts, Scheduled, Spam, and Trash: mail there waits for nothing from the user, so it
+     * never alerts and its dates do not count.
+     */
+    val staysQuiet: Boolean
+        get() = holdsUnsent || this == Sent || this == Junk || this == Trash
+
+    /**
      * Whether a list of this folder shows conversations. Scheduled lists each email apart, since
      * each is a send of its own with its own time, and the folder counts emails.
      */

@@ -52,6 +52,7 @@ class JmapRemindedMailsTest {
                 listOf("Grace", "Lunch", "true"),
                 listOf(found.sender?.name, found.subject, "${found.inInbox}"),
             )
+            assertEquals(Instant.parse("2026-10-01T09:00:00Z"), found.arrived)
         }
 
     @Test
@@ -98,6 +99,17 @@ class JmapRemindedMailsTest {
         runTest {
             cache.write(ADA_LOGIN.id) { put(CacheKind.Email, "m1", email("a")) }
             assertNull(assertIs<MailLookup.Found>(mails { throw IOException("offline") }.find(due)).mail.recipients)
+        }
+
+    @Test
+    fun aMailTheServerNamesNoDeliveryHeaderForHidesNoMoreThanItsFirstAlert() =
+        runTest {
+            val asNull = email("a", more = """, "header:Delivered-To:asAddresses:all": null""")
+
+            for (answered in listOf(email("a"), asNull)) {
+                val found = assertIs<MailLookup.Found>(holding(answered).find(due)).mail
+                assertEquals(listOf("team@example.org"), found.recipients)
+            }
         }
 
     @Test

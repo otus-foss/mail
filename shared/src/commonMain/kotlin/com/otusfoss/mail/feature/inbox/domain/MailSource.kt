@@ -72,12 +72,15 @@ interface MailSource {
 
     /**
      * The rows of the conversations that hold [mails], from whatever folder they are in; only what
-     * the device has while [cached]. Mail in Trash or Spam alone gives no row. A failed request says
-     * nothing about the mail it asked for.
+     * the device has while [cached]. A load from the server brings the device's mail up to date
+     * first. A caller whose own list has just done so sets [listed], which asks only for the mail
+     * the device lacks. Mail in Trash or Spam alone gives no row. A failed request says nothing
+     * about the mail it asked for, and its account is named as unavailable.
      */
     suspend fun rowsOf(
         mails: Set<MessageKey>,
         cached: Boolean,
+        listed: Boolean = false,
     ): InboxSnapshot = InboxSnapshot(emptyList())
 
     /** How many messages of [scope] [query] keeps; null when the source cannot count them. */

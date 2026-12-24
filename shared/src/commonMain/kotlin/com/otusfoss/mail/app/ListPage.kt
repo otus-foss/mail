@@ -50,17 +50,14 @@ internal fun ListPage(
         // A list reached from another page leads back to it instead of opening the sidebar.
         if (page.parent != null) ({ navigation.back(page) }) else navigation.openSidebar,
         feed.status(connected = states.accounts.accounts.isNotEmpty()),
-        onRefresh = {
-            states.compose.fileScheduled()
-            feed.refresh()
-            states.folders.all.refresh()
-        },
+        onRefresh = { states.pulled(feed) },
         context =
             InboxContext(
                 defaultSearch = base.defaultSearch,
                 title = base.title,
                 emptyTitle = base.emptyTitle,
                 emptyHint = base.emptyHint,
+                emptyIcon = base.emptyIcon,
                 mailboxSearch = mailboxSearch,
                 pills = base.pills,
                 onCompose = { navigation.go(MailPage.Compose(it, parent = page)) },
@@ -85,6 +82,13 @@ internal fun ListPage(
             ),
         messageActions = messageActions,
     )
+}
+
+/** What pulling the list of [feed] loads again, after filing the scheduled mail that is due. */
+private fun MailStates.pulled(feed: InboxFeedState) {
+    compose.fileScheduled()
+    feed.refresh()
+    folders.all.refresh()
 }
 
 /** The offer to color one of the folders that [messages] are in. */
@@ -138,9 +142,10 @@ private fun rememberQuickView(
     val folders =
         states.folders.all.accounts
             .inScope(states.mailScope)
+    val findDates = behavior.read.findDates
     val pinned =
-        remember(folders, behavior.list.inbox, behavior.sidebar.layout, page, states.views.views) {
-            sidebarMailboxes(folders, behavior.list.inbox, behavior.sidebar.layout, states.sidebarViews)
+        remember(folders, behavior.list.inbox, behavior.sidebar.layout, findDates, page, states.views.views) {
+            sidebarMailboxes(folders, behavior.list.inbox, behavior.sidebar.layout, findDates, states.sidebarViews)
                 .filterNot { it.pin == page.pin }
         }
     return QuickViewContext(

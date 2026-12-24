@@ -8,8 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.otusfoss.core.designsystem.shared.dates.components.SpecificDatePicker
-import com.otusfoss.core.designsystem.shared.dates.components.TimeWheelPicker
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.shared.rows.components.GroupRow
@@ -17,10 +15,8 @@ import com.otusfoss.core.designsystem.shared.rows.components.RowGroup
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.core.messages.domain.MORNING
 import com.otusfoss.mail.core.messages.domain.pickableTimes
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.atTime
-import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.DrawableResource
 
 /**
@@ -87,24 +83,6 @@ internal fun TimeSheet(
     }
 }
 
-@Composable
-private fun TimeRows(
-    rows: List<TimeSheetRow>,
-    onDismiss: () -> Unit,
-) {
-    RowGroup(
-        rows.map { row ->
-            {
-                val choose = {
-                    onDismiss()
-                    row.onChoose()
-                }
-                GroupRow(row.icon, row.label, choose, value = row.value, checked = row.checked)
-            }
-        },
-    )
-}
-
 /** The date picker, then the time picker for the chosen date, starting at 8:00 where that is allowed. */
 @Composable
 private fun DateAndTimePicker(
@@ -114,21 +92,12 @@ private fun DateAndTimePicker(
 ) {
     val earliest = pick.times.start
     val latest = pick.times.endInclusive
-    var pickedDate by remember { mutableStateOf<LocalDate?>(null) }
-    val date = pickedDate
-    if (date == null) {
-        SpecificDatePicker(
-            earliest.date.yearMonth,
-            earliest.date..latest.date,
-            onDismiss = onClose,
-            onConfirm = { pickedDate = it },
-            initialDay = earliest.date.day,
-        )
-    } else {
-        val allowed = pickableTimes(date, earliest, latest)
-        TimeWheelPicker("Choose time", MORNING.coerceIn(allowed), allowed, pick.confirmLabel, onClose) { time ->
-            onClose()
-            onPick(date.atTime(time))
-        }
-    }
+    DayThenTimePicker(
+        days = earliest.date..latest.date,
+        initialDay = earliest.date,
+        confirmLabel = pick.confirmLabel,
+        initialTime = MORNING,
+        times = { day -> pickableTimes(day, earliest, latest) },
+        onClose = onClose,
+    ) { day, time -> time?.let { onPick(day.atTime(it)) } }
 }

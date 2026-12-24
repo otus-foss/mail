@@ -22,21 +22,27 @@ import com.otusfoss.mail.feature.inbox.presentation.OpenRequest
 
 /**
  * The open message, the selected rows, the row whose [preview] is open, [previewed], and the row
- * gestures that change them; [selectAll] selects the rows given. [moveChoice] is the Move to sheet
- * a row's Move swipe or its preview opens.
+ * gestures that change them; [selectAll] selects the rows given. [sheets] are what a row or its
+ * preview opens over the list.
  */
 internal class InboxRows(
     val opened: MailMessage?,
     val selected: List<MailMessage>,
     val previewed: MailMessage?,
     val gestures: RowGestures,
-    val moveChoice: MoveChoice,
+    val sheets: RowSheets,
     val selectAll: (List<MailMessage>) -> Unit,
     val close: () -> Unit,
 ) {
     val clearSelection: () -> Unit = { selectAll(emptyList()) }
     val preview: PreviewHold get() = gestures.preview
 }
+
+/** The sheets a row opens over the list: Move to for its swipe or preview, and the date sheet for its pill. */
+internal class RowSheets(
+    val move: MoveChoice,
+    val date: DateChoice,
+)
 
 /**
  * Which of [messages] is open or selected; system back clears a selection. A tapped draft goes to
@@ -76,12 +82,13 @@ internal fun rememberInboxRows(
         preview.end()
         request.taken()
     }
-    val moveChoice = rememberMoveChoice {}
+    val move = rememberMoveChoice {}
+    val sheets = remember(move) { RowSheets(move, DateChoice()) }
     val gestures =
         rowGestures(
             actions,
             selected,
-            moveChoice::choose,
+            sheets,
             onToggle = { if (actions.selects()) selectedIds = selectedIds.toggled(it.sourceRowIds) },
             onSelect = { ids ->
                 if (actions.selects()) selectedIds = messages.filter { it.id in ids }.map { it.sourceRowIds }
@@ -93,7 +100,7 @@ internal fun rememberInboxRows(
         selected,
         messages.openedRow(preview.ids),
         gestures,
-        moveChoice,
+        sheets,
         selectAll = { rows -> selectedIds = rows.map { it.sourceRowIds } },
     ) { openedIds = emptyList() }
 }

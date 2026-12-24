@@ -78,6 +78,44 @@ has the rules.
   password is typed in the browser, so Mail never sees it.
 - **Off:** sign in with a server and an app password.
 
+### Reading mail ahead for its dates
+
+With **Find dates in mail** on, the app reads the text of new mail before any list shows it; see
+[reading ahead](dates.md#reading-ahead).
+
+- **When:** in the foreground only, after a list has loaded. **Download mail ahead** › **Never** and
+  Data Saver stop it, and the first pass over older mail waits for an unmetered network.
+- **Sends:** the JMAP server gets `Email/changes` or `Email/query`, then `Email/get` for envelopes,
+  25 mails a request, and `Email/get` for the text parts of those worth reading, 5 a request. When
+  such a request fails as one broken mail can make it fail, its mails are asked one by one, with an
+  `Email/get` of no mail to check that the server still answers. No other host hears of it.
+- **Calendar files:** for mail from a verified sender with a calendar file, the server also gets
+  `CalendarEvent/parse` with its blob id, up to five files a request. A ticket's file costs a few
+  hundred bytes both ways, measured with seven of them. A mail opened or listed asks the same,
+  whatever these settings say, and a file whose server could not be asked is asked about again
+  after a later list load and at the next launch; see [calendar files](dates.md#calendar-files).
+- **Off:** **Find dates in mail** off. **Download mail ahead** › **Never** stops reading mail ahead,
+  not the calendar files of mail already on the device.
+
+What one pass costs one login, measured against the test server with 4,000 bytes of text in each
+mail ([`AheadCostTest`](../shared/src/commonTest/kotlin/com/otusfoss/mail/core/dates/data/AheadCostTest.kt)).
+The bytes are request and response bodies, without HTTP headers and the session.
+While every body fails, a pass sends at most 11 requests. The pass after such an outage sends about
+one request more for each mail the outage left [in doubt](dates.md#reading-ahead).
+
+| Pass | Requests | Bytes |
+| --- | --- | --- |
+| No new mail, after a list loaded | 0 | 0 |
+| No new mail, no list loaded since the last pass | 1 | about 330 |
+| 10 new mails | 4 | about 50 kB |
+| 500 new mails | 125 | about 2.5 MB |
+| First pass over 500 mails | 122 | about 2.5 MB |
+
+A pass asks nothing about new mail when the `Email` state the last list load saved is the one it
+stands at. Mail that holds no date for certain, such as from an unverified sender, costs its
+envelope only. A login more than 500 mails behind reads up to 50 pages of `Email/changes` before it
+turns to `Email/query`.
+
 ### Other hosts the session names
 
 The session's `apiUrl`, `downloadUrl`, and `uploadUrl` may sit on another origin, and the session

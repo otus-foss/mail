@@ -59,6 +59,13 @@ val EMAIL_PROPERTIES =
         AUTHENTICATION_RESULTS_PROPERTY,
     ) + CATEGORY_HEADER_PROPERTIES
 
+/**
+ * The Email properties that tell where a mail is, who sent it, and when it came, which the
+ * background reads before it asks for any body.
+ */
+val ENVELOPE_PROPERTIES =
+    listOf("id", "mailboxIds", "keywords", "from", "receivedAt", AUTHENTICATION_RESULTS_PROPERTY)
+
 /** The Email properties [EmailFolders] reads. */
 val EMAIL_FOLDERS_PROPERTIES = listOf("id", "mailboxIds")
 

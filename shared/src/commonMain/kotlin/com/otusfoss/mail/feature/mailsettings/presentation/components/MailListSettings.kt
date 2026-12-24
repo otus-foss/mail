@@ -2,7 +2,6 @@ package com.otusfoss.mail.feature.mailsettings.presentation.components
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.dateformat.DateFormatter
-import com.otusfoss.core.dateformat.currentLocalDate
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_format_list_bulleted
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
@@ -14,6 +13,7 @@ import com.otusfoss.core.settings.presentation.components.SettingRowSpec
 import com.otusfoss.core.settings.presentation.components.SettingsSectionSpec
 import com.otusfoss.core.settings.presentation.components.ToggleRowSpec
 import com.otusfoss.core.settings.presentation.components.waitingOn
+import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.core.messages.presentation.dateStyleExample
 import com.otusfoss.mail.core.settings.domain.DateStyle
 import com.otusfoss.mail.core.settings.domain.ListOrder
@@ -152,10 +152,11 @@ private fun DateStyleSheet(
     onDismiss: () -> Unit,
 ) {
     val list = state.behavior.list.layout
+    val today = mailToday()
     ChoiceSheet(
         title = "Date style",
         choices = ChoiceOptions(DateStyle.entries, list.dateStyle, MailListLayout().dateStyle),
-        row = { ChoiceRow(it.label, dateFormatter.dateStyleExample(list.copy(dateStyle = it), currentLocalDate())) },
+        row = { ChoiceRow(it.label, dateFormatter.dateStyleExample(list.copy(dateStyle = it), today)) },
         onSelect = { style -> state.changeList { it.copy(dateStyle = style) } },
         onDismiss = onDismiss,
     )

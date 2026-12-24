@@ -1,7 +1,9 @@
 package com.otusfoss.mail.core.codes.domain
 
+import com.otusfoss.mail.testing.withinTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 
 class SignInCodeTest {
     @Test
@@ -115,8 +117,50 @@ class SignInCodeTest {
 
     @Test
     fun sixAndEightDigitsReadInGroups() {
-        assertEquals("482 913", SignInCode("482913").shown)
-        assertEquals("4829 1374", SignInCode("48291374").shown)
-        assertEquals("K7M2QX", SignInCode("K7M2QX").shown)
+        assertEquals(isolated("482 913"), SignInCode("482913").shown)
+        assertEquals(isolated("4829 1374"), SignInCode("48291374").shown)
+        assertEquals(isolated("K7M2QX"), SignInCode("K7M2QX").shown)
     }
+
+    @Test
+    fun theShownCodeKeepsItsGroupsLeftToRightAndTheCopiedOneHasNoMarks() {
+        val code = SignInCode("482913")
+
+        assertEquals("\u2066482 913\u2069", code.shown)
+        assertEquals("482913", code.value)
+    }
+
+    @Test
+    fun aCodeInTheSendersWordsReadsLeftToRightHoweverItsGroupsAreParted() {
+        val spaces = listOf("\u00A0", "\u202F", "\u2009", "  ", " \u200B")
+        val dashes = listOf("-", "\u2011", "\u2013")
+        val parted = (spaces + dashes + "\u200B").map { "482${it}913" } + "٤٨٢ ٩١٣"
+
+        parted.forEach { written ->
+            assertEquals("482913", codeIn("Code", "Your code is $written"), written)
+            assertEquals("Code ${isolated(written)}.", withCodeLeftToRight("Code $written.", "482913"), written)
+        }
+    }
+
+    @Test
+    fun onlyAWholeCodeOnOneLineReadsLeftToRight() {
+        listOf("1482913", "482\n913", "482 - 913", "").forEach {
+            assertEquals(it, withCodeLeftToRight(it, "482913"))
+        }
+        assertEquals(
+            "${isolated("482 913")} or ${isolated("482913")}",
+            withCodeLeftToRight("482 913 or 482913", "482913"),
+        )
+    }
+
+    @Test
+    fun aSenderWhoRepeatsACodeOverAndOverCostsLinearTime() {
+        val hostile = "482913 ".repeat(36_000)
+
+        val marked = withinTime(2.seconds, "36,000 codes") { withCodeLeftToRight(hostile, "482913") }
+
+        assertEquals("${isolated("482913")} ".repeat(36_000), marked)
+    }
+
+    private fun isolated(text: String) = "\u2066$text\u2069"
 }

@@ -24,6 +24,7 @@ internal fun offerActions(
     onMark: (List<MailMessage>, MessageFlag, Boolean) -> Unit = { _, _, _ -> },
     label: (MailMessage, MoveTarget) -> LabelChange? = { _, _ -> null },
     reminders: MessageReminders? = null,
+    putAway: (MailMessage) -> (() -> Unit)? = { null },
 ) = MessageActions(
     moves =
         MessageMoves(
@@ -40,6 +41,7 @@ internal fun offerActions(
     markReadOnOpen = { true },
     cleanup = null,
     reminders = reminders,
+    putAway = putAway,
 )
 
 /** A message from Ada in [accountId]'s Inbox, whose email id is "m" and [id]. */

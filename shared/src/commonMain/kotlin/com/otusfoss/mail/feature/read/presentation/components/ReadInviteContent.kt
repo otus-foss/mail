@@ -12,11 +12,11 @@ import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.day.components.DayBlock
 import com.otusfoss.core.designsystem.shared.day.components.InviteDay
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
+import com.otusfoss.mail.core.calendars.presentation.components.tint
 import com.otusfoss.mail.feature.read.domain.DayEvent
 import com.otusfoss.mail.feature.read.domain.DayFit
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
-import com.otusfoss.mail.feature.read.domain.InviteCalendar
 import com.otusfoss.mail.feature.read.domain.InviteKind
 import com.otusfoss.mail.feature.read.domain.dayFit
 import com.otusfoss.mail.feature.read.presentation.InviteCardState
@@ -125,9 +125,6 @@ internal val Invite.dayView: InviteDay?
 /** Whether the user settled it. A declined invite is decided too, but keeps its outline in the day. */
 private val Invite.decided: Boolean
     get() = if (kind == InviteKind.Invitation) answer != null else stored
-
-internal val InviteCalendar.tint: FolderColor
-    get() = FolderColor.nearest(color)
 
 /** This event within [date], cut at its midnights. */
 private fun DayEvent.block(

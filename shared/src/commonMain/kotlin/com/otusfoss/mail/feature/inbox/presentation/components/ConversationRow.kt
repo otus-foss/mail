@@ -25,7 +25,9 @@ import com.otusfoss.core.designsystem.shared.people.elements.BadgedAvatar
 import com.otusfoss.core.designsystem.shared.rows.components.RowSelection
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import com.otusfoss.mail.core.codes.presentation.components.offers
 import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
+import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.pictured
 import com.otusfoss.mail.core.messages.presentation.components.SenderAvatar
@@ -40,8 +42,10 @@ import kotlin.time.Duration.Companion.seconds
  * One conversation in a list, drawn from its prepared [model]. A selected row shows a check in
  * place of the sender's avatar and its badge; a null [selection] means the list is not selecting.
  * A row with a one-time code ends its second line with the code as a quick use; a tap copies it,
- * says "Copied" for a moment, and runs [onCodeCopied]. Holding the row does what [hold] says. A
- * shipping notice can use the same spot to open tracking.
+ * says "Copied" for a moment, and runs [onCodeCopied]. Once the code has ended the row shows what it
+ * shows for other mail. A shipping notice can use the same spot to open tracking. Else a date the mail
+ * names takes it, and a tap runs [onDate]; while the list is selecting it selects, as the rest of the
+ * row does. Holding the row does what [hold] says.
  */
 @Composable
 fun ConversationRow(
@@ -51,6 +55,7 @@ fun ConversationRow(
     selection: RowSelection? = null,
     hold: RowHold? = null,
     onCodeCopied: () -> Unit = {},
+    onDate: (DatedMail) -> Unit = {},
     onClick: () -> Unit,
 ) {
     val copyCode = rememberCodeCopy()
@@ -62,22 +67,30 @@ fun ConversationRow(
     val shipment = rememberCachedShipment(message, model.shipment, model.cachedShipment)
     val codeAction =
         model.code?.let { code ->
-            if (copied) {
-                UiAction(COPIED, Res.drawable.symbol_check) {}
-            } else {
-                UiAction(code.shown, Res.drawable.symbol_content_copy) {
-                    copyCode(code)
-                    copied = true
-                    onCodeCopied()
-                }
+            val offered = model.codeEnds.offers(message, code)
+            val copy = {
+                copyCode(code)
+                copied = true
+                onCodeCopied()
+            }
+            // "Copied" stays for its moment, also when the code ends meanwhile.
+            when {
+                copied -> UiAction(COPIED, Res.drawable.symbol_check) {}
+                offered -> UiAction(code.shown, Res.drawable.symbol_content_copy, onClick = copy)
+                else -> null
             }
         }
+    val pill = rememberRowDatePill(message, model.dates)
     val text =
         when {
             codeAction != null -> model.text.copy(end = RowEnd.QuickUse(codeAction))
 
             // A mail that came back already says why, and a row shows one mark.
-            shipment != null && message.returnedLine == null -> model.text.withTracking(shipment)
+            message.returnedLine != null -> model.text
+
+            shipment != null -> model.text.withTracking(shipment)
+
+            pill != null -> model.text.withDate(pill) { if (selection == null) onDate(pill.dated) else onClick() }
 
             else -> model.text
         }

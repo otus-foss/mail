@@ -3,12 +3,16 @@ package com.otusfoss.mail.app
 import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.mail.core.dates.presentation.foundChangesFrom
+import com.otusfoss.mail.core.dates.presentation.rowChoices
 import com.otusfoss.mail.core.mailbox.folderTree
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.domain.MailboxScope
+import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.accountId
+import com.otusfoss.mail.core.messages.domain.messageFoldersById
 import com.otusfoss.mail.core.messages.domain.prefetch
 import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MessageActions
@@ -17,8 +21,10 @@ import com.otusfoss.mail.core.messages.presentation.MessageMoves
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.mayMark
+import com.otusfoss.mail.feature.inbox.data.DatedMailSource
 import com.otusfoss.mail.feature.inbox.data.RemindedMailSource
 import com.otusfoss.mail.feature.inbox.data.RemindersSource
+import com.otusfoss.mail.feature.inbox.data.UpcomingSource
 import com.otusfoss.mail.feature.inbox.data.remindersScope
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.MailSource
@@ -35,6 +41,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The Inbox's feed and every list page's feeds, the actions on their messages, and the filters
@@ -60,13 +67,25 @@ internal class ListStates(
     /** The feeds of the list pages open now, besides the Inbox's [feed]. */
     private val pageFeeds = mutableSetOf<InboxFeedState>()
 
-    /** What the list pages load, the Reminders page among them. */
-    private val pageMail = RemindersSource(services.folderMail, services.reminders.kept)
+    /** What the list pages load, the Reminders and Upcoming pages among them. */
+    private val pageMail =
+        UpcomingSource(
+            RemindersSource(services.dated(services.folderMail) { null }, services.reminders.kept),
+            services.dates.lists,
+            services::messageFolders,
+            today = { services.clock.today },
+        )
 
-    val reminders = ReminderStates(services, edits, dates) { behavior.behavior.list.inbox }
+    val reminders = ReminderStates(services, edits, dates, folders) { behavior.behavior.list.inbox }
+
+    private val putAway = PutAway(services, reminders, edits) { behavior.behavior.list.inbox }
 
     val feed =
-        feedIn(RemindedMailSource(services.mail, services.reminders.kept) { inboxScope }, inboxScope, scope)
+        feedIn(
+            RemindedMailSource(services.dated(services.mail) { inboxScope }, services.reminders.kept) { inboxScope },
+            inboxScope,
+            scope,
+        )
 
     init {
         scope.launch { prefetch(feed) }
@@ -79,11 +98,24 @@ internal class ListStates(
                     pageFeeds.filter { it.defaultScope == remindersScope }.forEach(::reread)
                 }
         }
+        scope.launch {
+            // A date the user changes or removes moves its row at once. Midnight does not.
+            snapshotFlow { services.dates.kept.rowChoices to behavior.behavior.read.findDates }
+                .drop(1)
+                .collect {
+                    reread(feed)
+                    pageFeeds.filter { it.defaultScope == MailScope.Upcoming }.forEach(::reread)
+                }
+        }
     }
 
     val pageFilters = PageFilters()
 
-    val filterLookups = FilterLookups(pageMail, services.people) { mailScope().accountId?.let(::setOf) }
+    val filterLookups =
+        FilterLookups(
+            pageMail.watched(services.dates.foreground),
+            services.people.watched(services.dates.foreground),
+        ) { mailScope().accountId?.let(::setOf) }
 
     private val marking = MessageMarking(edits)
 
@@ -106,7 +138,7 @@ internal class ListStates(
     ): InboxFeedState {
         val feed =
             InboxFeedState(
-                source,
+                source.watched(services.dates.foreground),
                 scope,
                 services.avatars,
                 behavior::avatarOptions,
@@ -136,11 +168,13 @@ internal class ListStates(
         }.distinctUntilChangedBy { rows -> rows.map { it.id } }
             .collectLatest { rows ->
                 delay(PREFETCH_DELAY)
-                services.bodies.prefetch(rows, behavior.behavior.read.prefetch, services.network)
+                services.dates.foreground.during {
+                    services.bodies.prefetch(rows, behavior.behavior.read.prefetch, services.network)
+                }
             }
     }
 
-    /** Loads [feed] again after a reminder changed which mail it holds, the device's copy first. */
+    /** Loads [feed] again after a reminder or a date changed which mail it holds, the device's copy first. */
     private fun reread(feed: InboxFeedState) = feed.refresh(cachedFirst = true, keepReport = true, recentStale = true)
 
     private fun opened(
@@ -150,6 +184,7 @@ internal class ListStates(
         pageFeeds += feed
         pageScope.coroutineContext.job.invokeOnCompletion { pageFeeds -= feed }
         pageScope.launch { prefetch(feed) }
+        if (feed.defaultScope == MailScope.Upcoming) pageScope.launch { services.followFoundDates { reread(feed) } }
     }
 
     /** Loads the open list pages again, apart from the Inbox; [keepReport] keeps a failed action's notice. */
@@ -195,16 +230,47 @@ internal class ListStates(
                 ),
             marks = marking.marks(feed, folders.all::mayMark),
             ruleForSender = folders.senderRules::start,
-            readLater = { message -> folders.filing.readLater(feed, message)?.takeIf { behavior.behavior.readLater } },
+            readLater = { message ->
+                folders.filing
+                    .readLater(feed, message)
+                    ?.takeIf { behavior.behavior.readLater }
+                    ?.let(putAway::readLater)
+            },
             saved = { behavior.behavior.actions },
             markReadOnOpen = { behavior.behavior.read.markReadOnOpen },
             cleanup = folders.cleaning.cleanup(feed),
-            reminders = reminders.of(feed),
+            reminders = reminders.actions { feed.messages },
+            putAway = { putAway.archive(feed, it) },
         )
+}
+
+/** The rows of [mail] with the dates loaded first, and the tickets on top of [ownScope]'s own list. */
+private fun MailServices.dated(
+    mail: MailSource,
+    ownScope: () -> MailScope?,
+): MailSource = DatedMailSource(mail, dates.lists, ::messageFolders, today = { clock.today }, ownScope)
+
+/** [loginId]'s folders by id, as the device kept them. */
+private suspend fun MailServices.messageFolders(loginId: String): Map<String, MessageFolder> =
+    mailboxes.cached(loginId).messageFoldersById()
+
+/**
+ * Runs [reload] once the dates found in mail have held still for [FOUND_QUIET], so that reading
+ * mail ahead does not load the Upcoming page for every mail.
+ */
+private suspend fun MailServices.followFoundDates(reload: () -> Unit) {
+    // Read once: midnight loads nothing.
+    dates.kept.foundChangesFrom(clock.today).collectLatest {
+        delay(FOUND_QUIET)
+        reload()
+    }
 }
 
 /** How many of the Inbox's first rows have their bodies fetched ahead; the bodies' own limit is the same. */
 private const val PREFETCH_ROWS = 20
+
+/** How long the dates found in mail hold still before the Upcoming page loads again. */
+private val FOUND_QUIET = 1.seconds
 
 /** How long the Inbox's first rows hold still before their bodies are fetched. */
 private val PREFETCH_DELAY = 400.milliseconds

@@ -15,11 +15,12 @@ import kotlinx.serialization.json.putJsonObject
 
 /**
  * The mail of a [FakeFolderServer]: each mailbox holds one message from Grace Hopper, alone in its
- * thread. The inbox's is `m1` and any other mailbox's is `m1-<mailbox>`, titled by
- * [FakeFolderServer.subjects]. The server keeps no states, so `Email/changes`, `Thread/changes`,
- * and `Email/queryChanges` cannot be calculated and every load reads the lists again. Updates are
- * accepted, so tests read what was sent from [FakeFolderServer.calls]. Only keyword patches apply,
- * as on a real server, so a reload during a test keeps a message's read and flag marks.
+ * thread unless a test gives the inbox's [FakeFolderServer.replies]. The inbox's is `m1` and any
+ * other mailbox's is `m1-<mailbox>`, titled by [FakeFolderServer.subjects]. The server keeps no
+ * states, so `Email/changes`, `Thread/changes`, and `Email/queryChanges` cannot be calculated and
+ * every load reads the lists again. Updates are accepted, so tests read what was sent from
+ * [FakeFolderServer.calls]. Only keyword patches apply, as on a real server, so a reload during a
+ * test keeps a message's read and flag marks.
  */
 internal class FakeFolderMail(
     private val server: FakeFolderServer,
@@ -27,18 +28,33 @@ internal class FakeFolderMail(
     private var draftCount = 0
     private var keywords = mapOf<String, Set<String>>()
 
+    /** The folders of each mail an `Email/set` has filed, which it keeps from then on. */
+    private var filed = mapOf<String, Set<String>>()
+
     fun answer(
         method: String,
         arguments: JsonObject,
     ): JsonObject? =
         when (method) {
-            "Email/query" -> query(arguments).takeUnless { server.newsletters.refuses(arguments) }
+            "Email/query" -> query(arguments).takeUnless { refuses(arguments) }
+
             "Email/get" -> emails(arguments)
+
             "Thread/get" -> listResult("t", arguments.ids().orEmpty().mapNotNull(::thread))
+
             "Email/changes", "Thread/changes", "Email/queryChanges" -> null
+
             "Email/set" -> setEmails(arguments)
+
+            // A sent message's delivery status; this server never submitted any.
+            "EmailSubmission/query" -> buildJsonObject { put("ids", emptyList<String>().toJsonArray()) }
+
+            "EmailSubmission/get" -> listResult("s", emptyList())
+
             else -> error("Unexpected call: $method")
         }
+
+    private fun refuses(query: JsonObject): Boolean = server.refuseQueries || server.newsletters.refuses(query)
 
     /**
      * A sender's earlier mail for a `from` filter; nothing for mail with attachments; mail a rule's
@@ -53,7 +69,7 @@ internal class FakeFolderMail(
                 "from" in filter -> server.senderFolders.indices.map { "$HISTORY$it" }
                 WITH_FILES in filter.toString() -> emptyList()
                 arguments["collapseThreads"] != TRUE && filter["operator"] == AND -> ruleMatches(boxes)
-                else -> boxes.map(::emailIdIn)
+                else -> boxes.map { threadOf(emailIdIn(it)).last() }
             }
         val position = arguments["position"]?.jsonPrimitive?.int ?: 0
         val limit = arguments["limit"]?.jsonPrimitive?.int ?: ids.size
@@ -75,7 +91,8 @@ internal class FakeFolderMail(
         // An open message asks for its HTML body; these messages have none.
         val found = if ("htmlBody" in properties) emptyList() else ids.mapNotNull(::email)
         return buildJsonObject {
-            put("state", "e")
+            // A later check sees that mail arrived once a test adds a reply.
+            put("state", "e${server.replies.size}")
             put("list", JsonArray(found))
             put("notFound", (ids - found.map { it.id }.toSet()).toJsonArray())
         }
@@ -84,6 +101,7 @@ internal class FakeFolderMail(
     private fun email(id: String): JsonObject? =
         server.newsletters.email(id) ?: when {
             id.startsWith(HISTORY) -> historyEmail(id)
+            id in server.replies -> graceEmail(id, INBOX)
             id == INBOX_EMAIL || id.startsWith(FOLDER_EMAIL) -> graceEmail(id, mailboxOf(id))
             else -> null
         }
@@ -103,8 +121,8 @@ internal class FakeFolderMail(
     ): JsonObject =
         buildJsonObject {
             put("id", id)
-            put("threadId", "T$id")
-            putJsonObject("mailboxIds") { (listOf(mailbox) + server.alsoIn).distinct().forEach { put(it, true) } }
+            put("threadId", if (id in server.replies) "T$INBOX_EMAIL" else "T$id")
+            putJsonObject("mailboxIds") { folders(id, mailbox).forEach { put(it, true) } }
             putJsonArray("from") {
                 add(
                     buildJsonObject {
@@ -115,17 +133,28 @@ internal class FakeFolderMail(
             }
             putJsonObject("keywords") { keywords[id].orEmpty().forEach { put(it, true) } }
             put("subject", server.subjects[mailbox] ?: "Welcome")
-            put("receivedAt", "2026-10-04T09:30:00Z")
+            put("receivedAt", receivedAt(id))
             put("preview", "Hello")
         }
 
+    private fun folders(
+        emailId: String,
+        mailbox: String,
+    ): Set<String> = filed[emailId] ?: (listOf(mailbox) + server.alsoIn).toSet()
+
     private fun thread(id: String): JsonObject? =
-        email(id.removePrefix("T"))?.let { member ->
+        email(id.removePrefix("T"))?.let {
             buildJsonObject {
                 put("id", id)
-                putJsonArray("emailIds") { add(member.getValue("id")) }
+                put("emailIds", threadOf(id.removePrefix("T")).toJsonArray())
             }
         }
+
+    /** The ids of the conversation of [emailId], oldest first as a server lists them. */
+    private fun threadOf(emailId: String): List<String> =
+        if (emailId == INBOX_EMAIL) (server.replies.keys + emailId).sortedBy(::receivedAt) else listOf(emailId)
+
+    private fun receivedAt(emailId: String): String = server.replies[emailId] ?: "2026-10-04T09:30:00Z"
 
     /**
      * Drafts get the ids `draft1`, `draft2`, and so on. Older mail a rule moves leaves
@@ -142,7 +171,16 @@ internal class FakeFolderMail(
                     put("notUpdated", JsonObject(updates.mapValues { FORBIDDEN }))
                 } else {
                     server.olderMail -= updates.keys
-                    keywords += updates.mapValues { (id, patch) -> patched(keywords[id].orEmpty(), patch.jsonObject) }
+                    keywords +=
+                        updates.mapValues { (id, patch) ->
+                            patched(keywords[id].orEmpty(), patch.jsonObject, KEYWORD_PATH)
+                        }
+                    filed +=
+                        updates
+                            .filterValues { patch -> patch.jsonObject.keys.any { it.startsWith(FOLDER_PATH) } }
+                            .mapValues { (id, patch) ->
+                                patched(folders(id, mailboxOf(id)), patch.jsonObject, FOLDER_PATH)
+                            }
                     put("updated", JsonObject(updates.mapValues { JsonNull }))
                 }
             }
@@ -165,20 +203,22 @@ internal class FakeFolderMail(
     }
 }
 
-/** [keywords] after an `Email/set` [patch]: `keywords/<name>` set to true adds the keyword, null removes it. */
+/** [names] after an `Email/set` [patch]: `<path><name>` set to true adds the name, null removes it. */
 private fun patched(
-    keywords: Set<String>,
+    names: Set<String>,
     patch: JsonObject,
+    path: String,
 ): Set<String> =
     patch
-        .filterKeys { it.startsWith(KEYWORD_PATH) }
+        .filterKeys { it.startsWith(path) }
         .entries
-        .fold(keywords) { kept, (path, value) ->
-            val name = path.removePrefix(KEYWORD_PATH)
+        .fold(names) { kept, (key, value) ->
+            val name = key.removePrefix(path)
             if (value == JsonNull) kept - name else kept + name
         }
 
 private const val KEYWORD_PATH = "keywords/"
+private const val FOLDER_PATH = "mailboxIds/"
 
 /** The mailboxes a filter names: an AND's first condition holds them, and an OR lists them. */
 private fun mailboxesIn(filter: JsonObject): Set<String> {

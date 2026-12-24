@@ -60,7 +60,7 @@ fun InboxScreen(
     messageActions: MessageActions? = null,
 ) {
     val state = rememberInboxState(context.defaultSearch)
-    val inbox = rememberShipmentInbox(messages, context.rowLook, !state.searching && state.folderPill == null)
+    val inbox = rememberShipmentInbox(messages, context.rowLook, context.groupsParcels(state))
     val rows = rememberInboxRows(inbox.messages, messageActions, context.onOpenDraft, context.opening)
     val filters = context.filters ?: remember { InboxFilterState() }
     val sorted = rememberCategoryView(context, state, inbox.messages, status, filters)
@@ -121,6 +121,10 @@ fun InboxScreen(
         InboxLayers(page, state, headerActions, rows, messageActions, dateFormatter)
     }
 }
+
+/** Whether a delivery's mails share one row here, which a search and a folder pill never do. */
+private fun InboxContext.groupsParcels(state: InboxState): Boolean =
+    !state.searching && state.folderPill == null && filterOptions.kind.groupsParcels
 
 /** The page's search state; a new default, such as folders added to the Inbox, starts a fresh search from it. */
 @Composable

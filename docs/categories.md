@@ -139,6 +139,8 @@ each with its unread count, then the user's own pills. One category is selected 
 the selected one returns to Primary. The selection only narrows the Inbox's own list: search and
 folder pills show all of their mail, and folder pages have no category pills or category entries
 in the Read view's ⋯ menu. A conversation's category is that of its newest email in the Inbox.
+A [ticket on top](inbox.md#tickets-on-top) shows on Primary as well as on its own pill, and both
+count it.
 
 A pill shows only its share of the loaded pages, so it loads older pages while they add rows to
 it, and an [empty list](inbox.md) loads by itself. After three pages in a row add nothing, the pill stops

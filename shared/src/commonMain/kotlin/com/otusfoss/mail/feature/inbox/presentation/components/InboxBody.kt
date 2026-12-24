@@ -14,9 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -32,7 +30,6 @@ import com.otusfoss.core.designsystem.shared.feedback.elements.RefreshIndicator
 import com.otusfoss.core.designsystem.shared.rows.components.dragToSelect
 import com.otusfoss.core.designsystem.shared.rows.components.rowSelection
 import com.otusfoss.core.designsystem.shared.swipe.components.SwipeActions
-import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.InboxTokens
@@ -103,7 +100,7 @@ private fun ConversationList(
                 bottom = InboxTokens.pageInset + frame.bottomInset,
             ),
     ) {
-        listNotices(status, frame)
+        item(key = ABOVE_ROWS_KEY) { AboveRows(status.notice, frame.strips, frame.nudge) }
         itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
             val model =
                 remember(message, frame.look, dateFormatter, today, mixed) {
@@ -112,32 +109,6 @@ private fun ConversationList(
             ConversationItem(message, model, ids, index, gestures, selectionSwipe)
         }
         if (status.loadingMore) loadingMoreFooter()
-    }
-}
-
-private fun LazyListScope.listNotices(
-    status: InboxStatus,
-    frame: ListFrame,
-) {
-    val notice = status.notice
-    if (notice != null) {
-        item(key = NOTICE_KEY) {
-            Text(
-                notice,
-                Modifier.padding(horizontal = InboxTokens.pageInset + InboxTokens.rowPadding),
-                color = OtusColors.text2,
-                fontSize = InboxTokens.metadataSize,
-            )
-        }
-    }
-    items(frame.strips, key = { "$STRIP_KEY${it.id}" }) { strip ->
-        ListStripBanner(strip, Modifier.animateItem(motionTween(), motionTween(), motionTween()))
-    }
-    val nudge = frame.nudge
-    if (nudge != null) {
-        item(key = NUDGE_KEY) {
-            ListNudgeCard(nudge, Modifier.animateItem(motionTween(), motionTween(), motionTween()))
-        }
     }
 }
 
@@ -191,13 +162,12 @@ private fun LazyItemScope.ConversationItem(
             selection = selection,
             hold = gestures.hold(message),
             onCodeCopied = { gestures.codeCopied(message, model.read) },
+            onDate = { gestures.onDate(message, it) },
         ) { gestures.tap(message) }
     }
 }
 
-private const val STRIP_KEY = "strip-"
-private const val NUDGE_KEY = "folder-color-nudge"
-private const val NOTICE_KEY = "load-notice"
+private const val ABOVE_ROWS_KEY = "above-rows"
 private const val LOADING_MORE_KEY = "loading-more"
 
 @Composable
@@ -242,7 +212,7 @@ internal fun InboxEmptyState(
                 status.connected -> context.emptyHint
                 else -> "Connect an account in Settings to see your mail."
             },
-        icon = if (searching) Res.drawable.symbol_search else Res.drawable.symbol_inbox,
+        icon = if (searching) Res.drawable.symbol_search else context.emptyIcon,
         actionLabel = "Clear search and filters".takeIf { filtered },
         onAction = onReset,
     )

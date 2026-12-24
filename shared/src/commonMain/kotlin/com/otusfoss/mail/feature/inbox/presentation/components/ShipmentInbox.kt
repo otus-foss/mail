@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import com.otusfoss.mail.core.codes.domain.previewCode
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.tracking.domain.Shipment
 import com.otusfoss.mail.core.tracking.domain.mayHaveShipment
@@ -49,7 +50,7 @@ private fun rememberShipment(
     message: MailMessage,
     look: RowLook,
 ): Shipment? {
-    val code = remember(message.subject, message.preview, message.body) { look.previewCode(message) }
+    val code = remember(message.subject, message.preview, message.body) { message.previewCode() }
     if (code != null) return null
     val preview =
         remember(message.sender, message.subject, message.preview, message.body) {

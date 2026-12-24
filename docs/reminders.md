@@ -10,8 +10,24 @@ device shows the mail as always.
   swipes, and the selection bar can offer it. No default bar holds it. It opens a sheet with the
   ready-made times of [Send later](compose.md#schedule-send), or a date and time within a year.
   When the mail already waits, its time is checked and **Remove reminder** takes the reminder back.
+  An open sheet follows the clock: a time that passes leaves it, the times of the next day come,
+  and the first time the picker offers moves on.
+- A mail with a due date, renewal, or trial's end also has **Remind me** on its
+  [item](dates.md#the-item), or **Change** once it waits. All of them act on the same reminder.
+- When the sheet opens for one such mail, **The day before** leads the ready-made times: 8:00 on the
+  day before the date the open mail names, or from a list the date the row names, while that is still
+  ahead. A list reads the row as it stands, so a mail that arrives while the sheet is open and moves
+  or settles the date changes the offer too. A code, parcel, or invite in the date's
+  place keeps the offer, since the date still counts and the row names its day. A mail with no
+  deadline that counts gets none. Another ready-made time at the same moment is left out. Several
+  mails, a ticket, a draft, and Send later get none. Changing the date moves this offer and leaves a
+  reminder already set as it is, also while the sheet is open. A date that goes takes the row with
+  it, and the rows under it slide up.
 - Once the reminder is saved, a toast says when the mail comes back, such as "Reminds you today,
   18:00". Undo takes the reminder back, or brings back the one it replaced.
+- A reminder's day reads the same in the toast, the sheet, the open mail, and the Reminders page:
+  weekday, day, and month, as in "Thu 28 Jan". It names the year only when the day is in another
+  year and six months or more ahead.
 - While a mail waits, the Inbox list leaves its conversation out. Its folder's page, filters, and
   search still show it, and unread counts still count it. A new reply in the conversation shows it
   again at once, and the reminder stays.
@@ -60,6 +76,9 @@ sent mail then has a reminder like any other, with its own reason. It differs in
 - Deleting the mail, or moving it to Trash or Spam, drops its reminder without a word. Undo brings it
   back, as does a change the server refuses.
 - Mail that came back drops it once it leaves the Inbox, here or on another device.
+- Archive on mail that came back and lies outside the Inbox only takes it off the list and drops
+  it, with **Undo**. When its [ticket holds it on top](inbox.md#putting-a-ticket-away), the same
+  Archive puts that away too.
 - A draft that was sent, scheduled, or discarded drops it. Undo of a send or a discard keeps it.
 - Removing an account drops all of its reminders.
 - Setting a reminder again replaces the earlier one. A conversation has one reminder, and one more for
@@ -84,14 +103,26 @@ sent mail then has a reminder like any other, with its own reason. It differs in
   device. Mail neither knows yet, as offline, stays waiting and is looked up again 15 minutes later.
   It posts the notification before it saves the return, so a process that ends in between repeats a
   notification instead of losing it.
+- `ReminderChoice` is what the app's one sheet asks. Its caller may add a `ReadyTime` to the
+  ready-made ones, which is how the day before gets there while the sheet knows nothing of dates.
+  The sheet asks for it while it composes, so the row follows what it is worked out from.
+  For a list, `MailDates.dayBefore` reads it off the row. The open mail passes the day before the
+  date that counts for its conversation, which includes mail that came after the list loaded. Its
+  item reads its conversation's time through `ReminderTime`.
 - `ReminderEdits` observes the user's changes to mail and drops or restores reminders with them.
 - `DraftFollower` keeps a reminder on its draft. Every save stores a draft as a new Email, so
   `DeviceDrafts`, Write, and the sender tell the reminders each new id.
 
 Two `MailSource` decorators in `feature/inbox/data` change the lists. `RemindedMailSource` hides and
-places mail in the Inbox's own list only, and `RemindersSource` is the Reminders page. Both read
-single rows with `MailSource.rowsOf`, from the device's cache first and then brought up to date by the
-server, and place them with `MailMessage.placedBy`, which `searchMessages` sorts by.
+places mail in the Inbox's own list only, and `RemindersSource` is the Reminders page, which shares
+`DevicePageSource` with [the Upcoming page](dates.md#the-upcoming-page).
+`RemindedMailSource` works on the rows of `DatedMailSource`, which puts
+[tickets on top](inbox.md#tickets-on-top), so a waiting ticket is hidden too. Both read
+single rows with `MailSource.rowsOf`, from the device's cache first and then from the server, and
+place them with `MailMessage.placedBy`, which `SearchableMail` sorts by. The Reminders page brings
+each login's mail up to date for them. The Inbox's own load has just done that, so there only mail
+the device lacks is asked for. A row shows from the Inbox, else the Archive, else another folder
+outside Trash and Spam, with Sent, Drafts, and Scheduled last.
 
 ## Notifications
 
@@ -112,7 +143,9 @@ A reminder's notification uses the "New mail" channel, look, preview settings, a
 preview settings of the addresses the mail went to count, and a mail whose recipients Mail does not
 know shows only "New mail" while any address of its account has that choice. Tapping the notification
 of a sent mail opens its conversation in the Inbox, and Reply answers the mail it names. Mail
-outside the inbox offers no Archive button, and a draft no buttons at all. It
+outside the inbox offers no Archive button, and a draft no buttons at all. A
+[one-time code](codes.md) is offered as on new mail and [ends](notifications.md#buttons) as in a
+list, so mail that comes back days later offers no dead code. It
 [stays while the mail is only read](notifications.md#removing-alerts), and goes once the mail is opened
 here, moved out of the inbox, or deleted.
 

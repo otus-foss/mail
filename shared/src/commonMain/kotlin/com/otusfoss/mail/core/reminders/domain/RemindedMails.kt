@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.reminders.domain
 
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailSender
+import kotlin.time.Instant
 
 /** What a reminder's notification and row need to know of its mail when the time comes. */
 data class RemindedMail(
@@ -18,6 +19,10 @@ data class RemindedMail(
     val canSend: Boolean = false,
     /** Its conversation, which mail sent from here only has once the server filed it; empty when unknown. */
     val threadId: String = "",
+    /** When it arrived, which the end of its code counts from; null for a draft only the device has. */
+    val arrived: Instant? = null,
+    /** Whether a mailing list sent it, whose mail never gives a code. */
+    val fromList: Boolean = false,
 )
 
 sealed interface MailLookup {

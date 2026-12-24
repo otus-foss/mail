@@ -108,6 +108,15 @@ class MailSettingsIndexTest {
     }
 
     @Test
+    fun findingDatesInMailIsFoundByWhatItIsFor() {
+        listOf("Find dates in mail", "deadlines", "bills", "reminders").forEach { query ->
+            val found = index().search(query).map { it.title }
+            assertTrue("Find dates in mail" in found, "$query found $found")
+        }
+        assertEquals(listOf("Mail behavior"), index().path("Find dates in mail"))
+    }
+
+    @Test
     fun storageAndHowLongMailStaysAreFound() {
         assertEquals(listOf("Mail behavior"), index().path("Storage"))
         listOf("keep mail", "90 days", "Everything").forEach { query ->

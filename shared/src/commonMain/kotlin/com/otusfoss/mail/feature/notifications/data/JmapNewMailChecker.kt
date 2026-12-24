@@ -35,6 +35,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Reads `Email/changes` since each login's saved state (RFC 8620, section 5.2) and reports created
@@ -50,6 +52,9 @@ class JmapNewMailChecker(
     private val states: DeviceStore<String, String>,
     /** The user's phone rules for alerts; without them, only inbox mail alerts. */
     private val alertRules: AlertRules = AlertRules.InboxOnly,
+    private val now: () -> Instant = { Clock.System.now() },
+    /** Whether Find dates in mail is on, which gives the alerts of codes their end. */
+    private val findDates: () -> Boolean = { false },
 ) : NewMailChecker {
     override suspend fun check(alerts: MailAlerts): Unit = updating.withLock { checkNow(alerts) }
 
@@ -194,15 +199,19 @@ class JmapNewMailChecker(
                     ?.capabilities
                     .orEmpty()
         val alertable = alertableIds(folders)
-        return response[emails]
-            .list
-            .filter { it.waitsIn(alertable) }
-            .filterNot { it.threadId in muted }
-            .mapNotNull { email ->
-                alertRules
-                    .level(email.alertFacts(account.login.id, inboxes))
-                    ?.let { email.toNewMail(account).copy(mailboxRoles = roles, canSend = canSend, level = it) }
-            }
+        val dates = findDates()
+        val alerted =
+            response[emails]
+                .list
+                .filter { it.waitsIn(alertable) }
+                .filterNot { it.threadId in muted }
+                .mapNotNull { email ->
+                    alertRules.level(email.alertFacts(account.login.id, inboxes))?.let { level ->
+                        email to
+                            email.toNewMail(account, dates).copy(mailboxRoles = roles, canSend = canSend, level = level)
+                    }
+                }
+        return if (dates) AlertCodeLifetimes(account, now()).added(alerted) else alerted.map { it.second }
     }
 
     /**

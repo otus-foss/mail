@@ -10,16 +10,23 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
 - Mailboxes, with their counts.
 - Emails with the properties a list row shows, and the smaller member emails a conversation counts.
 - Threads, as lists of email ids.
-- Bodies of opened messages: their text and HTML body values. The Inbox and each opened folder
-  page also save the bodies of their first 20 rows ahead, each up to 256 kB, so they open without a
-  download and offline. Settings › Mail
+- Bodies of opened messages: the values of their text and HTML body parts, never the content of an
+  attached file, a text file's neither. The Inbox and each opened folder page also save the bodies
+  of their first 20 rows ahead, so they open without a download and offline. A body with more than
+  256 kB of text waits until it is opened; the size of images and files does not count, since their
+  content does not come with a body. Settings › Mail
   behavior › **Download mail ahead** limits that to networks that are not metered or turns it off,
   and Android's Data Saver stops it whatever the setting.
 - Address books and contact cards of every account the login reaches, by account and id.
-- Sync values per login, such as the `Email` and `Thread` states and the loaded listings, and
-  each contacts account's name, sharing, and `AddressBook` and `ContactCard` states.
+- Sync values per login, such as the `Email` and `Thread` states and the loaded listings, where
+  [reading ahead](dates.md#reading-ahead) stands, and each contacts account's name, sharing, and
+  `AddressBook` and `ContactCard` states.
 - The Inbox category of each listed email, with its reasons and the classifier's version; see
   [categories](categories.md).
+- What the device found in each saved body, and in each mail it
+  [read ahead](dates.md#reading-ahead) without keeping the body: its dates, the verified sender's
+  registrable domain, the finder's version, and the blob id of a calendar file with what the server
+  read in it; see [dates](dates.md#what-is-kept).
 - The newsletter mail the last [Subscriptions](subscriptions.md) load found, replaced by each one.
 - Each login's identities with their signatures, so Write offers the From addresses and signs a
   message offline, and Settings › Signatures lists them. A load that the server answers replaces
@@ -66,7 +73,9 @@ serves the cache, every store, and the image cache.
   in parallel, off the UI thread (`mapInParallel`). A write is sealed before its transaction opens.
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
   [reminders](reminders.md), waiting contact changes, folder settings, address pins, saved views,
-  mail states, templates, push subscriptions, a sign-in that waits for the browser, and the image
+  the [dates](dates.md) the user changed, removed, put away, or put in the calendar, where
+  [reading ahead](dates.md#reading-ahead) stands, mail states, templates, push subscriptions, a
+  sign-in that waits for the browser, and the image
   relay's queue, states, and data count, whose image addresses name the recipient to senders, and
   its unspent Privacy Pass tokens, which are written at once. A store is kept as one sealed value,
   so its keys are hidden too. The own relay's static token is a credential and lives apart, like
@@ -303,6 +312,12 @@ At each start the app removes the cached bodies and Inbox categories of mail old
 keeps (`trimCache` in `app/MailCacheUpkeep.kt`). Choosing a shorter time does the same when the
 choice sheet closes. A longer time keeps from then on and downloads nothing. Opening a trimmed
 message fetches its body again, and a list that shows it sorts it again.
+
+Records of a mail's dates have times of their own, whatever an account keeps: one that only tells
+of a code goes 90 days after its mail arrived, and the others five years later. The user's changes to
+dates go 90 days after the last day they named, five years later for a removal, once the record of
+their mail is gone too; see [dates](dates.md#how-long). A list that finds the server no longer has a
+dated mail removes its record and body.
 
 What a trim leaves:
 

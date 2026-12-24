@@ -46,6 +46,7 @@ import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.rememberMoveChoice
 import com.otusfoss.mail.core.messages.presentation.shortLabel
 import com.otusfoss.mail.core.newsletters.presentation.components.UnsubscribeWebPrompt
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.presentation.HeaderShrink
 import com.otusfoss.mail.feature.read.presentation.PageScroll
 import com.otusfoss.mail.feature.read.presentation.ReadContext
@@ -63,6 +64,7 @@ import com.otusfoss.mail.feature.read.presentation.components.ReadQuickView
 import com.otusfoss.mail.feature.read.presentation.components.ReadSheets
 import com.otusfoss.mail.feature.read.presentation.components.ReadTop
 import com.otusfoss.mail.feature.read.presentation.components.ReadTopText
+import com.otusfoss.mail.feature.read.presentation.components.dateReminder
 import com.otusfoss.mail.feature.read.presentation.components.pageExtras
 import com.otusfoss.mail.feature.read.presentation.components.readDetailsHeight
 import com.otusfoss.mail.feature.read.presentation.components.rememberLineActions
@@ -104,12 +106,12 @@ fun MessageScreen(
     val confirmation = rememberConfirmation()
     val look = rememberPageLook(read, state, message)
     val act = rememberLineActions(read)
-    val readActions = rememberReadActions(parts, page, parts.pageExtras(page, look, act))
+    val readActions = rememberReadActions(parts, page, parts.pageExtras(page, look, act), look.folders)
     val menu =
         rememberReadMenu(parts, look, readActions, page, index) { action ->
             confirmation.run(action.confirm) { parts.perform(action) }
         }
-    val today = remember { read.display.today() }
+    val today = read.display.today()
     var barPadding by remember { mutableStateOf(PaddingValues()) }
     val turnTo = rememberPageTurn(pager)
     val delete =
@@ -117,7 +119,7 @@ fun MessageScreen(
             { confirmation.run(action.confirm) { parts.perform(action) } }
         }
     val source = ReadLineSource(parts.row, look.folders, read.replies.own, today, delete)
-    val lines = PageLines(state, source, act, look, turnTo)
+    val lines = PageLines(state, source, act, look, parts.dateReminder(readActions.subject), turnTo)
     PageSurface {
         ActionBarHost(
             bar = readActions.bar?.let { bar -> { ReadActionBar(bar, page, read.replies.own, parts::perform) } },
@@ -240,7 +242,8 @@ private fun ObserveConversation(
     val updates = message.shipmentPages
     LaunchedEffect(message.id, updates.map { it.id }) {
         val checkpoint = edits?.checkpoint()
-        val found = updates.ifEmpty { read.loads.pages.messages(message) }
+        val found =
+            if (updates.isEmpty()) read.loads.pages.load(message) else ConversationPages(updates, complete = true)
         state.showPages(found, checkpoint?.let(edits::since).orEmpty())?.let { pager.scrollToPage(it) }
     }
     LaunchedEffect(message.id, updates.isEmpty()) {

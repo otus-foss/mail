@@ -94,4 +94,29 @@ class PreviewChoicesTest {
         assertEquals(NotificationPreviews.Device, claimed.forMail("other", listOf("secret@home")))
         assertEquals(NotificationPreviews.Hidden, claimed.forMail("work", listOf("me@home")))
     }
+
+    @Test
+    fun unknownAddressesCountEveryChoiceThatHides() {
+        val choosing =
+            PreviewChoices()
+                .withAddress("home", "ada@example.org", NotificationPreviews.Hidden)
+                .withAddress("work", "ada@example.org", NotificationPreviews.Device)
+
+        assertEquals(NotificationPreviews.Device, choosing.forMail("home", emptyList()))
+        assertEquals(NotificationPreviews.Hidden, choosing.forMail("home", null))
+        // Another login's choice and a choice that shows hide nothing.
+        assertEquals(NotificationPreviews.Device, choosing.forMail("work", null))
+
+        val quietLogin =
+            PreviewChoices()
+                .withLogin("home", NotificationPreviews.Hidden)
+                .withAddress("home", "ada@example.org", NotificationPreviews.Device)
+
+        assertEquals(NotificationPreviews.Device, quietLogin.forMail("home", listOf("ada@example.org")))
+        assertEquals(NotificationPreviews.Hidden, quietLogin.forMail("home", null))
+
+        val unclaimed = PreviewChoices(unclaimed = mapOf("ada@example.org" to NotificationPreviews.Hidden))
+
+        assertEquals(NotificationPreviews.Hidden, unclaimed.forMail("home", null))
+    }
 }

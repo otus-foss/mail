@@ -22,7 +22,7 @@ class PanelSelectionTest {
             selected = selected,
             previewed = null,
             gestures = RowGestures(null, selected, { _, _ -> }, {}, {}, PreviewHold()) {},
-            moveChoice = MoveChoice {},
+            sheets = RowSheets(MoveChoice {}, DateChoice()),
             selectAll = { picked = it },
             close = {},
         )
