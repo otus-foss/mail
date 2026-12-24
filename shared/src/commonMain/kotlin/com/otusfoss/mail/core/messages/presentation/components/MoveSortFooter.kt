@@ -31,7 +31,7 @@ internal fun MoveSortFooter(sorting: MoveSorting) {
     LineSlot(rule) { chosen -> NewRule(chosen, onChange = { choosing = true }) }
     if (choosing && rule != null) {
         ChoiceSheet(
-            "Sort mail that…",
+            "Sort mail that",
             ChoiceOptions(future.choices, rule),
             row = { ChoiceRow(it.value, it.detail, person = it.person?.namedByAddress, keyword = it.keyword) },
             onSelect = sorting.onChoose,
