@@ -2,10 +2,12 @@ package com.otusfoss.mail.feature.contacts.presentation.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Text
+import androidx.compose.material.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,14 +15,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_add
-import com.otusfoss.core.designsystem.resources.symbol_label
-import com.otusfoss.core.designsystem.shared.controls.elements.PlainAction
+import com.otusfoss.core.designsystem.resources.symbol_close
+import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
+import com.otusfoss.core.designsystem.shared.controls.elements.IconButtonLook
+import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmDialog
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
-import com.otusfoss.core.designsystem.shared.rows.elements.RowButton
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
+import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
+import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 
 /**
  * Adds custom labels and lists the ones in use with how many saved cards use each, including labels
@@ -39,10 +44,10 @@ internal fun LabelsSheet(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .sheetBodyInset(),
+                .sheetRowInset()
+                .padding(bottom = SheetTokens.inset),
         ) {
-            PlainAction("New label", Res.drawable.symbol_add, onNew, Modifier.fillMaxWidth())
-            if (labels.names.isEmpty()) Text("No custom labels yet.", color = OtusColors.text2)
+            if (labels.names.isEmpty()) PageNote("No custom labels yet.")
             labels.names.forEach { name ->
                 val uses = labels.uses(name)
                 SettingRow(
@@ -54,9 +59,9 @@ internal fun LabelsSheet(
                             1 -> "On 1 card"
                             else -> "On $uses cards"
                         },
-                    icon = Res.drawable.symbol_label,
-                ) { RowButton("Delete", { deleting = name }, accessibilityLabel = "Delete $name") }
+                ) { DeleteLabelButton(name) { deleting = name } }
             }
+            SettingRow("New label", onNew, icon = Res.drawable.symbol_add)
         }
     }
     val name = deleting ?: return
@@ -77,4 +82,15 @@ internal fun LabelsSheet(
         },
         onDismiss = { deleting = null },
     )
+}
+
+/** The quiet ✕ at a label's end, which asks before it deletes. */
+@Composable
+private fun DeleteLabelButton(
+    name: String,
+    onDelete: () -> Unit,
+) {
+    IconButton("Delete $name", onDelete, look = IconButtonLook.Bare) {
+        CompositionLocalProvider(LocalContentColor provides OtusColors.text2) { Symbol(Res.drawable.symbol_close) }
+    }
 }

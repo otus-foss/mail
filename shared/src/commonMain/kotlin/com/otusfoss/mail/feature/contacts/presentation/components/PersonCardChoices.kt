@@ -20,7 +20,7 @@ import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
-import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
+import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
@@ -42,7 +42,7 @@ internal fun SameNameOptions(
     onNew: () -> Unit,
 ) {
     PersonAddress(person.address)
-    SectionCaption("Maybe already in your contacts", Modifier.sheetRowInset())
+    RowCaption("Maybe already in your contacts", Modifier.sheetRowInset())
     CardRow(match) { onOpen(match.key) }
     ActionButton(
         "Add this address there",

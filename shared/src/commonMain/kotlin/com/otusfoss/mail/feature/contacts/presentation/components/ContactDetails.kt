@@ -14,22 +14,20 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_cake
 import com.otusfoss.core.designsystem.resources.symbol_call
 import com.otusfoss.core.designsystem.resources.symbol_cloud_off
-import com.otusfoss.core.designsystem.resources.symbol_drive_file_move
 import com.otusfoss.core.designsystem.resources.symbol_group
 import com.otusfoss.core.designsystem.resources.symbol_group_remove
 import com.otusfoss.core.designsystem.resources.symbol_notes
 import com.otusfoss.core.designsystem.shared.contacts.components.ContactEntry
 import com.otusfoss.core.designsystem.shared.contacts.components.ContactHeader
-import com.otusfoss.core.designsystem.shared.contacts.components.ContactValueRow
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
-import com.otusfoss.core.designsystem.shared.feedback.components.InfoStrip
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsMenu
 import com.otusfoss.core.designsystem.shared.pages.components.PageNote
 import com.otusfoss.core.designsystem.shared.rows.components.EntryTaps
-import com.otusfoss.core.designsystem.shared.rows.components.RowGroup
-import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
-import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
+import com.otusfoss.core.designsystem.shared.rows.elements.RowButton
+import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
+import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
+import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.CardSync
@@ -61,13 +59,13 @@ internal fun ContactDetails(
     onEditAvatar: (() -> Unit)? = null,
 ) {
     val person = facts.person
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(PageTokens.rowGap)) {
-        RefusedStrip(facts, onSaveElsewhere)
+    Column(modifier) {
+        RefusedRow(facts, onSaveElsewhere)
         ContactHeader(person.avatar, listOfNotNull(person.main.role), onEdit = onEditAvatar)
         if (facts.ownAvatar) PageNote("This is you. Mail shows this avatar wherever your address appears.")
-        Section("Email", emailRows(person, onWriteTo))
-        Section("Details", detailRows(facts, onCopyNumber))
-        Section("Saved in", savedInRows(facts, onOpen))
+        EmailRows(person, onWriteTo)
+        DetailRows(facts, onCopyNumber)
+        SavedInRows(facts, onOpen)
         if (person.cards.size > 1) {
             PageNote("Shown as one person. The cards stay separate on your server.")
         }
@@ -76,97 +74,82 @@ internal fun ContactDetails(
 
 /** Says a change was not saved and why, offering another book when one can take the card. */
 @Composable
-private fun RefusedStrip(
+private fun RefusedRow(
     facts: PersonFacts,
     onSaveElsewhere: () -> Unit,
 ) {
     val reason = facts.person.cards.firstNotNullOfOrNull { (it.sync as? CardSync.Refused)?.reason } ?: return
-    InfoStrip(
-        Res.drawable.symbol_cloud_off,
-        "Not saved",
-        reason.text(),
-        facts.saveElsewhere?.let {
-            UiAction("Save to ${it.name}", Res.drawable.symbol_drive_file_move, onClick = onSaveElsewhere)
-        },
-    )
+    SettingRow("Not saved", onClick = null, description = reason.text(), icon = Res.drawable.symbol_cloud_off) {
+        facts.saveElsewhere?.let { RowButton("Save to ${it.name}", onSaveElsewhere) }
+    }
 }
 
-/** One row per address, each writing to it. */
-private fun emailRows(
+/** One row per address, each writing to it. With several, the one Mail fills in first says so. */
+@Composable
+private fun EmailRows(
     person: ContactPerson,
     onWriteTo: (String) -> Unit,
-): List<@Composable () -> Unit> {
-    // With several addresses, the primary one, which Mail fills in first, stands out.
-    val primary = person.emails.firstOrNull()?.takeIf { person.emails.size > 1 }
-    return person.emails.map { email ->
-        {
-            ContactValueRow(
-                email.value,
-                "Primary".takeIf { email == primary },
-                label = email.label.text,
-                highlighted = email == primary,
-                onClick = { onWriteTo(email.value) },
-            )
-        }
+) {
+    if (person.emails.isEmpty()) return
+    val primary = person.emails.first().takeIf { person.emails.size > 1 }
+    RowCaption("Email")
+    person.emails.forEach { email ->
+        SettingRow(
+            email.value,
+            onClick = { onWriteTo(email.value) },
+            description = "Primary".takeIf { email == primary },
+        ) { ValueButton(email.label.text) }
     }
 }
 
 /** Numbers, birthday, groups, and note, each marked by its icon; tapping a number copies it. */
-private fun detailRows(
+@Composable
+private fun DetailRows(
     facts: PersonFacts,
     onCopyNumber: (String) -> Unit,
-): List<@Composable () -> Unit> {
+) {
     val cards = facts.person.cards.map { it.card }
-    val birthday = cards.firstNotNullOfOrNull { it.birthday }
-    val note = cards.firstNotNullOfOrNull { it.firstNote }
-    return buildList {
-        facts.person.cards.flatMap { it.phones }.distinctBy { it.value }.forEach { phone ->
-            add {
-                ContactValueRow(
-                    formatPhone(phone.value),
-                    null,
-                    icon = Res.drawable.symbol_call,
-                    label = phone.label.text,
-                    onClick = { onCopyNumber(phone.value) },
-                )
-            }
-        }
-        if (birthday != null) add { ContactValueRow(birthday.text(), null, icon = Res.drawable.symbol_cake) }
-        if (facts.groups.isNotEmpty()) {
-            val names = facts.groups.joinToString(", ") { it.displayName }
-            add { ContactValueRow(names, null, icon = Res.drawable.symbol_group) }
-        }
-        if (note != null) add { ContactValueRow(note, null, icon = Res.drawable.symbol_notes) }
+    val phones =
+        facts.person.cards
+            .flatMap { it.phones }
+            .distinctBy { it.value }
+    val others =
+        listOfNotNull(
+            cards.firstNotNullOfOrNull { it.birthday }?.let { Res.drawable.symbol_cake to it.text() },
+            facts.groups
+                .takeIf { it.isNotEmpty() }
+                ?.let { groups -> Res.drawable.symbol_group to groups.joinToString(", ") { it.displayName } },
+            cards.firstNotNullOfOrNull { it.firstNote }?.let { Res.drawable.symbol_notes to it },
+        )
+    if (phones.isEmpty() && others.isEmpty()) return
+    RowCaption("Details")
+    phones.forEach { phone ->
+        SettingRow(
+            formatPhone(phone.value),
+            onClick = { onCopyNumber(phone.value) },
+            icon = Res.drawable.symbol_call,
+        ) { ValueButton(phone.label.text) }
     }
+    others.forEach { (icon, text) -> SettingRow(text, onClick = null, icon = icon) }
 }
 
 /** Each book holding a card; with several cards, tapping one opens that card alone. */
-private fun savedInRows(
+@Composable
+private fun SavedInRows(
     facts: PersonFacts,
     onOpen: (CardKey) -> Unit,
-): List<@Composable () -> Unit> {
-    val person = facts.person
-    return person.cards.flatMap { card -> facts.booksOf(card).map { card to it } }.map { (card, book) ->
-        {
-            ContactValueRow(
-                book.name,
-                listOfNotNull(book.owner(), "Read-only".takeUnless { book.canWrite }).joinToString(" · "),
-                icon = book.icon,
-                onClick = { onOpen(card.key) }.takeIf { person.cards.size > 1 },
-            )
-        }
-    }
-}
-
-/** A [SectionCaption] over [rows] in a raised group; nothing without rows. */
-@Composable
-private fun Section(
-    title: String,
-    rows: List<@Composable () -> Unit>,
 ) {
-    if (rows.isEmpty()) return
-    SectionCaption(title)
-    RowGroup(rows, raised = true)
+    val cards = facts.person.cards
+    val saved = cards.flatMap { card -> facts.booksOf(card).map { card to it } }
+    if (saved.isEmpty()) return
+    RowCaption("Saved in")
+    saved.forEach { (card, book) ->
+        SettingRow(
+            book.name,
+            onClick = { onOpen(card.key) }.takeIf { cards.size > 1 },
+            description = listOfNotNull(book.owner(), "Read-only".takeUnless { book.canWrite }).joinToString(" · "),
+        )
+    }
 }
 
 /**
@@ -182,7 +165,7 @@ internal fun GroupMembers(
     modifier: Modifier = Modifier,
     onEditAvatar: (() -> Unit)? = null,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(PageTokens.rowGap)) {
+    Column(modifier) {
         ContactHeader(
             group.groupAvatar,
             listOf(peopleCount(members.size)),
