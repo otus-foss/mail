@@ -15,7 +15,6 @@ import com.otusfoss.mail.feature.inbox.presentation.key
 /** What a row of the main page shows at its end, whether the user [set] it, and how it is [spoken]. */
 internal data class FilterRowValue(
     val text: String,
-    val set: Boolean,
     val spoken: String = text,
 )
 
@@ -24,8 +23,8 @@ internal fun accountValue(
     draft: InboxFilters,
     options: FilterOptions,
 ): FilterRowValue =
-    draft.account?.let { id -> FilterRowValue(options.accountName(id), set = true) }
-        ?: FilterRowValue("All", set = false)
+    draft.account?.let { id -> FilterRowValue(options.accountName(id)) }
+        ?: FilterRowValue("All")
 
 /**
  * "Any", the folders a search starts from among [defaultFolders], "All folders" once a search
@@ -45,14 +44,14 @@ internal fun foldersValue(
                 draft.allFolders -> "All folders"
                 else -> "Any"
             }
-        return FilterRowValue(text, set = changed)
+        return FilterRowValue(text)
     }
     val names = folders.map { options.folderLabel(it).name }
     val others = folders.size - 1
     return when {
-        others == 0 -> FilterRowValue(names.first(), set = changed)
-        !changed && names.distinct().size == 1 -> FilterRowValue(names.first(), set = false)
-        else -> FilterRowValue("${names.first()} +$others", set = changed, spoken = "${names.first()} and $others more")
+        others == 0 -> FilterRowValue(names.first())
+        !changed && names.distinct().size == 1 -> FilterRowValue(names.first())
+        else -> FilterRowValue("${names.first()} +$others", spoken = "${names.first()} and $others more")
     }
 }
 

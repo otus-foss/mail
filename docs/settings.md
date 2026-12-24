@@ -36,8 +36,10 @@ left, the control on the right, and large section titles. Search covers every pa
     [the color theme](design.md#colors-from-one-hue).
   - **Mail list** previews a row, then sets **Size** (Comfortable by default, or Compact), **Show
     sender**, **Order**, **Preview**, and **Folder icons** under **Rows**, and the date **Style**
-    and **Show this year** under **Dates**. Order and Preview only apply while the sender shows,
-    so they wait, disabled, below Show sender.
+    and **Show this year** under **Dates**. **Relative** and **Full date** name the month, as
+    "Oct 8", and each has a numeric form in the date format. Relative without this year's year is
+    the default. Order and Preview only apply while the sender shows, so they wait, disabled, below
+    Show sender.
   - **Date format** shows the pattern in a `ValueButton`, with an example date below the title,
     and **Animations** chooses Instant, Slow, Regular, or Fast; both open a `ChoiceSheet`.
 - **Mail behavior** (`MailBehaviorScreen`) holds how Mail acts, in the order the user meets it:

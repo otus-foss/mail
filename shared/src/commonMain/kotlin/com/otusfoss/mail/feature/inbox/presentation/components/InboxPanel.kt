@@ -81,7 +81,7 @@ fun InboxPanel(
                 look.filters,
                 actions.onOpenFilters,
                 Modifier.focusRequester(look.filters.button),
-                IconButtonLook.Outlined,
+                IconButtonLook.Filled,
             )
         },
         chips = { InboxPanelChips(searchChips, search, context, dateFormatter, selection, actions, look) },
