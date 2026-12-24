@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import com.otusfoss.core.avatar.ResolvedAvatar
 import com.otusfoss.core.avatar.generatedAvatar
 import com.otusfoss.core.avatar.ui.presentation.toChipAvatar

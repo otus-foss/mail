@@ -3,6 +3,7 @@ package com.otusfoss.mail
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -40,15 +41,15 @@ class RuleDraftRecreationTest {
         tap("Add rule")
         tap("Add action")
         compose.onNode(hasText("Receipts") and hasClickAction()).performClick()
-        compose.waitForNode(hasText("File into") and hasText("Receipts"))
+        compose.waitForNode(hasText("File into Receipts"))
         tap("Add condition")
         compose.waitForNode(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performTextInput("grace@example.org")
         scenario.recreate()
         compose.waitForNode(hasSetTextAction() and hasText("grace@example.org"))
-        compose.onNodeWithText("Add").performClick()
-        compose.waitForNode(hasText("grace@example.org") and hasClickAction())
-        compose.onNode(hasText("File into") and hasText("Receipts")).assertExists()
+        compose.onNode(hasText("Add") and isEnabled()).performClick()
+        compose.waitForNode(hasText("From grace@example.org"))
+        compose.onNode(hasText("File into Receipts")).assertExists()
     }
 
     @Test
@@ -64,7 +65,7 @@ class RuleDraftRecreationTest {
         launchApp(server.services()).use {
             openSettings("Receipts")
             tap("Add rule")
-            compose.waitForNode(hasText("File into") and hasText("Receipts"))
+            compose.waitForNode(hasText("File into Receipts"))
             tap("Add condition")
             compose.waitForNode(hasSetTextAction())
             compose.onNode(hasSetTextAction()).performTextInput("grace@example.org")

@@ -2,6 +2,7 @@ package com.otusfoss.mail
 
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -38,7 +39,7 @@ class FolderActionsTest {
         }
         compose.waitForText("Welcome")
         compose.onNodeWithContentDescription("Open navigation").performClick()
-        val entry = hasContentDescription(folder, substring = true)
+        val entry = hasText(folder) and hasClickAction()
         compose.waitForNode(entry)
         compose.onNode(entry).performClick()
         compose.waitForText(subject)
