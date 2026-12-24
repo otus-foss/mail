@@ -17,7 +17,6 @@ import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.motion.MotionCurve
 import com.otusfoss.core.designsystem.theme.motion.MotionSpeed
 import com.otusfoss.core.designsystem.theme.motion.motionTween
-import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.InboxTokens
 import com.otusfoss.mail.core.messages.presentation.ListNudge
 import com.otusfoss.mail.core.messages.presentation.ListStrip
@@ -40,12 +39,10 @@ internal fun AboveRows(
         Fading(notice) { ListNotice(it) }
         seen.forEach { id ->
             key(id) {
-                Fading(strips.firstOrNull { it.id == id }) {
-                    ListStripBanner(it, Modifier.padding(top = EntryTokens.gap))
-                }
+                Fading(strips.firstOrNull { it.id == id }) { ListStripBanner(it) }
             }
         }
-        Fading(nudge) { ListNudgeCard(it, Modifier.padding(top = EntryTokens.gap)) }
+        Fading(nudge) { ListNudgeCard(it) }
     }
 }
 
@@ -72,11 +69,7 @@ private fun <T : Any> Fading(
 private fun ListNotice(notice: String) {
     Text(
         notice,
-        Modifier.padding(
-            start = InboxTokens.pageInset + InboxTokens.rowPadding,
-            top = EntryTokens.gap,
-            end = InboxTokens.pageInset + InboxTokens.rowPadding,
-        ),
+        Modifier.padding(horizontal = InboxTokens.pageInset + InboxTokens.rowPadding),
         color = OtusColors.text2,
         fontSize = InboxTokens.metadataSize,
     )
