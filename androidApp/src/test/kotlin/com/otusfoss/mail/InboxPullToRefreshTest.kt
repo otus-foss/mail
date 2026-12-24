@@ -39,7 +39,7 @@ class InboxPullToRefreshTest {
         show(emptyList())
         pull("Your inbox is empty", distance = 0.9f)
         assertEquals(1, refreshes)
-        assertEquals(listOf(HapticFeedbackType.Confirm), haptics)
+        assertEquals(listOf(HapticFeedbackType.GestureThresholdActivate), haptics)
     }
 
     @Test
