@@ -32,7 +32,7 @@ Borders are not checked. A pair counts only when the user picked one of its colo
 custom theme or an accent that is no preset, so built-in themes with a preset accent never warn.
 The warning names the worst pair and counts the rest, rounding ratios down so a pair just below
 its minimum never reads as passing. `feature/theme/presentation/LowContrast` finds the pairs and
-`LowContrastWarning` shows them with Core's `PageNotice`. **Fix** moves each failing text or accent away
+`LowContrastWarning` shows them with Core's `NoticeCard`. **Fix** moves each failing text or accent away
 from the surfaces, a step at a time, until every pair passes (`readable` in `GeneratedTheme`). The
 warning has no Fix when no text color could pass, such as text on a control as light as the text.
 
