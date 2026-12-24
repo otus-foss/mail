@@ -6,6 +6,7 @@ import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.resources.symbol_drive_file_move
 import com.otusfoss.core.designsystem.resources.symbol_edit
 import com.otusfoss.core.designsystem.resources.symbol_palette
+import com.otusfoss.core.designsystem.shared.settings.components.DependentSettings
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
@@ -34,19 +35,20 @@ internal fun FolderColorRow(
     color: String?,
     onClick: () -> Unit,
 ) {
-    val shown = FolderColor.named(color)
     SettingRow("Color", onClick, icon = Res.drawable.symbol_palette) {
-        ValueButton(shown.label, swatch = shown.tint)
+        ValueButton(FolderColor.named(color).label)
     }
 }
 
-/** Deletes the folder; while [onDelete] is null, the row says why it cannot. */
+/** Deletes the folder; while [onDelete] is null, the row is dimmed and says why it cannot. */
 @Composable
 internal fun DeleteFolderRow(onDelete: (() -> Unit)?) {
-    SettingRow(
-        "Delete folder",
-        onDelete,
-        description = "Empty its messages and subfolders first".takeIf { onDelete == null },
-        icon = Res.drawable.symbol_delete,
-    )
+    DependentSettings(enabled = onDelete != null) {
+        SettingRow(
+            "Delete folder",
+            onDelete,
+            description = "Empty its messages and subfolders first".takeIf { onDelete == null },
+            icon = Res.drawable.symbol_delete,
+        )
+    }
 }

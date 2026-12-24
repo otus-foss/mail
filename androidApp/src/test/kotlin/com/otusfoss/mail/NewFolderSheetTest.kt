@@ -47,7 +47,7 @@ class NewFolderSheetTest {
         compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("grace")
         compose.onNode(hasText("grace@example.org") and isSelectable()).performClick()
         compose.onNodeWithText("Add").performClick()
-        compose.waitForText("grace@example.org")
+        compose.waitForText("From grace@example.org")
 
         // No folder has a color yet, so the first one is preselected.
         compose.onNodeWithText("Red").performClick()

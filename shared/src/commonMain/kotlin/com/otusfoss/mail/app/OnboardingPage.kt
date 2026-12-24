@@ -9,11 +9,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.otusfoss.core.designsystem.shared.rows.components.RowDensity
+import com.otusfoss.core.settings.presentation.components.ChoiceRowSpec
 import com.otusfoss.core.settings.presentation.components.PageRowSpec
 import com.otusfoss.core.settings.presentation.components.SettingRowSpec
 import com.otusfoss.core.settings.presentation.components.SettingSpecRow
 import com.otusfoss.core.settings.presentation.components.ToggleRowSpec
+import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.settings.domain.PrivacyPreset
 import com.otusfoss.mail.core.settings.domain.privacyPreset
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
@@ -70,14 +71,7 @@ internal fun OnboardingPage(
         states.behavior,
         settings.theme,
         OnboardingSlots(
-            // The rows alone, without headings or rows that open a page, so the card stays a short list.
-            privacySettings = {
-                privacyRows(states.behavior, states.devicePrivacy) {}
-                    .flatMap { it.rows }
-                    .filterNot { it is PageRowSpec }
-                    .map { it.titleOnly() }
-                    .forEach { key(it.title) { SettingSpecRow(it, density = RowDensity.Compact) } }
-            },
+            privacySettings = { FirstRunPrivacyRows(states.behavior, states.devicePrivacy) },
             onPreset = states::applyAlertPreset,
             delivery =
                 notifications?.let {
@@ -102,6 +96,23 @@ internal fun MailStates.applyAlertPreset(preset: PrivacyPreset) {
     notifications?.choosePreviews { it.copy(all = previews) }
 }
 
-/** A switch without the line under its title, so every row of the card is one line tall. */
+/**
+ * The privacy settings inside a preset's card, without headings, explanations, or rows that open a
+ * page, so the card stays a short list. Settings explains each of them.
+ */
+@Composable
+fun FirstRunPrivacyRows(
+    state: MailBehaviorState,
+    device: DevicePrivacy,
+) = privacyRows(state, device) {}
+    .flatMap { it.rows }
+    .filterNot { it is PageRowSpec }
+    .map { it.titleOnly() }
+    .forEach { key(it.title) { SettingSpecRow(it) } }
+
 private fun SettingRowSpec.titleOnly(): SettingRowSpec =
-    if (this is ToggleRowSpec) ToggleRowSpec(title, checked, onCheckedChange, icon, info = info) else this
+    when (this) {
+        is ToggleRowSpec -> ToggleRowSpec(title, checked, onCheckedChange, icon)
+        is ChoiceRowSpec -> ChoiceRowSpec(title, value, sheet, icon = icon)
+        else -> this
+    }

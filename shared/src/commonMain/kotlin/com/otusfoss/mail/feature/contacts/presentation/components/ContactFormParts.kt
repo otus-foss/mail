@@ -23,7 +23,7 @@ import org.jetbrains.compose.resources.DrawableResource
 /**
  * The labels JSContact gives an address or number (RFC 9553, section 1.5.1): the `work` and
  * `private` contexts, none, or a free-text label. Custom labels already in use, [known], are
- * offered by name; "Labels…" opens the sheet that adds and deletes them.
+ * offered by name; "Manage labels" opens the sheet that adds and deletes them.
  */
 internal fun labelChoices(
     current: ContactLabel,
@@ -40,7 +40,7 @@ internal fun labelChoices(
         choice(ContactLabel.Personal, Res.drawable.symbol_person),
         choice(ContactLabel.Other, Res.drawable.symbol_short_text),
     ) + known.map { choice(ContactLabel.Custom(it), Res.drawable.symbol_label) } +
-        OptionsItem.Action(UiAction("Manage labels…", Res.drawable.symbol_settings, onClick = onManage), opens = true)
+        OptionsItem.Action(UiAction("Manage labels", Res.drawable.symbol_settings, onClick = onManage), opens = true)
 }
 
 /** A pill with a + that adds the field it names. */

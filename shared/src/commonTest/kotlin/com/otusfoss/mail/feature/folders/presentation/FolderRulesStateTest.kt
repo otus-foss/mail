@@ -120,7 +120,7 @@ class FolderRulesStateTest {
         return state
     }
 
-    private fun FolderRulesState.chips() = rules(projects).map { rule -> rule.chipTexts().map { it.value } }
+    private fun FolderRulesState.chips() = rules(projects).map { rule -> rule.chipLines().map { it.value.text } }
 
     @Test
     fun addingEditingAndDeletingSurviveASieveRoundTrip() =
@@ -133,7 +133,10 @@ class FolderRulesStateTest {
             advanceUntilIdle()
             state.add(projects, invoices)
             advanceUntilIdle()
-            assertEquals(listOf(listOf("jana@agency.example"), listOf("@agency.example", "“Invoice”")), state.chips())
+            assertEquals(
+                listOf(listOf("jana@agency.example"), listOf("@agency.example", "contains “Invoice”")),
+                state.chips(),
+            )
             assertEquals(listOf(jana, invoices), loaded(server).rules(projects), "A fresh load reads the same rules")
 
             val spam = invoices.copy(conditions = invoices.conditions.take(1) + RuleCondition.Spam(5))

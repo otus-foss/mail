@@ -31,7 +31,7 @@ internal fun TextMatch.segments(negated: Boolean = false): RuleChipValue =
 
 private fun TextMatch.shownValue(): RuleSegment =
     when (kind) {
-        MatchKind.Contains, MatchKind.Is, MatchKind.StartsWith -> lit("\"$value\"")
+        MatchKind.Contains, MatchKind.Is, MatchKind.StartsWith -> lit(value)
         MatchKind.Wildcard -> RuleSegment(value, RuleSegmentStyle.Accent)
         MatchKind.Regex -> RuleSegment("/$value/", RuleSegmentStyle.Accent)
     }
@@ -39,7 +39,7 @@ private fun TextMatch.shownValue(): RuleSegment =
 private val MatchKind.verb: String
     get() =
         when (this) {
-            MatchKind.Contains -> ""
+            MatchKind.Contains -> "contains "
             MatchKind.Is -> "is "
             MatchKind.StartsWith -> "starts with "
             MatchKind.Wildcard -> "matches "

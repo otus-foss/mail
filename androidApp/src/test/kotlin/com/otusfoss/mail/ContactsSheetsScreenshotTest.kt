@@ -87,7 +87,7 @@ class ContactsSheetsScreenshotTest {
         compose.openContacts(server)
         compose.openGracesEditor()
         compose.onNodeWithContentDescription("Email 1 label: Work. Change").performClick()
-        compose.onNodeWithText("Manage labels…").performClick()
+        compose.onNodeWithText("Manage labels").performClick()
         compose.waitForText("On 1 card")
         compose.screenshot("contacts/labels")
     }

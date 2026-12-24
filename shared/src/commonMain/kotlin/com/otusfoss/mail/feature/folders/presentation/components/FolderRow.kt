@@ -8,9 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import com.otusfoss.core.avatar.ResolvedAvatar
-import com.otusfoss.core.avatar.generatedAvatar
-import com.otusfoss.core.avatar.ui.presentation.toChipAvatar
 import com.otusfoss.core.designsystem.mail.folders.components.FolderOwnerLine
 import com.otusfoss.core.designsystem.mail.folders.components.FolderRuleSummary
 import com.otusfoss.core.designsystem.mail.folders.components.FolderSettingRow
@@ -19,7 +16,6 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_folder_shared
 import com.otusfoss.core.designsystem.shared.actionbar.components.QuickActionBar
 import com.otusfoss.core.designsystem.shared.controls.elements.LocalIconTint
-import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
 import com.otusfoss.core.designsystem.shared.reorder.components.ReorderableScope
 import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarFolder
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
@@ -72,20 +68,15 @@ fun ReorderableScope.FolderRow(
 @Composable
 private fun FolderRowDetail(
     rules: List<RuleChipLine>,
-    shared: Pair<ChipAvatar, String>?,
+    shared: String?,
 ) {
     val first = rules.firstOrNull()
     when {
         first != null -> FolderRuleSummary(first, "+${rules.size - 1}".takeIf { rules.size > 1 })
-        shared != null -> FolderOwnerLine(shared.first, shared.second)
+        shared != null -> FolderOwnerLine(shared)
     }
 }
 
-/** The owner's avatar and "Shared by <owner> · can read"; null for a folder nobody shares. */
-private fun FolderListRow.sharingLine(): Pair<ChipAvatar, String>? =
-    sharedBy?.let { (owner, canEdit) ->
-        owner.avatar() to "Shared by $owner · ${if (canEdit) "can edit" else "can read"}"
-    }
-
-private fun String.avatar(): ChipAvatar =
-    ResolvedAvatar(generatedAvatar(this, takeIf { '@' in it }.orEmpty())).toChipAvatar()
+/** "Shared by <owner> · can read"; null for a folder nobody shares. */
+private fun FolderListRow.sharingLine(): String? =
+    sharedBy?.let { (owner, canEdit) -> "Shared by $owner · ${if (canEdit) "can edit" else "can read"}" }
