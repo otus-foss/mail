@@ -291,8 +291,8 @@ closes. A draft nobody changed is never saved. Each save replaces the previous c
 remembers the new Email id. Saves run one at a time, so each save knows the copy it replaces. A change,
 closing the page, or a discard during a save lets that save finish and keep its new id, so the
 next save replaces that copy and a discard deletes it. A failed save keeps the previous copy and
-its id, so the next save replaces it, and shows a notice under the header until a later save
-succeeds. The notice says why: no Drafts folder or no permission. When the server cannot be
+its id, so the next save replaces it, and shows a notice under the panel until a later save
+succeeds. The notice opens and closes its own room, so the page slides. It says why: no Drafts folder or no permission. When the server cannot be
 reached, the draft is kept on the device instead and the save counts as made; the notice says "You're
 offline. The draft is kept on this device and saves to Drafts when you're back online." See
 [changes waiting for the server](storage.md#changes-waiting-for-the-server). Each

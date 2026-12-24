@@ -1,7 +1,6 @@
 package com.otusfoss.mail.feature.onboarding.presentation.components
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +15,7 @@ import com.otusfoss.core.designsystem.resources.symbol_photo_camera
 import com.otusfoss.core.designsystem.resources.symbol_public
 import com.otusfoss.core.designsystem.resources.symbol_smartphone
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
+import com.otusfoss.core.designsystem.shared.controls.elements.wideButtonSize
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingStepBody
 import com.otusfoss.core.designsystem.shared.onboarding.components.PresetCard
 import com.otusfoss.core.designsystem.shared.onboarding.components.PresetChoice
@@ -77,7 +77,13 @@ internal fun ColumnScope.PrivacyStep(
     OnboardingStepBody(
         "Choose your privacy",
         footer = {
-            ActionButton(label ?: "Continue", onNext, Modifier.fillMaxWidth(), primary = true, enabled = label != null)
+            ActionButton(
+                label ?: "Continue",
+                onNext,
+                Modifier.wideButtonSize(),
+                primary = true,
+                enabled = label != null,
+            )
         },
     ) {
         PrivacyPreset.entries.forEach { preset ->
