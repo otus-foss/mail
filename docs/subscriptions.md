@@ -17,6 +17,11 @@ on each row says which, as in the [inbox](inbox.md), and screen readers hear the
 Tapping a row opens that newsletter's mail: the list filtered to the sender's addresses, across
 folders. A row whose mail names no sender address opens nothing, since there is nothing to filter by.
 
+With one account or address chosen in the account switcher, a row counts only the mail that reached
+it. Its date, its name, and the way to leave it come from that mail, since one list can write to
+several of the user's addresses with a link for each. Leaving is remembered per account and list, so
+the row reads Unsubscribed for the account's other addresses too.
+
 ## Where the list comes from
 
 Each account's server is asked for mail with a list header (`Email/query` with a `header`

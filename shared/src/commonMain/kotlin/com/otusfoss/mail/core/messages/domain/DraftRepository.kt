@@ -15,6 +15,16 @@ interface DraftRepository {
     suspend fun save(draft: Draft): Result<String>
 
     /**
+     * Runs [use] with the id the draft [emailId] has now, which differs once a draft kept on the
+     * device reached the server. The draft gets no other id until [use] returns.
+     */
+    suspend fun withCurrentId(
+        accountId: String,
+        emailId: String,
+        use: suspend (emailId: String) -> Unit,
+    ) = use(emailId)
+
+    /**
      * Whether [emailId] is still a draft: another client may have sent it since, which keeps its id
      * (RFC 8621, section 7.5). False when it is gone. A failed result holds a [DraftException].
      */

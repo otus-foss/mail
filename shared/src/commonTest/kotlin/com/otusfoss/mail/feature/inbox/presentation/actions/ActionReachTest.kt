@@ -160,7 +160,7 @@ class ActionReachTest {
                     onDelete = {},
                     emptying = { null },
                 ),
-            reminders = MessageReminders({ true }, { _, _ -> }, { null }, {}),
+            reminders = MessageReminders({ true }, { _, _, _ -> }, {}),
         )
 
     /** Ada's message to the user and two others, so the big button replies to all. */

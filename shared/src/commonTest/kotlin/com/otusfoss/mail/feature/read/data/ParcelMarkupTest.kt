@@ -220,6 +220,18 @@ class ParcelMarkupTest {
     }
 
     @Test
+    fun twoDifferentNumbersInOneItemLeaveNeither() {
+        val html = """
+            <div itemscope itemtype="https://schema.org/ParcelDelivery">
+              <meta itemprop="trackingNumber" content="12345.0012345678">
+              <meta itemprop="trackingNumber" content="12345.0012345678">
+            </div>
+        """
+        assertEquals("12345.0012345678", read(html)?.number)
+        assertNull(read(html.replaceFirst("12345.0012345678", "12345.0087654321")))
+    }
+
+    @Test
     fun scriptsShareOneLimitWithMicrodata() {
         val numbers = List(MAX_PARCELS) { """"RB123456785GB"""" }.joinToString()
         val html = """

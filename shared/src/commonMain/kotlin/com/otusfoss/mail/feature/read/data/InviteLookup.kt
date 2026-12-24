@@ -2,9 +2,12 @@ package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.core.jmap.calendars.Calendar
 import com.otusfoss.core.jmap.calendars.CalendarEvent
-import com.otusfoss.core.jmap.calendars.CalendarOrder
 import com.otusfoss.core.jmap.calendars.EventParticipant
 import com.otusfoss.core.jmap.calendars.ParticipantIdentity
+import com.otusfoss.mail.core.calendars.data.isCancellation
+import com.otusfoss.mail.core.calendars.data.isPublished
+import com.otusfoss.mail.core.calendars.data.preferred
+import com.otusfoss.mail.core.calendars.data.writable
 
 /**
  * One calendar file next to what the user's calendars hold: the event [parsed] from it, the copy
@@ -27,8 +30,8 @@ internal class InviteLookup(
 
     /** A cancellation counts unless the event changed after it was sent. */
     val cancelled: Boolean =
-        current.status == CANCELLED ||
-            (parsed.method == CANCEL && (stored == null || parsed.sequence >= stored.sequence))
+        current.isCancelled ||
+            (parsed.isCancellation && (stored == null || parsed.sequence >= stored.sequence))
 
     /** The user among the current event's participants, by the key that names them. */
     val me: Map.Entry<String, EventParticipant>? = current.mine()
@@ -40,21 +43,20 @@ internal class InviteLookup(
     val participation: String? =
         (stored?.takeIf { it.sequence == current.sequence }?.mine() ?: me)?.value?.participationStatus
 
-    /** The calendars an invitation can go to. It belongs to its organizer, so it needs the full right. */
-    val writable: List<Calendar> = calendars.filter { it.myRights.mayWriteAll }.sortedWith(CalendarOrder)
+    /** The calendars an invitation can go to. */
+    val writable: List<Calendar> = calendars.writable()
 
     /** Where the event is, else the account's default calendar, else the first it can go to. */
     val calendar: Calendar? =
         calendars.firstOrNull { it.id in stored?.calendarIds.orEmpty() }
-            ?: writable.firstOrNull { it.isDefault }
-            ?: writable.firstOrNull()
+            ?: writable.preferred()
 
     /** Whether the user is asked to answer, and not only handed an event to keep. */
-    val asksForAnswer: Boolean = me != null && parsed.method != PUBLISH
+    val asksForAnswer: Boolean = me != null && !parsed.isPublished
 
     /** Whether the user sent this themselves, so there is nothing to answer. */
     val ownEvent: Boolean =
-        parsed.method != PUBLISH && identities.any { it.calendarAddress.equals(parsed.organizer, ignoreCase = true) }
+        !parsed.isPublished && identities.any { it.calendarAddress.equals(parsed.organizer, ignoreCase = true) }
 
     /** Whether [participant] is the user. */
     fun isMe(participant: EventParticipant): Boolean = identities.any(participant::isSameAs)
@@ -66,9 +68,6 @@ internal class InviteLookup(
 
     companion object {
         /** The iTIP methods that bring an event or call it off; the others answer one the user organizes. */
-        val METHODS = setOf(null, PUBLISH, "request", "add", CANCEL)
-        const val CANCELLED = "cancelled"
-        private const val PUBLISH = "publish"
-        private const val CANCEL = "cancel"
+        val METHODS = setOf(null, "publish", "request", "add", "cancel")
     }
 }

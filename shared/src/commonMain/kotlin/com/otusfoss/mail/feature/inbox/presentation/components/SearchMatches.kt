@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import com.otusfoss.core.dateformat.currentLocalDate
 import com.otusfoss.core.designsystem.mail.quickview.components.QuickFace
 import com.otusfoss.core.designsystem.mail.quickview.components.QuickFaceLook
 import com.otusfoss.core.designsystem.mail.quickview.components.ScrollingFaces
@@ -41,6 +40,7 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import com.otusfoss.mail.core.messages.presentation.components.firstName
+import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.feature.inbox.domain.SearchField
 import com.otusfoss.mail.feature.inbox.domain.looksLikeAddress
 import com.otusfoss.mail.feature.inbox.presentation.FilterCount
@@ -130,7 +130,7 @@ private fun SearchMail(
     modifier: Modifier,
 ) {
     val focus = LocalFocusManager.current
-    val today = currentLocalDate()
+    val today = mailToday()
     val look = room.sources.page.rowLook
     val mixed = rememberMixedAddresses(hits, look.own, narrowed = false)
     LazyColumn(
@@ -157,6 +157,11 @@ private fun SearchMail(
                 Modifier.placesPreview(room.gestures.preview, message, inSearch = true),
                 hold = room.gestures.hold(message, inSearch = true),
                 onCodeCopied = { room.gestures.codeCopied(message, model.read) },
+                onDate = { dated ->
+                    // The sheet opens over the room, without the keyboard.
+                    focus.clearFocus()
+                    room.gestures.onDate(message, dated)
+                },
             ) {
                 // The message opens over the room, without the keyboard.
                 focus.clearFocus()

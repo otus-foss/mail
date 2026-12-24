@@ -128,7 +128,7 @@ private fun SignatureBox(editor: SignatureEditorState) {
             .padding(bottom = PageTokens.contentInset),
         verticalArrangement = Arrangement.spacedBy(PageTokens.rowGap),
     ) {
-        RichTextBody(editor.text, placeholder = "Write your signature")
+        RichTextBody(editor.text, placeholder = "Write your signature", inset = PageTokens.contentInset)
         editor.images.forEachIndexed { index, image ->
             SignatureImageView(editor, index, image)
         }

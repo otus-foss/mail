@@ -1,16 +1,16 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
+import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.mail.read.components.MailWord
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_error
 import com.otusfoss.core.designsystem.resources.symbol_event
-import com.otusfoss.core.designsystem.resources.symbol_key
 import com.otusfoss.core.designsystem.resources.symbol_local_shipping
 import com.otusfoss.core.designsystem.resources.symbol_notifications
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.codes.domain.SignInCode
-import com.otusfoss.mail.core.codes.presentation.components.ONE_TIME_CODE
 import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.feature.read.presentation.GrownReadLine
@@ -34,11 +34,12 @@ internal fun pageWords(
     grow: LineGrow,
 ): List<MailWord> {
     val copyCode = rememberCodeCopy()
+    val dates = LocalDateFormatter.current
     val content = (body as? PageBody.Loaded)?.content
     return listOfNotNull(
         pageFiles(lines, page, content)?.let { filesWord(lines, page, it, PageLine.Files) },
         messagesWord(lines, index, grow),
-    ) + rest.map { factWord(lines, page, it, grow, copyCode) } +
+    ) + rest.map { factWord(lines, page, it, grow, copyCode, dates) } +
         listOfNotNull(lines.look.imagesWord(page, body, relayImages))
 }
 
@@ -48,6 +49,7 @@ private fun factWord(
     fact: PageFact,
     grow: LineGrow,
     copyCode: (SignInCode) -> Unit,
+    dates: DateFormatter,
 ): MailWord {
     val key = fact::class
     return when (fact) {
@@ -56,13 +58,7 @@ private fun factWord(
         }
 
         is PageFact.Code -> {
-            MailWord(
-                key,
-                Res.drawable.symbol_key,
-                fact.code.shown,
-                spoken = "$ONE_TIME_CODE ${fact.code.shown}",
-                onClickLabel = "Copy the code",
-            ) {
+            codeWord(fact) {
                 copyCode(fact.code)
                 lines.act.sayCopied()
             }
@@ -83,6 +79,10 @@ private fun factWord(
 
         is PageFact.NoReply -> {
             MailWord(key, Res.drawable.symbol_notifications, NO_REPLY)
+        }
+
+        is PageFact.Date -> {
+            lines.state.dateWord(fact, dates)
         }
     }
 }

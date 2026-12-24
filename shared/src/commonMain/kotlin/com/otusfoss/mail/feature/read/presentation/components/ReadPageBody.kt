@@ -42,13 +42,13 @@ import com.otusfoss.core.designsystem.theme.tokens.content.ReadTokens
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageHtml
+import com.otusfoss.mail.core.messages.domain.quotes.QuoteLevelText
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import com.otusfoss.mail.core.text.presentation.components.LinkedText
 import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PageScroll
 import com.otusfoss.mail.feature.read.presentation.PlainPage
-import com.otusfoss.mail.feature.read.presentation.QuoteLevelText
 import com.otusfoss.mail.feature.read.presentation.plainPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

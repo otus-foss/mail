@@ -4,6 +4,8 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.pathText
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
+import com.otusfoss.mail.core.messages.presentation.components.ReadyTime
+import com.otusfoss.mail.core.messages.presentation.components.ReminderTime
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.core.settings.presentation.icon
 import com.otusfoss.mail.core.settings.presentation.label
@@ -19,15 +21,17 @@ class ReadLaterChange(
 )
 
 /**
- * Reminders for the messages of a list. [choose] opens the times for messages that [can] have one
- * and runs its callback once the user picked. [putAway] takes a message off the list that is there
- * only because it came back, and is null for any other. [opened] hears that the user opened one.
+ * Reminders for the messages of a list and of the open mail. [choose] opens the times for messages
+ * that [can] have one and runs its last callback once the user picked. The open mail passes its own
+ * `dayBefore`, from the date its line counts, while a list passes null and leaves it to the app to
+ * read that off the row. [opened] hears that the user opened one. [waiting] says when a
+ * conversation comes back.
  */
 class MessageReminders(
     val can: (MailMessage) -> Boolean,
-    val choose: (List<MailMessage>, onChosen: () -> Unit) -> Unit,
-    val putAway: (MailMessage) -> (() -> Unit)?,
+    val choose: (List<MailMessage>, dayBefore: (() -> ReadyTime?)?, onChosen: () -> Unit) -> Unit,
     val opened: (MailMessage) -> Unit,
+    val waiting: ReminderTime = ReminderTime { null },
 )
 
 /**
@@ -76,6 +80,11 @@ class MessageActions(
     val cleanup: FolderCleanup?,
     /** Remind me, and what became of the mail that came back; null where the app keeps no reminders. */
     val reminders: MessageReminders? = null,
+    /**
+     * What Archive does, instead of moving it, to a message that is on the list only for a
+     * reminder or a ticket; null for any other.
+     */
+    val putAway: (MailMessage) -> (() -> Unit)? = { null },
 ) {
     /** The folder [shortcut] files the message into; null when there is none or it is already there. */
     fun shortcutTarget(

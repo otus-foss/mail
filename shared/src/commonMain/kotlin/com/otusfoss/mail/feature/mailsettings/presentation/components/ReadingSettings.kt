@@ -3,8 +3,10 @@ package com.otusfoss.mail.feature.mailsettings.presentation.components
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_download
+import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.resources.symbol_forum
 import com.otusfoss.core.designsystem.resources.symbol_mark_email_read
+import com.otusfoss.core.designsystem.resources.symbol_psychology
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoText
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
@@ -12,17 +14,21 @@ import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
 import com.otusfoss.core.settings.presentation.components.ChoiceRowSpec
 import com.otusfoss.core.settings.presentation.components.SettingRowSpec
 import com.otusfoss.core.settings.presentation.components.ToggleRowSpec
+import com.otusfoss.core.settings.presentation.components.waitingOn
+import com.otusfoss.mail.core.datemodel.domain.DATE_MODEL
+import com.otusfoss.mail.core.datemodel.presentation.DateModelStatus
 import com.otusfoss.mail.core.messages.domain.BodyPrefetch
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.core.text.sizeText
 
 /**
  * The Mail behavior page's Reading rows: marking mail read, quoted text, downloading mail ahead,
- * and [storage], the page of what stays on the device.
+ * finding the dates in it, also with the date model, and what stays on the device.
  */
 internal fun readingRows(
     state: MailBehaviorState,
-    storage: SettingRowSpec,
+    sources: ReadingSources,
 ): List<SettingRowSpec> {
     val read = state.behavior.read
     return listOf(
@@ -48,9 +54,37 @@ internal fun readingRows(
             description = "New mail opens without waiting",
             keywords = listOf("Prefetch", "Mobile data", "Offline"),
         ),
-        storage,
+        ToggleRowSpec(
+            "Find dates in mail",
+            read.findDates,
+            { on -> state.updateRead { it.copy(findDates = on) } },
+            Res.drawable.symbol_event,
+            description = "Due dates, tickets, and expiring codes, found on this device",
+            keywords = listOf("Deadlines", "Bills", "Reminders"),
+        ),
+        ToggleRowSpec(
+            "Find more dates",
+            read.dateModel,
+            { on -> state.updateRead { it.copy(dateModel = on) } },
+            Res.drawable.symbol_psychology,
+            description = sources.dateModel.description(wanted = read.dateModel),
+            keywords = listOf("AI", "Language model", "Appointments", "Invitations"),
+        ).waitingOn(MORE_DATES_UNAVAILABLE.takeUnless { read.findDates }),
+        sources.storage,
     )
 }
+
+/** What the model reads, what it costs before the user has it, and how its download stands. */
+private fun DateModelStatus.description(wanted: Boolean): String =
+    when {
+        !wanted -> "$READS_PEOPLE. Downloads ${sizeText(DATE_MODEL.bytes.toLong())}"
+        this is DateModelStatus.Downloading -> "Downloading, $percent%"
+        this == DateModelStatus.Unfinished -> "Download didn't finish. Otus tries again later on Wi-Fi"
+        else -> READS_PEOPLE
+    }
+
+private const val READS_PEOPLE = "Reads what people write, on this device"
+private const val MORE_DATES_UNAVAILABLE = "Turn on Find dates in mail to use this"
 
 @Composable
 private fun PrefetchSheet(

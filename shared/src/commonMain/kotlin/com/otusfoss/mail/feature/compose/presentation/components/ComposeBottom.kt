@@ -26,13 +26,12 @@ import com.otusfoss.mail.core.messages.presentation.actions.DraftSubject
 import com.otusfoss.mail.core.messages.presentation.actions.barFor
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.MailActionBar
+import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.core.messages.presentation.components.presetTimeLabel
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
 import com.otusfoss.mail.feature.compose.presentation.recipients
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
+import kotlinx.datetime.atTime
 
 /**
  * The compose page's bottom: its action bar, or while the [keyboardUp] the formatting row with
@@ -54,7 +53,7 @@ internal fun ComposeBottom(
     onChangeReminder: () -> Unit,
 ) {
     var linking by remember { mutableStateOf(false) }
-    val now = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
+    val now = mailToday().atTime(0, 0)
     val at = state.sendAt?.let { LocalDateFormatter.current.presetTimeLabel(it, now) }
     var showingThread by remember { mutableStateOf(false) }
     val thread = state.thread

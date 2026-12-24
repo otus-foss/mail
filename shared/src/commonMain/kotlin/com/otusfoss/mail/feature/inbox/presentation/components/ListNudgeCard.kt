@@ -7,7 +7,7 @@ import com.otusfoss.core.designsystem.mail.folders.components.FolderColorNudge
 import com.otusfoss.core.designsystem.theme.tokens.feedback.NudgeTokens
 import com.otusfoss.mail.core.messages.presentation.ListNudge
 
-/** The folder color nudge as the list's first item, scrolling with the rows. */
+/** The folder color nudge as it stands above the first row. */
 @Composable
 internal fun ListNudgeCard(
     nudge: ListNudge,

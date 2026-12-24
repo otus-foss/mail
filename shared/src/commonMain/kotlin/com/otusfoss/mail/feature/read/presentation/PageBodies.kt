@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** A page's body: still loading, loaded, or failed, when the preview stays with a note. */
 sealed interface PageBody {
@@ -23,6 +25,7 @@ sealed interface PageBody {
 class PageBodies {
     private val bodies = mutableStateMapOf<String, PageBody>()
     private val complete = mutableSetOf<String>()
+    private val loading = mutableMapOf<String, Mutex>()
     private val imagesShown = mutableStateListOf<String>()
 
     fun body(message: MailMessage): PageBody = bodies[message.id] ?: PageBody.Loading
@@ -30,14 +33,17 @@ class PageBodies {
     /**
      * Loads [message]'s body once, showing each version [loadContent] gives, such as the text before
      * its inline images; a failure shows only after the load answered. A load cut short runs again.
+     * Whoever asks while it loads waits for it, so a page and the date line fetch it once.
      */
     suspend fun load(
         message: MailMessage,
         loadContent: (MailMessage) -> Flow<MessageContent?>,
     ) {
-        if (message.id in complete) return
-        loadContent(message).collect { bodies[message.id] = it?.let(PageBody::Loaded) ?: PageBody.Failed }
-        if (bodies[message.id] is PageBody.Loaded) complete += message.id
+        loading.getOrPut(message.id) { Mutex() }.withLock {
+            if (message.id in complete) return
+            loadContent(message).collect { bodies[message.id] = it?.let(PageBody::Loaded) ?: PageBody.Failed }
+            if (bodies[message.id] is PageBody.Loaded) complete += message.id
+        }
     }
 
     /** Remote images the user showed for this message only. */

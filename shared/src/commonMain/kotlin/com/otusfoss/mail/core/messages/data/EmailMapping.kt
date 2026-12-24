@@ -63,6 +63,7 @@ internal fun EmailObject.toMessage(
         messageIds = messageId.orEmpty(),
         references = references.orEmpty(),
         preview = shortText,
+        arrived = receivedTime,
     )
 }
 

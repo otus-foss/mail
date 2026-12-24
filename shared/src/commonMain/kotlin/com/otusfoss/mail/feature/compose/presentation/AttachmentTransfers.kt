@@ -21,12 +21,13 @@ import kotlinx.coroutines.sync.withLock
  * Brings each of a draft's [attachments] to its account, one upload at a time, and remembers why
  * one failed. A picked file is read again from its pick. A file only the server holds, such as one
  * of a forward, downloads from the account that has it, and takes its first blob back when the
- * draft returns there.
+ * draft returns there. Nothing moves while [accountId] is null, as for a forward the user has not
+ * touched, whose From address Write picked.
  */
 internal class AttachmentTransfers(
     private val uploads: AttachmentUploads?,
     private val scope: CoroutineScope,
-    private val accountId: () -> String,
+    private val accountId: () -> String?,
     private val attachments: () -> List<DraftAttachment>,
     private val change: ((List<DraftAttachment>) -> List<DraftAttachment>) -> Unit,
     initialSources: Map<String, PickedFile>,
@@ -76,7 +77,7 @@ internal class AttachmentTransfers(
 
     /** Uploads the file of [id] to the draft's account, replacing any earlier attempt. */
     fun start(id: String) {
-        val account = accountId()
+        val account = accountId() ?: return
         val wanted = { attachments().firstOrNull { it.id == id }?.takeIf { accountId() == account } }
         end(id)
         jobs[id] =

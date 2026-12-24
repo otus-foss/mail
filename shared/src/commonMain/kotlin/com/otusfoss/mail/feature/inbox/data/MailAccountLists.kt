@@ -103,11 +103,15 @@ internal class MailAccountLists(
     suspend fun keep(rowIds: Set<String>) = store(emptyMap(), rowIds, changes = null)
 
     /**
-     * Brings the login's cached mail up to date, as [refresh] does, and the emails [ids] with their
-     * threads. Gives those of [ids] the server does not have.
+     * Brings the login's cached mail up to date, as [refresh] does, unless it is [upToDate], and
+     * the emails [ids] with their threads. Gives those of [ids] the server does not have.
      */
-    suspend fun bring(ids: Set<String>): Set<String> {
-        store(emptyMap(), ids, account.mailChanges(mailboxes, cache, lists = emptyList()))
+    suspend fun bring(
+        ids: Set<String>,
+        upToDate: Boolean = false,
+    ): Set<String> {
+        val changes = if (upToDate) null else account.mailChanges(mailboxes, cache, lists = emptyList())
+        store(emptyMap(), ids, changes)
         return ids - held(CacheKind.Email, ids)
     }
 

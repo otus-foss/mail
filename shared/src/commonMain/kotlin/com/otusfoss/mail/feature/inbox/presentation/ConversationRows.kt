@@ -12,9 +12,9 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_inbox
 import com.otusfoss.core.designsystem.shared.rows.components.EntrySize
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
-import com.otusfoss.mail.core.codes.domain.CodeMail
 import com.otusfoss.mail.core.codes.domain.SignInCode
-import com.otusfoss.mail.core.codes.domain.findSignInCode
+import com.otusfoss.mail.core.codes.domain.previewCode
+import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.FolderKind
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -47,10 +47,10 @@ data class RowLook(
     val trackForwards: Boolean = false,
     val cachedShipment: ShipmentLookup? = null,
     val inboxShipments: Map<String, Shipment?> = emptyMap(),
+    val codeEnds: CodeEnds = CodeEnds(),
+    /** The date pills of the rows; null where rows show none, as in a preview. */
+    val dates: RowDates? = null,
 ) {
-    internal fun previewCode(message: MailMessage) =
-        findSignInCode(CodeMail(message.subject, listOf(message.preview.ifBlank { message.body })))
-
     internal fun previewShipment(
         message: MailMessage,
         code: SignInCode?,
@@ -74,7 +74,9 @@ data class RowLook(
 /**
  * One conversation row as its list draws it. [read] rows step back unless they are selected. [size]
  * is how tall the row is. [badge] is the address the conversation came to, shown only when the list
- * mixes addresses. [code] is the one-time code its subject and preview give.
+ * mixes addresses. [code] is the one-time code its subject and preview give, and [codeEnds] says
+ * while drawing whether the row still offers it. [dates] give the row's date pill while drawing,
+ * since they change on their own.
  */
 data class ConversationRowModel(
     val text: CompactRowText,
@@ -82,8 +84,10 @@ data class ConversationRowModel(
     val badge: ResolvedAvatar?,
     val size: EntrySize,
     val code: SignInCode? = null,
+    val codeEnds: CodeEnds = CodeEnds(),
     val shipment: Shipment? = null,
     val cachedShipment: ShipmentLookup? = null,
+    val dates: RowDates? = null,
 )
 
 /**
@@ -130,6 +134,8 @@ private fun MailMessage.rowModel(
             first = if (layout.order == ListOrder.SenderFirst && layout.showSender) peopleLine else subjectLine,
             second = secondLine(layout, subjectLine, peopleLine, previewText),
             trailing = date,
+            // The date is why the row is here, so it leads, also once read.
+            trailingLeads = showsDate,
             count = count?.toString(),
             countPlacement =
                 when {
@@ -143,7 +149,7 @@ private fun MailMessage.rowModel(
             description = description(shownSubject, count, people, date, shownFolders, receivedOn),
             stateLabel = if (attributes.unread) "Unread" else "Read",
         )
-    val code = look.previewCode(this)
+    val code = previewCode()
     val shipment = look.previewShipment(this, code)
     return ConversationRowModel(
         text,
@@ -155,8 +161,11 @@ private fun MailMessage.rowModel(
                     ?: ResolvedAvatar(generatedAvatar(location.account, it))
             },
         code = code,
+        codeEnds = look.codeEnds,
         shipment = shipment,
         cachedShipment = look.bodyLookup(this, code),
+        // A row that names its date where the arrival date stands needs no pill for it.
+        dates = look.dates.takeUnless { showsDate },
     )
 }
 

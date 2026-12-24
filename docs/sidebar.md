@@ -65,6 +65,11 @@ fills the sidebar for the chosen scope.
 - **Subscriptions** is a page like Conversations: it lists every account's
   [newsletters](subscriptions.md), without a folder or a count, and is pinned after Reminders unless
   the user moved it.
+- **Upcoming** lists the mail with a [date still coming](dates.md#the-upcoming-page). It is pinned
+  by default, last among the mailboxes, so no tile moves in a saved layout, and it can be pinned,
+  moved, resized, and unpinned like Reminders. It shows no count. While **Find dates in mail** is
+  off there is no tile, row, Jump to entry, or start page choice for it, and an open Upcoming page
+  gives way to the Inbox. Its saved place stays for when the switch is on again.
 - A [saved view](inbox.md#saved-views) shows among the pinned mailboxes with the filter symbol. Like
   Convos it shows no count. App wiring hands the sidebar each view's id and name, because views
   belong to the inbox feature. The pin is stored as `view:<id>`; deleting the view removes it.
@@ -144,7 +149,8 @@ hiding the keyboard when it opens from search, the 336 dp width, navigating to S
 with preserved inbox state, scrim dismissal, back dismissal, swiping open on and above the context
 panel (but not on the message list), and swiping closed. `SidebarEditTest` covers choosing an
 account and an address in "Show mail from", the header and counts that follow, the address filter
-on the inbox, pinning, and the Sidebar settings page. `FoldersAndRulesTest` covers the mailbox
+on the inbox, pinning, and the Sidebar settings page. `UpcomingSidebarTest` covers the Upcoming
+tile, its page and Back, and what Find dates in mail hides. `FoldersAndRulesTest` covers the mailbox
 tiles, collapsing a folder, and opening one. `MailScopeChoiceTest`, `AccountAddressesTest`,
 `AddressPinsTest`, `AddressPinRemovalTest`, `AddressPinStoreTest`, `ScopeHeaderTest`,
 `SidebarCounterTest`, `SharedFolderTest`, and `SidebarLayoutTest` cover the scope filter, the

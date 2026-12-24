@@ -7,8 +7,9 @@ import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 import com.otusfoss.mail.feature.inbox.presentation.InboxState
 
 /**
- * What opens over [page] and its bar: the preview a held row of [rows] opens, the Move to sheet its
- * Move or a row's Move swipe opens, which needs [actions], and the sheet that saves a view from [header].
+ * What opens over [page] and its bar: the preview a held row of [rows] opens, the sheets a row
+ * opens, which are Move to, for its preview or its Move swipe, which needs [actions], and the date
+ * sheet, and the sheet that saves a view from [header].
  */
 @Composable
 internal fun InboxLayers(
@@ -20,6 +21,7 @@ internal fun InboxLayers(
     dateFormatter: DateFormatter,
 ) {
     MailPreview(rows, page, actions, dateFormatter)
-    actions?.let { rows.moveChoice.Sheet(it) }
+    actions?.let { rows.sheets.move.Sheet(it) }
+    page.rowLook.dates?.let { rows.sheets.date.Sheet(it) }
     SaveViewLayer(page, state, header)
 }

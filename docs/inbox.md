@@ -93,7 +93,7 @@ Show all or the keyboard's search key puts every result in the list under the fi
 People, Date, and Accounts pills. The chevron closes search. The filter panel and the account
 switcher open inside the panel the same way, over a scrim, with a grab handle; back, a tap
 outside, or a swipe up closes them. The action bar stays bright above the scrim and keeps working. While rows are selected the header shows ✕, "N selected",
-and Select all.
+and Select all, which selects the rows the search and the filters show.
 
 ## Strips above the list
 
@@ -187,7 +187,9 @@ conversations of each account.
 The server matches whole words in full bodies and the device any part of a word in what a row holds,
 so either can find mail the other misses. `FoundMail` names the conversations the server found, and
 those match without the device checking the text again. While the text's end changes, the last answer
-stays until the next one arrives, so rows do not leave and come back between two letters.
+stays until the next one arrives, so rows do not leave and come back between two letters. The server
+can find a conversation by an older email than the one its row shows, such as one by the person
+searched for. The row then shows the email that was found, whichever answer came first.
 
 Until the server answers, a search without matches says "Searching mail". When an account cannot be
 reached, the search says so in place of "No matching mail". The Show button names no number while
@@ -218,7 +220,8 @@ too, and adding or removing an account drops every kept list.
 A folder opened from the sidebar uses the same screen. `InboxContext` gives it its default scope
 (every message of that folder, not the Inbox scope), its search prompt ("Search <folder>"), and its
 empty-state title. Closing search and clearing filters return to that default. Folder pages offer
-no inbox choices. `ListPage` builds the inputs of the Inbox and of every folder page, so a folder
+no inbox choices. [The Upcoming page](dates.md#the-upcoming-page) uses the same screen for mail
+with a date still coming. `ListPage` builds the inputs of the Inbox and of every folder page, so a folder
 page pulls down into the same quick view, searches in the same search room, grows the same
 filters, and has the same scope switcher as the Inbox. `MailSource.messages(MailScope)` loads named mailboxes across accounts, folders
 with a shared role through `MailScope.Role`, or selected folders from their own accounts. The
@@ -258,7 +261,8 @@ the open message's **More actions** menu show them; see [action bar](action-bar.
   nothing is permanently deleted. Spam sets no keyword.
 - Every move, including Archive, Trash, Spam, and Move to, shows a toast above the action bar
   with **Undo**, such as "Email deleted" or "Moved to Clients". Moves to the same folder while
-  its toast is up count up in it, such as "3 emails deleted", and Undo puts all of them back
+  its toast is up count up in it, and so do deletes, archives, and spam whichever folder or account
+  took them, such as "3 emails deleted", and Undo puts all of them back
   once their own moves have finished. The toast comes from Core's `ToastHost`; dismissing it
   keeps the move. Marks share these toasts (`MoveToasts`).
 - **Read later**, when it is on, adds the account's Read later folder and keeps the message where
@@ -323,6 +327,68 @@ it in Write, and holding it selects it. Holding a row in Scheduled does nothing.
 
 Screen readers call the hold "Preview" and offer "Select" as an action of the row.
 
+## Tickets on top
+
+A conversation whose [date](dates.md) is an event today or tomorrow, by the day the mail prints,
+stands first in the Inbox, from every folder that counts, read or unread. Several come soonest
+first: by day, then a date without a time, then by time. Two of one minute stand as they arrived.
+The other rows follow. A conversation shows once, and its row shows when it arrived. Deadlines do
+not come up. With categories on, the row is on Primary and on its own pill, and each pill's unread
+count includes it. Where the Inbox also shows Trash, Spam, or Sent, a conversation listed only
+from there still comes up for a ticket in another folder, and shows once, on top. As on the line,
+a newer mail of the conversation can
+[speak for](dates.md#which-date-shows) an older event, so a visit it calls off stays down. A later
+bill in the conversation does not take the ticket's place: the row's pill and the line name the
+event too. A bill due no later than the event shows instead, and the row is on top all the same.
+
+Only the Inbox page's own list does this. A search, a folder pill, and a filter show their mail
+as it arrived, and so do folder pages. `DatedMailSource` in `feature/inbox/data` adds the rows:
+it reads the loaded ones' dates and fetches the rest with `MailSource.rowsOf`, from the device
+first. A mail the server no longer has loses its date record. A row on top for its date says
+nothing about how far the list has loaded.
+
+The place is decided when the list loads, so a row does not move at midnight; the next load moves
+it. Mail that comes on screen on another day than before loads the Inbox and the open list pages
+again, as after a change on the server (`reloadOnNewDay`). A date the user changes or removes, and
+the **Find dates in mail** switch, load the list again at once. A list's first rows wait for the
+dates saved on the device (`DateServices.load`), so pills and tickets are there from the start. The
+first rows' bodies download ahead, so a ticket on top opens offline.
+
+A ticket that waits for a [reminder](reminders.md) stays hidden until then, also on its own day.
+Once it came back it stands in the ticket's place and says "Reminder" until opened.
+
+### Putting a ticket away
+
+Filing a ticket from the top of the Inbox, or from the mail opened there, means the user has seen
+it. It then stays off the top for that date, also when a newer mail of the conversation repeats
+it. A later day, such as the return leg of a trip, comes up on its own day before. The date and its
+pill stay. A date the user changes afterwards comes up again, also when another mail of the
+conversation still names the old one. Only the action that put it away brings it back, by its Undo
+or when the server refuses it, so an Undo of a later move leaves it put away.
+
+- **In the Inbox:** Archive, Move, and Read later work as on every row, and put it away. Undo
+  brings both back, and so does a move the server refuses.
+- **Elsewhere,** as in the Archive or a folder of the user's: Archive moves nothing. It only puts
+  the ticket away, with the toast "Email archived" and Undo, so Archive is offered for such a row
+  also where the mail already is in Archive, whether the Inbox shows that folder or not. Where it
+  does, the row leaves the top and stays in the list. Move and Read later move the mail from its
+  folder, as there, and put it away.
+- **Delete and Spam** work as everywhere. In a conversation they also put away the tickets of the
+  mail that stays where it is, such as an archived one, so the row does not come straight back. What
+  went to Trash or Spam needs no decision and keeps its date; moved out by hand, it shows it again,
+  though the conversation stays off the top. Undo or a refusal brings everything back. On Upcoming
+  they take the dates themselves off; see [the Upcoming page](dates.md#the-upcoming-page).
+- Marking read, flagging, and answering leave the row where it is.
+
+Today's and tomorrow's days are put away together, so one Archive always takes the row down.
+Filing the mail from its folder's page, from Upcoming, or from an alert does not put it away, and
+an alert's Archive still lets the date come up on its day. `DateEdits` follows the edits, and
+`PutAway` ends a ticket and a reminder that came back with one Archive. Read later gives no toast
+and so no Undo; taking the mail out of Read later again brings back the ticket that saving it put
+away, once the server keeps that. This also works after a restart, since the decision keeps that
+Read later put it away. A ticket that Archive or another move had put away stays away, and so does
+one whose mail is filed again before the server answers.
+
 ## Message rows
 
 Each row is Core's `CompactContentRow`. The first line is the subject, bold while unread, with when the
@@ -330,7 +396,27 @@ message arrived: the time today, "Yesterday", the weekday within the last week, 
 format before that (`receivedLabel`). The second line is the sender's name, or the address when
 the message has none. Mail that a [reminder](reminders.md) brought back shows and sorts by the time it
 came back, and its second line starts with "Reminder" until it is opened. Sent mail
-[without a reply](reminders.md#mail-without-a-reply) shows who did not reply there.
+[without a reply](reminders.md#mail-without-a-reply) shows who did not reply there. A
+[ticket on top of the Inbox](#tickets-on-top) keeps the time it arrived.
+
+A row whose mail names a date can end in a pill with it, which says:
+
+| Date | On the day | The day before | Earlier |
+| --- | --- | --- | --- |
+| Due | Due today | Due tomorrow | Due 29 Jan |
+| Renewal | Renews today | Renews tomorrow | Renews 3 Feb |
+| Trial end | Trial ends today | Trial ends tomorrow | Trial ends 1 Feb |
+| Event | Today | Tomorrow | 12 Mar |
+
+An event's pill starts with a calendar symbol. The year shows when the day is in another year and
+six months or more ahead. The pill names the date the open mail names (`conversationDate`), and goes
+once its day is over. Every list shows it except Drafts, Scheduled, Sent, Trash, and Spam.
+A tap opens the date sheet over the list, without opening the mail or marking it read. While rows
+are selected, a tap on a date pill selects the row. TalkBack reads the pill's words with the row,
+"Event 12 Mar" for an event, and its action is "Show the date".
+
+The pill is worked out while the row draws (`RowDates`), so a new date, a correction, and midnight
+redraw only the rows they change.
 
 Rows lie flat on the page. Read rows step back through weight and color, not opacity: regular
 weight, the subject in text2, and the rest in text3. Mail in Drafts, Scheduled, and Sent steps back
@@ -343,11 +429,12 @@ A row ends with one mark, the first of these that applies:
 1. A sign-in code to copy; see [codes](codes.md).
 2. "Reminder" or "No reply from" and a name, with a bell before the second line.
 3. **Track**, or a parcel's delivery date.
-4. An invitation.
-5. Flagged.
-6. Read later.
-7. Files.
-8. A folder the mail is in, while **Folder icons** is on in Mail list settings. Rows name the inbox and
+4. The pill for a [date](dates.md) the mail names.
+5. An invitation.
+6. Flagged.
+7. Read later.
+8. Files.
+9. A folder the mail is in, while **Folder icons** is on in Mail list settings. Rows name the inbox and
    the user's own folders, not Sent, Trash, and other system folders, nor the folder the page shows
    (`labelFolders`).
 

@@ -50,6 +50,17 @@ class SqlMailCache(
                 .toMap()
         }
 
+    override suspend fun ids(
+        loginId: String,
+        kind: CacheKind,
+    ): Set<String> =
+        io {
+            objects
+                .readIds(loginId, kind.name)
+                .executeAsList()
+                .toSet()
+        }
+
     override suspend fun value(
         loginId: String,
         key: String,
@@ -117,8 +128,6 @@ class SqlMailCache(
         }
     }
 
-    private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { cacheStorage(block) }
-
     /** Runs each change at once, inside the transaction [write] opened. */
     private inner class SqlWrite(
         private val loginId: String,
@@ -159,3 +168,5 @@ class SqlMailCache(
         const val MAX_IDS_PER_QUERY = 500
     }
 }
+
+private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { cacheStorage(block) }

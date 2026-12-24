@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.messages.domain
 
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import kotlin.time.Instant
 
 /**
  * A JMAP thread as one list row. [members] are its emails in the shown mailboxes, the row email
@@ -31,6 +32,11 @@ data class MailConversation(
     val invite: Boolean = false,
     /** Verified shipment emails grouped locally across separate server threads, newest first. */
     val shipmentPages: List<MailMessage> = emptyList(),
+    /**
+     * Every email of the thread the row knows, in any folder, newest first. A date is picked from
+     * these, so a row and its open mail name the same one. Actions use [members] instead.
+     */
+    val emails: List<FiledEmail> = emptyList(),
 ) {
     /** The user wrote the newest email, so the thread waits for someone else. */
     val awaitingReply: Boolean
@@ -54,6 +60,16 @@ data class ReplyState(
     val participated: Boolean = false,
     val lastToMe: Boolean = false,
     val lastIsList: Boolean = false,
+)
+
+/**
+ * Where one email of a thread is filed, and when it arrived: the moment, since the clock time shows
+ * one hour twice when it is set back. Null for supplied messages.
+ */
+data class FiledEmail(
+    val emailId: String,
+    val mailboxIds: Set<String>,
+    val arrived: Instant?,
 )
 
 /** Who sent one email of a thread, to whom, and when. */

@@ -12,7 +12,14 @@ import com.otusfoss.mail.testing.remindedMail
 import com.otusfoss.mail.testing.reminder
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+
+private const val NAMES_NO_TIME = "Your code is 482913."
 
 class ReminderAlertsTest {
     private val noon = Instant.parse("2026-10-19T12:00:00Z")
@@ -22,7 +29,7 @@ class ReminderAlertsTest {
     @Test
     fun mailThatCameBackAlertsAgainWithItsReminderTime() {
         val lunch = remindedMail().copy(mailboxRoles = roles, canSend = true)
-        alerts.show(ReturnedMail(reminder("m1", noon), lunch))
+        show(ReturnedMail(reminder("m1", noon), lunch))
         assertEquals(listOf("clear m1", "show m1"), alerts.calls)
         val shown = alerts.shown.single()
         assertEquals(listOf("Lunch", "Are you free?"), listOf(shown.subject, shown.preview))
@@ -32,14 +39,79 @@ class ReminderAlertsTest {
 
     @Test
     fun filedMailOffersNoArchiveButton() {
-        alerts.show(ReturnedMail(reminder("m1", noon), remindedMail(inInbox = false).copy(mailboxRoles = roles)))
+        show(ReturnedMail(reminder("m1", noon), remindedMail(inInbox = false).copy(mailboxRoles = roles)))
         assertEquals(roles - MailboxRole.Archive, alerts.shown.single().mailboxRoles)
     }
 
     @Test
+    fun aCodeThatCameBackIsOfferedWithItsEndFromTheMailsArrival() {
+        show(ReturnedMail(reminder("m1", noon), codeMail()))
+
+        val shown = alerts.shown.single()
+        assertEquals("482913", shown.code)
+        // Ten minutes after it arrived at 09:00, not after it came back at noon.
+        assertEquals(Instant.parse("2026-10-19T09:11:00Z"), shown.codeExpiresAt)
+    }
+
+    @Test
+    fun aDraftOrAListMailThatCameBackOffersNoCode() {
+        show(ReturnedMail(reminder("m1", noon).copy(draft = true), codeMail()))
+        show(ReturnedMail(reminder("m2", noon), codeMail().copy(fromList = true)))
+
+        assertEquals(listOf(null, null), alerts.shown.map { it.code })
+    }
+
+    @Test
+    fun aCodeThatNamesNoEndIsOfferedForADayFromItsArrival() {
+        show(ReturnedMail(reminder("m1", noon), codeMail(NAMES_NO_TIME, noon - 9.days)))
+        show(ReturnedMail(reminder("m2", noon), codeMail(NAMES_NO_TIME, noon - 23.hours)))
+
+        // Both give the code; the first is over, so posting it offers no copy.
+        assertEquals(listOf("482913", "482913"), alerts.shown.map { it.code })
+        assertEquals(listOf(noon - 8.days, null), alerts.shown.map { it.codeExpiresAt })
+    }
+
+    @Test
+    fun theSavedRecordsLifetimeEndsACodeWhosePreviewNamesNone() {
+        show(ReturnedMail(reminder("m1", noon), codeMail(NAMES_NO_TIME, noon - 5.minutes)), recorded = 10.minutes)
+
+        assertEquals(noon + 6.minutes, alerts.shown.single().codeExpiresAt)
+    }
+
+    @Test
+    fun whileFindDatesInMailIsOffACodeHasNoEndHoweverOld() {
+        val old = codeMail(arrived = noon - 9.days)
+
+        show(ReturnedMail(reminder("m1", noon), old), findDates = false, recorded = 10.minutes)
+
+        assertEquals("482913", alerts.shown.single().code)
+        assertNull(alerts.shown.single().codeExpiresAt)
+    }
+
+    @Test
+    fun theAlertKnowsWhoTheMailWasSentToAndWhetherThatIsAll() {
+        val sentTo = listOf(listOf("ada@example.org"), null)
+
+        sentTo.forEach { show(ReturnedMail(reminder("m1", noon), remindedMail().copy(recipients = it))) }
+
+        assertEquals(sentTo, alerts.shown.map { it.recipients })
+    }
+
+    private fun show(
+        returned: ReturnedMail,
+        findDates: Boolean = true,
+        recorded: Duration? = null,
+    ) = alerts.show(returned, findDates, recorded, now = noon)
+
+    private fun codeMail(
+        preview: String = "Your code is 482913. It is valid for 10 minutes.",
+        arrived: Instant = Instant.parse("2026-10-19T09:00:30Z"),
+    ) = remindedMail().copy(subject = "Sign in", preview = preview, arrived = arrived)
+
+    @Test
     fun mailWithoutAReplySaysWhoDidNotReplyAndNeverNamesTheUser() {
         val sent = remindedMail(sender = ADA, inInbox = false).copy(recipients = listOf(MARA.address))
-        alerts.show(ReturnedMail(noReplyReminder("m1", noon), sent))
+        show(ReturnedMail(noReplyReminder("m1", noon), sent))
         val shown = alerts.shown.single()
         assertEquals(listOf("Lunch", "No reply from Mara König"), listOf(shown.sender, shown.subject))
         assertEquals(listOf(ADA.address), shown.recipients, "The preview setting is that of the user's address")
@@ -47,9 +119,15 @@ class ReminderAlertsTest {
 
     @Test
     fun mailWithoutASubjectStillSaysWhoDidNotReply() {
-        alerts.show(ReturnedMail(noReplyReminder("m1", noon), remindedMail(sender = ADA).copy(subject = "")))
+        show(ReturnedMail(noReplyReminder("m1", noon), remindedMail(sender = ADA).copy(subject = "")))
         val shown = alerts.shown.single()
         assertEquals(listOf("No reply from Mara König", ""), listOf(shown.sender, shown.subject))
+    }
+
+    @Test
+    fun aCodeTheUserWroteIsNotOfferedWhenNobodyReplied() {
+        show(ReturnedMail(noReplyReminder("m1", noon), codeMail().copy(sender = ADA)))
+        assertNull(alerts.shown.single().code)
     }
 
     private class RecordedAlerts : MailAlerts {

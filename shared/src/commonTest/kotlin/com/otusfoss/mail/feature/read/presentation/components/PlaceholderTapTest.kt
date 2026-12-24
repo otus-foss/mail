@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
 import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.presentation.CopiedCodes
@@ -83,7 +84,11 @@ class PlaceholderTapTest {
 
     private fun context() =
         ReadContext(
-            ReadLoads(ConversationMessages { listOf(it) }, content = { flowOf(null) }, LinkCheck { null }),
+            ReadLoads(
+                ConversationMessages { ConversationPages(listOf(it), complete = true) },
+                content = { flowOf(null) },
+                LinkCheck { null },
+            ),
             ReadFolders(of = { emptyList() }, newFolder = null),
             ReadPrivacy(
                 { RemoteImages.Never },
