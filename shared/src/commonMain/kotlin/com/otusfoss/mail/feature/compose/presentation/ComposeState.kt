@@ -117,11 +117,15 @@ class ComposeState(
     val signature: Signature
         get() = if (signatureOn) identities.signatureOf(draft.from) ?: request.resumedSignature else Signature()
 
-    /** Whether Send can run: the draft has an address to send from, someone to go to, and its files uploaded. */
+    /**
+     * Whether Send can run: the draft has an address to send from, someone to go to, no line of
+     * people left unfinished, and its files uploaded.
+     */
     val canSend: Boolean
         get() =
             draft.from != null &&
                 draft.recipients.isNotEmpty() &&
+                recipients.unfinished.isEmpty() &&
                 draft.attachments.all { it.uploadedTo(draft.accountId) }
 
     /** Whether the user has written anything the draft did not start with. */

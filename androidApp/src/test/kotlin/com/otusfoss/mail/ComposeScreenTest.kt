@@ -5,6 +5,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -105,7 +106,7 @@ class ComposeScreenTest {
         type("Subject", "Q4 launch plan")
         type("Write your message", "Thursday works for me.")
         button("Send, to Grace Hopper").assertIsEnabled()
-        compose.onNodeWithText("Grace Hopper").assertExists()
+        button("To Grace Hopper").assertExists()
         button("Attach").assertIsNotEnabled()
         compose.screenshot("compose/new_filled")
 
@@ -152,6 +153,7 @@ class ComposeScreenTest {
         open()
         type("To", "ada@example.co,")
         type("Subject", "Lunch")
+        button("To ada@example.co").performClick()
         compose.onNodeWithText("ada@example.co").performClick()
         compose.onNodeWithContentDescription("To").assertIsFocused().performTextInput("m")
         button("Send").assertIsNotEnabled()
@@ -160,15 +162,20 @@ class ComposeScreenTest {
     }
 
     @Test
-    fun sendGoesToANameWithoutAnAddressInsteadOfDroppingIt() {
+    fun aNameWithoutAnAddressBlocksSendUntilItIsFinished() {
         open()
         type("To", "ada@example.com,")
         type("To", "grac")
         type("Subject", "Lunch")
-        button("Send, to ada@example.com").performClick()
-        compose.onNodeWithContentDescription("To").assertIsFocused()
-        compose.onNodeWithText("grac").assertExists()
-        assertFalse(exits.closed)
+        button("Send, to ada@example.com").assertIsNotEnabled()
+        val problem = SemanticsMatcher.expectValue(SemanticsProperties.Error, "Finish this address to send")
+        compose.onNodeWithContentDescription("To").assert(problem)
+        compose.screenshot("compose/unfinished_address")
+
+        type("To", "e@example.com")
+        type("Subject", " on Friday")
+        button("Send, to 2 people").assertIsEnabled()
+        button("To ada and grace").assertExists()
     }
 
     @Test
