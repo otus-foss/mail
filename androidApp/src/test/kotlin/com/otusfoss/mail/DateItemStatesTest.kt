@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
@@ -80,7 +79,7 @@ class DateItemStatesTest {
         shows("Due Fri 29 Jan")
         compose.screenshot("read/date_mirrored")
 
-        compose.onNodeWithText("Due Fri 29 Jan").performClick()
+        compose.onNodeWithText("Due Fri 29 Jan").clickWithoutTouch()
         shows("Remove date")
         compose.screenshot("read/date_sheet_mirrored")
     }

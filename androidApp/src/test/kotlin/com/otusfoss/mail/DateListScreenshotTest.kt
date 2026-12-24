@@ -3,7 +3,6 @@ package com.otusfoss.mail
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import org.junit.Rule
@@ -34,7 +33,7 @@ class DateListScreenshotTest {
     fun theSheetOverTheList() =
         THEMES.forEach { base ->
             compose.showDateList(DateListScene.dates, base)
-            compose.onAllNodes(hasContentDescription("Show the date")).onFirst().performClick()
+            compose.onAllNodes(hasContentDescription("Show the date")).onFirst().clickWithoutTouch()
             compose.screenshot("dates/sheet_over_list_${base.name.lowercase()}")
         }
 

@@ -51,7 +51,7 @@ class DateSheetTest {
         val context = dateContext(listOf(message), dates, today)
         compose.showDated(message, context, palette(theme), fontScale)
         compose.waitForNode(tap)
-        compose.onNode(tap).performClick()
+        compose.onNode(tap).clickWithoutTouch()
         compose.waitForNode(changeRow)
     }
 
@@ -137,7 +137,7 @@ class DateSheetTest {
         }
         // The mail has another date now, so the sheet of the old one is gone.
         assertClosed()
-        compose.onNode(tap).performClick()
+        compose.onNode(tap).clickWithoutTouch()
         shows(hebrew)
         compose.screenshot("read/date_sheet_right_to_left")
     }
