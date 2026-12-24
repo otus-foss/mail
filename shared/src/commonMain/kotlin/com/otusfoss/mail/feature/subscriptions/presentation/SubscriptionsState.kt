@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.subscriptions.presentation
 
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,8 +30,8 @@ internal class SubscriptionAvatars(
 
 /**
  * The Subscriptions page: the device's newsletters at once, then each account's from its server.
- * It lives as long as the app's pages, so coming back to it shows what it had. [launch] runs work
- * that must finish after the page closes.
+ * It lives as long as the app's pages, so coming back to it shows what it had of the accounts in
+ * [accountIds]. [launch] runs work that must finish after the page closes.
  */
 @Stable
 internal class SubscriptionsState(
@@ -39,11 +40,17 @@ internal class SubscriptionsState(
     val unsubscribing: UnsubscribeFlow,
     private val avatarLoading: SubscriptionAvatars,
     private val toasts: ToastState,
+    private val accountIds: () -> Set<String>,
     private val launch: (suspend () -> Unit) -> Unit,
 ) {
-    /** Newest first; null until the device or a server has said what there is. */
-    var subscriptions by mutableStateOf<List<Subscription>?>(null)
-        private set
+    /** What the last load found, which may hold rows of an account removed since. */
+    private var found by mutableStateOf<List<Subscription>?>(null)
+
+    /** Newest first, of the accounts still connected; null until the device or a server has said what there is. */
+    val subscriptions: List<Subscription>? by derivedStateOf {
+        val connected = accountIds()
+        found?.filter { it.key.accountId in connected }
+    }
 
     var loading by mutableStateOf(false)
         private set
@@ -87,16 +94,16 @@ internal class SubscriptionsState(
     private suspend fun read() {
         unsubscriptions.reload()
         val held = subscriptions?.takeIf { it.isNotEmpty() } ?: source.cached()
-        if (held.isNotEmpty()) subscriptions = held
+        if (held.isNotEmpty()) found = held
         var last = SubscriptionLoad(emptyList())
         source.load().collect {
             last = it
             // Rows already shown stay until the whole list is in, so they do not move twice.
-            if (held.isEmpty()) subscriptions = it.found
+            if (held.isEmpty()) found = it.found
         }
         failedAccounts = last.failedAccounts
         if (failedAccounts.isEmpty() || last.found.isNotEmpty()) {
-            subscriptions = last.found
+            found = last.found
             if (failedAccounts.isNotEmpty()) toasts.show(ToastMessage("Couldn't refresh subscriptions"))
         }
     }

@@ -30,7 +30,8 @@ then reads every mail in the same range and picks out the newsletters on the dev
 
 The result is kept in the [mail cache](storage.md), so the page shows it at once and offline, and
 adds the newsletter mail synced since. Opening the page or pulling it down reads the server again. New
-rows show at once when the list is at its top.
+rows show at once when the list is at its top. The rows of a removed account go at once, also while
+the other accounts are offline.
 
 Limits, per account:
 
