@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 internal fun subscriptionsState(
     services: MailServices,
     behavior: MailBehaviorState,
+    accountIds: () -> Set<String>,
 ): SubscriptionsState {
     val launch: (suspend () -> Unit) -> Unit = { task -> services.work.launch { task() } }
     val toasts = services.moveToasts.toasts
@@ -37,6 +38,7 @@ internal fun subscriptionsState(
         UnsubscribeFlow(services.newsletters, unsubscriptions, toasts, launch = launch),
         SubscriptionAvatars(services.avatars, behavior::avatarOptions),
         toasts,
+        accountIds,
         launch,
     )
 }

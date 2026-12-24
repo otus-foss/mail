@@ -94,7 +94,8 @@ internal class MailStates(
     val storage = StorageState(behavior, services::storageUse, services::trimMail, services.work)
 
     /** The newsletters page's rows, kept while the app runs. */
-    val subscriptions = subscriptionsState(services, behavior)
+    val subscriptions =
+        subscriptionsState(services, behavior) { accounts.accounts.map { it.id }.toSet() }
 
     fun cachedShipment(message: MailMessage) = services.bodies.cachedShipment(message)
 

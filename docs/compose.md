@@ -52,7 +52,8 @@ account. A new message from all accounts comes from the address used last, which
 its behavior settings as `recentFrom`. Otherwise the account's first identity is used. Choosing
 an identity of another account moves the draft: the next save stores it in that account's
 Drafts before deleting the old account's copy. A file only the server holds can be named by the
-copy it is in, so the old copy stays until the draft's files are in the new account. If the
+copy it is in, so the old copy stays until the draft's files are in the new account. Another client
+may send that copy meanwhile, so Mail deletes or replaces it only while it is still a draft. If the
 destination save fails, the old copy remains. A save already running finishes before the move, so
 the latest saved copy is retained. Undo can reopen unsaved edits with an older saved copy ID. The
 first save after reopening persists those edits; later saves skip content already saved by that

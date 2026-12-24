@@ -1,5 +1,8 @@
 package com.otusfoss.mail.feature.subscriptions.presentation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.core.avatar.AvatarService
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
@@ -40,14 +43,46 @@ class SubscriptionsStateTest {
             assertEquals(false, state.failed(MailScopeChoice.Account("ada")))
         }
 
-    private fun state(load: SubscriptionLoad): SubscriptionsState {
+    @Test
+    fun aRemovedAccountsRowsGoAtOnceAndStayAwayWhileTheOtherAccountIsOffline() =
+        runTest {
+            val state =
+                state(
+                    SubscriptionLoad(listOf(ada).subscriptions()),
+                    SubscriptionLoad(emptyList(), failedAccounts = setOf("bob")),
+                )
+            state.load()
+            assertEquals(listOf("ada"), state.subscriptions?.map { it.key.accountId })
+
+            accountIds = setOf("bob")
+            assertEquals(emptyList(), state.subscriptions)
+
+            state.load()
+            assertEquals(emptyList(), state.subscriptions)
+            assertEquals(true, state.failed(MailScopeChoice.All))
+        }
+
+    @Test
+    fun aLoadThatEndsAfterItsAccountWasRemovedShowsNoneOfItsRows() =
+        runTest {
+            val state = state(SubscriptionLoad(listOf(ada).subscriptions()))
+            accountIds = setOf("bob")
+            state.load()
+            assertEquals(emptyList(), state.subscriptions)
+        }
+
+    private var accountIds by mutableStateOf(setOf("ada", "bob"))
+
+    /** The page's state over a source whose loads give [loads] in turn. */
+    private fun state(vararg loads: SubscriptionLoad): SubscriptionsState {
+        val left = loads.toMutableList()
         val toasts = ToastState()
         val unsubscriptions = Unsubscriptions()
         return SubscriptionsState(
             object : SubscriptionSource {
                 override suspend fun cached() = emptyList<Subscription>()
 
-                override fun load() = flowOf(load)
+                override fun load() = flowOf(left.removeAt(0))
 
                 override suspend fun reread(mail: NewsletterMail) = null
             },
@@ -55,6 +90,7 @@ class SubscriptionsStateTest {
             UnsubscribeFlow(Unsubscriber { _, _ -> UnsubscribeResult.Done }, unsubscriptions, toasts) {},
             SubscriptionAvatars(AvatarService()) { AvatarOptions() },
             toasts,
+            { accountIds },
         ) {}
     }
 }

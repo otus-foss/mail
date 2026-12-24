@@ -92,7 +92,8 @@ serves the cache, every store, and the image cache.
   invalidated; what waited for the server in a store is then lost with it. While the Keystore or
   Keychain only fails to answer, as on iOS before the first unlock, the cipher uses a key for that
   process and leaves the saved one alone, and each store keeps that process's writes in memory, so
-  they never replace what waited.
+  they never replace what waited. A template or a changed date is not kept that way: saving it fails,
+  as it does when the device is full.
 
 What is not encrypted: downloaded attachments and contact avatars, which are files (see below), the
 plain settings such as the theme, the Mail behavior, and the notification preview choices, the
