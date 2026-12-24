@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.inbox.presentation.screens
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,12 +20,13 @@ import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBar
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarAction
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
+import com.otusfoss.core.designsystem.shared.filters.components.FilterValueRow
 import com.otusfoss.core.designsystem.shared.input.elements.isKeyboardUp
 import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmDialog
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
-import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
+import com.otusfoss.core.designsystem.theme.tokens.selection.FilterTokens
 import com.otusfoss.mail.feature.inbox.domain.SavedView
 import com.otusfoss.mail.feature.inbox.presentation.FilterOptions
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
@@ -58,7 +60,13 @@ fun ViewEditorScreen(
         Modifier.fillMaxSize(),
     ) { barPadding ->
         Subpage("Edit view", onBack) {
-            SettingRow("Name", { renaming = true }, icon = Res.drawable.symbol_edit) { ValueButton(name) }
+            FilterValueRow(
+                Res.drawable.symbol_edit,
+                "Name",
+                name,
+                { renaming = true },
+                Modifier.padding(horizontal = PageTokens.textInset),
+            )
             FilterSections(
                 filters.applied,
                 options,
@@ -72,6 +80,7 @@ fun ViewEditorScreen(
                 // The page insets its body already, but not up to its text.
                 inset = PageTokens.textInset,
             )
+            Spacer(Modifier.height(FilterTokens.sectionGap))
             SettingRow("Delete view", { deleting = true }, icon = Res.drawable.symbol_delete)
             BarSpace(barPadding)
         }

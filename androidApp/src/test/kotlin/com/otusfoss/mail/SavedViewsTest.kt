@@ -81,7 +81,7 @@ class SavedViewsTest {
     fun savingTheEditorRenamesTheViewAndChangesItsFilters() {
         val scene = SavedViewScene(compose, SavedViewScene.unread).apply { show() }
         scene.openEditor()
-        compose.onNodeWithText("Name").performClick()
+        scene.tap("Name, Unread receipts, opens page")
         compose.onNode(hasSetTextAction() and hasText("Unread receipts")).performTextReplacement("Receipts to read")
         compose.onNode(hasText("Save") and hasAnyAncestor(isDialog())).performClick()
         compose.waitForIdle()

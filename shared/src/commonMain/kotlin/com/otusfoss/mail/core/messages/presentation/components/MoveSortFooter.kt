@@ -33,7 +33,7 @@ internal fun MoveSortFooter(sorting: MoveSorting) {
         ChoiceSheet(
             "Sort mail that",
             ChoiceOptions(future.choices, rule),
-            row = { ChoiceRow(it.value, it.detail, person = it.person?.namedByAddress, keyword = it.keyword) },
+            row = { ChoiceRow(it.value, it.detail, keyword = it.keyword) },
             onSelect = sorting.onChoose,
             onDismiss = { choosing = false },
             footnote = future.account?.let { "Becomes a rule in $it." },
