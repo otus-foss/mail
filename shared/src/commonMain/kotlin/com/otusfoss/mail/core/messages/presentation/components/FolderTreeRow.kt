@@ -36,7 +36,7 @@ internal fun FolderTreeRow(
             modifier.nestIndent(PageTokens.nestIndent, folder.depth),
             description = folder.description,
             icon = Res.drawable.symbol_folder,
-            density = RowDensity.Compact,
+            density = RowDensity.Sheet,
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (expanded != null) SidebarExpandButton(folder.name, expanded, onExpandedChange)
