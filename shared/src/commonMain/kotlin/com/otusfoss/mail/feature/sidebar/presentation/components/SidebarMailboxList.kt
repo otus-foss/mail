@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import com.otusfoss.core.designsystem.mail.sidebar.components.SidebarMailboxGrid
 import com.otusfoss.core.designsystem.mail.sidebar.elements.SidebarMailboxTile
+import com.otusfoss.core.designsystem.shared.controls.elements.CountBadge
 import com.otusfoss.core.designsystem.shared.controls.elements.LocalIconTint
-import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarCardEntry
 import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarDetail
 import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarEntry
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
@@ -17,8 +17,8 @@ import com.otusfoss.mail.feature.sidebar.presentation.SidebarCounter
 import com.otusfoss.mail.feature.sidebar.presentation.SidebarMailbox
 
 /**
- * Every mailbox as a tile at its size in a grid, or as rows with the Inbox as a large one, as
- * [style] chooses. [colorOf] names a pinned folder's icon color.
+ * Every mailbox as a tile at its size in a grid, or as rows, as [style] chooses. The
+ * Inbox counts its mail in a badge. [colorOf] names a pinned folder's icon color.
  */
 @Composable
 internal fun SidebarMailboxList(
@@ -47,23 +47,19 @@ internal fun SidebarMailboxList(
 
         MailboxStyle.Rows -> {
             mailboxes.forEach { mailbox ->
-                if (mailbox.pin == SidebarPin.Inbox) {
-                    SidebarCardEntry(
+                mailbox.Tinted(colorOf) {
+                    SidebarEntry(
                         mailbox.title,
                         mailbox.icon,
                         selected = current == mailbox.pin,
                         onClick = { onSelect(mailbox.pin) },
-                        count = counter.of(mailbox.folders),
-                    )
-                } else {
-                    mailbox.Tinted(colorOf) {
-                        SidebarEntry(
-                            mailbox.title,
-                            mailbox.icon,
-                            selected = current == mailbox.pin,
-                            onClick = { onSelect(mailbox.pin) },
-                            trailing = { counter.of(mailbox.folders)?.let { SidebarDetail(it) } },
-                        )
+                    ) {
+                        val count = counter.of(mailbox.folders)
+                        when {
+                            count == null -> Unit
+                            mailbox.pin == SidebarPin.Inbox -> CountBadge(count)
+                            else -> SidebarDetail(count)
+                        }
                     }
                 }
             }

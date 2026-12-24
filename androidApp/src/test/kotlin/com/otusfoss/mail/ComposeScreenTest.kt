@@ -143,6 +143,7 @@ class ComposeScreenTest {
         type("To", "ada@example.com,")
         button("Send, to ada@example.com").performClick()
         compose.onNodeWithText("Send without a subject?").assertExists()
+        compose.screenshot("compose/missing_subject")
         compose.onNode(hasText("Add subject") and hasClickAction()).performClick()
         assertTrue(exits.sent.isEmpty())
         compose.onNodeWithContentDescription("Subject").assertIsFocused()

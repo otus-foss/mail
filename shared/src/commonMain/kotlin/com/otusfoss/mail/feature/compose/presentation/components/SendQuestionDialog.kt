@@ -33,10 +33,10 @@ private fun MissingSubjectDialog(
     ConfirmDialog(
         "Send without a subject?",
         "The message goes out with an empty subject line.",
-        "Send",
-        onConfirm = onSend,
+        "Add subject",
+        onConfirm = onAddSubject,
         onDismiss = onDismiss,
-        alternative = UiAction("Add subject", onClick = onAddSubject),
+        alternative = UiAction("Send", onClick = onSend),
     )
 }
 
