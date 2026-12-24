@@ -7,13 +7,12 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
+import androidx.test.espresso.Espresso
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.MailDate
@@ -69,9 +68,20 @@ class DateChangeTest {
         compose.waitForIdle()
     }
 
-    /** Turns the day wheel to its [index]th entry. The first one stands for no day. */
-    private fun turnDayTo(index: Int) {
-        compose.onNodeWithContentDescription("Day choices").performScrollToIndex(index)
+    /** Marks [day] in the date picker, such as "Thursday, 25 February", and confirms it. */
+    private fun pick(day: String) {
+        mark(day)
+        compose.confirmSheet("Done")
+        compose.waitForIdle()
+    }
+
+    private fun mark(day: String) {
+        compose.onNodeWithContentDescription(day).performClick()
+        compose.waitForIdle()
+    }
+
+    private fun back() {
+        Espresso.pressBack()
         compose.waitForIdle()
     }
 
@@ -86,9 +96,7 @@ class DateChangeTest {
         open(dates, ticket)
 
         click(sheet)
-        // February offers each of its days, so the 25th is at 25.
-        turnDayTo(25)
-        click(go)
+        pick("Thursday, 25 February")
         compose.onNodeWithText("Choose time").assertExists()
         compose.screenshot("read/date_change_time")
         click(go)
@@ -106,9 +114,7 @@ class DateChangeTest {
 
         click(sheet)
         compose.screenshot("read/date_change_day")
-        // January offers the days from today, the 24th, so the 30th is at 7.
-        turnDayTo(7)
-        click(go)
+        pick("Saturday, 30 January")
 
         val moved = DateScene.due.copy(day = LocalDate(2027, 1, 30), found = DateScene.friday)
         assertEquals(listOf(moved), kept(dates, "bill"))
@@ -127,12 +133,11 @@ class DateChangeTest {
         open(dates, bill) { today }
 
         click(sheet)
-        // The 30th, seven entries down while the wheel starts on the 24th.
-        turnDayTo(7)
-        // The 24th leaves the wheel, so every day moves up by one.
+        mark("Saturday, 30 January")
         compose.runOnUiThread { today = LocalDate(2027, 1, 25) }
         compose.waitForIdle()
-        click(go)
+        compose.confirmSheet("Done")
+        compose.waitForIdle()
 
         assertEquals(listOf(LocalDate(2027, 1, 30)), kept(dates, "bill").orEmpty().map { it.day })
     }
@@ -143,16 +148,18 @@ class DateChangeTest {
         open(dates, ticket)
 
         click(sheet)
-        click(hasContentDescription("Close date chooser"))
+        back()
+        compose.onNodeWithText("Choose date").assertDoesNotExist()
         compose.onNode(sheet).assertExists()
 
         click(sheet)
-        turnDayTo(25)
-        click(go)
-        click(hasContentDescription("Close time chooser"))
-
-        compose.onNode(sheet).assertExists()
+        pick("Thursday, 25 February")
+        back()
         compose.onNodeWithText("Choose time").assertDoesNotExist()
+        compose.onNodeWithText("Choose date").assertExists()
+        back()
+
+        compose.onNodeWithText("Choose date").assertDoesNotExist()
         assertEquals(listOf(train), kept(dates, "ticket"))
     }
 
@@ -162,15 +169,14 @@ class DateChangeTest {
         val dates = mailDates("ticket" to train)
         open(dates, ticket) { today }
         click(sheet)
-        turnDayTo(20)
-        click(go)
+        pick("Saturday, 20 February")
         compose.onNodeWithText("Choose time").assertExists()
 
         today = LocalDate(2027, 2, 21)
         compose.waitForIdle()
 
         compose.onNodeWithText("Choose time").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Day choices").assertExists()
+        compose.onNodeWithText("Choose date").assertExists()
         assertEquals(listOf(train), kept(dates, "ticket"))
     }
 
@@ -180,7 +186,7 @@ class DateChangeTest {
         open(dates, bill)
 
         click(sheet)
-        click(go)
+        compose.confirmSheet("Done")
         compose.waitForNoNode(sheet)
 
         // A decision would keep the old date whatever is read later.
@@ -195,7 +201,7 @@ class DateChangeTest {
         open(dates, ticket)
 
         click(sheet)
-        click(go)
+        compose.confirmSheet("Done")
         click(go)
         compose.waitForNoNode(sheet)
 
@@ -209,7 +215,7 @@ class DateChangeTest {
         open(dates, bill)
 
         click(sheet)
-        click(go)
+        compose.confirmSheet("Done")
 
         // A picker that ended sooner would have moved the date to its last day.
         assertEquals(listOf(far), kept(dates, "bill"))
@@ -223,7 +229,7 @@ class DateChangeTest {
 
         compose.runOnUiThread { dates.keep("bill") }
 
-        compose.waitForNoNode(go)
+        compose.waitForNoNode(hasText("Choose date"))
         compose.waitForNoNode(sheet)
         assertEquals(emptyList<MailDate>(), kept(dates, "bill"))
     }
