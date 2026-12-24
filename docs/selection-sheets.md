@@ -120,15 +120,15 @@ conversion remains part of the future data adapter.
 
 ## Date chooser
 
-Core 0.4.0 provides two modal wheel pickers with centered, snapping day/month/year wheels,
-fading adjacent choices, a close control, and a full-width Go button. Both take an initial
-`YearMonth` and an inclusive `allowedDates` range; callers may include future dates.
-`SpecificDatePicker` disables Go until a day is selected and confirms with a `LocalDate`.
-`MonthYearPicker` exposes Any for the day and confirms with a `YearMonth` and a nullable date.
+Core's `MonthYearPicker` is a sheet with snapping day, month, and year wheels. It takes an initial
+`YearMonth` and an inclusive `allowedDates` range, offers Any for the day, and confirms with a
+`YearMonth` and a nullable date. Send later and the reminders pick their day with Core's `DateSheet`,
+a month that mutes the days they cannot use, and then the time with `TimeWheelPicker`. The time is a
+page of the same sheet, so Back returns to the day.
 
 Mail's calendar uses `MonthYearPicker` with January 1970 through today as its allowed range.
 Opening the chooser starts at Any. Month-only confirmation navigates without changing the
-draft range. An explicit day retains the existing start/end behavior. Close, outside-tap,
+draft range. An explicit day retains the existing start/end behavior. Outside-tap, swipe down,
 and Back discard chooser edits. The calendar layout, scrolling, and range gestures are unchanged.
 
 ## Validation

@@ -111,7 +111,7 @@ class RemindIfNoReplyScreenTest {
         openMenu()
         row("Remind if no reply").performClick()
         row("Pick date and time").performClick()
-        row("Go").performClick()
+        compose.confirmSheet("Done")
         row("Remind").performClick()
         compose.waitForIdle()
         // The chooser starts at the first time after the send, today at 14:35.

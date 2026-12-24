@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
+import androidx.test.espresso.Espresso
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.dates.components.MonthNavigation
@@ -62,7 +63,7 @@ class DateNavigationPickerTest {
         compose.onNodeWithText("${relativeIsoDate(start.toString())} → Choose an end date").assertIsDisplayed()
         compose.onNodeWithText("January 2020").performClick()
         choose("Day", "2")
-        compose.onNodeWithContentDescription("Close date chooser").performClick()
+        Espresso.pressBack()
         compose.onNodeWithText("${relativeIsoDate(start.toString())} → Choose an end date").assertIsDisplayed()
         compose.onNodeWithText("January 2020").performClick()
         choose("Day", "2")
@@ -105,7 +106,7 @@ class DateNavigationPickerTest {
         choose("Year", "2021")
         compose.onNodeWithContentDescription("Day choices").performScrollToNode(hasText("28"))
         day("28").assertIsSelected().assertIsDisplayed()
-        compose.onNodeWithContentDescription("Close date chooser").assertIsDisplayed()
+        compose.onNodeWithText("Choose date").assertIsDisplayed()
         compose.onNodeWithText("Go").assertIsDisplayed()
     }
 

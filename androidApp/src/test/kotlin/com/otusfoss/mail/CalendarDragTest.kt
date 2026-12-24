@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import androidx.test.espresso.Espresso
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -87,7 +88,7 @@ class CalendarDragTest {
         compose.onNode(hasText(heading) and hasClickAction()).performClick()
         compose.onNodeWithContentDescription("Year choices").performScrollToNode(hasText("2010"))
         compose.onNodeWithText("2010").performClick()
-        compose.onNodeWithContentDescription("Close date chooser").assertIsDisplayed().performClick()
+        Espresso.pressBack()
         compose.onNode(hasText(heading) and hasClickAction()).assertIsDisplayed()
     }
 
