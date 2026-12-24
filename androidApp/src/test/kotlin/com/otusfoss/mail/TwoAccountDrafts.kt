@@ -1,6 +1,8 @@
 package com.otusfoss.mail
 
 import com.otusfoss.mail.core.messages.domain.Draft
+import com.otusfoss.mail.core.messages.domain.DraftException
+import com.otusfoss.mail.core.messages.domain.DraftFailure
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendIdentity
@@ -25,6 +27,9 @@ internal class TwoAccountDrafts(
 ) : DraftRepository {
     val saved = mutableListOf<Draft>()
 
+    /** Why the next saves fail; null lets them through. */
+    var failure: DraftFailure? = null
+
     override suspend fun identities(accountId: String) =
         when (accountId) {
             "a1" -> companyIdentities()
@@ -38,6 +43,7 @@ internal class TwoAccountDrafts(
         ) + moreCompanyAddresses.map { identity("Alex Rivera", it, "a1") }
 
     override suspend fun save(draft: Draft): Result<String> {
+        failure?.let { return Result.failure(DraftException(it)) }
         saved += draft
         return Result.success("d${saved.size}")
     }
