@@ -1,5 +1,7 @@
 package com.otusfoss.mail.feature.sidebar.presentation.components
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -7,10 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.shared.sidebar.components.Sidebar
 import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarHeader
 import com.otusfoss.core.designsystem.shared.sidebar.components.SidebarState
-import com.otusfoss.core.designsystem.shared.sidebar.elements.SidebarDivider
+import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.mail.core.mailbox.SharedFolder
 import com.otusfoss.mail.core.mailbox.sharedFolders
 import com.otusfoss.mail.core.settings.domain.SidebarPin
@@ -61,14 +64,14 @@ internal fun MailSidebar(
         },
         footer = footer,
     ) {
-        // An account without folders, or nothing pinned, would leave a divider over nothing.
+        // An account without folders, or nothing pinned, would leave a gap over nothing.
         val empty =
             setOfNotNull(
                 SidebarSection.Folders.takeIf { shared.isEmpty() },
                 SidebarSection.Mailboxes.takeIf { mailboxes.isEmpty() },
             )
-        (layout.shown - empty).forEach { section ->
-            SidebarDivider()
+        (layout.shown - empty).forEachIndexed { index, section ->
+            Spacer(Modifier.height(if (index == 0) Spacing.l else Spacing.xl))
             when (section) {
                 SidebarSection.Mailboxes -> {
                     SidebarMailboxList(
