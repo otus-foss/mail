@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -25,6 +26,7 @@ import com.otusfoss.core.designsystem.shared.panels.components.PanelMotion
 import com.otusfoss.core.designsystem.shared.panels.elements.CollapsingTitle
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigation
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
+import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
 import com.otusfoss.core.designsystem.theme.tokens.people.SenderTokens
@@ -58,7 +60,7 @@ internal fun ReadHeader(
         chips = {
             Row(Modifier.fillRail(), horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap)) {
                 FlowRow(
-                    Modifier.weight(1f).alignBy { it.firstPillMiddle },
+                    Modifier.weight(1f).alignBy { it.firstPillMiddle }.animateContentSize(motionTween()),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap),
                 ) {
                     item(SENDER) { SenderPill(page, actions.senderOpen, actions.onDetails) }
