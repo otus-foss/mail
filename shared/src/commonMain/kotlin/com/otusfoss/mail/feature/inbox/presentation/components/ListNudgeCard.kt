@@ -14,8 +14,8 @@ internal fun ListNudgeCard(
     modifier: Modifier = Modifier,
 ) {
     FolderColorNudge(
-        title = "${nudge.folderName} has no colour yet.",
-        body = "Coloured folders are easier to spot next to each mail.",
+        title = "${nudge.folderName} has no color yet.",
+        body = "Colored folders are easier to spot next to each mail.",
         colors = nudge.colors,
         onPick = nudge.onPick,
         onDismiss = nudge.onDismiss,
