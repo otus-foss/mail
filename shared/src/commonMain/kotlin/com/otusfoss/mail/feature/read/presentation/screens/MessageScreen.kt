@@ -125,6 +125,7 @@ fun MessageScreen(
             bar = readActions.bar?.let { bar -> { ReadActionBar(bar, page, read.replies.own, parts::perform) } },
             // The control panel draws behind the status bar and pads itself.
             Modifier.belowControlPanel(),
+            fades = false,
         ) { padding ->
             SideEffect { barPadding = padding }
             ReadLayout(parts, ReadLayoutState(pager, index, menu, lines), padding)
@@ -178,7 +179,7 @@ private fun ReadLayout(
             parts.read.loads.content,
             { expansion.expandTo(GROWN_LAST_STOP) },
             Modifier.fillMaxSize().then(swipes.pages).hiddenWhen(covered),
-            PaddingValues(top = header.resting, bottom = bar + PageTokens.edgeFade),
+            PaddingValues(top = header.resting, bottom = bar),
         )
         ReadEdges(
             lines,

@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.otusfoss.core.designsystem.shared.actionbar.components.barReach
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.pages.elements.hiddenWhen
 import com.otusfoss.core.designsystem.shared.panels.components.AccountStack
@@ -57,7 +58,7 @@ internal fun UnderAccountSwitcher(
         content(Modifier.onSizeChanged { panelHeight = with(density) { it.height.toDp() } })
     }
     page.scope?.let {
-        InboxAccountSwitcher(it, page.title, overlays.accountsOpen, panelHeight, barPadding.calculateBottomPadding()) {
+        InboxAccountSwitcher(it, page.title, overlays.accountsOpen, panelHeight, barPadding.barReach()) {
             overlays.accountsOpen = false
         }
     }

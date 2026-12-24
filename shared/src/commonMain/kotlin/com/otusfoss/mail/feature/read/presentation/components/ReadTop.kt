@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.otusfoss.core.designsystem.shared.actionbar.components.barReach
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.core.designsystem.shared.panels.components.GROWN_EXPANDED_STOP
 import com.otusfoss.core.designsystem.shared.panels.components.PanelExpansion
@@ -101,7 +102,7 @@ internal fun ReadTop(
 internal fun readDetailsHeight(
     header: Dp,
     padding: PaddingValues,
-): Dp = grownPanelHeight(above = header, below = padding.calculateBottomPadding() + PageTokens.pageInset)
+): Dp = grownPanelHeight(above = header, below = padding.barReach() + PageTokens.pageInset)
 
 /** Loads the thumbnails of the page's files and which of them are kept offline, for its line and the panel. */
 @Composable

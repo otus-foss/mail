@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.util.lerp
 import com.otusfoss.core.designsystem.mail.read.components.InviteCard
 import com.otusfoss.core.designsystem.mail.read.components.ThreadCard
+import com.otusfoss.core.designsystem.shared.actionbar.components.barReach
 import com.otusfoss.core.designsystem.shared.overlays.elements.Scrim
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.content.ReadTokens
@@ -55,7 +56,7 @@ internal fun GrownLineOverlay(
         Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .padding(bottom = padding.calculateBottomPadding())
+            .padding(bottom = padding.barReach())
             .padding(horizontal = ReadTokens.itemMargin, vertical = PageTokens.pageInset),
     ) {
         val place = Modifier.growingFrom(shown.top) { progress }
