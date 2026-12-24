@@ -2,7 +2,6 @@ package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_beach_access
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
@@ -38,7 +37,6 @@ private fun OutOfOfficePage(
 ) {
     val replies = states.outOfOffice
     val dates = LocalDateFormatter.current
-    val avatars = remember(states.ownAvatars) { MailAccountAvatars(states.ownAvatars) }
     val only = replies.accounts.singleOrNull()
     if (only != null) {
         OutOfOfficeReplyScreen(replies, only, dates, onBack)
@@ -46,11 +44,6 @@ private fun OutOfOfficePage(
         OutOfOfficeScreen(
             replies,
             dates,
-            avatar = { reply ->
-                states.accounts.accounts
-                    .firstOrNull { it.id == reply.id }
-                    ?.let(avatars::accountAvatar)
-            },
             onBack = onBack,
         ) { navigation.go(MailPage.OutOfOfficeReply(it.id)) }
     }

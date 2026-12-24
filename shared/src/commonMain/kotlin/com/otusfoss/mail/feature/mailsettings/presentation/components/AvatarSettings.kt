@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.otusfoss.core.avatar.IconSource
 import com.otusfoss.core.avatar.bulwarkBase
 import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_image
 import com.otusfoss.core.designsystem.resources.symbol_person
 import com.otusfoss.core.designsystem.resources.symbol_public
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoText
@@ -29,7 +30,7 @@ internal fun avatarSettings(state: MailBehaviorState): SettingsSectionSpec {
                 "Website icons",
                 avatars.websiteIcons,
                 { on -> state.updateAvatars { it.copy(websiteIcons = on) } },
-                Res.drawable.symbol_person,
+                Res.drawable.symbol_public,
                 info = IconSourceInfo,
                 keywords = listOf("Favicons", "Logos"),
             ),
@@ -38,7 +39,7 @@ internal fun avatarSettings(state: MailBehaviorState): SettingsSectionSpec {
                 avatars.iconSource.title,
                 { IconsFromSheet(state, it) },
                 IconSource.entries.map { it.title },
-                Res.drawable.symbol_public,
+                Res.drawable.symbol_image,
                 description = "No Bulwark address, so no icons load".takeIf { unset },
             ).waitingOn(ICONS_UNAVAILABLE.takeUnless { avatars.websiteIcons }),
             ToggleRowSpec(

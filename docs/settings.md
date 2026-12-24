@@ -255,7 +255,8 @@ rows are listed by hand in `app/MailSettings.kt`.
 
 A search finds a page, setting, option, or keyword, such as "Dark mode" for Theme, "drawer" for
 Sidebar, "proxy" for Load images through, or "screenshots" for Screen security, and a query of several words finds a setting that
-holds each word somewhere, such as "swipe archive". Opening a result opens its page with the row
+holds each word somewhere, such as "swipe archive". Results are one list, best first, and each names the pages and
+the section that lead to it, such as "Privacy & security › Load remote images". Opening a result opens its page with the row
 flashed, and Back returns to the results. `MailSettingsIndexTest` checks where moved settings
 live.
 
