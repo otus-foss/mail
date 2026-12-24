@@ -84,10 +84,7 @@ fun ComposeScreen(
     onRemind: () -> Unit,
 ) {
     val onClose = exits::close
-    NavigationBackHandler(
-        state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-        onBackCompleted = onClose,
-    )
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = onClose)
     ComposeEffects(state)
     val room = rememberComposeRoom()
     val copies = retain(state) { CopyLines(state) }

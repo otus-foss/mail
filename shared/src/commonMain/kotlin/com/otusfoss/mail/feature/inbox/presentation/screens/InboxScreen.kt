@@ -78,12 +78,7 @@ fun InboxScreen(
             base = {
                 ActionBarHost(
                     bar = inboxBar(loaded, state, rows, messageActions, page, headerActions, dateFormatter),
-                    Modifier
-                        .fillMaxSize()
-                        // The control panel draws behind the status bar and pads itself.
-                        .belowControlPanel()
-                        // What an open message or an overlay covers, accessibility services skip too.
-                        .hiddenWhen(rows.opened != null),
+                    Modifier.listPage(covered = rows.opened != null),
                     fades = false,
                 ) { barPadding ->
                     UnderAccountSwitcher(page, headerActions.overlays, barPadding) { panelSize ->
@@ -123,6 +118,12 @@ fun InboxScreen(
         InboxLayers(page, state, headerActions, rows, messageActions, dateFormatter)
     }
 }
+
+/** The page with the list. What an open message [covered], accessibility services skip too. */
+@Composable
+private fun Modifier.listPage(covered: Boolean): Modifier =
+    // The control panel draws behind the status bar and pads itself.
+    fillMaxSize().belowControlPanel().hiddenWhen(covered)
 
 /** Whether a delivery's mails share one row here, which a search and a folder pill never do. */
 private fun InboxContext.groupsParcels(state: InboxState): Boolean =
