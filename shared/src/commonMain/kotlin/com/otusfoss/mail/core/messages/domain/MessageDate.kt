@@ -51,7 +51,7 @@ private const val MONTHS_IN_YEAR = 12
 internal val MESSAGE_MONTHS =
     listOf(
         "jan|january|januar|jänner|jän|janv|janvier|gen|gennaio|januari|ene|enero|janeiro|stycznia",
-        "feb|february|februar|fév|févr|février|febbraio|februari|febrero|fev|fevereiro|lutego",
+        "feb|february|februar|feber|fév|févr|février|febbraio|februari|febrero|fev|fevereiro|lutego",
         "mar|march|mär|mrz|märz|maerz|mars|marzo|mrt|maart|março|marca",
         "apr|april|avr|avril|aprile|abr|abril|kwietnia",
         "may|mai|mag|maggio|mei|mayo|maio|maja",

@@ -21,6 +21,8 @@ internal class AheadFollower(
     private val mailboxes: Mailboxes,
     private val reach: () -> AheadReach,
     private val clock: Clock,
+    /** The version of the judge that is there now; null for none. */
+    private val judge: () -> Int?,
 ) {
     /**
      * Queues what [login] has to read. When a list load has just seen the `Email` state this stands
@@ -35,14 +37,22 @@ internal class AheadFollower(
             begin(login, place)
         } else {
             if (place.account.value(login.id, EMAIL_STATE) != saved.state) queueNew(login, place, saved)
-            if (saved.finder != DATE_FINDER_VERSION) lookBackAgain(place)
+            followReaders(place, saved)
             place.saved()?.takeIf { it.older == null }?.let { listOlder(login, place, it) }
         }
     }
 
-    /** A new finder may find more in the mail of the first pass, whose bodies were never kept. */
-    private suspend fun lookBackAgain(place: AheadPlace) {
-        place.saved()?.let { place.save(it.copy(finder = DATE_FINDER_VERSION, older = null)) }
+    /** A new finder or judge may find more in the mail of the first pass, whose bodies were never kept. */
+    private suspend fun followReaders(
+        place: AheadPlace,
+        saved: ReadAhead,
+    ) {
+        val now = judge()
+        if (saved.finder == DATE_FINDER_VERSION && saved.judge == now) return
+        val findsMore = saved.finder != DATE_FINDER_VERSION || now != null
+        place.saved()?.let {
+            place.save(it.copy(finder = DATE_FINDER_VERSION, judge = now, older = it.older.takeUnless { findsMore }))
+        }
     }
 
     /** A login read for the first time is followed from now, and its older mail listed once that is free. */
@@ -55,7 +65,7 @@ internal class AheadFollower(
         val state = older?.state ?: mail.connection.call(emailStateNow(mail.id)).state
         // A day of margin, since the device's clock may not agree with the server's.
         val newest = (clock.now() - 1.days).toEpochMilliseconds()
-        place.save(ReadAhead(state, newest, DATE_FINDER_VERSION, older = older?.ids))
+        place.save(ReadAhead(state, newest, DATE_FINDER_VERSION, older = older?.ids, judge = judge()))
     }
 
     /**

@@ -6,6 +6,7 @@ import com.otusfoss.core.jmap.JmapJson
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.AccountMailCache
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.dates.domain.DateJudge
 import com.otusfoss.mail.core.dates.domain.ReadAhead
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
@@ -75,6 +76,9 @@ internal class AheadHarness(
     val connections = JmapConnections(JmapClient(server.engine), logins)
     var reach = AheadReach.Everything
 
+    /** What judges the days the finder leaves open; null while there is none. */
+    var judge: DateJudge? = null
+
     /** One run of the app: the dates it reads ahead, and the calendar files they wait for. */
     inner class Run {
         private val sites = ServerSites(testSuffixes())
@@ -82,7 +86,9 @@ internal class AheadHarness(
         val files =
             DateFiles(records, JmapCalendarFiles(connections), found = { _, _ -> }, time = time) { TimeZone.UTC }
         val ahead =
-            DatesAhead(connections, cache, Mailboxes(cache), sites, { reach }, ::keep, clock = clock, time = time)
+            DatesAhead(connections, cache, Mailboxes(cache), sites, {
+                reach
+            }, ::keep, judge = { judge?.version }, clock = clock, time = time)
 
         /** As `DateServices.bodiesSaved` keeps what was read. */
         private suspend fun keep(
@@ -90,7 +96,7 @@ internal class AheadHarness(
             loginId: String,
             emails: List<EmailObject>,
         ) {
-            val made = records.read(account, loginId, emails) { files.note(loginId, it) }
+            val made = records.read(account, loginId, emails, judge) { files.note(loginId, it) }
             files.read(loginId, made.filterValues { it.awaitsFile }.keys)
         }
     }

@@ -53,6 +53,7 @@ class MailDates(
             removed = decisions[mail]?.removed.orEmpty(),
             withdrawals = found?.withdrawals.orEmpty(),
             sender = record?.sender,
+            judged = record?.isJudged == true && decisions[mail]?.dates == null,
         )
     }
 

@@ -113,7 +113,7 @@ See [First run](onboarding.md) for the setup a new device opens on,
 time, [Subscriptions](subscriptions.md) for leaving newsletters, [Notifications](notifications.md) for instant
 delivery and the new-mail check, [One-time codes](codes.md) for finding and copying sign-in
 codes, [Dates in mail](dates.md) for due dates, bookings, and appointments, with
-[the words they are read from](date-words.md),
+[the words they are read from](date-words.md) and the optional [date model](date-model.md),
 [Package tracking](tracking.md) for shipping mail, and [Settings](settings.md) for subpages and
 JMAP account setup, [Settings file](settings-file.md) for exporting and importing settings,
 [Out of office](out-of-office.md) for automatic replies, and [JMAP](jmap.md) for the protocol client.

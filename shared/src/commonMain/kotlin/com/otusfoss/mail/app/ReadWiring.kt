@@ -140,7 +140,7 @@ internal class ReadWiring(
         val foreground = services.dates.foreground
         return ReadLoads(
             pages = { foreground.during { services.conversationMessages.load(it) } },
-            content = { foreground.watched(services.bodies.content(it)) },
+            content = { foreground.opened(services.bodies.content(it)) },
             links = services.links,
         )
     }

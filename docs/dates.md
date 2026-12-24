@@ -4,7 +4,8 @@ Mail can name a day that matters: a bill's due date, a renewal, the end of a fre
 or an appointment. The device reads it from the mail. Core's [decision
 0025](https://github.com/otus-foss/core/blob/main/docs/decisions/0025-dates-in-mail.md) says why,
 and what counts. `core/dates/domain` holds what such a date is (`MailDate`). The device keeps the
-dates it finds, and the open mail shows them.
+dates it finds, and the open mail shows them. What the finder's words do not cover, above all mail
+from people, an optional [model](date-model.md) can judge.
 
 `MailDateReader` in `core/dates/data` reads a body as the device keeps it and returns `FoundDates`.
 It does not check who sent the mail; its caller does.
@@ -37,8 +38,9 @@ record of the current finder. What cannot be read at launch, such as the logins 
 unlock or one login's records in a locked cache, is read by the next call.
 
 - **Records.** `DateRecords` keeps one `DateRecord` per mail in the [cache](storage.md): the finder
-  version, when the mail arrived, the verified sender's registrable domain, what was found, and the
-  blob id of its [calendar file](#calendar-files) with what the server read in it. A mail that gave
+  version, when the mail arrived, the verified sender's registrable domain, what was found, the
+  blob id of its [calendar file](#calendar-files) with what the server read in it, and which
+  [model](date-model.md) judged the days the finder left open. A mail that gave
   nothing has a record too, so it is not read again. Keeping records and handing them to the screens
   is one step that only removing the account cuts, so a saved date does not wait for a restart to
   show.
@@ -100,7 +102,8 @@ leaves the user's corrections. A mail that a list finds the server no longer has
 **Find dates in mail** in Settings › Mail behavior turns this off. Nothing is then read or saved, no
 screen gets a date, and [Upcoming](#the-upcoming-page) leaves the sidebar. What was kept stays, and
 turning it on shows it again and reads what is missing. Reading ahead goes on from the place kept in
-the cache.
+the cache. **Find more dates** below it is the [model's](date-model.md#the-switch-and-the-file)
+switch.
 
 A newer finder version reads again the bodies still on the device. A record whose body was already
 trimmed keeps what the older finder found. Mail that was read ahead has no body on the device, so a
@@ -180,7 +183,8 @@ What a pass costs is in [network destinations](network.md#reading-mail-ahead-for
 ## Dates in the words
 
 Which phrases and sentences give a date, which hide one, and when a later mail takes one back is in
-[Dates in the words of a mail](date-words.md).
+[Dates in the words of a mail](date-words.md). When they give none, the [date
+model](date-model.md) can judge the days the mail names.
 
 ## Which date shows
 
@@ -234,7 +238,8 @@ March" under a confirmation for 12 and 15 March leaves the return flight. The re
 newer mail's to show. This holds for each older mail by itself, so another one without that day is
 still spoken for. It compares the days the mails name, so a day the user changed still repeats. A
 day the user changed in the older mail stays when a reminder names the old one, and goes when a
-newer mail names another day. Removed dates speak for all.
+newer mail names another day. It also stays when the newer mail's day comes from the [date
+model](date-model.md). Removed dates speak for all.
 
 Mails that share a booking number of one verified sender count as one older mail here, since each
 says what that booking is. When the outbound flight moves to 13 March, a reminder for 13 March

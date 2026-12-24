@@ -10,6 +10,7 @@ import com.otusfoss.mail.feature.compose.presentation.followRemovals
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
@@ -201,20 +202,34 @@ private fun CategoryEffects(
 /**
  * Shows the dates in mail at launch, and a little later reads the bodies this version of the finder
  * has not read. Turning Find dates in mail on does the same; off, both do nothing. New mail is read
- * ahead after list loads; changing what it may do starts that over.
+ * ahead after list loads; changing what it may do starts that over, as does the date model once it is
+ * ready.
  */
 @Composable
 private fun DateEffects(
     services: MailServices,
     behaviorState: MailBehaviorState,
 ) {
-    LaunchedEffect(services, behaviorState.behavior.read.findDates) {
+    val read = behaviorState.behavior.read
+    LaunchedEffect(services) {
+        // Only a change is the user's own tap; the first value is what an earlier start left.
+        snapshotFlow { behaviorState.behavior.read.usesDateModel }
+            .withIndex()
+            .collect { (index, wanted) -> services.dates.model.follow(wanted, asked = index > 0) }
+    }
+    LaunchedEffect(services) {
+        services.visibility.shown
+            .filter { it }
+            .collect { services.dates.model.retry() }
+    }
+    LaunchedEffect(services, read.findDates, read.dateModel) {
         services.dates.load()
         delay(FIRST_LIST_TIME)
         services.dates.readMissing()
     }
-    val read = behaviorState.behavior.read
-    LaunchedEffect(services, read.findDates, read.prefetch) { services.dates.readAhead(services.visibility.shown) }
+    LaunchedEffect(services, read.findDates, read.prefetch, services.dates.model.version) {
+        services.dates.readAhead(services.visibility.shown)
+    }
 }
 
 /** The first seconds after launch belong to the first list. */

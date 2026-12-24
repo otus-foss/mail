@@ -60,7 +60,7 @@ internal fun DateLine.endsAStretch(date: WrittenDate): Boolean =
     dayNumberBefore(date)?.let { FROM.containsMatchIn(folded.substring(0, it.range.first)) } == true
 
 /** "vom 3. bis 10. Juli": the first day borrows the month and the year of the second. */
-private fun DateLine.dayNumberBefore(last: WrittenDate): WrittenDate? {
+internal fun DateLine.dayNumberBefore(last: WrittenDate): WrittenDate? {
     val from = maxOf(0, last.range.first - LONGEST_JOIN)
     val number = DAY_NUMBER.find(folded.substring(from, last.range.first))?.groups?.get(1) ?: return null
     val day = number.value.toInt()

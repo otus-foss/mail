@@ -64,6 +64,7 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
                 },
                 SealedMailCache(SqlMailCache(cacheDriver(cacheFolder.toString())), cipher),
                 FileDownloadFolder("$supportDirectory/attachments"),
+                FileDownloadFolder("$supportDirectory/date-model"),
                 imageCache = remoteImages,
             ),
         host =

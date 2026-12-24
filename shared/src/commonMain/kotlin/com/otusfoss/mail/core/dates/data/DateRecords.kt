@@ -7,13 +7,13 @@ import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
 import com.otusfoss.mail.core.dates.domain.DateFile
+import com.otusfoss.mail.core.dates.domain.DateJudge
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.FoundDates
-import com.otusfoss.mail.core.dates.domain.YEARS_AHEAD
+import com.otusfoss.mail.core.dates.domain.UNJUDGED
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.allObjects
 import com.otusfoss.mail.core.mail.objects
-import com.otusfoss.mail.core.mail.putObject
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.verifiedDomain
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
@@ -25,13 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
 import kotlin.coroutines.CoroutineContext
-import kotlin.time.Instant
 
 /**
  * Reads the dates in the bodies the device holds and keeps one [DateRecord] per mail beside them,
@@ -67,44 +61,51 @@ class DateRecords(
      * Reads [emails], whose bodies were just saved in [account], keeps the records beside them and
      * hands those to [found], which runs while the account is held. A mail whose sender or
      * `Authentication-Results` neither its body nor its cached row has gets none, so a later run
-     * reads it, and so does every mail while the server's domain is unknown.
+     * reads it, and so does every mail while the server's domain is unknown. The days the finder
+     * knows no words for go to [judge].
      */
-    suspend fun read(
+    internal suspend fun read(
         account: MailCache,
         loginId: String,
         emails: List<EmailObject>,
+        judge: DateJudge? = null,
         found: suspend (Map<String, DateRecord>) -> Unit = {},
     ): Map<String, DateRecord> {
         val site = (if (emails.isEmpty()) null else site(loginId)) ?: return emptyMap()
-        return inOneStep(loginId) {
-            val rows = quietly(emptyMap()) { account.rowsFor(loginId, emails) }
-            account.keepRecords(loginId, emails, rows, site).also { if (it.isNotEmpty()) found(it) }
-        }
+        return emails
+            .chunked(judge.mailsAtOnce(emails.size))
+            .flatMap { few ->
+                inOneStep(loginId) {
+                    val rows = quietly(emptyMap()) { account.rowsFor(loginId, few) }
+                    account.keepRecords(loginId, few, rows, site, judge).also { if (it.isNotEmpty()) found(it) }
+                }.toList()
+            }.toMap()
     }
 
     /**
-     * Reads every body on the device that this finder has not read, newest first and a few at a
-     * time, and hands each batch's records to [found], which runs while the account is held. A body
-     * that gives no record is not read again by this process.
+     * Reads every body on the device that this finder and [judge] have not read, newest first and a few
+     * at a time, and hands each batch's records to [found], which runs while the account is held. A body
+     * that gives no record is not read again by this process. Tells whether it got through all of them,
+     * which it does not while the cache or the server's domain cannot be read.
      */
-    suspend fun readMissing(
+    internal suspend fun readMissing(
         loginId: String,
+        judge: DateJudge? = null,
         found: suspend (Map<String, DateRecord>) -> Unit,
-    ) = quietly(Unit) {
-        cache.withAccount(loginId) { account ->
-            val site = site(loginId) ?: return@withAccount
-            account.unread(loginId).chunked(BATCH).forEach { ids ->
-                inOneStep(loginId) {
-                    val emails = account.objects(loginId, CacheKind.Body, EmailObject.serializer(), ids).values.toList()
-                    // A row that cannot be read now ends the run, so it does not count as a mail without one.
-                    val records = account.keepRecords(loginId, emails, account.rowsFor(loginId, emails), site)
-                    skipped.update { keys -> keys + ids.filterNot { it in records }.map { MessageKey(loginId, it) } }
-                    if (records.isNotEmpty()) found(records)
+    ): Boolean =
+        quietly(false) {
+            cache.withAccount(loginId) { account ->
+                val site = site(loginId) ?: return@withAccount false
+                account.unread(loginId, judge).chunked(judge.mailsAtOnce(BATCH)).forEach { ids ->
+                    inOneStep(loginId) {
+                        val records = account.readBodies(loginId, ids, site, judge)
+                        if (records.isNotEmpty()) found(records)
+                    }
+                    yield()
                 }
-                yield()
+                true
             }
         }
-    }
 
     /** Those records of [ids] whose calendar file the server is still to be asked about. */
     suspend fun awaitingFiles(
@@ -141,11 +142,25 @@ class DateRecords(
 
     private suspend fun site(loginId: String): String? = login(loginId)?.let { sites.listed(it) }
 
+    private suspend fun MailCache.readBodies(
+        loginId: String,
+        ids: List<String>,
+        site: String,
+        judge: DateJudge?,
+    ): Map<String, DateRecord> {
+        val emails = objects(loginId, CacheKind.Body, EmailObject.serializer(), ids).values.toList()
+        // A row that cannot be read now ends the run, so it does not count as a mail without one.
+        val records = keepRecords(loginId, emails, rowsFor(loginId, emails), site, judge)
+        skipped.update { keys -> keys + ids.filterNot { it in records }.map { MessageKey(loginId, it) } }
+        return records
+    }
+
     private suspend fun MailCache.keepRecords(
         loginId: String,
         emails: List<EmailObject>,
         rows: Map<String, EmailObject>,
         site: String,
+        judge: DateJudge?,
     ): Map<String, DateRecord> {
         val before =
             quietly(emptyMap()) { objects(loginId, CacheKind.Dates, DateRecord.serializer(), emails.map { it.id }) }
@@ -153,39 +168,51 @@ class DateRecords(
             withContext(work) {
                 emails
                     .mapNotNull { email ->
-                        record(email.namedBy(rows[email.id]), site)?.let { email.id to it.keeping(before[email.id]) }
+                        reader
+                            .record(email.namedBy(rows[email.id]), sites, site, judge)
+                            ?.let { email.id to it.keeping(before[email.id]) }
                     }.toMap()
             }
         quietly(Unit) { keep(loginId, records) }
         return records
     }
 
-    private suspend fun record(
-        email: EmailObject,
-        site: String,
-    ): DateRecord? {
-        // Null means that it was never read from the server; a server that added none gives an empty list.
-        val arrived = email.received?.takeIf { email.from != null && email.authenticationResults != null }
-        val verified = email.verifiedDomain(site)
-        // A sender writes from several subdomains, so mails count by the domain it registered.
-        val sender = verified?.let { sites.of(it) }
-        if (arrived == null || (verified != null && sender == null)) return null
-        val found = reader.read(email)
-        // Anyone can write an unverified address, so such a mail gives no date and takes none back.
-        val trusted = if (sender == null) FoundDates(codeLifetime = found.codeLifetime) else found
-        val file = sender?.let { reader.calendarFile(email) }?.let { DateFile(it) }
-        return DateRecord(DATE_FINDER_VERSION, arrived.toEpochMilliseconds(), sender, trusted, file)
-    }
-
-    /** The ids of the bodies without a record of this finder that are still worth reading, newest first. */
-    private suspend fun MailCache.unread(loginId: String): List<String> =
+    /** The ids of the bodies this finder and [judge] still have to read, newest first. */
+    private suspend fun MailCache.unread(
+        loginId: String,
+        judge: DateJudge?,
+    ): List<String> =
         withContext(work) {
             val read =
                 allObjects(loginId, CacheKind.Dates, DateRecord.serializer())
-                    .filterValues { it.version == DATE_FINDER_VERSION }
+                    .filterValues { it.isReadBy(judge?.version) }
                     .keys
             ids(loginId, CacheKind.Body).filterNot { it in read || MessageKey(loginId, it) in skipped.value }
         }
+}
+
+/** What this reads in [email], once it is certain who sent it to the server of [site]. */
+private suspend fun MailDateReader.record(
+    email: EmailObject,
+    sites: ServerSites,
+    site: String,
+    judge: DateJudge?,
+): DateRecord? {
+    // Null means that it was never read from the server; a server that added none gives an empty list.
+    val arrived = email.received?.takeIf { email.from != null && email.authenticationResults != null }
+    val verified = email.verifiedDomain(site)
+    // A sender writes from several subdomains, so mails count by the domain it registered.
+    val sender = verified?.let { sites.of(it) }
+    if (arrived == null || (verified != null && sender == null)) return null
+    // Anyone can write an unverified address, so such a mail gives no date and takes none back.
+    val read =
+        if (sender == null) {
+            MailReading(FoundDates(codeLifetime = read(email).codeLifetime))
+        } else {
+            read(email, judge)
+        }
+    val file = sender?.let { calendarFile(email) }?.let { DateFile(it) }
+    return DateRecord(DATE_FINDER_VERSION, arrived.toEpochMilliseconds(), sender, read.found, file, read.judge)
 }
 
 /** The list rows of those [emails] whose body, saved by an earlier version, does not tell their sender. */
@@ -197,23 +224,15 @@ private suspend fun MailCache.rowsFor(
     return objects(loginId, CacheKind.Email, EmailObject.serializer(), unnamed)
 }
 
-private suspend fun MailCache.keep(
-    loginId: String,
-    records: Map<String, DateRecord>,
-) {
-    if (records.isEmpty()) return
-    val zone = TimeZone.currentSystemDefault()
-    write(loginId) {
-        records.forEach { (id, record) ->
-            putObject(CacheKind.Dates, id, DateRecord.serializer(), record, record.keptFrom(zone))
-        }
-    }
-}
-
-/** This reading with what the server read in the same file [before], which is not asked for again. */
+/**
+ * This reading with what [before] has and it lacks: what the server read in the same file, which is
+ * not asked for again, and what a judge said of the days that are left open now.
+ */
 private fun DateRecord.keeping(before: DateRecord?): DateRecord {
     val read = before?.file?.takeIf { it.blobId == file?.blobId }?.found
-    return if (read == null) this else withFile(read)
+    val judged = before?.takeIf { judge == UNJUDGED && it.version == version && it.judge != null }
+    val kept = if (judged == null) this else copy(found = found.copy(dates = judged.found.dates), judge = judged.judge)
+    return if (read == null) kept else kept.withFile(read)
 }
 
 private fun EmailObject.namedBy(row: EmailObject?): EmailObject =
@@ -227,29 +246,6 @@ private fun EmailObject.namedBy(row: EmailObject?): EmailObject =
         )
     }
 
-/**
- * The time [MailCache.trim] goes by for this record. A record that only tells of a code goes by its
- * arrival. Any other speaks for the conversation's older mail, whose dates can be as far ahead as
- * the finder looks, and a later mail can move a booking that long. So it stays until then, or until
- * its own last date is over. If it went first, a replaced or removed date would show again. One whose
- * calendar file the server has not answered for yet can still turn out to be such a record.
- */
-private fun DateRecord.keptFrom(zone: TimeZone): Long {
-    val speaks = found.dates.isNotEmpty() || found.calledOff.isNotEmpty() || found.withdrawals.isNotEmpty()
-    if (!speaks && !awaitsFile) return arrived
-    val asFarAsDatesGo =
-        Instant
-            .fromEpochMilliseconds(arrived)
-            .toLocalDateTime(zone)
-            .date
-            .plus(YEARS_AHEAD, DateTimeUnit.YEAR)
-    return (found.dates.map { it.day } + asFarAsDatesGo)
-        .max()
-        .plus(1, DateTimeUnit.DAY)
-        .atStartOfDayIn(zone)
-        .toEpochMilliseconds()
-}
-
 private inline fun <T> quietly(
     otherwise: T,
     work: () -> T,
@@ -259,5 +255,8 @@ private inline fun <T> quietly(
     } catch (expected: CacheStorageException) {
         otherwise
     }
+
+/** How many mails one step takes. A judge needs about a second for each, and a step cannot be cut. */
+private fun DateJudge?.mailsAtOnce(withoutJudge: Int): Int = if (this == null) withoutJudge else 1
 
 private const val BATCH = 5
