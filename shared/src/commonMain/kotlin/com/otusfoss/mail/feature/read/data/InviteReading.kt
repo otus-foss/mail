@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.participation
 import com.otusfoss.core.jmap.calendars.period
 import com.otusfoss.mail.core.calendars.data.asChoice
 import com.otusfoss.mail.core.calendars.data.repeats
@@ -25,14 +26,16 @@ internal fun InviteLookup.invite(
     now: LocalDateTime,
     zone: TimeZone,
 ): Invite? {
+    val current = file.current
+    val stored = file.stored
     val time = current.time(zone)
     val target = calendar
     if (time == null || target == null) return null
     val kind =
         when {
-            cancelled -> InviteKind.Cancelled
+            file.cancelled -> InviteKind.Cancelled
             time.end < now && !current.repeats -> InviteKind.Over
-            asksForAnswer -> InviteKind.Invitation
+            file.asksForAnswer -> InviteKind.Invitation
             else -> InviteKind.Event
         }
     return Invite(
@@ -40,11 +43,11 @@ internal fun InviteLookup.invite(
         current.title.displayLine(),
         current.place?.displayLine(),
         time,
-        movedFrom = stored?.takeIf { brings }?.time(zone)?.takeIf { it.start != time.start },
+        movedFrom = stored?.takeIf { file.brings }?.time(zone)?.takeIf { it.start != time.start },
         elsewhere = current.elsewhere(time, zone),
         repeat = current.repeat(),
         organizer = current.organizerName(),
-        answer = InviteAnswer.entries.find { it.status == participation },
+        answer = InviteAnswer.entries.find { it.status.value == file.participation },
         stored = stored != null,
         calendar = target.asChoice(),
         calendars = writable.map { it.asChoice() },
@@ -63,8 +66,8 @@ internal fun InviteLookup.dayEvents(
 ): List<DayEvent> {
     val shown = calendars.filter { it.myRights.mayReadItems && it.isSubscribed && it.isVisible }.associateBy { it.id }
     return events
-        .filter { it.uid != parsed.uid && !it.allDay && !it.isCancelled }
-        .filter { it.mine()?.value?.participationStatus != InviteAnswer.Declined.status }
+        .filter { it.uid != file.parsed.uid && !it.allDay && !it.isCancelled }
+        .filter { it.participation(file.identities)?.value?.participationStatus != InviteAnswer.Declined.status.value }
         .mapNotNull { event ->
             val calendar = event.calendarIds.firstNotNullOfOrNull(shown::get)
             val time = event.time(zone)

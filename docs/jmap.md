@@ -216,6 +216,9 @@ the user's own events, the mail shows as before. Opening a mail never writes to 
 - Answering sets the user's `participationStatus` with `CalendarEvent/set` and
   `sendSchedulingMessages`, so the server replies to the organizer. An event the user is not asked
   about is only added.
+- `InvitationFile` in Core's `jmap-calendars` compares the file with the stored event and makes the
+  change that saves an answer. Calendar uses it too: its Invitations list also has the invitations that
+  are only in a mail. An answer in one app takes the question away in the other at its next sync.
 - The day comes from `CalendarEvent/query` with `expandRecurrences`. When it cannot be read, the
   card still takes an answer.
 

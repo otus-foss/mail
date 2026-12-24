@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.calendars.data
 
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.isPublished
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -9,20 +10,6 @@ import kotlinx.serialization.json.JsonObject
  * What the events of a calendar file amount to, which the invite card and the dates in mail must
  * say alike.
  */
-
-/**
- * The event of a file: the master of its one `uid`, else its first occurrence. Null for a file with
- * several events, or with none that has a `uid`.
- */
-internal fun List<CalendarEvent>.singleEvent(): CalendarEvent? =
-    takeIf { events -> events.mapNotNull { it.uid }.distinct().size == 1 }
-        ?.let { events -> events.firstOrNull { it.recurrenceId == null } ?: events.first() }
-
-/** Whether the file only tells of an event, so nobody is asked anything. */
-internal val CalendarEvent.isPublished: Boolean get() = method == "publish"
-
-/** Whether the file calls an event off. */
-internal val CalendarEvent.isCancellation: Boolean get() = method == "cancel"
 
 /**
  * Whether anyone takes part besides the organizer, who then waits for answers. Someone without an
