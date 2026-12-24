@@ -52,7 +52,8 @@ internal fun SharedSettings.mailAppearance(
         animation,
         font,
         openTheme,
-        look = listOfNotNull(appIcon?.let { appIconRow(it) { style -> MailAppIcon(style) } }, mailList),
+        appIcon = appIcon?.let { appIconRow(it) { style -> MailAppIcon(style) } },
+        look = listOf(mailList),
     )
 
 /** How the mail list's rows read. Its preview stays empty until the list's row can draw a sample. */
