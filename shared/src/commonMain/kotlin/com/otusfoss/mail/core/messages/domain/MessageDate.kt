@@ -25,7 +25,11 @@ private fun slashedDate(written: String): LocalDate? {
 
 /** A date with the month's name, such as "Thu, Oct 10, 2026" or "10 Oct 2026". */
 private fun namedMonthDate(written: String): LocalDate? {
-    val month = MONTH.find(written)?.let { found -> MONTHS.indexOfFirst { found.groupValues[1].lowercase() in it } + 1 }
+    val month =
+        MONTH.find(written)?.let { found ->
+            MESSAGE_MONTHS.indexOfFirst { found.groupValues[1].lowercase() in it } +
+                1
+        }
     val year = YEAR.find(written)?.value
     val day = DAY.findAll(written).map { it.value }.firstOrNull { it != year }
     return if (month == null || year == null || day == null) null else date(year, month.toString(), day)
@@ -42,10 +46,12 @@ private val CHINESE_DATE = Regex("""(?<!\d)(\d{4})年(\d{1,2})月(\d{1,2})日"""
 private val DOTTED_DATE = Regex("""\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b""")
 private val SLASHED_DATE = Regex("""\b(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})\b""")
 private const val MONTHS_IN_YEAR = 12
-private val MONTHS =
+
+/** The names of each month, January first, in the languages mail is dated in. */
+internal val MESSAGE_MONTHS =
     listOf(
-        "jan|january|januar|janv|janvier|gen|gennaio|januari|ene|enero|janeiro|stycznia",
-        "feb|february|februar|fév|févr|février|febbraio|februari|febrero|fev|fevereiro|lutego",
+        "jan|january|januar|jänner|jän|janv|janvier|gen|gennaio|januari|ene|enero|janeiro|stycznia",
+        "feb|february|februar|feber|fév|févr|février|febbraio|februari|febrero|fev|fevereiro|lutego",
         "mar|march|mär|mrz|märz|maerz|mars|marzo|mrt|maart|março|marca",
         "apr|april|avr|avril|aprile|abr|abril|kwietnia",
         "may|mai|mag|maggio|mei|mayo|maio|maja",
@@ -57,7 +63,7 @@ private val MONTHS =
         "nov|november|novembre|noviembre|novembro|listopada",
         "dec|december|dez|dezember|déc|décembre|dic|dicembre|diciembre|dezembro|grudnia",
     ).map { it.split('|') }
-internal val MESSAGE_MONTH_NAMES = MONTHS.flatten().joinToString("|")
+internal val MESSAGE_MONTH_NAMES = MESSAGE_MONTHS.flatten().joinToString("|")
 private val MONTH = Regex("""\b($MESSAGE_MONTH_NAMES)\b""", RegexOption.IGNORE_CASE)
 private val YEAR = Regex("""\b\d{4}\b""")
 private val DAY = Regex("""(?<![:\d])\b\d{1,2}\b(?![:\d])""")

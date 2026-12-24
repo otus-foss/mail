@@ -12,12 +12,11 @@ import com.otusfoss.core.jmap.JmapResponse
 import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
-import com.otusfoss.mail.core.mail.DELIVERED_TO_PROPERTY
+import com.otusfoss.mail.core.mail.DELIVERY_PROPERTIES
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.MailAccount
-import com.otusfoss.mail.core.mail.ORIGINAL_TO_PROPERTY
 import com.otusfoss.mail.core.mail.ThreadType
 import com.otusfoss.mail.core.mail.isMuted
 import com.otusfoss.mail.core.mail.mailAccount
@@ -36,6 +35,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Reads `Email/changes` since each login's saved state (RFC 8620, section 5.2) and reports created
@@ -51,6 +52,9 @@ class JmapNewMailChecker(
     private val states: DeviceStore<String, String>,
     /** The user's phone rules for alerts; without them, only inbox mail alerts. */
     private val alertRules: AlertRules = AlertRules.InboxOnly,
+    private val now: () -> Instant = { Clock.System.now() },
+    /** Whether Find dates in mail is on, which gives the alerts of codes their end. */
+    private val findDates: () -> Boolean = { false },
 ) : NewMailChecker {
     override suspend fun check(alerts: MailAlerts): Unit = updating.withLock { checkNow(alerts) }
 
@@ -195,15 +199,19 @@ class JmapNewMailChecker(
                     ?.capabilities
                     .orEmpty()
         val alertable = alertableIds(folders)
-        return response[emails]
-            .list
-            .filter { it.waitsIn(alertable) }
-            .filterNot { it.threadId in muted }
-            .mapNotNull { email ->
-                alertRules
-                    .level(email.alertFacts(account.login.id, inboxes))
-                    ?.let { email.toNewMail(account).copy(mailboxRoles = roles, canSend = canSend, level = it) }
-            }
+        val dates = findDates()
+        val alerted =
+            response[emails]
+                .list
+                .filter { it.waitsIn(alertable) }
+                .filterNot { it.threadId in muted }
+                .mapNotNull { email ->
+                    alertRules.level(email.alertFacts(account.login.id, inboxes))?.let { level ->
+                        email to
+                            email.toNewMail(account, dates).copy(mailboxRoles = roles, canSend = canSend, level = level)
+                    }
+                }
+        return if (dates) AlertCodeLifetimes(account, now()).added(alerted) else alerted.map { it.second }
     }
 
     /**
@@ -262,10 +270,8 @@ class JmapNewMailChecker(
                 "subject",
                 "preview",
                 "receivedAt",
-                DELIVERED_TO_PROPERTY,
-                ORIGINAL_TO_PROPERTY,
                 LIST_ID_PROPERTY,
-            )
+            ) + DELIVERY_PROPERTIES
         val MEMBER_PROPERTIES = listOf("id", "threadId", "keywords", "receivedAt")
 
         /** One per process, since each run builds its own checker. */

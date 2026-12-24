@@ -83,6 +83,20 @@ class ComposeRecipientsTest {
         }
 
     @Test
+    fun aLineIsUnfinishedOnceTheUserLeavesItAndUntilTheyTypeAgain() =
+        runTest {
+            val recipients = recipients()
+            recipients.type(RecipientField.To, "mara@")
+            assertEquals(emptySet(), recipients.unfinished, "Nobody is told off while typing")
+            recipients.commit(RecipientField.To)
+            assertEquals(setOf(RecipientField.To), recipients.unfinished)
+            recipients.type(RecipientField.To, "mara@example.com")
+            assertEquals(emptySet(), recipients.unfinished)
+            recipients.commit(RecipientField.To)
+            assertEquals(emptySet(), recipients.unfinished)
+        }
+
+    @Test
     fun suggestionsLeaveOutPeopleAlreadyOnTheLine() =
         runTest {
             val recipients = recipients()
@@ -90,10 +104,11 @@ class ComposeRecipientsTest {
             recipients.type(RecipientField.Cc, "a")
             advanceTimeBy(SUGGEST_WAIT)
             runCurrent()
-            assertEquals(ComposeRecipients.Suggestions(RecipientField.Cc, listOf(grace)), recipients.suggestions)
+            assertEquals(listOf(grace), recipients.suggestions.people(RecipientField.Cc))
+            assertEquals(emptyList(), recipients.suggestions.people(RecipientField.To))
             recipients.choose(RecipientField.Cc, grace)
             assertEquals(listOf(ada, grace), line)
-            assertEquals(ComposeRecipients.Suggestions(), recipients.suggestions)
+            assertEquals(emptyList(), recipients.suggestions.people(RecipientField.Cc))
         }
 
     private companion object {

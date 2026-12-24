@@ -1,7 +1,10 @@
 package com.otusfoss.mail.core.messages.data
 
+import com.otusfoss.mail.testing.withinTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 class HtmlTextTest {
     @Test
@@ -33,6 +36,32 @@ class HtmlTextTest {
     }
 
     @Test
+    fun onlyTheFindersReadingMarksWhereCellsEnd() {
+        val rows =
+            "<table><tr><td></td><td colspan=2>Dates</td></tr>" +
+                "<tr><td>88213</td><td></td><td>29 January</td></tr><tr><td>Total</td><td></td></tr></table>"
+        assertEquals("Dates\n88213 29 January\nTotal", rows.htmlToText())
+        assertEquals("\tDates\t\n88213\t\t29 January\nTotal\t", rows.htmlToText(markCells = true))
+        // Blocks set on lines of their own stay as they are, and hostile rows add only so much.
+        assertEquals(
+            "A\nB",
+            "<table><tr><td><p>A</p></td><td><p>B</p></td></tr></table>"
+                .htmlToText(
+                    markCells = true,
+                ).replace("\n\n", "\n"),
+        )
+        // A cell that runs over two lines keeps its last one to itself.
+        val stacked = "<tr><td>A<br>1</td><td>B<br>2</td><td>C</td></tr><tr><td>D</td><td>E</td></tr>"
+        assertEquals("A\n1\nB\n2\nC\nD\tE", "<table>$stacked</table>".htmlToText(markCells = true))
+        // A cell that spans rows holds its column in the rows below.
+        val first = "<tr><td rowspan=2>A</td><td>B</td><td rowspan=2>C</td></tr>"
+        val spanning = "$first<tr><td>D</td></tr><tr><td>E</td></tr>"
+        assertEquals("A\tB\tC\n\tD\t\nE", "<table>$spanning</table>".htmlToText(markCells = true))
+        val hostile = "<td colspan=999999999>".repeat(10_000) + "x"
+        assertEquals(51, hostile.htmlToText(markCells = true).length)
+    }
+
+    @Test
     fun characterReferencesAreDecodedOnceAndNeverBecomeMarkup() {
         assertEquals("é é é 😀 😀", "&#233; &#xE9; &#XE9 &#128512; &#x1F600;".htmlToText())
         assertEquals(List(4) { "\uFFFD" }.joinToString(" "), "&#0; &#xD800; &#x110000; &#99999999999;".htmlToText())
@@ -43,6 +72,16 @@ class HtmlTextTest {
             "AT&T &copy2026 &unknown; a=1&b=2 & &; &#",
             "AT&T &copy2026 &unknown; a=1&b=2 & &; &#".htmlToText(),
         )
+    }
+
+    @Test
+    fun accentedLettersWrittenByNameAreDecoded() {
+        assertEquals(
+            "Zürich fällig Année già Straße Œuvre",
+            "Z&uuml;rich f&auml;llig Ann&eacute;e gi&agrave; Stra&szlig;e &OElig;uvre".htmlToText(),
+        )
+        // The names are case-sensitive, and the last one of the run is in its place.
+        assertEquals("Ö ö ÿ", "&Ouml; &ouml; &yuml;".htmlToText())
     }
 
     @Test
@@ -84,6 +123,16 @@ class HtmlTextTest {
     }
 
     @Test
+    fun hiddenElementsLeftOpenAreNotSearchedAgainFromEachOne() {
+        // Searching to the end from each of them takes minutes.
+        val open = "<p hidden>x".repeat(100_000)
+        withinTime(5.seconds) { assertTrue(open.htmlToText().startsWith("x")) }
+        // One that is closed still goes, after and inside one left open.
+        assertEquals("ac", "a<div hidden>b<div></div></div>c".htmlToText())
+        assertEquals("a\nb\nd", "a<div hidden><div>b</div><div hidden>c</div><div>d</div>".htmlToText())
+    }
+
+    @Test
     fun hiddenElementsAndTheirNestedContentGo() {
         val html =
             "<div style=\"display: none; max-height: 0\">Preview <div>text</div> here</div>" +
@@ -119,5 +168,29 @@ class HtmlTextTest {
     fun hidingAnEmptyElementHidesNothingAfterIt() {
         assertEquals("Shown", "<img style=\"display:none\" src=\"x\">Shown".htmlToText())
         assertEquals("Shown", "<div style=\"display:none\"/>Shown".htmlToText())
+    }
+
+    @Test
+    fun textHiddenTheWayPreviewLinesHideItGoes() {
+        listOf(
+            "font-size:0",
+            "font-size: 0px !important",
+            "max-height:0",
+            "max-height:0px; overflow:hidden",
+            "mso-hide:all; font-size:0; max-height:0",
+        ).forEach { assertEquals("Body", "<div style=\"$it\">Preview</div>Body".htmlToText(), it) }
+        listOf("font-size:0.9em", "font-size:10px", "max-height:0.5em", "max-height:100px", "mso-hide:all").forEach {
+            assertEquals("Shown\nBody", "<div style=\"$it\">Shown</div>Body".htmlToText(), it)
+        }
+    }
+
+    @Test
+    fun aColumnWithNoFontSizeKeepsWhatSizesItsTextAgain() {
+        val columns =
+            """<table><tr><td style="font-size:0px"><div style="font-size:0">
+            <div style="font-family:Arial;font-size:13px">Due 29.01.2027</div></div></td></tr></table>"""
+        assertEquals("Due 29.01.2027", columns.htmlToText())
+        assertEquals("Due", "<div style=\"font-size:0\"><p style=\"font: 14px Arial\">Due</p></div>".htmlToText())
+        assertEquals("After", "<div style=\"font-size:0\"><b style=\"font-size:0\">x</b></div>After".htmlToText())
     }
 }

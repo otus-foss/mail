@@ -156,12 +156,15 @@ class JmapInvitesTest {
             val weekly = """"recurrenceRule": {"frequency": "weekly"}, """
             assertEquals(InviteKind.Over, find(FakeCalendarServer(review(start = PAST))).kind)
             assertEquals(InviteKind.Invitation, find(FakeCalendarServer(review(start = PAST, more = weekly))).kind)
+            val listed = """"recurrenceOverrides": {"2026-12-01T10:00:00": {}}, """
+            assertEquals(InviteKind.Invitation, find(FakeCalendarServer(review(start = PAST, more = listed))).kind)
         }
 
     @Test
     fun anEventElsewhereAlsoSaysItsOwnTime() =
         runTest {
             val invite = find(FakeCalendarServer(review(start = "2026-10-14T09:00:00", zone = "America/New_York")))
+            assertEquals("America/New_York", invite.zone)
             assertEquals(LocalTime(15, 0), invite.time.start.time)
             assertEquals(EventClock("New York", LocalTime(9, 0), LocalTime(10, 30)), invite.elsewhere)
         }

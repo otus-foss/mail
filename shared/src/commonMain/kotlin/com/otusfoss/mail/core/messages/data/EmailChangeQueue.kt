@@ -33,7 +33,7 @@ import kotlin.time.Instant
  * waiting. The patches only set or remove keys, so sending one twice changes nothing more. [wake]
  * asks the platform to try again once the network is back. [store] is read and written on [io].
  * Without a store, changes last as long as the process. [sent] hears the changes the server took,
- * by Email id.
+ * by Email id, and [refused] those it will never take.
  */
 class EmailChangeQueue(
     private val connections: JmapConnections,
@@ -43,6 +43,7 @@ class EmailChangeQueue(
     private val now: () -> Instant = { Clock.System.now() },
     private val io: CoroutineContext = Dispatchers.IO,
     private val sent: suspend (loginId: String, patches: Map<String, JsonObject>) -> Unit = { _, _ -> },
+    private val refused: suspend (loginId: String, patches: Map<String, JsonObject>) -> Unit = { _, _ -> },
 ) : LoginLifecycle {
     // A login's changes go out one batch after another, in the order they were made.
     private val locks = LoginLocks()
@@ -139,7 +140,10 @@ class EmailChangeQueue(
                 write(loginId, run.left)
                 val shouldRetry = run.left.isNotEmpty() && run.retry
                 if (shouldRetry) wake(if (run.limited) now() + RATE_LIMIT_WAIT else now())
-                if (run.refused.isNotEmpty()) cache.forgetEmails(loginId, run.refused)
+                if (run.refused.isNotEmpty()) {
+                    cache.forgetEmails(loginId, run.refused)
+                    refused(loginId, waiting.filterKeys { it in run.refused })
+                }
                 val taken = waiting - run.left.keys - run.refused
                 if (taken.isNotEmpty()) sent(loginId, taken)
                 SendResult(run.refused, retry = shouldRetry)
@@ -149,6 +153,7 @@ class EmailChangeQueue(
                 tries.remove(loginId)
                 write(loginId, emptyMap())
                 cache.forgetEmails(loginId, waiting.keys)
+                refused(loginId, waiting)
                 SendResult(waiting.keys, retry = false)
             }
 

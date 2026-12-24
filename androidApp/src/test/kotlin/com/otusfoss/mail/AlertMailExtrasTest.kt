@@ -12,7 +12,9 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.feature.notifications.domain.PreviewChoices
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,7 +77,7 @@ class AlertMailExtrasTest {
     fun aButtonFromTheBuildBeforeClearsItsAlertAndQueuesTheChange() {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         MailNotifications(app) { PreviewChoices() }.show(listOf(mail))
-        AlertActionReceiver().onReceive(app, legacyIntent())
+        AlertActionReceiver(Dispatchers.Unconfined).onReceive(app, legacyIntent())
         val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         assertEquals(emptyList<String>(), manager.activeNotifications.map { it.tag })
         val queued = WorkManager.getInstance(app).getWorkInfosByTag(AlertActionWorker::class.java.name).get()
@@ -120,5 +122,19 @@ class AlertMailExtrasTest {
                 .build()
                 .mail(),
         )
+    }
+
+    @Test
+    fun anAlertOfTheBuildBeforeHasACodeWithoutAnEnd() {
+        val written =
+            """{"loginId":"ada","emailId":"m1","sender":"Grace","subject":"Your code","preview":"482913",""" +
+                """"receivedAt":"2026-10-14T08:00:00Z","code":"482913"}"""
+
+        val read = NewMail.decoded(written)
+
+        assertEquals("482913", read?.code)
+        assertNull(read?.codeExpiresAt)
+        val ending = checkNotNull(read).copy(codeExpiresAt = Instant.parse("2026-10-14T08:11:00Z"))
+        assertEquals(ending, NewMail.decoded(ending.encoded()))
     }
 }

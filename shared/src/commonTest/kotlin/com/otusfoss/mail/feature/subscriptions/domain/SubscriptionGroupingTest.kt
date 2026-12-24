@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.subscriptions.domain
 
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
@@ -21,6 +22,7 @@ class SubscriptionGroupingTest {
         listName: String? = null,
         account: String = "ada",
         leave: String? = "https://shop.example.org/u",
+        to: String = "$account@example.org",
     ) = NewsletterMail(
         MailMessage(
             "$account/$id",
@@ -30,6 +32,7 @@ class SubscriptionGroupingTest {
             ReceivedAt("2026-12-$day", "08:00"),
             MailLocation("", account, account, "$account@example.org"),
             emailId = id,
+            to = listOf(MailSender("", to, account)),
         ),
         Instant.parse("2026-12-${day.toString().padStart(2, '0')}T08:00:00Z"),
         listId,
@@ -82,6 +85,30 @@ class SubscriptionGroupingTest {
     fun theSameNewsletterInTwoAccountsIsTwoRows() {
         val rows = listOf(mail("1", day = 3), mail("1", day = 4, account = "bob")).subscriptions()
         assertEquals(listOf("bob", "ada"), rows.map { it.key.accountId })
+    }
+
+    /** The way out in mail to the work address leaves the list for that address only. */
+    @Test
+    fun aPageForOneAddressNeverOffersAnothersWayOut() {
+        val rows =
+            listOf(
+                mail("1", day = 3, listId = "news.example.org", to = "work@example.org", leave = "https://n.org/work"),
+                mail("2", day = 8, listId = "news.example.org", to = "home@example.org", leave = null),
+                mail("3", day = 5, address = "weekly@club.example.org", name = "Club", to = "work@example.org"),
+            ).subscriptions()
+
+        fun shownFor(address: String) = rows.within(MailScopeChoice.Address("ada", address))
+        assertNull(shownFor("home@example.org").single().leavable)
+        assertEquals(listOf("Club", "Shop"), shownFor("work@example.org").map { it.name })
+        assertEquals(
+            "https://n.org/work",
+            shownFor("work@example.org")
+                .last()
+                .leavable
+                ?.unsubscribe
+                ?.web,
+        )
+        assertEquals(rows, rows.within(MailScopeChoice.All))
     }
 
     @Test

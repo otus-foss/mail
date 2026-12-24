@@ -1,6 +1,8 @@
 package com.otusfoss.mail
 
 import com.otusfoss.core.avatar.PublicSuffixDomainResolver
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_inbox
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
@@ -66,6 +68,7 @@ internal class InboxContextBuilder {
     var title = "Inbox"
     var emptyTitle = "Your inbox is empty"
     var emptyHint = "New messages will appear here."
+    var emptyIcon = Res.drawable.symbol_inbox
     var mailboxSearch = MailboxSearch()
     var pills = InboxPills()
     var onCompose: (ComposeRequest) -> Unit = {}
@@ -92,6 +95,7 @@ internal class InboxContextBuilder {
             title = title,
             emptyTitle = emptyTitle,
             emptyHint = emptyHint,
+            emptyIcon = emptyIcon,
             mailboxSearch = mailboxSearch,
             pills = pills,
             onCompose = onCompose,

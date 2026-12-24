@@ -18,6 +18,7 @@ import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.adaServices
 import com.otusfoss.mail.testing.settle
@@ -82,7 +83,10 @@ class ReadEditsTest {
     )
 
     /** The Read view of [row], showing its listed emails and every edit. */
-    private val state = ReadState(row).apply { showPages(listOf(email("e3"), email("e1"))) }
+    private val state =
+        ReadState(row).apply {
+            showPages(ConversationPages(listOf(email("e3"), email("e1")), complete = true))
+        }
 
     /**
      * The changes for a feed that lists [row], made in [composition]; each load of the feed counts.

@@ -79,6 +79,39 @@ class PreviewPartTest {
         }
     }
 
+    @Test
+    fun replacingKeepsTheHiddenMailWhoseChoiceThisVersionDoesNotKnow() {
+        val addressed =
+            PreviewChoices(
+                Device,
+                mapOf(old.ada to Hidden),
+                mapOf(old.grace to mapOf("me@example.org" to Hidden)),
+            )
+        val file = old.export(PreviewPart(state(addressed)))
+        val unknown =
+            file.copy(
+                sections =
+                    file.sections.mapValues { (_, section) ->
+                        JsonObject(
+                            section.mapValues { (key, value) ->
+                                if (key ==
+                                    "previews"
+                                ) {
+                                    value
+                                } else {
+                                    JsonPrimitive("sender")
+                                }
+                            },
+                        )
+                    },
+            )
+        val state = state(here)
+        assertTrue(new.import(unknown, PreviewPart(state), mode = SettingsImportMode.Replace))
+        val kept =
+            PreviewChoices(Device, mapOf(new.ada to Hidden), mapOf(new.grace to mapOf("me@example.org" to Hidden)))
+        assertEquals(kept, state.previews)
+    }
+
     private fun state(choices: PreviewChoices) =
         NotificationSettingsState(NoPush, CoroutineScope(EmptyCoroutineContext), MemoryStore(choices))
 

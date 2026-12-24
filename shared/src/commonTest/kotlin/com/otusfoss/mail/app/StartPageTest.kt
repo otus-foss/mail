@@ -3,6 +3,9 @@ package com.otusfoss.mail.app
 import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.settings.domain.MailBehavior
+import com.otusfoss.mail.core.settings.domain.ReadBehavior
+import com.otusfoss.mail.core.settings.domain.SidebarBehavior
 import com.otusfoss.mail.core.settings.domain.SidebarPin
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,11 +28,27 @@ class StartPageTest {
         assertEquals(MailPage.Inbox, launchPage(SidebarPin.Inbox))
         assertEquals(MailPage.Contacts, launchPage(SidebarPin.Contacts))
         assertEquals(MailPage.ReadLater, launchPage(SidebarPin.ReadLater))
+        assertEquals(MailPage.Upcoming, launchPage(SidebarPin.Upcoming))
         assertEquals(MailPage.Combined(MailboxRole.Sent), launchPage(SidebarPin.Role(MailboxRole.Sent)))
         assertEquals(
             MailPage.Shared(listOf("work", "clients")),
             launchPage(SidebarPin.Folder(listOf("work", "clients"))),
         )
+    }
+
+    @Test
+    fun upcomingAsTheStartPageOpensTheInboxWhileNoDatesAreFound() {
+        fun start(
+            page: SidebarPin,
+            findDates: Boolean,
+        ) = MailBehavior(
+            sidebar = SidebarBehavior(startPage = page),
+            read = ReadBehavior(findDates = findDates),
+        ).startChoice
+
+        assertEquals(SidebarPin.Upcoming, start(SidebarPin.Upcoming, findDates = true))
+        assertEquals(SidebarPin.Inbox, start(SidebarPin.Upcoming, findDates = false))
+        assertEquals(SidebarPin.Reminders, start(SidebarPin.Reminders, findDates = false))
     }
 
     @Test

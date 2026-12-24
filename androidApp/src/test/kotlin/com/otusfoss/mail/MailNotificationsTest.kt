@@ -22,18 +22,19 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 import kotlin.time.Instant
 
+/** A message as the new-mail check reports it. */
+internal fun mail(
+    id: String,
+    login: String = "ada",
+    subject: String = "Order shipped",
+) = NewMail(login, id, "Grace", subject, "Your parcel is on its way", Instant.parse("2026-10-14T08:00:00Z"))
+
 /** New mail becomes one notification per message plus a summary for each account. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.LEGACY)
 class MailNotificationsTest {
     private val app = ApplicationProvider.getApplicationContext<OtusMailApplication>()
     private val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-    private fun mail(
-        id: String,
-        login: String = "ada",
-        subject: String = "Order shipped",
-    ) = NewMail(login, id, "Grace", subject, "Your parcel is on its way", Instant.parse("2026-10-14T08:00:00Z"))
 
     @Test
     fun eachMessageIsShownAndGroupedByAccount() {

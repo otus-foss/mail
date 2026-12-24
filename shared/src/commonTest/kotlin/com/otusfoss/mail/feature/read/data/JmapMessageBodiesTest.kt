@@ -128,7 +128,7 @@ class JmapMessageBodiesTest {
             assertNull(content.html)
             assertEquals(text, opened.withContent(content).body, "Replies quote all of it")
             val request = requests.single()
-            assertTrue("\"fetchAllBodyValues\":true" in request, request)
+            assertTrue("\"fetchTextBodyValues\":true" in request, request)
             assertTrue("\"textBody\"" in request && "\"htmlBody\"" in request, request)
         }
 
@@ -205,6 +205,8 @@ class JmapMessageBodiesTest {
             assertEquals(2, requests.size, "A copy without an attachments list is not trusted")
             assertTrue("\"attachments\"" in requests.first() && "\"cid\"" in requests.first(), requests.first())
             assertTrue("header:List-Unsubscribe:asURLs" in requests.first(), requests.first())
+            assertTrue("\"from\"" in requests.first(), "A saved body tells who sent it")
+            assertTrue("header:Authentication-Results:asRaw:all" in requests.first(), requests.first())
         }
 
     @Test

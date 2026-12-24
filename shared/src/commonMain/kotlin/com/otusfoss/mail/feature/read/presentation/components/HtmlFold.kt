@@ -2,13 +2,13 @@ package com.otusfoss.mail.feature.read.presentation.components
 
 import com.otusfoss.core.designsystem.mail.read.html.HtmlQuote
 import com.otusfoss.core.designsystem.mail.read.html.HtmlQuoteLevel
+import com.otusfoss.mail.core.messages.domain.quotes.HtmlQuoteSplit
+import com.otusfoss.mail.core.messages.domain.quotes.QuoteHeader
+import com.otusfoss.mail.core.messages.domain.quotes.QuoteLevelText
+import com.otusfoss.mail.core.messages.domain.quotes.markupText
+import com.otusfoss.mail.core.messages.domain.quotes.quoteLevels
+import com.otusfoss.mail.core.messages.domain.quotes.splitHtmlQuote
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
-import com.otusfoss.mail.feature.read.presentation.HtmlQuoteSplit
-import com.otusfoss.mail.feature.read.presentation.QuoteHeader
-import com.otusfoss.mail.feature.read.presentation.QuoteLevelText
-import com.otusfoss.mail.feature.read.presentation.markupText
-import com.otusfoss.mail.feature.read.presentation.quoteLevels
-import com.otusfoss.mail.feature.read.presentation.splitHtmlQuote
 
 /** A message's HTML as the Read view shows it: the [main] part, with its [quote] folded under it. */
 internal class HtmlFold(

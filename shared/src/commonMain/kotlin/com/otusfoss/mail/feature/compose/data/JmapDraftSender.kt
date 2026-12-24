@@ -134,8 +134,7 @@ class JmapDraftSender internal constructor(
         val refusal = submitted.notCreated[SUBMISSION]
         if (refusal != null) refused(copy, refusal.toSendFailure())
         val submissionId = submitted.createdId(SUBMISSION) ?: failSend(SendFailure.Mail(MailFailure.ServerProblem))
-        // Undo or a cancel can make this copy the draft again.
-        if (time != SendTime.Now) copies.files.learn(this, email, copy)
+        if (time != SendTime.Now) copies.files.hold(this, email, copy)
         return SentMessage(draft.accountId, copy, submissionId, route.drafts, route.identityId, sentId = route.sent)
     }
 
@@ -181,12 +180,12 @@ class JmapDraftSender internal constructor(
                 }
 
                 refusal == null -> {
-                    account.restoredAfterCancel(message, changes)
+                    account.restoredAfterCancel(message, changes, copies.files)
                 }
 
                 else -> {
                     jmapCallOr(SendCancel.Waiting) { account.copyState(message.emailId).afterRefusal(refusal) }
-                        ?: account.restoredAfterCancel(message, changes)
+                        ?: account.restoredAfterCancel(message, changes, copies.files)
                 }
             }
         } catch (expected: LoginStoreException) {
@@ -211,11 +210,11 @@ class JmapDraftSender internal constructor(
                 } catch (error: JmapException) {
                     // When the server cannot be asked, a later run decides, so the copy stays as it is.
                     if (account.isSubmitted(message.emailId) ?: failUnreachable()) return@submissionCall
-                    account.restoreCanceledDraft(message, changes)
+                    account.restoreCanceledDraft(message, changes, copies.files)
                     throw error
                 }
             if (refusal != null) {
-                account.restoreCanceledDraft(message, changes)
+                account.restoreCanceledDraft(message, changes, copies.files)
                 failSend(refusal.toSendFailure())
             }
         }

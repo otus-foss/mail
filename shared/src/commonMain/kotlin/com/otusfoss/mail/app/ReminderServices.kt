@@ -3,6 +3,7 @@ package com.otusfoss.mail.app
 import com.otusfoss.core.accounts.domain.AccountRepository
 import com.otusfoss.core.accounts.domain.AccountStorageException
 import com.otusfoss.core.accounts.domain.ownAddresses
+import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.reminders.data.DeviceReminders
 import com.otusfoss.mail.core.reminders.domain.DueReminders
@@ -10,17 +11,21 @@ import com.otusfoss.mail.core.reminders.domain.RemindedMails
 import com.otusfoss.mail.core.reminders.domain.ReminderRules
 import com.otusfoss.mail.core.reminders.domain.RepliedReminders
 import com.otusfoss.mail.core.reminders.domain.ReplyLookup
+import com.otusfoss.mail.core.reminders.domain.ReturnedMail
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
+import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.feature.notifications.domain.NewMailChecker
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
 /** The reminders of every login and the checks that bring their mail back or drop them. One for the process. */
 class ReminderServices internal constructor(
     mails: () -> RemindedMails,
     replies: ReplyLookup,
+    private val cache: MailCache,
     stores: MailDeviceStores,
-    host: MailPlatform,
-    io: CoroutineContext,
+    private val host: MailPlatform,
+    private val io: CoroutineContext,
 ) {
     internal val kept = DeviceReminders(stores.reminders, host.wakeReminders, io)
 
@@ -29,19 +34,30 @@ class ReminderServices internal constructor(
     private val due by lazy { DueReminders(kept, ReminderRules(replies, this.mails), wake = host.wakeReminders) }
     private val replied = RepliedReminders(kept, replies)
 
-    private val alerts = host.alerts
-
     /** Brings back what is due now, each with its notification, and asks for the next check. */
-    suspend fun check() = due.check { alerts?.show(it) }
+    suspend fun check() = due.check { returned -> host.alerts?.let { post(it, returned) } }
 
     /** New mail arrived, so sent mail that waited for a reply may have one, which also ends its alert. */
-    suspend fun mailArrived() = replied.check { alerts?.clear(listOf(it.alerted)) }
+    suspend fun mailArrived() =
+        replied.check { reminder ->
+            host.alerts?.let { withContext(io) { it.clear(listOf(reminder.alerted)) } }
+        }
 
     /** [checker], with the alerts of unopened reminders left to what becomes of their mail. */
     internal fun sparing(checker: NewMailChecker): NewMailChecker = ReminderSparingChecker(checker, kept, mails)
 
     /** The mail whose reminder has an alert the user has not opened. */
     internal suspend fun alerting(): Set<AlertedMail> = kept.load().alerting().keys
+
+    /** Posts off the main thread, since a post waits while other alerts post or clear, as a clear does. */
+    private suspend fun post(
+        alerts: MailAlerts,
+        returned: ReturnedMail,
+    ) {
+        val findDates = host.readBehavior().findDates
+        val recorded = cache.codeLifetime(returned.reminder.mail)
+        withContext(io) { alerts.show(returned, findDates, recorded) }
+    }
 }
 
 /**

@@ -21,7 +21,6 @@ import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.RecoveringMailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.DeviceDrafts
-import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.JmapEmailByIdWriter
 import com.otusfoss.mail.core.messages.data.JmapEmailWriter
 import com.otusfoss.mail.core.messages.data.ServerSites
@@ -37,6 +36,7 @@ import com.otusfoss.mail.core.messages.domain.NetworkCost
 import com.otusfoss.mail.core.messages.domain.PeopleSearch
 import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.core.messages.domain.SenderBlocks
+import com.otusfoss.mail.core.messages.presentation.MailClock
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.core.reminders.data.JmapRemindedMails
 import com.otusfoss.mail.core.reminders.data.JmapReplyLookup
@@ -104,7 +104,12 @@ class MailServices(
     internal val pickers: MailPickers = MailPickers(),
     internal val host: MailPlatform = MailPlatform(),
     /** Where saved logins and waiting changes are read and written, off the main thread. */
-    private val io: CoroutineContext = Dispatchers.IO,
+    internal val io: CoroutineContext = Dispatchers.IO,
+    /** Where the dates in mail change: the main thread. */
+    internal val main: CoroutineContext = Dispatchers.Main,
+    internal val domains: PublicSuffixDomainResolver = PublicSuffixDomainResolver(),
+    /** The time the screens read, which moves while Mail is in [visibility]. A test brings its own. */
+    internal val clock: MailClock = MailClock(),
     createClient: () -> JmapClient = { JmapClient() },
 ) : PushServices {
     internal val nightly: NightlyUpdates get() = host.nightly
@@ -119,6 +124,7 @@ class MailServices(
 
     /** Whether Mail is on screen; the platform reports it. */
     val visibility = MailVisibility()
+
     internal val serverStates by lazy { ServerStateCheck(connections) }
 
     /** The device's copy of each login's mail; see docs/storage.md. */
@@ -129,7 +135,6 @@ class MailServices(
     internal val mailboxes by lazy { Mailboxes(cache) }
     private val client by lazy(createClient)
     internal val connections by lazy { JmapConnections(client, logins, io) }
-    internal val domains by lazy { PublicSuffixDomainResolver() }
     internal val serverSites by lazy { ServerSites(domains) }
     internal val avatars by lazy { avatarService(connections, domains, avatarStore) }
 
@@ -139,18 +144,19 @@ class MailServices(
 
     private val accountServices by lazy {
         val device =
-            DeviceAccountData(stores, outbox, instantPush, host.alerts, host.savedBehavior) { remoteImages.forget(it) }
+            DeviceAccountData(stores, outbox, instantPush, host.alerts, io, host.savedBehavior) {
+                remoteImages.forget(it)
+            }
         val followers =
-            listOf(device, changes, compose.drafts, folderChanges, reminders.kept, accountCache, retention, avatars)
+            listOf(device, changes, compose.drafts, folderChanges, reminders.kept, accountCache) +
+                listOf(dates, retention, avatars)
         AccountServices(client, connections, logins, followers, host.signIn)
     }
     internal val accounts: AccountRepository get() = accountServices.repository
     internal val signIns: ProviderSignIns? get() = accountServices.signIns
 
     /** Marks and moves that wait for the server; see docs/storage.md. */
-    private val changes by lazy {
-        EmailChangeQueue(connections, cache, stores.waiting.changes, host.wakeOutbox, io = io, sent = this::endAlerts)
-    }
+    private val changes by lazy { changeQueue() }
 
     /** Every change to emails, also for a notification's buttons, which act without opening Mail. */
     val writer: EmailWriter by lazy { JmapEmailWriter(connections, cache, changes, compose.drafts.list) }
@@ -158,8 +164,12 @@ class MailServices(
     /** The mail that comes back at a time; see docs/reminders.md. */
     val reminders: ReminderServices by lazy {
         val mails = { JmapRemindedMails(connections, cache, mailboxes, compose.drafts.list) }
-        ReminderServices(mails, JmapReplyLookup(connections) { accounts.addressesWith(it) }, stores, host, io)
+        val replies = JmapReplyLookup(connections) { accounts.addressesWith(it) }
+        ReminderServices(mails, replies, cache, stores, host, io)
     }
+
+    /** The dates found in mail; see docs/dates.md. */
+    val dates by lazy { DateServices(connections, cache, serverSites, mailboxes, stores, host, main) }
 
     /** The changes a notification's buttons make to one email. */
     val byIdWriter: EmailByIdWriter by lazy { JmapEmailByIdWriter(connections, changes, mailboxes) }
@@ -172,7 +182,9 @@ class MailServices(
         JmapMailSource(connections, cache, WaitingMail(changes, compose.drafts), mailboxes, sites = serverSites)
     }
     internal val trackForwards: Boolean get() = host.trackForwards
-    internal val bodies: MessageBodies by lazy { JmapMessageBodies(connections, cache, trackForwards = trackForwards) }
+    internal val bodies: MessageBodies by lazy {
+        JmapMessageBodies(connections, cache, trackForwards = trackForwards, bodiesSaved = dates::bodiesSaved)
+    }
     private val compose: JmapComposeMail by lazy {
         JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox, reminders.kept)
     }
@@ -204,7 +216,7 @@ class MailServices(
     /** Attachments streamed to the device, the ones kept offline, and when the others go; see docs/storage.md. */
     internal val retention by lazy { AttachmentRetention(stores.downloads) }
     internal val attachments by lazy {
-        AttachmentCache(JmapAttachmentDownloads(connections), stores.downloads, retention)
+        AttachmentCache(JmapAttachmentDownloads(connections).watched(dates.foreground), stores.downloads, retention)
     }
     internal val knownPeople by lazy { JmapKnownPeople(connections, mailboxes) }
 

@@ -2,6 +2,7 @@ package com.otusfoss.mail
 
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.app.App
@@ -13,6 +14,7 @@ import com.otusfoss.mail.core.settings.domain.TemplateStore
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.core.storage.DeviceStore
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,6 +38,17 @@ class MailBehaviorScreenshotTest {
         compose.showSettingsPage(MailBehaviorState(initial = changed), "Mail behavior")
         compose.onNodeWithText("Show quoted text").performScrollTo()
         compose.screenshot("settings/mail_behavior_swipes")
+    }
+
+    @Test
+    fun findingDatesTurnsOffInTheReadingSection() {
+        compose.showSettingsPage(behavior, "Mail behavior")
+        compose.onNodeWithText("Find dates in mail").performScrollTo()
+        compose.screenshot("settings/mail_behavior_reading")
+
+        compose.onNodeWithText("Find dates in mail").performClick()
+
+        compose.runOnIdle { assertFalse(behavior.behavior.read.findDates) }
     }
 
     @Test

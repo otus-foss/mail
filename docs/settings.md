@@ -36,8 +36,10 @@ left, the control on the right, and large section titles. Search covers every pa
     [the color theme](design.md#colors-from-one-hue).
   - **Mail list** previews a row, then sets **Size** (Comfortable by default, or Compact), **Show
     sender**, **Order**, **Preview**, and **Folder icons** under **Rows**, and the date **Style**
-    and **Show this year** under **Dates**. Order and Preview only apply while the sender shows,
-    so they wait, disabled, below Show sender.
+    and **Show this year** under **Dates**. **Relative** and **Full date** name the month, as
+    "Oct 8", and each has a numeric form in the date format. Relative without this year's year is
+    the default. Order and Preview only apply while the sender shows, so they wait, disabled, below
+    Show sender.
   - **Date format** shows the pattern in a `ValueButton`, with an example date below the title,
     and **Animations** chooses Instant, Slow, Regular, or Fast; both open a `ChoiceSheet`.
 - **Mail behavior** (`MailBehaviorScreen`) holds how Mail acts, in the order the user meets it:
@@ -49,14 +51,20 @@ left, the control on the right, and large section titles. Search covers every pa
     folder (see [Read later](folders.md#read-later)).
   - **Panels**: **Start page** opens a `ChoiceSheet` of the page Mail opens on: **Inbox** (the
     default, alone at the top), then every mailbox the sidebar can pin, such as Read later,
-    Convos, **Contacts**, a combined system folder like Sent, a saved view, or one of the user's
-    folders shared across accounts. **Sidebar** and **Filter panel** open their pages. The sidebar is a way
+    Convos, **Contacts**, Upcoming while Find dates in mail is on, a combined system folder like Sent,
+    a saved view, or one of the user's folders shared across accounts. **Sidebar** and **Filter panel**
+    open their pages. The sidebar is a way
     around Mail, not a look, so it lives here rather than on Appearance.
   - **Actions**: **Swipe right** and **Swipe left** open a `ChoiceSheet` of message actions, whose
     **Move to folder…**, **Label as folder…**, and **Chain of actions…** rows each open a second
     sheet, and **Action bar** opens its page.
-  - **Reading**: **Mark as read when opened**, **Show quoted text**, **Download mail ahead**, and
-    **Storage**, which opens its page.
+  - **Reading**: **Mark as read when opened**, **Show quoted text**, **Download mail ahead**,
+    which opens a `ChoiceSheet` and also decides whether mail is
+    [read ahead for its dates](dates.md#reading-ahead) with its
+    [calendar files](dates.md#calendar-files), the **Find dates in mail** switch (see
+    [dates](dates.md)), the **Find more dates** switch, which downloads the [date
+    model](date-model.md#the-switch-and-the-file), says how far it is, and waits while Find dates in
+    mail is off, and **Storage**, which opens its page.
   - **Writing**: **Undo send** opens a `ChoiceSheet`. **Signatures** opens its page, which has
     **Add to replies** and one signature for each address the user sends from. **Templates** says
     how many are saved and opens their page (see [Templates](compose.md#templates)). **Out of
@@ -224,7 +232,8 @@ chosen page at once, before the folders load. Once the first folder load of the 
 `startPage` looks the choice up among `pinnableMailboxes`. When no account has it any more, such as
 a renamed or deleted folder or Read later while it is off, Mail opens the Inbox instead, as
 `MailPage.Shared` already does for a folder that goes away. The choice stays saved, so it applies
-again once the folder exists, and the row reads Inbox meanwhile. If an account failed to load, the
+again once the folder exists, and the row reads Inbox meanwhile. Upcoming as the start page does
+the same while Find dates in mail is off (`MailBehavior.startChoice`). If an account failed to load, the
 page stays, since that account may still hold the folder. Leaving the start page before the folders
 load also cancels the fallback. `StartPageTest` covers the resolution and fallback, and
 `StartPageStorageTest` the saved value.

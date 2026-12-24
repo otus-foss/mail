@@ -31,6 +31,7 @@ import com.otusfoss.core.designsystem.resources.symbol_filter_list
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
+import com.otusfoss.core.designsystem.shared.controls.elements.fadeEdges
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.panels.components.GROWN_LAST_STOP
 import com.otusfoss.core.designsystem.shared.panels.components.GROWN_LAST_STOP_FROM
@@ -167,11 +168,12 @@ private fun FiltersContent(
     state.draft?.let { shown = it }
     val options = inbox.sources.page.filterOptions
     val people = rememberFilterPeople(state, options, inbox.sources.messages)
+    val scroll = rememberScrollState()
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .sheetInset()
+            .fadeEdges(scroll)
+            .verticalScroll(scroll)
             .padding(top = QuickViewTokens.moduleGap),
     ) {
         FilterSections(

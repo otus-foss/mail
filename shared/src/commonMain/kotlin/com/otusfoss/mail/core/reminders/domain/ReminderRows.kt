@@ -49,7 +49,7 @@ internal fun Reminder.isSetOn(message: MailMessage): Boolean =
 
 /**
  * This row at the place its [reminder] brought it back to, saying why until it is opened. A row
- * that newer mail already moved further up stays there.
+ * that newer mail already moved further up stays there, and one on top for its date stays on top.
  */
 internal fun MailMessage.returnedBy(
     reminder: Reminder,
@@ -61,7 +61,7 @@ internal fun MailMessage.returnedBy(
         this
     } else {
         copy(
-            placedBy = RowPlacement(at),
+            placedBy = placedBy?.takeIf { it.dated } ?: RowPlacement(at),
             returnedLine = reminder.reason.returnedLine.takeUnless { back.opened },
             awaited = reminder.reason.awaited?.copy(accountKey = location.accountId),
         )

@@ -164,6 +164,7 @@ private fun MailMessage.without(emailId: String): MailMessage =
                 thread.copy(
                     messageCount = (thread.messageCount - 1).coerceAtLeast(1),
                     members = thread.members.filterNot { it.emailId == emailId }.ifEmpty { thread.members },
+                    emails = thread.emails.filterNot { it.emailId == emailId },
                 )
             },
     )

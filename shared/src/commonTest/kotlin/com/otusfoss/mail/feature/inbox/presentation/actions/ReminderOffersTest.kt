@@ -24,11 +24,10 @@ class ReminderOffersTest {
     private fun reminders(can: (MailMessage) -> Boolean = { true }) =
         MessageReminders(
             can = can,
-            choose = { messages, onChosen ->
+            choose = { messages, _, onChosen ->
                 asked += messages.map { it.id }
                 onChosen()
             },
-            putAway = { message -> { putAway += message.id }.takeIf { message == returned } },
             opened = {},
         )
 
@@ -49,12 +48,12 @@ class ReminderOffersTest {
     }
 
     @Test
-    fun archiveOnlyPutsAwayMailThatAReminderBroughtBack() {
+    fun archiveOnlyPutsAwayMailThatIsThereForAReminderOrATicket() {
         val actions =
             offerActions(
                 targets = { if (it == usual) listOf(archive) else emptyList() },
                 onMove = { message, _ -> moved += message.id },
-                reminders = reminders(),
+                putAway = { message -> { putAway += message.id }.takeIf { message == returned } },
             )
         assertNotNull(ActionSubject(actions, listOf(returned, usual)).offer(MailAction.Archive)).run()
         assertEquals(listOf("back"), putAway)

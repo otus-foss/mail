@@ -21,13 +21,13 @@ internal fun MessageActions.offerFiling(
 ): OfferedAction? = offerMoves(messages, action.label, action.label, action) { shortcutTarget(it, shortcut) }
 
 /**
- * Files each message into its account's Archive. One that a reminder brought back to a list that
- * would not hold it otherwise only leaves the list, and stays in its folder.
+ * Files each message into its account's Archive. One that is on a list only for a reminder or a
+ * ticket, which would not hold it otherwise, only leaves the list and stays in its folder.
  */
 internal fun MessageActions.offerArchive(messages: List<MailMessage>): OfferedAction? {
     val runs =
         messages.mapNotNull { message ->
-            reminders?.putAway(message)
+            putAway(message)
                 ?: shortcutTarget(message, MailboxRole.Archive)?.let { archive -> { moves.onMove(message, archive) } }
         }
     if (runs.isEmpty()) return null

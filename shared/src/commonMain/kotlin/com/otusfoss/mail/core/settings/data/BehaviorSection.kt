@@ -33,7 +33,7 @@ internal enum class BehaviorSection(
         "Actions",
         setOf(START_TO_END, END_TO_START, ACTION_BAR_MODE) + ActionBarPlace.entries.map(::barKey),
     ),
-    Reading("reading", "Reading", setOf(MARK_READ_ON_OPEN, SHOW_QUOTES, PREFETCH)),
+    Reading("reading", "Reading", setOf(MARK_READ_ON_OPEN, SHOW_QUOTES, PREFETCH, FIND_DATES, DATE_MODEL)),
     Writing("writing", "Writing", setOf(SIGNATURE_IN_REPLIES, UNDO_SEND_SECONDS)),
     Privacy(
         "privacy",

@@ -1,8 +1,9 @@
 package com.otusfoss.mail.feature.read.data
 
-import com.otusfoss.core.jmap.calendars.Calendar
 import com.otusfoss.core.jmap.calendars.CalendarEvent
 import com.otusfoss.core.jmap.calendars.period
+import com.otusfoss.mail.core.calendars.data.asChoice
+import com.otusfoss.mail.core.calendars.data.repeats
 import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.feature.read.domain.DayEvent
@@ -11,7 +12,6 @@ import com.otusfoss.mail.feature.read.domain.EventRepeat
 import com.otusfoss.mail.feature.read.domain.EventTime
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
-import com.otusfoss.mail.feature.read.domain.InviteCalendar
 import com.otusfoss.mail.feature.read.domain.InviteKind
 import kotlinx.datetime.IllegalTimeZoneException
 import kotlinx.datetime.LocalDateTime
@@ -31,7 +31,7 @@ internal fun InviteLookup.invite(
     val kind =
         when {
             cancelled -> InviteKind.Cancelled
-            time.end < now && current.frequency == null -> InviteKind.Over
+            time.end < now && !current.repeats -> InviteKind.Over
             asksForAnswer -> InviteKind.Invitation
             else -> InviteKind.Event
         }
@@ -49,6 +49,7 @@ internal fun InviteLookup.invite(
         calendar = target.asChoice(),
         calendars = writable.map { it.asChoice() },
         day = null,
+        zone = current.timeZone.takeUnless { time.allDay },
     )
 }
 
@@ -62,7 +63,7 @@ internal fun InviteLookup.dayEvents(
 ): List<DayEvent> {
     val shown = calendars.filter { it.myRights.mayReadItems && it.isSubscribed && it.isVisible }.associateBy { it.id }
     return events
-        .filter { it.uid != parsed.uid && !it.allDay && it.status != InviteLookup.CANCELLED }
+        .filter { it.uid != parsed.uid && !it.allDay && !it.isCancelled }
         .filter { it.mine()?.value?.participationStatus != InviteAnswer.Declined.status }
         .mapNotNull { event ->
             val calendar = event.calendarIds.firstNotNullOfOrNull(shown::get)
@@ -110,5 +111,3 @@ private fun CalendarEvent.organizerName(): String? {
     val named = participants.values.firstOrNull { it.calendarAddress.equals(organizer, ignoreCase = true) }
     return shownName(named?.name.orEmpty().displayLine(), address)
 }
-
-private fun Calendar.asChoice() = InviteCalendar(id, name, color)

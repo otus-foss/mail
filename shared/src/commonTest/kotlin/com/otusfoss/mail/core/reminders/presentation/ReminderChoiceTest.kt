@@ -5,6 +5,7 @@ import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.reminders.data.DeviceReminders
+import com.otusfoss.mail.core.reminders.domain.ReminderReturn
 import com.otusfoss.mail.core.reminders.domain.drop
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.testing.ADA_INBOX
@@ -55,6 +56,24 @@ class ReminderChoiceTest {
             choice.remind(listOf(first), monday)
             choice.remind(listOf(message("m2").copy(conversation = first.conversation)), monday)
             assertEquals(listOf("m2"), all().map { it.emailId })
+        }
+
+    @Test
+    fun aRowShowsTheTimeSetOnAnotherMailOfItsConversation() =
+        runTest {
+            val choice = choice()
+            val row = message("m2").copy(conversation = conversationOf(listOf(member("m2"), member("m1"))))
+            choice.remind(listOf(lunch), monday)
+            assertEquals(monday, choice.chosen(listOf(row), all()))
+        }
+
+    @Test
+    fun aReminderThatCameBackIsNoLongerChosen() =
+        runTest {
+            val choice = choice()
+            choice.remind(listOf(lunch), monday)
+            reminders.change(MessageKey(ADA_LOGIN.id, "m1")) { it.copy(back = ReminderReturn(0, inInbox = true)) }
+            assertNull(choice.chosen(listOf(lunch), all()))
         }
 
     @Test
@@ -210,6 +229,8 @@ class ReminderChoiceTest {
     }
 
     private suspend fun all() = reminders.load().values.toList()
+
+    private fun member(id: String) = ThreadMember(id, setOf(ADA_INBOX.mailboxId), ADA_INBOX.mailboxId)
 
     private fun TestScope.choice() = ReminderChoice(reminders, this, toasts, { dates }, { now }) { TimeZone.UTC }
 

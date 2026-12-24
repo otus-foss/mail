@@ -53,7 +53,6 @@ internal fun InboxResults(
     // Under a search surface the inbox stays as it was; the search's own list starts with its results.
     val listState = if (state.resultsShown) searchScroll else inboxScroll
     TopForNewResults(listState, listOf(state.search, state.folderPill, filters, state.resultsShown))
-    StayAtTop(listState, frame.strips.firstOrNull()?.id ?: results.firstOrNull()?.id)
     LoadMoreNearEnd(listState, status.canLoadMore, frame.onLoadMore)
     LoadMoreWhenEmpty(results.isEmpty(), emptyListScope(state, listed), status, frame.onLoadMore)
     val collapse = rememberPanelCollapse(listState)

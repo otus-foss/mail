@@ -57,7 +57,9 @@ internal fun ComposeContent(
             RichTextBody(
                 state.body,
                 placeholder = "Write your message",
-                Modifier.heightIn(min = if (alone) bodyHeight.coerceAtLeast(0.dp) else 0.dp),
+                Modifier
+                    .heightIn(min = if (alone) bodyHeight.coerceAtLeast(0.dp) else 0.dp)
+                    .foldsPeople(state.focus),
                 images = { state.attachments.image(state.draft.attachments, it) },
             )
             ComposeAttachmentList(state.draft.attachments, state.attachments)

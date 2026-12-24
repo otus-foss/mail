@@ -17,6 +17,7 @@ import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.domain.Deliveries
 import com.otusfoss.mail.feature.read.domain.FailedDelivery
 import com.otusfoss.mail.feature.read.domain.KnownPeople
@@ -66,7 +67,7 @@ class ReadOpenLoadsTest {
                 this.pages =
                     ConversationMessages {
                         delay(PAGES_MILLIS)
-                        pages
+                        ConversationPages(pages, complete = true)
                     }
                 privacy =
                     ReadPrivacy(
@@ -95,22 +96,12 @@ class ReadOpenLoadsTest {
             }
         }
         compose.waitFor { CountingWebView.loads.isNotEmpty() }
-        settle()
-    }
-
-    /** Lets the clock and real time pass, since later loads start off the main thread. */
-    private fun settle() {
-        repeat(SETTLE_ROUNDS) {
-            compose.mainClock.advanceTimeBy(ROUND_MILLIS)
-            compose.waitForIdle()
-            Thread.sleep(ROUND_SLEEP_MILLIS)
-        }
-        compose.waitForIdle()
+        compose.settlePages()
     }
 
     private fun tap(label: String) {
         compose.onNode(hasText(label) and hasClickAction()).performClick()
-        settle()
+        compose.settlePages()
     }
 
     private fun loadsOf(marker: String): Int = CountingWebView.loads.count { marker in it }
@@ -158,7 +149,7 @@ class ReadOpenLoadsTest {
         val sent = fixtures.digest.copy(location = fixtures.digest.location.copy(mailboxIds = setOf("se")))
         open(sent, setup = { sentWith(Deliveries { failed.await() }) }, content = fixtures::content)
         failed.complete(listOf(FailedDelivery(sent.to.first().address, reply = null)))
-        settle()
+        compose.settlePages()
         compose.onNodeWithText("Not delivered to Alex Doe").assertIsDisplayed()
         assertEquals("Loads of the digest's page", 1, loadsOf("Your weekly digest"))
     }
@@ -184,9 +175,6 @@ class ReadOpenLoadsTest {
         const val BODY_MILLIS = 40L
         const val PAGES_MILLIS = 150L
         const val KNOWN_MILLIS = 250L
-        const val SETTLE_ROUNDS = 12
-        const val ROUND_MILLIS = 100L
-        const val ROUND_SLEEP_MILLIS = 25L
         const val REPLY =
             "<div>Thursday at 10 works for me.</div><div class=\"gmail_quote\">" +
                 "<div>On 10 Oct 2026, Margaret Knuth &lt;margaret@legal.example&gt; wrote:</div>" +

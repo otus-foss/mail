@@ -7,6 +7,7 @@ import androidx.work.Data
 import androidx.work.ForegroundInfo
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.Operation
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -57,14 +58,14 @@ class AlertActionWorker(
             context: Context,
             action: MailAction,
             mail: NewMail,
-        ) {
+        ): Operation {
             val input =
                 Data
                     .Builder()
                     .putString(ACTION, action.name)
                     .putMail(mail)
                     .build()
-            WorkManager
+            return WorkManager
                 .getInstance(context)
                 .enqueue(
                     OneTimeWorkRequestBuilder<AlertActionWorker>()

@@ -12,9 +12,8 @@ import androidx.compose.ui.unit.Dp
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.controls.components.SegmentedToggle
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
-import com.otusfoss.core.designsystem.shared.controls.elements.ChipLook
-import com.otusfoss.core.designsystem.shared.controls.elements.ChipStyle
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
+import com.otusfoss.core.designsystem.shared.filters.components.FilterGroup
 import com.otusfoss.core.designsystem.shared.filters.components.FilterSection
 import com.otusfoss.core.designsystem.shared.overlays.components.onPressDown
 import com.otusfoss.core.designsystem.theme.tokens.controls.ControlTokens
@@ -115,7 +114,7 @@ private fun <T> SegmentSection(
     label: (T) -> String,
     onSelect: (T) -> Unit,
 ) {
-    FilterSection(title) {
+    FilterGroup(title) {
         SegmentedToggle(
             choices.map(label),
             choices.indexOf(selected),
@@ -158,7 +157,7 @@ private fun QuickChip(
     on: Boolean,
     onClick: () -> Unit,
 ) {
-    Chip(label, onClick, selected = on, style = ChipStyle(look = ChipLook.Raised)) {
-        Symbol(icon, size = ControlTokens.chipIconSize)
+    Chip(label, onClick, selected = on) {
+        Symbol(icon)
     }
 }

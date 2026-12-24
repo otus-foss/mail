@@ -7,12 +7,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.memberMailboxes
+import com.otusfoss.mail.core.messages.domain.threadMailboxes
 import com.otusfoss.mail.core.messages.presentation.EditObserver
 import com.otusfoss.mail.core.messages.presentation.MailEdit
 import com.otusfoss.mail.core.messages.presentation.empty
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.domain.Participant
 
 /**
@@ -40,6 +43,16 @@ sealed interface ReadSheet {
 
     /** Why the Inbox shows the conversation where it does, and where its sender's mail goes. */
     data object Category : ReadSheet
+
+    /** Where the date on the line came from, and what can be done with it. */
+    data class Date(
+        val dated: DatedMail,
+    ) : ReadSheet
+
+    /** Puts the date of [dated] in the calendar. */
+    data class AddDate(
+        val dated: DatedMail,
+    ) : ReadSheet
 }
 
 /**
@@ -61,6 +74,12 @@ class ReadState(
     /** Whether the conversation's own pages have loaded, or failed to. */
     var loaded by mutableStateOf(false)
         private set
+
+    /** Whether the server gave the pages, so that an email of the row they lack is gone. */
+    private var complete by mutableStateOf(false)
+
+    /** The emails of pages an edit reached, so that one it took away does not come back from the row. */
+    private val edited = mutableSetOf<String>()
 
     /** The line grown over the page, if any. */
     internal var grown by mutableStateOf<GrownReadLine?>(null)
@@ -92,26 +111,38 @@ class ReadState(
 
     /**
      * Takes the conversation's pages, with the [edits] their load may have missed; a failed or
-     * empty load keeps the ones shown. Returns the index of the page that was on screen before the
-     * screen was recreated, if it is still there.
+     * empty load keeps the ones shown. Returns the index of the page that was on screen before
+     * the screen was recreated, if it is still there.
      */
     fun showPages(
-        found: List<MailMessage>?,
+        found: ConversationPages?,
         edits: List<MailEdit> = emptyList(),
     ): Int? {
-        if (!found.isNullOrEmpty()) pages = found
+        if (found != null && found.pages.isNotEmpty()) {
+            pages = found.pages
+            complete = found.complete
+        }
         edits.forEach(::apply)
         loaded = true
         return pages.indexOfFirst { it.id == shownId }.takeIf { it >= 0 }
     }
 
-    /** Each email's mailboxes by Email id: the loaded pages', else the [row]'s listed emails'. */
-    fun mailboxes(row: MailMessage): Map<String, Set<String>> =
-        if (loaded) {
-            pages.filter { it.emailId.isNotEmpty() }.associate { it.emailId to it.location.mailboxIds }
-        } else {
-            row.memberMailboxes
-        }
+    /**
+     * Each email's mailboxes by Email id, newest first: the pages', and, unless the server gave
+     * them, those of the [row]'s listed emails that no page is.
+     */
+    fun mailboxes(row: MailMessage): Map<String, Set<String>> = pagedWith(row.memberMailboxes)
+
+    /**
+     * [mailboxes] with every email of the thread the [row] knows, listed or not. The date line
+     * picks its date from these.
+     */
+    fun threadMailboxes(row: MailMessage): Map<String, Set<String>> = pagedWith(row.threadMailboxes)
+
+    private fun pagedWith(listed: Map<String, Set<String>>): Map<String, Set<String>> {
+        val paged = pages.filter { it.emailId.isNotEmpty() }.associate { it.emailId to it.location.mailboxIds }
+        return if (complete) paged else paged.withListed(listed, gone = edited - paged.keys)
+    }
 
     /**
      * Shows each edit of the pages' emails at once, wherever it was made, such as Mark read from
@@ -139,6 +170,7 @@ class ReadState(
         val hit = pages.withIndex().filter { it.value.emailId in edit.emailIds }
         if (hit.isEmpty()) return
         before[edit] = hit
+        edited += hit.map { it.value.emailId }
         pages = pages.mapNotNull { if (it.emailId in edit.emailIds) change(it) else it }.ifEmpty { pages }
     }
 

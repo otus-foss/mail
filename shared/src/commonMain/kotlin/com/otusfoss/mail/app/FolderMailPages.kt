@@ -14,7 +14,6 @@ internal fun FolderMailPage(
     when (page) {
         is MailPage.Folder -> FolderPage(page, states, navigation)
         is MailPage.Combined -> CombinedPage(page, states, navigation)
-        MailPage.ReadLater -> ReadLaterPage(states, navigation)
         is MailPage.Shared -> SharedFolderPage(page, states, navigation)
     }
 }
