@@ -3,7 +3,7 @@ package com.otusfoss.mail.feature.mailsettings.presentation.components
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_beach_access
-import com.otusfoss.core.designsystem.resources.symbol_notes
+import com.otusfoss.core.designsystem.resources.symbol_draft
 import com.otusfoss.core.designsystem.resources.symbol_schedule_send
 import com.otusfoss.core.designsystem.resources.symbol_signature
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
@@ -48,7 +48,7 @@ fun writingRows(
             "Templates",
             pages.templates.open,
             description = templatesSummary(pages.templates.count),
-            icon = Res.drawable.symbol_notes,
+            icon = Res.drawable.symbol_draft,
         ),
         pages.outOfOffice?.let {
             PageRowSpec(
