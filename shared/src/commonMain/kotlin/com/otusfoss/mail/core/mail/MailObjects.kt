@@ -211,6 +211,13 @@ data class EmailObject(
                 .map { it.email.trim() }
                 .filter { it.isNotEmpty() }
                 .distinct()
+
+    /**
+     * The To and Cc addresses with the [deliveredAddresses], which name the user's own address for
+     * Bcc and list mail. Complete only on an email that was asked for [DELIVERY_PROPERTIES].
+     */
+    val alertRecipients: List<String>
+        get() = (to.orEmpty() + cc.orEmpty()).map { it.email } + deliveredAddresses
 }
 
 /** The `Email/get` properties that read a mailing list's headers, which mark newsletters. */
@@ -222,6 +229,7 @@ const val LIST_UNSUBSCRIBE_POST_PROPERTY = "header:List-Unsubscribe-Post:asText"
 /** The `Email/get` properties that read the delivery headers behind [EmailObject.deliveredAddresses]. */
 const val DELIVERED_TO_PROPERTY = "header:Delivered-To:asAddresses:all"
 const val ORIGINAL_TO_PROPERTY = "header:X-Original-To:asAddresses:all"
+val DELIVERY_PROPERTIES = listOf(DELIVERED_TO_PROPERTY, ORIGINAL_TO_PROPERTY)
 
 /** The `Email/get` properties that, beside `Auto-Submitted`, tell automatic mail by [EmailObject.isAutomatic]. */
 const val CONTENT_TYPE_PROPERTY = "header:Content-Type:asRaw"

@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageFlag
 import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.messages.domain.RowPlacement
@@ -15,7 +16,9 @@ import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
+import com.otusfoss.mail.feature.inbox.domain.SearchableMail
 import com.otusfoss.mail.feature.inbox.domain.UnavailableAccount
+import com.otusfoss.mail.testing.conversationOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -36,7 +39,7 @@ class InboxFeedSearchTest {
     private val plans = InboxSearch(query = "plans")
     private val dates = DateFormatter(DateFormatPreference.YearMonthDayDashes, "en-US")
 
-    /** Runs [test], then answers what it left waiting, also when it fails, or the failure would only show as a timeout. */
+    /** Runs [test], then answers what it left waiting. Without that, a failure would only show as a timeout. */
     private fun searchTest(test: suspend TestScope.() -> Unit) =
         runTest {
             try {
@@ -209,6 +212,32 @@ class InboxFeedSearchTest {
                     .single { it.id == "old" }
                     .attributes.flagged,
             )
+        }
+
+    /** The list shows a conversation by its newest email, here a reply by somebody else than the one searched for. */
+    @Test
+    fun aConversationTheServerFoundBySenderShowsWhicheverAnswerComesFirst() =
+        searchTest {
+            val fromGrace = InboxSearch(senders = setOf("grace@example.org"))
+            val reply = feedMessage("reply").copy(conversation = conversationOf(emptyList()))
+            val asked = reply.copy(id = "asked", sender = MailSender("Grace", "grace@example.org"))
+            val feed = searching("a")
+            runCurrent()
+            source.cachedReads.last().complete(InboxSnapshot(listOf(reply)))
+            feed.show(MailScope.AllMail, fromGrace)
+            typingPauses()
+            source.searches.last().complete(InboxSnapshot(listOf(asked)))
+            runCurrent()
+            val shown = SearchableMail(feed.messages).matching(fromGrace, found = feed.found)
+            assertEquals(listOf("asked"), shown.map { it.id })
+
+            feed.refresh()
+            typingPauses()
+            source.searches.last().complete(InboxSnapshot(listOf(asked)))
+            runCurrent()
+            source.cachedReads.last().complete(InboxSnapshot(listOf(reply)))
+            runCurrent()
+            assertEquals(listOf("asked"), feed.ids)
         }
 
     @Test

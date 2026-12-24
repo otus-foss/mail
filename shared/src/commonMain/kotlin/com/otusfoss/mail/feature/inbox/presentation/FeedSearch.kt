@@ -14,6 +14,7 @@ import com.otusfoss.mail.feature.inbox.domain.InboxStorage
 import com.otusfoss.mail.feature.inbox.domain.InboxStorageException
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
+import com.otusfoss.mail.feature.inbox.domain.meets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -153,8 +154,17 @@ internal class FeedSearch(
     }
 }
 
-/** These rows, and those of [others] whose conversation none of these shows. */
-internal fun List<MailMessage>.withOthers(others: List<MailMessage>): List<MailMessage> {
+/**
+ * These rows, and those of [others] whose conversation none of these shows. A row that fails [search]
+ * gives way to the one of [others] that meets it. The list shows a conversation by its newest email,
+ * which can be from somebody else than the one searched for.
+ */
+internal fun List<MailMessage>.withOthers(
+    others: List<MailMessage>,
+    search: InboxSearch?,
+): List<MailMessage> {
     val shown = map { it.threadKey }.toSet()
-    return this + others.filterNot { it.threadKey in shown }
+    val meeting = search?.let { asked -> others.filter { it.meets(asked) }.associateBy { it.threadKey } }.orEmpty()
+    return map { row -> meeting[row.threadKey].takeUnless { search == null || row.meets(search) } ?: row } +
+        others.filterNot { it.threadKey in shown }
 }

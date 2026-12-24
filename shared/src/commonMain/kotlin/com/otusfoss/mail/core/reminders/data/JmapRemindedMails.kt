@@ -9,6 +9,7 @@ import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.mail.DELIVERY_PROPERTIES
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
@@ -61,8 +62,8 @@ internal class JmapRemindedMails(
             mailboxes.send(account) {
                 emails = call(GetMethod(EmailType, account.id, JmapIds.Of(listOf(reminder.emailId)), PROPERTIES))
             }
-        return response[emails].list.firstOrNull()?.lookup(reminder, folders, account.mayUse(JmapCapability.SUBMISSION))
-            ?: MailLookup.Gone
+        val email = response[emails].list.firstOrNull() ?: return MailLookup.Gone
+        return email.lookup(reminder, folders, email.alertRecipients, account.mayUse(JmapCapability.SUBMISSION))
     }
 
     private suspend fun onDevice(reminder: Reminder): MailLookup =
@@ -71,20 +72,24 @@ internal class JmapRemindedMails(
                 .objects(reminder.loginId, CacheKind.Email, EmailObject.serializer(), listOf(reminder.emailId))
                 .values
                 .firstOrNull()
-                ?.lookup(reminder, mailboxes.cached(reminder.loginId), canSend = false) ?: MailLookup.Unknown
+                // The cached row does not say where the mail was delivered, so its recipients are not all known.
+                ?.lookup(reminder, mailboxes.cached(reminder.loginId), recipients = null, canSend = false)
+                ?: MailLookup.Unknown
         } catch (expected: CacheStorageException) {
             MailLookup.Unknown
         }
 
     private companion object {
         val PROPERTIES =
-            listOf("id", "threadId", "mailboxIds", "keywords", "from", "to", "cc", "subject", "preview", "receivedAt")
+            listOf("id", "threadId", "mailboxIds", "keywords", "from", "to", "cc", "subject", "preview", "receivedAt") +
+                DELIVERY_PROPERTIES
     }
 }
 
 private fun EmailObject.lookup(
     reminder: Reminder,
     folders: List<MailFolder>,
+    recipients: List<String>?,
     canSend: Boolean,
 ): MailLookup {
     val holding = folders.filter { it.id in boxes }
@@ -99,7 +104,7 @@ private fun EmailObject.lookup(
                 from?.firstOrNull()?.toSender(reminder.loginId),
                 subject.orEmpty().displayLine(),
                 preview.displayText(),
-                (to.orEmpty() + cc.orEmpty()).map { it.email },
+                recipients,
                 inInbox = holding.any { it.role == MailboxRole.Inbox },
                 mailboxRoles = folders.mapNotNull { it.role }.toSet(),
                 canSend,

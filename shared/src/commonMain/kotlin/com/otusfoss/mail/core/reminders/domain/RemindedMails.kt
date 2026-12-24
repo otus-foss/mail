@@ -9,8 +9,8 @@ data class RemindedMail(
     val sender: MailSender?,
     val subject: String,
     val preview: String,
-    /** The To and Cc addresses, for previews chosen per address. */
-    val recipients: List<String>,
+    /** The addresses it went to, for previews chosen per address; null when the device cannot tell them all. */
+    val recipients: List<String>?,
     val inInbox: Boolean,
     /** The roles of its account's mailboxes, which decide its notification's buttons. */
     val mailboxRoles: Set<MailboxRole> = emptySet(),

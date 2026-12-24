@@ -112,6 +112,6 @@ internal fun EmailObject.toNewMail(account: MailAccount): NewMail {
         code = findSignInCode(CodeMail(subject.orEmpty(), listOf(preview), fromList = listId != null))?.value,
         // One malformed date must not stop every later check.
         receivedAt = received ?: Clock.System.now(),
-        recipients = (to.orEmpty() + cc.orEmpty()).map { it.email } + deliveredAddresses,
+        recipients = alertRecipients,
     )
 }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.mail.core.mailbox.folderTree
+import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.domain.MailboxScope
@@ -13,6 +14,7 @@ import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarking
 import com.otusfoss.mail.core.messages.presentation.MessageMoves
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.mayMark
 import com.otusfoss.mail.feature.inbox.data.RemindedMailSource
@@ -162,6 +164,15 @@ internal class ListStates(
         feed.refresh()
         refreshPages()
     }
+
+    /** The email [mail] as a row of its own, from the device or else the server; null when neither gives it. */
+    suspend fun email(mail: MessageKey): MailMessage? =
+        listOf(true, false).firstNotNullOfOrNull { cached ->
+            services.folderMail
+                .rowsOf(setOf(mail), cached)
+                .messages
+                .firstOrNull { it.emailId == mail.emailId }
+        }
 
     /** Every account's folders in folder order, once each by role or name, for search to choose from. */
     fun searchMailboxes(): List<MailboxScope> =

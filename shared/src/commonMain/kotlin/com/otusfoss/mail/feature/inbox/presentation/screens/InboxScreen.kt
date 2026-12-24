@@ -69,7 +69,7 @@ fun InboxScreen(
     val activeFilters = rememberActiveFilters(filters, page.filterOptions, messages, dateFormatter)
     val loaded = LoadedMail(messages, sorted.listed, status)
     val headerActions = rememberHeaderActions(state, page, filters, loaded, rows, onOpenNavigation, dateFormatter)
-    val selecting = rows.panelSelection(sorted.listed.messages)
+    val selecting = rows.panelSelection(sorted.listed, state.matching)
     val unreadCount = rememberUnreadCount(sorted.listed, status.loading)
     ProvideTextStyle(panelTextStyle()) {
         SlidingOverlay(
