@@ -10,11 +10,15 @@ import com.otusfoss.mail.resources.Res
 internal fun AboutPageContent(
     page: MailPage.AboutPage,
     states: MailStates,
+    navigation: MailNavigation,
     back: () -> Unit,
 ) {
     when (page) {
         MailPage.Changelog -> ChangelogScreen(::changelogFile, onBack = back)
         MailPage.Contributors -> ContributorsScreen(states.contributors, onBack = back)
+        MailPage.License -> LicensePage(navigation, back)
+        MailPage.OtherSoftware -> OtherSoftwarePage(navigation, back)
+        is MailPage.SoftwareLicense -> SoftwareLicensePage(page, back)
     }
 }
 

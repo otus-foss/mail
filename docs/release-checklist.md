@@ -73,7 +73,7 @@ check.
 | Artifacts | [Nightly builds](nightly.md) | Partial. A signed nightly APK is published as a prerelease. No stable APK, store build or iOS build. |
 | Signing ownership | | Partial. The nightly key is described in [nightly](nightly.md). No stable key and no named owner. |
 | Distribution channels | | Missing. Only GitHub prereleases are decided. |
-| Licenses of bundled assets and data | [Design assets](design-assets.md) | Partial. Mail's and Core's licenses are recorded. Nobody has checked the release APK against them. |
 | The changelog in the app is current | [Changelog](settings.md#changelog) | Not run for this list. Nightlies write their own. |
+| Licenses of bundled software, assets and data | `./gradlew otherSoftwareCheck` | Partial. It compares the app's [list](settings.md#license) with the libraries Gradle resolves for the Android release and the iOS framework, and with the licenses their POMs name. It does not see fonts, data, or code copied into a library or into Otus, which `config/software.toml` lists by hand. One library's license is unclear and off the list. Nobody has opened the release APK to compare. |
 | Each feature issue links its behavior checks and evidence | | Missing. |
 | The release report separates host, live server and device results | This list and Core's [server compatibility](https://github.com/otus-foss/core/blob/main/docs/suite/server-compatibility.md) | Partial. No device results. |

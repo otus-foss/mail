@@ -12,6 +12,7 @@ import com.otusfoss.core.designsystem.resources.symbol_newspaper
 import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_palette
 import com.otusfoss.core.designsystem.resources.symbol_tune
+import com.otusfoss.core.designsystem.resources.symbol_workspace_premium
 import com.otusfoss.core.settings.presentation.SettingsIndexScope
 import com.otusfoss.core.settings.presentation.SettingsItem
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
@@ -20,6 +21,10 @@ import com.otusfoss.core.settings.presentation.components.row
 import com.otusfoss.core.settings.presentation.components.sections
 import com.otusfoss.core.settings.presentation.screens.CHANGELOG_TITLE
 import com.otusfoss.core.settings.presentation.screens.CONTRIBUTORS_TITLE
+import com.otusfoss.core.settings.presentation.screens.LICENSE_SUMMARY
+import com.otusfoss.core.settings.presentation.screens.LICENSE_TITLE
+import com.otusfoss.core.settings.presentation.screens.OTHER_SOFTWARE_TITLE
+import com.otusfoss.core.settings.presentation.screens.SOURCE_CODE_TITLE
 import com.otusfoss.core.settings.presentation.settingsIndex
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.settings.presentation.PRIVACY_TITLE
@@ -205,6 +210,16 @@ private fun SettingsIndexScope.about(open: (MailPage) -> (String?) -> Unit) {
     }
     page(CONTRIBUTORS_TITLE, open(MailPage.Contributors), Res.drawable.symbol_group) {
         keywords("GitHub", "Developers", "Authors", "Credits", "People", "About")
+    }
+    page(
+        LICENSE_TITLE,
+        open(MailPage.License),
+        Res.drawable.symbol_workspace_premium,
+        summary = LICENSE_SUMMARY,
+    ) {
+        keywords("GPL", "Open source", "Copyright", "Legal")
+        setting(SOURCE_CODE_TITLE, keywords = listOf("GitHub", "Repository"))
+        page(OTHER_SOFTWARE_TITLE, open(MailPage.OtherSoftware)) { keywords("Libraries", "Third party", "Credits") }
     }
 }
 

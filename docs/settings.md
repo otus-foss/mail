@@ -9,9 +9,9 @@ with subpages.
 Each top-level page has one subject, named by what the user wants to change rather than by where
 the code lives. Settings home lists **Email accounts**, **Notifications**, **Appearance**, **Mail
 behavior**, **Privacy & security**, and **Folders & rules**, each a `SettingPageRow` with an icon,
-a summary, and a chevron. A wider gap sets **Changelog** and **Contributors** apart below them. Settings
-pages follow Notion's layout: title and description on the left, the control on the right, and large
-section titles. Search covers every page; see [Search](#search).
+a summary, and a chevron. A wider gap sets **Changelog**, **Contributors**, and **License** apart below
+them. Settings pages follow Notion's layout: title and description on the left, the control on the right,
+and large section titles. Search covers every page; see [Search](#search).
 
 - **Email accounts** (`com.otusfoss.core.accounts`) lists connected accounts as flat rows with a Remove
   button, under large section titles, and connects new ones with a JMAP server, username, and
@@ -279,6 +279,18 @@ file lists.
 **Contributors** (`ContributorsScreen` from `com.otusfoss.core.settings`) shows everyone who contributed to Otus on
 GitHub, as faces around the one with the most contributions. A tap opens a sheet with the way to their profile. The page
 asks GitHub only when it opens; see [network destinations](network.md#contributors).
+
+## License
+
+**License** (`LicenseScreen` from `com.otusfoss.core.settings`) shows the GNU GPL and the additional permission for app
+stores in full. **Source code** opens Mail's repository in the browser. **Other software** lists what others made that
+is in the installed build, and each row opens that software's license. The three pages work offline.
+
+The list is `composeResources/files/other_software.json` in `androidMain` and `iosMain`. After a dependency changes, run
+`./gradlew updateOtherSoftware` and commit both files; `qualityCheck` fails until then. What only Mail contains is in
+`config/software.toml`. Core's
+[shared features](https://github.com/otus-foss/core/blob/main/docs/shared-features.md#other-software) describes the
+format and what the check covers.
 
 ## Reusable pieces
 

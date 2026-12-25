@@ -118,6 +118,21 @@ internal sealed interface MailPage {
         override val parent = Settings
     }
 
+    data object License : Fixed, AboutPage {
+        override val parent = Settings
+    }
+
+    data object OtherSoftware : Fixed, AboutPage {
+        override val parent = License
+    }
+
+    /** The license of the software called [name], one of those Mail contains. */
+    data class SoftwareLicense(
+        val name: String,
+    ) : AboutPage {
+        override val parent = OtherSoftware
+    }
+
     data object Signatures : Fixed, WritingPage {
         override val parent = Behavior
     }
@@ -241,45 +256,4 @@ internal sealed interface MailPage {
         val address: String,
         override val parent: MailPage,
     ) : MailPage
-
-    companion object {
-        /**
-         * Every page without arguments; MailPageSaverTest checks it against the `Fixed` objects.
-         * Lazy, because the first page object to load also loads this interface, and an eager list
-         * would then hold null for that page.
-         */
-        val fixed: List<Fixed> by lazy {
-            listOf(
-                Inbox,
-                Settings,
-                EmailAccounts,
-                Appearance,
-                Notifications,
-                NotificationOverrides,
-                Behavior,
-                SidebarSettings,
-                FilterPanelSettings,
-                PinnedSettings,
-                ThemeSettings,
-                MailListSettings,
-                ActionBarSettings,
-                Storage,
-                Privacy,
-                AllowedSenders,
-                Folders,
-                Rules,
-                Changelog,
-                Contributors,
-                Signatures,
-                Templates,
-                OutOfOffice,
-                ReadLater,
-                Conversations,
-                Reminders,
-                Subscriptions,
-                Upcoming,
-                Contacts,
-            )
-        }
-    }
 }
