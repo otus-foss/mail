@@ -32,8 +32,8 @@ account switcher. `PageScaffold` takes a `search`, whose button grows into a fie
 Reference: https://www.figma.com/design/7HWGPYYexnCqvkEYdEKIgq/meta?node-id=19-322
 Inbox node: `19:386`.
 
-- Material Symbols Rounded replaces the supplied icons by explicit user decision. See
-  [asset provenance and licenses](design-assets.md).
+- Symbols from the shared design system replace the supplied icons by explicit user decision. See
+  [design assets](design-assets.md).
 - Pills are now 36 dp tall with 20 dp leading icons and 10 dp horizontal padding.
   The detached row has no extra top gap; its touch padding leaves a 6 dp visual gap below the header.
   Pills have minimum 48 dp touch targets. The row is therefore taller than Figma's 29 px

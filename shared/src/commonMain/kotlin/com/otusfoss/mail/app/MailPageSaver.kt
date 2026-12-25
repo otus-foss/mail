@@ -20,6 +20,7 @@ private fun saved(page: MailPage): List<String> =
         is MailPage.WritingPage -> savedWriting(page)
         is MailPage.OutOfOfficeReply -> listOf(OUT_OF_OFFICE_REPLY, page.accountId)
         is MailPage.FolderDetail -> listOf(FOLDER_DETAIL, page.accountId, page.folderId, page.sharedIn.orEmpty())
+        is MailPage.SoftwareLicense -> listOf(SOFTWARE_LICENSE, page.name)
         is MailPage.FolderMail -> savedFolderMail(page)
         is MailPage.View -> listOf(VIEW, page.id)
         is MailPage.ViewEditor -> listOf(VIEW_EDITOR, page.id)
@@ -47,10 +48,9 @@ private fun restored(saved: List<String>): MailPage {
     val name = saved.firstOrNull()
     val args = saved.drop(1)
     return when (name) {
-        FOLDER -> MailPage.Folder(args[0], args[1])
+        FOLDER, COMBINED, SHARED -> restoredFolderMail(name, args)
         FOLDER_DETAIL -> MailPage.FolderDetail(args[0], args[1], args[2].ifEmpty { null })
-        COMBINED -> combinedPage(MailboxRole.of(args[0]))
-        SHARED -> MailPage.Shared(args)
+        SOFTWARE_LICENSE -> MailPage.SoftwareLicense(args[0])
         VIEW -> MailPage.View(args[0])
         VIEW_EDITOR -> MailPage.ViewEditor(args[0])
         SUBSCRIPTION_MAIL -> MailPage.SubscriptionMail(args[0], args[1], args.drop(2))
@@ -61,6 +61,16 @@ private fun restored(saved: List<String>): MailPage {
         else -> MailPage.fixed.firstOrNull { it.toString() == name } ?: MailPage.Inbox
     }
 }
+
+private fun restoredFolderMail(
+    name: String,
+    args: List<String>,
+): MailPage =
+    when (name) {
+        FOLDER -> MailPage.Folder(args[0], args[1])
+        COMBINED -> combinedPage(MailboxRole.of(args[0]))
+        else -> MailPage.Shared(args)
+    }
 
 private fun restoredWriting(
     name: String,
@@ -92,6 +102,7 @@ private const val KEY_PARTS = 3
 
 private const val FOLDER = "Folder"
 private const val FOLDER_DETAIL = "FolderDetail"
+private const val SOFTWARE_LICENSE = "SoftwareLicense"
 private const val COMBINED = "Combined"
 private const val SHARED = "Shared"
 private const val VIEW = "View"

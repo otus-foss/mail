@@ -30,6 +30,9 @@ internal sealed interface MailPage {
     /** A page under Writing in Mail behavior, which the writing routing draws. */
     sealed interface WritingPage : MailPage
 
+    /** A page at the end of Settings about Mail itself, which the about routing draws. */
+    sealed interface AboutPage : MailPage
+
     /** A list of the mail in some folders, which the folder routing draws. */
     sealed interface FolderMail : MailPage
 
@@ -105,6 +108,21 @@ internal sealed interface MailPage {
 
     data object Rules : Fixed, SettingsPage {
         override val parent = Folders
+    }
+
+    data object License : Fixed, AboutPage {
+        override val parent = Settings
+    }
+
+    data object OtherSoftware : Fixed, AboutPage {
+        override val parent = License
+    }
+
+    /** The license of the software called [name], one of those Mail contains. */
+    data class SoftwareLicense(
+        val name: String,
+    ) : AboutPage {
+        override val parent = OtherSoftware
     }
 
     data object Signatures : Fixed, WritingPage {
@@ -257,6 +275,8 @@ internal sealed interface MailPage {
                 AllowedSenders,
                 Folders,
                 Rules,
+                License,
+                OtherSoftware,
                 Signatures,
                 Templates,
                 OutOfOffice,

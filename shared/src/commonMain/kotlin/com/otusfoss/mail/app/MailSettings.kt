@@ -10,12 +10,17 @@ import com.otusfoss.core.designsystem.resources.symbol_lock
 import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_palette
 import com.otusfoss.core.designsystem.resources.symbol_tune
+import com.otusfoss.core.designsystem.resources.symbol_workspace_premium
 import com.otusfoss.core.settings.presentation.SettingsIndexScope
 import com.otusfoss.core.settings.presentation.SettingsItem
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.core.settings.presentation.components.PageRowSpec
 import com.otusfoss.core.settings.presentation.components.row
 import com.otusfoss.core.settings.presentation.components.sections
+import com.otusfoss.core.settings.presentation.screens.LICENSE_SUMMARY
+import com.otusfoss.core.settings.presentation.screens.LICENSE_TITLE
+import com.otusfoss.core.settings.presentation.screens.OTHER_SOFTWARE_TITLE
+import com.otusfoss.core.settings.presentation.screens.SOURCE_CODE_TITLE
 import com.otusfoss.core.settings.presentation.settingsIndex
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.settings.presentation.PRIVACY_TITLE
@@ -93,6 +98,7 @@ internal fun mailSettingsIndex(
             Res.drawable.symbol_folder,
             summary = "Folders and the rules that sort new mail",
         ) { keywords("Filters", "Labels", "Rules", "Sieve", "Regex") }
+        license(open)
     }
 }
 
@@ -190,6 +196,20 @@ private fun SettingsIndexScope.notifications(
         }
         section("Buttons") { row(alertButtonsRow(behavior)) }
         section("Updates") { row(updateToastRow(behavior)) }
+    }
+}
+
+/** The License page, the source code it links to, and the page of the software of others in Mail. */
+private fun SettingsIndexScope.license(open: (MailPage) -> (String?) -> Unit) {
+    page(
+        LICENSE_TITLE,
+        open(MailPage.License),
+        Res.drawable.symbol_workspace_premium,
+        summary = LICENSE_SUMMARY,
+    ) {
+        keywords("GPL", "Open source", "Copyright", "Legal")
+        setting(SOURCE_CODE_TITLE, keywords = listOf("GitHub", "Repository"))
+        page(OTHER_SOFTWARE_TITLE, open(MailPage.OtherSoftware)) { keywords("Libraries", "Third party", "Credits") }
     }
 }
 

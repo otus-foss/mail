@@ -58,7 +58,7 @@ Inspected Figma `meta` nodes: `23:488` (inbox frame), `10:58` (message row), and
 inspected `19:386` / `19:322` panel variants. The frame does not contain a populated message list;
 the separate row reference defines that layout. The empty-state copy/layout is new.
 
-Material Symbols Rounded remains the approved icon family. The Figma row's black avatar and
+The icons are the shared design system's symbols. The Figma row's black avatar and
 `#2A5E96` label border are outside the approved palette: generated avatars use named dark background
 tokens with `text1` initials, and metadata uses
 named text tokens rather than introducing that border color. Text is allowed sufficient height at

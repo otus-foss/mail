@@ -9,7 +9,7 @@ with subpages.
 Each top-level page has one subject, named by what the user wants to change rather than by where
 the code lives. Settings home lists **Email accounts**, **Notifications**, **Appearance**, **Mail
 behavior**, **Privacy & security**, and **Folders & rules**, each a `SettingPageRow` with an icon,
-a summary, and a chevron. Settings pages follow Notion's layout: title and description on the
+a summary, and a chevron. **License** is the last row. Settings pages follow Notion's layout: title and description on the
 left, the control on the right, and large section titles. Search covers every page; see
 [Search](#search).
 
@@ -259,6 +259,18 @@ holds each word somewhere, such as "swipe archive". Results are one list, best f
 the section that lead to it, such as "Privacy & security › Load remote images". Opening a result opens its page with the row
 flashed, and Back returns to the results. `MailSettingsIndexTest` checks where moved settings
 live.
+
+## License
+
+**License** (`LicenseScreen` from `com.otusfoss.core.settings`) shows the GNU GPL and the additional permission for app
+stores in full. **Source code** opens Mail's repository in the browser. **Other software** lists what others made that
+is in the installed build, and each row opens that software's license. The three pages work offline.
+
+The list is `composeResources/files/other_software.json` in `androidMain` and `iosMain`. After a dependency changes, run
+`./gradlew updateOtherSoftware` and commit both files; `qualityCheck` fails until then. What only Mail contains is in
+`config/software.toml`. Core's
+[shared features](https://github.com/otus-foss/core/blob/main/docs/shared-features.md#other-software) describes the
+format and what the check covers.
 
 ## Reusable pieces
 

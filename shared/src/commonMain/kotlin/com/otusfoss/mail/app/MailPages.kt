@@ -46,6 +46,7 @@ private fun PageContent(
         is MailPage.WritingPage -> WritingPageContent(page, states, navigation, back)
         MailPage.OutOfOffice, is MailPage.OutOfOfficeReply -> OutOfOfficePages(page, states, navigation, back)
         is MailPage.SettingsPage -> SettingsPageContent(page, states, settings, navigation, back)
+        is MailPage.AboutPage -> AboutPageContent(page, navigation, back)
         MailPage.Privacy, MailPage.AllowedSenders -> PrivacyPage(page, states, navigation, back)
         is MailPage.Pinned -> PinnedListPage(page, states, navigation)
         is MailPage.FolderMail -> FolderMailPage(page, states, navigation)

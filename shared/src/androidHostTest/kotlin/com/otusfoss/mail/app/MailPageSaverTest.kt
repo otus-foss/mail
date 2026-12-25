@@ -47,6 +47,7 @@ class MailPageSaverTest {
                 MailPage.OutOfOfficeReply("acc"),
                 MailPage.FolderDetail("acc", "f1"),
                 MailPage.FolderDetail("acc", "f1", sharedIn = "shared"),
+                MailPage.SoftwareLicense("OkHttp"),
                 MailPage.Folder("acc", "f1"),
                 MailPage.Combined(MailboxRole.Junk),
                 MailPage.Shared(listOf("work", "clients")),
