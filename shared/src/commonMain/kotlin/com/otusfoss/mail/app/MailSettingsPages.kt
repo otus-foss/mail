@@ -6,7 +6,6 @@ import androidx.compose.runtime.remember
 import com.otusfoss.core.accounts.presentation.screens.AccountSetupScreen
 import com.otusfoss.core.avatar.ui.presentation.components.OwnAvatarEditor
 import com.otusfoss.core.settings.presentation.components.SettingSpecRow
-import com.otusfoss.core.settings.presentation.screens.ContributorsScreen
 import com.otusfoss.core.settings.presentation.screens.SettingsScreen
 import com.otusfoss.mail.feature.compose.presentation.components.SenderNameRows
 import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButtonsRow
@@ -38,7 +37,6 @@ internal fun SettingsPageContent(
         MailPage.FilterPanelSettings, MailPage.Storage -> FilterAndStoragePages(page, states, back)
         MailPage.MailListSettings -> MailListSettingsPage(states, back)
         MailPage.Folders, MailPage.Rules, is MailPage.FolderDetail -> FolderPages(page, states, navigation, back)
-        MailPage.Contributors -> ContributorsScreen(states.contributors, onBack = back)
     }
 }
 

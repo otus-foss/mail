@@ -1,0 +1,427 @@
+2026-12-24 fix(calendars): tell the organizer about each date's answer
+2026-12-24 fix(pages): keep toasts above a page's footer
+2026-12-24 fix(accounts): keep unsent mail when a sign-out stops
+2026-12-24 fix(mail): keep sent mail and hide a removed account's newsletters
+2026-12-24 fix(jmap-calendars): keep every meeting when a series changes
+2026-12-24 fix(screens): shorten two screens and record the last pictures
+2026-12-24 feat(views): match the move sheet's rule and the view editor to version 2
+2026-12-24 fix(onboarding): keep the words under a preset's marks apart
+2026-12-24 feat(inbox): show when a scheduled mail goes out
+2026-12-24 feat(actionbar): fade the page out behind the action bar
+2026-12-24 feat(folders): match the folder and rule pages to version 2
+2026-12-24 feat(onboarding): match the privacy, delivery, and look steps to version 2
+2026-12-24 fix(copy): drop the dots after labels that open something
+2026-12-24 feat(dates): finish the date range sheet as version 2 draws it
+2026-12-24 feat(read): give a mail's text the line height of the design
+2026-12-24 feat(settings): match the remaining settings pages to version 2
+2026-12-24 feat(inbox): match the notices above the list to version 2
+2026-12-24 feat(toast): fill a toast's action and match the bar's width
+2026-12-24 fix(dates): show the date range sheet in the colors of version 2
+2026-12-24 feat(move): match the move and folders sheets to version 2
+2026-12-24 feat(sidebar): match the sidebar to version 2
+2026-12-24 feat(signatures): write signatures straight on the page
+2026-12-24 fix(compose): match the writing page's title and questions to version 2
+2026-12-24 feat(compose): slide the page for a draft that isn't saved
+2026-12-24 feat(onboarding): match accounts and the first run to version 2
+2026-12-24 fix(templates): match the template pages to version 2
+2026-12-24 feat(sidebar): give the sidebar an outline where it looks like its page
+2026-12-24 feat(swipe): let the row follow the finger
+2026-12-24 feat(theme): match the theme and appearance pages to version 2
+2026-12-24 feat(settings): match the behavior pages to version 2
+2026-12-24 feat(dates): let the hours and minutes of a time go round
+2026-12-24 feat(compose): grow the panel into everything a new mail says
+2026-12-24 feat(search): match the pickers to version 2
+2026-12-24 feat(sheets): give a sheet an outline where it looks like its page
+2026-12-24 feat(contacts): match the contacts pages to version 2
+2026-12-24 fix(panels): stop a crash as pills leave the rail
+2026-12-24 fix(forms): drop the empty row under a full line of people
+2026-12-24 fix(dates): find a group's place in common code
+2026-12-24 feat(contacts): open a sheet for a person
+2026-12-24 feat(read): match quotes, previews, and people to version 2
+2026-12-24 feat(settings): space pages and settings as version 2 draws them
+2026-12-24 feat(folders): leave no empty room for account pills
+2026-12-24 feat(compose): fill files and keep the buttons beside a long address
+2026-12-24 feat(inbox): give the quick view the version 2 look
+2026-12-24 feat(compose): show flat rows and pickers in the writing sheets
+2026-12-24 fix(theme): make the shared blue the default for a theme
+2026-12-24 feat(theme): use one Otus blue in every dark theme
+2026-12-24 feat(design): use the version 2 menus, action bar, and folder colors
+2026-12-24 feat(overlays)!: give dialogs two equal buttons
+2026-12-24 fix(menus): drop the lines between groups of actions
+2026-12-24 feat(inbox): give the filters and dates the version 2 look
+2026-12-24 feat(compose): fold the lines of people while writing
+2026-12-24 feat(settings): add Find more dates, an optional model on the device
+2026-12-24 feat(dates): find dates in mail, with an Upcoming page
+2026-12-24 fix(mail): keep actions, drafts, and notifications to what the user sees
+2026-12-24 feat(read): group More actions under captions only
+2026-12-23 feat(read): name an invitation's calendar once
+2026-12-23 feat(read): label only people in the reading panel
+2026-12-23 feat(inbox): show one mark per mail on flat rows
+2026-12-23 feat(read): show one card and a row of words above a mail
+2026-12-23 feat(design): use the version 2 rows, sheets, and fields
+2026-12-23 feat(avatars)!: show avatars on every gray surface
+2026-12-23 feat(mail): follow the shared parts of version 2
+2026-12-23 feat(inbox): search the server for the text of saved views
+2026-12-23 fix(read): warn about links that name a shared mail provider
+2026-12-23 fix(compose): keep files of a draft moved between accounts
+2026-12-23 feat(mail): add server search and a compact read view
+2026-12-23 fix(sidebar): fade out long mailbox tile names
+2026-12-23 feat(compose): keep Attach still and show selection formats
+2026-12-23 feat(compose): add reply templates
+2026-12-23 feat(inbox): add mail preview on hold
+2026-12-23 feat(accounts): add sign-in with a provider
+2026-12-23 feat(subscriptions): add subscriptions page
+2026-12-23 feat(compose): remind if no reply
+2026-12-23 feat(reminders): add remind me
+2026-12-23 feat(inbox): add saved views
+2026-12-23 feat(settings): add mail storage settings
+2026-12-23 feat(settings): add settings export and import
+2026-12-23 feat(notifications): remove alerts on opening Mail or reading in it
+2026-12-23 fix(compose): keep attachments when forwarding
+2026-12-23 fix(read): keep the message while unsubscribing
+2026-12-23 feat(read): show link addresses and warn about misleading ones
+2026-12-23 feat(settings): add out-of-office replies
+2026-12-23 fix(contacts): even out the sender sheet's action spacing
+2026-12-23 fix(compose): keep signature images in reopened drafts
+2026-12-23 fix(mail): keep recipients, unsent mail, and open messages
+2026-12-22 feat(rules): add undo, domain suggestions, and kept drafts
+2026-12-21 feat(compose): add missing attachment warning
+2026-12-21 fix(designsystem): match sheet, picker and dialog title sizes
+2026-12-21 feat(jmap): add sieve rules
+2026-12-21 fix(designsystem): round the date picker's selected day
+2026-12-21 feat(read): add the invite card
+2026-12-14 feat(read): show a parcel's earlier mails on its tracking card
+2026-12-13 fix(read): show relay images on Show, without a warning dialog
+2026-12-13 fix(tracking): pass the shipment status to the card
+2026-12-13 feat(tracking): show package tracking and group delivery updates
+2026-12-12 fix(designsystem): read mail tags by the browser's tokenizer states
+2026-12-12 fix(designsystem): keep the declared ratio of mail images
+2026-12-12 feat(designsystem): show remote images from the device in HtmlView
+2026-12-12 feat(storage): seal bytes with the storage key
+2026-12-01 perf(inbox): keep cache reads and avatar updates off the UI thread
+2026-12-01 fix(settings): keep the saved relay token out of the own relay form
+2026-12-01 fix(relay): bind the relay token to its relay and test over RelayHttp
+2026-12-01 fix(settings): never read a damaged image route as direct
+2026-12-01 feat(settings): add Load images through to Privacy & security
+2026-12-01 feat(read): say when relay images wait for a retry
+2026-12-01 feat(read): show the prefetch's cached images in the Read view
+2026-12-01 fix(read): harden relay image prompts and banners
+2026-12-01 feat(read): show relay images from the device cache
+2026-12-01 fix(remote-images): ask for the saved login inside the cache write
+2026-12-01 fix(remote-images): sweep removed accounts' images without the relay route
+2026-12-01 fix(remote-images): build only what the image route needs
+2026-12-01 feat(ios): keep relay images and the relay token on the device
+2026-12-01 feat(android): keep relay images and the relay token on the device
+2026-12-01 feat(remote-images): fetch prefetched images through the chosen relay
+2026-12-01 feat(remote-images): let a start drop images a removal left behind
+2026-12-01 fix(remote-images): read prefetch bodies with only the asked properties
+2026-12-01 feat(relay): add the relay token store and health check
+2026-12-01 feat(settings): save the image route and parse relay addresses
+2026-12-01 feat(ios): read the network cost from a path monitor
+2026-12-01 fix(android): schedule image prefetch at the time each run asks
+2026-12-01 fix(remote-images): fetch images only from the background scheduler
+2026-12-01 fix(remote-images): scan image tags in linear time
+2026-12-01 feat(ios): run the image prefetch in background refresh
+2026-12-01 feat(android): run the image prefetch from WorkManager
+2026-12-01 feat(remote-images): run the image prefetch when mail syncs
+2026-12-01 feat(remote-images): add the relay route's image prefetch
+2026-12-01 feat(relay): apply the relay's key mirror rules
+2026-12-01 fix(relay): follow the relay's padding rules and updated interop vectors
+2026-12-01 fix(remote-images): re-prepare a missing root and skip oversized files
+2026-12-01 fix(relay): scope the mirror exemption and pace refills per relay
+2026-12-01 fix(remote-images): keep the image folder out of backups by name
+2026-12-01 fix(relay): harden token issuance against hostile relays
+2026-12-01 feat(remote-images): seal cached images as raw bytes
+2026-12-01 fix(relay): harden blind RSA blinding and token key parsing
+2026-12-01 fix(remote-images): harden the image cache against failures and races
+2026-12-01 feat(relay): add the Privacy Pass token pool and key checks
+2026-12-01 feat(relay): add Privacy Pass token issuance and proof of work
+2026-12-01 feat(relay): add the blind RSA client for Privacy Pass tokens
+2026-12-01 fix(remote-images): resolve pixel styles as css and share the img parser
+2026-12-01 fix(remote-images): charge streamed bytes and cap tunnels per message
+2026-12-01 fix(remote-images): encode image addresses by bytes without dot segments
+2026-12-01 fix(remote-images): fail closed on ambiguous image headers
+2026-12-01 feat(remote-images): keep relay images in a sealed on-disk cache
+2026-12-01 feat(remote-images): skip obvious tracking pixels to save bandwidth
+2026-12-01 feat(remote-images): fetch images through the relay with byte caps
+2026-12-01 feat(remote-images): check image addresses and headers before keeping
+2026-12-01 fix(relay): talk to the relay off the caller's thread
+2026-12-01 fix(ios): harden the Network.framework connection and URLSession client
+2026-12-01 fix(android): isolate image-host TLS per session and harden the connector
+2026-12-01 fix(relay): make the bridge robust and close tunnels cleanly
+2026-12-01 fix(relay): tighten relay HTTP framing, limits and request checks
+2026-12-01 feat(relay): add the loopback CONNECT bridge and relay tunnels
+2026-12-01 feat(relay): add the relay HTTP client over fresh TLS connections
+2026-11-30 feat(remote-images): add relay HTTP, tunnel session, and image address seams
+2026-11-30 feat(remote-images): add the image route and relay contracts
+2026-11-30 fix(ios): use com.otusfoss.mail as the bundle ID
+2026-11-30 fix(designsystem): make edit pen symbol duotone
+2026-11-30 fix(changelog): list paired changes once
+2026-11-30 fix(avatars): ignore hosts longer than a DNS name
+2026-11-30 fix(jmap): stop resending requests after a dropped connection
+2026-11-30 fix(android): keep a subject from an intent extra on one line
+2026-11-30 fix(compose): open the signature editor despite a broken image
+2026-11-30 fix(messages): treat look-alike at-signs in a sender name as an address
+2026-11-30 fix(codes): bound the token match for one-time codes
+2026-11-30 fix(folders): refuse rule text the server expands, keep edits
+2026-11-30 fix(read): send unsubscribe mail only to a confirmed sender
+2026-11-30 fix(read): fix the People sheet crash
+2026-11-30 feat(settings): add sender names per address
+2026-11-30 fix(read): fix unsubscribe, thread count, RTL bodies, failed deliveries
+2026-11-30 fix(compose): forward attachments, keep scheduled sends, clean HEIF
+2026-11-30 fix(inbox): refresh open lists, swipe selections, find newsletters
+2026-11-30 fix(settings): fix theme accents and the onboarding Screen icon
+2026-11-30 feat(sidebar): pass the app icon style to the sidebar footer
+2026-11-30 fix(notifications): remove the account name from alerts
+2026-11-29 feat(notifications): show Copy code as an alert chip
+2026-11-28 feat(read): add zen mode to the Read bar
+2026-11-28 feat(read): show file type symbols
+2026-11-28 feat(read): show files in the header and make zen a bar action
+2026-11-28 fix(ui): remove redundant labels and toast text
+2026-11-28 feat(designsystem): simplify inbox, add inbox sizing options
+2026-11-28 fix(read): round the images banner into a pill
+2026-11-28 fix(read): align the images banner with the strips
+2026-11-28 fix(filters): show folder chevrons after the name with tree lines
+2026-11-27 feat(appearance): add a Font choice
+2026-11-26 feat(designsystem): redraw every symbol in a rounded two-tone style
+2026-11-26 feat(read): copy one-time codes from mail, the list, and alerts
+2026-11-26 feat(inbox): add selection pills
+2026-11-26 fix(read): leave all own addresses out of the reply count
+2026-11-26 feat(actions): add more bar, swipe and alert actions
+2026-11-26 fix(inbox): keep folder searches on their folder without reloading
+2026-11-26 feat(inbox): search all non-bin mail from Inbox and fix folder filters
+2026-11-26 fix(send): security improvements
+2026-11-26 fix(sync): security improvements
+2026-11-26 fix(inbox): security improvements
+2026-11-26 feat(storage): encrypt all local storage
+2026-11-21 fix(read): make Unsubscribe work for one-click lists such as LinkedIn
+2026-11-18 perf(read): open mail faster and download the Inbox ahead
+2026-11-18 fix(read): ask before a tap on a blocked image loads images
+2026-11-18 fix(notifications): connect a push app only once you choose one
+2026-11-18 fix(notifications): wait for unlock before alert buttons on Android 11
+2026-11-18 fix(attachments): keep the name a saved file showed
+2026-11-18 fix(read): make frames and forms in a message do nothing
+2026-11-18 fix(read): load contacts' images only when your server confirmed them
+2026-11-18 fix(avatars): read the server's DMARC result exactly as written
+2026-11-18 fix(senders): show the address when a name looks like another address
+2026-11-18 fix(notifications): keep iOS push working for other accounts
+2026-11-18 fix(avatars): prefer your own contact photos over shared ones
+2026-11-18 fix(read): limit attachments without a size
+2026-11-18 fix(jmap): download attachments with an unusual media type
+2026-11-18 fix(inbox): show sender addresses with hidden characters as written
+2026-11-18 fix(read): open messages with long runs of blank space without delay
+2026-11-18 fix(jmap): refuse server addresses with broken percent escapes
+2026-11-18 fix(read): repair detekt and attachment strip screenshots on main
+2026-11-11 feat(read): show a message's files in the top panel
+2026-11-11 feat(onboarding): add a first run that sets up Mail
+2026-11-11 fix(mail): fix 25 bugs in alerts, sending, reading and file safety
+2026-11-11 fix(updates): keep showing new nightlies until you view them
+2026-11-11 feat(contacts): show first names and keep the letter side
+2026-11-11 fix(notifications): ask to unlock before alert buttons change mail
+2026-11-11 fix(scheduled): list every scheduled mail, from any client
+2026-11-10 feat(read): show how far a swipe is from the next message
+2026-11-10 fix(compose): keep the signature on reopened drafts
+2026-11-10 fix(scheduled): keep scheduled mail and its edits when a cancel fails
+2026-11-10 fix(compose): keep spaces and styles when linking a selection
+2026-11-10 feat(filters): hide filters that do not fit the folder
+2026-11-09 feat(compose): ask for a link's text in the Add link sheet
+2026-11-09 fix(scheduled): keep scheduled mail when you leave its edit
+2026-11-09 fix(scheduled): stop stray Scheduled folders and draft data loss
+2026-11-09 feat(inbox): extend the swipe accent to the screen edges
+2026-11-09 feat(scheduled): keep scheduled mail in its own folder
+2026-11-08 feat(theme): make a theme from one hue and add the System theme
+2026-11-08 fix(inbox): load the inbox again on strict JMAP servers
+2026-11-07 feat(contacts): show names and reach every letter with one thumb
+2026-11-07 fix(actionbar): line up the bottom bar with the page edges
+2026-11-07 fix(panels): stop clipping the last pill in the Read header
+2026-11-07 fix(contacts): fold the import preview and keep sheet buttons in view
+2026-11-07 fix(contacts): pair merge sheet actions
+2026-11-06 feat(updates): show a toast when a new nightly is out
+2026-11-06 fix(read): show the images banner below the sender details
+2026-11-06 feat(contacts): ignore letter headings while the list scrolls
+2026-11-06 feat(theme): add a System theme with Material You colors
+2026-11-06 feat(theme): preview themes on a phone that grows on tap
+2026-11-05 feat(contacts): keep the pressed letter in place and scroll the index
+2026-11-05 feat(contacts): show contacts offline and sync only what changed
+2026-11-05 feat(contacts): show the four most contacted people
+2026-11-05 fix(compose): keep the Send-from search at the top
+2026-11-05 fix(sidebar): match mailbox counts to the filter count
+2026-11-05 feat(settings): let users choose the start page
+2026-11-05 fix(app): get main building again after the alert and attachment merges
+2026-11-05 feat(notifications): let the user choose new-mail alert buttons
+2026-11-05 feat(android): open tapped mail, add alert actions, handle mailto
+2026-11-05 feat(attachments): stream downloads to disk and keep files offline
+2026-11-05 feat(inbox): undo marks and retry refused bulk marks
+2026-11-05 fix(contacts): unblock imports and show photos kept as blobs
+2026-11-05 fix(jscontact): read QP soft breaks and drop impossible vCard dates
+2026-11-04 feat(inbox): drag the bar's buttons up for all actions
+2026-11-04 feat(search): search in the subject or body only
+2026-11-04 fix(settings): stop a crash in Connected accounts
+2026-11-04 feat(settings): regroup settings by what they change
+2026-11-01 fix(motion): scroll the time wheel and date range at your animation speed
+2026-11-01 fix(review): fix findings from the performance and security review
+2026-11-01 feat(read): pull down while reading for the thread, sender, and Move to
+2026-11-01 feat(settings): find any setting from settings search
+2026-11-01 feat(inbox): pull down for a quick view and filters, search as you type
+2026-11-01 feat(inbox): use the new top bar with search, account avatars, and pills
+2026-11-01 feat(theme): use smooth corners from meta
+2026-10-31 feat(notifications): clear alerts for mail handled elsewhere
+2026-10-31 feat(settings): add chrome and pride app icons
+2026-10-31 feat(notifications): use the Otus status icon
+2026-10-31 feat(sync): keep outgoing mail and offline changes until the server has them
+2026-10-31 feat(ui): use button pairs, sheets, and shorter copy
+2026-10-30 feat(compose): send at once when the Undo send toast is swiped
+2026-10-30 fix(compose): let the server hold mail during Undo send
+2026-10-30 fix(inbox): keep the compact panel when a filter changes
+2026-10-30 feat(privacy): choose where website icons come from
+2026-10-29 feat(sidebar): resize and reorder pinned tiles
+2026-10-29 feat(inbox): add month names and year option to list dates
+2026-10-29 feat(theme): darken otus palette
+2026-10-27 fix(inbox): keep address badges while filters narrow the list
+2026-10-27 feat(inbox): show filter matches at once and load the rest in the background
+2026-10-27 fix(mail): fix five issues from the 2026-10-27 batch
+2026-10-27 fix(contacts): keep every value when merging cards
+2026-10-27 feat(designsystem): Inbox tile badge and an invite row mark
+2026-10-27 feat(designsystem): use a grey fill for selected states
+2026-10-26 feat(contacts): own avatars everywhere and contact avatar styles
+2026-10-26 feat(contacts): add the contacts page
+2026-10-26 feat(notifications): choose previews per account and address
+2026-10-25 feat(privacy): remove photo metadata and names from attachments
+2026-10-25 feat(privacy): add screen security and an incognito keyboard on Android
+2026-10-25 fix(notifications): keep new-mail alerts off the lock screen by default
+2026-10-25 fix(privacy): turn website icons off by default
+2026-10-25 fix(avatar): show an own avatar from its first save
+2026-10-25 fix(navigation): return to the inbox on back from other sidebar pages
+2026-10-25 fix(privacy): never unsubscribe from an address the list did not reach
+2026-10-25 fix(privacy): opt WebViews out of Google metrics and Safe Browsing
+2026-10-25 fix(privacy): load remote images only from people you know by default
+2026-10-25 feat(notifications): add Apple push delivery
+2026-10-25 fix(mail): report incomplete conversation actions
+2026-10-25 fix(signatures): serialize saves and preserve acknowledged values
+2026-10-25 feat(notifications): add Google Play services delivery
+2026-10-25 fix(attachments): retain file sources when undoing discard
+2026-10-25 fix(signatures): scope identity selection and signatures by account
+2026-10-25 fix(signatures): bound image decoding and encoded size
+2026-10-25 fix(mail): bound aggregate inline image expansion
+2026-10-25 fix(compose): select the account with the initial sender
+2026-10-25 fix(cache): recover from disk failures at repository boundaries
+2026-10-25 feat(inbox): show conversations as cards
+2026-10-25 feat(accounts): add an avatar for each own address
+2026-10-25 fix(avatar): fix own-avatar saves and lookups after review
+2026-10-25 fix(jmap): define client resource ownership and closure
+2026-10-25 fix(accounts): finish local removal after cancellation
+2026-10-24 fix(drafts): preserve saved drafts during account migration
+2026-10-24 fix(audit): land stacked audit fixes on main
+2026-10-22 feat(read): add zen mode and inset plain HTML mail
+2026-10-22 feat(inbox): rework the filter panel into the compact design
+2026-10-20 feat(read): rebuild the Read view around pages and strips
+2026-10-18 feat(designsystem): show the empty state action as a pill
+2026-10-18 fix(inbox): keep the unread count on the active Unread pill
+2026-10-18 fix(designsystem): keep the icon button badge uncut
+2026-10-18 feat(inbox): keep mail on the device and load it in pages
+2026-10-18 fix(swipe): keep a narrow swipe reveal rounded
+2026-10-18 feat(design-system): end the launch animation as soon as loading ends
+2026-10-18 feat(design-system): make corners rounder
+2026-10-18 fix(compose): suggest people as the To address is typed
+2026-10-18 feat(dropdown): fit the recipient dropdown above the keyboard
+2026-10-18 feat(action-bar): add an All actions button and a dashed empty slot
+2026-10-18 feat(inbox): call conversations Convos
+2026-10-18 fix(sidebar): keep the tile badge fill inside its ring
+2026-10-18 feat(updates): install nightlies in the app with a change log
+2026-10-18 feat(inbox): add the filter panel
+2026-10-18 feat(inbox): list mail as conversations with compact rows
+2026-10-18 fix(sidebar): draw the footer owl in the accent color
+2026-10-18 fix(sidebar): show only the scoped account's folders
+2026-10-18 feat(compose): attach files and images, and morph the bars
+2026-10-17 feat(compose): add the Write page with sending and reply threads
+2026-10-17 feat(design-system): keep shared page chrome still during slides
+2026-10-17 feat(sidebar): let users choose the pinned mailboxes
+2026-10-17 fix: complete undo, encrypted-only pushes, and review fixes
+2026-10-17 fix(security): harden nightly CI secrets and folder rule parsing
+2026-10-17 feat(settings): split Appearance and Mail behavior
+2026-10-17 feat(folders): rebuild the sidebar and move rules onto folder pages
+2026-10-17 feat(launch): follow the theme and add the app icon setting
+2026-10-17 feat(settings): add SettingPageRow and retitle Appearance
+2026-10-17 fix(designsystem): update screenshot tests for the new sidebar
+2026-10-17 feat(chip): let a picker chip fill the chip rail
+2026-10-17 feat(toast): keep toasts at the action bar's side gap
+2026-10-17 feat(settings): drop the hairline above the first row
+2026-10-16 feat(selection): list left-out actions behind the minimized bar's more button
+2026-10-16 feat(design-system): add HtmlView for message bodies
+2026-10-16 feat(inbox): render HTML message bodies
+2026-10-16 feat(design-system): add toasts
+2026-10-16 feat(inbox): offer undo for moves in a toast
+2026-10-16 feat(design-system): add brand assets and Mail's launch animation
+2026-10-16 feat(launch): add the app icon and launch animation
+2026-10-16 feat(motion): slide pages and messages, and add an animation speed
+2026-10-16 feat(theme): add the Ink theme and custom themes
+2026-10-16 feat(notifications): notify about new mail
+2026-10-16 feat(push): add JMAP push subscriptions and the push module
+2026-10-16 fix(action-bar): retrace the bar's move when a page closes
+2026-10-13 fix(action-bar): move between bars in one motion
+2026-10-13 feat(settings): add the Theme page and rework Appearance rows
+2026-10-13 fix(inbox): add a website icons switch, batch marks, and fix folder load races
+2026-10-13 fix(inbox): stop losing drafts and showing raw HTML bodies
+2026-10-13 fix(jmap): let download callers name the blob
+2026-10-12 feat(action-bar): add Move to folder buttons, suggested move, and folder bars
+2026-10-12 feat(settings): redesign action bar settings and add minimize
+2026-10-12 feat(inbox): offer undo and older mail after a sorted move
+2026-10-12 fix(jmap): escape the closing brace in URI templates for Android
+2026-10-12 feat(folders): group settings folders by account with rule senders
+2026-10-12 fix(inbox): fill dragged pills in the pills sheet
+2026-10-12 feat(inbox): replace the move picker with the Move to sheet
+2026-10-12 fix(design-system): change a row's check and tint together
+2026-10-12 feat(inbox): select messages by dragging
+2026-10-12 feat(sidebar): open the combined inbox from All
+2026-10-12 fix(security): apply security review fixes
+2026-10-12 feat(inbox): add action bars, message page, selection, and compose
+2026-10-12 feat(sidebar): add account rail, mailbox pills, and shared folders
+2026-10-11 feat(inbox): add saved pills and combined mailbox selection
+2026-10-11 feat(design-system): add reorder controls and unify selection sheets
+2026-10-11 feat(folders): show system folders once for all accounts
+2026-10-11 feat(accounts): add connection sheet and email addresses
+2026-10-11 fix(folders): correct Read later folder lookup, loads, and sidebar
+2026-10-11 feat(inbox): keep Read later mail in place and label rows by folder
+2026-10-11 feat(folders): add an optional Read later folder
+2026-10-11 feat(design-system): add label pills to content rows
+2026-10-11 feat(design-system): add a bookmark symbol
+2026-10-11 fix(inbox): keep moved messages out of the list
+2026-10-11 fix(design-system): announce choice sheet options as one group
+2026-10-11 fix(design-system): run each swipe action once per release
+2026-10-11 feat(folders): restyle folders and confirm deletions
+2026-10-11 feat(inbox): add swipe actions and behavior settings
+2026-10-11 feat(inbox): add read, flag, archive, and trash actions
+2026-10-11 feat(accounts): restyle accounts and confirm before removing one
+2026-10-11 feat(settings): restyle the settings pages with flat rows
+2026-10-11 feat(design-system): add a confirmation dialog
+2026-10-11 feat(design-system): add a choice sheet for settings
+2026-10-11 feat(design-system): add flat settings rows and controls
+2026-10-11 fix(design-system): give each Figtree weight its own font file
+2026-10-11 feat(design-system): add swipe actions for list rows
+2026-10-09 fix(avatar): search contact photos across result pages
+2026-10-09 fix(jmap)!: harden URL resolution, /set decoding, and blob recovery
+2026-10-09 feat(design-system)!: add reusable date picker with optional days
+2026-10-08 feat(libraries): move date formatting, avatars, and the design system
+2026-10-08 feat(jmap): move the JMAP client from otus-mail
+2026-10-08 feat(folders): add folder management, message moves, and Sieve rules
+2026-10-08 feat(jmap): add set calls, blob uploads, and capability limits
+2026-10-06 feat(search): show compact labels for default filter scopes
+2026-10-06 feat(inbox): show account avatars and addresses in pickers
+2026-10-06 feat(sidebar): add swipe navigation and fill the screen edges
+2026-10-06 fix(search): let filter pills use the full panel width
+2026-10-06 feat(filters): apply cleared selections on double tap
+2026-10-06 feat(inbox): show selected people in filter pills
+2026-10-05 fix(avatars): persist images and share domain icons
+2026-10-05 fix(inbox): abbreviate preset date filters
+2026-10-05 feat(inbox): add pull to refresh
+2026-10-05 perf(avatars): bound image decoding and lookups
+2026-10-05 feat(app): add settings navigation and connected inbox wiring
+2026-10-05 feat(jmap): connect accounts and load inbox snapshots
+2026-10-05 fix(calendar): normalize dates before scrolling to a month
+2026-10-05 fix(context-panel): align pill rails with the animated surface
+2026-10-05 feat(avatars): add reusable JMAP contact and website avatars
+2026-10-05 feat: add reusable JMAP client and protected login storage
+2026-10-04 fix: keep context panel cutouts on their pills during mode transitions
+2026-10-04 feat: add inbox search and continuous calendar filters
+2026-10-04 feat: add dark design system and reusable animated controls
+2026-10-04 feat: add locale-aware date formatting preferences

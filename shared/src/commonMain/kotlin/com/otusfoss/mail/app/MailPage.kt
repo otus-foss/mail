@@ -30,6 +30,9 @@ internal sealed interface MailPage {
     /** A page under Writing in Mail behavior, which the writing routing draws. */
     sealed interface WritingPage : MailPage
 
+    /** A page at the end of Settings about Mail itself, which the about routing draws. */
+    sealed interface AboutPage : MailPage
+
     /** A list of the mail in some folders, which the folder routing draws. */
     sealed interface FolderMail : MailPage
 
@@ -85,10 +88,6 @@ internal sealed interface MailPage {
         override val parent = Behavior
     }
 
-    data object Contributors : Fixed, SettingsPage {
-        override val parent = Settings
-    }
-
     data object Privacy : Fixed {
         override val parent = Settings
     }
@@ -109,6 +108,14 @@ internal sealed interface MailPage {
 
     data object Rules : Fixed, SettingsPage {
         override val parent = Folders
+    }
+
+    data object Changelog : Fixed, AboutPage {
+        override val parent = Settings
+    }
+
+    data object Contributors : Fixed, AboutPage {
+        override val parent = Settings
     }
 
     data object Signatures : Fixed, WritingPage {
@@ -257,11 +264,12 @@ internal sealed interface MailPage {
                 MailListSettings,
                 ActionBarSettings,
                 Storage,
-                Contributors,
                 Privacy,
                 AllowedSenders,
                 Folders,
                 Rules,
+                Changelog,
+                Contributors,
                 Signatures,
                 Templates,
                 OutOfOffice,
