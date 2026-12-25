@@ -85,6 +85,10 @@ internal sealed interface MailPage {
         override val parent = Behavior
     }
 
+    data object Contributors : Fixed, SettingsPage {
+        override val parent = Settings
+    }
+
     data object Privacy : Fixed {
         override val parent = Settings
     }
@@ -253,6 +257,7 @@ internal sealed interface MailPage {
                 MailListSettings,
                 ActionBarSettings,
                 Storage,
+                Contributors,
                 Privacy,
                 AllowedSenders,
                 Folders,

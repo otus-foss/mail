@@ -8,10 +8,10 @@ with subpages.
 
 Each top-level page has one subject, named by what the user wants to change rather than by where
 the code lives. Settings home lists **Email accounts**, **Notifications**, **Appearance**, **Mail
-behavior**, **Privacy & security**, and **Folders & rules**, each a `SettingPageRow` with an icon,
-a summary, and a chevron. Settings pages follow Notion's layout: title and description on the
-left, the control on the right, and large section titles. Search covers every page; see
-[Search](#search).
+behavior**, **Privacy & security**, **Folders & rules**, and **Contributors**, each a `SettingPageRow`
+with an icon and a chevron, and all but the last with a summary. Settings pages follow Notion's
+layout: title and description on the left, the control on the right, and large section titles.
+Search covers every page; see [Search](#search).
 
 - **Email accounts** (`com.otusfoss.core.accounts`) lists connected accounts as flat rows with a Remove
   button, under large section titles, and connects new ones with a JMAP server, username, and
@@ -132,6 +132,9 @@ left, the control on the right, and large section titles. Search covers every pa
   Move into, Color, Delete), and a plus button creates a folder. Tapping a folder opens its page:
   a summary line, then **Name**, **Move into**, **Color** (kept on this device), **Rules**, and
   **Delete folder**. See [Folders and rules](folders.md#the-folder-page).
+- **Contributors** is Core's `ContributorsScreen`: everyone who contributed to Otus on GitHub, as faces
+  around the one with the most contributions. A tap opens a sheet with the way to their profile. The
+  page asks GitHub only when it opens; see [network destinations](network.md#contributors).
 
 ## Kinds of setting
 

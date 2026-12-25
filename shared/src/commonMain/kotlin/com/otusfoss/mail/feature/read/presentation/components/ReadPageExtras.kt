@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
+import com.otusfoss.core.designsystem.shared.controls.elements.openLink
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.mail.core.messages.domain.BlockOutcome
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -12,7 +13,6 @@ import com.otusfoss.mail.core.messages.domain.inJunk
 import com.otusfoss.mail.core.messages.domain.isOwn
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.PageExtras
-import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 
 /** What the Read view's lines do, with links opening through the platform's handler. */

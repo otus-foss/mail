@@ -4,11 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
+import com.otusfoss.core.designsystem.shared.controls.elements.openLink
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.SenderKey
 import com.otusfoss.mail.core.newsletters.presentation.UnsubscribeFlow
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
-import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.feature.subscriptions.data.JmapSubscriptions
 import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionAvatars
 import com.otusfoss.mail.feature.subscriptions.presentation.SubscriptionsNavigation
