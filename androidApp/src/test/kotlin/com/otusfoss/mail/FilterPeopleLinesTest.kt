@@ -2,6 +2,7 @@ package com.otusfoss.mail
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import com.otusfoss.mail.core.messages.domain.OwnAddress
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +30,17 @@ class FilterPeopleLinesTest {
         compose.onNodeWithText("Lena Park").assertIsDisplayed()
         // The matches open in a popup of their own, so the shot takes every window.
         compose.screenshot("filter_panel_from_typing")
+    }
+
+    @Test
+    fun theLineStaysAboveTheShowButtonWhileTyping() {
+        compose.showFilterPanel()
+        compose.onNodeWithContentDescription("From").performClick()
+        compose.withKeyboard()
+        compose.waitForIdle()
+        val line = compose.onNodeWithContentDescription("From").getUnclippedBoundsInRoot()
+        val button = compose.onNodeWithContentDescription("Show 12 mails").getUnclippedBoundsInRoot()
+        assertTrue("The line ends at ${line.bottom}, under the button at ${button.top}", line.bottom <= button.top)
     }
 
     @Test
