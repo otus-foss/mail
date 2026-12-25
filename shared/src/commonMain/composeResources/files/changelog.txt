@@ -1,4 +1,3 @@
-2026-12-24 feat(calendar): turn the month's name sideways with the pages
 2026-12-24 fix(calendars): tell the organizer about each date's answer
 2026-12-24 fix(pages): keep toasts above a page's footer
 2026-12-24 fix(accounts): keep unsent mail when a sign-out stops
@@ -22,7 +21,6 @@
 2026-12-24 feat(sidebar): match the sidebar to version 2
 2026-12-24 feat(signatures): write signatures straight on the page
 2026-12-24 fix(compose): match the writing page's title and questions to version 2
-2026-12-24 fix(calendar): remove the faint second outline around events
 2026-12-24 feat(compose): slide the page for a draft that isn't saved
 2026-12-24 feat(onboarding): match accounts and the first run to version 2
 2026-12-24 fix(templates): match the template pages to version 2
@@ -32,10 +30,8 @@
 2026-12-24 feat(settings): match the behavior pages to version 2
 2026-12-24 feat(dates): let the hours and minutes of a time go round
 2026-12-24 feat(compose): grow the panel into everything a new mail says
-2026-12-24 feat(calendar): show an event's whole title before its place
 2026-12-24 feat(search): match the pickers to version 2
 2026-12-24 feat(sheets): give a sheet an outline where it looks like its page
-2026-12-24 feat(month): match the month pill and page headings to version 2
 2026-12-24 feat(contacts): match the contacts pages to version 2
 2026-12-24 fix(panels): stop a crash as pills leave the rail
 2026-12-24 fix(forms): drop the empty row under a full line of people
@@ -100,7 +96,6 @@
 2026-12-13 feat(tracking): show package tracking and group delivery updates
 2026-12-12 fix(designsystem): read mail tags by the browser's tokenizer states
 2026-12-12 fix(designsystem): keep the declared ratio of mail images
-2026-12-12 fix(ci): label pull requests that change only tests
 2026-12-12 feat(designsystem): show remote images from the device in HtmlView
 2026-12-12 feat(storage): seal bytes with the storage key
 2026-12-01 perf(inbox): keep cache reads and avatar updates off the UI thread
@@ -215,13 +210,11 @@
 2026-11-18 fix(jmap): download attachments with an unusual media type
 2026-11-18 fix(inbox): show sender addresses with hidden characters as written
 2026-11-18 fix(read): open messages with long runs of blank space without delay
-2026-11-18 fix(ci): update only the report issue the workflow created
 2026-11-18 fix(jmap): refuse server addresses with broken percent escapes
-2026-11-18 fix(build): repair the detekt and test failures on main
+2026-11-18 fix(read): repair detekt and attachment strip screenshots on main
 2026-11-11 feat(read): show a message's files in the top panel
 2026-11-11 feat(onboarding): add a first run that sets up Mail
 2026-11-11 fix(mail): fix 25 bugs in alerts, sending, reading and file safety
-2026-11-11 fix(ci): wait for a partner lander's merge before failing
 2026-11-11 fix(updates): keep showing new nightlies until you view them
 2026-11-11 feat(contacts): show first names and keep the letter side
 2026-11-11 fix(notifications): ask to unlock before alert buttons change mail
@@ -242,7 +235,6 @@
 2026-11-07 fix(actionbar): line up the bottom bar with the page edges
 2026-11-07 fix(panels): stop clipping the last pill in the Read header
 2026-11-07 fix(contacts): fold the import preview and keep sheet buttons in view
-2026-11-07 feat(coverage): rate coverage with colored dots
 2026-11-07 fix(contacts): pair merge sheet actions
 2026-11-06 feat(updates): show a toast when a new nightly is out
 2026-11-06 fix(read): show the images banner below the sender details
@@ -286,13 +278,11 @@
 2026-10-29 feat(inbox): add month names and year option to list dates
 2026-10-29 feat(theme): darken otus palette
 2026-10-27 fix(inbox): keep address badges while filters narrow the list
-2026-10-27 fix(nightly): hide internal changes from release notes
 2026-10-27 feat(inbox): show filter matches at once and load the rest in the background
 2026-10-27 fix(mail): fix five issues from the 2026-10-27 batch
 2026-10-27 fix(contacts): keep every value when merging cards
 2026-10-27 feat(designsystem): Inbox tile badge and an invite row mark
 2026-10-27 feat(designsystem): use a grey fill for selected states
-2026-10-27 perf(build): reuse screenshot checks across worktrees
 2026-10-26 feat(contacts): own avatars everywhere and contact avatar styles
 2026-10-26 feat(contacts): add the contacts page
 2026-10-26 feat(notifications): choose previews per account and address
@@ -305,7 +295,6 @@
 2026-10-25 fix(privacy): never unsubscribe from an address the list did not reach
 2026-10-25 fix(privacy): opt WebViews out of Google metrics and Safe Browsing
 2026-10-25 fix(privacy): load remote images only from people you know by default
-2026-10-25 fix(nightly): stop repeating old changes in nightly notes
 2026-10-25 feat(notifications): add Apple push delivery
 2026-10-25 fix(mail): report incomplete conversation actions
 2026-10-25 fix(signatures): serialize saves and preserve acknowledged values
@@ -330,7 +319,6 @@
 2026-10-18 fix(inbox): keep the unread count on the active Unread pill
 2026-10-18 fix(designsystem): keep the icon button badge uncut
 2026-10-18 feat(inbox): keep mail on the device and load it in pages
-2026-10-18 fix(tests): match the rounder Meta corners
 2026-10-18 fix(swipe): keep a narrow swipe reveal rounded
 2026-10-18 feat(design-system): end the launch animation as soon as loading ends
 2026-10-18 feat(design-system): make corners rounder
@@ -392,7 +380,6 @@
 2026-10-11 feat(design-system): add reorder controls and unify selection sheets
 2026-10-11 feat(folders): show system folders once for all accounts
 2026-10-11 feat(accounts): add connection sheet and email addresses
-2026-10-11 fix(tools): isolate the commit hook test from Git hook variables
 2026-10-11 fix(folders): correct Read later folder lookup, loads, and sidebar
 2026-10-11 feat(inbox): keep Read later mail in place and label rows by folder
 2026-10-11 feat(folders): add an optional Read later folder
@@ -414,7 +401,6 @@
 2026-10-09 fix(avatar): search contact photos across result pages
 2026-10-09 fix(jmap)!: harden URL resolution, /set decoding, and blob recovery
 2026-10-09 feat(design-system)!: add reusable date picker with optional days
-2026-10-08 fix(release): publish the design system's iOS metadata
 2026-10-08 feat(libraries): move date formatting, avatars, and the design system
 2026-10-08 feat(jmap): move the JMAP client from otus-mail
 2026-10-08 feat(folders): add folder management, message moves, and Sieve rules
@@ -425,7 +411,6 @@
 2026-10-06 fix(search): let filter pills use the full panel width
 2026-10-06 feat(filters): apply cleared selections on double tap
 2026-10-06 feat(inbox): show selected people in filter pills
-2026-10-05 fix(build): repair workflow setup and platform checks
 2026-10-05 fix(avatars): persist images and share domain icons
 2026-10-05 fix(inbox): abbreviate preset date filters
 2026-10-05 feat(inbox): add pull to refresh
