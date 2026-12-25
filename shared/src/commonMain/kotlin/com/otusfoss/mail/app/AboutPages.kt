@@ -2,16 +2,19 @@ package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.settings.presentation.screens.ChangelogScreen
+import com.otusfoss.core.settings.presentation.screens.ContributorsScreen
 import com.otusfoss.mail.resources.Res
 
 /** The pages at the end of Settings, which are about Mail itself. */
 @Composable
 internal fun AboutPageContent(
     page: MailPage.AboutPage,
+    states: MailStates,
     back: () -> Unit,
 ) {
     when (page) {
         MailPage.Changelog -> ChangelogScreen(::changelogFile, onBack = back)
+        MailPage.Contributors -> ContributorsScreen(states.contributors, onBack = back)
     }
 }
 

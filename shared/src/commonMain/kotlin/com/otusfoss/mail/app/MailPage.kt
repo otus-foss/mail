@@ -114,6 +114,10 @@ internal sealed interface MailPage {
         override val parent = Settings
     }
 
+    data object Contributors : Fixed, AboutPage {
+        override val parent = Settings
+    }
+
     data object Signatures : Fixed, WritingPage {
         override val parent = Behavior
     }
@@ -265,6 +269,7 @@ internal sealed interface MailPage {
                 Folders,
                 Rules,
                 Changelog,
+                Contributors,
                 Signatures,
                 Templates,
                 OutOfOffice,

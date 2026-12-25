@@ -9,9 +9,9 @@ with subpages.
 Each top-level page has one subject, named by what the user wants to change rather than by where
 the code lives. Settings home lists **Email accounts**, **Notifications**, **Appearance**, **Mail
 behavior**, **Privacy & security**, and **Folders & rules**, each a `SettingPageRow` with an icon,
-a summary, and a chevron. A wider gap sets **Changelog** apart below them. Settings pages follow Notion's layout: title and description on the
-left, the control on the right, and large section titles. Search covers every page; see
-[Search](#search).
+a summary, and a chevron. A wider gap sets **Changelog** and **Contributors** apart below them. Settings
+pages follow Notion's layout: title and description on the left, the control on the right, and large
+section titles. Search covers every page; see [Search](#search).
 
 - **Email accounts** (`com.otusfoss.core.accounts`) lists connected accounts as flat rows with a Remove
   button, under large section titles, and connects new ones with a JMAP server, username, and
@@ -273,6 +273,12 @@ GH_TOKEN=$(gh auth token) python3 ../core/tools/app_changelog.py
 Nightly builds do this themselves. Core's
 [shared features](https://github.com/otus-foss/core/blob/main/docs/shared-features.md#changelog) says which changes the
 file lists.
+
+## Contributors
+
+**Contributors** (`ContributorsScreen` from `com.otusfoss.core.settings`) shows everyone who contributed to Otus on
+GitHub, as faces around the one with the most contributions. A tap opens a sheet with the way to their profile. The page
+asks GitHub only when it opens; see [network destinations](network.md#contributors).
 
 ## Reusable pieces
 

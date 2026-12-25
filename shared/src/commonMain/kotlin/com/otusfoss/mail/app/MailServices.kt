@@ -15,6 +15,7 @@ import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.core.jmap.push.PushSubscriptions
+import com.otusfoss.core.settings.presentation.ContributorsState
 import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.mail.core.cache.AccountMailCache
 import com.otusfoss.mail.core.cache.MailCache
@@ -255,6 +256,8 @@ class MailServices(
 
     /** Each account's automatic reply, which still saves an edit after its page closed. */
     internal val outOfOffice by lazy { outOfOfficeState(connections, mailboxes, work, moveToasts.toasts) }
+
+    internal val contributors by lazy { ContributorsState(host.contributors(), work) }
 
     /** Create one per process. */
     override fun pushSubscriptions(
