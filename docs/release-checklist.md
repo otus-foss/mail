@@ -74,5 +74,6 @@ check.
 | Signing ownership | | Partial. The nightly key is described in [nightly](nightly.md). No stable key and no named owner. |
 | Distribution channels | | Missing. Only GitHub prereleases are decided. |
 | Licenses of bundled assets and data | [Design assets](design-assets.md) | Partial. Mail's and Core's licenses are recorded. Nobody has checked the release APK against them. |
+| The changelog in the app is current | [Changelog](settings.md#changelog) | Not run for this list. Nightlies write their own. |
 | Each feature issue links its behavior checks and evidence | | Missing. |
 | The release report separates host, live server and device results | This list and Core's [server compatibility](https://github.com/otus-foss/core/blob/main/docs/suite/server-compatibility.md) | Partial. No device results. |
