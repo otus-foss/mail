@@ -70,5 +70,5 @@ sqldelight {
     }
 }
 
-// Data files Mail ships with, such as the sender list Inbox categories start from.
+// Data files Mail ships with, such as its changelog and the sender list Inbox categories start from.
 compose.resources { packageOfResClass = "com.otusfoss.mail.resources" }

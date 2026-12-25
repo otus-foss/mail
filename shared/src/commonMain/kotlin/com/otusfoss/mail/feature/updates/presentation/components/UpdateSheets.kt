@@ -8,9 +8,8 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.settings.components.ChangeLogHistorySheet
 import com.otusfoss.core.designsystem.shared.settings.components.ChangeLogRelease
-import com.otusfoss.core.designsystem.shared.settings.components.ChangeLogSection
 import com.otusfoss.core.designsystem.shared.settings.components.ChangeLogSheet
-import com.otusfoss.mail.feature.updates.domain.ChangeGroup
+import com.otusfoss.core.settings.presentation.sections
 import com.otusfoss.mail.feature.updates.presentation.NightlyUpdateState
 
 /**
@@ -49,5 +48,3 @@ private fun History(
         onDismiss,
     )
 }
-
-private fun List<ChangeGroup>.sections() = map { ChangeLogSection(it.area, it.changes) }
