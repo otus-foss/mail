@@ -6,7 +6,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_account_circle
 import com.otusfoss.core.designsystem.resources.symbol_folder
+import com.otusfoss.core.designsystem.resources.symbol_group
 import com.otusfoss.core.designsystem.resources.symbol_lock
+import com.otusfoss.core.designsystem.resources.symbol_newspaper
 import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_palette
 import com.otusfoss.core.designsystem.resources.symbol_tune
@@ -17,6 +19,8 @@ import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.core.settings.presentation.components.PageRowSpec
 import com.otusfoss.core.settings.presentation.components.row
 import com.otusfoss.core.settings.presentation.components.sections
+import com.otusfoss.core.settings.presentation.screens.CHANGELOG_TITLE
+import com.otusfoss.core.settings.presentation.screens.CONTRIBUTORS_TITLE
 import com.otusfoss.core.settings.presentation.screens.LICENSE_SUMMARY
 import com.otusfoss.core.settings.presentation.screens.LICENSE_TITLE
 import com.otusfoss.core.settings.presentation.screens.OTHER_SOFTWARE_TITLE
@@ -98,7 +102,7 @@ internal fun mailSettingsIndex(
             Res.drawable.symbol_folder,
             summary = "Folders and the rules that sort new mail",
         ) { keywords("Filters", "Labels", "Rules", "Sieve", "Regex") }
-        license(open)
+        about(open)
     }
 }
 
@@ -199,8 +203,14 @@ private fun SettingsIndexScope.notifications(
     }
 }
 
-/** The License page, the source code it links to, and the page of the software of others in Mail. */
-private fun SettingsIndexScope.license(open: (MailPage) -> (String?) -> Unit) {
+/** What Mail is rather than how it works, apart from the settings above it. */
+private fun SettingsIndexScope.about(open: (MailPage) -> (String?) -> Unit) {
+    page(CHANGELOG_TITLE, open(MailPage.Changelog), Res.drawable.symbol_newspaper, startsGroup = true) {
+        keywords("What's new", "Release notes", "Updates", "Version")
+    }
+    page(CONTRIBUTORS_TITLE, open(MailPage.Contributors), Res.drawable.symbol_group) {
+        keywords("GitHub", "Developers", "Authors", "Credits", "People", "About")
+    }
     page(
         LICENSE_TITLE,
         open(MailPage.License),

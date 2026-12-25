@@ -56,20 +56,30 @@ jobs:
     needs: version
     if: needs.version.outputs.number != ''
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
+      # Both histories, because the changelog in the app goes back to the first commit.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.version.outputs.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/core
           ref: ${{ needs.version.outputs.meta_sha }}
+          fetch-depth: 0
           path: core
           persist-credentials: false
       - uses: ./core/.github/actions/setup-build
         with:
           python: "false"
+      - name: Write the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 core/tools/app_changelog.py
       - name: Build the unsigned APK
         env:
           NUMBER: ${{ needs.version.outputs.number }}

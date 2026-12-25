@@ -29,6 +29,7 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | A UnifiedPush app's server | Android push with that app chosen | Off | Notifications › Off |
 | The APNs bridge and Apple | iOS push with Apple Push chosen | Off | Notifications › Off |
 | `api.github.com` and GitHub downloads | Nightly app launch and update | Nightly only | No; other builds never check |
+| `api.github.com` and `avatars.githubusercontent.com`, for the contributors | Opening Settings › Contributors | Only when opened | Not opening the page |
 | GitHub downloads, for the date model | Turning on Find more dates | Off | Find more dates switch |
 | A list's one-click unsubscribe address | A tap on Unsubscribe, when no mail can be sent; never for listing | — | Not tapping |
 | Links the user taps | Only on a tap, in another app | — | Not tapping |
@@ -320,6 +321,21 @@ Only the Android nightly build checks for updates. Other builds never do
 - **Sends:** the device's IP address and the HTTP client's default headers. No token, account, or
   installed version leaves the device; the comparison runs locally.
 - **Off:** not a setting. Install a non-nightly build. See [nightly builds](nightly.md).
+
+## Contributors
+
+**Settings › Contributors** shows who contributed to Otus, with their GitHub avatars
+([`GitHubContributors.kt`](https://github.com/otus-foss/core/blob/main/settings/src/commonMain/kotlin/com/otusfoss/core/settings/data/GitHubContributors.kt)).
+
+- **Host:** `api.github.com`, for `/repos/otus-foss/<repository>/contributors` of `mail`, `calendar`,
+  `core`, and `relay-server`, and `avatars.githubusercontent.com` for each person's picture. An answer
+  cannot name another host for a picture.
+- **When:** only when the page opens, once per run of the app, and again on **Try again** after a failure.
+- **Sends:** the device's IP address and the HTTP client's default headers. No token, account, or setting
+  leaves the device.
+- **Keeps:** nothing on the device. The people and pictures stay in memory until the app stops.
+- **Off:** not a setting. Without opening the page, Mail asks for none of it. **Open GitHub profile** opens
+  `github.com` in the browser, like any [link](#links).
 
 ## The date model
 

@@ -12,6 +12,42 @@ import com.otusfoss.mail.feature.contacts.domain.CardKey
 internal val MailPageSaver: Saver<MailPage, List<String>> =
     Saver(save = { saved(it) }, restore = { restored(it) })
 
+/** Every page without arguments. MailPageSaverTest checks the list against the `Fixed` objects. */
+internal val fixedPages: List<MailPage.Fixed> =
+    listOf(
+        MailPage.Inbox,
+        MailPage.Settings,
+        MailPage.EmailAccounts,
+        MailPage.Appearance,
+        MailPage.Notifications,
+        MailPage.NotificationOverrides,
+        MailPage.Behavior,
+        MailPage.SidebarSettings,
+        MailPage.FilterPanelSettings,
+        MailPage.PinnedSettings,
+        MailPage.ThemeSettings,
+        MailPage.MailListSettings,
+        MailPage.ActionBarSettings,
+        MailPage.Storage,
+        MailPage.Privacy,
+        MailPage.AllowedSenders,
+        MailPage.Folders,
+        MailPage.Rules,
+        MailPage.Changelog,
+        MailPage.Contributors,
+        MailPage.License,
+        MailPage.OtherSoftware,
+        MailPage.Signatures,
+        MailPage.Templates,
+        MailPage.OutOfOffice,
+        MailPage.ReadLater,
+        MailPage.Conversations,
+        MailPage.Reminders,
+        MailPage.Subscriptions,
+        MailPage.Upcoming,
+        MailPage.Contacts,
+    )
+
 /** A draft's request holds a whole message, so an app the system ended returns to the page that opened it. */
 private fun saved(page: MailPage): List<String> =
     when (page) {
@@ -58,7 +94,7 @@ private fun restored(saved: List<String>): MailPage {
         PERSON_MAIL -> MailPage.PersonMail(args[0], args[1], restored(args.drop(2)))
         SIGNATURE_EDITOR, TEMPLATE_EDITOR -> restoredWriting(name, args)
         OUT_OF_OFFICE_REPLY -> MailPage.OutOfOfficeReply(args[0])
-        else -> MailPage.fixed.firstOrNull { it.toString() == name } ?: MailPage.Inbox
+        else -> fixedPages.firstOrNull { it.toString() == name } ?: MailPage.Inbox
     }
 }
 

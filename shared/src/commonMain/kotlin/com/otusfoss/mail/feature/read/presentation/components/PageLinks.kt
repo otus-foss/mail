@@ -13,8 +13,8 @@ import com.otusfoss.core.designsystem.mail.read.components.LinkAddress
 import com.otusfoss.core.designsystem.mail.read.components.LinkSheet
 import com.otusfoss.core.designsystem.mail.read.components.LinkWarningSheet
 import com.otusfoss.core.designsystem.mail.read.html.HtmlLink
+import com.otusfoss.core.designsystem.shared.controls.elements.openLink
 import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.core.text.presentation.plainTextClip
 import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.domain.LinkReport

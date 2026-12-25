@@ -36,9 +36,7 @@ internal fun SettingsPageContent(
         MailPage.ActionBarSettings -> ActionBarSettingsPage(states, back)
         MailPage.FilterPanelSettings, MailPage.Storage -> FilterAndStoragePages(page, states, back)
         MailPage.MailListSettings -> MailListSettingsPage(states, back)
-        MailPage.Folders -> FoldersPage(states, navigation, back)
-        MailPage.Rules -> RulesPage(states, back)
-        is MailPage.FolderDetail -> FolderDetailPage(page, states, back)
+        MailPage.Folders, MailPage.Rules, is MailPage.FolderDetail -> FolderPages(page, states, navigation, back)
     }
 }
 
@@ -74,6 +72,21 @@ private fun EmailAccountsPage(
         avatarsNote = AVATARS_NOTE,
         removalLoss = { states.compose.lostWithAccount(it.id) },
     ) { SenderNameRows(names.identities(it.id), names::save) }
+}
+
+/** Folders & rules, and the pages it opens. */
+@Composable
+private fun FolderPages(
+    page: MailPage,
+    states: MailStates,
+    navigation: MailNavigation,
+    back: () -> Unit,
+) {
+    when (page) {
+        is MailPage.FolderDetail -> FolderDetailPage(page, states, back)
+        MailPage.Rules -> RulesPage(states, back)
+        else -> FoldersPage(states, navigation, back)
+    }
 }
 
 /** The Filter panel and Storage pages of Mail behavior, which open no page of their own. */

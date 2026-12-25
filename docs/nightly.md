@@ -20,7 +20,9 @@ recorded revision, the notes list the commits since it was published instead. On
 The version check reads every release page, so unfinished drafts cannot hide the last publication.
 A rerun after a failed build uses the next unpublished version code; a rerun after publication skips an unchanged pair.
 
-The `build` job runs Gradle with a read-only token and uploads the unsigned APK. The `release`
+The `build` job first writes the [changelog](settings.md#changelog) the app carries, from the full history of
+both repositories, so a nightly's Changelog page lists everything in that build. Only that step gets the job's
+token, which can read code and pull requests. The job then runs Gradle without it and uploads the unsigned APK. The `release`
 job, which runs no Gradle, signs it with `zipalign` and `apksigner` from build-tools 36.0.0 and
 publishes it with a token that can write releases. So Core's build scripts and the Gradle plugins
 never see the key, its password, or a write token. The key file is deleted afterwards, even when a
@@ -46,7 +48,8 @@ At each launch the nightly app reads the recent releases of the nightly reposito
 newer than the installed build, a circled arrow leads the version in the sidebar footer. Tapping
 the version opens a sheet with the changes of every newer build, grouped by commit scope. Scopes spelled with and without hyphens share a group, and a change
 listed by both Mail and Core appears once. Only
-`feat`, `fix`, and `perf` commits appear there. Changelog, beside Install update, lists every
+`feat`, `fix`, and `perf` commits appear there. Core's `changeGroups` turns the commit titles into areas and lines,
+as it does for the Changelog page in Settings. Changelog, beside Install update, lists every
 published nightly by date, with the installed ones on a lighter panel under an "Installed"
 divider. A failed check shows nothing. Other builds never check.
 

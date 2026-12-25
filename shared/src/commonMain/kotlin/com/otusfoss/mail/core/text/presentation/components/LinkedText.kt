@@ -19,8 +19,8 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
+import com.otusfoss.core.designsystem.shared.controls.elements.openLink
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
-import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.core.text.textLinks
 
 /** [text] whose web and mail addresses open on a tap, underlined as in HTML mail. */

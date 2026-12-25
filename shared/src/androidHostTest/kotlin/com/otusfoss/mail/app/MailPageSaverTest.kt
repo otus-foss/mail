@@ -17,11 +17,11 @@ class MailPageSaverTest {
         }
     }
 
-    /** A page left out of [MailPage.fixed] saves fine but restores as the Inbox. */
+    /** A page left out of [fixedPages] saves fine but restores as the Inbox. */
     @Test
     fun theFixedListHoldsEveryPageWithoutArguments() {
         val objects = kinds(MailPage.Fixed::class).mapNotNull { it.objectInstance }.toSet()
-        assertEquals(objects, MailPage.fixed.toSet())
+        assertEquals(objects, fixedPages.toSet())
     }
 
     @Test
@@ -39,7 +39,7 @@ class MailPageSaverTest {
             .toSet()
 
     private val pages =
-        MailPage.fixed +
+        fixedPages +
             listOf(
                 MailPage.Compose(ComposeRequest.New(), parent = MailPage.Folder("acc", "f1")),
                 MailPage.SignatureEditor("acc", "id-1"),
