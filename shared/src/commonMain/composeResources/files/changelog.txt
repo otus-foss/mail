@@ -1,3 +1,6 @@
+2026-12-25 feat(settings): add the license page
+2026-12-25 feat(settings): show who contributed to Otus
+2026-12-25 feat(settings): add the Changelog page
 2026-12-24 fix(calendars): tell the organizer about each date's answer
 2026-12-24 fix(pages): keep toasts above a page's footer
 2026-12-24 fix(accounts): keep unsent mail when a sign-out stops
