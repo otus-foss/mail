@@ -206,15 +206,17 @@ classes of the mail cache. So the queue outlives a mail cache that starts over, 
 that is saving, and is not counted in **Mail** on the Storage page. Android keeps the file in the
 app's databases folder and iOS in `Application Support/stores`; both stay out of backups.
 
+The first saved job creates the database, and going back to Directly deletes its files without opening
+it. A device that never used the relay has no such database, and no start opens one.
+
 - The jobs are read once per process and then held in memory. A change is one transaction, so an app
   that closes in the middle of it leaves the rows as they were. A claim is saved before its images are
   fetched.
 - A full or busy device keeps the change in memory. The next change saves what was missed too.
 - A release before the rows kept the whole queue in the `image_prefetch_queue` device store. The first
-  read moves its jobs with their due times, then empties that store. If the app closes in between, the
-  move runs again and the rows win.
-- Removing an account deletes its rows, before and after the login goes. Going back to Directly
-  deletes every row.
+  read with the relay on moves its jobs with their due times, then empties that store. If the app closes
+  in between, the move runs again and the rows win. With the route on Directly the store is only emptied.
+- Removing an account deletes its rows, before and after the login goes.
 - A row that no longer opens, as after the device's key was lost, reads as missing and goes 7 days
   after its message was found.
 
