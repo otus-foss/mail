@@ -6,7 +6,7 @@ import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.testing.ADA
-import com.otusfoss.mail.testing.MARA
+import com.otusfoss.mail.testing.RUBY
 import com.otusfoss.mail.testing.noReplyReminder
 import com.otusfoss.mail.testing.remindedMail
 import com.otusfoss.mail.testing.reminder
@@ -110,10 +110,10 @@ class ReminderAlertsTest {
 
     @Test
     fun mailWithoutAReplySaysWhoDidNotReplyAndNeverNamesTheUser() {
-        val sent = remindedMail(sender = ADA, inInbox = false).copy(recipients = listOf(MARA.address))
+        val sent = remindedMail(sender = ADA, inInbox = false).copy(recipients = listOf(RUBY.address))
         show(ReturnedMail(noReplyReminder("m1", noon), sent))
         val shown = alerts.shown.single()
-        assertEquals(listOf("Lunch", "No reply from Mara König"), listOf(shown.sender, shown.subject))
+        assertEquals(listOf("Lunch", "No reply from Ruby Stein"), listOf(shown.sender, shown.subject))
         assertEquals(listOf(ADA.address), shown.recipients, "The preview setting is that of the user's address")
     }
 
@@ -121,7 +121,7 @@ class ReminderAlertsTest {
     fun mailWithoutASubjectStillSaysWhoDidNotReply() {
         show(ReturnedMail(noReplyReminder("m1", noon), remindedMail(sender = ADA).copy(subject = "")))
         val shown = alerts.shown.single()
-        assertEquals(listOf("No reply from Mara König", ""), listOf(shown.sender, shown.subject))
+        assertEquals(listOf("No reply from Ruby Stein", ""), listOf(shown.sender, shown.subject))
     }
 
     @Test

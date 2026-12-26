@@ -19,7 +19,7 @@ internal fun reminder(
 ): Reminder =
     Reminder(loginId, emailId, at.toEpochMilliseconds(), at.toEpochMilliseconds() - DAY_MILLIS, threadId = "t-$emailId")
 
-/** A reminder for Ada's sent mail [emailId], which waits a week for Mara's reply until [at]. */
+/** A reminder for Ada's sent mail [emailId], which waits a week for Ruby's reply until [at]. */
 internal fun noReplyReminder(
     emailId: String,
     at: Instant,
@@ -31,13 +31,13 @@ internal fun noReplyReminder(
             reason =
                 ReminderReason.NoReply(
                     "$emailId@otus.mail",
-                    listOf(MARA),
+                    listOf(RUBY),
                     (at - 7.days).toEpochMilliseconds(),
                     ReplyWait.Days(7),
                 ),
         )
 
-internal val MARA = MailSender("Mara König", "mara@example.org")
+internal val RUBY = MailSender("Ruby Stein", "ruby@example.org")
 
 /** The reminders set in memory, which refuse new ones while [fails]. */
 internal class FakeReminders : Reminders {

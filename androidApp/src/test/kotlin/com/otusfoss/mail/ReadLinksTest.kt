@@ -46,7 +46,7 @@ class ReadLinksTest {
 
     private val brief =
         mail(
-            MailSender("Mara K\u00F6nig", "mara@companya.example"),
+            MailSender("Ruby K\u00F6nig", "ruby@companya.example"),
             "Brief for Q4",
             "<p>The brief is ready.</p><a href=\"$BRIEF\">docs.companya.example/brief/q4</a>",
         )
@@ -225,7 +225,7 @@ class ReadLinksTest {
         const val ANCHOR = HitTestResult.SRC_ANCHOR_TYPE
         const val BRIEF = "https://docs.companya.example/brief/q4"
         const val LONG_BRIEF =
-            "$BRIEF?version=12&view=print&section=dates&shared_by=mara&token=9f2c71e0b84d4a63a1c5e7d20f6b8e39" +
+            "$BRIEF?version=12&view=print&section=dates&shared_by=ruby&token=9f2c71e0b84d4a63a1c5e7d20f6b8e39" +
                 "&expires=2026-11-30T23:59:59Z&lang=en#page-2"
         const val PRINTS = "https://click.mail-stats.example/r/8842?to=prints"
         const val SIGN_IN = "https://companya.example.signin24.example/login?user=alex"

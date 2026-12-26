@@ -43,9 +43,9 @@ class RemindIfNoReplyScreenTest {
         Draft(
             "a1",
             from = MailSender("Alex Rivera", "this@companya.example", "a1"),
-            to = listOf(MailSender("Mara König", "mara@koenig.example")),
+            to = listOf(MailSender("Ruby Stein", "ruby@stein.example")),
             subject = "Budget for the trade fair",
-            body = "Hi Mara,\n\nHere is the budget for the trade fair. Can you sign it off by Friday?\n\nAlex",
+            body = "Hi Ruby,\n\nHere is the budget for the trade fair. Can you sign it off by Friday?\n\nAlex",
         )
 
     private fun open(

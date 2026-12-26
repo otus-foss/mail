@@ -12,7 +12,7 @@ import com.otusfoss.mail.feature.compose.domain.OutboxServer
 import com.otusfoss.mail.feature.compose.domain.RemindedSends
 import com.otusfoss.mail.feature.compose.domain.SendCheck
 import com.otusfoss.mail.testing.FakeScheduledSends
-import com.otusfoss.mail.testing.MARA
+import com.otusfoss.mail.testing.RUBY
 import com.otusfoss.mail.testing.reminder
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -28,7 +28,7 @@ class NoReplyReminderStoreTest {
     private val server = FakeScheduledSends()
     private val wakes = mutableListOf<Instant>()
     private val copy = SentMessage("ada", "e9", "s1")
-    private val draft = Draft("ada", to = listOf(MARA), subject = "Budget")
+    private val draft = Draft("ada", to = listOf(RUBY), subject = "Budget")
 
     /** The store as a new process opens it. */
     private fun opened() = DeviceReminders(DeviceStore(map, ReminderStore), wakes::add)

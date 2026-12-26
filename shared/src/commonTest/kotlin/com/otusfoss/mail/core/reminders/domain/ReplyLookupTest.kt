@@ -1,7 +1,7 @@
 package com.otusfoss.mail.core.reminders.domain
 
 import com.otusfoss.mail.core.messages.domain.ReplyWait
-import com.otusfoss.mail.testing.MARA
+import com.otusfoss.mail.testing.RUBY
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -13,12 +13,12 @@ class ReplyLookupTest {
     private val reason =
         ReminderReason.NoReply(
             "m1@otus.mail",
-            listOf(MARA),
+            listOf(RUBY),
             sent.toEpochMilliseconds(),
             ReplyWait.Days(3),
         )
     private val reply =
-        PossibleReply("mara@example.org", sent + 1.hours, inThread = true, emptyList(), automatic = false)
+        PossibleReply("ruby@example.org", sent + 1.hours, inThread = true, emptyList(), automatic = false)
 
     private fun answers(reply: PossibleReply) = reason.mayBeAnsweredBy(reply)
 

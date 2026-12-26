@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 class ReturnedRowTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
-    private val mara = MailSender("Mara König", "mara@example.org")
+    private val ruby = MailSender("Ruby Stein", "ruby@example.org")
     private val sam = MailSender("Sam", "sam@example.org")
     private val inbox = ReadViewFixtures.invoice.location
 
@@ -56,7 +56,7 @@ class ReturnedRowTest {
         return mail(
             "budget",
             ReadViewFixtures.alex,
-            mara,
+            ruby,
             "Budget for the trade fair",
             ReceivedAt("2026-10-30", "10:00"),
         ).copy(
@@ -67,12 +67,12 @@ class ReturnedRowTest {
         )
     }
 
-    private val row = hasText("No reply from Mara König", substring = true)
+    private val row = hasText("No reply from Ruby Stein", substring = true)
 
     private fun shot(
         name: String,
         theme: ThemeBase = ThemeBase.Otus,
-        recipients: List<MailSender> = listOf(mara),
+        recipients: List<MailSender> = listOf(ruby),
     ) {
         show(theme, recipients)
         compose.screenshot("inbox/no_reply$name")
@@ -80,7 +80,7 @@ class ReturnedRowTest {
 
     private fun show(
         theme: ThemeBase = ThemeBase.Otus,
-        recipients: List<MailSender> = listOf(mara),
+        recipients: List<MailSender> = listOf(ruby),
     ) {
         val plans = mail("plans", sam, ReadViewFixtures.alex, "Weekend plans", ReceivedAt("2026-11-05", "18:20"))
         compose.show {
@@ -99,7 +99,7 @@ class ReturnedRowTest {
 
     @Test fun one() = shot("")
 
-    @Test fun several() = shot("_several", recipients = listOf(mara, sam, ReadViewFixtures.ada))
+    @Test fun several() = shot("_several", recipients = listOf(ruby, sam, ReadViewFixtures.ada))
 
     @Test fun light() = shot("_light", ThemeBase.Light)
 
@@ -116,5 +116,5 @@ class ReturnedRowTest {
 
     @Test
     @Config(qualifiers = "ar-ldrtl-w360dp-h780dp-xxhdpi")
-    fun rtl() = shot("_rtl", recipients = listOf(mara, sam))
+    fun rtl() = shot("_rtl", recipients = listOf(ruby, sam))
 }

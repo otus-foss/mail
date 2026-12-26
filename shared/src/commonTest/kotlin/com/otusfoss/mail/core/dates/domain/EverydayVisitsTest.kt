@@ -88,7 +88,7 @@ class EverydayVisitsTest {
     fun stays() =
         check(
             mail(
-                "Your stay at Hotel Mara",
+                "Your stay at Hotel Ruby",
                 "Check-in: 12 February 2027\nCheck-out: 14 February 2027",
                 "Event 2027-02-12",
             ),

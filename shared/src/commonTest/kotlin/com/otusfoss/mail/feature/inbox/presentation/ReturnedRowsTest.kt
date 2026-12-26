@@ -6,7 +6,7 @@ import com.otusfoss.mail.core.settings.domain.ListOrder
 import com.otusfoss.mail.core.settings.domain.MailListLayout
 import com.otusfoss.mail.testing.ADA_INBOX
 import com.otusfoss.mail.testing.DAY_FIRST
-import com.otusfoss.mail.testing.MARA
+import com.otusfoss.mail.testing.RUBY
 import com.otusfoss.mail.testing.mailMessage
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -23,7 +23,7 @@ class ReturnedRowsTest {
                 preview = "Here it is",
                 attributes = it.attributes.copy(unread = false),
                 returnedLine = NO_REPLY,
-                awaited = MARA,
+                awaited = RUBY,
             )
         }
 
@@ -47,7 +47,7 @@ class ReturnedRowsTest {
     fun accessibilityServicesHearThePersonOnce() {
         val spoken = row(mail).text.description
         assertTrue(NO_REPLY in spoken, spoken)
-        assertEquals(1, spoken.split(MARA.name).size - 1, spoken)
+        assertEquals(1, spoken.split(RUBY.name).size - 1, spoken)
     }
 
     @Test
@@ -67,6 +67,6 @@ class ReturnedRowsTest {
     ) = conversationRow(message, RowLook(layout), DAY_FIRST, LocalDate(2026, 10, 18), mixed = false)
 
     private companion object {
-        const val NO_REPLY = "No reply from Mara König"
+        const val NO_REPLY = "No reply from Ruby Stein"
     }
 }

@@ -62,7 +62,7 @@ internal val ReminderReason.awaited: MailSender?
             is ReminderReason.NoReply -> recipients.first()
         }
 
-/** The first of these people, and how many more there are, as a row names several: "Mara König +2". */
+/** The first of these people, and how many more there are, as a row names several: "Ruby Stein +2". */
 private fun List<MailSender>.joined(): String {
     val others = size - 1
     return first().shownName + if (others > 0) " +$others" else ""
