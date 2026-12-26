@@ -1,5 +1,6 @@
 package com.otusfoss.mail
 
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.calendars.domain.CalendarChoice
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailSender
@@ -81,8 +82,9 @@ internal object InviteFixtures {
     fun read(
         invites: Invites,
         scope: CoroutineScope,
+        toasts: ToastState = ToastState(),
     ): ReadContext =
-        ReadViewFixtures.read(listOf(mail), launch = { task -> scope.launch { task() } }) {
+        ReadViewFixtures.read(listOf(mail), toasts = toasts, launch = { task -> scope.launch { task() } }) {
             loadContent =
                 { flowOf(MessageContent(it.body, truncated = false, html = null, attachments = listOf(file))) }
             services =
