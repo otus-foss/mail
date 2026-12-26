@@ -47,7 +47,7 @@ class PrefetchQueue(
     suspend fun clear() =
         written {
             if (states.read().isNotEmpty()) states.write(emptyMap())
-            jobs.changed { emptyMap() }
+            jobs.clear()
         }
 
     /**

@@ -20,6 +20,8 @@ import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenRecord
 import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenStore
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.ReminderStore
+import com.otusfoss.mail.core.remoteimages.data.InMemoryPrefetchDatabase
+import com.otusfoss.mail.core.remoteimages.data.PrefetchDatabase
 import com.otusfoss.mail.core.remoteimages.data.PrefetchJobs
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchFacts
@@ -105,7 +107,7 @@ class MailDeviceStores(
         fun named(
             open: (name: String, commit: Boolean) -> StringMapStore,
             cache: MailCache,
-            imageJobs: MailCache,
+            imageJobs: PrefetchDatabase,
             downloads: DownloadFolder,
             models: DownloadFolder,
             notificationPreviews: NotificationPreviewStore? = null,
@@ -172,7 +174,7 @@ class AlertStores(
  * [facts], and the [cache] of fetched images, null until the platform supplies one.
  */
 class ImageStores(
-    val jobs: PrefetchJobs = PrefetchJobs(InMemoryMailCache()),
+    val jobs: PrefetchJobs = PrefetchJobs(InMemoryPrefetchDatabase()),
     val states: DeviceStore<String, String> = DeviceStore(InMemoryStringMapStore(), PrefetchStateStore),
     val facts: DeviceStore<String, PrefetchFacts> = DeviceStore(InMemoryStringMapStore(), PrefetchFactsStore),
     val cache: RemoteImageCache? = null,

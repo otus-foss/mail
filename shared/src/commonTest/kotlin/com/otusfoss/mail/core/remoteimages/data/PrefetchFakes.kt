@@ -155,7 +155,7 @@ internal class PrefetchHarness(
 
     /** Makes reading the saved logins throw something unexpected. */
     var brokenLogins = false
-    private val rows = JobRows()
+    val rows = JobRows()
     val stateStore = DeviceStore(InMemoryStringMapStore(), PrefetchStateStore)
     val factStore = DeviceStore(InMemoryStringMapStore(), PrefetchFactsStore)
     private val connections =

@@ -22,6 +22,7 @@ import com.otusfoss.mail.core.relay.domain.RelayEndpoint
 import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
 import com.otusfoss.mail.core.remoteimages.data.ImageDownloads
 import com.otusfoss.mail.core.remoteimages.data.ImagePrefetcher
+import com.otusfoss.mail.core.remoteimages.data.InMemoryPrefetchDatabase
 import com.otusfoss.mail.core.remoteimages.data.JmapImageDiscovery
 import com.otusfoss.mail.core.remoteimages.data.PrefetchEnvironment
 import com.otusfoss.mail.core.remoteimages.data.PrefetchJobs
@@ -102,7 +103,7 @@ internal class ImageRelayPipeline(
     val clock = TestClock()
     var behavior = ReadBehavior(remoteImages = RemoteImages.Always, imageRoute = if (privacyPass) OTUS else OWN)
     private val root = Files.createTempDirectory("relay-images").toFile()
-    private val jobRows = InMemoryMailCache()
+    private val jobRows = InMemoryPrefetchDatabase()
     private val stateMap = InMemoryStringMapStore()
     private val factMap = InMemoryStringMapStore()
     private val tokenScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

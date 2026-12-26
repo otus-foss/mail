@@ -17,6 +17,7 @@ import com.otusfoss.mail.core.files.prepareDownloadRoot
 import com.otusfoss.mail.core.relay.data.IosRelayTokenStore
 import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
 import com.otusfoss.mail.core.remoteimages.data.REMOTE_IMAGES_FOLDER
+import com.otusfoss.mail.core.remoteimages.data.SqlPrefetchDatabase
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.storage.FileMapStore
 import com.otusfoss.mail.feature.folders.domain.ReadLaterStore
@@ -63,7 +64,9 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
                     SealedMapStore(FileMapStore(Path(storeFolder, "$name.json"), legacyStore(name)), cipher, name)
                 },
                 SealedMailCache(SqlMailCache(cacheDriver(cacheFolder.toString(), "otus_mail_sealed_cache.db")), cipher),
-                SealedMailCache(SqlMailCache(cacheDriver(storeFolder.toString(), "otus_mail_image_jobs.db")), cipher),
+                SqlPrefetchDatabase(Path(storeFolder, IMAGE_JOBS_DATABASE).toString(), cipher) {
+                    cacheDriver(storeFolder.toString(), IMAGE_JOBS_DATABASE)
+                },
                 FileDownloadFolder("$supportDirectory/attachments"),
                 FileDownloadFolder("$supportDirectory/date-model"),
                 imageCache = remoteImages,
@@ -103,3 +106,5 @@ private fun cacheDriver(
     name,
     onConfiguration = { config -> config.copy(extendedConfig = config.extendedConfig.copy(basePath = directory)) },
 )
+
+private const val IMAGE_JOBS_DATABASE = "otus_mail_image_jobs.db"

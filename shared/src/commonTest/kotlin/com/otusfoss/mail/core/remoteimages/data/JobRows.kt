@@ -12,9 +12,28 @@ import com.otusfoss.mail.core.remoteimages.domain.PrefetchJob
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchQueueStore
 import kotlinx.coroutines.yield
 
-/** The rows a [PrefetchJobs] keeps, which outlive it like a database; it records what each write changed. */
-internal class JobRows : MailCache by InMemoryMailCache() {
+/** The rows a [PrefetchJobs] keeps, which outlive it like a database; it records opens and writes. */
+internal class JobRows :
+    MailCache by InMemoryMailCache(),
+    PrefetchDatabase {
     private var rows = emptyMap<String, Row>()
+
+    var opens = 0
+        private set
+
+    override var exists = false
+        private set
+
+    override fun open(): MailCache {
+        opens++
+        exists = true
+        return this
+    }
+
+    override fun delete() {
+        rows = emptyMap()
+        exists = false
+    }
 
     /** The ids each write put or removed. */
     val writes = mutableListOf<Set<String>>()

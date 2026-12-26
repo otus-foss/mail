@@ -29,6 +29,7 @@ import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.relay.data.AndroidRelayTokenStore
 import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
 import com.otusfoss.mail.core.remoteimages.data.REMOTE_IMAGES_FOLDER
+import com.otusfoss.mail.core.remoteimages.data.SqlPrefetchDatabase
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.notifications.domain.MailPush
 import com.otusfoss.mail.feature.updates.domain.ReleaseChannel
@@ -63,8 +64,10 @@ open class OtusMailApplication :
         pushStore
         MailDeviceStores.named(
             { name, commit -> sealedPreferences(name, commit) },
-            sealedRows(CACHE_DATABASE),
-            sealedRows(IMAGE_JOBS_DATABASE),
+            SealedMailCache(SqlMailCache(mailCacheDriver(this, CACHE_DATABASE)), storageCipher),
+            SqlPrefetchDatabase(getDatabasePath(IMAGE_JOBS_DATABASE).path, storageCipher) {
+                mailCacheDriver(this, IMAGE_JOBS_DATABASE)
+            },
             // Matches the `files-path` in `res/xml/shared_files.xml`, so Open can lend these files.
             FileDownloadFolder(File(filesDir, "attachments").absolutePath),
             FileDownloadFolder(File(filesDir, "date-model").absolutePath),
@@ -72,9 +75,6 @@ open class OtusMailApplication :
             imageCache = remoteImageCache,
         )
     }
-
-    private fun sealedRows(database: String) =
-        SealedMailCache(SqlMailCache(mailCacheDriver(this, database)), storageCipher)
 
     /** Names kept from the first release so saved accounts keep working. */
     internal val logins: AndroidLoginStore by lazy {

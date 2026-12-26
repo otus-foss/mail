@@ -19,6 +19,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
 
@@ -226,6 +227,42 @@ class PrefetchJobsTest {
             queue().jobs()
 
             assertEquals(0, rows.size)
+        }
+
+    @Test
+    fun aMissingDatabaseIsOnlyCreatedForAJob() =
+        runTest {
+            val queue = queue()
+            queue.jobs()
+            queue.discovered("ada", "s1", emptyList())
+            queue.forget("ada")
+            queue.clear()
+            assertEquals(0, rows.opens)
+
+            queue.discovered("ada", "s2", listOf(job("a")))
+
+            assertEquals(1, rows.jobs.size)
+        }
+
+    @Test
+    fun clearingDropsRowsAndAnEarlierQueueWithoutOpeningAnything() =
+        runTest {
+            queue().discovered("ada", "s1", listOf(job("a")))
+            rows.loseKey()
+            DeviceStore(earlierValues, PrefetchQueueStore).write(listOf(job("b")).byKey())
+            val opens = rows.opens
+            val queue = queue()
+
+            queue.clear()
+
+            assertEquals(opens, rows.opens)
+            assertFalse(rows.exists)
+            assertEquals(emptyMap(), earlierValues.read())
+            assertEquals(emptyMap(), queue.jobs())
+            assertEquals(1, queue.version.value)
+
+            queue.discovered("ada", "s2", listOf(job("c")))
+            assertEquals(queue.jobs(), rows.jobs)
         }
 
     private companion object {
