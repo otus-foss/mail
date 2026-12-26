@@ -11,7 +11,8 @@ import com.otusfoss.mail.core.messages.presentation.actions.offer
 /**
  * What message rows do when touched. [actions] supply their swipes, a Move swipe opening its
  * folders through [chooseFolder]. Holding a row opens its [preview], and while any row is
- * [selected] a hold or a tap toggles the row in or out instead; otherwise a tap runs [onOpen].
+ * [selected] a hold or a tap toggles the row in or out instead; otherwise a tap runs [onOpen]. On the
+ * avatar both always toggle the row.
  * Dragging after a hold that toggled replaces the selection through [onSelect]. A tap on a row's
  * date pill runs [onDate].
  */
@@ -34,23 +35,22 @@ internal class RowGestures(
      * rather than Read, so holding it still selects it. Neither has a row in Scheduled, which only
      * its Read view edits or sends.
      */
-    fun previews(message: MailMessage): Boolean = selected.isEmpty() && !message.attributes.draft && actions.selects()
+    private fun previews(message: MailMessage): Boolean =
+        selected.isEmpty() && !message.attributes.draft && actions.selects()
 
     /** What holding [message]'s row does, in the list or [inSearch], whose rows never select; null for nothing. */
     fun hold(
         message: MailMessage,
         inSearch: Boolean = false,
-    ): RowHold? =
-        when {
-            previews(message) -> previewing(message, inSearch)
+    ): RowHold? {
+        val toggle = { onToggle(message) }
+        val select = toggle.takeIf { actions.selects() && !inSearch }
+        return when {
+            previews(message) -> RowHold({ preview.start(message, inSearch) }, PREVIEW, select)
             inSearch -> null
-            else -> RowHold({ onToggle(message) })
+            else -> RowHold(toggle, onSelect = select)
         }
-
-    private fun previewing(
-        message: MailMessage,
-        inSearch: Boolean,
-    ) = RowHold({ preview.start(message, inSearch) }, PREVIEW, { onToggle(message) }.takeUnless { inSearch })
+    }
 
     /**
      * What a swipe on [message] acts on: the row itself while nothing is selected, every selected
@@ -73,8 +73,8 @@ internal class RowGestures(
 }
 
 /**
- * What holding a row runs, [onHold], and what screen readers call it, [label]. Where that is not
- * selecting the row, [onSelect] does, as an action of its own for screen readers.
+ * What holding a row runs, [onHold], and what screen readers call it, [label]. A tap or a hold on the
+ * row's avatar runs [onSelect]; null where rows never select.
  */
 class RowHold(
     val onHold: () -> Unit,

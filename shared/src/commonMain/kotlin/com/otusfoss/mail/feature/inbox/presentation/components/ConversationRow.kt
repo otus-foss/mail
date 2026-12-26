@@ -8,9 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import com.otusfoss.core.avatar.ui.presentation.toChipAvatar
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactContentRow
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactRowText
@@ -23,6 +20,7 @@ import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.controls.elements.openLink
 import com.otusfoss.core.designsystem.shared.people.components.PersonBadge
 import com.otusfoss.core.designsystem.shared.people.elements.BadgedAvatar
+import com.otusfoss.core.designsystem.shared.rows.components.EntryTaps
 import com.otusfoss.core.designsystem.shared.rows.components.RowSelection
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
@@ -45,7 +43,7 @@ import kotlin.time.Duration.Companion.seconds
  * says "Copied" for a moment, and runs [onCodeCopied]. Once the code has ended the row shows what it
  * shows for other mail. A shipping notice can use the same spot to open tracking. Else a date the mail
  * names takes it, and a tap runs [onDate]; while the list is selecting it selects, as the rest of the
- * row does. Holding the row does what [hold] says.
+ * row does. Holding the row, and touching its avatar, does what [hold] says.
  */
 @Composable
 fun ConversationRow(
@@ -97,34 +95,16 @@ fun ConversationRow(
     CompactContentRow(
         text = text,
         read = model.read,
-        onClick = onClick,
-        modifier = modifier.selectAction(hold?.onSelect),
+        taps = EntryTaps(onClick, hold?.onHold, hold?.label, hold?.onSelect),
+        modifier = modifier,
         selection = selection,
         size = model.size,
-        onLongClick = hold?.onHold,
-        onLongClickLabel = hold?.label,
     ) {
         BadgedAvatar(model.badge?.let { badge -> { PersonBadge(badge.toChipAvatar()) } }) {
             SenderAvatar(message.pictured, size = EntryTokens.avatarSize)
         }
     }
 }
-
-/** Offers [onSelect] to screen readers, for a row whose hold does something else. */
-private fun Modifier.selectAction(onSelect: (() -> Unit)?): Modifier =
-    if (onSelect == null) {
-        this
-    } else {
-        semantics {
-            customActions =
-                listOf(
-                    CustomAccessibilityAction(SELECT) {
-                        onSelect()
-                        true
-                    },
-                )
-        }
-    }
 
 @Composable
 private fun CompactRowText.withTracking(shipment: Shipment): CompactRowText {

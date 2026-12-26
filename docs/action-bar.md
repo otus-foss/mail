@@ -111,7 +111,8 @@ This page replaced the Material `AlertDialog` preview and its `MessageActionRow`
 
 ### Selection
 
-**Select** in a held row's [preview](inbox.md#preview) selects the row. Holding a draft selects it at
+A tap or a hold on a row's avatar selects the row, and so does **Select** in the
+[preview](inbox.md#preview) that holding the rest of the row opens. Holding a draft selects it at
 once, since it has no preview. While any row is selected, tapping a row adds or removes it
 instead of opening it, and holding toggles it too. Dragging up or down after that hold,
 without lifting the finger, gives every row passed the pressed row's new state: drag from a newly

@@ -101,5 +101,5 @@ private val PREVIEW_ACTIONS =
 /** What holding a row opens, which screen readers call it by too. */
 internal const val PREVIEW = "Preview"
 
-/** Starts selecting with one row, from its preview or as its row's own action for screen readers. */
-internal const val SELECT = "Select"
+/** Starts selecting with one row, from its preview. */
+private const val SELECT = "Select"
