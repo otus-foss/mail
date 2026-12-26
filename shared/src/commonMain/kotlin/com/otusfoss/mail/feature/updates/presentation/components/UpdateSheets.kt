@@ -5,11 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.settings.components.ChangeLogHistorySheet
 import com.otusfoss.core.designsystem.shared.settings.components.ChangeLogRelease
-import com.otusfoss.core.designsystem.shared.settings.components.ChangeLogSection
 import com.otusfoss.core.designsystem.shared.settings.components.ChangeLogSheet
-import com.otusfoss.mail.feature.updates.domain.ChangeGroup
+import com.otusfoss.core.settings.presentation.sections
 import com.otusfoss.mail.feature.updates.presentation.NightlyUpdateState
 
 /**
@@ -25,23 +25,26 @@ fun UpdateSheets(
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     ChangeLogSheet(
         "Update",
+        update.history.firstOrNull()?.date,
         update.changes.sections(),
-        actionLabel = "Install update",
-        onAction = {
+        UiAction("Install update") {
             onDismiss()
             onInstall()
         },
-        secondaryLabel = "Changelog",
-        onSecondary = { historyOpen = true },
-        onDismiss = onDismiss,
+        UiAction("Changelog") { historyOpen = true },
+        onDismiss,
+        pages = { if (historyOpen) History(update) { historyOpen = false } },
     )
-    if (historyOpen) {
-        ChangeLogHistorySheet(
-            "Changelog",
-            update.history.map { ChangeLogRelease(it.date, it.changes.sections(), it.installed) },
-            onDismiss = { historyOpen = false },
-        )
-    }
 }
 
-private fun List<ChangeGroup>.sections() = map { ChangeLogSection(it.area, it.changes) }
+@Composable
+private fun History(
+    update: NightlyUpdateState,
+    onDismiss: () -> Unit,
+) {
+    ChangeLogHistorySheet(
+        "Changelog",
+        update.history.map { ChangeLogRelease(it.date, it.changes.sections(), it.installed) },
+        onDismiss,
+    )
+}

@@ -18,6 +18,12 @@ choices; see [swipe actions](inbox.md#swipe-actions).
   not apply to the screen stays in its slot, disabled. Search, for example, is disabled on an open
   message, and Archive is disabled on the message list.
 
+The main button reads its action in bold over one small line that says who, how many, or when, with a
+picture, a number, or a date at the start. The shell is neutral and only its round end is colored.
+Without such a line, as on New mail, the whole button is colored. It is gray while its action is not
+possible yet. The bar stays bright and usable while the control panel is open, and dims behind menus
+and opened cards.
+
 Switching modes keeps every saved bar, so switching back restores each screen's own bar.
 
 ### Message list
@@ -44,16 +50,36 @@ Actions that need a message, such as Archive in **Same everywhere** mode, are di
 
 ### Open message
 
-Tapping a row opens the message as a page over the list (`MessageScreen`). The header is a
-`ContextPanel` without pills: a back chevron, the subject, and a **More actions** button. The
-chevron and system Back close the page. `MessageBody` shows the sender, the body, a note when only
-its start was loaded, and the attachment names, and stays clear of the bar. The text body shows at
-once. Its text can be selected, and web and mail addresses in it are links (`LinkedText`). When the
-message has an HTML body, it replaces the text in the shared `HtmlView`, which scrolls on its own.
-Remote images stay hidden until the user taps **Show** on the banner above the message. A tap on a
-blocked image's placeholder only asks, with an "Images blocked" toast whose **Show** loads them,
-since the placeholder sits inside the message's own HTML. A tapped link opens in the browser or mail
-app. While the page is open, accessibility services skip the list under it.
+Tapping a row opens the message as a page over the list (`MessageScreen`), and the back chevron and
+system Back close it. See [Read view](read-view.md) for the header and what is above the text. The
+text body shows at once. Its text can be selected, and web and mail addresses in it are links
+(`LinkedText`), which open at once. When the message has an HTML body, it replaces the text in the
+shared `HtmlView`, which scrolls on its own. Remote images stay hidden until the user taps
+**Show images** above the text. A tap on a blocked image's placeholder only asks, with an "Images blocked" toast
+whose **Show** loads them, since the placeholder sits inside the message's own HTML. While the page is
+open, accessibility services skip the list under it.
+
+In HTML, a tapped link opens in the browser or mail app, and holding a web link shows its whole address in the
+**Link** sheet, with **Copy** and **Open link**. When a link's text is a web address on another site
+than the link opens, a tap or a hold shows "This link opens another site" with both addresses first.
+`LinkCheck` decides this on the device and never opens or looks up the link:
+
+- The site is the registrable domain, from the bundled Public Suffix List, and the sheets show it in
+  bold. An IP address has none, so the whole host counts.
+- `webAddress` finds the host by the WHATWG URL rules, as the browser does, so
+  `https://companya.example@evil.example/` belongs to `evil.example`.
+- `shownAddress` reads the link's whole visible text without invisible characters, quotes, and
+  punctuation around it. Text without `http` must end in a real top-level domain, and a bare name
+  such as `README.md` counts as a file.
+- A confirmed sender may name their own site (see [avatars](avatars.md)), since newsletters count
+  clicks through another domain. A provider where anyone can get an address, such as gmail.com, is
+  no sender's own site (`SHARED_MAIL_PROVIDERS`). Holding such a link still shows the address it
+  opens.
+- A web link that the message's markup hides from `HtmlView`, so its text is unknown, shows the
+  **Link** sheet on a tap too.
+
+Email and phone links open at once. The check does not see text that a style sheet hides, letters of
+other scripts that look like Latin ones, or text that the markup shows in reverse.
 
 The bar shows the **Open message** layout. **More actions** opens a menu in sections: what acts on
 the page's own message (the other reply, Forward, Mark read or unread, Flag, View details, Print),
@@ -74,7 +100,7 @@ is a reply, its shell names who the reply goes to:
 
 - **Reply** shows the sender's avatar (`BarToken.Person`) and name, or address when there is no
   name. Accessibility services read it as, for example, "Reply, to Grace Hopper".
-- **Reply all** shows the sender's avatar and a count of the others (`BarToken.People`), and
+- **Reply all** shows the avatars of the first two people (`BarToken.People`), and
   "3 people" beside them. The count covers the sender, To, and Cc, each address once, without the
   account's own address. With one person, it shows that person as Reply does.
 
@@ -85,8 +111,10 @@ This page replaced the Material `AlertDialog` preview and its `MessageActionRow`
 
 ### Selection
 
-Long-pressing a row selects it. While any row is selected, tapping a row adds or removes it
-instead of opening it, and long-pressing toggles it too. Dragging up or down after a long press,
+A tap or a hold on a row's avatar selects the row, and so does **Select** in the
+[preview](inbox.md#preview) that holding the rest of the row opens. Holding a draft selects it at
+once, since it has no preview. While any row is selected, tapping a row adds or removes it
+instead of opening it, and holding toggles it too. Dragging up or down after that hold,
 without lifting the finger, gives every row passed the pressed row's new state: drag from a newly
 selected row to select a run of messages, or from a deselected row to clear them. Dragging back
 restores the rows the finger leaves, and holding near the list's top or bottom edge scrolls it.
@@ -106,7 +134,7 @@ offer it:
 
 | Target | Actions | Offered on |
 | --- | --- | --- |
-| Messages | Read, Flag, Read later, Archive, Trash, Spam, Not spam, Restore, Delete forever, Move, Suggested move, Move to, Label as, Chain | Open message, selected messages |
+| Messages | Read, Flag, Read later, Remind me, Archive, Trash, Spam, Not spam, Restore, Delete forever, Move, Suggested move, Move to, Label as, Chain | Open message, selected messages |
 | One message | Rule for sender, Reply, Reply all, Forward, Follow up, Unsubscribe, Mute, Block sender, Show images | Open message |
 | List | Search, Filters, Filter, Go to, Mark all read, Select all, Empty spam or trash | Message list |
 | Draft | Send, Schedule send, Attach, Discard | Writing |
@@ -120,6 +148,8 @@ none of them can take it.
   when all have it. The label says which, such as **Mark read** or **Mark unread**.
 - **Read later** saves the messages not saved yet. Once all are saved, it offers to remove them.
   It is a choice only while Read later is on; see [Read later](folders.md#read-later).
+- **Remind me** opens the times for [a reminder](reminders.md). It is not offered on mail in
+  Scheduled, Trash, or Spam. No default bar holds it.
 - **Archive**, **Delete**, and **Spam** move each message that can take the action to its
   account's folder with the `archive`, `trash`, or `junk` role. Delete moves the message to Trash
   rather than deleting it for good. Spam is new and works like Delete:
@@ -132,13 +162,13 @@ none of them can take it.
 - **Unsubscribe**, **Mute**, **Block sender**, and **Show images** come from the Read view
   (`PageExtras`), so only the open message's bar offers them, and each is disabled where the page
   cannot take it.
-  - **Unsubscribe** leaves the mailing list the page came from, as the newsletter strip does, with
-    the same Undo toast. It also works on a page of a conversation, which shows no newsletter
-    strip. It is disabled for mail from no list, mail in Spam, and a list already left.
+  - **Unsubscribe** leaves the mailing list the page came from, with an Undo toast. More actions
+    lists it first under the sender, with the list's name. Once the list took the request and has older
+    mail, a second toast offers to archive it, such as **Archive 23**. It is disabled for mail from no list, mail in Spam, and a list already left.
   - **Mute** stops alerts for the conversation, and reads **Unmute conversation** while it is
     muted. It is disabled until the page knows whether the conversation is muted.
   - **Block sender** sends the sender's mail to Spam from now on. The user's own message has none.
-  - **Show images** shows the page's blocked remote images this time, as the banner's Show does,
+  - **Show images** shows the page's blocked remote images this time, as the word above the text does,
     and reads **Hide images** once they show. It is disabled when the page has no remote images or
     its sender may already show them.
 - **Schedule send** opens the Send later sheet, and reads **Change send time** once a time is
@@ -207,7 +237,7 @@ menu does not offer it otherwise.
 Actions follow the same folder rights as before; see
 [folder pages and message actions](inbox.md#folder-pages-and-message-actions). An action the
 current messages cannot take stays in its slot, disabled with a `text3` icon, so the buttons never
-move. A swipe can be Read, Flag, Read later, Archive, Delete, Spam, Move, a Move to or Label as
+move. A swipe can be Read, Flag, Read later, Remind me, Archive, Delete, Spam, Move, a Move to or Label as
 button for one folder, or a chain; see [swipe actions](inbox.md#swipe-actions).
 
 **All actions**, under **Anywhere** in the picker, fits every bar. It shows a ⋯ icon, and tapping it
@@ -223,13 +253,11 @@ The Mail behavior page's **Actions** section has an **Action bar** row, which op
 The action bar page starts with a **Layout** row that shows the mode and opens a `ChoiceSheet`
 with **Per screen** and **Same everywhere**. **Per screen** shows a card for **Message list**,
 **Selected messages**, **Open message**, and **Writing**. **Same everywhere** shows one **Every
-screen** card instead. Each card is a Core `PreviewCard`: a title, where the bar shows, a sketch of
-the page, and the saved bar. Tapping the card or its bar opens the bar's editor.
+screen** card instead. Each card is a Core `PreviewCard`: a title, where the bar shows, and the saved
+bar. Tapping the card or its bar opens the bar's editor.
 
-The editor (`ActionBarEditSheet`) is a `SheetFrame` titled with the place. It shows the bar in a
-`PreviewCard`. While the bar has room, its group ends in an empty slot, Core's `BarAddButton`: a
-dashed circle with a plus, so it reads as room for another button rather than as an action. Its
-screen reader label is **Add action**. Tapping a button, or the empty slot, opens the picker for that slot (`ActionPickerSheet`), titled
+The editor (`ActionBarEditSheet`) is a `SheetFrame` titled with the place. It shows the bar as
+it is. While the bar has room, its group ends in a plus, whose screen reader label is **Add action**. Tapping a button, or the plus, opens the picker for that slot (`ActionPickerSheet`), titled
 **Main button** or **Button 1** to **Button 3**.
 
 - A search field narrows the actions by name. The actions sit in groups by what they act on:
@@ -245,23 +273,23 @@ screen reader label is **Add action**. Tapping a button, or the empty slot, open
   (`CustomButtonChoice`): **Move to folder…**, **Label as folder…**, and **Chain of actions…**
   under Messages, **Filter…** and **Go to folder…** under Message list, and **Write to…** under
   Anywhere. A row that picks a folder shows only while the accounts have folders of their own.
-- The folder rows open a `ChoiceSheet` of the user's folders across all accounts, and the picked
+- The folder rows open a `ChoiceSheet` with a search over the user's folders of all accounts, and the picked
   folder becomes the slot's button. Each slot can hold a button for a different folder. An empty
   slot lists only folders without a button of that kind; a filled slot lists all of them, and a
   folder in another slot says it will swap. **Filter…** lists the filters the same way.
 - **Write to…** opens a sheet with one field for the addresses. **Chain of actions…** opens the
   chain's sheet (`ChainSheet`): its name, switches for Mark read and Flag, the label it adds, and
   what it does last.
-- While the slot holds one of these buttons, its row names the kind, such as **Move to**, with the
-  user's choice in Core's `ValuePicker`. Screen readers hear, for example, "Travel, change".
-  Tapping it opens the same sheet, so the choice changes without removing the button. When no
+- While the slot holds one of these buttons, its row is checked and names the kind, such as **Move to
+  folder**, with the user's choice at its end. Tapping it opens the same sheet, so the choice changes
+  without removing the button. When no
   account has a button's folder any more, the row says "Folder not found. Pick another."
 - Each change is saved at once.
 
 The editor's copy button opens **Copy to** (`ActionBarCopySheet`), which lists the other places to
 tick. Each row says what that place would get: only the actions it can offer, in the same order.
 When it cannot offer the main button, it keeps its own. A place that would get none of the buttons
-is named in a note instead. Done replaces the ticked places' bars; closing any other way changes
+is named in a note instead. **Replace** changes the ticked places' bars; closing any other way changes
 nothing.
 
 ### Model and storage
@@ -318,12 +346,13 @@ buttons all draw from it, so a new `MailAction` fails to compile until each of t
 | --- | --- | --- |
 | Message list | All actions, Mark all read | New mail |
 | Selected messages | All actions, Read, Trash | Move |
-| Open message | Trash, Move, Zen | Reply |
+| Open message | Trash, Move | Reply |
 | Writing | Attach, Discard | Send |
 | Every screen | All actions, Archive, Trash | New mail |
 
-Flag left the open message's bar for Reply, and Zen took Archive's place; both are in **More
-actions**. A toggle such as Zen shows a grey fill behind its icon while it is on.
+Flag left the open message's bar for Reply, and Archive left it too; both are in **More actions**.
+Zen mode is gone, since the header shrinks while a mail scrolls. A bar saved with its button keeps
+the others.
 
 **All actions** comes first on the message list, the selection, and the **Every screen** bar, so
 Search, Filters, and Flag stay one menu away. The open message leaves it out, because its header's
@@ -382,7 +411,6 @@ at 256. Emptying first pages through the folder with `Email/query` and `Email/ge
 - **Block sender** in Spam. The rule editor only files mail into folders, so blocking would need a
   new rule action; **Rule for sender** remains the way to sort a sender's mail.
 - Undo for deleting and emptying.
-- Calendar's use of the bar, such as a `BarToken.Date` context.
 - Hiding the bar while the page scrolls.
 - A split main button.
 - "Move to" in the main Move to button's accessibility label. Core's `BarAction` has one label,

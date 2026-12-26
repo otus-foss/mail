@@ -99,3 +99,13 @@ private fun MailFolder.rank(readLaterId: String?): Int {
         else -> slots + 1
     }
 }
+
+/**
+ * The role this folder of [folders] counts as when mail is judged by where it is: Trash or Spam for
+ * one below either, since its mail is discarded too, else its own [MailFolder.role].
+ */
+fun MailFolder.countingRole(folders: List<MailFolder>): MailboxRole? =
+    (listOf(this) + ancestors(folders, this)).firstOrNull { it.isBin }?.role ?: role
+
+/** Whether this folder of [folders] is Trash or Spam, or below one of them. */
+fun MailFolder.inBin(folders: List<MailFolder>): Boolean = (listOf(this) + ancestors(folders, this)).any { it.isBin }

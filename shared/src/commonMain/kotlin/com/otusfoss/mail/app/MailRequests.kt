@@ -27,8 +27,17 @@ class MailRequests internal constructor(
     /** The message a tapped notification asks to open or answer, until an [App] took it; see [MessageOpens]. */
     internal val message: StateFlow<MessageRequest?> = waitingMessage.asStateFlow()
 
-    /** The Inbox row that [message] turned out to be, until the Inbox opened it. */
-    internal var row: OpenRequest? by mutableStateOf(null)
+    /** The row a page's list is asked to open, such as the one [message] turned out to be, until the list has. */
+    internal var row: RowRequest? by mutableStateOf(null)
+        private set
+
+    /** Asks the list on [page] to open the row [id] as a tap would. */
+    internal fun openRow(
+        page: MailPage,
+        id: String,
+    ) {
+        row = RowRequest(page, OpenRequest(id) { row = null })
+    }
 
     /** Opens the email [emailId] of the login [loginId], as tapping its notification asks. */
     fun openMessage(
@@ -56,6 +65,12 @@ class MailRequests internal constructor(
         waitingMessage.compareAndSet(request, null)
     }
 }
+
+/** What the list on [page] is asked to open. */
+internal class RowRequest(
+    val page: MailPage,
+    val opening: OpenRequest,
+)
 
 /** A notification's message to open, or with [reply] to answer. */
 internal data class MessageRequest(

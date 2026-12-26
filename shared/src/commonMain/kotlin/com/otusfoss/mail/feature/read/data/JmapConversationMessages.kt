@@ -11,7 +11,6 @@ import com.otusfoss.mail.core.mail.ThreadObject
 import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.objects
-import com.otusfoss.mail.core.mail.received
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.ServerSites
@@ -21,13 +20,14 @@ import com.otusfoss.mail.core.messages.data.threadEmails
 import com.otusfoss.mail.core.messages.data.toMessage
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import kotlinx.datetime.TimeZone
 
 /**
  * Reads every email of a message's thread with the row properties (RFC 8621, sections 3 and 4.2),
  * so each becomes a page of the Read view. Offline, it falls back to the thread and emails the
- * list saved in [cache], which may lack some of them. A page trusts DMARC results only from the
- * server domain [sites] already knows for its login.
+ * list saved in [cache], which may lack some of them, or hold too little of one for a page. A
+ * page trusts DMARC results only from the server domain [sites] already knows for its login.
  */
 class JmapConversationMessages(
     private val connections: JmapConnections,
@@ -36,10 +36,11 @@ class JmapConversationMessages(
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val sites: ServerSites = ServerSites { null },
 ) : ConversationMessages {
-    override suspend fun messages(message: MailMessage): List<MailMessage>? {
+    override suspend fun load(message: MailMessage): ConversationPages? {
         val loginId = message.location.accountId
         // A supplied message has no server id, so it stands alone.
-        val emails = if (message.emailId.isEmpty()) emptyList() else emails(message) ?: return null
+        val found =
+            if (message.emailId.isEmpty()) ThreadMails(emptyList(), complete = true) else thread(message) ?: return null
         val folders = mailboxes.cached(loginId).associateBy { it.id }
         // Deleted and spam mail stay out of the pages, as in the list, unless the row itself is there.
         val hidden =
@@ -49,38 +50,47 @@ class JmapConversationMessages(
                 .toSet()
                 .takeUnless { message.location.mailboxId in it }
                 .orEmpty()
-        return emails
-            .filter { !it.isDraft }
-            .filterNot { it.boxes.isNotEmpty() && hidden.containsAll(it.boxes) }
-            .sortedByDescending { it.received }
-            .map { it.page(message, folders) }
-            .ifEmpty { listOf(message.copy(conversation = null)) }
+
+        val pages =
+            found.emails
+                .filter { !it.isDraft }
+                .filterNot { it.boxes.isNotEmpty() && hidden.containsAll(it.boxes) }
+                .sortedByDescending { it.received }
+                .map { it.page(message, folders) }
+                .ifEmpty { listOf(message.copy(conversation = null)) }
+        return ConversationPages(pages, found.complete)
     }
 
-    /** The thread's emails from the server, or from the device when the server cannot be reached. */
-    private suspend fun emails(message: MailMessage): List<EmailObject>? =
+    /** A thread's [emails], and whether they are the server's. */
+    private class ThreadMails(
+        val emails: List<EmailObject>,
+        val complete: Boolean,
+    )
+
+    /** The thread from the server, or from the device when the server cannot be reached. */
+    private suspend fun thread(message: MailMessage): ThreadMails? =
         try {
             connections
                 .mailAccount(message.location.accountId)
                 ?.threadEmails(message.emailId, EMAIL_PROPERTIES)
+                ?.let { ThreadMails(it, complete = true) }
         } catch (expected: JmapException) {
             cached(message)
         } catch (expected: LoginStoreException) {
             null
         }
 
-    /** The emails the list saved for the row's thread; null when it saved none. */
-    private suspend fun cached(message: MailMessage): List<EmailObject>? {
+    /** What the list saved of the row's thread; null when it saved no email of it. */
+    private suspend fun cached(message: MailMessage): ThreadMails? {
         val loginId = message.location.accountId
-        val thread =
-            message.conversation?.threadId?.let {
-                cache.objects(loginId, CacheKind.Thread, ThreadObject.serializer(), listOf(it))[it]
-            } ?: return null
-        return cache
-            .objects(loginId, CacheKind.Email, EmailObject.serializer(), thread.emailIds)
-            .values
-            .toList()
-            .ifEmpty { null }
+        val threadId = message.conversation?.threadId
+        val ids =
+            threadId
+                ?.let { cache.objects(loginId, CacheKind.Thread, ThreadObject.serializer(), listOf(it))[it] }
+                ?.emailIds
+                .orEmpty()
+        val rows = cache.objects(loginId, CacheKind.Email, EmailObject.serializer(), ids)
+        return ThreadMails(rows.values.toList(), complete = false).takeIf { rows.isNotEmpty() }
     }
 
     /**

@@ -37,6 +37,10 @@ internal class PageFilters {
         applied[page] = filters
     }
 
+    fun forget(page: MailPage) {
+        applied -= page
+    }
+
     /** Has [page] take off its filters, at once or when it next shows. */
     fun clear(page: MailPage) {
         clearing += page
@@ -82,6 +86,7 @@ internal fun rememberPageFilters(
                     saved = it
                 },
                 findPeople = states.list.filterLookups::findPeople,
+                home = base.homeFilters,
             )
         }
     val clears = pageFilters.clears(page)

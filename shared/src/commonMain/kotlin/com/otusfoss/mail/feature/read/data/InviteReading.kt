@@ -1,8 +1,10 @@
 package com.otusfoss.mail.feature.read.data
 
-import com.otusfoss.core.jmap.calendars.Calendar
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.participation
 import com.otusfoss.core.jmap.calendars.period
+import com.otusfoss.mail.core.calendars.data.asChoice
+import com.otusfoss.mail.core.calendars.data.repeats
 import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.feature.read.domain.DayEvent
@@ -11,7 +13,6 @@ import com.otusfoss.mail.feature.read.domain.EventRepeat
 import com.otusfoss.mail.feature.read.domain.EventTime
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
-import com.otusfoss.mail.feature.read.domain.InviteCalendar
 import com.otusfoss.mail.feature.read.domain.InviteKind
 import kotlinx.datetime.IllegalTimeZoneException
 import kotlinx.datetime.LocalDateTime
@@ -25,14 +26,16 @@ internal fun InviteLookup.invite(
     now: LocalDateTime,
     zone: TimeZone,
 ): Invite? {
+    val current = file.current
+    val stored = file.stored
     val time = current.time(zone)
     val target = calendar
     if (time == null || target == null) return null
     val kind =
         when {
-            cancelled -> InviteKind.Cancelled
-            time.end < now && current.frequency == null -> InviteKind.Over
-            asksForAnswer -> InviteKind.Invitation
+            file.cancelled -> InviteKind.Cancelled
+            time.end < now && !current.repeats -> InviteKind.Over
+            file.asksForAnswer -> InviteKind.Invitation
             else -> InviteKind.Event
         }
     return Invite(
@@ -40,15 +43,16 @@ internal fun InviteLookup.invite(
         current.title.displayLine(),
         current.place?.displayLine(),
         time,
-        movedFrom = stored?.takeIf { brings }?.time(zone)?.takeIf { it.start != time.start },
+        movedFrom = stored?.takeIf { file.brings }?.time(zone)?.takeIf { it.start != time.start },
         elsewhere = current.elsewhere(time, zone),
         repeat = current.repeat(),
         organizer = current.organizerName(),
-        answer = InviteAnswer.entries.find { it.status == participation },
+        answer = InviteAnswer.entries.find { it.status.value == file.participation },
         stored = stored != null,
         calendar = target.asChoice(),
         calendars = writable.map { it.asChoice() },
         day = null,
+        zone = current.timeZone.takeUnless { time.allDay },
     )
 }
 
@@ -62,8 +66,8 @@ internal fun InviteLookup.dayEvents(
 ): List<DayEvent> {
     val shown = calendars.filter { it.myRights.mayReadItems && it.isSubscribed && it.isVisible }.associateBy { it.id }
     return events
-        .filter { it.uid != parsed.uid && !it.allDay && it.status != InviteLookup.CANCELLED }
-        .filter { it.mine()?.value?.participationStatus != InviteAnswer.Declined.status }
+        .filter { it.uid != file.parsed.uid && !it.allDay && !it.isCancelled }
+        .filter { it.participation(file.identities)?.value?.participationStatus != InviteAnswer.Declined.status.value }
         .mapNotNull { event ->
             val calendar = event.calendarIds.firstNotNullOfOrNull(shown::get)
             val time = event.time(zone)
@@ -110,5 +114,3 @@ private fun CalendarEvent.organizerName(): String? {
     val named = participants.values.firstOrNull { it.calendarAddress.equals(organizer, ignoreCase = true) }
     return shownName(named?.name.orEmpty().displayLine(), address)
 }
-
-private fun Calendar.asChoice() = InviteCalendar(id, name, color)

@@ -7,15 +7,15 @@ import com.otusfoss.core.designsystem.mail.folders.components.FolderColorNudge
 import com.otusfoss.core.designsystem.theme.tokens.feedback.NudgeTokens
 import com.otusfoss.mail.core.messages.presentation.ListNudge
 
-/** The folder color nudge as the list's first item, scrolling with the rows. */
+/** The folder color nudge as it stands above the first row. */
 @Composable
 internal fun ListNudgeCard(
     nudge: ListNudge,
     modifier: Modifier = Modifier,
 ) {
     FolderColorNudge(
-        title = "${nudge.folderName} has no colour yet.",
-        body = "Coloured folders are easier to spot next to each mail.",
+        title = "${nudge.folderName} has no color yet.",
+        body = "Colored folders are easier to spot next to each mail.",
         colors = nudge.colors,
         onPick = nudge.onPick,
         onDismiss = nudge.onDismiss,

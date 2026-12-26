@@ -19,6 +19,8 @@ import com.otusfoss.mail.core.mail.ThreadType
 import com.otusfoss.mail.core.mail.unlessRefused
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.Mailboxes
+import com.otusfoss.mail.core.messages.data.CallGroup
+import com.otusfoss.mail.core.messages.data.EMAIL_STATE
 import kotlin.time.Instant
 
 /**
@@ -59,16 +61,20 @@ internal class MailChanges(
     val mailboxes: List<MailFolder>,
     val emails: ObjectChanges,
     val threads: ObjectChanges,
+    /** The answers to the lists asked for in the same request, in their order. */
+    val listings: List<Listing?>,
 )
 
 /**
  * The `Email/changes` and `Thread/changes` since the login's saved states, in one request with the
  * calls that bring [mailboxes] up to date. Empty `/get` calls give the current states, used when
- * there is nothing to start from. Further pages of changes take a request each, up to [MAX_PAGES].
+ * there is nothing to start from. [lists] share the request. Further pages of changes take a
+ * request each, up to [MAX_PAGES].
  */
 internal suspend fun MailAccount.mailChanges(
     mailboxes: Mailboxes,
     cache: MailCache,
+    lists: List<CallGroup<Listing?>>,
 ): MailChanges {
     val emailState = cache.value(login.id, EMAIL_STATE)
     val threadState = cache.value(login.id, THREAD_STATE)
@@ -76,17 +82,20 @@ internal suspend fun MailAccount.mailChanges(
     lateinit var threadsNow: JmapCall<GetResult<*>>
     var emailChanges: JmapCall<ChangesResult>? = null
     var threadChanges: JmapCall<ChangesResult>? = null
+    lateinit var listReaders: List<(JmapResponse) -> Listing?>
     val (folders, response) =
         mailboxes.sendFresh(this, reportStorage = true) {
             emailsNow = call(GetMethod(EmailType, id, JmapIds.Of(emptyList()), listOf("id")))
             threadsNow = call(GetMethod(ThreadType, id, JmapIds.Of(emptyList())))
             emailChanges = emailState?.let { call(ChangesMethod(EmailType, id, it, MAX_CHANGES)) }
             threadChanges = threadState?.let { call(ChangesMethod(ThreadType, id, it, MAX_CHANGES)) }
+            listReaders = lists.map { it.add(this) }
         }
     return MailChanges(
         mailboxes = folders,
         emails = connection.objectChanges(EmailType, id, response, emailsNow, emailChanges),
         threads = connection.objectChanges(ThreadType, id, response, threadsNow, threadChanges),
+        listings = listReaders.map { it(response) },
     )
 }
 
@@ -140,8 +149,7 @@ internal suspend fun MailCache.syncedAt(loginId: String): Instant? =
         null
     }
 
-/** Saved-value keys of the states the cached emails and threads match. */
-private const val EMAIL_STATE = "state:Email"
+/** The saved-value key of the state the cached threads match. */
 private const val THREAD_STATE = "state:Thread"
 
 /** The saved-value key of the time, in epoch milliseconds, the cache last matched the server. */

@@ -13,6 +13,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.otusfoss.core.designsystem.shared.actionbar.elements.BarFade
 import com.otusfoss.core.designsystem.shared.feedback.components.PullToRefresh
 import com.otusfoss.core.designsystem.shared.panels.components.PanelExpansion
 import com.otusfoss.core.designsystem.shared.panels.components.PanelScrim
@@ -24,7 +25,7 @@ import com.otusfoss.core.designsystem.shared.panels.components.PanelScrim
  * the panel collapses, so rows never jump as it shrinks. While [holdInset], such as while rows are
  * selected and the panel shows a shorter header, the inset keeps its height too. While the
  * panel's [expansion] grows it, the inset keeps its height and a scrim dims the list; a tap on the
- * scrim brings the panel back.
+ * scrim brings the panel back. The list fades out over the last [barRoom], behind the page's bar.
  *
  * While [rowsShown], a load that runs behind them shows no spinner unless the user pulled for it;
  * an empty list shows the spinner for every load.
@@ -34,6 +35,7 @@ internal fun PanelOverList(
     loading: Boolean,
     rowsShown: Boolean,
     onRefresh: () -> Unit,
+    barRoom: Dp,
     holdInset: Boolean = false,
     expansion: PanelExpansion? = null,
     panel: @Composable (collapse: () -> Float, modifier: Modifier) -> Unit,
@@ -56,6 +58,7 @@ internal fun PanelOverList(
         ) {
             list(panelHeight, collapse)
         }
+        BarFade(barRoom)
         expansion?.let { PanelScrim(it) }
         panel(
             collapse::progress,

@@ -45,7 +45,7 @@ class SidebarLayoutTest {
     }
 
     @Test
-    fun aLayoutSavedBeforeContactsTheInboxAndScheduledPinsThemOnce() {
+    fun aLayoutSavedBeforeAPinWasIntroducedPinsItOnce() {
         val saved = SidebarLayout.decode("pinned=read_later,role:sent")
         val scheduled = SidebarPin.Role(MailboxRole.Scheduled)
         assertEquals(
@@ -55,11 +55,42 @@ class SidebarLayoutTest {
                 SidebarPin.Role(MailboxRole.Sent),
                 SidebarPin.Contacts,
                 scheduled,
+                SidebarPin.Reminders,
+                SidebarPin.Subscriptions,
+                SidebarPin.Upcoming,
             ),
             saved.pinned,
         )
-        val unpinned = saved.copy(pinned = saved.pinned - SidebarPin.Contacts - SidebarPin.Inbox - scheduled)
+        val introduced = SidebarPin.introduced.toSet()
+        val unpinned = saved.copy(pinned = saved.pinned - introduced)
         assertEquals(unpinned, SidebarLayout.decode(SidebarLayout.encode(unpinned)))
+    }
+
+    @Test
+    fun aSavedLayoutGetsUpcomingLastSoNoTileMoves() {
+        val saved =
+            SidebarLayout.decode(
+                "pinned=inbox,role:sent,folder:work\n" +
+                    "offered=contacts,inbox,role:scheduled,reminders,subscriptions",
+            )
+
+        assertEquals(
+            listOf(
+                SidebarPin.Inbox,
+                SidebarPin.Role(MailboxRole.Sent),
+                SidebarPin.Folder(listOf("work")),
+                SidebarPin.Upcoming,
+            ),
+            saved.pinned,
+        )
+        assertEquals(SidebarPin.Upcoming, SidebarPin.defaults.last())
+    }
+
+    @Test
+    fun upcomingTakenOffTheSidebarStaysOff() {
+        val removed = SidebarLayout(pinned = SidebarPin.defaults - SidebarPin.Upcoming)
+
+        assertEquals(removed, SidebarLayout.decode(SidebarLayout.encode(removed)))
     }
 
     @Test

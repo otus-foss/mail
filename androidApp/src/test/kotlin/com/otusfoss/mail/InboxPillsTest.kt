@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
@@ -76,7 +75,7 @@ class InboxPillsTest {
         compose.onNodeWithContentDescription("Reorder Unread", useUnmergedTree = true).performTouchInput {
             swipe(center, center + Offset(0f, height * 20f), durationMillis = 600)
         }
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.runOnIdle { assertEquals(listOf(Attachments, Flagged, Unread), behavior.behavior.list.pills) }
     }
 
@@ -91,7 +90,7 @@ class InboxPillsTest {
                 .config[SemanticsActions.CustomActions]
                 .single { it.label == "Move up" }
         compose.runOnUiThread { moveUp.action() }
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.runOnIdle { assertEquals(listOf(Attachments, Unread), behavior.behavior.list.pills) }
     }
 
@@ -105,7 +104,7 @@ class InboxPillsTest {
         compose.onNode(hasText("Receipts") and isToggleable()).performClick()
         // Without its parent in the list, a folder names the parent again.
         compose.onNode(hasText("Receipts / Amazon") and isToggleable()).assertExists()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("3 shown").assertIsDisplayed()
         assertEquals(
             InboxPill.defaults(readLater = false) + InboxPill.Folder("ada", "r"),
@@ -113,7 +112,7 @@ class InboxPillsTest {
         )
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNode(hasContentDescription("Inbox", substring = true) and isSelectable()).performClick()
+        compose.onNode(hasText("Inbox") and isSelectable()).performClick()
         compose.waitForText("Welcome")
         pill("Receipts").performClick()
         compose.waitForText("Order shipped")

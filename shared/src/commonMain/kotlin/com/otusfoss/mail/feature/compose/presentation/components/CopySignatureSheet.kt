@@ -9,8 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_content_copy
 import com.otusfoss.core.designsystem.shared.controls.components.SegmentedToggle
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
@@ -18,9 +16,11 @@ import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickRow
+import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.designsystem.theme.tokens.people.AvatarTokens
+import com.otusfoss.core.designsystem.theme.typography.TypeScale
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.SendIdentityKey
 import com.otusfoss.mail.core.messages.domain.signature
@@ -55,8 +55,7 @@ internal fun CopySignatureSheet(
     SheetFrame(
         "Copy signature",
         onDismiss,
-        done = UiAction("Copy", Res.drawable.symbol_content_copy, enabled = ready, onClick = copy),
-        closeButton = true,
+        done = UiAction("Copy", enabled = ready, onClick = copy),
     ) {
         SegmentedToggle(
             listOf("Copy from", "Copy to"),
@@ -71,7 +70,8 @@ internal fun CopySignatureSheet(
                 "Replaces their signatures."
             },
             Modifier.padding(SheetTokens.inset),
-            color = OtusColors.text3,
+            color = OtusColors.text2,
+            fontSize = TypeScale.label,
         )
         others.forEach { identity ->
             val chosen = if (direction == FROM) source?.key == identity.key else identity.key in targets
@@ -98,7 +98,7 @@ private fun SignatureCopyRow(
     PickRow(
         sender.address,
         preview.ifEmpty { "No signature" },
-        PickMark(chosen, multiple = multiple),
+        PickMark(chosen, multiple, PickStyle.Check),
         onClick = onSelect.takeIf { multiple || preview.isNotEmpty() },
     ) { PersonAvatar(sender.chipAvatar, AvatarTokens.menuSize) }
 }

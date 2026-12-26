@@ -1,6 +1,9 @@
 package com.otusfoss.mail
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
@@ -28,6 +31,7 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.RowFolder
 import com.otusfoss.mail.core.messages.presentation.components.LocalToday
+import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
 import com.otusfoss.mail.feature.inbox.presentation.screens.InboxScreen
 import org.junit.Rule
 import org.junit.Test
@@ -61,7 +65,7 @@ class InboxScreenTest {
         compose.onNodeWithContentDescription("Search mail").performClick()
         compose.mainClock.advanceTimeBy(96)
         compose.searchField().assertExists()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         compose.mainClock.advanceTimeBy(48)
         compose.onNodeWithContentDescription("Search mail").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.mainClock.advanceTimeBy(320)
@@ -84,6 +88,8 @@ class InboxScreenTest {
         compose.screenshot("inbox/list")
         compose.openSearchResults()
         compose.searchField().performTextInput("prototype")
+        // The bar stays with the field while the user types in it.
+        compose.onNodeWithContentDescription("Show 1 mail").assertIsDisplayed()
         compose.onNodeWithText("Design review").assertIsDisplayed()
         compose.onNodeWithText("Weekend plans").assertDoesNotExist()
         compose.screenshot("inbox/search_results")
@@ -92,7 +98,7 @@ class InboxScreenTest {
         compose.searchField().performImeAction()
         compose.onNodeWithText("Clear search and filters").performClick()
         compose.onNodeWithText("Weekend plans").assertIsDisplayed()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         compose.onNodeWithContentDescription("Search mail").assertIsDisplayed()
     }
 
@@ -114,6 +120,24 @@ class InboxScreenTest {
         compose.searchField().performImeAction()
         compose.onNodeWithText("No matching mail").assertIsDisplayed()
         compose.screenshot("inbox/narrow_filtered")
+    }
+
+    @Test
+    fun aSearchWithoutMatchesIsNotFinalWhileMailLoads() {
+        var status by mutableStateOf(InboxStatus(connected = true, loading = true))
+        showFixtures { status }
+        compose.openSearch()
+        compose.searchField().performTextInput("nothing matches")
+        compose.onNodeWithText("Searching mail").assertIsDisplayed()
+        compose.onNodeWithText("No matching mail").assertDoesNotExist()
+        compose.screenshot("search_room/searching")
+        status = InboxStatus(connected = true)
+        compose.onNodeWithText("No matching mail").assertIsDisplayed()
+        compose.onNodeWithText("Searching mail").assertDoesNotExist()
+        status = InboxStatus(connected = true, notice = "Couldn't reach Ada.")
+        compose.onNodeWithText("No matching mail").assertDoesNotExist()
+        compose.onNodeWithText("Couldn't reach Ada.").assertIsDisplayed()
+        compose.screenshot("search_room/unreachable")
     }
 
     @Test
@@ -143,7 +167,7 @@ class InboxScreenTest {
         compose.screenshot("inbox/large_text_empty")
     }
 
-    private fun showFixtures() {
+    private fun showFixtures(status: () -> InboxStatus = { InboxStatus() }) {
         val messages =
             listOf(
                 MailMessage(
@@ -168,7 +192,7 @@ class InboxScreenTest {
         compose.show {
             // The rows' dates read the same in every year the screenshots are compared.
             CompositionLocalProvider(LocalToday provides PinnedToday) {
-                OtusTheme { InboxScreen(messages, context = inboxContext()) }
+                OtusTheme { InboxScreen(messages, status = status(), context = inboxContext()) }
             }
         }
     }

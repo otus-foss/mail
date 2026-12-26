@@ -45,8 +45,22 @@ class ListKindTest {
     }
 
     @Test
-    fun onlyTheInboxNarrowsToReadLater() {
-        assertEquals(listOf(ListKind.Inbox), ListKind.entries.filter { it.offers(QuickFacet.ReadLater) })
+    fun onlyPagesThatSpanFoldersNarrowToReadLater() {
+        assertEquals(listOf(ListKind.Inbox, ListKind.View), ListKind.entries.filter { it.offers(QuickFacet.ReadLater) })
+    }
+
+    @Test
+    fun upcomingKeepsTwoPillsAndTheOrderOfItsDates() {
+        val pills = InboxPill.Filter.entries.filter(ListKind.Upcoming::offers)
+
+        assertEquals(setOf(InboxPill.Filter.Unread, InboxPill.Filter.Attachments), pills.toSet())
+        assertFalse(ListKind.Upcoming.offers(FilterSection.Sort))
+        assertTrue(ListKind.Upcoming.offers(FilterSection.Status))
+    }
+
+    @Test
+    fun onlyUpcomingSearchesItsOwnRows() {
+        assertEquals(listOf(ListKind.Upcoming), ListKind.entries.filter { it.searchesOwnRows })
     }
 
     @Test

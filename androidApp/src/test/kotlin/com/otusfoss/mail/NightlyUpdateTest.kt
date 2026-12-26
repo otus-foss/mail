@@ -2,6 +2,9 @@ package com.otusfoss.mail
 
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -43,6 +46,7 @@ class NightlyUpdateTest {
                                 NightlyFeed {
                                     listOf(
                                         NightlyBuild(142, APK, listOf("- feat(sidebar): show the owl"), "2026-10-18"),
+                                        NightlyBuild(141, "https://x/141.apk", emptyList(), "2026-10-17"),
                                     )
                                 }
                             },
@@ -62,8 +66,9 @@ class NightlyUpdateTest {
         compose.onNodeWithContentDescription(UPDATE_141).assertIsDisplayed().performClick()
         compose.onNodeWithText("Show the owl").assertIsDisplayed()
         compose.onNodeWithText("Changelog").performClick()
-        compose.onNodeWithText("18.10.26").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Installed").assertIsDisplayed()
+        // The update sheet stays composed under the changelog, so its own Done is still there.
+        compose.onNode(hasText("Done") and hasAnySibling(hasContentDescription("Back"))).performClick()
         compose.onNodeWithText("Install update").performClick()
         compose.waitFor { installed.isNotEmpty() }
         assertEquals(listOf(APK), installed)

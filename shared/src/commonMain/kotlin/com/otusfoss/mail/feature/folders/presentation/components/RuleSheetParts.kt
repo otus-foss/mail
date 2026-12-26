@@ -18,9 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.otusfoss.core.designsystem.mail.folders.components.RuleChip
+import com.otusfoss.core.designsystem.mail.folders.components.RuleTag
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
-import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
@@ -36,7 +35,7 @@ import com.otusfoss.mail.core.text.TYPING_PAUSE_MILLIS
 import com.otusfoss.mail.feature.folders.domain.RuleCondition
 import com.otusfoss.mail.feature.folders.presentation.RuleKind
 import com.otusfoss.mail.feature.folders.presentation.RuleSuggestion
-import com.otusfoss.mail.feature.folders.presentation.chipText
+import com.otusfoss.mail.feature.folders.presentation.chipLine
 import kotlinx.coroutines.delay
 
 /** From, To, Subject, and Mailing list, with [kind] selected. */
@@ -67,16 +66,10 @@ internal fun RuleSuggestionList(
                 suggestion.subtitle,
                 PickMark(suggestion.condition == chosen, style = PickStyle.Card),
                 { onChoose(suggestion.condition) },
-                leading = { SuggestionAvatar(suggestion.condition) },
+                leading = { ConditionAvatar(suggestion.condition, AvatarTokens.size) },
             )
         }
     }
-}
-
-@Composable
-private fun SuggestionAvatar(condition: RuleCondition) {
-    val avatar = condition.chipText().chipLine().avatar ?: return
-    PersonAvatar(avatar, AvatarTokens.size)
 }
 
 /** The chip [condition] adds to the folder, under what it does. */
@@ -91,7 +84,7 @@ internal fun RulePreview(
             color = OtusColors.text2,
             fontSize = SheetTokens.detailSize,
         )
-        RuleChip(condition.chipText().chipLine())
+        RuleTag(condition.chipLine())
     }
 }
 

@@ -1,14 +1,10 @@
 package com.otusfoss.mail.app
 
-import com.otusfoss.core.accounts.data.JmapAccountRepository
 import com.otusfoss.core.accounts.domain.AccountRepository
-import com.otusfoss.core.avatar.AvatarCacheConfig
+import com.otusfoss.core.accounts.domain.ProviderSignIns
 import com.otusfoss.core.avatar.AvatarOptions
-import com.otusfoss.core.avatar.AvatarService
 import com.otusfoss.core.avatar.AvatarStore
 import com.otusfoss.core.avatar.EmptyAvatarStore
-import com.otusfoss.core.avatar.HttpAvatarImageLoader
-import com.otusfoss.core.avatar.JmapContactAvatarSource
 import com.otusfoss.core.avatar.JmapOwnAvatars
 import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
@@ -19,13 +15,13 @@ import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.core.jmap.push.PushSubscriptions
+import com.otusfoss.core.settings.presentation.ContributorsState
 import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.mail.core.cache.AccountMailCache
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.RecoveringMailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.DeviceDrafts
-import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.JmapEmailByIdWriter
 import com.otusfoss.mail.core.messages.data.JmapEmailWriter
 import com.otusfoss.mail.core.messages.data.ServerSites
@@ -41,15 +37,15 @@ import com.otusfoss.mail.core.messages.domain.NetworkCost
 import com.otusfoss.mail.core.messages.domain.PeopleSearch
 import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.core.messages.domain.SenderBlocks
+import com.otusfoss.mail.core.messages.presentation.MailClock
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
-import com.otusfoss.mail.feature.compose.data.JmapAttachmentUploads
+import com.otusfoss.mail.core.reminders.data.JmapRemindedMails
+import com.otusfoss.mail.core.reminders.data.JmapReplyLookup
 import com.otusfoss.mail.feature.compose.data.JmapComposeMail
 import com.otusfoss.mail.feature.compose.data.JmapIdentities
-import com.otusfoss.mail.feature.compose.data.JmapSendChecker
 import com.otusfoss.mail.feature.compose.data.JmapThreadHistory
 import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
 import com.otusfoss.mail.feature.compose.domain.MailOutbox
-import com.otusfoss.mail.feature.compose.domain.OutboxServer
 import com.otusfoss.mail.feature.compose.domain.SavedDrafts
 import com.otusfoss.mail.feature.compose.domain.ThreadHistory
 import com.otusfoss.mail.feature.contacts.data.JmapContactRepository
@@ -72,11 +68,9 @@ import com.otusfoss.mail.feature.inbox.data.JmapAddressBook
 import com.otusfoss.mail.feature.inbox.data.JmapMailSource
 import com.otusfoss.mail.feature.inbox.data.JmapPeopleSearch
 import com.otusfoss.mail.feature.inbox.domain.MailSource
-import com.otusfoss.mail.feature.notifications.data.JmapNewMailChecker
 import com.otusfoss.mail.feature.notifications.data.PushServices
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import com.otusfoss.mail.feature.notifications.domain.MailPush
-import com.otusfoss.mail.feature.notifications.domain.NewMailChecker
 import com.otusfoss.mail.feature.read.data.AttachmentCache
 import com.otusfoss.mail.feature.read.data.AttachmentRetention
 import com.otusfoss.mail.feature.read.data.JmapAttachmentDownloads
@@ -89,10 +83,11 @@ import com.otusfoss.mail.feature.read.data.JmapMessageHeaders
 import com.otusfoss.mail.feature.read.data.JmapNewsletters
 import com.otusfoss.mail.feature.read.data.JmapSenderMails
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.Newsletters
 import com.otusfoss.mail.feature.read.domain.SenderMails
-import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
+import com.otusfoss.mail.feature.read.presentation.CopiedCodes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -110,11 +105,15 @@ class MailServices(
     internal val pickers: MailPickers = MailPickers(),
     internal val host: MailPlatform = MailPlatform(),
     /** Where saved logins and waiting changes are read and written, off the main thread. */
-    private val io: CoroutineContext = Dispatchers.IO,
+    internal val io: CoroutineContext = Dispatchers.IO,
+    /** Where the dates in mail change: the main thread. */
+    internal val main: CoroutineContext = Dispatchers.Main,
+    internal val domains: PublicSuffixDomainResolver = PublicSuffixDomainResolver(),
+    /** The time the screens read, which moves while Mail is in [visibility]. A test brings its own. */
+    internal val clock: MailClock = MailClock(),
     createClient: () -> JmapClient = { JmapClient() },
 ) : PushServices {
     internal val nightly: NightlyUpdates get() = host.nightly
-
     internal val instantPush: InstantPush? get() = host.instantPush
 
     /** The screen and keyboard protections this platform can apply. */
@@ -126,6 +125,7 @@ class MailServices(
 
     /** Whether Mail is on screen; the platform reports it. */
     val visibility = MailVisibility()
+
     internal val serverStates by lazy { ServerStateCheck(connections) }
 
     /** The device's copy of each login's mail; see docs/storage.md. */
@@ -133,77 +133,72 @@ class MailServices(
     internal val cache: MailCache get() = accountCache
 
     /** Each login's folders, the one keeper of them in the cache, which every feature reads. */
-    private val mailboxes by lazy { Mailboxes(cache) }
+    internal val mailboxes by lazy { Mailboxes(cache) }
     private val client by lazy(createClient)
-    private val connections by lazy { JmapConnections(client, logins, io) }
-    private val avatarImages by lazy { HttpAvatarImageLoader() }
-    private val domains by lazy { PublicSuffixDomainResolver() }
-    private val serverSites by lazy { ServerSites(domains) }
-    internal val avatars by lazy {
-        AvatarService(
-            JmapContactAvatarSource(connections, avatarImages),
-            avatarImages,
-            domains = domains,
-            cacheConfig = AvatarCacheConfig(store = avatarStore),
-        )
-    }
+    internal val connections by lazy { JmapConnections(client, logins, io) }
+    internal val serverSites by lazy { ServerSites(domains) }
+    internal val avatars by lazy { avatarService(connections, domains, avatarStore) }
 
     /** The avatar of each of the user's own addresses, read with [options] like any sender's. */
     internal fun ownAvatars(options: () -> AvatarOptions): JmapOwnAvatars =
         JmapOwnAvatars(connections, avatars, options)
 
-    internal val accounts: AccountRepository by lazy {
-        val device = DeviceAccountData(stores, outbox, instantPush, host.alerts) { remoteImages.forget(it) }
-        JmapAccountRepository(
-            client,
-            connections,
-            logins,
-            MailAccountService,
-            listOf(device, changes, compose.drafts, folderChanges, accountCache, retention, avatars),
-        )
+    private val accountServices by lazy {
+        val device =
+            DeviceAccountData(stores, outbox, instantPush, host.alerts, io, host.savedBehavior) {
+                remoteImages.forget(it)
+            }
+        val followers =
+            listOf(changes, compose.drafts, folderChanges, reminders.kept, device, accountCache) +
+                listOf(dates, retention, avatars)
+        AccountServices(client, connections, logins, followers, host.signIn)
     }
+    internal val accounts: AccountRepository get() = accountServices.repository
+    internal val signIns: ProviderSignIns? get() = accountServices.signIns
 
     /** Marks and moves that wait for the server; see docs/storage.md. */
-    private val changes by lazy {
-        EmailChangeQueue(connections, cache, stores.waiting.changes, host.wakeOutbox, io = io)
-    }
+    private val changes by lazy { changeQueue() }
 
     /** Every change to emails, also for a notification's buttons, which act without opening Mail. */
     val writer: EmailWriter by lazy { JmapEmailWriter(connections, cache, changes, compose.drafts.list) }
 
+    /** The mail that comes back at a time; see docs/reminders.md. */
+    val reminders: ReminderServices by lazy {
+        val mails = { JmapRemindedMails(connections, cache, mailboxes, compose.drafts.list) }
+        val replies = JmapReplyLookup(connections) { accounts.addressesWith(it) }
+        ReminderServices(mails, replies, cache, stores, host, io)
+    }
+
+    /** The dates found in mail; see docs/dates.md. */
+    val dates by lazy { DateServices(connections, cache, serverSites, mailboxes, stores, host, main) }
+
     /** The changes a notification's buttons make to one email. */
     val byIdWriter: EmailByIdWriter by lazy { JmapEmailByIdWriter(connections, changes, mailboxes) }
     internal val mail: MailSource by lazy {
-        CategorizedMailSource(
-            JmapMailSource(connections, cache, WaitingMail(changes, compose.drafts), mailboxes, sites = serverSites),
-            cache,
-            CategoryRecords(::senderCategories, host.categoriesOn),
-        )
+        CategorizedMailSource(folderMail, cache, CategoryRecords(::senderCategories, host.categoriesOn))
+    }
+
+    /** [mail] without the Inbox's categories, for folder pages, which show none; see docs/categories.md. */
+    internal val folderMail: MailSource by lazy {
+        JmapMailSource(connections, cache, WaitingMail(changes, compose.drafts), mailboxes, sites = serverSites)
     }
     internal val trackForwards: Boolean get() = host.trackForwards
-    internal val bodies: MessageBodies by lazy { JmapMessageBodies(connections, cache, trackForwards = trackForwards) }
-    private val compose by lazy {
-        JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox)
+    internal val bodies: MessageBodies by lazy {
+        JmapMessageBodies(connections, cache, trackForwards = trackForwards, bodiesSaved = dates::bodiesSaved)
+    }
+    private val compose: JmapComposeMail by lazy {
+        JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox, reminders.kept)
     }
     internal val drafts: DeviceDrafts get() = compose.drafts
     internal val sender: DraftSender get() = compose.sender
-    internal val scheduled: ScheduledSends get() = compose.sender
+    internal val scheduled: ScheduledSends get() = outgoing.scheduled
     internal val savedDrafts: SavedDrafts get() = compose.saved
+    internal val uploads: AttachmentUploads get() = compose.uploads
 
-    /** Messages handed over for sending, kept until the server has them; see docs/compose.md. */
-    internal val outbox by lazy {
-        val checker = JmapSendChecker(connections, changes)
-        MailOutbox(
-            stores.waiting.outbox,
-            OutboxServer(compose.sender, checker, compose.sender),
-            host.wakeOutbox,
-            io = io,
-            drafts = compose.drafts.outbox,
-        )
-    }
+    private val outgoing by lazy { OutgoingServices(compose, stores, host, reminders.kept, io) }
+    internal val outbox: MailOutbox get() = outgoing.outbox
     internal val identities: JmapIdentities by lazy { JmapIdentities(connections) }
     internal val threads: ThreadHistory by lazy { JmapThreadHistory(connections) }
-    internal val uploads: AttachmentUploads by lazy { JmapAttachmentUploads(connections) }
     internal val addressBook: AddressBook by lazy { JmapAddressBook(connections) }
     internal val contacts: ContactRepository by lazy { JmapContactRepository(connections, cache) }
 
@@ -222,7 +217,7 @@ class MailServices(
     /** Attachments streamed to the device, the ones kept offline, and when the others go; see docs/storage.md. */
     internal val retention by lazy { AttachmentRetention(stores.downloads) }
     internal val attachments by lazy {
-        AttachmentCache(JmapAttachmentDownloads(connections), stores.downloads, retention)
+        AttachmentCache(JmapAttachmentDownloads(connections).watched(dates.foreground), stores.downloads, retention)
     }
     internal val knownPeople by lazy { JmapKnownPeople(connections, mailboxes) }
 
@@ -233,6 +228,7 @@ class MailServices(
     internal val newsletters: Newsletters by lazy {
         JmapNewsletters(connections, drafts, sender, writer, mailboxes, domains)
     }
+    internal val links by lazy { LinkCheck(domains::site) }
     internal val senderMails: SenderMails by lazy { JmapSenderMails(connections, mailboxes) }
     internal val headers: MessageHeaders by lazy { JmapMessageHeaders(connections) }
     internal val deliveries by lazy { JmapDeliveries(connections) }
@@ -248,8 +244,8 @@ class MailServices(
     internal val moveToasts by lazy { MoveToasts(ToastState(), work) }
     val requests by lazy { MailRequests(work) }
 
-    /** Each newsletter strip's step while the process runs, so a reopened message shows it. */
-    internal val newsletterSteps = NewsletterSteps()
+    /** The mails whose code the user copied while the process runs. */
+    internal val copiedCodes = CopiedCodes()
 
     /** Lives as long as the process, so its lock also covers the loads of a recreated activity. */
     internal val readLater by lazy { ReadLaterFolders(folders, stores.folders.readLater) }
@@ -258,9 +254,10 @@ class MailServices(
     }
     internal val folderRules by lazy { FolderRulesState(rules, work) }
 
-    /** Finds mail that arrived since the last check, for notifications, on a platform that keeps their state. */
-    fun newMail(): NewMailChecker =
-        JmapNewMailChecker(connections, mailboxes, checkNotNull(stores.alerts.mailStates), phoneAlertRules(rules))
+    /** Each account's automatic reply, which still saves an edit after its page closed. */
+    internal val outOfOffice by lazy { outOfOfficeState(connections, mailboxes, work, moveToasts.toasts) }
+
+    internal val contributors by lazy { ContributorsState(host.contributors(), work) }
 
     /** Create one per process. */
     override fun pushSubscriptions(

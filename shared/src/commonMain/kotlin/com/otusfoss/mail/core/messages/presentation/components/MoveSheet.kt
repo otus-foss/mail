@@ -26,6 +26,7 @@ import com.otusfoss.core.designsystem.resources.symbol_auto_filter
 import com.otusfoss.core.designsystem.resources.symbol_bookmark
 import com.otusfoss.core.designsystem.shared.controls.elements.IconPill
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetControlInset
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.people.components.Recipient
 import com.otusfoss.core.designsystem.shared.rows.elements.Caption
@@ -34,7 +35,6 @@ import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
-import com.otusfoss.core.designsystem.theme.tokens.selection.MoveTokens
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.presentation.READ_LATER_TITLE
@@ -84,29 +84,36 @@ internal fun MoveSheet(
     SheetFrame("Move to", onDismiss) {
         Column(
             Modifier
-                .weight(1f)
+                .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
-                .sheetInset(),
+                .padding(bottom = SheetTokens.inset),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
             MoveSummary(messages, oneSender)
-            PickerSearch(query, { query = it }, "Search folders…", Modifier.onFocusChanged { searching = it.hasFocus })
+            PickerSearch(
+                query,
+                { query = it },
+                "Search folders",
+                Modifier.sheetControlInset().onFocusChanged { searching = it.hasFocus },
+            )
             val readLater = saving.takeIf { it.isNotEmpty() && READ_LATER_TITLE.containsSearch(query) }
             val shortcuts = targets.shortcuts().filter { it.matchesSearch(query) }
             val suggestion = suggested?.takeIf { it.matchesSearch(query) }
             val folders = listed.ownFolders().filter { it.matchesSearch(query) }
-            MovePills(
-                onReadLater = readLater?.let { changes -> { onLeave { changes.forEach { it.apply() } } } },
-                shortcuts,
-                sorting,
-                onMove = move,
-            )
-            if (suggestion != null) MoveSuggestion(suggestion, first.sender, move)
+            Column {
+                MovePills(
+                    onReadLater = readLater?.let { changes -> { onLeave { changes.forEach { it.apply() } } } },
+                    shortcuts,
+                    sorting,
+                    onMove = move,
+                )
+                LineSlot(suggestion) { MoveSuggestion(it, first.sender, move) }
+            }
             MoveFolderList(folders, here, searching = query.isNotBlank(), onMove = move)
             if (readLater == null && suggestion == null && (shortcuts + folders).none { it.folderId != here }) {
                 Caption(
                     if (query.isBlank()) "No folders to move to." else "No folders match.",
-                    RowTextInset,
+                    Modifier.sheetInset(),
                     heading = false,
                 )
             }
@@ -128,7 +135,7 @@ private fun MovePills(
     onMove: (MoveTarget) -> Unit,
 ) {
     if (onReadLater == null && shortcuts.isEmpty() && sorting.future == null) return
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap)) {
+    Row(Modifier.sheetControlInset(), horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap)) {
         FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap)) {
             // Inbox leads whenever the message can go back there, so the pills keep one order.
             val (inbox, others) = shortcuts.partition { it.shortcut == MailboxRole.Inbox }
@@ -142,7 +149,6 @@ private fun MovePills(
                 Res.drawable.symbol_auto_filter,
                 sorting.on,
                 { sorting.onToggle(!sorting.on) },
-                size = MoveTokens.pillHeight,
             )
         }
     }
@@ -159,7 +165,7 @@ private fun ShortcutPill(
 
 /**
  * The user's own folder [sender]'s mail usually goes to, under its own caption, as the sender's
- * pill and the folder's pill, lined up with the caption.
+ * pill and the folder's pill, lined up with the pills above.
  */
 @Composable
 private fun MoveSuggestion(
@@ -167,15 +173,17 @@ private fun MoveSuggestion(
     sender: MailSender,
     onMove: (MoveTarget) -> Unit,
 ) {
-    Caption("Suggested", RowTextInset)
-    val name = sender.shownName
-    SuggestedFolderRow(
-        Recipient(name, sender.chipAvatar, sender.address),
-        FolderName(target.path ?: target.folderPath, target.color?.let(FolderColor::named), system = false),
-        "Move to ${target.label}, where $name's mail usually goes",
-        { onMove(target) },
-        RowTextInset,
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
+        Caption("Suggested", Modifier.sheetInset().padding(top = SheetTokens.gap))
+        val name = sender.shownName
+        SuggestedFolderRow(
+            Recipient(name, sender.chipAvatar, sender.address),
+            FolderName(target.path ?: target.folderPath, target.color?.let(FolderColor::named), system = false),
+            "Move to ${target.label}, where $name's mail usually goes",
+            { onMove(target) },
+            Modifier.sheetControlInset(),
+        )
+    }
 }
 
 /** Lines captions up with the text inside the settings rows below them. */

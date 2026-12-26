@@ -3,14 +3,19 @@ package com.otusfoss.mail
 import android.app.Application
 import android.content.Context
 import androidx.work.Configuration
+import com.otusfoss.core.accounts.data.SignInClient
+import com.otusfoss.core.accounts.data.fastmail
 import com.otusfoss.core.avatar.FileAvatarStore
 import com.otusfoss.core.jmap.login.AndroidLoginStore
+import com.otusfoss.core.jmap.login.AppLoginOffers
+import com.otusfoss.core.jmap.login.OtusApp
 import com.otusfoss.core.jmap.push.PushSubscriptions
 import com.otusfoss.core.storage.KeystoreTextCipher
 import com.otusfoss.core.storage.PreferenceMap
 import com.otusfoss.core.storage.SealedMapStore
 import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.core.storage.TextCipher
+import com.otusfoss.mail.app.BrowserSignIn
 import com.otusfoss.mail.app.MailDeviceStores
 import com.otusfoss.mail.app.MailPickers
 import com.otusfoss.mail.app.MailPlatform
@@ -61,13 +66,14 @@ open class OtusMailApplication :
             SealedMailCache(SqlMailCache(mailCacheDriver(this, CACHE_DATABASE)), storageCipher),
             // Matches the `files-path` in `res/xml/shared_files.xml`, so Open can lend these files.
             FileDownloadFolder(File(filesDir, "attachments").absolutePath),
+            FileDownloadFolder(File(filesDir, "date-model").absolutePath),
             AndroidNotificationPreviewStore(this),
             imageCache = remoteImageCache,
         )
     }
 
     /** Names kept from the first release so saved accounts keep working. */
-    private val logins: AndroidLoginStore by lazy {
+    internal val logins: AndroidLoginStore by lazy {
         AndroidLoginStore(this, preferencesName = "otus_accounts", keyAlias = "otus.account.credentials")
     }
 
@@ -102,6 +108,7 @@ open class OtusMailApplication :
                     AndroidSavedFiles(this),
                     printer,
                     AndroidAvatarPhotos(photoPicker),
+                    fileExport,
                 ),
             host =
                 MailPlatform(
@@ -115,7 +122,12 @@ open class OtusMailApplication :
                     readBehavior = { behavior.behavior.read },
                     relayTokens = AndroidRelayTokenStore(this),
                     wakeImages = { ImagePrefetchWorker.wake(this, it) },
+                    wakeReminders = { ReminderWorker.wake(this, it) },
                     trackForwards = BuildConfig.CHANNEL == ReleaseChannel.Dev.name,
+                    calendar = AndroidPhoneCalendar(this),
+                    calendarLogins = AppLoginOffers(this, OtusApp.Calendar),
+                    savedBehavior = { behavior },
+                    signIn = browserSignIn(),
                 ),
         )
     }
@@ -130,8 +142,26 @@ open class OtusMailApplication :
 
     val attachmentFiles: AndroidAttachmentFiles by lazy { AndroidAttachmentFiles(this) }
 
+    /** The save dialog needs the activity in front, which attaches itself here. */
+    val fileExport: AndroidFileExport by lazy { AndroidFileExport(this) }
+
     /** The print dialog needs the activity in front, which attaches itself here. */
     val printer: AndroidMessagePrinter by lazy { AndroidMessagePrinter() }
+
+    /** A provider's page opens over the activity in front, which attaches itself here. */
+    val signInBrowser: AndroidSignInBrowser by lazy { AndroidSignInBrowser() }
+
+    /** The waiting sign-in is written before the browser opens, since Android may end Mail behind it. */
+    private fun browserSignIn(): BrowserSignIn =
+        BrowserSignIn(
+            SignInClient(
+                "Otus Mail",
+                redirectScheme = BuildConfig.APPLICATION_ID,
+                declared = listOfNotNull(fastmail(BuildConfig.FASTMAIL_CLIENT_ID)),
+            ),
+            signInBrowser,
+            sealedPreferences("sign_in", commit = true),
+        )
 
     val instantPush: AndroidInstantPush by lazy { AndroidInstantPush(this) }
 
@@ -142,8 +172,11 @@ open class OtusMailApplication :
 
     private val pushStore: StringMapStore by lazy { sealedPreferences("push") }
 
-    /** Work that outlives any screen, such as cache upkeep. It ends with the process. */
-    private val processScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /**
+     * Work that outlives any screen, such as cache upkeep. It ends with the process, and the tests'
+     * application ends it with each test, whose process runs on.
+     */
+    internal val processScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()

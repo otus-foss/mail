@@ -4,14 +4,22 @@ import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.datemodel.data.DateModelFile
+import com.otusfoss.mail.core.dates.domain.DateDecision
+import com.otusfoss.mail.core.dates.domain.MailDateStore
 import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.messages.domain.EmailChangeStore
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
+import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribedStore
+import com.otusfoss.mail.core.newsletters.domain.Unsubscriptions
 import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenRecord
 import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenStore
+import com.otusfoss.mail.core.reminders.domain.Reminder
+import com.otusfoss.mail.core.reminders.domain.ReminderStore
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchFacts
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchFactsStore
@@ -20,6 +28,7 @@ import com.otusfoss.mail.core.remoteimages.domain.PrefetchQueueStore
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchStateStore
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
 import com.otusfoss.mail.core.settings.domain.AddressPinStore
+import com.otusfoss.mail.core.settings.domain.TemplateStore
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.core.storage.StoreSpec
 import com.otusfoss.mail.feature.compose.domain.OutboxStore
@@ -28,16 +37,22 @@ import com.otusfoss.mail.feature.folders.domain.FolderChangeStore
 import com.otusfoss.mail.feature.folders.domain.FolderColorStore
 import com.otusfoss.mail.feature.folders.domain.FolderNudgeStore
 import com.otusfoss.mail.feature.folders.domain.ReadLaterStore
+import com.otusfoss.mail.feature.inbox.domain.SavedView
+import com.otusfoss.mail.feature.inbox.domain.SavedViewStore
 import com.otusfoss.mail.feature.notifications.domain.MailStateStore
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviewStore
 import com.otusfoss.mail.feature.notifications.domain.forgetAccount
 import kotlinx.serialization.json.JsonObject
+import kotlin.time.Instant
 
 /**
  * App-private settings and mail kept on this device only; null where a platform keeps none. The
  * [cache], the [downloads] folder of attachments, and the relay route's [images] stay in memory
  * where a platform has no database, folder, or stores. [relayTokens] holds each image relay's
- * unspent Privacy Pass tokens, which no account owns.
+ * unspent Privacy Pass tokens. No account owns [views], the saved views, or [templates]. [reminders]
+ * bring mail back at a time; see docs/reminders.md. [dates] holds what the user made of a mail's
+ * dates, and [dateModel] is the optional model that finds more of them, which no account owns
+ * either; see docs/dates.md.
  */
 class MailDeviceStores(
     val folders: FolderStores = FolderStores(),
@@ -49,12 +64,22 @@ class MailDeviceStores(
     val downloads: DownloadFolder = InMemoryDownloadFolder(),
     val images: ImageStores = ImageStores(),
     val relayTokens: DeviceStore<String, RelayTokenRecord>? = null,
+    val reminders: DeviceStore<MessageKey, Reminder>? = null,
+    val dates: DeviceStore<MessageKey, DateDecision>? = null,
+    val views: DeviceStore<String, SavedView>? = null,
+    val unsubscribed: DeviceStore<SubscriptionKey, Instant> = DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
+    val templates: DeviceStore<String, String>? = null,
+    val dateModel: DateModelFile = DateModelFile(InMemoryDownloadFolder()),
 ) {
+    /** The mailing lists the user left, which the Read view and the Subscriptions page share. */
+    internal val unsubscriptions by lazy { Unsubscriptions(unsubscribed) }
+
     /**
      * What each store keeps of one login, dropped when its account is removed. Every store that
      * keeps something per login is here; the outbox, the waiting changes, and the waiting drafts
      * forget theirs with the outbox, the change queue, and the device drafts, the waiting folder changes with the
-     * folder repository, and the relay route's [images] with its queue, which owns their lock.
+     * folder repository, the [reminders] with their own keeper, [dates] with theirs, which writes them on
+     * the main thread, and the relay route's [images] with its queue, which owns their lock.
      */
     private val loginScoped: List<(String) -> Unit> =
         listOfNotNull(
@@ -65,6 +90,7 @@ class MailDeviceStores(
             alerts.previews?.let { store -> store::forgetAccount },
             contacts?.let { store -> { loginId: String -> store.update { ContactStore.forget(it, loginId) } } },
             alerts.mailStates?.forgetting { it },
+            unsubscribed.forgetting(SubscriptionKey::accountId),
         )
 
     /** Drops everything these stores keep for [loginId], when its account is removed. */
@@ -79,6 +105,7 @@ class MailDeviceStores(
             open: (name: String, commit: Boolean) -> StringMapStore,
             cache: MailCache,
             downloads: DownloadFolder,
+            models: DownloadFolder,
             notificationPreviews: NotificationPreviewStore? = null,
             imageCache: RemoteImageCache? = null,
         ): MailDeviceStores {
@@ -103,6 +130,12 @@ class MailDeviceStores(
                     imageCache,
                 ),
                 opened(RelayTokenStore),
+                opened(ReminderStore),
+                opened(MailDateStore),
+                opened(SavedViewStore),
+                opened(UnsubscribedStore),
+                opened(TemplateStore),
+                DateModelFile(models),
             )
         }
     }

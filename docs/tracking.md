@@ -1,22 +1,21 @@
 # Package tracking
 
-The Read card shows delivery progress and the estimated arrival above the tracking number.
-Tap **Open tracking** beside the number or the parcel shortcut in the inbox to visit the
-carrier's site. Tap anywhere else on the card to copy the number. Some carriers ask you to paste it
-into a form. Mail keeps the dot in [Planzer Paket](https://www.planzer-paket.ch/de/empfangen/)
+The Read view shows the parcel on a card above the text: the delivery stage and the estimated
+arrival. Tap it to open the tracking number with a copy button, **Open tracking**, and the parcel's
+earlier updates. A delivered parcel is only a word until it is tapped. **Open tracking** and the parcel shortcut in the inbox visit the carrier's site.
+Some carriers ask you to paste the number into a form. Mail keeps the dot in [Planzer Paket](https://www.planzer-paket.ch/de/empfangen/)
 numbers such as `12345.0012345678`.
 
-The dots and label show what the email reported when it arrived. Mail recognizes four stages,
+The stage shows what the email reported when it arrived. Mail recognizes four stages,
 from label creation through transit and local delivery to delivery confirmation. If the stage is
-unclear, Mail hides the dots and label but keeps any estimate. Mail never advances the dots based
+unclear, the card says **Parcel** and keeps any estimate. Mail never advances the stage based
 on an estimated date or a later message.
 
 ## Delivery estimates
 
 The inbox shows the delivery date or range beside the parcel icon, for example **10–12 Dec**.
 If there is no estimate, the button says **Track**.
-The Read card also shows a time window when the email gives one. On narrow screens, Mail can
-omit the weekday to keep the date and time together. Mail reads labelled dates
+The Read view also shows a time window when the email gives one. Mail reads labelled dates
 and the two arrival fields in structured delivery data. It keeps the sender's local clock
 times and uses the day and month order chosen in Settings.
 
@@ -57,6 +56,8 @@ sender as spam apply to the current email. Mute is available for server conversa
   and Order data in JSON-LD and microdata. Mail reads the carrier, tracking number, tracking link,
   delivery event and expected arrival. It can also read the status of an associated order in
   [Gmail's parcel format](https://developers.google.com/workspace/gmail/markup/reference/parcel-delivery).
+  `schemaItems` in `core/messages/data` reads the markup, as it does for
+  [booking data](dates.md#booking-data). Two different numbers in one item give no parcel.
 - Some shops put the number only in a **Track** button. Mail checks the visible button text
   and requires a link that exactly matches one of its own tracking addresses. This also
   requires a known sender. Mail skips shortened links, marketing redirects and hidden buttons.
@@ -67,14 +68,14 @@ sender as spam apply to the current email. Mute is available for server conversa
   parts make identification unreliable, Mail leaves out the shortcut and shows the email as usual.
 - Mail checks the digit when it knows how. Other formats require a known shop or carrier.
   Numbers that fit several carriers also need the carrier's name, domain or tracking link.
-  Conflicting carriers or different parcel numbers hide the strip. See the
+  Conflicting carriers or different parcel numbers hide the card. See the
   [coverage and test examples](tracking-coverage.md).
 
 ## What the checks mean
 
 Mail relies on the receiving server to add its own authentication result first. A server that
 doesn't do this can leave a forged result at the top. Mail excludes known marketplace aliases
-from shop trust, but other shops can still relay a seller's text. A tracking strip cannot
+from shop trust, but other shops can still relay a seller's text. A tracking line cannot
 prove a parcel belongs to the recipient.
 
 Both shortcuts use a fixed HTTPS destination. Only letters and digits can enter the URL. A link in the

@@ -1,6 +1,6 @@
 package com.otusfoss.mail.feature.updates.presentation
 
-import com.otusfoss.mail.feature.updates.domain.ChangeGroup
+import com.otusfoss.core.settings.domain.ChangeGroup
 import com.otusfoss.mail.feature.updates.domain.NightlyBuild
 import com.otusfoss.mail.feature.updates.domain.UpdateInstaller
 import kotlinx.coroutines.test.runTest

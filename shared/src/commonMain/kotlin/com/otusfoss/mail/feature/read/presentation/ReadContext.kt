@@ -4,6 +4,9 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.categories.domain.CategoryPlacement
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.categories.domain.MailCategory
+import com.otusfoss.mail.core.codes.presentation.CodeEnds
+import com.otusfoss.mail.core.dates.presentation.DateEvents
+import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.files.SavedFiles
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -15,11 +18,14 @@ import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.messages.domain.SenderBlocks
 import com.otusfoss.mail.core.messages.presentation.actions.ScheduledActions
 import com.otusfoss.mail.core.messages.presentation.empty
+import com.otusfoss.mail.core.newsletters.domain.Unsubscriptions
+import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.Deliveries
 import com.otusfoss.mail.feature.read.domain.Invites
 import com.otusfoss.mail.feature.read.domain.KnownPeople
+import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.MessagePrinter
 import com.otusfoss.mail.feature.read.domain.Newsletters
@@ -35,7 +41,7 @@ import kotlin.time.Clock
 
 /**
  * What the Read view needs beyond the list's actions: how it [loads] the conversation, the folders
- * of a message, the privacy setting for remote images, the services behind its strips and menu,
+ * of a message, the privacy setting for remote images, the services behind its lines and menu,
  * [effects] for toasts and work that outlives the page, how its pages [display], and who [replies]
  * come from and how they start.
  */
@@ -49,10 +55,14 @@ class ReadContext(
     val replies: ReadReplies,
 )
 
-/** The conversation's [pages], and [content], which loads a page's full body, then with its inline images. */
+/**
+ * The conversation's [pages], [content], which loads a page's full body, then with its inline
+ * images, and [links], which checks where the links in it go.
+ */
 class ReadLoads(
     val pages: ConversationMessages,
     val content: (MailMessage) -> Flow<MessageContent?>,
+    val links: LinkCheck,
 )
 
 /**
@@ -67,31 +77,29 @@ class ReadReplies(
 
 /**
  * How the Read view shows its pages: [showQuotes] tells whether replies show text quoted from
- * earlier messages of the conversation, [zen] whether the view keeps to the message, its control
- * panel, and its bar, which [setZen] saves, and [today] is the day dates are shown against.
+ * earlier messages of the conversation, [today] is the day dates are shown against, and
+ * [codeEnds] says when the one-time codes on its pages end.
  */
 class ReadDisplay(
     val showQuotes: () -> Boolean,
-    val zen: () -> Boolean,
-    val setZen: (Boolean) -> Unit,
     val today: () -> LocalDate = {
         Clock.System
             .now()
             .toLocalDateTime(TimeZone.currentSystemDefault())
             .date
     },
+    val codeEnds: CodeEnds = CodeEnds(),
 )
 
 /**
- * The folders of a message's account as the Read view names them. [cameFrom] is the folders the
- * list shows the message from, which the strips leave out; empty without a folder context.
- * [newFolder] shows the New folder sheet for an account until it runs its `onDismiss`; null where
- * folders cannot be made.
+ * The folders of a message's account as the Read view names them. [newFolder] shows the New folder
+ * sheet for an account until it runs its `onDismiss`; null where folders cannot be made. [oneEach]
+ * says whether the server keeps a message in one folder at a time.
  */
 class ReadFolders(
     val of: (MailMessage) -> List<MessageFolder>,
-    val cameFrom: (MailMessage) -> Set<String>,
     val newFolder: NewFolderSheet?,
+    val oneEach: (MailMessage) -> Boolean = { false },
 )
 
 /**
@@ -120,12 +128,13 @@ class ReadFiles(
 )
 
 /**
- * The services behind the newsletter strip and the ⋯ menu, including the [edits] the view makes,
+ * The services behind the mailing list line and the ⋯ menu, including the [edits] the view makes,
  * [person], what tapping a person or the menu's contact entries open, and the Inbox's
  * [categories]; each is null where none is wired, and without [person] the pills stay plain.
  * [files] handles attachments and printing, [sender] acts on the message's sender, and
- * [deliveries] says which recipients a sent mail did not reach, and [invites] reads and answers
- * the calendar invitations that mail brings.
+ * [deliveries] says which recipients a sent mail did not reach, [invites] reads and answers the
+ * calendar invitations that mail brings, [events] holds the dates the mail names and which of them
+ * are in the calendar, and [reminders] tell why a mail came back.
  */
 class ReadServices(
     val newsletters: Newsletters?,
@@ -137,7 +146,12 @@ class ReadServices(
     val sender: ReadSender,
     val deliveries: Deliveries? = null,
     val invites: Invites? = null,
-)
+    val events: DateEvents = DateEvents(MailDates()),
+    val reminders: Reminders? = null,
+) {
+    /** The dates in mail. */
+    val dates: MailDates get() = events.dates
+}
 
 /**
  * What the Read view does with a message's sender: [blocks] sends their mail to Spam, and [mail]
@@ -170,10 +184,12 @@ class ReadCategories(
 /**
  * The Read view's [toasts], and [launch], which runs work in the process's scope, so an
  * unsubscribe sent once its Undo toast closes still runs after the page, or the activity, has
- * closed. [newsletters] remembers each newsletter strip's step, so a reopened message shows it.
+ * closed. [unsubscriptions] knows which lists the user left, here or on the Subscriptions page, and
+ * [copiedCodes] knows which mails had their code copied.
  */
 class ReadEffects(
     val toasts: ToastState,
     val launch: (suspend () -> Unit) -> Unit,
-    val newsletters: NewsletterSteps,
+    val copiedCodes: CopiedCodes,
+    val unsubscriptions: Unsubscriptions = Unsubscriptions(),
 )

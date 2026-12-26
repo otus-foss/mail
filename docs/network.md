@@ -7,12 +7,15 @@ services the operating system runs on its own.
 
 Android requests the `INTERNET` permission for this
 ([manifest](../androidApp/src/main/AndroidManifest.xml)), and `ACCESS_NETWORK_STATE` to tell
-whether the network is metered or Data Saver is on before it downloads mail ahead. The nightly
+whether the network is metered or Data Saver is on before it downloads mail ahead or goes on with
+an unfinished download of the date model. The nightly
 build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 
 | Destination | Contacted | Default | Can be turned off |
 | --- | --- | --- | --- |
 | The account's JMAP server | Sign-in and all mail work | On | Only by removing the account |
+| Fastmail, `api.fastmail.com` and `www.fastmailusercontent.com` | Sign in with Fastmail, and that account's mail work | Off | Not signing in with Fastmail |
+| A server's authorization server | Looking for sign-in in the browser at setup; that sign-in, token renewal, and account removal | Off | Signing in with an app password stops all but the look at setup |
 | Hosts the user approved at sign-in | API or blob calls the session points there | Off | Not approved means not contacted |
 | Remote content in a message | Opening a message that may load it, with Load images through › Directly | Contacts only | Load images › Never |
 | Message images, through the image relay | New mail syncing, never opening it, with a relay chosen | Off | Load images through › Directly, or Load images › Never |
@@ -26,7 +29,9 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | A UnifiedPush app's server | Android push with that app chosen | Off | Notifications › Off |
 | The APNs bridge and Apple | iOS push with Apple Push chosen | Off | Notifications › Off |
 | `api.github.com` and GitHub downloads | Nightly app launch and update | Nightly only | No; other builds never check |
-| A list's one-click unsubscribe address | A tap on Unsubscribe, when no mail can be sent | — | Not tapping |
+| `api.github.com` and `avatars.githubusercontent.com`, for the contributors | Opening Settings › Contributors | Only when opened | Not opening the page |
+| GitHub downloads, for the date model | Turning on Find more dates | Off | Find more dates switch |
+| A list's one-click unsubscribe address | A tap on Unsubscribe, when no mail can be sent; never for listing | — | Not tapping |
 | Links the user taps | Only on a tap, in another app | — | Not tapping |
 
 ## The JMAP server
@@ -39,23 +44,80 @@ Every account talks to one JMAP server (RFC 8620), at the address typed on the s
   [`JmapServerAddress.kt`](https://github.com/otus-foss/core/blob/main/accounts/src/commonMain/kotlin/com/otusfoss/core/accounts/domain/JmapServerAddress.kt).
 - **When:** on the sign-in page, half a second after the typed address stops changing and looks
   like a host, a request without credentials asks whether it answers like a JMAP server. Then at
-  sign-in, on every inbox, folder, search, read, send, contact, and rule action, and
+  sign-in, on every inbox, folder, search, read, send, contact, and rule action, when
+  [Subscriptions](subscriptions.md) opens or is pulled down, and
   in the background: the Android check about every 15 minutes
   ([`JmapNewMailChecker.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/notifications/data/JmapNewMailChecker.kt)),
   [`OutboxWorker`](../androidApp/src/main/kotlin/com/otusfoss/mail/OutboxWorker.kt) once the network
   is back, push subscription upkeep, and with an image relay chosen
   [`ImagePrefetchWorker`](../androidApp/src/main/kotlin/com/otusfoss/mail/ImagePrefetchWorker.kt) on
   Android and the background refresh on iOS, which find new mail and ask again about queued mail
-  right before its images are fetched. See [JMAP](jmap.md) and [notifications](notifications.md).
+  right before its images are fetched. On Android, while an alert shows, Mail also asks about the
+  alerted mail when it comes on screen and when it finds a change there, to remove the alerts of
+  mail read elsewhere. See [JMAP](jmap.md) and [notifications](notifications.md).
 - **Sends:** nothing but the request itself on the sign-in page's check. After that, the username
-  and password as HTTP Basic on every request, or a stored bearer token
+  and password as HTTP Basic on every request, or the access token of a sign-in with a provider
   ([`JmapAuth.kt`](https://github.com/otus-foss/core/blob/main/jmap/src/commonMain/kotlin/com/otusfoss/core/jmap/JmapAuth.kt)),
   plus everything the user does with their mail: reads, changes, sent messages, uploads,
   contacts, Sieve scripts, and push subscriptions with the push endpoint and its keys.
 - **Off:** only by removing the account.
 
-Mail has no OAuth sign-in flow. `JmapAuth.Bearer` accepts an OAuth access token, but no Mail
-screen obtains one, so no OAuth endpoint is contacted.
+### Sign-in with a provider
+
+On Android, account setup also offers sign-in in the user's browser. Core's
+[decision 0024](https://github.com/otus-foss/core/blob/main/docs/decisions/0024-provider-sign-in.md)
+has the rules.
+
+- **Host:** for Fastmail, the fixed addresses on `api.fastmail.com` in
+  [`ProviderDeclaration.kt`](https://github.com/otus-foss/core/blob/main/accounts/src/commonMain/kotlin/com/otusfoss/core/accounts/data/ProviderDeclaration.kt).
+  For any other server, the authorization server its metadata names, which may be another host.
+- **When:** once a typed server answers like JMAP, Mail reads its OAuth metadata without
+  credentials: `/.well-known/oauth-protected-resource`, then `/.well-known/oauth-authorization-server`.
+  A tap on **Sign in with** registers the app at that server, except at Fastmail, and opens the
+  sign-in page in the browser. After that, Mail asks for tokens once, renews them shortly before they
+  end or when the server rejects one, and revokes them when the account is removed or signed in again.
+- **Sends:** the name Otus Mail, the redirect address, and the permissions it asks for at
+  registration; then the client id with the code and its proof, or with the refresh token. The
+  password is typed in the browser, so Mail never sees it.
+- **Off:** sign in with a server and an app password.
+
+### Reading mail ahead for its dates
+
+With **Find dates in mail** on, the app reads the text of new mail before any list shows it; see
+[reading ahead](dates.md#reading-ahead).
+
+- **When:** in the foreground only, after a list has loaded. **Download mail ahead** › **Never** and
+  Data Saver stop it, and the first pass over older mail waits for an unmetered network.
+- **Sends:** the JMAP server gets `Email/changes` or `Email/query`, then `Email/get` for envelopes,
+  25 mails a request, and `Email/get` for the text parts of those worth reading, 5 a request. When
+  such a request fails as one broken mail can make it fail, its mails are asked one by one, with an
+  `Email/get` of no mail to check that the server still answers. No other host hears of it.
+- **Calendar files:** for mail from a verified sender with a calendar file, the server also gets
+  `CalendarEvent/parse` with its blob id, up to five files a request. A ticket's file costs a few
+  hundred bytes both ways, measured with seven of them. A mail opened or listed asks the same,
+  whatever these settings say, and a file whose server could not be asked is asked about again
+  after a later list load and at the next launch; see [calendar files](dates.md#calendar-files).
+- **Off:** **Find dates in mail** off. **Download mail ahead** › **Never** stops reading mail ahead,
+  not the calendar files of mail already on the device.
+
+What one pass costs one login, measured against the test server with 4,000 bytes of text in each
+mail ([`AheadCostTest`](../shared/src/commonTest/kotlin/com/otusfoss/mail/core/dates/data/AheadCostTest.kt)).
+The bytes are request and response bodies, without HTTP headers and the session.
+While every body fails, a pass sends at most 11 requests. The pass after such an outage sends about
+one request more for each mail the outage left [in doubt](dates.md#reading-ahead).
+
+| Pass | Requests | Bytes |
+| --- | --- | --- |
+| No new mail, after a list loaded | 0 | 0 |
+| No new mail, no list loaded since the last pass | 1 | about 330 |
+| 10 new mails | 4 | about 50 kB |
+| 500 new mails | 125 | about 2.5 MB |
+| First pass over 500 mails | 122 | about 2.5 MB |
+
+A pass asks nothing about new mail when the `Email` state the last list load saved is the one it
+stands at. Mail that holds no date for certain, such as from an unverified sender, costs its
+envelope only. A login more than 500 mails behind reads up to 50 pages of `Email/changes` before it
+turns to `Email/query`.
 
 ### Other hosts the session names
 
@@ -69,6 +131,8 @@ stops. Source:
 
 Blob downloads from these hosts include attachments, inline `cid:` images
 ([`CidImages.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/data/CidImages.kt)),
+the files of a forward or saved draft that moves to another account
+([`JmapAttachmentUploads.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/compose/data/JmapAttachmentUploads.kt)),
 and contact photos stored as blobs
 ([`JmapContactAvatarSource.kt`](https://github.com/otus-foss/core/blob/main/avatar/src/commonMain/kotlin/com/otusfoss/core/avatar/JmapContactAvatarSource.kt)).
 
@@ -84,9 +148,9 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
   **In your contacts** (the default) loads them for contacts, people the user wrote to, and
   allowed senders, but only when the user's own server confirmed the sender: its topmost
   `Authentication-Results` field reports a DMARC pass for the From domain. Anyone can write any
-  From address, so mail that only claims to come from a contact waits for **Show**. **Always**
-  loads them for everyone; **Never** for no one. Mail in Spam never loads them. **Show** on the
-  banner loads them once, and **Always** beside **Hide** appears only for a confirmed sender. Source:
+  From address, so mail that only claims to come from a contact waits for **Show images**. **Always**
+  loads them for everyone; **Never** for no one. Mail in Spam never loads them. **Show images**
+  above the text loads them once. Source:
   [`ReadRules.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/messages/domain/ReadRules.kt),
   [`ReadPages.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/presentation/components/ReadPages.kt).
 - **Sends:** the device's IP address, the URL (which can identify the recipient and act as a read
@@ -107,10 +171,10 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
   WebP, or AVIF, with `blockNetworkLoads` and the content rule list still on. Opening, scrolling,
   or expanding a message only reads the cache and the download states; it never starts, speeds up,
   or retries a download. An image still waiting shows a placeholder that says so and turns into the
-  image when its download finishes; a failed one says it is unavailable. The banner says
-  **Downloading images**, **Images will retry later** (after a failed attempt, such as while the
+  image when its download finishes; a failed one says it is unavailable. The word above the text says
+  **Loading images**, **Images will retry later** (after a failed attempt, such as while the
   relay is down), **Some images failed**, or **Images not downloaded**. Only the user's
-  **Load**, or **Show** on a blocked message, downloads through the relay at once, after a warning
+  tap on that word, or on **Show images** on a blocked message, downloads through the relay at once, after a warning
   that the sender can see when the images are requested; it never falls back to a direct
   connection. `http:` images are never loaded on this route; a tap on one says so. Source:
   [`RelayLook.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/presentation/components/RelayLook.kt),
@@ -129,7 +193,7 @@ loads nothing from the network; the images come from the device. See [image rela
   scheduler fetches, each message 1 to 15 minutes after it was found, one message at a time, in a
   random host order, with up to two retries within a day, after asking the server again whether
   the message still qualifies. On iOS the scheduler is mostly a timer in the open app; see
-  [image relay](image-relay.md#background-limits). The **Load images** banner action in this mode
+  [image relay](image-relay.md#background-limits). Tapping the images word in this mode
   fetches at once through the relay, so the sender sees its timing. Source:
   [`ImagePrefetcher.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/ImagePrefetcher.kt),
   [`JmapImageDiscovery.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/JmapImageDiscovery.kt).
@@ -258,18 +322,50 @@ Only the Android nightly build checks for updates. Other builds never do
   installed version leaves the device; the comparison runs locally.
 - **Off:** not a setting. Install a non-nightly build. See [nightly builds](nightly.md).
 
+## Contributors
+
+**Settings › Contributors** shows who contributed to Otus, with their GitHub avatars
+([`GitHubContributors.kt`](https://github.com/otus-foss/core/blob/main/settings/src/commonMain/kotlin/com/otusfoss/core/settings/data/GitHubContributors.kt)).
+
+- **Host:** `api.github.com`, for `/repos/otus-foss/<repository>/contributors` of `mail`, `calendar`,
+  `core`, and `relay-server`, and `avatars.githubusercontent.com` for each person's picture. An answer
+  cannot name another host for a picture.
+- **When:** only when the page opens, once per run of the app, and again on **Try again** after a failure.
+- **Sends:** the device's IP address and the HTTP client's default headers. No token, account, or setting
+  leaves the device.
+- **Keeps:** nothing on the device. The people and pictures stay in memory until the app stops.
+- **Off:** not a setting. Without opening the page, Mail asks for none of it. **Open GitHub profile** opens
+  `github.com` in the browser, like any [link](#links).
+
+## The date model
+
+**Find more dates** in Settings › Mail behavior downloads the [date model](date-model.md), one file
+of 13.2 MB.
+
+- **Host:** `github.com`, for a release asset of this repository, which GitHub redirects to its
+  download host. The address and the file's SHA-256 are in
+  [`PublishedModel.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/datemodel/domain/PublishedModel.kt).
+- **When:** once, when the switch is turned on, or Find dates in mail while the switch is on, and
+  again when a new version of the app brings a new model. A download that failed is tried again at the
+  next start and when the app comes on screen, only on an unmetered network with Data Saver off.
+- **Sends:** the device's IP address and the HTTP client's default headers. No mail, account, or
+  setting leaves the device; the model runs on it.
+- **Off:** **Find more dates**, which is off by default.
+
 ## Links
 
 Links in a message, a list's unsubscribe page, and other web addresses open outside the app on a
-tap, in whatever app handles them
+tap, or from the sheet that a held or misleading link shows first, in whatever app handles them
 ([`ReadPageBody.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/presentation/components/ReadPageBody.kt)).
 Mail sends nothing to these hosts itself, except the one-click unsubscribe request below.
 
 ## Unsubscribing
 
-A tap on **Unsubscribe** leaves a list by the first route that works
-([`ListUnsubscriber.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/data/ListUnsubscriber.kt)).
-Mail in Spam shows no Unsubscribe.
+A tap on **Unsubscribe**, on an open mail or on the [Subscriptions](subscriptions.md) page, leaves a
+list by the first route that works
+([`ListUnsubscriber.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/newsletters/data/ListUnsubscriber.kt)).
+Mail in Spam shows no Unsubscribe. Listing subscriptions asks only the JMAP server and contacts no
+sender; their avatars follow the Website icons switch like everywhere else.
 
 - **By mail.** A list with a `mailto:` address gets one mail through the JMAP server. The list's
   host never sees the device.
@@ -282,10 +378,11 @@ Mail in Spam shows no Unsubscribe.
     link's `?`, from the address the list reached. The link's subject, body, and further addresses
     are dropped. The mail leaves once the Undo toast closes; the toast does not name the address.
   - **Sent copy:** the mail is filed in Sent like any other, so the list address counts as someone
-    the user wrote to for remote images.
+    the user wrote to for remote images. That list is kept in memory, and after ten minutes it still
+    answers while a new one loads.
 - **One-click request.** When no mail can be sent and the message has
   `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, Mail sends the HTTPS POST of RFC 8058 itself
-  ([`OneClickPost.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/data/OneClickPost.kt)).
+  ([`OneClickPost.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/newsletters/data/OneClickPost.kt)).
   - **Host:** the HTTPS address in the message's `List-Unsubscribe` header, which the sender wrote.
     It must be on port 443 at a public name, without a user or password. Any other address gets
     no request and opens as a web page.

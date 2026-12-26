@@ -28,6 +28,10 @@ internal val PhotoCleaning.title: String
             PhotoCleaning.Never -> "Keep details"
         }
 
+/** The choice as its row shows it, beside a title that already names the details. */
+internal val PhotoCleaning.short: String
+    get() = if (this == PhotoCleaning.Always) "Always remove" else title
+
 internal val PhotoCleaning.description: String
     get() =
         when (this) {

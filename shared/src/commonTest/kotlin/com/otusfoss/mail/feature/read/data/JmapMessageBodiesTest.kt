@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.read.data
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.cache.TrimCutoffs
 import com.otusfoss.mail.core.mail.EmailAddress
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.receivedAt
@@ -127,7 +128,7 @@ class JmapMessageBodiesTest {
             assertNull(content.html)
             assertEquals(text, opened.withContent(content).body, "Replies quote all of it")
             val request = requests.single()
-            assertTrue("\"fetchAllBodyValues\":true" in request, request)
+            assertTrue("\"fetchTextBodyValues\":true" in request, request)
             assertTrue("\"textBody\"" in request && "\"htmlBody\"" in request, request)
         }
 
@@ -186,7 +187,7 @@ class JmapMessageBodiesTest {
             val again = bodies.content(opened).last()
             assertEquals("Kept text", again?.text)
             assertEquals(1, requests.size, "The second open sends nothing")
-            cache.trim(CacheKind.Body, Instant.parse("2026-10-05T00:00:00Z").toEpochMilliseconds())
+            cache.trim(CacheKind.Body, TrimCutoffs(Instant.parse("2026-10-05T00:00:00Z").toEpochMilliseconds()))
             assertTrue(cache.readAll("ada", CacheKind.Body).isEmpty(), "Older bodies can be trimmed")
         }
 
@@ -204,6 +205,8 @@ class JmapMessageBodiesTest {
             assertEquals(2, requests.size, "A copy without an attachments list is not trusted")
             assertTrue("\"attachments\"" in requests.first() && "\"cid\"" in requests.first(), requests.first())
             assertTrue("header:List-Unsubscribe:asURLs" in requests.first(), requests.first())
+            assertTrue("\"from\"" in requests.first(), "A saved body tells who sent it")
+            assertTrue("header:Authentication-Results:asRaw:all" in requests.first(), requests.first())
         }
 
     @Test

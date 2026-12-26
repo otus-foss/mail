@@ -2,19 +2,18 @@ package com.otusfoss.mail.core.mail
 
 import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapType
+import com.otusfoss.core.json.types.toUtcDateOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlin.time.Instant
 
 /** Mailbox objects (RFC 8621, section 2). */
 val MailboxType: JmapType<MailboxObject> = JmapType("Mailbox", JmapCapability.MAIL, MailboxObject.serializer())
 
 /** Email objects (RFC 8621, section 4). */
 val EmailType: JmapType<EmailObject> = JmapType("Email", JmapCapability.MAIL, EmailObject.serializer())
-
-/** Only the mailboxes of each Email, for callers that need nothing else. */
-val EmailFoldersType: JmapType<EmailFolders> = JmapType("Email", JmapCapability.MAIL, EmailFolders.serializer())
 
 /** Identities an account may send as (RFC 8621, section 6). */
 val IdentityType: JmapType<IdentityObject> =
@@ -23,6 +22,10 @@ val IdentityType: JmapType<IdentityObject> =
 /** Submissions that send an Email (RFC 8621, section 7). Mail only creates them, so their objects stay JSON. */
 val EmailSubmissionType: JmapType<JsonObject> =
     JmapType("EmailSubmission", JmapCapability.SUBMISSION, JsonObject.serializer())
+
+/** The account's one vacation reply (RFC 8621, section 8). */
+val VacationResponseType: JmapType<VacationResponseObject> =
+    JmapType("VacationResponse", JmapCapability.VACATION_RESPONSE, VacationResponseObject.serializer())
 
 /**
  * Email properties the inbox requests for each row (RFC 8621, section 4.1). Recipients and ids let
@@ -53,8 +56,12 @@ val EMAIL_PROPERTIES =
         AUTHENTICATION_RESULTS_PROPERTY,
     ) + CATEGORY_HEADER_PROPERTIES
 
-/** The Email properties [EmailFolders] reads. */
-val EMAIL_FOLDERS_PROPERTIES = listOf("id", "mailboxIds")
+/**
+ * The Email properties that tell where a mail is, who sent it, and when it came, which the
+ * background reads before it asks for any body.
+ */
+val ENVELOPE_PROPERTIES =
+    listOf("id", "mailboxIds", "keywords", "from", "receivedAt", AUTHENTICATION_RESULTS_PROPERTY)
 
 /** Mailbox properties folders request (RFC 8621, section 2). */
 val MAILBOX_PROPERTIES =
@@ -133,7 +140,7 @@ data class EmailObject(
     @SerialName(LIST_UNSUBSCRIBE_PROPERTY)
     val listUnsubscribe: List<String>? = null,
     /** `List-Unsubscribe=One-Click` when the list takes the RFC 8058 one-click POST. */
-    @SerialName("header:List-Unsubscribe-Post:asText")
+    @SerialName(LIST_UNSUBSCRIBE_POST_PROPERTY)
     val listUnsubscribePost: String? = null,
     /** The list's name and id, such as `Weekly digest <weekly.example.org>` (RFC 2919). */
     @SerialName(LIST_ID_PROPERTY)
@@ -174,7 +181,22 @@ data class EmailObject(
     val giteaReason: String? = null,
     @SerialName(FORGEJO_PROPERTY)
     val forgejoReason: String? = null,
+    /** The Message-IDs of the messages this one answers. */
+    val inReplyTo: List<String>? = null,
+    /** The whole message's media type, raw, such as `multipart/report` for a delivery report. */
+    @SerialName(CONTENT_TYPE_PROPERTY)
+    val contentType: String? = null,
+    /** Where failure notices go, raw; `<>` on a message that is itself such a notice. */
+    @SerialName(RETURN_PATH_PROPERTY)
+    val returnPath: String? = null,
 ) {
+    /**
+     * When this email arrived, the one reading of its [receivedAt] (section 4.1.2.1) every feature
+     * uses; null when the server sent something that is not a date. A list row asks for it several
+     * times, so it is read once.
+     */
+    internal val received: Instant? by lazy(LazyThreadSafetyMode.PUBLICATION) { receivedAt.toUtcDateOrNull() }
+
     /** Whether a mailing list or newsletter sent it. */
     val fromList: Boolean
         get() = listId != null || !listUnsubscribe.isNullOrEmpty()
@@ -190,29 +212,35 @@ data class EmailObject(
                 .map { it.email.trim() }
                 .filter { it.isNotEmpty() }
                 .distinct()
+
+    /**
+     * The To and Cc addresses with the [deliveredAddresses], which name the user's own address for
+     * Bcc and list mail. Complete only on an email that was asked for [DELIVERY_PROPERTIES].
+     */
+    val alertRecipients: List<String>
+        get() = (to.orEmpty() + cc.orEmpty()).map { it.email } + deliveredAddresses
 }
 
 /** The `Email/get` properties that read a mailing list's headers, which mark newsletters. */
 const val LIST_ID_PROPERTY = "header:List-Id:asText"
 const val AUTHENTICATION_RESULTS_PROPERTY = "header:Authentication-Results:asRaw:all"
 const val LIST_UNSUBSCRIBE_PROPERTY = "header:List-Unsubscribe:asURLs"
+const val LIST_UNSUBSCRIBE_POST_PROPERTY = "header:List-Unsubscribe-Post:asText"
 
 /** The `Email/get` properties that read the delivery headers behind [EmailObject.deliveredAddresses]. */
 const val DELIVERED_TO_PROPERTY = "header:Delivered-To:asAddresses:all"
 const val ORIGINAL_TO_PROPERTY = "header:X-Original-To:asAddresses:all"
+val DELIVERY_PROPERTIES = listOf(DELIVERED_TO_PROPERTY, ORIGINAL_TO_PROPERTY)
+
+/** The `Email/get` properties that, beside `Auto-Submitted`, tell automatic mail by [EmailObject.isAutomatic]. */
+const val CONTENT_TYPE_PROPERTY = "header:Content-Type:asRaw"
+const val RETURN_PATH_PROPERTY = "header:Return-Path:asRaw"
 
 /** One header field as the message has it (RFC 8621, section 4.1.3). */
 @Serializable
 data class EmailHeader(
     val name: String = "",
     val value: String = "",
-)
-
-/** The mailboxes an Email is in, without its other properties. */
-@Serializable
-data class EmailFolders(
-    val id: String,
-    val mailboxIds: Map<String, Boolean> = emptyMap(),
 )
 
 @Serializable
@@ -252,20 +280,12 @@ data class IdentityObject(
     val htmlSignature: String = "",
 )
 
-/** Only the thread of each Email, to find the rest of a conversation (RFC 8621, section 3). */
-val EmailThreadType: JmapType<EmailThread> = JmapType("Email", JmapCapability.MAIL, EmailThread.serializer())
-
+/** The dates are UTC and the server replies from [fromDate] until just before [toDate]; null leaves a side open. */
 @Serializable
-data class EmailThread(
-    val id: String,
-    val threadId: String = "",
-)
-
-/** A conversation's Emails, oldest first (RFC 8621, section 3). */
-val ThreadType: JmapType<ThreadObject> = JmapType("Thread", JmapCapability.MAIL, ThreadObject.serializer())
-
-@Serializable
-data class ThreadObject(
-    val id: String,
-    val emailIds: List<String> = emptyList(),
+data class VacationResponseObject(
+    val isEnabled: Boolean = false,
+    val fromDate: String? = null,
+    val toDate: String? = null,
+    val textBody: String? = null,
+    val htmlBody: String? = null,
 )

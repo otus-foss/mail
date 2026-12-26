@@ -45,7 +45,7 @@ internal class ContactsState(
     var loading by mutableStateOf(false)
         private set
 
-    /** Something to tell the user once, such as a failed load. */
+    /** Something to tell the user once, such as a saved file. */
     var notice by mutableStateOf<String?>(null)
 
     /** A vCard file picked for import, waiting for the user to confirm it. */
@@ -125,7 +125,6 @@ internal class ContactsState(
                 if (snapshot == null) repository.cached()?.let(::show)
                 val loaded = repository.load()
                 show(loaded)
-                if (loaded.failedLogins.isNotEmpty() && loaded.cards.isEmpty()) notice = "Couldn’t load your contacts."
                 sync.flush(::flushed, ::sent)
             } finally {
                 loading = false

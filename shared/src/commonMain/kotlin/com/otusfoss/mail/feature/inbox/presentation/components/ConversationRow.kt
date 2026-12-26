@@ -11,20 +11,25 @@ import androidx.compose.ui.platform.LocalUriHandler
 import com.otusfoss.core.avatar.ui.presentation.toChipAvatar
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactContentRow
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactRowText
+import com.otusfoss.core.designsystem.mail.inbox.components.RowEnd
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_content_copy
 import com.otusfoss.core.designsystem.resources.symbol_local_shipping
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
+import com.otusfoss.core.designsystem.shared.controls.elements.openLink
 import com.otusfoss.core.designsystem.shared.people.components.PersonBadge
 import com.otusfoss.core.designsystem.shared.people.elements.BadgedAvatar
-import com.otusfoss.core.designsystem.shared.rows.components.EntryNeighbors
+import com.otusfoss.core.designsystem.shared.rows.components.EntryTaps
 import com.otusfoss.core.designsystem.shared.rows.components.RowSelection
+import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
+import com.otusfoss.mail.core.codes.presentation.components.offers
 import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
+import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.pictured
 import com.otusfoss.mail.core.messages.presentation.components.SenderAvatar
-import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.core.tracking.domain.Shipment
 import com.otusfoss.mail.core.tracking.presentation.dateLabel
 import com.otusfoss.mail.feature.inbox.presentation.ConversationRowModel
@@ -34,9 +39,11 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * One conversation in a list, drawn from its prepared [model]. A selected row shows a check in
  * place of the sender's avatar and its badge; a null [selection] means the list is not selecting.
- * [neighbors] rounds the card less where other rows touch it. A row with a one-time code ends its
- * second line with the code as a quick use; a tap copies it, says "Copied" for a moment, and runs
- * [onCodeCopied]. A shipping notice can use the same spot to open tracking.
+ * A row with a one-time code ends its second line with the code as a quick use; a tap copies it,
+ * says "Copied" for a moment, and runs [onCodeCopied]. Once the code has ended the row shows what it
+ * shows for other mail. A shipping notice can use the same spot to open tracking. Else a date the mail
+ * names takes it, and a tap runs [onDate]; while the list is selecting it selects, as the rest of the
+ * row does. Holding the row, and touching its avatar, does what [hold] says.
  */
 @Composable
 fun ConversationRow(
@@ -44,9 +51,9 @@ fun ConversationRow(
     model: ConversationRowModel,
     modifier: Modifier = Modifier,
     selection: RowSelection? = null,
-    neighbors: EntryNeighbors = EntryNeighbors(),
-    onLongClick: (() -> Unit)? = null,
+    hold: RowHold? = null,
     onCodeCopied: () -> Unit = {},
+    onDate: (DatedMail) -> Unit = {},
     onClick: () -> Unit,
 ) {
     val copyCode = rememberCodeCopy()
@@ -58,34 +65,43 @@ fun ConversationRow(
     val shipment = rememberCachedShipment(message, model.shipment, model.cachedShipment)
     val codeAction =
         model.code?.let { code ->
-            if (copied) {
-                UiAction(COPIED, Res.drawable.symbol_check) {}
-            } else {
-                UiAction(code.shown, Res.drawable.symbol_content_copy) {
-                    copyCode(code)
-                    copied = true
-                    onCodeCopied()
-                }
+            val offered = model.codeEnds.offers(message, code)
+            val copy = {
+                copyCode(code)
+                copied = true
+                onCodeCopied()
+            }
+            // "Copied" stays for its moment, also when the code ends meanwhile.
+            when {
+                copied -> UiAction(COPIED, Res.drawable.symbol_check) {}
+                offered -> UiAction(code.shown, Res.drawable.symbol_content_copy, onClick = copy)
+                else -> null
             }
         }
+    val pill = rememberRowDatePill(message, model.dates)
     val text =
         when {
-            codeAction != null -> model.text.copy(quickUse = codeAction)
+            codeAction != null -> model.text.copy(end = RowEnd.QuickUse(codeAction))
+
+            // A mail that came back already says why, and a row shows one mark.
+            message.returnedLine != null -> model.text
+
             shipment != null -> model.text.withTracking(shipment)
+
+            pill != null -> model.text.withDate(pill) { if (selection == null) onDate(pill.dated) else onClick() }
+
             else -> model.text
         }
     CompactContentRow(
         text = text,
         read = model.read,
-        onClick = onClick,
+        taps = EntryTaps(onClick, hold?.onHold, hold?.label, hold?.onSelect),
         modifier = modifier,
         selection = selection,
-        neighbors = neighbors,
         size = model.size,
-        onLongClick = onLongClick,
     ) {
         BadgedAvatar(model.badge?.let { badge -> { PersonBadge(badge.toChipAvatar()) } }) {
-            SenderAvatar(message.sender, size = model.size.avatarSize)
+            SenderAvatar(message.pictured, size = EntryTokens.avatarSize)
         }
     }
 }
@@ -95,11 +111,13 @@ private fun CompactRowText.withTracking(shipment: Shipment): CompactRowText {
     val handler = LocalUriHandler.current
     val estimate = shipment.expectedArrival?.dateLabel(LocalDateFormatter.current)
     return copy(
-        quickUse =
-            UiAction(estimate ?: "Track", Res.drawable.symbol_local_shipping) {
-                openLink(handler::openUri, shipment.url)
-            },
-        quickUseDescription = if (estimate == null) "Track package" else "Track package, expected $estimate",
+        end =
+            RowEnd.QuickUse(
+                UiAction(estimate ?: "Track", Res.drawable.symbol_local_shipping) {
+                    openLink(handler::openUri, shipment.url)
+                },
+                if (estimate == null) "Track package" else "Track package, expected $estimate",
+            ),
     )
 }
 

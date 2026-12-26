@@ -1,14 +1,10 @@
 package com.otusfoss.mail
 
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -46,14 +42,6 @@ class SwipeActionsTest {
     private fun waitForSwipe(label: String) {
         compose.waitForNode(offers(label))
     }
-
-    private fun offers(label: String) =
-        SemanticsMatcher("offers $label") { node ->
-            node.config
-                .getOrNull(SemanticsActions.CustomActions)
-                .orEmpty()
-                .any { it.label == label }
-        }
 
     private fun updates(): List<String> = server.calls.filter { "Email/set" in it }
 
@@ -130,7 +118,7 @@ class SwipeActionsTest {
         compose.onNodeWithText("Delete").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Swipe left").performScrollTo().performClick()
         compose.onNodeWithText("Archive").performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Archive").assertIsDisplayed()
         compose.onNodeWithText("Mark as read when opened").performScrollTo().performClick()
 

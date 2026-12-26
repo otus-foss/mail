@@ -24,9 +24,24 @@ sealed interface SidebarPin {
         override val storageValue = "conversations"
     }
 
+    /** The mail that waits to come back to the Inbox, from every folder. */
+    data object Reminders : SidebarPin {
+        override val storageValue = "reminders"
+    }
+
+    /** Every account's newsletters; not a mailbox, but it sits with them in the sidebar. */
+    data object Subscriptions : SidebarPin {
+        override val storageValue = "subscriptions"
+    }
+
     /** Every login's contacts; not a mailbox, but it sits with them in the sidebar. */
     data object Contacts : SidebarPin {
         override val storageValue = "contacts"
+    }
+
+    /** The mail with a date still coming, from every folder. It shows while Find dates in mail is on. */
+    data object Upcoming : SidebarPin {
+        override val storageValue = "upcoming"
     }
 
     /** Each account's folder with [role], such as `sent` (RFC 8621, section 2). */
@@ -43,18 +58,30 @@ sealed interface SidebarPin {
         override val storageValue = FOLDER_PREFIX + key.joinToString(PATH_SEPARATOR) { it.escaped() }
     }
 
+    /** The user's saved view with [id]; its name lives with the view. */
+    data class View(
+        val id: String,
+    ) : SidebarPin {
+        override val storageValue = "$VIEW_PREFIX$id"
+    }
+
     companion object {
-        /** Inbox, Read later and Conversations, then the system folders in the order the sidebar always listed them. */
+        /**
+         * Inbox, Read later, Conversations, Reminders and Subscriptions, then the system folders in the
+         * order the sidebar always listed them, Contacts, and Upcoming.
+         */
         val defaults: List<SidebarPin> =
-            listOf(Inbox, ReadLater, Conversations) +
+            listOf(Inbox, ReadLater, Conversations, Reminders, Subscriptions) +
                 MailboxRole.combined.map(::Role) +
-                Contacts
+                Contacts +
+                Upcoming
 
         /**
          * Pins added to [defaults] after layouts were saved. A layout saved before one of them pins it
          * once; after that the user's choice stays. The Inbox was always shown before it became a pin.
          */
-        val introduced: List<SidebarPin> = listOf(Contacts, Inbox, Role(MailboxRole.Scheduled))
+        val introduced: List<SidebarPin> =
+            listOf(Contacts, Inbox, Role(MailboxRole.Scheduled), Reminders, Subscriptions, Upcoming)
 
         /** [pins] saved as one value without commas or line breaks, so it fits one layout line. */
         fun encode(pins: List<SidebarPin>): String = pins.joinToString(SEPARATOR) { it.storageValue }
@@ -72,9 +99,13 @@ sealed interface SidebarPin {
                 value == Inbox.storageValue -> Inbox
                 value == ReadLater.storageValue -> ReadLater
                 value == Conversations.storageValue -> Conversations
+                value == Reminders.storageValue -> Reminders
+                value == Subscriptions.storageValue -> Subscriptions
                 value == Contacts.storageValue -> Contacts
+                value == Upcoming.storageValue -> Upcoming
                 value.startsWith(ROLE_PREFIX) -> MailboxRole.of(value.removePrefix(ROLE_PREFIX))?.let(::Role)
                 value.startsWith(FOLDER_PREFIX) -> folder(value.removePrefix(FOLDER_PREFIX))
+                value.startsWith(VIEW_PREFIX) -> View(value.removePrefix(VIEW_PREFIX))
                 else -> null
             }
 
@@ -89,6 +120,7 @@ sealed interface SidebarPin {
         private const val PATH_SEPARATOR = "/"
         private const val ROLE_PREFIX = "role:"
         private const val FOLDER_PREFIX = "folder:"
+        private const val VIEW_PREFIX = "view:"
     }
 }
 

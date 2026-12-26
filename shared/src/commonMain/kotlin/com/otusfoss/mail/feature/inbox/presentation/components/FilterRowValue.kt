@@ -15,7 +15,6 @@ import com.otusfoss.mail.feature.inbox.presentation.key
 /** What a row of the main page shows at its end, whether the user [set] it, and how it is [spoken]. */
 internal data class FilterRowValue(
     val text: String,
-    val set: Boolean,
     val spoken: String = text,
 )
 
@@ -24,8 +23,8 @@ internal fun accountValue(
     draft: InboxFilters,
     options: FilterOptions,
 ): FilterRowValue =
-    draft.account?.let { id -> FilterRowValue(options.account(id)?.name ?: id, set = true) }
-        ?: FilterRowValue("All", set = false)
+    draft.account?.let { id -> FilterRowValue(options.accountName(id)) }
+        ?: FilterRowValue("All")
 
 /**
  * "Any", the folders a search starts from among [defaultFolders], "All folders" once a search
@@ -45,14 +44,14 @@ internal fun foldersValue(
                 draft.allFolders -> "All folders"
                 else -> "Any"
             }
-        return FilterRowValue(text, set = changed)
+        return FilterRowValue(text)
     }
     val names = folders.map { options.folderLabel(it).name }
     val others = folders.size - 1
     return when {
-        others == 0 -> FilterRowValue(names.first(), set = changed)
-        !changed && names.distinct().size == 1 -> FilterRowValue(names.first(), set = false)
-        else -> FilterRowValue("${names.first()} +$others", set = changed, spoken = "${names.first()} and $others more")
+        others == 0 -> FilterRowValue(names.first())
+        !changed && names.distinct().size == 1 -> FilterRowValue(names.first())
+        else -> FilterRowValue("${names.first()} +$others", spoken = "${names.first()} and $others more")
     }
 }
 
@@ -66,6 +65,10 @@ internal fun dateValue(
     dateFormatter: DateFormatter,
 ): String = (date as? DateFilter.Range)?.let { rangeLabel(it, dateFormatter) } ?: date.label
 
+/** A chosen account's name, or its id while the page does not list it. */
+internal fun FilterOptions.accountName(id: String): String =
+    account(id)?.name ?: if (gone.account(id)) "Missing account" else id
+
 /** A chosen folder's label, telling it apart from folders of the same name. */
 internal fun FilterOptions.folderLabel(ref: FolderRef): FolderLabel =
-    labels[ref.key] ?: FolderLabel(folder(ref.key)?.name ?: "Folder")
+    labels[ref.key] ?: FolderLabel(if (gone.folder(ref)) "Missing folder" else "Folder")

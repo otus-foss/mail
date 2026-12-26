@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.mail.core.mailbox.AccountFolders
+import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.feature.folders.presentation.FoldersState
 import com.otusfoss.mail.feature.sidebar.presentation.pinnableMailboxes
@@ -26,10 +27,18 @@ internal fun launchPage(choice: SidebarPin): MailPage =
         SidebarPin.Inbox -> MailPage.Inbox
         SidebarPin.ReadLater -> MailPage.ReadLater
         SidebarPin.Conversations -> MailPage.Conversations
+        SidebarPin.Reminders -> MailPage.Reminders
+        SidebarPin.Subscriptions -> MailPage.Subscriptions
         SidebarPin.Contacts -> MailPage.Contacts
+        SidebarPin.Upcoming -> MailPage.Upcoming
         is SidebarPin.Role -> combinedPage(choice.role)
         is SidebarPin.Folder -> MailPage.Shared(choice.key)
+        is SidebarPin.View -> MailPage.View(choice.id)
     }
+
+/** The chosen start page, or the Inbox while it is Upcoming and Find dates in mail is off. */
+internal val MailBehavior.startChoice: SidebarPin
+    get() = sidebar.startPage.takeIf { read.findDates || it != SidebarPin.Upcoming } ?: SidebarPin.Inbox
 
 /**
  * The page on screen, which Mail opens as [launchPage] of [start]. A recreated activity, as after a
@@ -46,12 +55,18 @@ internal fun rememberPage(start: SidebarPin): MutableState<MailPage> {
 
 /**
  * The page Mail opens on for [choice] once [accounts] have loaded: the sidebar mailbox's page, or
- * the Inbox when no account has that mailbox any more, such as a renamed folder.
+ * the Inbox when no account has that mailbox any more, such as a renamed folder. A view's page
+ * needs no account, and leaves for the Inbox itself once the view is gone.
  */
 internal fun startPage(
     choice: SidebarPin,
     accounts: List<AccountFolders>,
-): MailPage = if (pinnableMailboxes(accounts).any { it.pin == choice }) launchPage(choice) else MailPage.Inbox
+): MailPage =
+    if (choice is SidebarPin.View || pinnableMailboxes(accounts).any { it.pin == choice }) {
+        launchPage(choice)
+    } else {
+        MailPage.Inbox
+    }
 
 /**
  * Opens Inbox through [show] when the first folder load of this launch finds that no account has
@@ -84,8 +99,12 @@ internal val MailPage.pin: SidebarPin?
             MailPage.Inbox -> SidebarPin.Inbox
             MailPage.ReadLater -> SidebarPin.ReadLater
             MailPage.Conversations -> SidebarPin.Conversations
+            MailPage.Reminders -> SidebarPin.Reminders
+            MailPage.Subscriptions -> SidebarPin.Subscriptions
             MailPage.Contacts -> SidebarPin.Contacts
+            MailPage.Upcoming -> SidebarPin.Upcoming
             is MailPage.Combined -> SidebarPin.Role(role)
             is MailPage.Shared -> SidebarPin.Folder(key)
+            is MailPage.View -> SidebarPin.View(id)
             else -> null
         }

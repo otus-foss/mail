@@ -53,6 +53,7 @@ class ScheduledFilingTest {
             val server = FakeSubmissionServer(mapOf("held" to setOf("se")), listOf(pending("held", NOW + 20.seconds)))
             server.file(scheduled = null)
             assertTrue(server.folderChanges.isEmpty() && server.updates.isEmpty())
+            assertEquals(1, server.calls.size, "One request finds that there is nothing to file")
         }
 
     @Test

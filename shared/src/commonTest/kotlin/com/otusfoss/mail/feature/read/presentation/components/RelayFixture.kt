@@ -20,8 +20,10 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
-import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
+import com.otusfoss.mail.feature.read.domain.LinkCheck
+import com.otusfoss.mail.feature.read.presentation.CopiedCodes
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
@@ -86,8 +88,12 @@ internal class RelayFixture {
         route: ImageRoute,
         relay: ReadRelay,
     ) = ReadContext(
-        ReadLoads(ConversationMessages { listOf(it) }, content = { flowOf(null) }),
-        ReadFolders(of = { emptyList() }, cameFrom = { emptySet() }, newFolder = null),
+        ReadLoads(
+            ConversationMessages { ConversationPages(listOf(it), complete = true) },
+            content = { flowOf(null) },
+            LinkCheck { null },
+        ),
+        ReadFolders(of = { emptyList() }, newFolder = null),
         ReadPrivacy({ setting }, { emptyList() }, KnownPeople { emptySet() }, {}, { route }, relay),
         ReadServices(
             newsletters = null,
@@ -98,8 +104,8 @@ internal class RelayFixture {
             categories = null,
             sender = ReadSender(blocks = null),
         ),
-        ReadEffects(toasts, launch = { work += it }, NewsletterSteps()),
-        ReadDisplay(showQuotes = { false }, zen = { false }, setZen = {}),
+        ReadEffects(toasts, launch = { work += it }, CopiedCodes()),
+        ReadDisplay(showQuotes = { false }),
         ReadReplies(OwnAddresses(emptyMap()), onCompose = {}),
     )
 
@@ -145,6 +151,8 @@ internal class RelayFixture {
             url: String,
             image: CachedImage,
         ) = false
+
+        override suspend fun bytes(loginId: String) = 0L
 
         override suspend fun forget(loginId: String) = true
 

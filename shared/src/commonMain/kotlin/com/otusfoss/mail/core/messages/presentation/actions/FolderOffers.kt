@@ -20,6 +20,22 @@ internal fun MessageActions.offerFiling(
     action: BarButton,
 ): OfferedAction? = offerMoves(messages, action.label, action.label, action) { shortcutTarget(it, shortcut) }
 
+/**
+ * Files each message into its account's Archive. One that is on a list only for a reminder or a
+ * ticket, which would not hold it otherwise, only leaves the list and stays in its folder.
+ */
+internal fun MessageActions.offerArchive(messages: List<MailMessage>): OfferedAction? {
+    val runs =
+        messages.mapNotNull { message ->
+            putAway(message)
+                ?: shortcutTarget(message, MailboxRole.Archive)?.let { archive -> { moves.onMove(message, archive) } }
+        }
+    if (runs.isEmpty()) return null
+    return OfferedAction(MailAction.Archive.label, MailAction.Archive.symbol, OfferEffect.Leaves) {
+        runs.forEach { it() }
+    }
+}
+
 /** Opens the Move to sheet with the folders every message can move to, all from one account. */
 internal fun MessageActions.offerMove(
     messages: List<MailMessage>,

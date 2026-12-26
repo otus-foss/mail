@@ -7,9 +7,12 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso
 import com.otusfoss.mail.app.App
 import com.otusfoss.mail.core.settings.domain.MailBehavior
@@ -55,7 +58,7 @@ class MessageActionsTest {
         compose.onNodeWithContentDescription("More actions").performClick()
         // Background syncs can reload the message, so its read state may settle a moment late.
         compose.waitFor { compose.onAllNodesWithText(label).fetchSemanticsNodes().size == 1 }
-        compose.onNodeWithText(label).performClick()
+        compose.onNodeWithText(label).performScrollTo().performClick()
     }
 
     private fun lastUpdate(): String {
@@ -102,7 +105,8 @@ class MessageActionsTest {
         val afterArchive = server.calls.indexOfFirst { "Email/set" in it }
         compose.waitFor { server.calls.drop(afterArchive).any { "Mailbox/get" in it } }
         compose.waitForIdle()
-        assertTrue(server.calls.drop(afterArchive).none { "Email/query" in it })
+        // Reading ahead for dates queries too, by when mail arrived, which no list does.
+        assertTrue(server.calls.drop(afterArchive).none { "Email/query" in it && "\"after\"" !in it })
         compose.onNodeWithText("Welcome").assertDoesNotExist()
     }
 
@@ -161,8 +165,21 @@ class MessageActionsTest {
     fun aRefusedMarkIsUndoneAndReported() {
         server.refuseUpdates = true
         openMessage(MailBehavior(read = ReadBehavior(markReadOnOpen = false)))
-        chooseFromMenu("Flag")
-        compose.waitForText("Couldn't change the message")
+        compose.onNodeWithContentDescription("More actions").performClick()
+        compose.onNodeWithText("Flag").performScrollTo()
+        // The toast closes on its timer, which an idle wait would run out.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Flag").performClick()
+        compose.waitFor {
+            compose.mainClock.advanceTimeByFrame()
+            compose
+                .onAllNodesWithText(
+                    "Couldn't change the message",
+                    substring = true,
+                ).fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        compose.mainClock.autoAdvance = true
         assertTrue(menuOffers("Flag"))
         assertFalse(menuOffers("Unflag"))
     }
@@ -179,14 +196,14 @@ class MessageActionsTest {
     }
 
     @Test
-    fun theAlsoInStripsFoldersSheetAddsTheConversationToATickedFolder() {
+    fun theFoldersSheetAddsTheConversationToATickedFolder() {
         server.alsoIn += "r"
         openMessage(MailBehavior(read = ReadBehavior(markReadOnOpen = false)))
-        // The inbox is the folder the message was opened from, so the strip names only Receipts.
-        compose.waitForText("Also in")
-        compose.onNodeWithText("Also in").performClick()
-        compose.onNode(hasText("Amazon") and hasClickAction()).performClick()
-        compose.onNode(hasContentDescription("Done") and hasClickAction()).performClick()
+        compose.onNodeWithContentDescription("Show details", substring = true).performClick()
+        compose.onAllNodes(hasText("Receipts", substring = true) and hasClickAction()).onFirst().performClick()
+        // The sheet is over the panel, which offers the folder too.
+        compose.onAllNodes(hasText("Amazon") and hasClickAction()).onLast().performClick()
+        compose.onNode(hasText("Done") and hasClickAction()).performClick()
         val add = lastUpdate()
         // The whole conversation goes in one call, each email adding only the ticked folder.
         assertTrue(add, "\"update\":{\"m1\":{\"mailboxIds/z\":true}}" in add)

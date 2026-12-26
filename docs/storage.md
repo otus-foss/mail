@@ -10,16 +10,25 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
 - Mailboxes, with their counts.
 - Emails with the properties a list row shows, and the smaller member emails a conversation counts.
 - Threads, as lists of email ids.
-- Bodies of opened messages: their text and HTML body values. The Inbox and each opened folder
-  page also save the bodies of their first 20 rows ahead, each up to 256 kB, so they open without a
-  download and offline. Settings › Mail
+- Bodies of opened messages: the values of their text and HTML body parts, never the content of an
+  attached file, a text file's neither. The Inbox and each opened folder page also save the bodies
+  of their first 20 rows ahead, so they open without a download and offline. A body with more than
+  256 kB of text waits until it is opened; the size of images and files does not count, since their
+  content does not come with a body. Settings › Mail
   behavior › **Download mail ahead** limits that to networks that are not metered or turns it off,
   and Android's Data Saver stops it whatever the setting.
 - Address books and contact cards of every account the login reaches, by account and id.
-- Sync values per login, such as the `Email` and `Thread` states and the loaded listings, and
-  each contacts account's name, sharing, and `AddressBook` and `ContactCard` states.
+- Sync values per login, such as the `Email` and `Thread` states and the loaded listings, where
+  [reading ahead](dates.md#reading-ahead) stands, and each contacts account's name, sharing, and
+  `AddressBook` and `ContactCard` states.
 - The Inbox category of each listed email, with its reasons and the classifier's version; see
   [categories](categories.md).
+- What the device found in each saved body, and in each mail it
+  [read ahead](dates.md#reading-ahead) without keeping the body: its dates, the verified sender's
+  registrable domain, the finder's version, the blob id of a calendar file with what the server
+  read in it, and the version of the [date model](date-model.md) that judged it; see
+  [dates](dates.md#what-is-kept).
+- The newsletter mail the last [Subscriptions](subscriptions.md) load found, replaced by each one.
 - Each login's identities with their signatures, so Write offers the From addresses and signs a
   message offline, and Settings › Signatures lists them. A load that the server answers replaces
   them; one it does not answer returns the kept ones.
@@ -32,6 +41,8 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
 `SqlMailCache` keeps the cache in one SQLite database through SQLDelight. The schema is in
 `shared/src/commonMain/sqldelight/com/otusfoss/mail/core/cache/`. Every read and write runs on
 `Dispatchers.IO`, and each `write {}` is one transaction, so a failed write saves nothing.
+A read of up to 500 ids is one query without a transaction: on Android every transaction starts as a
+write, so a read in one would wait for a sync that is saving.
 
 - Android opens `otus_mail_sealed_cache.db` in the app's private databases folder. The manifest
   sets `allowBackup="false"` and its backup and data extraction rules exclude every domain, so
@@ -41,8 +52,8 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   use stays.
 - Tests, previews, and any platform without a driver use `InMemoryMailCache`.
 
-The device stores beside the cache, such as the outbox, waiting mail and contact changes, and
-folder settings, use the same split. Android keeps them in shared preferences, which the backup
+The device stores beside the cache, such as the outbox, waiting mail and contact changes, folder
+settings, and the newsletters the user left (account, list or sender, and when), use the same split. Android keeps them in shared preferences, which the backup
 rules leave out. iOS keeps each in a JSON file, `FileMapStore`, in `Application Support/stores`.
 That folder is marked to stay out of backups and its files take the protection class
 `NSFileProtectionCompleteUntilFirstUserAuthentication`. User defaults would be backed up, so the
@@ -59,9 +70,13 @@ serves the cache, every store, and the image cache.
   before it is written, and opens them when they are read. Logins, kinds, ids, and received times
   stay readable, because the database finds and trims rows by them; subjects, addresses, bodies,
   contacts, sync states, and list contents do not. Each text is tied to its login, kind, and id, so
-  a row copied over another does not open.
-- `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts, waiting
-  contact changes, folder settings, address pins, mail states, push subscriptions, and the image
+  a row copied over another does not open. A list's rows are opened and decoded in chunks that run
+  in parallel, off the UI thread (`mapInParallel`). A write is sealed before its transaction opens.
+- `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
+  [reminders](reminders.md), waiting contact changes, folder settings, address pins, saved views,
+  the [dates](dates.md) the user changed, removed, put away, or put in the calendar, where
+  [reading ahead](dates.md#reading-ahead) stands, mail states, templates, push subscriptions, a
+  sign-in that waits for the browser, and the image
   relay's queue, states, and data count, whose image addresses name the recipient to senders, and
   its unspent Privacy Pass tokens, which are written at once. A store is kept as one sealed value,
   so its keys are hidden too. The own relay's static token is a credential and lives apart, like
@@ -77,7 +92,8 @@ serves the cache, every store, and the image cache.
   invalidated; what waited for the server in a store is then lost with it. While the Keystore or
   Keychain only fails to answer, as on iOS before the first unlock, the cipher uses a key for that
   process and leaves the saved one alone, and each store keeps that process's writes in memory, so
-  they never replace what waited.
+  they never replace what waited. A template or a changed date is not kept that way: saving it fails,
+  as it does when the device is full.
 
 What is not encrypted: downloaded attachments and contact avatars, which are files (see below), the
 plain settings such as the theme, the Mail behavior, and the notification preview choices, the
@@ -110,7 +126,7 @@ each one from the account's `downloadUrl` (RFC 8620, section 6.2) through Core's
 its write, so a file of any size downloads without the JMAP client's 16 MiB response limit. A
 server that sends more than the size the message gives for the part, its decoded size (RFC 8621,
 section 4.1.4), is stopped, so it cannot fill the disk. A part whose size the server gives as 0
-or leaves out is stopped at the 256 MiB budget for unkept files. The read view's strip skips
+or leaves out is stopped at the 256 MiB budget for unkept files. The Read view skips
 the thumbnail of an image without a size, so a thumbnail never downloads more than 2 MiB.
 
 - `core/files/DownloadFolder` is the contract, and `FileDownloadFolder` keeps it on disk on both
@@ -135,6 +151,10 @@ the thumbnail of an image without a size, so a thumbnail never downloads more th
 - Tests, previews, and any platform without a folder use `InMemoryDownloadFolder`.
 
 The files are not encrypted beyond the platform's own storage protection.
+
+The [date model](date-model.md#the-switch-and-the-file) is one file in a `DownloadFolder` of its
+own, `date-model` beside `attachments` on both platforms. It holds nothing of the user's mail and
+belongs to no account, so removing an account leaves it.
 
 ## Remote images on the device
 
@@ -228,8 +248,8 @@ more.
 - Android keeps the queue in the `otus_mail_pending_changes` shared preferences file, written at
   once, and `OutboxWorker` sends it once the network is back. iOS keeps it in a file, described
   below.
-- Removing an account drops its changes, before its login is deleted and again after, so a change
-  made in between does not wait for the same account to be added again. Deleting, muting, and
+- Removing an account drops its changes once its login is deleted. A removal that stops before that,
+  such as when the app closes, leaves the account signed in with everything that waits. Deleting, muting, and
   newsletter cleanup still need the server at once.
 
 A draft waits too. `DeviceDrafts` wraps the server's drafts: a save the server cannot be reached
@@ -253,8 +273,9 @@ or a send made with that id acts on the server's copy the draft replaces, if it 
   remembered for the life of the process.
 - Files attached while offline are not uploaded, so they are not part of the waiting draft; Write
   tells the user when it keeps a draft on the device without those files.
-- Removing an account drops its waiting drafts, after a question that
+- Removing an account drops its waiting drafts in the same way, after a question that
   [counts them](compose.md#outbox).
+- Each id a draft gets is told to a `DraftFollower`, so its [reminder](reminders.md) stays with it.
 
 Folder renames, moves, and new orders wait in `JmapFolderRepository`, in the `pending_folders`
 store, each as the `Mailbox/set` update it would have sent; see [folders](folders.md#folders).
@@ -262,7 +283,8 @@ A server that cannot be reached or asks to be tried later (HTTP 408, 429, 502 to
 that is not JMAP, such as a captive portal's, or a sign-in the user must fix keeps a change
 waiting, as does a `maxConcurrentRequests` limit. An answer that says nothing clear, such as
 HTTP 500 or `serverFail`, keeps it for three tries in a process. A refusal drops it, and so does
-the third unclear failure; either way the next load reads every folder again. Removing an account drops them.
+the third unclear failure; either way the next load reads every folder again. Removing an account drops them
+once its login is deleted.
 
 Contact changes wait in `ContactSync` the same way. A new card is kept as sent before it goes.
 When that request gets no answer, the server may have stored the card anyway, so the next try
@@ -288,9 +310,33 @@ already in the target book counts as that card, like a matching address.
 
 ## Retention and removal
 
-At each start the app removes cached bodies and Inbox categories of mail received more than 90 days
-ago (`trimCache` in `app/MailCacheUpkeep.kt`). Opening such a message fetches its body again, and a
-list that shows it sorts it again. The other kinds stay until sync replaces or destroys them.
+Mail stays on the server. Settings › Mail behavior › **Storage** sets, for each account, how long the
+device keeps message bodies after the server received them: 30 days, 90 days (the default), 1 year,
+or everything. The choice is saved with the other Mail behavior settings under `keep_mail`, one line
+per login, and only when it differs from the default. Removing the account drops it.
+
+At each start the app removes the cached bodies and Inbox categories of mail older than its account
+keeps (`trimCache` in `app/MailCacheUpkeep.kt`). Choosing a shorter time does the same when the
+choice sheet closes. A longer time keeps from then on and downloads nothing. Opening a trimmed
+message fetches its body again, and a list that shows it sorts it again.
+
+Records of a mail's dates have times of their own, whatever an account keeps: one that only tells
+of a code goes 90 days after its mail arrived, and the others five years later. The user's changes to
+dates go 90 days after the last day they named, five years later for a removal, once the record of
+their mail is gone too; see [dates](dates.md#how-long). A list that finds the server no longer has a
+dated mail removes its record and body.
+
+What a trim leaves:
+
+- Every other kind: mailboxes, list rows, threads, contacts, and sync states stay until sync
+  replaces or destroys them, so lists still open offline.
+- Mail without a received time, and mail dated in the future, since neither is known to be old.
+- The body of a mail with a file the user keeps offline, since the file opens only from its mail.
+  It goes at the next trim after the file is removed.
+- The bodies of an account with such files while the cipher's key lasts only this process, since
+  what they hold cannot be read then.
+- The bodies a list saves ahead for its first 20 rows, even when they are older. They come back
+  when that list loads, and go again at the next trim.
 
 The same start-up trim, `AttachmentRetention.trim`, deletes `.partial` files that an earlier process left, and downloaded
 attachments that are not kept offline and were last used more than 7 days ago. Opening or
@@ -309,6 +355,22 @@ starts a new generation and keeps its cached mail.
 If credential deletion or its preceding cleanup fails, the retained login can start new cache
 operations again. Requests from before the attempted removal remain canceled and cannot write
 into the restored account generation. A completed removal stays inactive.
+
+## What Storage counts
+
+The page shows each account's **Mail** and **Attachments**, measured off the main thread when it
+opens and after a trim (`storageUse` in `app/MailStorage.kt`). A count that fails, also because the
+saved logins cannot be read, keeps the sizes shown before.
+
+- **Mail** is the bytes of the account's cached objects and values as they are stored, which is
+  sealed, plus its relay images.
+- **Attachments** is the size of its downloaded files, kept or not. How long mail stays does not
+  change them; they follow the rules above.
+
+The database file itself does not shrink when rows go: SQLite keeps the free pages and fills them
+again. So the page adds up the stored rows instead, which falls as soon as they are removed. The
+count leaves out keys, indexes, free pages, and the small device stores, so Android's own app size
+reads higher.
 
 ## Storage failures
 

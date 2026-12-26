@@ -21,17 +21,22 @@ internal class RecoveringMailCache(
         loginId: String,
         kind: CacheKind,
         ids: Collection<String>,
-    ): Map<String, String> = reading { read(loginId, kind, ids) }
+    ): Map<String, String> = recovering { read(loginId, kind, ids) }
 
     override suspend fun readAll(
         loginId: String,
         kind: CacheKind,
-    ): Map<String, String> = reading { readAll(loginId, kind) }
+    ): Map<String, String> = recovering { readAll(loginId, kind) }
+
+    override suspend fun ids(
+        loginId: String,
+        kind: CacheKind,
+    ): Set<String> = recovering { ids(loginId, kind) }
 
     override suspend fun value(
         loginId: String,
         key: String,
-    ): String? = reading { value(loginId, key) }
+    ): String? = recovering { value(loginId, key) }
 
     override suspend fun write(
         loginId: String,
@@ -40,8 +45,11 @@ internal class RecoveringMailCache(
 
     override suspend fun trim(
         kind: CacheKind,
-        epochMillis: Long,
-    ): Unit = access { trim(kind, epochMillis) }
+        cutoffs: TrimCutoffs,
+        spared: Map<String, SparedObject>,
+    ): Unit = access { trim(kind, cutoffs, spared) }
+
+    override suspend fun sizes(): Map<String, Long> = recovering { sizes() }
 
     override suspend fun forget(loginId: String) {
         lock.withLock {
@@ -50,19 +58,17 @@ internal class RecoveringMailCache(
         }
     }
 
-    /**
-     * A read takes no turn behind the writes, so an opened message never waits for a list sync to
-     * be saved; the storage itself keeps a read and a write apart.
-     */
-    private suspend fun <T> reading(operation: suspend MailCache.() -> T): T = recovering(false, operation)
-
     private suspend fun <T> access(
         reportWriteFailure: Boolean = false,
         operation: suspend MailCache.() -> T,
     ): T = lock.withLock { recovering(reportWriteFailure, operation) }
 
+    /**
+     * A read calls this without a turn behind the writes, so an opened message never waits for a list
+     * sync to be saved; the storage itself keeps a read and a write apart.
+     */
     private suspend fun <T> recovering(
-        reportWriteFailure: Boolean,
+        reportWriteFailure: Boolean = false,
         operation: suspend MailCache.() -> T,
     ): T {
         val used = active
@@ -70,12 +76,11 @@ internal class RecoveringMailCache(
             used.operation()
         } catch (unavailable: CacheStorageException) {
             if (unavailable.transient || used !== disk) throw unavailable
-            val result = memory().operation()
+            // Every caller that finds the disk broken gets the same memory cache in its place.
+            active = fallback
+            val result = fallback.operation()
             if (reportWriteFailure) throw unavailable
             result
         }
     }
-
-    /** Puts the memory cache in the broken disk's place; every caller that finds it broken gets the same one. */
-    private fun memory(): MailCache = fallback.also { active = it }
 }

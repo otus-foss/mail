@@ -1,17 +1,9 @@
 package com.otusfoss.mail.core.mail
 
-import com.otusfoss.core.json.types.toUtcDateOrNull
 import kotlin.time.Instant
 
 /**
- * When this email arrived, the one reading of its `receivedAt` (RFC 8621, section 4.1.2.1) every
- * feature uses; null when the server sent something that is not a date.
- */
-internal val EmailObject.received: Instant?
-    get() = receivedAt.toUtcDateOrNull()
-
-/**
- * [received] for a load that cannot go on without it. Throws [IllegalArgumentException], which
+ * [EmailObject.received] for a load that cannot go on without it. Throws [IllegalArgumentException], which
  * [com.otusfoss.core.jmap.jmapDecoding] reads as data the server got wrong.
  */
 internal val EmailObject.receivedTime: Instant

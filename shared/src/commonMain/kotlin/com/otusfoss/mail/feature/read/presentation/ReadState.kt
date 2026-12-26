@@ -2,16 +2,20 @@ package com.otusfoss.mail.feature.read.presentation
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.memberMailboxes
+import com.otusfoss.mail.core.messages.domain.threadMailboxes
 import com.otusfoss.mail.core.messages.presentation.EditObserver
 import com.otusfoss.mail.core.messages.presentation.MailEdit
 import com.otusfoss.mail.core.messages.presentation.empty
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.domain.Participant
 
 /**
@@ -39,6 +43,16 @@ sealed interface ReadSheet {
 
     /** Why the Inbox shows the conversation where it does, and where its sender's mail goes. */
     data object Category : ReadSheet
+
+    /** Where the date on the line came from, and what can be done with it. */
+    data class Date(
+        val dated: DatedMail,
+    ) : ReadSheet
+
+    /** Puts the date of [dated] in the calendar. */
+    data class AddDate(
+        val dated: DatedMail,
+    ) : ReadSheet
 }
 
 /**
@@ -61,11 +75,25 @@ class ReadState(
     var loaded by mutableStateOf(false)
         private set
 
-    /** The thread strip grown into the list of messages. */
-    var threadOpen by mutableStateOf(false)
+    /** Whether the server gave the pages, so that an email of the row they lack is gone. */
+    private var complete by mutableStateOf(false)
 
-    /** The page's invite grown into the day it falls on. */
-    var inviteOpen by mutableStateOf(false)
+    /** The emails of pages an edit reached, so that one it took away does not come back from the row. */
+    private val edited = mutableSetOf<String>()
+
+    /** The line grown over the page, if any. */
+    internal var grown by mutableStateOf<GrownReadLine?>(null)
+
+    /** The lines the user opened in place, such as a page's files. */
+    internal val openLines = OpenLines()
+
+    /** The pages whose code the user copied since the mail opened, which keep it with its next step. */
+    internal val copiedCodes = mutableStateSetOf<String>()
+
+    private val scrolls = mutableMapOf<String, PageScroll>()
+
+    /** Where [page] is scrolled to. */
+    internal fun scroll(page: MailMessage): PageScroll = scrolls.getOrPut(page.id, ::PageScroll)
 
     var sheet by mutableStateOf<ReadSheet?>(null)
 
@@ -83,26 +111,38 @@ class ReadState(
 
     /**
      * Takes the conversation's pages, with the [edits] their load may have missed; a failed or
-     * empty load keeps the ones shown. Returns the index of the page that was on screen before the
-     * screen was recreated, if it is still there.
+     * empty load keeps the ones shown. Returns the index of the page that was on screen before
+     * the screen was recreated, if it is still there.
      */
     fun showPages(
-        found: List<MailMessage>?,
+        found: ConversationPages?,
         edits: List<MailEdit> = emptyList(),
     ): Int? {
-        if (!found.isNullOrEmpty()) pages = found
+        if (found != null && found.pages.isNotEmpty()) {
+            pages = found.pages
+            complete = found.complete
+        }
         edits.forEach(::apply)
         loaded = true
         return pages.indexOfFirst { it.id == shownId }.takeIf { it >= 0 }
     }
 
-    /** Each email's mailboxes by Email id: the loaded pages', else the [row]'s listed emails'. */
-    fun mailboxes(row: MailMessage): Map<String, Set<String>> =
-        if (loaded) {
-            pages.filter { it.emailId.isNotEmpty() }.associate { it.emailId to it.location.mailboxIds }
-        } else {
-            row.memberMailboxes
-        }
+    /**
+     * Each email's mailboxes by Email id, newest first: the pages', and, unless the server gave
+     * them, those of the [row]'s listed emails that no page is.
+     */
+    fun mailboxes(row: MailMessage): Map<String, Set<String>> = pagedWith(row.memberMailboxes)
+
+    /**
+     * [mailboxes] with every email of the thread the [row] knows, listed or not. The date line
+     * picks its date from these.
+     */
+    fun threadMailboxes(row: MailMessage): Map<String, Set<String>> = pagedWith(row.threadMailboxes)
+
+    private fun pagedWith(listed: Map<String, Set<String>>): Map<String, Set<String>> {
+        val paged = pages.filter { it.emailId.isNotEmpty() }.associate { it.emailId to it.location.mailboxIds }
+        return if (complete) paged else paged.withListed(listed, gone = edited - paged.keys)
+    }
 
     /**
      * Shows each edit of the pages' emails at once, wherever it was made, such as Mark read from
@@ -130,6 +170,7 @@ class ReadState(
         val hit = pages.withIndex().filter { it.value.emailId in edit.emailIds }
         if (hit.isEmpty()) return
         before[edit] = hit
+        edited += hit.map { it.value.emailId }
         pages = pages.mapNotNull { if (it.emailId in edit.emailIds) change(it) else it }.ifEmpty { pages }
     }
 
@@ -145,16 +186,11 @@ class ReadState(
             }
     }
 
-    /** Folds the message list or the invite's day; false when neither was open. */
+    /** Folds the grown line; false when none was open. */
     fun back(): Boolean {
-        if (!threadOpen && !inviteOpen) return false
-        foldStrips()
+        if (grown == null) return false
+        grown = null
         return true
-    }
-
-    fun foldStrips() {
-        threadOpen = false
-        inviteOpen = false
     }
 
     companion object {
@@ -167,20 +203,53 @@ class ReadState(
     }
 }
 
-/** The newsletter strip: before unsubscribing, after it, and after archiving the older mail too. */
-enum class NewsletterStep { Subscribed, Unsubscribed, Archived }
+/**
+ * The line that covers the page while it is open: which [kind], and the [top] it grows from, in pixels
+ * from the window's top.
+ */
+internal data class GrownReadLine(
+    val kind: Kind,
+    val top: Float,
+) {
+    enum class Kind { History, Invite }
+}
 
-/** How far each message's newsletter strip got, by message id, while the app runs. */
+/** A line that opens in place and pushes the text down. */
+internal enum class PageLine { Files, PinnedFiles, Parcel, Delivery }
+
+/** Which lines are open, by the message or conversation they belong to. */
 @Stable
-class NewsletterSteps {
-    private val steps = mutableStateMapOf<String, NewsletterStep>()
+internal class OpenLines {
+    private val open = mutableStateListOf<Pair<String, PageLine>>()
 
-    fun of(message: MailMessage): NewsletterStep = steps[message.id] ?: NewsletterStep.Subscribed
+    fun isOpen(
+        id: String,
+        line: PageLine,
+    ): Boolean = (id to line) in open
 
-    fun set(
-        message: MailMessage,
-        step: NewsletterStep,
+    fun toggle(
+        id: String,
+        line: PageLine,
     ) {
-        steps[message.id] = step
+        if (!open.remove(id to line)) open += id to line
+    }
+
+    fun close(
+        id: String,
+        line: PageLine,
+    ) {
+        open.remove(id to line)
+    }
+}
+
+/** The mails whose one-time code the user copied, while the app runs, so a reopened one no longer leads with it. */
+@Stable
+class CopiedCodes {
+    private val ids = mutableStateSetOf<String>()
+
+    operator fun contains(message: MailMessage): Boolean = message.id in ids
+
+    operator fun plusAssign(message: MailMessage) {
+        ids += message.id
     }
 }

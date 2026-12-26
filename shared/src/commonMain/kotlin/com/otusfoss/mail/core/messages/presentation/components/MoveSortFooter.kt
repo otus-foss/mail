@@ -10,12 +10,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetControlInset
 import com.otusfoss.core.designsystem.shared.rows.elements.Caption
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
 import com.otusfoss.core.designsystem.shared.selection.components.ValuePicker
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
+import com.otusfoss.mail.core.messages.presentation.SortChoice
 
 /**
  * The condition a new rule will use, pinned below the folders while the sort pill is on. Nothing
@@ -24,29 +26,37 @@ import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 @Composable
 internal fun MoveSortFooter(sorting: MoveSorting) {
     val future = sorting.future ?: return
-    val chosen = sorting.rule ?: return
+    val rule = sorting.rule
     var choosing by rememberSaveable { mutableStateOf(false) }
+    LineSlot(rule) { chosen -> NewRule(chosen, onChange = { choosing = true }) }
+    if (choosing && rule != null) {
+        ChoiceSheet(
+            "Sort mail that",
+            ChoiceOptions(future.choices, rule),
+            row = { ChoiceRow(it.value, it.detail, keyword = it.keyword) },
+            onSelect = sorting.onChoose,
+            onDismiss = { choosing = false },
+            footnote = future.account?.let { "Becomes a rule in $it." },
+        )
+    }
+}
+
+@Composable
+private fun NewRule(
+    chosen: SortChoice,
+    onChange: () -> Unit,
+) {
     Column(
-        Modifier.padding(SheetTokens.inset),
+        Modifier.sheetControlInset().padding(bottom = SheetTokens.inset),
         verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
     ) {
         Caption("New rule", RowTextInset)
         ValuePicker(
             chosen.value,
-            { choosing = true },
+            onChange,
             Modifier.fillMaxWidth(),
             keyword = chosen.keyword,
             avatar = chosen.person?.chipAvatar,
-        )
-    }
-    if (choosing) {
-        ChoiceSheet(
-            "Sort mail that…",
-            ChoiceOptions(future.choices, chosen),
-            row = { ChoiceRow(it.value, it.detail, person = it.person?.namedByAddress, keyword = it.keyword) },
-            onSelect = sorting.onChoose,
-            onDismiss = { choosing = false },
-            footnote = future.account?.let { "Becomes a rule in $it." },
         )
     }
 }

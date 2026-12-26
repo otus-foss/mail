@@ -5,12 +5,17 @@ import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.storage.storedName
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.files.StoredKey
+import com.otusfoss.mail.core.settings.domain.KeepMail
+import com.otusfoss.mail.core.settings.domain.MailBehavior
+import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 class MailCacheUpkeepTest {
@@ -40,6 +45,8 @@ class MailCacheUpkeepTest {
                 put(CacheKind.Email, "old", "old", (now - 91.days).toEpochMilliseconds())
                 put(CacheKind.Category, "old", "old", (now - 91.days).toEpochMilliseconds())
                 put(CacheKind.Category, "recent", "recent", (now - 89.days).toEpochMilliseconds())
+                put(CacheKind.Dates, "old", "old", (now - 91.days).toEpochMilliseconds())
+                put(CacheKind.Dates, "ahead", "ahead", (now + 30.days).toEpochMilliseconds())
             }
 
             MailServices(stores = MailDeviceStores(cache = cache)).trimCache(now)
@@ -47,6 +54,65 @@ class MailCacheUpkeepTest {
             assertEquals(setOf("recent"), cache.readAll("ada", CacheKind.Body).keys)
             assertEquals(setOf("recent"), cache.readAll("ada", CacheKind.Category).keys)
             assertEquals(setOf("old"), cache.readAll("ada", CacheKind.Email).keys)
+            assertEquals(setOf("ahead"), cache.readAll("ada", CacheKind.Dates).keys)
+        }
+
+    @Test
+    fun eachAccountKeepsItsMailAsLongAsChosen() =
+        runTest {
+            val now = Instant.parse("2026-10-18T12:00:00Z")
+            val cache = InMemoryMailCache()
+            val logins = listOf("month", "default", "year", "all")
+            logins.forEach { login ->
+                cache.write(login) {
+                    for (age in listOf(30, 90, 365)) {
+                        put(CacheKind.Body, "at $age", "on the edge", (now - age.days).toEpochMilliseconds())
+                        val past = now - age.days - 1.milliseconds
+                        put(CacheKind.Body, "past $age", "past it", past.toEpochMilliseconds())
+                    }
+                }
+            }
+            val choices =
+                mapOf("month" to KeepMail.Month, "year" to KeepMail.Year, "all" to KeepMail.Everything)
+
+            services(cache, MailBehavior(keepMail = choices)).trimCache(now)
+
+            suspend fun kept(login: String) = cache.readAll(login, CacheKind.Body).keys
+            assertEquals(setOf("at 30"), kept("month"))
+            assertEquals(setOf("at 30", "past 30", "at 90"), kept("default"))
+            assertEquals(setOf("at 30", "past 30", "at 90", "past 90", "at 365"), kept("year"))
+            assertEquals(6, kept("all").size)
+        }
+
+    @Test
+    fun aMailWithAWrongDateStaysUnlessItsDateSaysItIsOld() =
+        runTest {
+            val now = Instant.parse("2026-10-18T12:00:00Z")
+            val cache = InMemoryMailCache()
+            cache.write("ada") {
+                put(CacheKind.Body, "undated", "no received time")
+                put(CacheKind.Body, "future", "a clock ahead", (now + 4_000.days).toEpochMilliseconds())
+                put(CacheKind.Body, "epoch", "a clock at zero", 0)
+            }
+
+            services(cache).trimCache(now)
+
+            assertEquals(setOf("undated", "future"), cache.readAll("ada", CacheKind.Body).keys)
+        }
+
+    @Test
+    fun removingAnAccountDropsItsChoiceAndNoOtherOne() =
+        runTest {
+            val logins = InMemoryLoginStore()
+            logins.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
+            val behavior =
+                MailBehaviorState(
+                    initial = MailBehavior(keepMail = mapOf("ada" to KeepMail.Year, "bob" to KeepMail.Month)),
+                )
+
+            MailServices(logins, host = MailPlatform(savedBehavior = { behavior })).accounts.remove("ada")
+
+            assertEquals(mapOf("bob" to KeepMail.Month), behavior.behavior.keepMail)
         }
 
     @Test
@@ -83,4 +149,43 @@ class MailCacheUpkeepTest {
 
             assertEquals(setOf("kept", "recent"), downloads.entries().map { it.key.id }.toSet())
         }
+
+    @Test
+    fun mailStaysAsLongAsAFileOfItIsKeptOffline() =
+        runTest {
+            val now = Instant.parse("2026-10-18T12:00:00Z")
+            val logins = InMemoryLoginStore()
+            logins.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
+            val cache = InMemoryMailCache()
+            cache.write("ada") {
+                listOf("kept", "opened").forEach { blob ->
+                    val file = """{"blobId": "$blob", "name": "report.pdf"}"""
+                    val email = """{"id": "$blob", "receivedAt": "2025-10-18T12:00:00Z", "attachments": [$file]}"""
+                    put(CacheKind.Body, blob, email, (now - 365.days).toEpochMilliseconds())
+                }
+            }
+            val downloads = InMemoryDownloadFolder { now.toEpochMilliseconds() }
+            val keys = listOf("kept", "opened").map { StoredKey(storedName("ada"), storedName("$it/report.pdf")) }
+            keys.forEach { key -> downloads.write(key, "report.pdf") { append -> append(byteArrayOf(1)) } }
+            downloads.setKept(keys.first(), kept = true)
+            val services = MailServices(logins, stores = MailDeviceStores(cache = cache, downloads = downloads))
+
+            services.trimCache(now)
+            assertEquals(setOf("kept"), cache.readAll("ada", CacheKind.Body).keys)
+
+            downloads.delete(keys.first())
+            services.trimCache(now)
+            assertEquals(emptySet(), cache.readAll("ada", CacheKind.Body).keys)
+        }
+
+    private fun services(
+        cache: MailCache,
+        behavior: MailBehavior = MailBehavior(),
+    ): MailServices {
+        val state = MailBehaviorState(initial = behavior)
+        return MailServices(
+            stores = MailDeviceStores(cache = cache),
+            host = MailPlatform(savedBehavior = { state }),
+        )
+    }
 }

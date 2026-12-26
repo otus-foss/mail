@@ -1,22 +1,22 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import com.otusfoss.core.dateformat.clockTime
-import com.otusfoss.core.designsystem.mail.read.components.DayBlock
 import com.otusfoss.core.designsystem.mail.read.components.InviteAnswerOption
 import com.otusfoss.core.designsystem.mail.read.components.InviteAnswers
 import com.otusfoss.core.designsystem.mail.read.components.InviteCalendarLabel
 import com.otusfoss.core.designsystem.mail.read.components.InviteContent
-import com.otusfoss.core.designsystem.mail.read.components.InviteDay
-import com.otusfoss.core.designsystem.mail.read.components.InviteFit
 import com.otusfoss.core.designsystem.mail.read.components.InviteFooter
 import com.otusfoss.core.designsystem.mail.read.components.InviteLine
 import com.otusfoss.core.designsystem.mail.read.components.InviteStep
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
+import com.otusfoss.core.designsystem.shared.day.components.DayBlock
+import com.otusfoss.core.designsystem.shared.day.components.InviteDay
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
+import com.otusfoss.mail.core.calendars.presentation.components.tint
 import com.otusfoss.mail.feature.read.domain.DayEvent
+import com.otusfoss.mail.feature.read.domain.DayFit
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
-import com.otusfoss.mail.feature.read.domain.InviteCalendar
 import com.otusfoss.mail.feature.read.domain.InviteKind
 import com.otusfoss.mail.feature.read.domain.dayFit
 import com.otusfoss.mail.feature.read.presentation.InviteCardState
@@ -24,6 +24,7 @@ import com.otusfoss.mail.feature.read.presentation.InviteDates
 import com.otusfoss.mail.feature.read.presentation.clock
 import com.otusfoss.mail.feature.read.presentation.label
 import com.otusfoss.mail.feature.read.presentation.lines
+import com.otusfoss.mail.feature.read.presentation.shortLabel
 import com.otusfoss.mail.feature.read.presentation.shownTitle
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -35,6 +36,7 @@ internal fun InviteCardState.content(dates: InviteDates): InviteContent {
         InviteKind.Cancelled -> {
             InviteContent(
                 invite.organizer?.let { "Cancelled by $it" } ?: "Cancelled",
+                detail = null,
                 listOf(InviteLine(time, struck = true)),
                 calendarLabel().takeIf { invite.stored },
                 fit = null,
@@ -43,13 +45,40 @@ internal fun InviteCardState.content(dates: InviteDates): InviteContent {
         }
 
         InviteKind.Over -> {
-            val lines = listOfNotNull(invite.place, "This event is over").map { InviteLine(it) }
-            InviteContent(time, lines, calendar = null, fit = null, footer = null)
+            val lines = listOfNotNull(time, invite.place).map { InviteLine(it) }
+            InviteContent(
+                "This event is over",
+                dates.start(invite.time),
+                lines,
+                calendar = null,
+                fit = null,
+                footer = null,
+            )
         }
 
         InviteKind.Invitation, InviteKind.Event -> {
-            InviteContent(time, invite.lines(dates).map { InviteLine(it) }, calendarLabel(), fit(), footer())
+            val lines = invite.lines(dates).map { InviteLine(it) }
+            val detail = detail()
+            val calendar = calendarLabel(asDetail = detail == null && unsent == null)
+            InviteContent(time, detail, lines, calendar, fit(), footer())
         }
+    }
+}
+
+/**
+ * The few words under the time: an overlap, that it moved, or that the time is free. Without any, the
+ * calendar it is in or would go to takes their place.
+ */
+private fun InviteCardState.detail(): String? {
+    if (unsent != null) return null
+    val events = invite.day?.takeIf { !invite.decided && !invite.time.allDay }
+    val fit = events?.let { dayFit(invite.time, it) }
+    return when {
+        fit is DayFit.Overlaps -> fit.shortLabel
+        invite.movedFrom != null && !invite.decided -> "Moved"
+        events != null -> "Free"
+        invite.kind == InviteKind.Event && invite.stored -> "Added"
+        else -> null
     }
 }
 
@@ -58,7 +87,7 @@ private fun InviteCardState.footer(): InviteFooter =
         unsent != null -> InviteStep(UiAction("Try again", onClick = ::retry), note = "Your answer wasn't sent")
         invite.kind == InviteKind.Invitation -> InviteAnswers(InviteAnswer.entries.map { answerOption(it) })
         invite.stored -> removal()
-        else -> InviteStep(UiAction("Add to calendar", onClick = ::add))
+        else -> InviteStep(UiAction("Add", onClick = ::add))
     }
 
 private fun InviteCardState.answerOption(answer: InviteAnswer): InviteAnswerOption {
@@ -66,19 +95,20 @@ private fun InviteCardState.answerOption(answer: InviteAnswer): InviteAnswerOpti
     return InviteAnswerOption(answer.label(chosen), chosen) { answer(answer) }
 }
 
-private fun InviteCardState.removal() = InviteStep(UiAction("Remove from calendar", onClick = ::remove))
+private fun InviteCardState.removal() = InviteStep(UiAction("Remove", onClick = ::remove))
 
 /** The calendar, which opens the picker only when the event could go to another. */
-private fun InviteCardState.calendarLabel(): InviteCalendarLabel {
+private fun InviteCardState.calendarLabel(asDetail: Boolean = false): InviteCalendarLabel {
     val pick = { picking = true }.takeIf { invite.calendars.any { it != invite.calendar } }
-    return InviteCalendarLabel(invite.calendar.name, invite.calendar.tint, pick)
+    return InviteCalendarLabel(invite.calendar.name, invite.calendar.tint, pick, asDetail)
 }
 
 /** How it fits into the day, which matters only until the user decided. */
-private fun InviteCardState.fit(): InviteFit? {
-    val events = invite.day?.takeIf { !invite.decided } ?: return null
-    return dayFit(invite.time, events)?.let { InviteFit(it.label, FolderColor.nearest(it.event.color)) }
-}
+private fun InviteCardState.fit(): String? =
+    invite.day
+        ?.takeIf { !invite.decided }
+        ?.let { dayFit(invite.time, it) }
+        ?.label
 
 /** The day the invite unfolds into; null when it has none to show or nothing is left to decide. */
 internal val Invite.dayView: InviteDay?
@@ -95,9 +125,6 @@ internal val Invite.dayView: InviteDay?
 /** Whether the user settled it. A declined invite is decided too, but keeps its outline in the day. */
 private val Invite.decided: Boolean
     get() = if (kind == InviteKind.Invitation) answer != null else stored
-
-internal val InviteCalendar.tint: FolderColor
-    get() = FolderColor.nearest(color)
 
 /** This event within [date], cut at its midnights. */
 private fun DayEvent.block(

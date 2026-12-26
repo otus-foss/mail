@@ -80,9 +80,7 @@ class ComposeActionsTest {
                                     MessageScreen(
                                         opened.message,
                                         messageActions,
-                                        null,
                                         read,
-                                        emptySet(),
                                         opened.close,
                                     )
                                 }
@@ -121,9 +119,9 @@ class ComposeActionsTest {
         button("Reply all, to 3 people").performClick()
         compose.onNodeWithContentDescription("More actions").performClick()
         compose.onNodeWithText("Forward").performClick()
-        assertEquals(
-            listOf(ComposeRequest.Reply(message.original(), all = true), ComposeRequest.Forward(message.original())),
-            requests,
-        )
+        compose.waitForIdle()
+        // The body never loads here, so the forward quotes the preview and says the rest is missing.
+        val forward = ComposeRequest.Forward(message.original().copy(bodyTruncated = true))
+        assertEquals(listOf(ComposeRequest.Reply(message.original(), all = true), forward), requests)
     }
 }

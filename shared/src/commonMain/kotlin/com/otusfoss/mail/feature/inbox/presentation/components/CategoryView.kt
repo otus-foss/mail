@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.categories.domain.MailCategory
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.feature.inbox.domain.SearchableMail
 import com.otusfoss.mail.feature.inbox.presentation.CategoryTabs
 import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
@@ -47,5 +48,12 @@ internal fun rememberCategoryView(
     val tabs = categories?.let { CategoryTabs(it, tab, unread) { picked -> selected = picked.storageValue } }
     val shown = remember(messages, categories, tab) { tabs?.shown(messages) ?: messages }
     val paging = rememberCategoryPaging(tabs?.selected, shown.size, status, page.onLoadMore)
-    return CategoryView(tabs, shown, ListedMail(shown, filters.applied, tabs?.selected), paging)
+    val searchable = remember(shown) { SearchableMail(shown) }
+    val applied = filters.applied
+    val category = tabs?.selected
+    val listed =
+        remember(searchable, applied, category, status.found) {
+            ListedMail(shown, applied, category, status.found, searchable)
+        }
+    return CategoryView(tabs, shown, listed, paging)
 }

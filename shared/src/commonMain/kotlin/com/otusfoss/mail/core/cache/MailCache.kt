@@ -14,6 +14,9 @@ enum class CacheKind {
     /** Thread objects (RFC 8621, section 3): the ids of a thread's emails. */
     Thread,
 
+    /** The list headers of newsletter emails, as the Subscriptions page last read them from the server. */
+    Newsletter,
+
     /** An email's text and HTML body values. Emails never change, so a body stays valid. */
     Body,
 
@@ -25,6 +28,9 @@ enum class CacheKind {
 
     /** ContactCard objects (RFC 9610, section 3), by account id and card id. */
     ContactCard,
+
+    /** What the date finder read in an email. It outlives the email's body. */
+    Dates,
 }
 
 /**
@@ -46,6 +52,15 @@ interface MailCache {
         kind: CacheKind,
     ): Map<String, String>
 
+    /**
+     * The ids of the objects of [kind] the cache holds for [loginId], newest received first and those
+     * without a received time last. It reads no object, so it is cheap for kinds as large as bodies.
+     */
+    suspend fun ids(
+        loginId: String,
+        kind: CacheKind,
+    ): Set<String>
+
     /** The value saved under [key], such as an `Email` state; null when none is. */
     suspend fun value(
         loginId: String,
@@ -58,15 +73,36 @@ interface MailCache {
         changes: CacheWrite.() -> Unit,
     )
 
-    /** Removes [kind]'s objects received before [epochMillis], of every login. */
+    /**
+     * Removes [kind]'s objects received before their login's cutoff in [cutoffs], but not those that
+     * their login's entry in [spared] says to leave.
+     */
     suspend fun trim(
         kind: CacheKind,
-        epochMillis: Long,
+        cutoffs: TrimCutoffs,
+        spared: Map<String, SparedObject> = emptyMap(),
     )
+
+    /** The bytes of each login's objects and values as stored, by login id. */
+    suspend fun sizes(): Map<String, Long>
 
     /** Removes everything kept for [loginId], such as when the account is removed. */
     suspend fun forget(loginId: String)
 }
+
+/**
+ * The received time in milliseconds before which [MailCache.trim] removes: [default] for a login
+ * that [byLogin] does not name, else its own. A null keeps everything of that login.
+ */
+data class TrimCutoffs(
+    val default: Long,
+    val byLogin: Map<String, Long?> = emptyMap(),
+) {
+    fun of(loginId: String): Long? = if (loginId in byLogin) byLogin[loginId] else default
+}
+
+/** Whether [MailCache.trim] leaves an old object, by its id and JSON. */
+typealias SparedObject = (id: String, json: String) -> Boolean
 
 /** The changes of one [MailCache.write]. */
 interface CacheWrite {

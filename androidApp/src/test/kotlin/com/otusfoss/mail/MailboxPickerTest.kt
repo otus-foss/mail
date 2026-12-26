@@ -39,8 +39,10 @@ class MailboxPickerTest {
     @Before
     fun openAccounts() {
         val search =
-            MailboxSearch(listOf(MailboxScope.Inbox, archive, MailboxScope(null, "Sent", MailboxRole.Sent))) {
-                loaded += it
+            MailboxSearch(
+                listOf(MailboxScope.Inbox, archive, MailboxScope(null, "Sent", MailboxRole.Sent)),
+            ) { scope, _ ->
+                loaded += scope
             }
         compose.show {
             OtusTheme {
@@ -63,13 +65,13 @@ class MailboxPickerTest {
         compose.onNodeWithText("Inboxes").assertIsDisplayed()
         compose.pickRow("Inbox").assertIsOn()
         compose.pickRow("Archive").performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose
             .onNodeWithContentDescription("All accounts, Inbox, Archive")
             .performScrollTo()
             .assert(hasText("All accounts") and hasText("Inbox +1"))
         compose.runOnIdle { assertEquals(MailScope.Mailboxes(setOf(MailboxScope.Inbox, archive)), loaded.last()) }
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         compose.runOnIdle { assertEquals("Closing search returns to the page's messages", null, loaded.last()) }
     }
 
@@ -77,7 +79,7 @@ class MailboxPickerTest {
     fun noInboxTickedSearchesAllOfThem() {
         compose.pickRow("Personal").performClick()
         compose.pickRow("Inbox").performClick().assertIsOff()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.runOnIdle { assertEquals(MailScope.Mailboxes(emptySet(), setOf("Personal")), loaded.last()) }
         compose
             .onNodeWithContentDescription("Personal account, All inboxes")
@@ -85,7 +87,7 @@ class MailboxPickerTest {
             .assert(hasText("Personal") and hasText("All inboxes"))
             .performClick()
         compose.onNodeWithText("Clear").performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithContentDescription("All accounts, All inboxes").performScrollTo().assertIsDisplayed()
     }
 

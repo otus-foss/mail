@@ -22,15 +22,22 @@ class SqlMailCache(
         ids: Collection<String>,
     ): Map<String, String> =
         io {
-            database.transactionWithResult {
-                ids
-                    .distinct()
-                    .chunked(MAX_IDS_PER_QUERY)
-                    .flatMap { chunk ->
-                        objects.readByIds(loginId, kind.name, chunk) { id, json -> id to json }.executeAsList()
-                    }.toMap()
+            val chunks = ids.distinct().chunked(MAX_IDS_PER_QUERY)
+            // Android opens every transaction as a write, which waits for a sync that is saving. One
+            // query already reads one state of the database, so only several need a transaction.
+            if (chunks.size > 1) {
+                database.transactionWithResult { chunks.flatMap { rows(loginId, kind, it) } }.toMap()
+            } else {
+                chunks.flatMap { rows(loginId, kind, it) }.toMap()
             }
         }
+
+    private fun rows(
+        loginId: String,
+        kind: CacheKind,
+        ids: List<String>,
+    ): List<Pair<String, String>> =
+        objects.readByIds(loginId, kind.name, ids) { id, json -> id to json }.executeAsList()
 
     override suspend fun readAll(
         loginId: String,
@@ -41,6 +48,17 @@ class SqlMailCache(
                 .readKind(loginId, kind.name) { id, json -> id to json }
                 .executeAsList()
                 .toMap()
+        }
+
+    override suspend fun ids(
+        loginId: String,
+        kind: CacheKind,
+    ): Set<String> =
+        io {
+            objects
+                .readIds(loginId, kind.name)
+                .executeAsList()
+                .toSet()
         }
 
     override suspend fun value(
@@ -57,10 +75,49 @@ class SqlMailCache(
 
     override suspend fun trim(
         kind: CacheKind,
-        epochMillis: Long,
+        cutoffs: TrimCutoffs,
+        spared: Map<String, SparedObject>,
     ) {
-        io { objects.trim(kind.name, epochMillis) }
+        io {
+            database.transaction {
+                val alone = cutoffs.byLogin.keys + spared.keys
+                objects.trimOthers(kind.name, cutoffs.default, alone)
+                alone.forEach { loginId ->
+                    val before = cutoffs.of(loginId)
+                    if (before != null) trimLogin(loginId, kind, before, spared[loginId])
+                }
+            }
+        }
     }
+
+    private fun trimLogin(
+        loginId: String,
+        kind: CacheKind,
+        before: Long,
+        spares: SparedObject?,
+    ) {
+        if (spares == null) {
+            objects.trimLogin(loginId, kind.name, before)
+        } else {
+            objects
+                .readOlder(loginId, kind.name, before) { id, json -> id to spares(id, json) }
+                .executeAsList()
+                .filterNot { (_, spared) -> spared }
+                .map { (id, _) -> id }
+                .chunked(MAX_IDS_PER_QUERY)
+                .forEach { objects.deleteByIds(loginId, kind.name, it) }
+        }
+    }
+
+    override suspend fun sizes(): Map<String, Long> =
+        io {
+            database.transactionWithResult {
+                val rows =
+                    objects.sizes { loginId, bytes -> loginId to bytes }.executeAsList() +
+                        values.sizes { loginId, bytes -> loginId to bytes }.executeAsList()
+                rows.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+            }
+        }
 
     override suspend fun forget(loginId: String) {
         io {
@@ -70,8 +127,6 @@ class SqlMailCache(
             }
         }
     }
-
-    private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { cacheStorage(block) }
 
     /** Runs each change at once, inside the transaction [write] opened. */
     private inner class SqlWrite(
@@ -113,3 +168,5 @@ class SqlMailCache(
         const val MAX_IDS_PER_QUERY = 500
     }
 }
+
+private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { cacheStorage(block) }

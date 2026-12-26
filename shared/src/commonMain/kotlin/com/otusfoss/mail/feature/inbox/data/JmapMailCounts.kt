@@ -57,7 +57,7 @@ internal class JmapMailCounts(
             if (chosen.isEmpty()) {
                 0L
             } else {
-                val conversations = chosen.any { it.role?.listsConversations != false }
+                val conversations = chosen.any { it.listsConversations }
                 val filter = mailFilter(chosen.map { it.id }, conditions)
                 account.connection
                     .call(QueryMethod(EmailType, account.id, filter, limit = 0, extra = count(conversations)))

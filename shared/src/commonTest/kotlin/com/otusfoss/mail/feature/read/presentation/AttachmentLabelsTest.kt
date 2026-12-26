@@ -1,7 +1,6 @@
 package com.otusfoss.mail.feature.read.presentation
 
 import com.otusfoss.mail.core.messages.domain.MailAttachment
-import com.otusfoss.mail.core.messages.domain.MailingList
 import com.otusfoss.mail.core.messages.presentation.AttachmentKindName
 import com.otusfoss.mail.core.messages.presentation.attachmentSummary
 import com.otusfoss.mail.core.messages.presentation.detail
@@ -117,18 +116,4 @@ class AttachmentLabelsTest {
         assertEquals("3 attachments · 4.2 MB", attachmentSummary(listOf(pdf, image, sheet)))
         assertEquals("1 attachment · 240 KB", attachmentSummary(listOf(pdf)))
     }
-
-    private fun list(perWeek: Double?) = MailingList("Sentry weekly digest", perWeek, emptyList())
-
-    @Test
-    fun subtitleSaysHowOftenTheListWrites() {
-        assertEquals("Mailing list · about once a week", list(1.0).subtitle())
-        assertEquals("Mailing list · a few times a week", list(3.0).subtitle())
-        assertEquals("Mailing list · about once a month", list(0.25).subtitle())
-        assertEquals("Mailing list · about every day", list(7.0).subtitle())
-        assertEquals("Mailing list · now and then", list(0.05).subtitle())
-    }
-
-    @Test
-    fun subtitleLeavesOutAnUnknownFrequency() = assertEquals("Mailing list", list(null).subtitle())
 }

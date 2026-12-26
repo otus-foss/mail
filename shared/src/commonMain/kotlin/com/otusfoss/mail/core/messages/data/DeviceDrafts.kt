@@ -5,13 +5,14 @@ import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftException
 import com.otusfoss.mail.core.messages.domain.DraftFailure
+import com.otusfoss.mail.core.messages.domain.DraftFollower
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.HandedDrafts
-import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.messages.domain.WaitingDraftList
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 import com.otusfoss.mail.core.messages.domain.newDeviceDraftId
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -29,7 +30,7 @@ import kotlin.time.Instant
  * and written on [io]. Without a store, waiting drafts last as long as the process.
  *
  * Each login's saves, discards, and flushes take turns, so a flush and the page that edits the same
- * draft never store it twice. Lists never wait for them.
+ * draft never store it twice. Lists never wait for them. [follower] hears of each id a draft gets.
  */
 class DeviceDrafts(
     private val server: DraftRepository,
@@ -38,7 +39,8 @@ class DeviceDrafts(
     now: () -> Instant = { Clock.System.now() },
     private val newId: () -> String = ::newDeviceDraftId,
     io: CoroutineContext = Dispatchers.IO,
-) : DraftRepository,
+    private val follower: DraftFollower = DraftFollower { _, _ -> },
+) : DraftRepository by server,
     LoginLifecycle {
     private val shelf = WaitingDraftShelf(store, io, now, wake)
     private val turns = LoginLocks()
@@ -50,12 +52,14 @@ class DeviceDrafts(
     /** Hands waiting drafts to the outbox as they are sent, and takes them back on Undo. */
     val outbox: HandedDrafts = OutboxDrafts(shelf, turns)
 
-    override suspend fun identities(accountId: String): List<SendIdentity> = server.identities(accountId)
-
-    override suspend fun isDraft(
+    override suspend fun withCurrentId(
         accountId: String,
         emailId: String,
-    ): Result<Boolean> = server.isDraft(accountId, emailId)
+        use: suspend (emailId: String) -> Unit,
+    ) = turns.of(accountId).withLock {
+        val arrived = if (emailId in shelf.all()) null else shelf.serverCopy(emailId, waiting = null)
+        use(arrived ?: emailId)
+    }
 
     override suspend fun save(draft: Draft): Result<String> =
         turns.of(draft.accountId).withLock {
@@ -70,10 +74,13 @@ class DeviceDrafts(
                 ).then { server.save(copy.copy(emailId = it)) }
             when {
                 result.isUnreachable -> {
-                    Result.success(shelf.keep(waiting?.id ?: newId(), copy.withoutUnuploaded()))
+                    val kept = shelf.keep(waiting?.id ?: newId(), copy.withoutUnuploaded())
+                    follower.follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), kept)
+                    Result.success(kept)
                 }
 
                 result.isSuccess -> {
+                    follower.follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), result.getOrThrow())
                     if (waiting != null) shelf.arrive(waiting.id, result.getOrThrow())
                     result
                 }
@@ -106,13 +113,13 @@ class DeviceDrafts(
             .map { (login, due) -> turns.of(login).withLock { send(due) } }
             .any { it }
 
-    /** Drops [loginId]'s waiting drafts, as the account is removed. */
-    override suspend fun removing(loginId: String) {
+    /** Lets a save under way finish while the login can still sign in. A removal that stops loses nothing. */
+    override suspend fun removing(loginId: String): Unit = turns.of(loginId).withLock {}
+
+    /** Drops [loginId]'s waiting drafts, which must not wait for the account to be added again. */
+    override suspend fun removed(loginId: String) {
         turns.of(loginId).withLock { shelf.change { all -> all.filterValues { it.loginId != loginId } } }
     }
-
-    // A draft kept while the login was being removed must not wait for it to come back.
-    override suspend fun removed(loginId: String): Unit = removing(loginId)
 
     /** Sends [due] in order; true when the server could not be reached. */
     private suspend fun send(due: List<WaitingDraft>): Boolean {
@@ -120,7 +127,7 @@ class DeviceDrafts(
             // A page may have saved or discarded it while this flush waited for its turn.
             val waiting = shelf.all()[listed.id] ?: continue
             val result =
-                replacedCopy(waiting.loginId, waiting.draft.emailId, waiting).then { replaced ->
+                copyStillDraft(waiting.loginId, waiting.draft.emailId).then { replaced ->
                     when {
                         !waiting.discarded -> server.save(waiting.draft.copy(emailId = replaced))
                         replaced != null -> server.discard(waiting.loginId, replaced).map { null }
@@ -128,8 +135,18 @@ class DeviceDrafts(
                     }
                 }
             when {
-                result.isUnreachable -> return true
-                result.isSuccess || waiting.discarded -> shelf.arrive(waiting.id, result.getOrNull())
+                result.isUnreachable -> {
+                    return true
+                }
+
+                result.isSuccess || waiting.discarded -> {
+                    follower.follow(
+                        waiting.loginId,
+                        setOfNotNull(waiting.id, waiting.draft.emailId),
+                        result.getOrNull(),
+                    )
+                    shelf.arrive(waiting.id, result.getOrNull())
+                }
             }
         }
         return false
@@ -138,7 +155,8 @@ class DeviceDrafts(
     /**
      * Drops the waiting draft [id] and destroys the server's copy it names. The draft becomes a
      * discarded entry before the server is asked, so the lists hide that copy and a process that
-     * ends meanwhile still destroys it; the entry goes once the server has answered.
+     * ends meanwhile still destroys it; the entry goes once the server has answered. The copy may be
+     * one a page left behind long ago, so it is looked up first in case another client sent it.
      */
     private suspend fun discard(
         loginId: String,
@@ -147,9 +165,10 @@ class DeviceDrafts(
     ): Result<Unit> {
         val replaced = shelf.serverCopy(id, waiting)
         val entry = waiting?.id ?: newId()
+        follower.follow(loginId, setOfNotNull(id, replaced), to = null)
         if (replaced != null) shelf.keep(entry, Draft(loginId, emailId = replaced), discarded = true)
         val result =
-            replacedCopy(loginId, replaced, waiting, id).then { copy ->
+            copyStillDraft(loginId, replaced).then { copy ->
                 copy?.let { server.discard(loginId, it) } ?: Result.success(Unit)
             }
         if (!result.isUnreachable) shelf.change { it - entry }
@@ -158,22 +177,38 @@ class DeviceDrafts(
 }
 
 /**
- * [replaced] when the server still holds it as a draft; null when it is gone or another client sent
- * it, which keeps its id (RFC 8621, section 7.5), so it must not be destroyed. Only a copy a
+ * [copy] when the server still holds it as a draft; null when it is gone or another client sent it,
+ * which keeps its id (RFC 8621, section 7.5), so it must not be destroyed.
+ */
+private suspend fun DeviceDrafts.copyStillDraft(
+    loginId: String,
+    copy: String?,
+): Result<String?> =
+    if (copy == null) Result.success(null) else isDraft(loginId, copy).map { draft -> copy.takeIf { draft } }
+
+/**
+ * The copy a save destroys: [replaced], unless [copyStillDraft] says otherwise. Only a copy a
  * [waiting] draft named before time offline is looked up; a page's own recent copy is not.
  */
 private suspend fun DeviceDrafts.replacedCopy(
     loginId: String,
     replaced: String?,
     waiting: WaitingDraft?,
-    emailId: String? = null,
+    emailId: String?,
 ): Result<String?> =
     // A device id still names the copy its draft replaced after Undo of a send, so it is looked up too.
     if (replaced == null || (waiting == null && emailId?.let(::isDeviceDraftId) != true)) {
         Result.success(replaced)
     } else {
-        isDraft(loginId, replaced).map { draft -> replaced.takeIf { draft } }
+        copyStillDraft(loginId, replaced)
     }
+
+/** Tells this follower that the draft [loginId] had under each of [ids] is now [to], or gone for null. */
+private suspend fun DraftFollower.follow(
+    loginId: String,
+    ids: Set<String>,
+    to: String?,
+) = (ids - setOfNotNull(to)).forEach { id -> moved(MessageKey(loginId, id), to?.let { MessageKey(loginId, it) }) }
 
 private inline fun <T, R> Result<T>.then(next: (T) -> Result<R>): Result<R> = fold(next) { Result.failure(it) }
 

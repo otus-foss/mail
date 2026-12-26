@@ -13,10 +13,12 @@ import kotlin.time.Instant
 /**
  * How the outbox sends one message through [sender]. A try that may have reached the server is
  * looked up with [checker] before the message goes again, and every outcome is kept in [entries]
- * before this returns.
+ * before this returns. A message that went, or that the server holds, gets its reminder from
+ * [reminders].
  */
 internal class OutboxSends(
     private val entries: OutboxEntries,
+    private val reminders: OutboxReminders,
     private val sender: DraftSender,
     private val checker: SendChecker,
     private val wake: (Instant) -> Unit,
@@ -29,7 +31,7 @@ internal class OutboxSends(
     ): Result<SentMessage?> =
         when (if (entry.attempted) earlierTry(entry) else SendCheck.NotSent) {
             SendCheck.Unreachable -> sendFailure(SendFailure.Mail(MailFailure.Unreachable))
-            SendCheck.Sent -> entries.gone(entry)
+            SendCheck.Sent -> gone(entry)
             SendCheck.Unconfirmable -> entries.unconfirmed(entry)
             SendCheck.NotSent -> submit(entry, holdUntil)
         }
@@ -51,11 +53,12 @@ internal class OutboxSends(
                 }
             }
         val failure = (result.exceptionOrNull() as? SendException)?.failure
+        val sentEntry = trying.reminding(result.getOrNull()?.emailId, now())
         when {
             // A held message stays until its hold is over, so Undo and sending it early can find it.
-            time is SendTime.Held && result.isSuccess -> entries.replace(trying.copy(held = result.getOrNull()))
+            time is SendTime.Held && result.isSuccess -> reminders.hold(sentEntry.copy(held = result.getOrNull()))
 
-            result.isSuccess -> entries.remove(entry.id)
+            result.isSuccess -> reminders.leave(sentEntry)
 
             failure == SendFailure.Mail(MailFailure.Unreachable) -> wake(now())
 
@@ -70,6 +73,12 @@ internal class OutboxSends(
         }
     }
 
+    /** Forgets [entry], whose earlier try went. */
+    private suspend fun gone(entry: OutboxEntry): Result<SentMessage?> {
+        reminders.leave(entry.remindingFound())
+        return Result.success(null)
+    }
+
     /**
      * Asks the server about [entry], whose failed send may have gone all the same, before anyone
      * offers it as not sent. A message that went leaves. One that did not stays for the user, and
@@ -78,7 +87,7 @@ internal class OutboxSends(
     suspend fun confirm(entry: OutboxEntry) {
         when (earlierTry(entry)) {
             SendCheck.Unreachable -> Unit
-            SendCheck.Sent -> entries.remove(entry.id)
+            SendCheck.Sent -> reminders.leave(entry.remindingFound())
             SendCheck.NotSent -> entries.replace(entry.copy(attempted = false, storedCopy = null))
             SendCheck.Unconfirmable -> entries.replace(entry.copy(problem = OutboxProblem.Unconfirmed))
         }
@@ -110,12 +119,6 @@ internal suspend fun SendChecker.lookUp(entry: OutboxEntry): SendCheck =
     } catch (_: Exception) {
         SendCheck.Unconfirmable
     }
-
-/** Forgets [entry], whose earlier try settled its outcome. */
-private suspend fun OutboxEntries.gone(entry: OutboxEntry): Result<SentMessage?> {
-    remove(entry.id)
-    return Result.success(null)
-}
 
 /** Keeps [entry] for the user, since nobody can tell whether its earlier try went. */
 private suspend fun OutboxEntries.unconfirmed(entry: OutboxEntry): Result<SentMessage?> {

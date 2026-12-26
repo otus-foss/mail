@@ -2,8 +2,10 @@ package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
+import com.otusfoss.core.designsystem.shared.controls.elements.openLink
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.mail.core.messages.domain.BlockOutcome
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -11,35 +13,35 @@ import com.otusfoss.mail.core.messages.domain.inJunk
 import com.otusfoss.mail.core.messages.domain.isOwn
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.PageExtras
-import com.otusfoss.mail.core.settings.domain.usesRelay
-import com.otusfoss.mail.core.text.presentation.openLink
-import com.otusfoss.mail.feature.read.presentation.NewsletterStep
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 
-/** What the Read view's strips do, with links opening through the platform's handler. */
+/** What the Read view's lines do, with links opening through the platform's handler. */
 @Composable
-internal fun rememberStripActions(read: ReadContext): ReadStripActions {
+internal fun rememberLineActions(read: ReadContext): ReadLineActions {
     val uriHandler = LocalUriHandler.current
-    val strips = remember(read) { ReadStripActions(read) { openLink(uriHandler::openUri, it) } }
-    DisposableEffect(strips) { onDispose { strips.transfers.left = true } }
-    return strips
+    val left =
+        read.effects.unsubscriptions.left
+            .collectAsState()
+    val lines = remember(read, left) { ReadLineActions(read, left) { openLink(uriHandler::openUri, it) } }
+    DisposableEffect(lines) { onDispose { lines.transfers.left = true } }
+    return lines
 }
 
 /**
  * What only the Read view can do with [page], for its bar and ⋯ menu: mute the conversation,
  * show or hide the remote images [look] blocks, block the sender, and leave the page's mailing
- * list through [strips]. Each is null where the page cannot take it.
+ * list through [act]. Each is null where the page cannot take it.
  */
 internal fun ReadParts.pageExtras(
     page: MailMessage,
     look: ReadPageLook,
-    strips: ReadStripActions,
+    act: ReadLineActions,
 ): PageExtras =
     PageExtras(
         mute = muteSwitch(),
-        images = imagesSwitch(page, look),
+        images = look.imagesSwitch(page, state.bodies.body(page)),
         onBlock = blockSender(page),
-        onUnsubscribe = unsubscribe(page, look, strips),
+        onUnsubscribe = unsubscribe(page, look, act),
     )
 
 /**
@@ -62,22 +64,6 @@ private fun ReadParts.muteSwitch(): ActionSwitch? {
 }
 
 /**
- * Showing [page]'s blocked remote images this time, or hiding them again, as its banner does;
- * null while it has none or its sender may show them. Not on the relay route, whose Show warns
- * before it loads them.
- */
-private fun ReadParts.imagesSwitch(
-    page: MailMessage,
-    look: ReadPageLook,
-): ActionSwitch? {
-    val bodies = state.bodies
-    if (read.privacy.route().usesRelay || !look.blocked(page, bodies.body(page))) return null
-    return ActionSwitch(bodies.imagesShown(page)) { show ->
-        if (show) bodies.showImages(page) else bodies.hideImages(page)
-    }
-}
-
-/**
  * Sends mail from [page]'s sender to Spam from now on, then says whether it worked, so "Sender
  * blocked" is never shown for a block not saved; null for the user's own message.
  */
@@ -88,19 +74,16 @@ private fun ReadParts.blockSender(page: MailMessage): (() -> Unit)? {
     return { read.effects.launch { toasts.show(ToastMessage(blocks.block(page).message)) } }
 }
 
-/**
- * Leaves [page]'s mailing list, as its newsletter strip does, also on a page of a conversation,
- * which shows no such strip. Null once it is left, in Spam, or for mail from no list.
- */
+/** Leaves [page]'s mailing list. Null once it is left, in Spam, or for mail from no list. */
 private fun ReadParts.unsubscribe(
     page: MailMessage,
     look: ReadPageLook,
-    strips: ReadStripActions,
+    act: ReadLineActions,
 ): (() -> Unit)? {
     val content = content(page)
     val how = content?.unsubscribe?.takeUnless { inJunk(page.location.mailboxIds, look.folders) }
-    if (how == null || strips.step(page) != NewsletterStep.Subscribed) return null
-    return { strips.unsubscribe(page, how) }
+    if (how == null || !act.subscribed(page, how)) return null
+    return { act.unsubscribe(page, how) }
 }
 
 private val BlockOutcome.message: String

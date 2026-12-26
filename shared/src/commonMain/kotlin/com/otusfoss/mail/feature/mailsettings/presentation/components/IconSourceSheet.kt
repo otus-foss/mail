@@ -49,20 +49,13 @@ private fun BulwarkAddress(
     draft: String,
     onChange: (String) -> Unit,
 ) {
-    val usable = draft.isBlank() || bulwarkBase(draft) != null
+    val unusable = draft.isNotBlank() && bulwarkBase(draft) == null
     InputField(
         "Bulwark address",
         draft,
         onChange,
         placeholder = "mail.example.com",
-        note =
-            InputNote(
-                if (usable) {
-                    "The Bulwark webmail beside your Stalwart server. Stalwart has no icon service."
-                } else {
-                    "Use a public HTTPS address on the standard port."
-                },
-            ),
+        note = InputNote("Use a public HTTPS address on the standard port.").takeIf { unusable },
         kind = InputKind.Url,
     )
 }

@@ -23,7 +23,7 @@ import com.otusfoss.mail.feature.compose.presentation.source
 
 /**
  * The bar while an image in the body is selected: its sizes, ✓ to finish, and ⋯ with Send as
- * attachment, Description, Replace, and Remove image, and Retry after a failed upload.
+ * file, Description, Replace, and Remove image, and Retry after a failed upload.
  */
 @Composable
 internal fun ComposeImageBar(state: ComposeState) {
@@ -35,7 +35,7 @@ internal fun ComposeImageBar(state: ComposeState) {
     ImageBar(sizing, file?.options(state) { describing = true }.orEmpty(), onDone = body.images::deselect)
     if (describing) {
         InputSheet(
-            "Image description",
+            "Description",
             "Description",
             "Save",
             onConfirm = { body.images.describe(source, it) },
@@ -77,7 +77,6 @@ private fun DraftAttachment.options(
                 }),
             ),
         )
-        add(OptionsItem.Divider)
         add(
             OptionsItem.Action(
                 UiAction("Remove image", Res.drawable.symbol_delete, onClick = {

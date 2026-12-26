@@ -1,7 +1,9 @@
 package com.otusfoss.mail.feature.onboarding.presentation.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,10 +18,13 @@ import com.otusfoss.core.designsystem.resources.symbol_photo_camera
 import com.otusfoss.core.designsystem.resources.symbol_public
 import com.otusfoss.core.designsystem.resources.symbol_smartphone
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
+import com.otusfoss.core.designsystem.shared.controls.elements.wideButtonSize
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingStepBody
 import com.otusfoss.core.designsystem.shared.onboarding.components.PresetCard
 import com.otusfoss.core.designsystem.shared.onboarding.components.PresetChoice
 import com.otusfoss.core.designsystem.shared.onboarding.components.PresetMark
+import com.otusfoss.core.designsystem.shared.pages.components.pageCardInset
+import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.PhotoCleaning
@@ -77,25 +82,36 @@ internal fun ColumnScope.PrivacyStep(
     OnboardingStepBody(
         "Choose your privacy",
         footer = {
-            ActionButton(label ?: "Continue", onNext, Modifier.fillMaxWidth(), primary = true, enabled = label != null)
+            ActionButton(
+                label ?: "Continue",
+                onNext,
+                Modifier.wideButtonSize(),
+                primary = true,
+                enabled = label != null,
+            )
         },
     ) {
-        PrivacyPreset.entries.forEach { preset ->
-            val selected = picked == preset.name
-            PresetCard(
-                PresetChoice(
-                    preset.title,
-                    preset.marks(),
-                    note = "Edited".takeIf { selected && preset.applyTo(state.behavior) != state.behavior },
-                ),
-                selected,
-                expanded = expanded == preset.name,
-                onSelect = { pick(preset) },
-                onExpandedChange = { open ->
-                    if (open && !selected) pick(preset)
-                    expanded = preset.name.takeIf { open }
-                },
-            ) { settings() }
+        Column(
+            Modifier.pageCardInset().selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(PageTokens.floatInset),
+        ) {
+            PrivacyPreset.entries.forEach { preset ->
+                val selected = picked == preset.name
+                PresetCard(
+                    PresetChoice(
+                        preset.title,
+                        preset.marks(),
+                        note = "Edited".takeIf { selected && preset.applyTo(state.behavior) != state.behavior },
+                    ),
+                    selected,
+                    expanded = expanded == preset.name,
+                    onSelect = { pick(preset) },
+                    onExpandedChange = { open ->
+                        if (open && !selected) pick(preset)
+                        expanded = preset.name.takeIf { open }
+                    },
+                ) { settings() }
+            }
         }
     }
 }

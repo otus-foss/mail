@@ -1,6 +1,7 @@
 package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.otusfoss.core.designsystem.mail.brand.elements.MailAppIcon
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
@@ -51,7 +52,8 @@ internal fun SharedSettings.mailAppearance(
         animation,
         font,
         openTheme,
-        look = listOfNotNull(appIcon?.let { appIconRow(it) { style -> MailAppIcon(style) } }, mailList),
+        appIcon = appIcon?.let { appIconRow(it) { style -> MailAppIcon(style) } },
+        look = listOf(mailList),
     )
 
 /** How the mail list's rows read. Its preview stays empty until the list's row can draw a sample. */
@@ -70,8 +72,8 @@ internal fun MailListSettingsPage(
 }
 
 /**
- * Mail behavior, whose Sidebar, Filter panel, Action bar, and Signatures rows open their own
- * pages, and whose swipes can move mail to any shared folder.
+ * Mail behavior, whose Sidebar, Filter panel, Action bar, Signatures, Templates, Out of office,
+ * and Storage rows open their own pages, and whose swipes can move mail to any shared folder.
  */
 @Composable
 internal fun MailBehaviorPage(
@@ -79,13 +81,16 @@ internal fun MailBehaviorPage(
     navigation: MailNavigation,
     back: () -> Unit,
 ) {
+    LaunchedEffect(states) { states.outOfOffice.refresh() }
+    val pages = behaviorPages(states) { page -> { navigation.go(page) } }
     MailBehaviorScreen(
         states.behavior,
         rememberFolderPills(states),
         // Not remembered: folder colors change apart from the accounts.
-        sidebarPinOptions(states.folders.all.accounts, states.folders.colors::groupColorOf),
+        states.sidebarPinOptions(),
         rememberSharedFolders(states).map { FolderOption(it.path, states.folders.colors.groupColorOf(it)) },
-        behaviorPages { page -> { navigation.go(page) } },
+        pages,
+        readingSources(states, pages),
         onBack = back,
     )
 }
@@ -108,6 +113,7 @@ internal fun PrivacyPage(
             onBack = back,
             device = states.devicePrivacy,
             onPreset = states::applyAlertPreset,
+            files = states.settingsFile,
         )
     }
 }

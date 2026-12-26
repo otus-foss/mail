@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.messages.domain.MessageFlag
 import com.otusfoss.mail.core.messages.domain.hasFlag
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarks
+import com.otusfoss.mail.core.messages.presentation.components.ReadyTime
 
 /** Turns [flag] on for all [messages] while any lacks it, and off otherwise. */
 internal fun MessageMarks.offer(
@@ -49,6 +50,19 @@ internal fun MessageActions.offerReadLater(messages: List<MailMessage>): Offered
         chosen.forEach { it.apply() }
     }
 }
+
+/** Opens the times the [messages] can come back at, which also changes or removes a time already set. */
+internal fun MessageActions.offerRemindMe(
+    messages: List<MailMessage>,
+    dayBefore: (() -> ReadyTime?)?,
+    onChosen: () -> Unit,
+): OfferedAction? =
+    reminders?.let { choosing ->
+        val remindable = messages.filter(choosing.can)
+        OfferedAction(MailAction.RemindMe.label, MailAction.RemindMe.symbol, OfferEffect.Asks) {
+            choosing.choose(remindable, dayBefore, onChosen)
+        }.takeIf { remindable.isNotEmpty() }
+    }
 
 internal fun MessageActions.offerRule(messages: List<MailMessage>): OfferedAction? =
     messages.singleOrNull()?.let(ruleForSender)?.let { start ->

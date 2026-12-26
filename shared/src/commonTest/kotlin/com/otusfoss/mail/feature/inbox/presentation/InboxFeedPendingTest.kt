@@ -71,7 +71,7 @@ class InboxFeedPendingTest {
             val (feed, source) = loadedFeed()
             feed.refresh()
             runCurrent()
-            val archive = feed.remove("a")
+            val archive = feed.rows.remove("a")
             source.answer(serverMail)
             runCurrent()
             assertEquals(listOf("b"), feed.messages.map { it.id })
@@ -96,7 +96,11 @@ class InboxFeedPendingTest {
             val (feed, source) = loadedFeed()
             feed.refresh()
             runCurrent()
-            feed.change("a", { it.withFlag(MessageFlag.Read, true) }, undo = { it.withFlag(MessageFlag.Read, false) })
+            feed.rows.change(
+                "a",
+                { it.withFlag(MessageFlag.Read, true) },
+                undo = { it.withFlag(MessageFlag.Read, false) },
+            )
             source.answer(serverMail)
             runCurrent()
             assertEquals(listOf(false, true), feed.messages.map { it.attributes.unread })
@@ -109,12 +113,12 @@ class InboxFeedPendingTest {
             feed.refresh()
             runCurrent()
             val read =
-                feed.change(
+                feed.rows.change(
                     "a",
                     { it.withFlag(MessageFlag.Read, true) },
                     undo = { it.withFlag(MessageFlag.Read, false) },
                 )
-            val archive = feed.remove("b")
+            val archive = feed.rows.remove("b")
             read.rollBack()
             archive.rollBack()
             assertEquals(listOf(true, true), feed.messages.map { it.attributes.unread })

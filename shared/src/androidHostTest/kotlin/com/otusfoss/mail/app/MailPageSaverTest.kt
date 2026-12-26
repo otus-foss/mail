@@ -17,11 +17,11 @@ class MailPageSaverTest {
         }
     }
 
-    /** A page left out of [MailPage.fixed] saves fine but restores as the Inbox. */
+    /** A page left out of [fixedPages] saves fine but restores as the Inbox. */
     @Test
     fun theFixedListHoldsEveryPageWithoutArguments() {
         val objects = kinds(MailPage.Fixed::class).mapNotNull { it.objectInstance }.toSet()
-        assertEquals(objects, MailPage.fixed.toSet())
+        assertEquals(objects, fixedPages.toSet())
     }
 
     @Test
@@ -39,17 +39,26 @@ class MailPageSaverTest {
             .toSet()
 
     private val pages =
-        MailPage.fixed +
+        fixedPages +
             listOf(
                 MailPage.Compose(ComposeRequest.New(), parent = MailPage.Folder("acc", "f1")),
                 MailPage.SignatureEditor("acc", "id-1"),
+                MailPage.TemplateEditor("t1"),
+                MailPage.OutOfOfficeReply("acc"),
                 MailPage.FolderDetail("acc", "f1"),
                 MailPage.FolderDetail("acc", "f1", sharedIn = "shared"),
+                MailPage.SoftwareLicense("OkHttp"),
                 MailPage.Folder("acc", "f1"),
                 MailPage.Combined(MailboxRole.Junk),
                 MailPage.Shared(listOf("work", "clients")),
+                MailPage.View("v1"),
+                MailPage.ViewEditor("v1"),
                 MailPage.Contact(CardKey("login", "acc", "card")),
                 MailPage.ContactEditor(),
                 MailPage.ContactEditor(CardKey("login", "acc", "card")),
+                MailPage.Contact(CardKey("login", "acc", "card"), parent = MailPage.Folder("acc", "f1")),
+                MailPage.ContactEditor(parent = MailPage.Folder("acc", "f1")),
+                MailPage.PersonMail("Grace Hopper", "grace@example.org", parent = MailPage.Shared(listOf("work"))),
+                MailPage.SubscriptionMail("acc", "Gazette", listOf("news@example.org", "digest@example.org")),
             )
 }

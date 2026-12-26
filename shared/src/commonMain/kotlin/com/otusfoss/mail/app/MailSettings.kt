@@ -4,18 +4,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_alternate_email
+import com.otusfoss.core.designsystem.resources.symbol_account_circle
 import com.otusfoss.core.designsystem.resources.symbol_folder
+import com.otusfoss.core.designsystem.resources.symbol_group
+import com.otusfoss.core.designsystem.resources.symbol_lock
+import com.otusfoss.core.designsystem.resources.symbol_newspaper
 import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.designsystem.resources.symbol_palette
 import com.otusfoss.core.designsystem.resources.symbol_tune
-import com.otusfoss.core.designsystem.resources.symbol_visibility_off
+import com.otusfoss.core.designsystem.resources.symbol_workspace_premium
 import com.otusfoss.core.settings.presentation.SettingsIndexScope
 import com.otusfoss.core.settings.presentation.SettingsItem
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.core.settings.presentation.components.PageRowSpec
 import com.otusfoss.core.settings.presentation.components.row
 import com.otusfoss.core.settings.presentation.components.sections
+import com.otusfoss.core.settings.presentation.screens.CHANGELOG_TITLE
+import com.otusfoss.core.settings.presentation.screens.CONTRIBUTORS_TITLE
+import com.otusfoss.core.settings.presentation.screens.LICENSE_SUMMARY
+import com.otusfoss.core.settings.presentation.screens.LICENSE_TITLE
+import com.otusfoss.core.settings.presentation.screens.OTHER_SOFTWARE_TITLE
+import com.otusfoss.core.settings.presentation.screens.SOURCE_CODE_TITLE
 import com.otusfoss.core.settings.presentation.settingsIndex
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.settings.presentation.PRIVACY_TITLE
@@ -23,10 +32,14 @@ import com.otusfoss.mail.feature.compose.presentation.components.SENDER_NAME_ROW
 import com.otusfoss.mail.feature.compose.presentation.name
 import com.otusfoss.mail.feature.folders.presentation.screens.FOLDERS_TITLE
 import com.otusfoss.mail.feature.mailsettings.presentation.components.BehaviorPages
+import com.otusfoss.mail.feature.mailsettings.presentation.components.OutOfOfficeRow
+import com.otusfoss.mail.feature.mailsettings.presentation.components.ReadingSources
+import com.otusfoss.mail.feature.mailsettings.presentation.components.TemplatesRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButtonsRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailBehaviorSettings
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailListRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.privacySettings
+import com.otusfoss.mail.feature.mailsettings.presentation.components.storageRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.updateToastRow
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.MAIL_BEHAVIOR_TITLE
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
@@ -50,11 +63,12 @@ internal fun mailSettingsIndex(
     val dateFormatter = LocalDateFormatter.current
     val folderPills = rememberFolderPills(states)
     val open = navigation::finder
+    val behaviorPages = behaviorPages(states, open)
     return settingsIndex {
         page(
             EMAIL_ACCOUNTS_TITLE,
             open(MailPage.EmailAccounts),
-            Res.drawable.symbol_alternate_email,
+            Res.drawable.symbol_account_circle,
             summary = accountsSummary(states.accounts.accounts.size),
         ) {
             keywords("JMAP", "Server", "Sign in")
@@ -77,36 +91,42 @@ internal fun mailSettingsIndex(
             Res.drawable.symbol_tune,
             summary = "Inbox, sidebar, swipes, reading, and writing",
         ) {
-            val startPages = sidebarPinOptions(states.folders.all.accounts, states.folders.colors::groupColorOf)
-            sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, behaviorPages(open)))
+            val startPages = states.sidebarPinOptions()
+            val reading = readingSources(states, behaviorPages)
+            sections(mailBehaviorSettings(states.behavior, folderPills, startPages, rtl, behaviorPages, reading))
         }
-        page(
-            PRIVACY_TITLE,
-            open(MailPage.Privacy),
-            Res.drawable.symbol_visibility_off,
-            summary = "Remote images, avatars, and this device",
-        ) {
-            keywords("Security")
-            val allowed = open(MailPage.AllowedSenders)
-            sections(privacySettings(states.behavior, states.devicePrivacy, states.imageRoute, openAllowed = allowed))
-        }
+        privacy(states, open)
         page(
             FOLDERS_TITLE,
             open(MailPage.Folders),
             Res.drawable.symbol_folder,
             summary = "Folders and the rules that sort new mail",
         ) { keywords("Filters", "Labels", "Rules", "Sieve", "Regex") }
+        about(open)
     }
 }
 
+/** What the Reading rows of Mail behavior, whose rows lead to [pages], take from elsewhere in Mail. */
+internal fun readingSources(
+    states: MailStates,
+    pages: BehaviorPages,
+) = ReadingSources(states.dateModel, storageRow(states.storage, states.accounts.accounts, pages.storage))
+
 /** The pages Mail behavior's rows lead to, each opened with [open]. */
-internal fun behaviorPages(open: (MailPage) -> (String?) -> Unit): BehaviorPages =
+@Composable
+internal fun behaviorPages(
+    states: MailStates,
+    open: (MailPage) -> (String?) -> Unit,
+): BehaviorPages =
     BehaviorPages(
         sidebar = open(MailPage.SidebarSettings),
         pinned = open(MailPage.PinnedSettings),
         filterPanel = open(MailPage.FilterPanelSettings),
         actionBar = open(MailPage.ActionBarSettings),
         signatures = open(MailPage.Signatures),
+        templates = TemplatesRow(states.templates.templates.size, open(MailPage.Templates)),
+        storage = open(MailPage.Storage),
+        outOfOffice = outOfOfficeSummary(states)?.let { OutOfOfficeRow(it, open(MailPage.OutOfOffice)) },
     )
 
 /** The Appearance page, with Mail's App icon and [mailList] rows among the shared ones. */
@@ -122,6 +142,30 @@ private fun SettingsIndexScope.appearance(
         summary = "Theme, app icon, mail list, dates, and animations",
     ) {
         sections(settings.mailAppearance(mailList, open(MailPage.ThemeSettings)))
+    }
+}
+
+/** The Privacy & security page, with the settings file's rows where the platform can open and save files. */
+private fun SettingsIndexScope.privacy(
+    states: MailStates,
+    open: (MailPage) -> (String?) -> Unit,
+) {
+    page(
+        PRIVACY_TITLE,
+        open(MailPage.Privacy),
+        Res.drawable.symbol_lock,
+        summary = "Remote images, avatars, and this device",
+    ) {
+        keywords("Security")
+        sections(
+            privacySettings(
+                states.behavior,
+                states.devicePrivacy,
+                states.imageRoute,
+                files = states.settingsFile,
+                openAllowed = open(MailPage.AllowedSenders),
+            ),
+        )
     }
 }
 
@@ -156,6 +200,26 @@ private fun SettingsIndexScope.notifications(
         }
         section("Buttons") { row(alertButtonsRow(behavior)) }
         section("Updates") { row(updateToastRow(behavior)) }
+    }
+}
+
+/** What Mail is rather than how it works, apart from the settings above it. */
+private fun SettingsIndexScope.about(open: (MailPage) -> (String?) -> Unit) {
+    page(CHANGELOG_TITLE, open(MailPage.Changelog), Res.drawable.symbol_newspaper, startsGroup = true) {
+        keywords("What's new", "Release notes", "Updates", "Version")
+    }
+    page(CONTRIBUTORS_TITLE, open(MailPage.Contributors), Res.drawable.symbol_group) {
+        keywords("GitHub", "Developers", "Authors", "Credits", "People", "About")
+    }
+    page(
+        LICENSE_TITLE,
+        open(MailPage.License),
+        Res.drawable.symbol_workspace_premium,
+        summary = LICENSE_SUMMARY,
+    ) {
+        keywords("GPL", "Open source", "Copyright", "Legal")
+        setting(SOURCE_CODE_TITLE, keywords = listOf("GitHub", "Repository"))
+        page(OTHER_SOFTWARE_TITLE, open(MailPage.OtherSoftware)) { keywords("Libraries", "Third party", "Credits") }
     }
 }
 

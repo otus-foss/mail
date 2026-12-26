@@ -3,10 +3,35 @@ package com.otusfoss.mail.app
 import com.otusfoss.core.accounts.domain.ConnectedAccount
 import com.otusfoss.core.accounts.domain.ownAddresses
 import com.otusfoss.core.accounts.presentation.AccountAvatars
+import com.otusfoss.core.avatar.AvatarCacheConfig
+import com.otusfoss.core.avatar.AvatarService
+import com.otusfoss.core.avatar.AvatarStore
+import com.otusfoss.core.avatar.HttpAvatarImageLoader
+import com.otusfoss.core.avatar.JmapContactAvatarSource
+import com.otusfoss.core.avatar.PublicSuffixDomainResolver
+import com.otusfoss.core.avatar.toShared
 import com.otusfoss.core.avatar.ui.presentation.OwnAccount
 import com.otusfoss.core.avatar.ui.presentation.OwnAvatarsState
+import com.otusfoss.core.avatar.ui.presentation.kind
 import com.otusfoss.core.avatar.ui.presentation.toChipAvatarOr
 import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
+import com.otusfoss.core.jmap.JmapConnections
+import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+
+/** The avatars of senders and contacts, kept in [store], with a sender's site found by [domains]. */
+internal fun avatarService(
+    connections: JmapConnections,
+    domains: PublicSuffixDomainResolver,
+    store: AvatarStore,
+): AvatarService {
+    val images = HttpAvatarImageLoader()
+    return AvatarService(
+        JmapContactAvatarSource(connections, images),
+        images,
+        domains = domains,
+        cacheConfig = AvatarCacheConfig(store = store),
+    )
+}
 
 /** This account as the own-avatar editor knows it: its id, name, and own addresses. */
 internal val ConnectedAccount.own: OwnAccount get() = OwnAccount(id, name, ownAddresses)
@@ -26,4 +51,21 @@ internal class MailAccountAvatars(
         account: ConnectedAccount,
         email: String,
     ): ChipAvatar = own.avatar(account.own, email).toChipAvatarOr(account.name, email)
+
+    override fun kind(
+        account: ConnectedAccount,
+        email: String,
+    ): String = own.kind(account.own, email)
+}
+
+/** The picture the sidebar shows for the account [id], for the other Otus app; null for a generated one. */
+suspend fun MailServices.accountPicture(
+    id: String,
+    behavior: MailBehaviorState,
+): ByteArray? {
+    val account = accounts.accounts().firstOrNull { it.id == id } ?: return null
+    return account.ownAddresses
+        .firstOrNull()
+        ?.let { ownAvatars(behavior::avatarOptions).avatar(id, it, account.name) }
+        ?.toShared()
 }

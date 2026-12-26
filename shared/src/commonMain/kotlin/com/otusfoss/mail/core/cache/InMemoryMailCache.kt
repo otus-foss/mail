@@ -40,6 +40,21 @@ class InMemoryMailCache : MailCache {
                 .mapValues { it.value.json }
         }
 
+    override suspend fun ids(
+        loginId: String,
+        kind: CacheKind,
+    ): Set<String> =
+        lock.withLock {
+            logins[loginId]
+                ?.objects
+                ?.get(kind)
+                .orEmpty()
+                .entries
+                .sortedByDescending { it.value.receivedMillis ?: Long.MIN_VALUE }
+                .map { it.key }
+                .toSet()
+        }
+
     override suspend fun value(
         loginId: String,
         key: String,
@@ -56,17 +71,32 @@ class InMemoryMailCache : MailCache {
 
     override suspend fun trim(
         kind: CacheKind,
-        epochMillis: Long,
+        cutoffs: TrimCutoffs,
+        spared: Map<String, SparedObject>,
     ) {
         lock.withLock {
             logins =
-                logins.mapValues { (_, login) ->
+                logins.mapValues { (loginId, login) ->
+                    val before = cutoffs.of(loginId) ?: return@mapValues login
+                    val spares = spared[loginId]
                     val kept =
-                        login.objects[kind].orEmpty().filterValues { (it.receivedMillis ?: epochMillis) >= epochMillis }
+                        login.objects[kind].orEmpty().filter { (id, entry) ->
+                            (entry.receivedMillis ?: before) >= before || spares?.invoke(id, entry.json) == true
+                        }
                     login.copy(objects = login.objects + (kind to kept))
                 }
         }
     }
+
+    override suspend fun sizes(): Map<String, Long> =
+        lock.withLock {
+            logins.mapValues { (_, login) ->
+                val texts =
+                    login.objects.values.flatMap { byId -> byId.values.map { it.json } } +
+                        login.values.values
+                texts.sumOf { it.encodeToByteArray().size.toLong() }
+            }
+        }
 
     override suspend fun forget(loginId: String) {
         lock.withLock { logins = logins - loginId }
