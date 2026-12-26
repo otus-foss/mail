@@ -7,9 +7,10 @@ import androidx.compose.runtime.setValue
 import kotlin.math.sign
 
 /**
- * When the Read view's header is [small]: once the page scrolls down past [room] pixels, which the
- * full header needs, until it scrolls up again. A move counts after [slop] pixels one way, so a
- * resting finger changes nothing.
+ * When the Read view's header is [small], and the card above the bar [folded] behind it: once the page
+ * scrolls down past [room] pixels, which the full header needs, until it scrolls up again. The card also
+ * comes back at the end of the page, where there is nothing left to read. A move counts after [slop]
+ * pixels one way, so a resting finger changes nothing.
  */
 @Stable
 internal class HeaderShrink(
@@ -19,8 +20,7 @@ internal class HeaderShrink(
     var small: Boolean by mutableStateOf(false)
         private set
 
-    /** Whether the full header came back in the middle of a page, where the lines are out of sight. */
-    var returned: Boolean by mutableStateOf(false)
+    var folded: Boolean by mutableStateOf(false)
         private set
 
     private var last: ScrollPoint? = null
@@ -33,22 +33,27 @@ internal class HeaderShrink(
         val above = point.aboveText
         when {
             above != null && above <= room -> show()
-            travel > slop -> small = true
+            travel > slop -> hide(reading = moved > 0f)
             travel < -slop -> show()
         }
-        if (small || (above != null && above <= 0f)) returned = false
+        if (point.atEnd) folded = false
     }
 
     private fun show() {
-        if (small) returned = true
         small = false
+        folded = false
     }
 
-    /** Starts over on another page, with the full header. */
+    /** The end of the page can move away without a scroll, such as when the card grows, which folds nothing. */
+    private fun hide(reading: Boolean) {
+        small = true
+        if (reading) folded = true
+    }
+
+    /** Starts over on another page, with the full header and the card. */
     fun reset() {
         last = null
         travel = 0f
-        small = false
-        returned = false
+        show()
     }
 }

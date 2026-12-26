@@ -45,13 +45,15 @@ internal class InviteCards(
     /**
      * Looks for the invite in [source] once; it stays while the view is open. It looks again after
      * the date sheet changed the calendar, which [changes] counts, and the next time again when
-     * that look failed.
+     * that look failed. An answer that waits for its Undo keeps the card it was given on.
      */
     suspend fun load(
         source: InviteFile,
         changes: Int = 0,
     ) {
         val id = source.message.id
+        val held = effects.answers.of(id)
+        if (held != null) cards[id] = held
         val card = cards[id]
         if (invites == null || (card != null && (looked[id] ?: 0) == changes)) return
         val found = invites.find(source)
@@ -67,7 +69,8 @@ internal class InviteCards(
 /**
  * One invite on screen. A change shows at once and is saved behind it, one at a time, where only
  * the newest of several quick ones is sent. When it is refused the card goes back to what the
- * server has. Saving runs in the process's scope, so an answer still goes out after the view closes.
+ * server has. An answer first waits in [HeldAnswers], as the organizer hears of it and that cannot
+ * be taken back. Saving runs in the process's scope, so it still goes out after the view closes.
  */
 @Stable
 internal class InviteCardState(
@@ -77,14 +80,19 @@ internal class InviteCardState(
     private val effects: ReadEffects,
     private val stored: (MailMessage, Invite) -> Unit,
 ) {
-    var invite by mutableStateOf(found)
-        private set
+    /** The invite with the changes that were saved or are on their way. */
+    private var sent by mutableStateOf(found)
+
+    /** The answer that shows but can still be taken back. */
+    private var held by mutableStateOf<InviteAnswer?>(null)
+
+    val invite: Invite get() = held?.let(sent::withAnswer) ?: sent
 
     /** The answer that could not be sent, until it is tried again or another is given. */
     var unsent by mutableStateOf<InviteAnswer?>(null)
         private set
 
-    /** Whether the user answered the invitation, and the answer went out or is on its way. */
+    /** Whether the user answered the invitation, and nothing kept the answer from going out. */
     val answered: Boolean get() = invite.kind == InviteKind.Invitation && invite.answer != null && unsent == null
 
     /** Whether the calendar picker is open. */
@@ -98,38 +106,51 @@ internal class InviteCardState(
     fun refresh(found: Invite) {
         if (saving.isLocked) return
         saved = found
-        invite = found
+        sent = found
     }
 
+    /** Shows [answer] and offers to take it back; [send] follows once that is no longer possible. */
     fun answer(answer: InviteAnswer) {
         if (answer == invite.answer) return
         unsent = null
-        val shown = invite.copy(answer = answer, stored = true, movedFrom = null)
-        change(shown, { unsent = answer }) { invites.save(source, shown.calendar.id, answer) }
+        held = answer
+        effects.answers.hold(source.message.id, this, answer)
+    }
+
+    fun takeBack() {
+        held = null
+    }
+
+    fun send(answer: InviteAnswer) {
+        unsent = null
+        held = null
+        val shown = sent.withAnswer(answer)
+        // An answer given meanwhile takes the place of this one, so only that one can still fail.
+        change(shown, { if (held == null) unsent = answer }) { invites.save(source, shown.calendar.id, answer) }
     }
 
     fun retry() {
-        unsent?.let(::answer)
+        unsent?.let(::send)
     }
 
     fun add() {
-        val shown = invite.copy(stored = true)
+        val shown = sent.copy(stored = true)
         change(shown, { failed("Couldn't add it. Try again.") }) {
             invites.save(source, shown.calendar.id, answer = null)
         }
     }
 
     fun remove() {
-        val shown = invite.copy(stored = false)
+        val shown = sent.copy(stored = false)
         change(shown, { failed("Couldn't remove it. Try again.") }) { invites.remove(source) }
     }
 
     /** Moves an event that is in a calendar; one that is not only goes to [calendar] once it is saved. */
     fun pick(calendar: CalendarChoice) {
         if (calendar == invite.calendar) return
-        val shown = invite.copy(calendar = calendar)
+        val shown = sent.copy(calendar = calendar)
         if (!shown.stored) {
-            invite = shown
+            sent = shown
             saved = saved.copy(calendar = calendar)
             return
         }
@@ -143,7 +164,7 @@ internal class InviteCardState(
         done: () -> Unit = { stored(source.message, shown) },
         save: suspend () -> Boolean,
     ) {
-        invite = shown
+        sent = shown
         val turn = ++newest
         effects.launch {
             saving.withLock {
@@ -152,7 +173,7 @@ internal class InviteCardState(
                     saved = shown
                     done()
                 } else if (turn == newest) {
-                    invite = saved
+                    sent = saved
                     onFailed()
                 }
             }
@@ -161,3 +182,5 @@ internal class InviteCardState(
 
     private fun failed(text: String) = effects.toasts.show(ToastMessage(text))
 }
+
+private fun Invite.withAnswer(answer: InviteAnswer): Invite = copy(answer = answer, stored = true, movedFrom = null)

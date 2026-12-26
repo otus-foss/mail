@@ -29,6 +29,7 @@ class InviteCardsTest {
     private val source = InviteFile(mailMessage("m1"), MailAttachment("invite.ics", "text/calendar", 900, "ics"))
     private val work = CalendarChoice("work", "Work", color = null)
     private val home = CalendarChoice("home", "Home", color = null)
+    private val toasts = ToastState()
     private val time = EventTime(LocalDateTime(2026, 10, 14, 14, 0), LocalDateTime(2026, 10, 14, 15, 30))
     private val invite =
         Invite(
@@ -54,6 +55,7 @@ class InviteCardsTest {
             val card = card(invites)
             card.answer(InviteAnswer.Accepted)
             assertEquals(InviteAnswer.Accepted, card.invite.answer)
+            closeToast()
             runCurrent()
             invites.settle(saved = false)
             runCurrent()
@@ -72,10 +74,10 @@ class InviteCardsTest {
         runTest {
             val invites = SlowInvites(invite)
             val card = card(invites)
-            card.answer(InviteAnswer.Accepted)
+            card.send(InviteAnswer.Accepted)
             runCurrent()
-            card.answer(InviteAnswer.Maybe)
-            card.answer(InviteAnswer.Declined)
+            card.send(InviteAnswer.Maybe)
+            card.send(InviteAnswer.Declined)
             repeat(2) {
                 runCurrent()
                 invites.settle(saved = true)
@@ -94,6 +96,7 @@ class InviteCardsTest {
             runCurrent()
             assertEquals(emptyList(), invites.sent)
             card.answer(InviteAnswer.Accepted)
+            closeToast()
             runCurrent()
             invites.settle(saved = true)
             card.pick(work)
@@ -103,11 +106,42 @@ class InviteCardsTest {
         }
 
     @Test
+    fun aCalendarPickedWhileTheAnswerWaitsGoesOutWithIt() =
+        runTest {
+            val invites = SlowInvites(invite)
+            val card = card(invites)
+            card.answer(InviteAnswer.Accepted)
+            card.pick(home)
+            runCurrent()
+            assertEquals(emptyList(), invites.sent)
+            closeToast()
+            runCurrent()
+            invites.settle(saved = true)
+            runCurrent()
+            assertEquals(listOf("home Accepted"), invites.sent)
+            assertEquals(home, card.invite.calendar)
+        }
+
+    @Test
+    fun aRefusedAnswerLeavesTheNewerOneThatWaits() =
+        runTest {
+            val invites = SlowInvites(invite)
+            val card = card(invites)
+            card.answer(InviteAnswer.Accepted)
+            closeToast()
+            runCurrent()
+            card.answer(InviteAnswer.Declined)
+            invites.settle(saved = false)
+            runCurrent()
+            assertEquals(InviteAnswer.Declined, card.invite.answer)
+            assertNull(card.unsent)
+        }
+
+    @Test
     fun theCardLooksAgainOnlyAfterTheDateSheetChangedTheCalendar() =
         runTest {
             val invites = SlowInvites(invite)
-            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, CopiedCodes())
-            val cards = InviteCards(invites, effects)
+            val cards = InviteCards(invites, effects())
             cards.load(source)
             cards.load(source)
             assertEquals(1, invites.finds)
@@ -123,8 +157,7 @@ class InviteCardsTest {
     fun aLookThatFailedAfterAChangeIsTriedTheNextTime() =
         runTest {
             val invites = SlowInvites(invite)
-            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, CopiedCodes())
-            val cards = InviteCards(invites, effects)
+            val cards = InviteCards(invites, effects())
             cards.load(source)
             invites.found = null
             cards.load(source, changes = 1)
@@ -139,9 +172,8 @@ class InviteCardsTest {
     fun theCardTellsWhatItPutInTheCalendar() =
         runTest {
             val invites = SlowInvites(invite)
-            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, CopiedCodes())
             val told = mutableListOf<Boolean>()
-            val cards = InviteCards(invites, effects) { _, invite -> told += invite.stored }
+            val cards = InviteCards(invites, effects()) { _, invite -> told += invite.stored }
             cards.load(source)
             val card = checkNotNull(cards.of("m1"))
 
@@ -173,12 +205,22 @@ class InviteCardsTest {
         assertEquals("Wed 14 Oct to Fri 16 Oct", dates.label(day.copy(end = LocalDateTime(2026, 10, 17, 0, 0))))
     }
 
+    /** Lets the toast of the last answer go, as when its time is up. */
+    private fun closeToast() {
+        toasts.messages
+            .last()
+            .onClose
+            ?.invoke()
+    }
+
     private suspend fun TestScope.card(invites: SlowInvites): InviteCardState {
-        val effects = ReadEffects(ToastState(), { task -> launch { task() } }, CopiedCodes())
-        val cards = InviteCards(invites, effects)
+        val cards = InviteCards(invites, effects())
         cards.load(source)
         return checkNotNull(cards.of("m1"))
     }
+
+    /** Runs in the background, so a test may end while an answer still waits. */
+    private fun TestScope.effects() = ReadEffects(toasts, { task -> backgroundScope.launch { task() } }, CopiedCodes())
 }
 
 /** Finds [invite], and saves each change once [settle] says how it went. */

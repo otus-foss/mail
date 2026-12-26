@@ -11,8 +11,9 @@ import com.otusfoss.mail.core.tracking.domain.DeliveryStage
 import com.otusfoss.mail.core.tracking.domain.Shipment
 import com.otusfoss.mail.feature.read.domain.FailedDelivery
 import com.otusfoss.mail.feature.read.presentation.InviteCardState
+import com.otusfoss.mail.feature.read.presentation.OpenPart
 import com.otusfoss.mail.feature.read.presentation.PageBody
-import com.otusfoss.mail.feature.read.presentation.PageLine
+import com.otusfoss.mail.feature.read.presentation.isOpen
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
@@ -43,6 +44,7 @@ internal sealed interface PageFact {
     /** A calendar invitation, [settled] once answered. */
     class Invite(
         val card: InviteCardState,
+        override val opened: Boolean,
     ) : PageFact {
         override val settled: Boolean get() = card.answered
     }
@@ -98,7 +100,7 @@ internal fun pageFacts(
     val own =
         listOfNotNull(
             pageCode(lines, page, content),
-            pageInvite(lines, page, content)?.let(PageFact::Invite),
+            pageInvite(lines, page, content),
             pageParcel(lines, page, index, content),
         )
     val date = pageDate(lines, page, taken = own.isNotEmpty())
@@ -113,7 +115,7 @@ private fun pageParcel(
     index: Int,
     content: MessageContent?,
 ): PageFact.Parcel? {
-    val opened = lines.state.openLines.isOpen(lines.parcelOwner(page), PageLine.Parcel)
+    val opened = lines.state.isOpen(lines.parcelOwner(page), OpenPart.Kind.Parcel)
     return when {
         lines.inJunk(page) -> null
         lines.grouped -> groupedParcel(lines, index, content, opened)
