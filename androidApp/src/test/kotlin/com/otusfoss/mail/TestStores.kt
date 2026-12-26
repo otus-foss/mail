@@ -10,6 +10,7 @@ internal fun testStores(context: Context): MailDeviceStores =
     MailDeviceStores.named(
         { name, commit -> mailPreferences(context, name, commit) },
         InMemoryMailCache(),
+        InMemoryMailCache(),
         InMemoryDownloadFolder(),
         InMemoryDownloadFolder(),
     )

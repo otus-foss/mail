@@ -24,6 +24,7 @@ import com.otusfoss.mail.core.remoteimages.data.ImageDownloads
 import com.otusfoss.mail.core.remoteimages.data.ImagePrefetcher
 import com.otusfoss.mail.core.remoteimages.data.JmapImageDiscovery
 import com.otusfoss.mail.core.remoteimages.data.PrefetchEnvironment
+import com.otusfoss.mail.core.remoteimages.data.PrefetchJobs
 import com.otusfoss.mail.core.remoteimages.data.PrefetchQueue
 import com.otusfoss.mail.core.remoteimages.data.PrefetchServer
 import com.otusfoss.mail.core.remoteimages.data.QueuedMessageImages
@@ -36,7 +37,6 @@ import com.otusfoss.mail.core.remoteimages.domain.ImageState
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchFactsStore
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchJob
-import com.otusfoss.mail.core.remoteimages.domain.PrefetchQueueStore
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchStateStore
 import com.otusfoss.mail.core.remoteimages.domain.visibleImageUrls
 import com.otusfoss.mail.core.settings.domain.ImageRoute
@@ -102,7 +102,7 @@ internal class ImageRelayPipeline(
     val clock = TestClock()
     var behavior = ReadBehavior(remoteImages = RemoteImages.Always, imageRoute = if (privacyPass) OTUS else OWN)
     private val root = Files.createTempDirectory("relay-images").toFile()
-    private val jobMap = InMemoryStringMapStore()
+    private val jobRows = InMemoryMailCache()
     private val stateMap = InMemoryStringMapStore()
     private val factMap = InMemoryStringMapStore()
     private val tokenScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -134,7 +134,7 @@ internal class ImageRelayPipeline(
         val cache = FileRemoteImageCache(root.path, MarkingTextCipher(), { saved(it) })
         private val queue =
             PrefetchQueue(
-                DeviceStore(jobMap, PrefetchQueueStore),
+                PrefetchJobs(jobRows, clock = clock),
                 DeviceStore(stateMap, PrefetchStateStore),
                 { logins.logins().map { it.id }.toSet() },
                 EmptyCoroutineContext,

@@ -31,6 +31,9 @@ enum class CacheKind {
 
     /** What the date finder read in an email. It outlives the email's body. */
     Dates,
+
+    /** A message's images on the relay route, by login and email id; kept apart from the cached mail. */
+    ImageJob,
 }
 
 /**

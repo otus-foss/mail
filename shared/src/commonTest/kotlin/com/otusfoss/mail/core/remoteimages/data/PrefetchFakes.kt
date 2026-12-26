@@ -16,7 +16,6 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageImageFetcher
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchFactsStore
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchJob
-import com.otusfoss.mail.core.remoteimages.domain.PrefetchQueueStore
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchStateStore
 import com.otusfoss.mail.core.remoteimages.domain.QueuedState
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
@@ -156,7 +155,7 @@ internal class PrefetchHarness(
 
     /** Makes reading the saved logins throw something unexpected. */
     var brokenLogins = false
-    val jobStore = DeviceStore(InMemoryStringMapStore(), PrefetchQueueStore)
+    private val rows = JobRows()
     val stateStore = DeviceStore(InMemoryStringMapStore(), PrefetchStateStore)
     val factStore = DeviceStore(InMemoryStringMapStore(), PrefetchFactsStore)
     private val connections =
@@ -165,7 +164,10 @@ internal class PrefetchHarness(
             logins,
             dispatcher,
         )
-    val queue = PrefetchQueue(jobStore, stateStore, { logins.logins().map { it.id }.toSet() }, EmptyCoroutineContext)
+    val queue =
+        PrefetchQueue(PrefetchJobs(rows, clock = clock), stateStore, {
+            logins.logins().map { it.id }.toSet()
+        }, EmptyCoroutineContext)
     val facts = RelayFacts(factStore, EmptyCoroutineContext)
     val downloads = ImageDownloads(fetcher, cache, facts, network, { id -> logins.logins().any { it.id == id } }, clock)
     private val discovery =
@@ -182,7 +184,7 @@ internal class PrefetchHarness(
         )
     val images = QueuedMessageImages(queue, downloads, { behavior }, clock)
 
-    val jobs: Map<MessageKey, PrefetchJob> get() = jobStore.read()
+    val jobs: Map<MessageKey, PrefetchJob> get() = rows.jobs
 
     /** Ada's job for [emailId]. */
     fun job(emailId: String): PrefetchJob = jobs.getValue(MessageKey("ada", emailId))

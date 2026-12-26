@@ -63,7 +63,8 @@ open class OtusMailApplication :
         pushStore
         MailDeviceStores.named(
             { name, commit -> sealedPreferences(name, commit) },
-            SealedMailCache(SqlMailCache(mailCacheDriver(this, CACHE_DATABASE)), storageCipher),
+            sealedRows(CACHE_DATABASE),
+            sealedRows(IMAGE_JOBS_DATABASE),
             // Matches the `files-path` in `res/xml/shared_files.xml`, so Open can lend these files.
             FileDownloadFolder(File(filesDir, "attachments").absolutePath),
             FileDownloadFolder(File(filesDir, "date-model").absolutePath),
@@ -71,6 +72,9 @@ open class OtusMailApplication :
             imageCache = remoteImageCache,
         )
     }
+
+    private fun sealedRows(database: String) =
+        SealedMailCache(SqlMailCache(mailCacheDriver(this, database)), storageCipher)
 
     /** Names kept from the first release so saved accounts keep working. */
     internal val logins: AndroidLoginStore by lazy {
@@ -201,6 +205,7 @@ open class OtusMailApplication :
     private companion object {
         const val DEVICE_ID = "deviceClientId"
         const val CACHE_DATABASE = "otus_mail_sealed_cache.db"
+        const val IMAGE_JOBS_DATABASE = "otus_mail_image_jobs.db"
         const val UNSEALED_CACHE_DATABASE = "otus_mail_cache.db"
     }
 }

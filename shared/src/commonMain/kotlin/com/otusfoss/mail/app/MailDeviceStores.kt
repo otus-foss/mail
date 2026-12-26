@@ -20,10 +20,10 @@ import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenRecord
 import com.otusfoss.mail.core.relay.data.privacypass.RelayTokenStore
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.ReminderStore
+import com.otusfoss.mail.core.remoteimages.data.PrefetchJobs
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchFacts
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchFactsStore
-import com.otusfoss.mail.core.remoteimages.domain.PrefetchJob
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchQueueStore
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchStateStore
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
@@ -99,11 +99,13 @@ class MailDeviceStores(
     companion object {
         /**
          * The stores of a platform that keeps each in a string map [open] opens by name. A map
-         * opened with `commit` writes at once.
+         * opened with `commit` writes at once. [imageJobs] keeps the relay route's queue in a
+         * database apart from [cache], so the queue outlives a cache that starts over.
          */
         fun named(
             open: (name: String, commit: Boolean) -> StringMapStore,
             cache: MailCache,
+            imageJobs: MailCache,
             downloads: DownloadFolder,
             models: DownloadFolder,
             notificationPreviews: NotificationPreviewStore? = null,
@@ -124,7 +126,7 @@ class MailDeviceStores(
                 WaitingStores(opened(OutboxStore), opened(EmailChangeStore), opened(WaitingDraftStore)),
                 downloads,
                 ImageStores(
-                    opened(PrefetchQueueStore),
+                    PrefetchJobs(imageJobs, opened(PrefetchQueueStore)),
                     opened(PrefetchStateStore),
                     opened(PrefetchFactsStore),
                     imageCache,
@@ -170,7 +172,7 @@ class AlertStores(
  * [facts], and the [cache] of fetched images, null until the platform supplies one.
  */
 class ImageStores(
-    val jobs: DeviceStore<MessageKey, PrefetchJob> = DeviceStore(InMemoryStringMapStore(), PrefetchQueueStore),
+    val jobs: PrefetchJobs = PrefetchJobs(InMemoryMailCache()),
     val states: DeviceStore<String, String> = DeviceStore(InMemoryStringMapStore(), PrefetchStateStore),
     val facts: DeviceStore<String, PrefetchFacts> = DeviceStore(InMemoryStringMapStore(), PrefetchFactsStore),
     val cache: RemoteImageCache? = null,

@@ -62,7 +62,8 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
                 { name, _ ->
                     SealedMapStore(FileMapStore(Path(storeFolder, "$name.json"), legacyStore(name)), cipher, name)
                 },
-                SealedMailCache(SqlMailCache(cacheDriver(cacheFolder.toString())), cipher),
+                SealedMailCache(SqlMailCache(cacheDriver(cacheFolder.toString(), "otus_mail_sealed_cache.db")), cipher),
+                SealedMailCache(SqlMailCache(cacheDriver(storeFolder.toString(), "otus_mail_image_jobs.db")), cipher),
                 FileDownloadFolder("$supportDirectory/attachments"),
                 FileDownloadFolder("$supportDirectory/date-model"),
                 imageCache = remoteImages,
@@ -93,10 +94,12 @@ private fun deleteUnsealedCache(directory: String) =
         SystemFileSystem.delete(Path(directory, "otus_mail_cache.db$suffix"), mustExist = false)
     }
 
-/** In a folder of Application Support that stays out of backups and that iOS does not empty. */
-private fun cacheDriver(directory: String) =
-    NativeSqliteDriver(
-        MailDatabase.Schema,
-        "otus_mail_sealed_cache.db",
-        onConfiguration = { config -> config.copy(extendedConfig = config.extendedConfig.copy(basePath = directory)) },
-    )
+/** The database [name] in [directory], a folder that stays out of backups and that iOS does not empty. */
+private fun cacheDriver(
+    directory: String,
+    name: String,
+) = NativeSqliteDriver(
+    MailDatabase.Schema,
+    name,
+    onConfiguration = { config -> config.copy(extendedConfig = config.extendedConfig.copy(basePath = directory)) },
+)
