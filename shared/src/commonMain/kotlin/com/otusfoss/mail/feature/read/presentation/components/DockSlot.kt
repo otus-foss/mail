@@ -3,7 +3,6 @@ package com.otusfoss.mail.feature.read.presentation.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,9 +48,6 @@ private fun unfold(motionScale: Float): ContentTransform =
         fadeOut(Motion.tween(curve = MotionCurve.Exit, scale = motionScale))
 
 /** One list fades out before the next one fades in, since two on top of each other cannot be read. */
-private fun swap(motionScale: Float): ContentTransform {
-    val leave = Motion.millis(MotionSpeed.Quick, motionScale)
-    val appear = Motion.millis(MotionSpeed.Fast, motionScale)
-    return fadeIn(TweenSpec(appear, delay = leave, MotionCurve.Enter.easing)) togetherWith
-        fadeOut(TweenSpec(leave, easing = MotionCurve.Exit.easing))
-}
+private fun swap(motionScale: Float): ContentTransform =
+    fadeIn(Motion.tween(MotionSpeed.Fast, MotionCurve.Enter, motionScale, after = MotionSpeed.Quick)) togetherWith
+        fadeOut(Motion.tween(MotionSpeed.Quick, MotionCurve.Exit, motionScale))
