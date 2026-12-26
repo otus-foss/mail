@@ -78,8 +78,8 @@ internal class FeedAvatars(
         coroutineScope {
             val batch = AvatarBatch(this, isCurrent, edit)
             coroutineScope {
-                launch { resolveAccounts(avatars, messages, options, isCurrent, batch::add) }
-                resolvePeople(avatars, messages, options, isCurrent, batch::add)
+                launch { resolveAccounts(avatars, messages, options, isCurrent, batch::addAccount) }
+                resolvePeople(avatars, messages, options, isCurrent, batch::addPerson)
             }
             batch.flush()
         }
@@ -91,7 +91,7 @@ internal class FeedAvatars(
         messages: List<MailMessage>,
         options: AvatarOptions,
         isCurrent: () -> Boolean,
-        edit: ((MailMessage) -> MailMessage) -> Unit,
+        found: (accountId: String, avatar: ResolvedAvatar) -> Unit,
     ) {
         coroutineScope {
             messages
@@ -104,7 +104,7 @@ internal class FeedAvatars(
                         val resolved = service.resolve(request, options)
                         if (!isCurrent()) return@launch
                         val avatar = keepIdenticalImage(resolved, account.accountAvatar) ?: resolved
-                        edit { message -> message.withAccountAvatar(account.accountId, avatar) }
+                        found(account.accountId, avatar)
                     }
                 }
         }
@@ -115,7 +115,7 @@ internal class FeedAvatars(
         messages: List<MailMessage>,
         options: AvatarOptions,
         isCurrent: () -> Boolean,
-        edit: ((MailMessage) -> MailMessage) -> Unit,
+        found: (sender: SenderKey, avatar: ResolvedAvatar) -> Unit,
     ) {
         coroutineScope {
             messages
@@ -127,7 +127,7 @@ internal class FeedAvatars(
                         val resolved = service.resolve(request, options)
                         if (!isCurrent()) return@launch
                         val avatar = keepIdenticalImage(resolved, person.avatar) ?: resolved
-                        edit { message -> message.withAvatarOf(person, avatar) }
+                        found(person.key(), avatar)
                     }
                 }
         }
@@ -135,22 +135,39 @@ internal class FeedAvatars(
 }
 
 /**
- * Collects the edits of avatars that arrive within [AVATAR_BATCH_WINDOW] of the first, and applies
- * them with [apply] in one change, while [isCurrent]. Each change rebuilds every row of the list,
- * so photos and icons that come from the network one by one must not each change it alone. The
- * window's timer runs in [scope], which must run on one thread, as the feed's does.
+ * Collects the avatars that arrive within [AVATAR_BATCH_WINDOW] of the first, and applies them with
+ * [apply] in one change, while [isCurrent]. Each change rebuilds every row of the list, so photos and
+ * icons that come from the network one by one must not each change it alone. A row looks its avatars
+ * up by key, so a change does not cost rows times senders. The window's timer runs in [scope], which
+ * must run on one thread, as the feed's does.
  */
 private class AvatarBatch(
     private val scope: CoroutineScope,
     private val isCurrent: () -> Boolean,
     private val apply: ((MailMessage) -> MailMessage) -> Unit,
 ) {
-    private val pending = mutableListOf<(MailMessage) -> MailMessage>()
+    private val people = mutableMapOf<SenderKey, ResolvedAvatar>()
+    private val accounts = mutableMapOf<String, ResolvedAvatar>()
     private var timer: Job? = null
 
-    fun add(edit: (MailMessage) -> MailMessage) {
-        pending += edit
-        // The first edit of a batch starts the window; the ones that arrive in it wait with it.
+    fun addPerson(
+        sender: SenderKey,
+        avatar: ResolvedAvatar,
+    ) {
+        people[sender] = avatar
+        startWindow()
+    }
+
+    fun addAccount(
+        accountId: String,
+        avatar: ResolvedAvatar,
+    ) {
+        accounts[accountId] = avatar
+        startWindow()
+    }
+
+    /** The first avatar of a batch starts the window; the ones that arrive in it wait with it. */
+    private fun startWindow() {
         if (timer == null) {
             timer =
                 scope.launch {
@@ -160,14 +177,16 @@ private class AvatarBatch(
         }
     }
 
-    /** Applies the waiting edits at once and closes the window. */
+    /** Applies the waiting avatars at once and closes the window. */
     fun flush() {
         timer?.cancel()
         timer = null
-        if (pending.isEmpty()) return
-        val edits = pending.toList()
-        pending.clear()
-        if (isCurrent()) apply { message -> edits.fold(message) { edited, next -> next(edited) } }
+        if (people.isEmpty() && accounts.isEmpty()) return
+        val foundPeople = people.toMap()
+        val foundAccounts = accounts.toMap()
+        people.clear()
+        accounts.clear()
+        if (isCurrent()) apply { message -> message.withAvatars(foundPeople, foundAccounts) }
     }
 }
 
@@ -192,22 +211,17 @@ private fun keepIdenticalImage(
     return if (current?.image?.bytes?.contentEquals(image.bytes) == true) current.copy(image = image) else current
 }
 
-private fun MailMessage.withAccountAvatar(
-    accountId: String,
-    avatar: ResolvedAvatar,
-): MailMessage = if (location.accountId == accountId) copy(location = location.copy(accountAvatar = avatar)) else this
-
-private fun MailMessage.withAvatarOf(
-    person: MailSender,
-    avatar: ResolvedAvatar,
-): MailMessage =
-    if (pictured.key() == person.key()) {
-        withPictured(
-            pictured.copy(avatar = avatar.copy(fallback = generatedAvatar(pictured.name, pictured.address))),
-        )
-    } else {
-        this
-    }
+/** The message itself when nothing was found for it, so its row does not recompose. */
+private fun MailMessage.withAvatars(
+    people: Map<SenderKey, ResolvedAvatar>,
+    accounts: Map<String, ResolvedAvatar>,
+): MailMessage {
+    val accountAvatar = accounts[location.accountId]
+    val placed = if (accountAvatar == null) this else copy(location = location.copy(accountAvatar = accountAvatar))
+    val avatar = people[pictured.key()] ?: return placed
+    val fallback = generatedAvatar(pictured.name, pictured.address)
+    return placed.withPictured(pictured.copy(avatar = avatar.copy(fallback = fallback)))
+}
 
 private fun MailMessage.withPictured(person: MailSender): MailMessage =
     if (awaited == null) copy(sender = person) else copy(awaited = person)
