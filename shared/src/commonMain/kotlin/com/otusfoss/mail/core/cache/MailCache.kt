@@ -49,6 +49,16 @@ interface MailCache {
         ids: Collection<String>,
     ): Map<String, String>
 
+    /**
+     * Those of [ids] that [read] would give an object of [kind] for. It reads as few objects as it can,
+     * so it is the way to ask about kinds as large as bodies.
+     */
+    suspend fun held(
+        loginId: String,
+        kind: CacheKind,
+        ids: Collection<String>,
+    ): Set<String>
+
     /** Every object of [kind] the cache holds for [loginId], by id. */
     suspend fun readAll(
         loginId: String,

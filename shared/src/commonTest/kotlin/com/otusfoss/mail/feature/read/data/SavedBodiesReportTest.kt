@@ -1,7 +1,10 @@
 package com.otusfoss.mail.feature.read.data
 
+import com.otusfoss.core.storage.MarkingTextCipher
+import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.cache.SealedMailCache
 import com.otusfoss.mail.core.dates.data.BrokenCache
 import com.otusfoss.mail.testing.DOWNLOAD_SESSION
 import com.otusfoss.mail.testing.adaConnections
@@ -23,10 +26,12 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedBodiesReportTest {
     private val told = mutableListOf<Pair<String, String>>()
+    private var requests = 0
 
     private fun TestScope.bodies(cache: MailCache): JmapMessageBodies {
         val connections =
             adaConnections(DOWNLOAD_SESSION) { request ->
+                requests++
                 val email =
                     if ("bodyValues" in request) {
                         """{"id":"e1","receivedAt":"2026-10-04T09:30:00Z","attachments":[],
@@ -64,6 +69,22 @@ class SavedBodiesReportTest {
             awaitReport()
 
             assertEquals(listOf("ada" to "e1"), told)
+        }
+
+    @Test
+    fun onlyABodyThatStillOpensIsNotPrefetchedAgain() =
+        runTest {
+            val kept = InMemoryMailCache()
+            kept.write("ada") { put(CacheKind.Body, "e1", "sealed by a lost key") }
+            val cache = SealedMailCache(kept, MarkingTextCipher())
+
+            bodies(cache).prefetch(listOf(OPENED_MESSAGE))
+            awaitReport()
+            assertEquals(listOf("ada" to "e1"), told)
+
+            val asked = requests
+            bodies(cache).prefetch(listOf(OPENED_MESSAGE))
+            assertEquals(asked, requests)
         }
 
     @Test

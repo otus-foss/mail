@@ -73,6 +73,8 @@ serves the cache, every store, and the image cache.
   contacts, sync states, and list contents do not. Each text is tied to its login, kind, and id, so
   a row copied over another does not open. A list's rows are opened and decoded in chunks that run
   in parallel, off the UI thread (`mapInParallel`). A write is sealed before its transaction opens.
+  `held` asks which ids have a row that opens. It opens each row once per process and then trusts
+  its id, since the key stays the same, so asking about bodies does not read them each time.
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
   [reminders](reminders.md), waiting contact changes, folder settings, address pins, saved views,
   the [dates](dates.md) the user changed, removed, put away, or put in the calendar, where

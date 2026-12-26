@@ -23,6 +23,12 @@ internal class RecoveringMailCache(
         ids: Collection<String>,
     ): Map<String, String> = recovering { read(loginId, kind, ids) }
 
+    override suspend fun held(
+        loginId: String,
+        kind: CacheKind,
+        ids: Collection<String>,
+    ): Set<String> = recovering { held(loginId, kind, ids) }
+
     override suspend fun readAll(
         loginId: String,
         kind: CacheKind,
@@ -41,13 +47,13 @@ internal class RecoveringMailCache(
     override suspend fun write(
         loginId: String,
         changes: CacheWrite.() -> Unit,
-    ): Unit = access(reportWriteFailure = true) { write(loginId, changes) }
+    ): Unit = lock.withLock { recovering(reportWriteFailure = true) { write(loginId, changes) } }
 
     override suspend fun trim(
         kind: CacheKind,
         cutoffs: TrimCutoffs,
         spared: Map<String, SparedObject>,
-    ): Unit = access { trim(kind, cutoffs, spared) }
+    ): Unit = lock.withLock { recovering { trim(kind, cutoffs, spared) } }
 
     override suspend fun sizes(): Map<String, Long> = recovering { sizes() }
 
@@ -57,11 +63,6 @@ internal class RecoveringMailCache(
             disk.forget(loginId)
         }
     }
-
-    private suspend fun <T> access(
-        reportWriteFailure: Boolean = false,
-        operation: suspend MailCache.() -> T,
-    ): T = lock.withLock { recovering(reportWriteFailure, operation) }
 
     /**
      * A read calls this without a turn behind the writes, so an opened message never waits for a list

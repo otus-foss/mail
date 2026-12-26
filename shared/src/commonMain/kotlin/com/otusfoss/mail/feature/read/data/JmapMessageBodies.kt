@@ -134,7 +134,7 @@ class JmapMessageBodies(
         loginId: String,
         emailIds: List<String>,
     ) {
-        val missing = (emailIds - read(loginId, CacheKind.Body, emailIds).keys).take(PREFETCH_COUNT)
+        val missing = (emailIds - held(loginId, CacheKind.Body, emailIds)).take(PREFETCH_COUNT)
         val account = missing.takeIf { it.isNotEmpty() }?.let { connections.mailAccount(loginId) } ?: return
         val sizes =
             GetMethod(

@@ -238,6 +238,25 @@ abstract class MailCacheContractTest {
         }
 
     @Test
+    fun holdsTheIdsAReadGivesAnObjectFor() =
+        runTest {
+            val cache = newCache()
+            val ids = (1..1_200).map { "e$it" }
+            cache.write("ada") {
+                ids.forEach { put(CacheKind.Body, it, "body $it") }
+                put(CacheKind.Email, "row", "row")
+            }
+            cache.write("bob") { put(CacheKind.Body, "other", "other") }
+
+            assertEquals(ids.toSet(), cache.held("ada", CacheKind.Body, ids + ids + listOf("row", "other", "missing")))
+            assertEquals(emptySet(), cache.held("ada", CacheKind.Body, emptyList()))
+            assertEquals(emptySet(), cache.held("carol", CacheKind.Body, ids))
+
+            cache.write("ada") { remove(CacheKind.Body, ids.drop(1)) }
+            assertEquals(setOf("e1"), cache.held("ada", CacheKind.Body, ids))
+        }
+
+    @Test
     fun readsAndRemovesManyIdsAtOnce() =
         runTest {
             val cache = newCache()

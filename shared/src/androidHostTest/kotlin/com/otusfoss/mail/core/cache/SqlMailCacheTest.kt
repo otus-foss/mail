@@ -29,6 +29,7 @@ class SqlMailCacheTest : MailCacheContractTest() {
             assertEquals(1, transactions)
 
             assertEquals(ids.toSet(), cache.read("ada", CacheKind.Email, ids).keys)
+            assertEquals(ids.toSet(), cache.held("ada", CacheKind.Email, ids))
 
             assertEquals(1, transactions)
         }
