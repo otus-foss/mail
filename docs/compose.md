@@ -263,7 +263,7 @@ subject, attachments, inline images, or placeholders.
 The ⋯ menu's **Templates** opens a sheet with each template's name and the start of its text.
 Choosing one inserts it at the cursor and leaves the cursor after it. Nothing is replaced: with a
 selection, the template goes after it. At the end of a line that holds text, it starts its own
-paragraph, so a template inserted after "Hi Mara," sits below the greeting. In the middle of a
+paragraph, so a template inserted after "Hi Ruby," sits below the greeting. In the middle of a
 line or on an empty line it goes in as is. If the body never had focus, it goes after the last
 text. One undo removes it.
 

@@ -86,11 +86,11 @@ class ComposeRecipientsTest {
     fun aLineIsUnfinishedOnceTheUserLeavesItAndUntilTheyTypeAgain() =
         runTest {
             val recipients = recipients()
-            recipients.type(RecipientField.To, "mara@")
+            recipients.type(RecipientField.To, "ruby@")
             assertEquals(emptySet(), recipients.unfinished, "Nobody is told off while typing")
             recipients.commit(RecipientField.To)
             assertEquals(setOf(RecipientField.To), recipients.unfinished)
-            recipients.type(RecipientField.To, "mara@example.com")
+            recipients.type(RecipientField.To, "ruby@example.com")
             assertEquals(emptySet(), recipients.unfinished)
             recipients.commit(RecipientField.To)
             assertEquals(emptySet(), recipients.unfinished)

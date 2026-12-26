@@ -57,8 +57,8 @@ sent mail then has a reminder like any other, with its own reason. It differs in
 - When it comes back and its conversation is in the Inbox, the conversation moves up as its one row.
   Otherwise the sent mail has a row of its own.
 - At the time, the mail comes back only if nobody replied. A reply before then drops the reminder.
-- The row shows the avatar of who did not reply and, in place of the people, "No reply from Mara
-  König", or "No reply from Mara König +2" for several. Once opened, it reads like any sent mail and
+- The row shows the avatar of who did not reply and, in place of the people, "No reply from Ruby
+  König", or "No reply from Ruby Stein +2" for several. Once opened, it reads like any sent mail and
   keeps its place and the avatar.
 - The opened mail says "No reply yet" and when it was sent on a card above its text, also when it is
   opened again.

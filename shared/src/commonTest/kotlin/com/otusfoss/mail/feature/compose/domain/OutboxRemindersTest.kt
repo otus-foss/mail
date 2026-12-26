@@ -40,8 +40,8 @@ class OutboxRemindersTest {
     private var failure: SendFailure? = null
     private var check = SendCheck.NotSent
     private var now = NOW
-    private val mara = MailSender("Mara König", "mara@example.org")
-    private val draft = Draft("a1", to = listOf(mara), subject = "Budget", emailId = "d1")
+    private val ruby = MailSender("Ruby Stein", "ruby@example.org")
+    private val draft = Draft("a1", to = listOf(ruby), subject = "Budget", emailId = "d1")
     private val copy = SentMessage("a1", "e9", "s1")
 
     private val sender =
@@ -89,7 +89,7 @@ class OutboxRemindersTest {
             val reason = reminder.noReply
             assertEquals("e9", reminder.emailId)
             assertEquals("$id@otus.mail", reason.messageId)
-            assertEquals(listOf(mara), reason.recipients)
+            assertEquals(listOf(ruby), reason.recipients)
             assertEquals(NOW, reason.sentAt)
             assertEquals(aWeekAfter(NOW), reminder.at)
             assertTrue(saved().isEmpty())
@@ -103,7 +103,7 @@ class OutboxRemindersTest {
             val outbox = outbox()
             outbox.send(outbox.add(copied, null, NOW, replyWait = ReplyWait.Days(7)))
             assertEquals(
-                listOf(mara),
+                listOf(ruby),
                 reminders.set
                     .single()
                     .noReply.recipients,

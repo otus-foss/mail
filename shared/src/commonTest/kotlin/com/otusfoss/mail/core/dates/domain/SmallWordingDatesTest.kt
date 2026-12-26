@@ -46,7 +46,7 @@ class SmallWordingDatesTest {
         check(
             tuesday("course", "Our next course is on 4 February 2027."),
             tuesday("full", "The class on 4 February 2027 is full."),
-            tuesday("interview", "Our interview with Mara Stein on 4 February 2027."),
+            tuesday("interview", "Our interview with Ruby Stein on 4 February 2027."),
             tuesday("reduced", "Car service on 4 February 2027 is reduced."),
         )
 

@@ -16,7 +16,7 @@ import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.pictured
 import com.otusfoss.mail.core.messages.presentation.avatar
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
-import com.otusfoss.mail.testing.MARA
+import com.otusfoss.mail.testing.RUBY
 import com.otusfoss.mail.testing.photoSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
@@ -219,8 +219,8 @@ class InboxAvatarTest {
     fun mailWithoutAReplyShowsThePictureOfWhoDidNotReply() =
         runTest {
             val image = AvatarImage(byteArrayOf(1))
-            val avatars = AvatarService(photoSource { request, _ -> image.takeIf { request.email == MARA.address } })
-            val returned = message("one").copy(awaited = MARA)
+            val avatars = AvatarService(photoSource { request, _ -> image.takeIf { request.email == RUBY.address } })
+            val returned = message("one").copy(awaited = RUBY)
             val feed = InboxFeedState(mailSourceOf { InboxSnapshot(listOf(returned)) }, this, avatars)
             feed.refresh()
             testScheduler.advanceUntilIdle()

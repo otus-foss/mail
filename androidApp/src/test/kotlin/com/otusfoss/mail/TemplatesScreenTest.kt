@@ -90,7 +90,7 @@ class TemplatesScreenTest {
     private fun showWrite(
         templates: TemplatesState,
         theme: ThemeBase = ThemeBase.Otus,
-        written: String = "Hi Mara,",
+        written: String = "Hi Ruby,",
     ) = show(theme) {
         val scope = rememberCoroutineScope()
         val state =
@@ -127,7 +127,7 @@ class TemplatesScreenTest {
         compose.screenshot("templates/sheet")
         compose.onNodeWithText("Opening hours").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Hi Mara,", substring = true).assertExists()
+        compose.onNodeWithText("Hi Ruby,", substring = true).assertExists()
         compose.onNodeWithText("without an appointment.", substring = true).assertExists()
         compose.screenshot("templates/write_inserted")
     }
@@ -271,7 +271,7 @@ class TemplatesScreenTest {
             Draft(
                 accountId = "a1",
                 from = MailSender("Alex Rivera", "this@companya.example", "a1"),
-                to = listOf(MailSender("Mara König", "mara@example.org", "a1")),
+                to = listOf(MailSender("Ruby Stein", "ruby@example.org", "a1")),
                 subject = "Re: When are you open?",
                 body = written,
                 html = "<p>$written</p>",
@@ -281,7 +281,7 @@ class TemplatesScreenTest {
                     accountId = "a1",
                     emailId = "m1",
                     subject = "When are you open?",
-                    from = MailSender("Mara König", "mara@example.org", "a1"),
+                    from = MailSender("Ruby Stein", "ruby@example.org", "a1"),
                     to = listOf(MailSender("Alex Rivera", "this@companya.example", "a1")),
                     cc = emptyList(),
                     sentLabel = "2026-10-11 09:12",

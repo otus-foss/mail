@@ -5,7 +5,7 @@ import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.reminders.domain.ReminderReason
 import com.otusfoss.mail.core.reminders.domain.ReplyFinding
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
-import com.otusfoss.mail.testing.MARA
+import com.otusfoss.mail.testing.RUBY
 import com.otusfoss.mail.testing.adaConnections
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -20,7 +20,7 @@ class JmapReplyLookupTest {
     private val reason =
         ReminderReason.NoReply(
             "m1@otus.mail",
-            listOf(MARA),
+            listOf(RUBY),
             sent.toEpochMilliseconds(),
             ReplyWait.Days(3),
         )
@@ -43,14 +43,14 @@ class JmapReplyLookupTest {
     @Test
     fun aLaterMessageInTheThreadIsAReply() =
         runTest {
-            assertEquals(ReplyFinding.Replied, find(mail, email("e10", "mara@example.org")))
+            assertEquals(ReplyFinding.Replied, find(mail, email("e10", "ruby@example.org")))
             assertEquals(1, calls.size, "The thread told, so nothing is searched")
         }
 
     @Test
     fun aReplyInAnotherThreadIsFoundByItsHeaders() =
         runTest {
-            val reply = email("e11", "mara@example.org", more = """, "inReplyTo": ["m1@otus.mail"]""")
+            val reply = email("e11", "ruby@example.org", more = """, "inReplyTo": ["m1@otus.mail"]""")
             assertEquals(ReplyFinding.Replied, find(mail, named = found(reply)))
             assertTrue("""["In-Reply-To","m1@otus.mail"]""" in calls.last())
             assertTrue("""["References","m1@otus.mail"]""" in calls.last())
@@ -59,7 +59,7 @@ class JmapReplyLookupTest {
     @Test
     fun aLooseHeaderMatchIsNoReply() =
         runTest {
-            val other = email("e11", "mara@example.org", more = """, "references": ["m10@otus.mail"]""")
+            val other = email("e11", "ruby@example.org", more = """, "references": ["m10@otus.mail"]""")
             assertEquals(ReplyFinding.NoReply, find(mail, named = found(other)))
         }
 
@@ -71,7 +71,7 @@ class JmapReplyLookupTest {
                     mail,
                     email(
                         "e10",
-                        "mara@example.org",
+                        "ruby@example.org",
                         more = """, "header:Auto-Submitted:asText": "auto-replied; x=y"""",
                     ),
                     email(
@@ -89,7 +89,7 @@ class JmapReplyLookupTest {
     @Test
     fun autoSubmittedNoIsAPersonsReply() =
         runTest {
-            val reply = email("e10", "mara@example.org", more = """, "header:Auto-Submitted:asText": "no"""")
+            val reply = email("e10", "ruby@example.org", more = """, "header:Auto-Submitted:asText": "no"""")
             assertEquals(ReplyFinding.Replied, find(mail, reply))
         }
 

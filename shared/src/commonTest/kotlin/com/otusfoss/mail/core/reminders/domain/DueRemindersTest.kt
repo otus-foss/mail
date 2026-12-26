@@ -5,7 +5,7 @@ import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.reminders.data.DeviceReminders
 import com.otusfoss.mail.testing.ADA
 import com.otusfoss.mail.testing.GRACE
-import com.otusfoss.mail.testing.MARA
+import com.otusfoss.mail.testing.RUBY
 import com.otusfoss.mail.testing.noReplyReminder
 import com.otusfoss.mail.testing.remindedMail
 import com.otusfoss.mail.testing.reminder
@@ -159,8 +159,8 @@ class DueRemindersTest {
     fun theReturnedLineNamesWhoDidNotReply() {
         fun line(vararg people: MailSender) =
             ReminderReason.NoReply(null, people.toList(), 0, ReplyWait.Days(7)).returnedLine
-        assertEquals("No reply from Mara König", line(MARA))
-        assertEquals("No reply from Mara König +2", line(MARA, ADA, GRACE))
+        assertEquals("No reply from Ruby Stein", line(RUBY))
+        assertEquals("No reply from Ruby Stein +2", line(RUBY, ADA, GRACE))
         assertEquals("No reply from bo@example.org", line(MailSender("", "bo@example.org")))
     }
 }

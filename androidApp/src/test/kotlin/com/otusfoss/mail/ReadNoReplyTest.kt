@@ -38,7 +38,7 @@ import org.robolectric.annotation.Config
 class ReadNoReplyTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val fixtures = ReadViewFixtures
-    private val mara = MailSender("Mara König", "mara@example.org")
+    private val ruby = MailSender("Ruby Stein", "ruby@example.org")
     private val reminders = DeviceReminders(store = null)
     private val waiting =
         Reminder(
@@ -47,7 +47,7 @@ class ReadNoReplyTest {
             atMillis = millis(day = 6),
             setMillis = SENT,
             threadId = "",
-            reason = ReminderReason.NoReply("budget@otus.example", listOf(mara), SENT, ReplyWait.Days(7)),
+            reason = ReminderReason.NoReply("budget@otus.example", listOf(ruby), SENT, ReplyWait.Days(7)),
         )
     private val returned = waiting.copy(back = ReminderReturn(millis(day = 6), inInbox = false))
 
@@ -68,9 +68,9 @@ class ReadNoReplyTest {
             id = "budget",
             emailId = "budget",
             sender = fixtures.alex,
-            to = listOf(mara),
+            to = listOf(ruby),
             subject = "Budget for the trade fair",
-            body = "Hi Mara,\n\nHere is the budget for the trade fair. Can you sign it off by Friday?\n\nAlex",
+            body = "Hi Ruby,\n\nHere is the budget for the trade fair. Can you sign it off by Friday?\n\nAlex",
             received = ReceivedAt("2026-10-30", "10:00"),
             location =
                 inbox.copy(mailboxId = "se", mailboxIds = setOf("se"), mailboxRole = MailboxRole.Sent),

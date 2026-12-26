@@ -58,8 +58,8 @@ class NoReplyMailSourceTest {
 
             assertEquals(listOf("s2", "m1", "m2"), inbox())
             val row = rows().first()
-            assertEquals("No reply from Mara König", row.returnedLine)
-            assertEquals("mara@example.org", row.pictured.address)
+            assertEquals("No reply from Ruby Stein", row.returnedLine)
+            assertEquals("ruby@example.org", row.pictured.address)
             assertEquals("10:00", row.listedAt.time)
         }
 
@@ -68,7 +68,7 @@ class NoReplyMailSourceTest {
         runTest {
             reminders.set(returned("s1").copy(threadId = "t-m1"))
             assertEquals(listOf("m1", "m2"), inbox())
-            assertEquals(listOf("No reply from Mara König", null), rows().map { it.returnedLine })
+            assertEquals(listOf("No reply from Ruby Stein", null), rows().map { it.returnedLine })
         }
 
     @Test
@@ -78,7 +78,7 @@ class NoReplyMailSourceTest {
             val row = rows().first()
             assertEquals("s2", row.emailId)
             assertNull(row.returnedLine)
-            assertEquals("mara@example.org", row.pictured.address)
+            assertEquals("ruby@example.org", row.pictured.address)
         }
 
     @Test

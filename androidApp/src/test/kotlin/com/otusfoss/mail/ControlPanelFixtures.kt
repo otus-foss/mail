@@ -31,7 +31,7 @@ internal object ControlPanelFixtures {
         listOf(
             message("1", "Grace Hopper", "Q4 launch plan", 0, unread = true, files = true),
             message("2", "Acme Billing", "Invoice 1042 for September", 0, category = MailCategory.Transactions),
-            message("3", "Mara König", "Notes from Thursday", 2, unread = true),
+            message("3", "Ruby Stein", "Notes from Thursday", 2, unread = true),
             message("4", "Katherine Johnson", "Re: Launch numbers", 3),
             message("5", "Legal team", "German terms review", 8),
             message("6", "Alan Turing", "Lunch on Friday?", 9),
