@@ -157,7 +157,7 @@ A refresh (`messages`) takes these requests per login:
    changes run past four pages, the login's cached emails or threads are dropped and the state from
    the empty `/get` is saved.
 2. One `Email/query` per listing of the page, with `collapseThreads` and `calculateTotal`, for as
-   many rows as the listing had loaded and at least 50. The listing has more when `position` plus
+   many rows as the listing shows since the app started and at least 50. The listing has more when `position` plus
    the returned ids is below `total`, or, without a total, when the page came back full.
 3. Only when something is missing or changed: `Email/get` of the rows the cache lacks plus every
    cached email that changed, each with `Thread/get` of their threads and an `Email/get` of those
@@ -178,7 +178,8 @@ session's `maxCallsInRequest` (16 when the server does not say), and `/get` ids 
 states, is saved in one cache write. Destroyed and changed objects leave the cache in that write,
 and the changed ones that were read again replace them.
 
-`more` asks each listing that has more for the 50 rows after its last row whose cached email is
+`more` first shows the older rows the device has of a listing that still follows the server's changes,
+without a request. It asks each other listing that has more for the 50 rows after its last row whose cached email is
 still in the mailbox, with `anchor` and `anchorOffset: 1` (RFC 8620, section 5.5), so rows moved
 or deleted since the listing loaded skip nothing. It adds the ids it does not have yet, reads the
 objects the cache lacks, and saves them in one write. When none of the listing's last 50 rows is

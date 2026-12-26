@@ -103,3 +103,7 @@ internal fun listResult(
     put("state", JsonPrimitive(state))
     put("list", JsonArray(list))
 }
+
+/** The emails in [mailbox], newest first. */
+internal fun Collection<JsonObject>.newestFirst(mailbox: String): List<JsonObject> =
+    filter { mailbox in it.boxes }.sortedBy { it.receivedAt }.reversed()

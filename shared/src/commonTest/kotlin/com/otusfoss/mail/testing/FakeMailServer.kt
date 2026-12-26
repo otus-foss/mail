@@ -77,6 +77,9 @@ internal class FakeMailServer(
     /** The email stored as [id], with every property, or null when the account has none. */
     fun email(id: String): JsonObject? = emails[id]
 
+    /** The ids of the emails in [mailbox], newest first. */
+    fun listed(mailbox: String): List<String> = emails.values.newestFirst(mailbox).map { it.id }
+
     fun add(email: String) {
         val added = Json.parseToJsonElement(email).jsonObject
         emails = emails + (added.id to added)

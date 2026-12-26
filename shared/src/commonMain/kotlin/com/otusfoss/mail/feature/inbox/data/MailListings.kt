@@ -15,6 +15,7 @@ import com.otusfoss.mail.core.messages.data.sendAll
 import com.otusfoss.mail.core.messages.domain.FilterSort
 import com.otusfoss.mail.core.storage.decodedOrNull
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonPrimitive
@@ -42,13 +43,15 @@ internal class ListingQuery(
 /**
  * The row email ids of a list loaded so far, in its order, and whether the server has more.
  * [queryState] is the `Email/query` state the ids match, kept only when the server can say what
- * changed since (RFC 8620, section 5.6).
+ * changed since (RFC 8620, section 5.6). [listed] is how many of the first ids the server just
+ * listed, null when they were not listed again; it is not saved.
  */
 @Serializable
 internal data class Listing(
     val ids: List<String> = emptyList(),
     val hasMore: Boolean = false,
     val queryState: String? = null,
+    @Transient val listed: Int? = null,
 )
 
 /** The saved listings of [queries], by key. A listing that no longer decodes counts as missing. */
@@ -103,14 +106,19 @@ internal class ListPages(
     val saved: Map<String, Listing>,
 )
 
-/** [queries] to bring up to date, each as long as it has loaded so far and at least [minimum] rows. */
+/** [queries] to bring up to date, each as long as this process shows it and at least a page. */
 internal suspend fun MailCache.listPages(
     loginId: String,
     queries: List<ListingQuery>,
-    minimum: Int,
+    lengths: ListLengths,
 ): ListPages {
     val saved = listings(loginId, queries)
-    return ListPages(queries.map { PageRequest(it, limit = maxOf(minimum, saved[it.key]?.ids?.size ?: 0)) }, saved)
+    val requests =
+        queries.map { query ->
+            val shown = saved[query.key]?.let { lengths.shown(loginId, query.key, it).ids.size } ?: 0
+            PageRequest(query, limit = maxOf(lengths.page, shown))
+        }
+    return ListPages(requests, saved)
 }
 
 /**
