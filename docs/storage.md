@@ -224,6 +224,11 @@ is sent, shows in the cache at once, and counts as made. A later change of the s
 into the waiting patch. The patches only set or remove keys, so sending one twice changes nothing
 more.
 
+- Changes that arrive while their login is busy with a send or a refresh are saved at once and go
+  out together with the next send. Archiving 100 emails takes one or two requests and a few rewrites
+  of the queue. A caller that stops waiting, such as a closed screen, leaves its change to the next
+  send. Two changes of one email still go one after the other, so the server can refuse an archive
+  and keep the Read later chosen after it.
 - The waiting changes go to the server before each refresh, and after it they show again on top
   of what the server sent. A refresh holds the login's queue lock while it runs, so a mark made
   meanwhile waits for it and a confirmed mark never shows reverted.
