@@ -22,22 +22,13 @@ class SqlMailCache(
         ids: Collection<String>,
     ): Map<String, String> =
         io {
-            val chunks = ids.distinct().chunked(MAX_IDS_PER_QUERY)
-            // Android opens every transaction as a write, which waits for a sync that is saving. One
-            // query already reads one state of the database, so only several need a transaction.
-            if (chunks.size > 1) {
-                database.transactionWithResult { chunks.flatMap { rows(loginId, kind, it) } }.toMap()
-            } else {
-                chunks.flatMap { rows(loginId, kind, it) }.toMap()
-            }
+            // Not in a transaction: Android opens each one as a write, which waits for a sync that is saving.
+            ids
+                .distinct()
+                .chunked(MAX_IDS_PER_QUERY)
+                .flatMap { objects.readByIds(loginId, kind.name, it) { id, json -> id to json }.executeAsList() }
+                .toMap()
         }
-
-    private fun rows(
-        loginId: String,
-        kind: CacheKind,
-        ids: List<String>,
-    ): List<Pair<String, String>> =
-        objects.readByIds(loginId, kind.name, ids) { id, json -> id to json }.executeAsList()
 
     override suspend fun readAll(
         loginId: String,

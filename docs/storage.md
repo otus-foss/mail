@@ -41,8 +41,9 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
 `SqlMailCache` keeps the cache in one SQLite database through SQLDelight. The schema is in
 `shared/src/commonMain/sqldelight/com/otusfoss/mail/core/cache/`. Every read and write runs on
 `Dispatchers.IO`, and each `write {}` is one transaction, so a failed write saves nothing.
-A read of up to 500 ids is one query without a transaction: on Android every transaction starts as a
-write, so a read in one would wait for a sync that is saving.
+A read by ids runs without a transaction, 500 ids to a query: on Android every transaction starts as a
+write, so a read in one would wait for a sync that is saving. A save that lands between two of those
+queries shows only in the later rows, so callers must not count on many rows being from one moment.
 
 - Android opens `otus_mail_sealed_cache.db` in the app's private databases folder. The manifest
   sets `allowBackup="false"` and its backup and data extraction rules exclude every domain, so

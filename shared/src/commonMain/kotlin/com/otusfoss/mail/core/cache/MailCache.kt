@@ -39,7 +39,10 @@ enum class CacheKind {
  * such as sync states. It knows nothing of JMAP; callers encode and decode the objects.
  */
 interface MailCache {
-    /** The objects of [kind] with [ids] that the cache holds, by id. */
+    /**
+     * The objects of [kind] with [ids] that the cache holds, by id. A write that lands while many are
+     * read can show in some of them and not yet in others; each object is whole.
+     */
     suspend fun read(
         loginId: String,
         kind: CacheKind,
