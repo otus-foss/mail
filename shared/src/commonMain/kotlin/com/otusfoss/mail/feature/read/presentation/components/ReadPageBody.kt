@@ -1,9 +1,6 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.scrollable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -26,10 +23,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.otusfoss.core.designsystem.mail.read.components.QuoteFold
@@ -53,13 +49,11 @@ import com.otusfoss.mail.feature.read.presentation.PlainPage
 import com.otusfoss.mail.feature.read.presentation.plainPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 /**
- * One page of the Read view: its [lines], which end with their space to the text, then the [message]'s
- * text. They scroll as one, as [scroll] says, behind whatever floats over the page's edges. [insets]
- * leaves room at its top and bottom so it can scroll clear of them, and the lines never take more
- * than [linesRoom]. Its quoted part folds under it as [quotes] says, and levels quoted inside it fold
+ * One page of the Read view: the [message]'s text, which scrolls as [scroll] says behind whatever floats
+ * over the page's edges. [insets] leaves room at its top and bottom so it can scroll clear of them. Its
+ * quoted part folds under it as [quotes] says, and levels quoted inside it fold
  * to a row each. [links] checks where its links go. While the [body] loads, the preview shows; when
  * it failed, the preview stays with a note.
  */
@@ -73,43 +67,20 @@ internal fun ReadPageBody(
     scroll: PageScroll = remember { PageScroll() },
     quotes: PageQuotes = PageQuotes(),
     insets: PaddingValues = PaddingValues(),
-    linesRoom: Dp = 0.dp,
-    lines: @Composable ColumnScope.() -> Unit = {},
 ) {
-    // The lines are measured first, so the text gets its room before it first draws.
-    SubcomposeLayout(modifier) { constraints ->
-        val insetTop = insets.calculateTopPadding()
-        val tops =
-            subcompose(LINES) {
-                Column(
-                    // A drag on the lines scrolls the page they belong to.
-                    Modifier.scrollable(scroll.target, Orientation.Vertical, reverseDirection = true),
-                    content = lines,
-                )
-            }.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity)) }
-        val height = (tops.maxOfOrNull { it.height } ?: 0).toDp()
-        val room =
-            PageRoom(
-                PaddingValues(
-                    start = textSide,
-                    end = textSide,
-                    top = insetTop + height,
-                    bottom = insets.calculateBottomPadding(),
-                ),
-                insetTop + linesRoom,
-            )
-        val bodies =
-            subcompose(BODY) { MessageText(message, body, images, links, quotes, room, scroll) }
-                .map { it.measure(constraints) }
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            bodies.forEach { it.place(0, 0) }
-            val above = scroll.point.aboveText ?: return@layout
-            tops.forEach { it.place(0, insetTop.roundToPx() - above.roundToInt()) }
-        }
-    }
+    val top = insets.calculateTopPadding() + ReadTokens.textTop
+    val room =
+        PageRoom(
+            PaddingValues(start = textSide, top = top, end = textSide, bottom = insets.calculateBottomPadding()),
+            maxTop = top + headerGrowth * LocalDensity.current.fontScale.coerceAtLeast(1f),
+        )
+    Box(modifier) { MessageText(message, body, images, links, quotes, room, scroll) }
 }
 
-/** The room around a page's text, whose top grows to at most [maxTop] as the lines above it open. */
+/**
+ * The room around a page's text. Its top can grow up to [maxTop], such as when a long subject unfolds in
+ * the header; an HTML page loads again for more.
+ */
 internal class PageRoom(
     val insets: PaddingValues,
     val maxTop: Dp = 0.dp,
@@ -227,7 +198,7 @@ private fun PlainBody(
                         bottom = PageTokens.contentInset + room.calculateBottomPadding(),
                     ),
             ) {
-                // An item, not padding, so the lines above the text know how far it scrolled under them.
+                // An item, not padding, so the header knows how far the text scrolled under it.
                 item { Spacer(Modifier.height(room.calculateTopPadding())) }
                 items(page.chunks) { PlainText(it) }
                 if (levels.isNotEmpty()) {
@@ -268,8 +239,8 @@ private fun QuoteLevelText.shown(showPerson: (address: String) -> (() -> Unit)?)
 
 private val textSide = PageTokens.pageInset + PageTokens.textInset
 
-private const val LINES = "lines"
-private const val BODY = "body"
+/** How much taller the header can get over an open page: a long subject and its pills, on lines of their own. */
+private val headerGrowth = 240.dp
 
 /** A body up to this many characters splits on the main thread, too quickly to show a blank page. */
 private const val QUICK_FOLD_CHARS = 16_000

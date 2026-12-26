@@ -200,8 +200,8 @@ takes the destroyed emails out of the cache.
 
 ## Invitations
 
-A mail with an invitation shows its time and answers above the text (`JmapInvites`, JMAP Calendars, IETF
-draft 32). The server reads the file with `CalendarEvent/parse`, which takes a blob of its own
+A mail with an invitation shows its time and answers above the action bar (`JmapInvites`, JMAP Calendars,
+IETF draft 32). The server reads the file with `CalendarEvent/parse`, which takes a blob of its own
 account, so this needs calendars and `urn:ietf:params:jmap:calendars:parse` in the account that
 holds the mail. Without them, for mail in Junk, for a file with several events, and for replies to
 the user's own events, the mail shows as before. Opening a mail never writes to a calendar.

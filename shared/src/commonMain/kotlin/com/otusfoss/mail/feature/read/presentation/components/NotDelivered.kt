@@ -2,38 +2,41 @@ package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
 import com.otusfoss.core.designsystem.mail.read.components.MailItem
+import com.otusfoss.core.designsystem.mail.read.components.MailItemPart
 import com.otusfoss.core.designsystem.mail.read.components.MailItemText
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_error
-import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.components.firstName
 import com.otusfoss.mail.feature.read.domain.FailedDelivery
-import com.otusfoss.mail.feature.read.presentation.PageLine
+import com.otusfoss.mail.feature.read.presentation.OpenPart
+import com.otusfoss.mail.feature.read.presentation.isOpen
+import com.otusfoss.mail.feature.read.presentation.toggle
 
 /** The people [page] did not reach, when the user sent it and the server knows; else null. */
-@Composable
 internal fun notDelivered(
     lines: PageLines,
     page: MailMessage,
-): PageFact.NotDelivered? {
+): PageFact.NotDelivered? =
+    lines.act.found.failed[page.id]
+        ?.takeIf { it.isNotEmpty() && lines.inSent(page) }
+        ?.let(PageFact::NotDelivered)
+
+/** Asks the server whom [page] did not reach, when the user sent it. */
+@Composable
+internal fun LookUpFailures(
+    lines: PageLines,
+    page: MailMessage,
+) {
+    val deliveries = lines.act.deliveries ?: return
     val sent = lines.inSent(page)
-    val failed by produceState(emptyList<FailedDelivery>(), page.id, sent) {
-        if (sent) {
-            value =
-                lines.act.deliveries
-                    ?.failed(page)
-                    .orEmpty()
-        }
-    }
-    return failed.ifEmpty { null }?.let(PageFact::NotDelivered)
+    LaunchedEffect(page.id, sent) { if (sent) lines.act.found.failed[page.id] = deliveries.failed(page) }
 }
 
-/** Whom the mail did not reach and why, over the first server's whole reply. */
+/** Whom the mail did not reach and why, which opens the first server's whole reply. */
 @Composable
 internal fun NotDeliveredItem(
     lines: PageLines,
@@ -41,10 +44,10 @@ internal fun NotDeliveredItem(
     failed: List<FailedDelivery>,
 ) {
     val reply = failed.first().reply
-    val openLines = lines.state.openLines
-    val open = openLines.isOpen(page.id, PageLine.Delivery)
-    val toggle = { openLines.toggle(page.id, PageLine.Delivery) }
+    val open = lines.state.isOpen(page.id, OpenPart.Kind.Delivery)
+    val toggle = { lines.state.toggle(page.id, OpenPart.Kind.Delivery) }
     Column {
+        if (reply != null) MailItemPart(open) { MailItemText(reply) }
         MailItem(
             Res.drawable.symbol_error,
             failedTitle(page, failed),
@@ -53,7 +56,6 @@ internal fun NotDeliveredItem(
             onClickLabel = if (open) "Hide the server's reply" else "Show the server's reply",
             onClick = toggle.takeIf { reply != null },
         )
-        if (reply != null) Collapsible(open) { MailItemText(reply) }
     }
 }
 

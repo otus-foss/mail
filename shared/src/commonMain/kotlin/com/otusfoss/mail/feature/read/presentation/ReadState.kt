@@ -2,7 +2,6 @@ package com.otusfoss.mail.feature.read.presentation
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.saveable.Saver
@@ -81,11 +80,8 @@ class ReadState(
     /** The emails of pages an edit reached, so that one it took away does not come back from the row. */
     private val edited = mutableSetOf<String>()
 
-    /** The line grown over the page, if any. */
-    internal var grown by mutableStateOf<GrownReadLine?>(null)
-
-    /** The lines the user opened in place, such as a page's files. */
-    internal val openLines = OpenLines()
+    /** What is open in the card above the bar, one thing at a time. */
+    internal var open by mutableStateOf<OpenPart?>(null)
 
     /** The pages whose code the user copied since the mail opened, which keep it with its next step. */
     internal val copiedCodes = mutableStateSetOf<String>()
@@ -186,11 +182,14 @@ class ReadState(
             }
     }
 
-    /** Folds the grown line; false when none was open. */
+    /** Whether [page] is behind a part of its card that is looked at alone. */
+    internal fun isBehindPart(page: MailMessage): Boolean = open?.let { it.kind.alone && it.owner == page.id } == true
+
+    /** Folds the part that covers the page on screen; false when none does. */
     fun back(): Boolean {
-        if (grown == null) return false
-        grown = null
-        return true
+        val covered = pages.any { it.id == shownId && isBehindPart(it) }
+        if (covered) open = null
+        return covered
     }
 
     companion object {
@@ -200,45 +199,6 @@ class ReadState(
                 save = { it.shownId },
                 restore = { shown -> ReadState(row).apply { shownId = shown } },
             )
-    }
-}
-
-/**
- * The line that covers the page while it is open: which [kind], and the [top] it grows from, in pixels
- * from the window's top.
- */
-internal data class GrownReadLine(
-    val kind: Kind,
-    val top: Float,
-) {
-    enum class Kind { History, Invite }
-}
-
-/** A line that opens in place and pushes the text down. */
-internal enum class PageLine { Files, PinnedFiles, Parcel, Delivery }
-
-/** Which lines are open, by the message or conversation they belong to. */
-@Stable
-internal class OpenLines {
-    private val open = mutableStateListOf<Pair<String, PageLine>>()
-
-    fun isOpen(
-        id: String,
-        line: PageLine,
-    ): Boolean = (id to line) in open
-
-    fun toggle(
-        id: String,
-        line: PageLine,
-    ) {
-        if (!open.remove(id to line)) open += id to line
-    }
-
-    fun close(
-        id: String,
-        line: PageLine,
-    ) {
-        open.remove(id to line)
     }
 }
 

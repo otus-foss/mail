@@ -150,7 +150,7 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
   `Authentication-Results` field reports a DMARC pass for the From domain. Anyone can write any
   From address, so mail that only claims to come from a contact waits for **Show images**. **Always**
   loads them for everyone; **Never** for no one. Mail in Spam never loads them. **Show images**
-  above the text loads them once. Source:
+  above the action bar loads them once. Source:
   [`ReadRules.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/messages/domain/ReadRules.kt),
   [`ReadPages.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/presentation/components/ReadPages.kt).
 - **Sends:** the device's IP address, the URL (which can identify the recipient and act as a read
@@ -171,7 +171,7 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
   WebP, or AVIF, with `blockNetworkLoads` and the content rule list still on. Opening, scrolling,
   or expanding a message only reads the cache and the download states; it never starts, speeds up,
   or retries a download. An image still waiting shows a placeholder that says so and turns into the
-  image when its download finishes; a failed one says it is unavailable. The word above the text says
+  image when its download finishes; a failed one says it is unavailable. The word above the action bar says
   **Loading images**, **Images will retry later** (after a failed attempt, such as while the
   relay is down), **Some images failed**, or **Images not downloaded**. Only the user's
   tap on that word, or on **Show images** on a blocked message, downloads through the relay at once, after a warning

@@ -25,9 +25,11 @@ import com.otusfoss.mail.core.tracking.domain.DeliveryStage
 import com.otusfoss.mail.core.tracking.domain.Shipment
 import com.otusfoss.mail.core.tracking.domain.previewShipment
 import com.otusfoss.mail.core.tracking.presentation.dateLabel
+import com.otusfoss.mail.feature.read.presentation.OpenPart
 import com.otusfoss.mail.feature.read.presentation.PageBody
-import com.otusfoss.mail.feature.read.presentation.PageLine
 import com.otusfoss.mail.feature.read.presentation.ReadState
+import com.otusfoss.mail.feature.read.presentation.isOpen
+import com.otusfoss.mail.feature.read.presentation.toggle
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
@@ -44,7 +46,6 @@ internal fun ParcelItem(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val shipment = parcel.shipment
-    val open = lines.state.openLines
     val owner = lines.parcelOwner(page)
     var copied by remember(page.id, shipment.number) { mutableStateOf(false) }
     val copy =
@@ -63,8 +64,8 @@ internal fun ParcelItem(
         shipment.number,
         copy,
         track = UiAction("Open tracking") { lines.act.openLink(shipment.url) },
-        open = open.isOpen(owner, PageLine.Parcel),
-        onToggle = { open.toggle(owner, PageLine.Parcel) },
+        open = lines.state.isOpen(owner, OpenPart.Kind.Parcel),
+        onToggle = { lines.state.toggle(owner, OpenPart.Kind.Parcel) },
         estimate = shipment.expectedArrival?.label(LocalDateFormatter.current),
         updates = parcel.updates,
         copied = copied,
