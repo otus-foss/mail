@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -68,7 +70,7 @@ internal fun rememberInboxExpansion(
     onLeaveSearch: () -> Unit,
 ): PanelExpansion {
     val full = filtersHeight()
-    val first = searchRoom?.coerceAtMost(full) ?: quickViewHeight(quick.modules.map { it.height })
+    val first = (searchRoom ?: quickViewHeight(quick.modules.map { it.height })).coerceAtMost(full)
     // Typing changes what the search room shows; the keyboard only moves its edge.
     val expansion = rememberPanelExpansion(listOf(first, full), content = (searchRoom != null) to typed)
     FollowSearch(expansion, searchRoom != null, onLeaveSearch)
@@ -203,11 +205,16 @@ private fun FiltersContent(
 /**
  * The most the panel grows for every filter: the window below the header row, less the Show button
  * in the action bar's place and the gap above it, so the filters scroll instead of running under it.
+ * The keyboard lifts the button, so the field the user types in stays in view above both.
  */
 @Composable
 private fun filtersHeight(): Dp {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottom =
+        WindowInsets.navigationBars
+            .union(WindowInsets.ime)
+            .asPaddingValues()
+            .calculateBottomPadding()
     val bar = ActionBarTokens.height + ActionBarTokens.barInset * 2
     return grownPanelHeight(above = top + PanelTokens.headerRowHeight, below = bottom + bar)
 }

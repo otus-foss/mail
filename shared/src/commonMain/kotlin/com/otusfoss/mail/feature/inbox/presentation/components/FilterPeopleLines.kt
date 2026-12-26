@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.inbox.presentation.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -18,6 +19,7 @@ import com.otusfoss.core.designsystem.shared.selection.components.Dropdown
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
+import com.otusfoss.core.designsystem.theme.tokens.overlays.MenuTokens
 import com.otusfoss.core.designsystem.theme.tokens.people.AvatarTokens
 import com.otusfoss.mail.core.messages.domain.RecipientField
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
@@ -148,7 +150,11 @@ private fun FilterPeopleLine(
         )
         val matches = if (search.suggesting) people.filterNot(isPicked) else emptyList()
         if (matches.isNotEmpty()) {
-            Dropdown(search::dismiss, focusable = false) {
+            Dropdown(
+                search::dismiss,
+                Modifier.heightIn(max = MenuTokens.suggestionsMaxHeight),
+                focusable = false,
+            ) {
                 matches.forEach { person ->
                     FilterPersonChoice(person) { pick(person) }
                 }
