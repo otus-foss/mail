@@ -136,8 +136,9 @@ the thumbnail of an image without a size, so a thumbnail never downloads more th
 - While a file downloads, its bytes go to a `.partial` file that nothing else reads. A failure,
   a cancel, or a server that sends too much deletes it and keeps any earlier copy. One file
   downloads once at a time, so a thumbnail and an Open of one file share one download.
-- A thumbnail decodes from the file through Core's `decodeImageFile`, sampled down, so a large photo
-  is never in memory whole. No picture shows when the file is gone by then; the next visit tries again.
+- A thumbnail decodes from the file through Core's `decodeImageFile`, sampled down. On Android a
+  large photo is never in memory whole; iOS reads it into memory first. No picture shows when the
+  file is gone by then; the next visit tries again.
 - The Read view shows a sticky toast with the share received, such as "Downloading report.pdf ·
   42%", once bytes arrive. Its Cancel stops the download. A file that arrives after the user left the
   message does not open over what they do now: a "Downloaded report.pdf" toast offers **Open**
