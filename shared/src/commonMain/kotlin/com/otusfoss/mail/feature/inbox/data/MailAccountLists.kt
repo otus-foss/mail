@@ -7,14 +7,11 @@ import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
-import com.otusfoss.mail.core.mail.ThreadObject
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.Mailboxes
-import com.otusfoss.mail.core.messages.data.WantedMail
 import com.otusfoss.mail.core.messages.data.boxes
 import com.otusfoss.mail.core.messages.data.fetchMail
-import com.otusfoss.mail.core.messages.data.memberIds
 import com.otusfoss.mail.core.messages.data.saveMail
 import com.otusfoss.mail.core.messages.domain.FilterSort
 import kotlinx.serialization.json.JsonPrimitive
@@ -97,7 +94,7 @@ internal class MailAccountLists(
 
     /** Whether the cache lacks any of the mail [rowIds] need, which [keep] then loads. */
     suspend fun lacks(rowIds: Set<String>): Boolean =
-        !wantedMail(rowIds, ObjectChanges.NONE, ObjectChanges.NONE).isEmpty
+        !cache.wantedMail(loginId, rowIds, ObjectChanges.NONE, ObjectChanges.NONE).isEmpty
 
     /** Loads and saves what [rowIds] need that the cache lacks. */
     suspend fun keep(rowIds: Set<String>) = store(emptyMap(), rowIds, changes = null)
@@ -112,7 +109,7 @@ internal class MailAccountLists(
     ): Set<String> {
         val changes = if (upToDate) null else account.mailChanges(mailboxes, cache, lists = emptyList())
         store(emptyMap(), ids, changes)
-        return ids - held(CacheKind.Email, ids)
+        return ids - cache.heldIds(loginId, CacheKind.Email, ids)
     }
 
     /**
@@ -146,7 +143,9 @@ internal class MailAccountLists(
         rowIds: Set<String>,
         changes: MailChanges?,
     ) {
-        val wanted = wantedMail(rowIds, changes?.emails ?: ObjectChanges.NONE, changes?.threads ?: ObjectChanges.NONE)
+        val emails = changes?.emails ?: ObjectChanges.NONE
+        val threads = changes?.threads ?: ObjectChanges.NONE
+        val wanted = cache.wantedMail(loginId, rowIds, emails, threads)
         val fetched = connection.fetchMail(accountId, wanted)
         val use = cache.listingUse(loginId)
         cache.write(loginId) {
@@ -158,45 +157,6 @@ internal class MailAccountLists(
             putListings(listings, use, now())
         }
     }
-
-    /**
-     * What [rowIds] need that the cache lacks or that [emails] and [threads] say changed. Every
-     * cached email or thread that changed is read again too, so other lists stay current.
-     */
-    private suspend fun wantedMail(
-        rowIds: Set<String>,
-        emails: ObjectChanges,
-        threads: ObjectChanges,
-    ): WantedMail {
-        // Without the old emails, the rows' thread calls bring every thread and member again.
-        if (emails.reset) return WantedMail(rowIds)
-        val held = cache.objects(loginId, CacheKind.Email, EmailObject.serializer(), rowIds - emails.changed)
-        val rowThreads =
-            held.values
-                .map { it.threadId }
-                .filter { it.isNotEmpty() }
-                .toSet()
-        val heldThreads =
-            if (threads.reset) {
-                emptyMap()
-            } else {
-                cache.objects(loginId, CacheKind.Thread, ThreadObject.serializer(), rowThreads - threads.changed)
-            }
-        // A thread mostly holds its own row, which was just read.
-        val memberIds = heldThreads.values.flatMap { it.emailIds }.toSet() - emails.changed - held.keys
-        val unheldMembers = memberIds - held(CacheKind.Member, memberIds)
-        val changedThreads = if (threads.reset) emptySet() else held(CacheKind.Thread, threads.changed)
-        return WantedMail(
-            rows = rowIds - held.keys + held(CacheKind.Email, emails.changed),
-            threads = rowThreads - heldThreads.keys + changedThreads,
-            members = unheldMembers - held(CacheKind.Email, unheldMembers) + held(CacheKind.Member, emails.changed),
-        )
-    }
-
-    private suspend fun held(
-        kind: CacheKind,
-        ids: Set<String>,
-    ): Set<String> = if (ids.isEmpty()) emptySet() else cache.read(loginId, kind, ids).keys
 }
 
 /** The most calls that bring the mailboxes, emails, and threads up to date in one request. */

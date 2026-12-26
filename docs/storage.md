@@ -200,7 +200,8 @@ networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract
 
 Each refresh brings the cache up to date with as little as the server allows:
 
-- `Email/changes` and `Thread/changes` name the emails and threads to read again.
+- `Email/changes` and `Thread/changes` name the emails and threads that changed. A cached email is
+  only asked for its keywords and mailboxes, a cached thread is read again.
 - `Mailbox/changes` patches the cached mailboxes from the saved `Mailbox` state, and a `Mailbox/get`
   of only the created and updated ones fills them in. Without a saved state, or when the server
   cannot follow the changes, one `Mailbox/get` reads them all.
