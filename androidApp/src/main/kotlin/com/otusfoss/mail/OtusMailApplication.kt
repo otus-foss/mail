@@ -48,7 +48,11 @@ open class OtusMailApplication :
     Application(),
     Configuration.Provider {
     override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder().build()
+        get() =
+            Configuration
+                .Builder()
+                .setWorkerFactory(MailWorkerFactory { services.connectionUpkeep.workStarts() })
+                .build()
 
     /**
      * Seals the mail cache and the device stores; see docs/storage.md. One per process, so the
@@ -183,7 +187,10 @@ open class OtusMailApplication :
         MailNotifications(this).createChannels()
         NewMailWorker.schedule(this)
         processScope.launch { services.trimCache() }
+        processScope.launch { followNetwork() }
     }
+
+    private fun followNetwork() = AndroidNetworkChanges(services.connectionUpkeep::networkChanged).follow(this)
 
     /**
      * Tells this app's push subscriptions apart from those of other apps and devices (RFC 8620,

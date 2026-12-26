@@ -10,6 +10,7 @@ import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
+import com.otusfoss.core.jmap.closeIdleConnections
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
@@ -123,8 +124,11 @@ class MailServices(
     /** Pushed or polled changes, which reload the open inbox and folders while Mail is in [visibility]. */
     val serverChanges = ServerChanges()
 
+    /** Closes connections that may be dead; the platform reports other networks and background work. */
+    val connectionUpkeep = ConnectionUpkeep { client.closeIdleConnections() }
+
     /** Whether Mail is on screen; the platform reports it. */
-    val visibility = MailVisibility()
+    val visibility = MailVisibility(connectionUpkeep)
 
     internal val serverStates by lazy { ServerStateCheck(connections) }
 

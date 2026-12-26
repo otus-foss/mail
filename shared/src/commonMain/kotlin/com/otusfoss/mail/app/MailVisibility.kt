@@ -14,9 +14,12 @@ import kotlin.time.Duration
 
 /**
  * Whether Mail is on screen, as the platform reports it; until it reports, Mail counts as shown.
- * Pushed server changes reload the open pages only while it is; see [reloadWhileShown].
+ * Pushed server changes reload the open pages only while it is; see [reloadWhileShown]. [connections]
+ * hears of it first, so what loads when Mail comes on screen finds no dead connection.
  */
-class MailVisibility {
+class MailVisibility internal constructor(
+    private val connections: ConnectionUpkeep = ConnectionUpkeep {},
+) {
     private val visible = MutableStateFlow(true)
     private var screens = 0
 
@@ -24,6 +27,7 @@ class MailVisibility {
 
     /** One of Mail's screens came up, as when its activity started. */
     fun show() {
+        if (screens == 0) connections.shown()
         screens += 1
         visible.value = true
     }
@@ -34,6 +38,7 @@ class MailVisibility {
      */
     fun hide() {
         screens = maxOf(screens - 1, 0)
+        if (screens == 0) connections.hidden()
         visible.value = screens > 0
     }
 }
