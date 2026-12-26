@@ -49,13 +49,14 @@ import kotlin.coroutines.CoroutineContext
  * so [cache] keeps the fetched Email object, with only these properties, under its id per login;
  * the message opens again at once and offline. The save runs on [saving] and outlives the open.
  * It is saved with its received time, so trimming old bodies can drop it. Images the HTML shows by
- * `cid:` are downloaded on each open, since the cache keeps only the Email object, so the body
- * comes first and again once they arrive. Reading the body, up to a megabyte of HTML per part, and
+ * `cid:` are not in the Email object: [pictures] keeps them after their first download, so the body
+ * comes first and again once they are here. Reading the body, up to a megabyte of HTML per part, and
  * inlining its images runs on [parsing], off the caller's main thread.
  */
 class JmapMessageBodies(
     private val connections: JmapConnections,
     private val cache: MailCache = InMemoryMailCache(),
+    private val pictures: EmbeddedPictures? = null,
     private val parsing: CoroutineContext = Dispatchers.Default,
     private val trackForwards: Boolean = false,
     private val saving: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -155,18 +156,23 @@ class JmapMessageBodies(
                     account.connection
                         .call(GetMethod(EmailType, account.id, JmapIds.Of(batch), BODY_PROPERTIES, BODY_ARGUMENTS))
                         .list
-                saving.launch { save(loginId, emails) }
+                saving.launch { save(loginId, account.id, emails) }
             }
     }
 
-    /** Offline, the message still opens; only its `cid:` images are missing. */
+    /** Offline, the message still opens; only `cid:` images that were never downloaded are missing. */
     private suspend fun withImages(
         loginId: String,
         content: MessageContent,
         parts: List<EmailBodyPart>,
     ): MessageContent =
         jmapCallOr(content) {
-            connections.mailAccount(loginId)?.withInlineImages(content, parts) ?: content
+            cache.withAccount(loginId) { account ->
+                val loader = MessagePictures(connections, loginId, account.bodyAccount(loginId), pictures)
+                val inlined = content.withInlineImages(parts, loader)
+                if (loader.downloaded) saving.launch { pictures?.fitBudget() }
+                inlined
+            }
         }
 
     private suspend fun MailCache.cached(
@@ -198,18 +204,23 @@ class JmapMessageBodies(
                     ),
                 ).list
                 .firstOrNull()
-        if (email != null) saving.launch { save(loginId, listOf(email)) }
+        if (email != null) saving.launch { save(loginId, account.id, listOf(email)) }
         return email
     }
 
-    /** Keeps [emails] for their next open. A removed account's cache refuses them, which ends the save. */
+    /**
+     * Keeps [emails] of [accountId] for their next open. A removed account's cache refuses them, which
+     * ends the save.
+     */
     private suspend fun MailCache.save(
         loginId: String,
+        accountId: String,
         emails: List<EmailObject>,
     ) {
         try {
             write(loginId) {
                 emails.forEach { putObject(CacheKind.Body, it.id, EmailObject.serializer(), it, it.receivedMillis) }
+                putValue(BODY_ACCOUNT, accountId)
                 // A body may hold markup the headers lacked, so the Inbox sorts the email again.
                 remove(CacheKind.Category, emails.map { it.id })
             }
@@ -228,3 +239,14 @@ class JmapMessageBodies(
         const val PREFETCH_BATCH = 5
     }
 }
+
+/** The mail account the saved bodies came from, known without asking the server. */
+private suspend fun MailCache.bodyAccount(loginId: String): String? =
+    try {
+        value(loginId, BODY_ACCOUNT)
+    } catch (expected: CacheStorageException) {
+        null
+    }
+
+/** The cached value that names the account of the saved bodies. */
+private const val BODY_ACCOUNT = "body-account"

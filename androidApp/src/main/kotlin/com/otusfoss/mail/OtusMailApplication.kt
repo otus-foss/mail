@@ -69,6 +69,7 @@ open class OtusMailApplication :
             FileDownloadFolder(File(filesDir, "date-model").absolutePath),
             AndroidNotificationPreviewStore(this),
             imageCache = remoteImageCache,
+            cipher = storageCipher,
         )
     }
 
