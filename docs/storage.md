@@ -72,6 +72,8 @@ serves the cache, every store, and the image cache.
   contacts, sync states, and list contents do not. Each text is tied to its login, kind, and id, so
   a row copied over another does not open. A list's rows are opened and decoded in chunks that run
   in parallel, off the UI thread (`mapInParallel`). A write is sealed before its transaction opens.
+- `SealedAvatarStore` seals each [contact photo](#contact-photos-on-the-device) the server keeps as
+  a blob, tied to its login, account, and blob id.
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
   [reminders](reminders.md), waiting contact changes, folder settings, address pins, saved views,
   the [dates](dates.md) the user changed, removed, put away, or put in the calendar, where
@@ -95,7 +97,7 @@ serves the cache, every store, and the image cache.
   they never replace what waited. A template or a changed date is not kept that way: saving it fails,
   as it does when the device is full.
 
-What is not encrypted: downloaded attachments and contact avatars, which are files (see below), the
+What is not encrypted: downloaded attachments and sender avatars, which are files, the
 plain settings such as the theme, the Mail behavior, and the notification preview choices, the
 row ids and times named above, list names, which hold their filters, and the WebView's own HTTP
 cache of remote images the user chose to load.
@@ -195,6 +197,23 @@ networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract
   `NSFileProtectionCompleteUntilFirstUserAuthentication`, which its files take; a folder that
   cannot be marked, or a file where it belongs, keeps no image.
 - Tests, previews, and any platform without a folder use `InMemoryRemoteImageCache`.
+
+## Contact photos on the device
+
+Servers such as Stalwart give a contact's photo as a blob. `ContactPhotoStore` in
+`feature/contacts/data` keeps up to 1,000 of them, 128 MB in all, in a `FileAvatarStore` of their
+own, `contact-photos-v1` in the app's private cache folder on both platforms. Sender avatars have
+another folder and other limits, so neither pushes the other out. Backups leave cache folders out,
+and the system may empty them when space runs low; the photos are then downloaded again.
+
+- A photo is kept by login, account, and blob id. A changed photo has a new blob id, and a blob's
+  bytes never change (RFC 8620, section 6), so a kept photo needs no check with the server.
+- Each contact sync drops the photos of cards that changed theirs or are gone. Past a limit, the
+  photos kept longest go first.
+- A download that fails or drops keeps nothing. A disk that is full keeps nothing either, and the
+  photo still shows.
+- Removing an account deletes its photos, and a download that ends after that is not kept.
+- While the cipher's key lasts only this process, no photo is kept.
 
 ## Following the server
 
@@ -346,8 +365,9 @@ user keeps offline are never trimmed: they stay through restarts until the user 
 removes the account.
 
 Removing an account calls `MailCache.forget`, which deletes every object and value of that login,
-and `AttachmentRetention.forget`, which deletes every downloaded file of that login, kept or not,
-before the login itself goes. Removal also cancels in-flight cache work for that account.
+`AttachmentRetention.forget`, which deletes every downloaded file of that login, kept or not, and
+`ContactPhotoStore`, which deletes its contact photos, before the login itself goes. Removal also
+cancels in-flight cache work for that account.
 Each operation uses an account generation, so an old request cannot repopulate the cache after
 removal or write into a later connection with the same login ID. Reconnecting a login only
 starts a new generation and keeps its cached mail.

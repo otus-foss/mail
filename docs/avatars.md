@@ -84,6 +84,8 @@ advertised `downloadUrl` template and trusted origins. Embedded Base64 data URIs
 
 The Contacts page draws inline photos only, so `ContactBlobPhotos` reads the blob of each card
 photo the server keeps as a blob, up to 500, once per process, and shows it as a `data:` photo.
+`ContactPhotoStore` keeps the bytes on the device, so a later start reads them there and downloads
+only new photos; see [storage](storage.md#contact-photos-on-the-device).
 Stalwart gives back a photo saved as a `data:` URI this way, so without it a new photo turned back
 into initials on the next load. A blob that could not be read is tried again on the next load.
 External contact URLs load only while Website icons is on. PNG, JPEG, and WebP contact images are
