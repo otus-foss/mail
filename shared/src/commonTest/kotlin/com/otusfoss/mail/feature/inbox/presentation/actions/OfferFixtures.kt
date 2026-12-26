@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageFlag
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
+import com.otusfoss.mail.core.messages.presentation.FolderCleanup
 import com.otusfoss.mail.core.messages.presentation.LabelChange
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarks
@@ -16,7 +17,10 @@ import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 
-/** Message actions with no suggestions, rules, or Read later, and [reminders] when given, for testing what bars offer. */
+/**
+ * Message actions with no suggestions, rules, or Read later, for testing what is offered. They have
+ * [reminders] and [cleanup] when given.
+ */
 internal fun offerActions(
     targets: (MailMessage) -> List<MoveTarget> = { emptyList() },
     onMove: (MailMessage, MoveTarget) -> Unit = { _, _ -> },
@@ -25,6 +29,7 @@ internal fun offerActions(
     label: (MailMessage, MoveTarget) -> LabelChange? = { _, _ -> null },
     reminders: MessageReminders? = null,
     putAway: (MailMessage) -> (() -> Unit)? = { null },
+    cleanup: FolderCleanup? = null,
 ) = MessageActions(
     moves =
         MessageMoves(
@@ -39,7 +44,7 @@ internal fun offerActions(
     readLater = { null },
     saved = { ActionBehavior() },
     markReadOnOpen = { true },
-    cleanup = null,
+    cleanup = cleanup,
     reminders = reminders,
     putAway = putAway,
 )

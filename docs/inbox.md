@@ -299,10 +299,13 @@ Tapping a row opens the message as a page over the list, with a back chevron, th
 the bottom shows the user's chosen actions, and **More actions** lists the rest. An action that
 takes the message out of the list closes the page first; marks keep it open.
 
-Holding a row opens its [preview](#preview), whose **Select** selects the row. While rows are
-selected, holding a row toggles it, and dragging up or down before lifting does so for every row
-passed. A tap toggles a row instead of opening it, selected rows show a check in place of the avatar, and system Back clears the selection. The
-selection bar shows the number of selected messages beside its main button, and each action ends
+Tapping or holding a row's avatar selects the row. Holding the rest of it opens its
+[preview](#preview), whose **Select** selects it too. While rows are selected, a tap or a hold
+anywhere on a row toggles it. Dragging up or down after a hold that toggled its row, before lifting,
+does the same for every row passed. Selected rows show a check in place of the avatar, and system
+Back clears the selection. The avatar's side reaches from the row's edge to halfway between the
+avatar and the text, over the row's whole height. In the search room and in Scheduled, where rows
+never select, the avatar does what the rest of the row does. The selection bar shows the number of selected messages beside its main button, and each action ends
 the selection. With nothing selected, the list shows its own bar with **New mail**, **Search**,
 **Filters**, and **Mark all read**. See [action bar](action-bar.md) for the actions, settings, and
 storage.
@@ -325,7 +328,8 @@ and **Move**, as far as the mail can take them, and **Select** last. In the sear
 left out, since the list it would select in is covered. A draft has no preview, because a tap opens
 it in Write, and holding it selects it. Holding a row in Scheduled does nothing.
 
-Screen readers call the hold "Preview" and offer "Select" as an action of the row.
+Screen readers call the hold "Preview" and offer "Select" as an action of the row, since they cannot
+tell its avatar from the rest.
 
 ## Tickets on top
 

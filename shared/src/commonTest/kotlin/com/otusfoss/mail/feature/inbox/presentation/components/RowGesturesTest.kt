@@ -6,6 +6,9 @@ import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
+import com.otusfoss.mail.core.messages.presentation.FolderCleanup
+import com.otusfoss.mail.core.messages.presentation.MessageActions
+import com.otusfoss.mail.feature.inbox.presentation.actions.offerActions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -49,15 +52,18 @@ class RowGesturesTest {
         val hold = checkNotNull(gestures(listOf(first)).hold(second))
         hold.onHold()
         assertNull(hold.label)
-        assertEquals(listOf("second"), toggled)
+        checkNotNull(hold.onSelect)()
+        assertEquals(listOf("second", "second"), toggled)
         assertEquals(emptyList(), preview.ids)
     }
 
     @Test
     fun aHeldDraftIsSelectedSinceItOpensInWrite() {
         val draft = first.copy(attributes = MailAttributes(draft = true))
-        checkNotNull(gestures(emptyList()).hold(draft)).onHold()
-        assertEquals(listOf("first"), toggled)
+        val hold = checkNotNull(gestures(emptyList()).hold(draft))
+        hold.onHold()
+        checkNotNull(hold.onSelect)()
+        assertEquals(listOf("first", "first"), toggled)
         assertNull(gestures(emptyList()).hold(draft, inSearch = true))
     }
 
@@ -70,8 +76,25 @@ class RowGesturesTest {
         assertNull(gestures(listOf(second)).hold(first, inSearch = true))
     }
 
-    private fun gestures(selected: List<MailMessage>) =
-        RowGestures(null, selected, { _, _ -> }, { toggled += it.id }, {}, preview) {}
+    @Test
+    fun anAvatarInScheduledSelectsNothing() {
+        val scheduled =
+            FolderCleanup(
+                role = { MailboxRole.Scheduled },
+                listRole = { MailboxRole.Scheduled },
+                onNotSpam = { _, _ -> },
+                canDelete = { false },
+                onDelete = {},
+                emptying = { null },
+            )
+        val hold = checkNotNull(gestures(emptyList(), offerActions(cleanup = scheduled)).hold(first))
+        assertNull(hold.onSelect)
+    }
+
+    private fun gestures(
+        selected: List<MailMessage>,
+        actions: MessageActions? = null,
+    ) = RowGestures(actions, selected, { _, _ -> }, { toggled += it.id }, {}, preview) {}
 
     private fun message(id: String) =
         MailMessage(

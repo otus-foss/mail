@@ -82,7 +82,6 @@ private fun ConversationList(
 ) {
     val today = mailToday()
     val ids = remember(messages) { messages.map { it.id } }
-    val currentMessages by rememberUpdatedState(messages)
     val currentIds by rememberUpdatedState(ids)
     val currentGestures by rememberUpdatedState(gestures)
     val selectionSwipe = rememberSelectionSwipe { currentGestures.onSelect(emptySet()) }
@@ -91,7 +90,6 @@ private fun ConversationList(
             listState,
             ids = { currentIds },
             selectedIds = { currentGestures.selectedIds },
-            startsAt = { id -> currentMessages.none { it.id == id && currentGestures.previews(it) } },
         ) { currentGestures.onSelect(it) },
         state = listState,
         contentPadding =
