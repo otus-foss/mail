@@ -42,19 +42,19 @@ internal fun MessageActions.offerMove(
     chooseFolder: ChooseFolder,
 ): OfferedAction? {
     val oneAccount = messages.distinctBy { it.location.accountId }.size == 1
-    val targets =
-        if (oneAccount) {
-            messages
-                .map { moves.targets(it) }
-                .reduce { common, next -> common.filter { target -> next.any { it.folderId == target.folderId } } }
-        } else {
-            emptyList()
-        }
+    val targets = if (oneAccount) messages.map { moves.targets(it) }.inEvery() else emptyList()
     if (targets.isEmpty()) return null
     return OfferedAction(MailAction.Move.label, MailAction.Move.symbol, OfferEffect.Asks) {
         chooseFolder(messages, targets)
     }
 }
+
+/** The targets of the first list that every other list has too, in its order. */
+private fun List<List<MoveTarget>>.inEvery(): List<MoveTarget> =
+    reduce { common, next ->
+        val folderIds = next.mapTo(HashSet()) { it.folderId }
+        common.filter { it.folderId in folderIds }
+    }
 
 /** Moves each message to the folder at [button]'s path in its own account, where it has one. */
 internal fun MessageActions.offerMoveTo(

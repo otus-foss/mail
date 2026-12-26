@@ -65,17 +65,7 @@ fun subtreeIds(
 fun ancestors(
     folders: List<MailFolder>,
     folder: MailFolder,
-): List<MailFolder> {
-    val byId = folders.associateBy { it.id }
-    val seen = mutableSetOf(folder.id)
-    return buildList {
-        var parent = folder.parentId?.let(byId::get)
-        while (parent != null && seen.add(parent.id)) {
-            add(parent)
-            parent = parent.parentId?.let(byId::get)
-        }
-    }
-}
+): List<MailFolder> = FolderAncestry(folders).above(folder)
 
 fun ancestorCount(
     folders: List<MailFolder>,
@@ -100,12 +90,5 @@ private fun MailFolder.rank(readLaterId: String?): Int {
     }
 }
 
-/**
- * The role this folder of [folders] counts as when mail is judged by where it is: Trash or Spam for
- * one below either, since its mail is discarded too, else its own [MailFolder.role].
- */
-fun MailFolder.countingRole(folders: List<MailFolder>): MailboxRole? =
-    (listOf(this) + ancestors(folders, this)).firstOrNull { it.isBin }?.role ?: role
-
 /** Whether this folder of [folders] is Trash or Spam, or below one of them. */
-fun MailFolder.inBin(folders: List<MailFolder>): Boolean = (listOf(this) + ancestors(folders, this)).any { it.isBin }
+fun MailFolder.inBin(folders: List<MailFolder>): Boolean = FolderAncestry(folders).inBin(this)
