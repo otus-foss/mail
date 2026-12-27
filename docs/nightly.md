@@ -19,7 +19,10 @@ the [changelog's rules](https://github.com/otus-foss/core/blob/main/docs/shared-
 are omitted from both the release notes and the in-app changelog. When the preceding release has no
 recorded revision, the notes list the commits since it was published instead. Only a published release can make an unchanged pair skip scheduled and manual runs.
 The version check reads every release page, so unfinished drafts cannot hide the last publication.
-A rerun after a failed build uses the next unpublished version code; a rerun after publication skips an unchanged pair.
+A rerun after a failed build uses the next unpublished version code; a rerun after publication skips
+an unchanged pair. A run from before the version and notes scripts moved to Core cannot be rerun,
+because GitHub reruns it with the old workflow, which calls a deleted script. Start a new run by
+hand instead.
 
 The `build` job first writes the [changelog](settings.md#changelog) the app carries, from the full history of
 both repositories, so a nightly's Changelog page lists everything in that build. Only that step gets the job's
@@ -52,9 +55,11 @@ newer than the installed build, a circled arrow leads the version in the sidebar
 the version opens a sheet with the changes of every newer build, grouped by commit scope. Scopes spelled with and without hyphens share a group, and a change
 listed by both Mail and Core appears once. Only
 `feat`, `fix`, and `perf` commits appear there. Core's `changeGroups` turns the commit titles into areas and lines,
-as it does for the Changelog page in Settings. Changelog, beside Install update, lists every
-published nightly by date, with the installed ones on a lighter panel under an "Installed"
-divider. A failed check shows nothing. Other builds never check.
+as it does for the Changelog page in Settings. Changelog, beside Install update, lists the nightlies
+among those releases by date, with the installed ones on a lighter panel under an "Installed"
+divider. A phone further behind can still install the newest build, but the sheet lacks the older
+builds' changes. After the update, the [Changelog page](settings.md#changelog) in Settings lists
+every change in the installed build. A failed check shows nothing. Other builds never check.
 
 The sheet's Install update button downloads the APK inside the app, with a ring around the
 arrow for progress, and hands it to Android's `PackageInstaller`. Android asks once to let Otus
