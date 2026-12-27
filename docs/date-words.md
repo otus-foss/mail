@@ -384,7 +384,8 @@ whether the sender can be trusted.
     nothing when it is that day. After a time's label "16.34" is a time, and a station may stand
     between. Of the days a trip leaves on, and of the rows of one day, the first is the one. A leg
     is read however its cells were cut (`TripLegs.kt`): a heading such as "Outbound" with its day
-    over the first time within three lines, under a flight number or a table's headings; or a word
+    over the first time within three lines, under a flight number or a table's headings (where those
+    head hours, only the time under the departure's column counts); or a word
     for leaving, such as "Depart", "Collect" or "Andata", over a day of its own and then its time.
     Where a table has no column of times, the column of the place a trip leaves from ("Von", "From",
     "Da") has it. Where the way back is headed the same way, also with its own day in the same cell,
