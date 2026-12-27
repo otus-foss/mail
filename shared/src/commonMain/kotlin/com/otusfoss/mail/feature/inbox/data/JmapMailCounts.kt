@@ -8,9 +8,12 @@ import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.QueryResult
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.mail.EmailType
+import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
+import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -22,7 +25,8 @@ import kotlin.time.Clock
 /**
  * Counts the rows a query finds on the server, for the filter panel: conversations, or emails in
  * folders that list each email apart, such as Scheduled. The cache can't:
- * it holds only the pages loaded so far.
+ * it holds only the pages loaded so far. Read conversations get no count: a row is read only when
+ * every email it lists is, which the server's `\$seen` filter does not ask.
  */
 internal class JmapMailCounts(
     private val connections: JmapConnections,
@@ -52,7 +56,9 @@ internal class JmapMailCounts(
                         }
                     }.awaitAll()
             }
-        return totals.filterNotNull().takeIf { it.isNotEmpty() || totals.isEmpty() }?.sum()
+        val counted = totals.filterNotNull()
+        // Nothing found while a login has no count is no answer, or Show would read "No mails".
+        return counted.sum().takeIf { it > 0 || counted.size == totals.size }
     }
 
     private suspend fun countLogin(
@@ -64,27 +70,34 @@ internal class JmapMailCounts(
         try {
             val account = connections.mailAccount(login)
             val chosen = scope.chosen(mailboxes.of(account), login.id, query)
-            if (chosen.isEmpty()) {
-                0L
-            } else {
-                lateinit var queries: List<JmapCall<QueryResult>>
-                // A query collapses conversations in all of its folders or in none, as a search does.
-                val response =
-                    account.connection.send {
-                        queries =
-                            chosen.groupBy { it.listsConversations }.map { (conversations, together) ->
-                                val filter = mailFilter(together.map { it.id }, conditions)
-                                call(
-                                    QueryMethod(EmailType, account.id, filter, limit = 0, extra = count(conversations)),
-                                )
-                            }
-                    }
-                queries.mapNotNull { response[it].total }.takeIf { it.size == queries.size }?.sum()
+            when {
+                chosen.isEmpty() -> 0L
+                query.filters.status == ReadStatus.Read && chosen.any { it.listsConversations } -> null
+                else -> queried(account, chosen, conditions)
             }
         } catch (expected: JmapException) {
             // A login that cannot be counted leaves the others' sum.
             null
         }
+
+    /** The [chosen] folders' total; null when the server answers no total for one of its queries. */
+    private suspend fun queried(
+        account: MailAccount,
+        chosen: List<MailFolder>,
+        conditions: List<JmapFilter>,
+    ): Long? {
+        lateinit var queries: List<JmapCall<QueryResult>>
+        // A query collapses conversations in all of its folders or in none, as a search does.
+        val response =
+            account.connection.send {
+                queries =
+                    chosen.groupBy { it.listsConversations }.map { (conversations, together) ->
+                        val filter = mailFilter(together.map { it.id }, conditions)
+                        call(QueryMethod(EmailType, account.id, filter, limit = 0, extra = count(conversations)))
+                    }
+            }
+        return queries.mapNotNull { response[it].total }.takeIf { it.size == queries.size }?.sum()
+    }
 
     private companion object {
         /** Only the number of matching conversations or emails (RFC 8620, section 5.5; RFC 8621, section 4.4.3). */

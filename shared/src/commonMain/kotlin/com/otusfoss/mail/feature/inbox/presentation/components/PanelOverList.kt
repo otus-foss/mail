@@ -63,7 +63,9 @@ internal fun PanelOverList(
         panel(
             collapse::progress,
             Modifier.onSizeChanged {
-                val still = !holdInset && collapse.progress() == 0f && expansion?.expanded != true
+                // A list restored with its selection has no height to hold yet, so it takes the first.
+                val held = holdInset && panelHeight > 0.dp
+                val still = !held && collapse.progress() == 0f && expansion?.expanded != true
                 if (still) panelHeight = with(density) { it.height.toDp() }
             },
         )

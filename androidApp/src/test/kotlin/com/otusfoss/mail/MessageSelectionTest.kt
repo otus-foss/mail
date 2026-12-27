@@ -2,6 +2,7 @@ package com.otusfoss.mail
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsMatcher
@@ -203,6 +204,27 @@ class MessageSelectionTest {
         compose.mainClock.advanceTimeBy(BAR_SETTLES_MILLIS)
         doubleTap(hasContentDescription("Show ", substring = true) and hasClickAction())
         assertEquals(0, composed)
+    }
+
+    @Test
+    fun aRestoredSelectionStaysBelowTheHeader() {
+        var shown by mutableStateOf(true)
+        compose.show {
+            val pages = rememberSaveableStateHolder()
+            if (shown) pages.SaveableStateProvider("inbox") { PreviewInbox(listOf(budget, invoice)) }
+        }
+        select("Budget")
+        shown = false
+        compose.waitForIdle()
+        shown = true
+        compose.waitForIdle()
+        val row =
+            compose
+                .onNode(hasText("Budget") and isSelected())
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val header = compose.onNodeWithText("1 selected").fetchSemanticsNode().boundsInRoot
+        assertTrue("The row starts at ${row.top}, the header ends at ${header.bottom}", row.top >= header.bottom)
     }
 
     /** Taps where [button] is, then again before what takes its place has settled. */
