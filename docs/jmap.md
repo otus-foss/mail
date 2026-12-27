@@ -117,8 +117,10 @@ Drafts (`JmapComposeMail`, RFC 8621 sections 2, 4.6, and 6) live in the mail acc
   `Email/set`. Saving and sending share the copies whose save lost its answer and the uploaded
   signature images.
   It creates the Email with keywords `$draft` and `$seen`, the addresses, the subject,
-  `inReplyTo` and `references` when set, and a single `text/plain` body (`bodyValues` and
-  `textBody`). Email content cannot change, so a second `Email/set` destroys the previous copy.
+  `inReplyTo` and `references` when set, and the body (`DraftEmail`): plain text alone, or with HTML
+  as alternatives when the draft is formatted, its inline images in `multipart/related` and its
+  files in `multipart/mixed`. Email content cannot change, so a second `Email/set` destroys the
+  previous copy.
   Each operation in one call succeeds or fails alone (RFC 8620, section 5.3), so that destroy
   waits until the server has created the new Email; a rejected save keeps the old copy. When the
   destroy fails, the save still succeeds and the old copy stays in Drafts as a duplicate.
@@ -127,7 +129,8 @@ Drafts (`JmapComposeMail`, RFC 8621 sections 2, 4.6, and 6) live in the mail acc
   server problem.
 - Sender addresses come from `Identity/get`, only when the mail account and the session advertise
   `urn:ietf:params:jmap:submission`. Without it, or when the call fails, the list is empty.
-  Sending (`EmailSubmission/set`) is not implemented.
+    Sending stores a copy and submits it by its id with `EmailSubmission/set`; see
+    [Compose](compose.md#sending).
 - An opened mail in Sent reads its submissions' `deliveryStatus` once, with `EmailSubmission/query`
   by `emailIds` and `EmailSubmission/get`, and names each recipient marked `delivered: "no"`. A
   server without `urn:ietf:params:jmap:submission`, or one that no longer keeps the submission,
@@ -145,7 +148,8 @@ thread emails with only their people, date, keywords, and mailboxes, the thread 
 `Email` and `Thread` states, and the listings. A listing is one mailbox's query (the mailbox with
 the page's sort), or, once a filter narrows the page, one query over all of its mailboxes joined
 with `OR`, so a filter over many folders loads one page and not one per folder. It holds the row
-email ids loaded so far, in order, and whether the server has more. Each login keeps its 40 most
+email ids loaded so far, in order, whether the server has more, and the query state. Each login
+keeps its 40 most
 recently loaded listings.
 
 A refresh (`messages`) takes these requests per login:
@@ -156,9 +160,13 @@ A refresh (`messages`) takes these requests per login:
    state, the server refuses a `/changes` call (such as with `cannotCalculateChanges`), or the
    changes run past four pages, the login's cached emails or threads are dropped and the state from
    the empty `/get` is saved.
-2. One `Email/query` per listing of the page, with `collapseThreads` and `calculateTotal`, for as
-   many rows as the listing had loaded and at least 50. The listing has more when `position` plus
-   the returned ids is below `total`, or, without a total, when the page came back full.
+2. 2. One call per listing of the page. A saved listing with a query state asks `Email/queryChanges`
+   (RFC 8620, section 5.6) up to its last row and splices the changes into its ids. The others ask
+   `Email/query` with `collapseThreads` and `calculateTotal`, for as many rows as the listing had
+   loaded and at least 50. A listing whose changes the server refuses, such as more than 250 of
+   them, or that would keep fewer than 50 rows while the server has more, loads again with
+   `Email/query`. A queried listing has more when `position` plus the returned ids is below `total`,
+   or, without a total, when the page came back full.
 3. Only when something is missing or changed: `Email/get` of the rows the cache lacks plus every
    cached email that changed, each with `Thread/get` of their threads and an `Email/get` of those
    threads' emails by back-reference (RFC 8621, sections 3 and 4.4); `Thread/get` of cached rows'
@@ -168,7 +176,7 @@ A refresh (`messages`) takes these requests per login:
    their emails follow in one more request, split at `maxObjectsInGet`. A refused `Thread/get`
    leaves each row standing for its own email.
 
-The queries of step 2 share the request of step 1 while they fit in it, asked for the mailboxes the
+The calls of step 2 share the request of step 1 while they fit in it, asked for the mailboxes the
 device knows. When the server's mailboxes turn out to differ, or it refuses such a query, the lists
 still missing follow in a request of their own.
 

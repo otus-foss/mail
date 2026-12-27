@@ -381,7 +381,7 @@ place's saved bar is still the place's default and the mode is **Per screen**. A
 changed, and the **Same everywhere** bar, look the same in every folder. Settings has no
 per-folder bars: the slot picker lists the folder actions in their groups like any other, and
 outside their folders they stay in their slots, disabled. This keeps one saved bar per place.
-Drafts has no bar of its own, because reopening a draft is not built yet.
+Drafts has no bar of its own: tapping a draft [opens it in Write](compose.md#opening-a-saved-draft).
 
 - **Not spam** moves a message from Spam to its account's inbox. Where the Spam folder allows
   marks (`maySetKeywords`), the same `Email/set` patch sets `$notjunk` and clears `$junk`.
@@ -394,7 +394,8 @@ Drafts has no bar of its own, because reopening a draft is not built yet.
 - **Empty spam** and **Empty trash** delete every message in the list's Spam or Trash folders,
   after a confirm dialog that gives the folders' message count. They need `mayRemoveItems`.
 - **Follow up** opens a reply to a message the account sent, to its original To and Cc, from the
-  identity that sent it (`ComposeRequest.FollowUp`). Sending stays disabled.
+  identity that sent it (`ComposeRequest.FollowUp`); see [starting a
+  draft](compose.md#starting-a-draft).
 
 An empty Spam or Trash folder keeps **Empty spam** or **Empty trash** as its main button,
 disabled. A minimized list bar lists the other actions, such as New mail, in its menu.
@@ -406,10 +407,8 @@ at 256. Emptying first pages through the folder with `Email/query` and `Email/ge
 
 ## Deferred
 
-- The reply, reply all, forward, share, and today symbols the spec lists. Core does not bundle
-  them yet, so Reply, Reply all, Forward, and Follow up show the send symbol. Not spam and
-  Restore show the inbox symbol, and Delete forever and emptying the delete symbol, until Core
-  bundles `report_off`, `restore_from_trash`, and `delete_forever`.
+- The `report_off`, `restore_from_trash`, and `delete_forever` symbols. Until Core bundles them,
+  Not spam and Restore show the inbox symbol, and Delete forever and emptying the delete symbol.
 - **Block sender** in Spam. The rule editor only files mail into folders, so blocking would need a
   new rule action; **Rule for sender** remains the way to sort a sender's mail.
 - Undo for deleting and emptying.

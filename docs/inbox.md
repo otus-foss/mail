@@ -71,7 +71,7 @@ deferred with its product behavior.
 
 `./gradlew checkAll` includes common domain tests via `:shared:testAndroidHostTest`, Android local
 UI tests, lint, and debug assembly. UI tests supply fixtures only in test code, exercise actual
-matching/filter callbacks, and produce screenshots under `androidApp/build/reports/inbox/`.
+matching/filter callbacks, and produce screenshots (see [quality checks](quality.md)).
 The existing panel playground remains available as a test fixture screen, not the app entry point.
 Physical Android device and iOS runtime testing remain separate platform checks.
 
@@ -136,10 +136,10 @@ named in the pill, with generated initials when no photo has resolved.
 
 ## Inbox contents
 
-Mail behavior › **Inbox shows** opens `InboxContentsSheet`, a `SheetFrame` whose **Spam** and
-**Trash** switches choose whether those folders join
-the Inbox. The row names the choice: **Inbox**, **Inbox + Spam**, **Inbox + Trash**, or **All mail** with both. The choice is saved in `MailBehavior.inbox`
-(`InboxContents`) on the device.
+Mail behavior › **Inbox shows** opens `InboxContentsSheet`, a `SheetFrame` whose **Archive**, **Your
+folders**, **Spam**, and **Trash** switches choose what joins the Inbox. The row names the choice:
+**Inbox**, then **+** each switch that is on, such as **Inbox + Spam + Trash**, or **All mail** with
+all four. The choice is saved in `MailBehavior.inbox` (`InboxContents`) on the device.
 
 - **Spam** and **Trash** add every account's folder with the `junk` or `trash` role (RFC 8621,
   section 2). The page loads them with `MailScope.Roles` and files their mail as Spam and Trash,
@@ -306,8 +306,9 @@ does the same for every row passed. Selected rows show a check in place of the a
 Back clears the selection. The avatar's side reaches from the row's edge to halfway between the
 avatar and the text, over the row's whole height. In the search room and in Scheduled, where rows
 never select, the avatar does what the rest of the row does. The selection bar shows the number of selected messages beside its main button, and each action ends
-the selection. With nothing selected, the list shows its own bar with **New mail**, **Search**,
-**Filters**, and **Mark all read**. See [action bar](action-bar.md) for the actions, settings, and
+the selection. With nothing selected, the list shows its own bar, by default **All actions**, **Mark
+all read**, and **New mail**; **Search** and **Filters** are in All actions. See [action
+bar](action-bar.md) for the actions, settings, and
 storage.
 
 ### Preview

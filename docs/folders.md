@@ -333,6 +333,9 @@ Read later pill to the inbox row that shows every account's saved mail. See
 Rules move arriving mail into folders. They run on the mail server as Sieve (RFC 5228), managed
 over JMAP for Sieve (RFC 9661), so they work while the app is closed. JMAP has no rules object.
 
+From here to [Rules page and v3 rules](#rules-page-and-v3-rules), the model and the block are those
+of v2. Mail still reads v2 blocks, shows each folder's rules as chips, and writes v3.
+
 ### The model
 
 A folder's rules are "any of": new mail that matches one of them goes into the folder. Each rule
@@ -410,14 +413,15 @@ if address :is "from" "jana@website-agency.example" {
 
 ### Reading back and hand edits
 
-- The `# otus-rules-v2` comment holds the rules as JSON. On load the app reads the JSON,
-  regenerates the block, and compares it with the script's block, ignoring line ends and trailing
-  spaces.
+- A v3 block's `# otus-rules-v3` comment holds the rules as JSON, with a hash of its Sieve. On load
+  the app compares that hash with the Sieve in the script, ignoring line ends, trailing spaces, and
+  blank lines. For a v2 block it regenerates the block from the `# otus-rules-v2` JSON and compares
+  the two.
 - A difference means someone edited the block in another app. The folder page then asks
   "Replace edits made elsewhere?" before any change saves. A block without a readable JSON line
   counts as edited too, and so does one whose rules hold `${` (see Saving), because the app cannot
   write it again.
-- A block whose JSON line says `otus-rules-v3` or later comes from a newer Otus Mail. This
+- A block whose JSON line says `otus-rules-v4` or later comes from a newer Otus Mail. This
   version cannot read it and would drop its rules by saving, so the folder page says "A newer Otus
   Mail saved these rules. Update Otus Mail to see and change them." and nothing saves, even from a
   cached copy of the rules. See Core decision 0021.
@@ -497,7 +501,7 @@ An open message's **Rule for sender** and the New folder sheet use the "Sort int
   addresses from the account's loaded mail, each with its avatar, name, and message count, and
   "Anyone at @domain" for their domains, most messages first. A typed address, "@domain", or
   "name@" is offered too. Subject takes the typed text as "contains", and Mailing list takes it as
-  the list's id; loaded mail carries no `List-Id` yet.
+  the list's id.
 - A preview reads "New mail that matches goes to <folder>" over the chip the rule adds. **Add**
   stays off until there is a choice.
 - **Rule for sender** lists the account's own folders, then opens that folder's
@@ -534,8 +538,8 @@ folder; the folder page still shows and edits it as chips.
   its own section. The user never picks where a rule runs. The editor offers mail actions (File into,
   Also file into, Mark read, Flag, Label, Forward), which run in Sieve on the server. Alerts are
   set per folder with its Notifications row, a phone rule the list shows too. One
-  rule can hold both, such as "File into CI, Notify: Never". Each row ends with where it runs: On
-  server, On this phone, or Server and phone.
+  rule can hold both, such as "File into CI, Notify: Never". A row that needs the
+  phone ends with where it runs: On this phone, or Server and phone.
 - When a rule's alert depends on a test the phone cannot check, such as the body or Someone I
   know, the server adds the keyword `$otus-<rule id>` to matching mail, and the phone alerts by
   that keyword. Other mail apps may show the keyword as a tag.
@@ -547,8 +551,8 @@ folder; the folder page still shows and edits it as chips.
   matches as contains, is, starts with, a `*` pattern, or a regex in the portable subset, and each
   of these has its opposite next to it, such as Doesn't contain. Addresses and lists have Is and
   Isn't. A tap on a folder, Mark read, or Flag adds that action at once; the folders are the Move to
-  sheet's list, without Drafts and Sent. A rule mixing server and phone actions, or using a test
-  the phase cannot run, says why and does not save.
+  sheet's list, without Drafts and Sent. A rule with a mail action and a
+  test the server cannot run says why and does not save.
 - The address field suggests people and, nearest the field, "Anyone at @domain": the domain most of
   the people found are at, or the typed one.
 - When a rule files into a folder, the editor offers "Move the N that are already here" for the
@@ -654,8 +658,7 @@ not Figma frames.
 
 ## Open
 
-- Saved filters and views (#4, #5): turning `InboxSearch` into a reusable filter model.
 - Creating a rule from a whole search, not only from a sender.
-- Editing Cc, Header, Body, Size, When, and Spam conditions, and "All of" groups, in the app.
+- Editing When and Spam conditions, and "All of" groups, in the app.
 - ManageSieve (RFC 5804) for IMAP servers; the Sieve writer is protocol-independent.
 - Creating, renaming, or deleting a shared folder in every account at once.
