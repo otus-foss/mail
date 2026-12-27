@@ -11,6 +11,7 @@ import com.otusfoss.mail.feature.read.domain.InviteAnswer
 import com.otusfoss.mail.feature.read.domain.InviteFile
 import com.otusfoss.mail.feature.read.domain.InviteKind
 import com.otusfoss.mail.feature.read.domain.Invites
+import com.otusfoss.mail.feature.read.presentation.components.dayView
 import com.otusfoss.mail.testing.mailMessage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -171,6 +172,15 @@ class InviteCardsTest {
         val day = EventTime(midnight, LocalDateTime(2026, 10, 15, 0, 0), allDay = true)
         assertEquals("Wed 14 Oct", dates.label(day))
         assertEquals("Wed 14 Oct to Fri 16 Oct", dates.label(day.copy(end = LocalDateTime(2026, 10, 17, 0, 0))))
+    }
+
+    @Test
+    fun aBlockOfALongerMeetingSaysBothItsDays() {
+        val dates = InviteDates(DateFormatter(DateFormatPreference.DayMonthYearDots), LocalDate(2026, 10, 12))
+        val longer = invite.copy(time = time.copy(end = LocalDateTime(2026, 10, 16, 10, 0)))
+
+        assertEquals("14:00 to 15:30", invite.dayView(dates)?.invite?.time)
+        assertEquals("Wed 14 Oct, 14:00 to Fri 16 Oct, 10:00", longer.dayView(dates)?.invite?.time)
     }
 
     private suspend fun TestScope.card(invites: SlowInvites): InviteCardState {

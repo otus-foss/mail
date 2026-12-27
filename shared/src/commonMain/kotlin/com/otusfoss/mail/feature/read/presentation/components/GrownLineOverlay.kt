@@ -100,8 +100,8 @@ private fun GrownInvite(
     modifier: Modifier,
 ) {
     val card = lines.act.invites.of(lines.state.pages[index].id) ?: return
-    val content = card.content(InviteDates(LocalDateFormatter.current, lines.source.today))
-    InviteCard(content, card.invite.dayView, progress, fold, modifier)
+    val dates = InviteDates(LocalDateFormatter.current, lines.source.today)
+    InviteCard(card.content(dates), card.invite.dayView(dates), progress, fold, modifier)
 }
 
 /**
