@@ -56,9 +56,18 @@ class Apns:
             },
         )
 
-    def knows(self, route):
-        """Whether Apple takes a silent push for the route's device token."""
-        return self.post(route, "background", "5", {"aps": {"content-available": 1}})
+    def challenge(self, route, confirmation):
+        """Sends the device a silent push with the secret that confirms its new route."""
+        return self.post(
+            route,
+            "background",
+            "5",
+            {
+                "aps": {"content-available": 1},
+                "otusRoute": route["id"],
+                "otusConfirm": confirmation,
+            },
+        )
 
     def post(self, route, kind, priority, payload):
         response = self.client.post(

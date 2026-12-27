@@ -18,9 +18,34 @@ class DeliveryTest(unittest.TestCase):
         self.store = Store(self.directory.name + "/push.sqlite")
         self.apns = Mock()
         self.apns.send.return_value = True
+        self.apns.challenge.return_value = True
         self.app = Application(self.store, self.apns)
-        self.route = self.store.create("ab" * 32, "12345678-1234-1234-1234-123456789012")
+        self.route = self.confirmed("ab" * 32)
         self.payload = b"a" * 20 + bytes([65]) + b"b" * 100
+
+    def confirmed(self, token):
+        route = self.store.create(token, "key", "pushed")
+        self.store.confirm(route["id"])
+        return route
+
+    def register(self, token="ab" * 32):
+        """Registers over the API; returns the route and the secret pushed to the phone."""
+        body = {"deviceToken": token, "keyId": "12345678-1234-1234-1234-123456789012"}
+        status, reply = self.request("/v1/routes", "POST", json.dumps(body).encode())
+        self.assertEqual(status, 201)
+        route = json.loads(reply)
+        pushed_to, confirmation = self.apns.challenge.call_args.args
+        self.assertEqual(pushed_to, {"id": route["id"], "token": token})
+        self.assertNotIn(confirmation, reply.decode())
+        return route, confirmation
+
+    def confirm(self, route, confirmation):
+        return self.request(
+            f"/v1/routes/{route['id']}/confirm",
+            "POST",
+            json.dumps({"confirmation": confirmation}).encode(),
+            secret=route["secret"],
+        )[0]
 
     def request(self, path, method="GET", body=b"", secret=None, **headers):
         return self.call(path, method, body, secret, **headers)[::2]
@@ -149,14 +174,47 @@ class DeliveryTest(unittest.TestCase):
         with patch("push_bridge.application.time.time", return_value=660):
             self.assertEqual(self.push()[0], 201)
 
-    def test_a_device_apple_does_not_know_never_gets_an_active_route(self):
+    def test_a_token_apple_does_not_know_gets_no_route(self):
+        self.apns.challenge.return_value = False
+        body = {"deviceToken": "cd" * 32, "keyId": "12345678-1234-1234-1234-123456789012"}
+        status = self.request("/v1/routes", "POST", json.dumps(body).encode())[0]
+        self.assertEqual(status, 410)
+        self.apns.challenge.side_effect = httpx.ConnectError("offline")
+        self.assertEqual(self.request("/v1/routes", "POST", json.dumps(body).encode())[0], 503)
+        with self.store.connect() as database:
+            count = database.execute("SELECT count(*) FROM routes").fetchone()[0]
+        self.assertEqual(count, 1, "Only the route of setUp is left")
+
+    def test_the_token_alone_never_rings_the_phone(self):
+        self.route, confirmation = self.register()
         path = "/v1/routes/" + self.route["id"]
-        self.apns.knows.return_value = False
         self.assertEqual(self.push()[0], 201)
         self.assertEqual(
-            self.request(path, "PATCH", b'{"active":true}', secret=self.route["secret"])[0], 410
+            self.request(path, "PATCH", b'{"active":true}', secret=self.route["secret"])[0], 204
         )
-        self.assertIsNone(self.store.route(self.route["id"]))
+        self.assertEqual(self.push()[0], 201)
+        self.apns.send.assert_not_called()
+        self.assertFalse(self.store.route(self.route["id"])["active"])
+
+    def test_the_phone_confirms_once_and_then_gets_alerts(self):
+        self.route, confirmation = self.register()
+        path = "/v1/routes/" + self.route["id"]
+        # The mail server's verification can arrive before the confirmation does.
+        self.assertEqual(self.push()[0], 201)
+        self.assertEqual(self.confirm(self.route, confirmation), 204)
+        self.assertEqual(self.confirm(self.route, confirmation), 403)
+        self.assertEqual(
+            self.request(path, "PATCH", b'{"active":true}', secret=self.route["secret"])[0], 204
+        )
+        self.assertEqual(self.push()[0], 201)
+        self.apns.send.assert_called_once()
+
+    def test_a_wrong_confirmation_or_management_secret_confirms_nothing(self):
+        route, confirmation = self.register()
+        self.assertEqual(self.confirm(route, "guess"), 403)
+        self.assertEqual(self.confirm(route, 5), 400)
+        self.assertEqual(self.confirm({**route, "secret": "wrong"}, confirmation), 404)
+        self.assertIsNotNone(self.store.route(route["id"])["confirmation"])
 
     @patch("push_bridge.application.MAX_ALERTS_PER_MINUTE", 100)
     def test_route_and_message_quotas_bound_storage(self):
@@ -165,9 +223,9 @@ class DeliveryTest(unittest.TestCase):
             self.assertEqual(self.push()[0], 201)
         self.assertEqual(self.push()[0], 429)
         for _ in range(31):
-            self.store.create("ab" * 32, "key")
-        with self.assertRaises(OverflowError):
-            self.store.create("ab" * 32, "key")
+            self.confirmed("ab" * 32)
+        route, confirmation = self.register()
+        self.assertEqual(self.confirm(route, confirmation), 429)
 
     def test_an_unverified_route_buffers_only_a_few_pushes(self):
         for _ in range(4):
@@ -184,7 +242,7 @@ class DeliveryTest(unittest.TestCase):
     def test_messages_cannot_be_acknowledged_through_another_route(self):
         self.push()
         message = self.store.messages(self.route["id"])[0]["id"]
-        other = self.store.create("cd" * 32, "key")
+        other = self.confirmed("cd" * 32)
         self.request(
             f"/v1/routes/{other['id']}/messages/{message}", "DELETE", secret=other["secret"]
         )

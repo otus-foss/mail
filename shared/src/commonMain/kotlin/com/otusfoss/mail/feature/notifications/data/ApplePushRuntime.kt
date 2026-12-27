@@ -28,19 +28,16 @@ open class ApplePushRuntime<S : PushServices>(
     private var background: Job? = null
     override val periodicChecks: Boolean = false
 
-    fun registered(deviceToken: String) {
-        if (host.write("token", deviceToken)) {
+    /** iOS's answer to a registration request: the device token, or null when it gave none. */
+    fun registered(deviceToken: String?) {
+        if (deviceToken != null && host.write("token", deviceToken)) {
             session.registrationError = false
             session.token = deviceToken
             scope.launch { session.syncSafely() }
         } else {
-            registrationFailed()
+            session.registrationError = true
+            session.results = services.logins().associate { it.id to PushDeliveryStatus.RegistrationFailed }
         }
-    }
-
-    fun registrationFailed() {
-        session.registrationError = true
-        session.results = services.logins().associate { it.id to PushDeliveryStatus.RegistrationFailed }
     }
 
     fun resume() {
@@ -49,7 +46,7 @@ open class ApplePushRuntime<S : PushServices>(
         // Each foreground activation syncs once; then the bridge is polled only while a login waits.
         watching =
             scope.launch {
-                session.syncSafely()
+                session.syncSafely(replaceUnconfirmed = true)
                 while (true) {
                     delay(REFRESH_INTERVAL)
                     session.checkSafely()
@@ -76,6 +73,17 @@ open class ApplePushRuntime<S : PushServices>(
             }
     }
 
+    /** The bridge's silent push arrived, in the foreground or in the background. */
+    fun confirm(
+        routeId: String,
+        confirmation: String,
+        completion: (Boolean) -> Unit,
+    ) {
+        scope.launch {
+            completion(withTimeoutOrNull(BACKGROUND_TIMEOUT) { session.confirm(routeId, confirmation) } ?: false)
+        }
+    }
+
     override suspend fun distributors(): List<PushDistributor> =
         if (session.bridge == null) emptyList() else listOf(APPLE)
 
@@ -87,7 +95,7 @@ open class ApplePushRuntime<S : PushServices>(
         try {
             session.enabled = distributor == APPLE && session.bridge != null
         } catch (_: IllegalStateException) {
-            registrationFailed()
+            registered(deviceToken = null)
             return
         }
         if (session.enabled) host.requestRegistration() else host.stopRegistration()

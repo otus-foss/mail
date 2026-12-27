@@ -9,11 +9,14 @@ by the pull request.
 
 1. The user chooses Apple Push in Settings, Notifications and grants the iOS permission.
 2. Mail registers its APNs device token with the bridge and creates a random route for each login.
+   The bridge answers with the route as pending and sends the token a silent push with a random
+   secret. Mail sends that secret back, and only then can the route alert.
    The bridge receives no login name, server password, Web Push private key or authentication secret.
 3. Mail subscribes to `EmailDelivery` using the existing JMAP subscription library and Web Push
    encryption keys. It leaves out `Email`, which Android adds to clear alerts for mail read
    elsewhere, because the notification extension shows an alert for every notice. The server posts encrypted notices to the route's HTTPS endpoint.
-4. During subscription verification, the bridge buffers notices without sending an alert. Mail
+4. During subscription verification, the bridge buffers notices without sending an alert, also
+   for a route that is still pending. Mail
    polls the encrypted notices, decrypts the verification code and returns it to the JMAP server.
    The shared library pauses alerts before every new subscription, including replacements.
 5. Once verified, the bridge stores each encrypted notice briefly and sends APNs a generic alert
@@ -63,19 +66,28 @@ bodies at 4096 bytes and keep capability URLs out of its logs: turn off access l
 only critical errors, since rate-limit and upstream errors include the URL. The service logs only
 the class of an unexpected error and answers storage errors with 503. Limit per IPv4 address
 and per IPv6 /64, since one host can usually use every address in its /64. The service limits each
-APNs token to 32 routes, the database to 10,000 routes, each active route to 32 pending messages,
-and each inactive route to 4. Each process also lets one active
+APNs token to 32 confirmed and 8 pending routes, the database to 10,000 of each, each active
+route to 32 stored messages, and each inactive route to 4. Each process also lets one active
 route ring ten times a minute and answers 429 above that. An example Nginx configuration is in `push_bridge/nginx.conf`; it
 keys both limits on the IPv4 address or the IPv6 /64. Supply your certificate paths and domain.
 Do not expose the backend port directly. Public registration has no account login or Apple App
 Attest check; configure ingress limits before making it publicly reachable.
 
-A route that is not active, such as a new one waiting for its verification push, expires one hour
-after its last update, so registrations nobody completes free their quota slot quickly. A route
+Knowing a device token is not enough to make its phone ring. A new route is pending until
+`POST /v1/routes/{id}/confirm` brings back, with the route's management secret, the 256-bit secret
+that the bridge sent to the token by silent push. The bridge keeps only that secret's hash, and the
+secret works once. A token APNs does not know gets no route. A pending route ends after ten
+minutes, holds its verification push but never alerts, and takes no place among the confirmed
+routes. A newer pending route replaces the oldest of the same token, so they cannot fill up against
+the phone's owner. Someone who knows a token can still make the bridge send it silent pushes, as
+fast as the ingress limits allow. iOS limits how many silent pushes it delivers, so a steady stream
+of them can delay the owner's confirmation. A database from a bridge that did not confirm routes is
+emptied at start, and apps register again.
+
+A confirmed route that is not active, such as one waiting for its verification push, expires one
+hour after its last update, so routes nobody completes free their quota slot quickly. A route
 can become active only after a push has been delivered to it, such as the verification notice;
-until then a request to activate it leaves it inactive with the one-hour lifetime. Before a route
-first turns active, the bridge sends its device token a silent push, and deletes the route when
-APNs does not know the token, so made-up devices cannot hold routes for days. Active
+until then a request to activate it leaves it inactive with the one-hour lifetime. Active
 routes expire after eight days without upkeep. Ciphertext expires after at most one hour, or
 sooner when acknowledged. Deleting a route deletes its pending messages. APNs rejects an invalid
 device token with a permanent error; the bridge revokes that route. Transient APNs errors, and
@@ -111,7 +123,9 @@ saved by builds that listed only the push group stay in that group until Core mo
 ## Lifecycle and limits
 
 Mail registers the device token again on foreground activation, renews its routes, and replaces
-routes after a token change. While foregrounded it polls the bridge every 15 seconds only while an
+routes after a token change. A route whose silent push was late or lost shows as connecting, and
+Mail registers it again the next time it comes on screen. The `remote-notification` background mode
+lets iOS hand Mail the silent push while it is in the background. While foregrounded it polls the bridge every 15 seconds only while an
 account waits for verification or the last attempt failed; once every account is settled it only
 watches for added or removed accounts. It requests background refresh roughly twice daily for
 renewal. iOS decides whether and when background refresh runs; this is not a
@@ -155,6 +169,6 @@ validate the Swift bridge, app signing or extension embedding. The macOS CI job 
 simulator app but runs no Swift tests, so run these commands on a Mac before marking the PR ready.
 
 On a signed device build, test permission denial and re-enabling, initial verification without
-an alert, new mail while locked, notification taps, bridge outages, token changes, expired
+an alert, route confirmation with Mail in front and in the background, new mail while locked, notification taps, bridge outages, token changes, expired
 subscriptions, account removal and turning delivery off while offline. Use both sandbox and
 production APNs deployments before release.

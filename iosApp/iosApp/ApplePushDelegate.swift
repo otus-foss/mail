@@ -32,7 +32,21 @@ final class ApplePushDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        Self.shared.runtime.registrationFailed()
+        Self.shared.runtime.registered(deviceToken: nil)
+    }
+
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        guard let route = userInfo["otusRoute"] as? String, let secret = userInfo["otusConfirm"] as? String else {
+            completionHandler(.noData)
+            return
+        }
+        Self.shared.runtime.confirm(routeId: route, confirmation: secret) { success in
+            completionHandler(success.boolValue ? .newData : .failed)
+        }
     }
 
     func scheduleRefresh() {

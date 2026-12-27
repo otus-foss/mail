@@ -4,6 +4,7 @@ import com.otusfoss.mail.app.MailPlatform
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.feature.notifications.domain.PushDeliveryStatus
 import com.otusfoss.mail.testing.adaLogins
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -20,7 +21,8 @@ class ApplePushRuntimeTest {
     @Test
     fun verifiesBeforeActivationAndRevokesBeforeForgetting() =
         runTest {
-            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            // Not a test dispatcher: virtual time would end the confirmation's time limit while it waits for IO.
+            Dispatchers.setMain(Dispatchers.Unconfined)
             try {
                 val host = TestApplePlatform()
                 val paths = mutableListOf<String>()
@@ -32,6 +34,11 @@ class ApplePushRuntimeTest {
                         MailServices(logins, host = MailPlatform(instantPush = push), createClient = { jmap })
                     }, http)
                 runtime.use(runtime.distributors().single())
+                assertEquals(PushDeliveryStatus.Connecting, runtime.statuses()["ada"])
+                val confirmed = CompletableDeferred<Boolean>()
+                runtime.confirm(FAKE_ROUTE, "pushed-secret") { confirmed.complete(it) }
+                assertTrue(confirmed.await())
+                assertTrue("POST /v1/routes/$FAKE_ROUTE/confirm" in paths)
                 assertEquals(PushDeliveryStatus.Active, runtime.statuses()["ada"])
                 assertFalse(runtime.periodicChecks)
                 assertEquals(0, host.shown)

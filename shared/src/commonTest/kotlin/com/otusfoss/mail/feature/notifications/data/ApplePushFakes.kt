@@ -36,6 +36,8 @@ internal fun fakeBridge(
         MockEngine { request ->
             val path = request.url.encodedPath
             paths += "${request.method.value} $path"
+            // A new route has its own verification waiting.
+            if (path == "/v1/routes") acknowledged = false
             if (path.endsWith("/messages/$FAKE_MESSAGE") && request.method == HttpMethod.Delete) acknowledged = true
             bridgeReply(request, path, acknowledged, verifies)
         },
@@ -49,7 +51,7 @@ private fun MockRequestHandleScope.bridgeReply(
     verifies: Boolean,
 ): HttpResponseData =
     when {
-        request.method == HttpMethod.Post -> respond(NEW_ROUTE, HttpStatusCode.Created)
+        path == "/v1/routes" -> respond(NEW_ROUTE, HttpStatusCode.Created)
         path == "/v1/routes/$FAKE_ROUTE/messages" -> respond(if (acknowledged) "[]" else """["$FAKE_MESSAGE"]""")
         path == "/v1/messages/$FAKE_MESSAGE" -> respond("ciphertext")
         request.method == HttpMethod.Patch -> activated(request, acknowledged && verifies)
@@ -75,9 +77,17 @@ internal fun busyFirstBridge(paths: MutableList<String>): HttpClient {
         MockEngine { request ->
             paths += "${request.method.value} ${request.url.encodedPath}"
             when {
-                request.method != HttpMethod.Post -> respond(if (request.method == HttpMethod.Get) "[]" else "")
-                registrations++ == 0 -> respond("", HttpStatusCode.TooManyRequests)
-                else -> respond("""{"id":"$SECOND_ROUTE","secret":"secret"}""", HttpStatusCode.Created)
+                request.url.encodedPath != "/v1/routes" -> {
+                    respond(if (request.method == HttpMethod.Get) "[]" else "")
+                }
+
+                registrations++ == 0 -> {
+                    respond("", HttpStatusCode.TooManyRequests)
+                }
+
+                else -> {
+                    respond("""{"id":"$SECOND_ROUTE","secret":"secret"}""", HttpStatusCode.Created)
+                }
             }
         },
     ) { followRedirects = false }

@@ -4,6 +4,7 @@ import hmac
 import json
 import logging
 import re
+import secrets
 import sqlite3
 import time
 from collections import Counter
@@ -72,7 +73,7 @@ class Application:
                 r"[A-Za-z0-9-]{32,64}", key_id
             ):
                 raise Problem(400)
-            return self.reply(201, self.store.create(token, key_id))
+            return self.register(token, key_id)
         if method in ("GET", "DELETE") and path.startswith("/v1/messages/"):
             message_id = path.removeprefix("/v1/messages/")
             message = self.store.message(message_id)
@@ -85,15 +86,19 @@ class Application:
         if method == "POST" and path.startswith("/v1/push/"):
             return self.push(env, path.removeprefix("/v1/push/"))
         match = re.fullmatch(
-            r"/v1/routes/([A-Za-z0-9_-]+)(?:/messages(?:/([A-Za-z0-9_-]+))?)?", path
+            r"/v1/routes/([A-Za-z0-9_-]+)(?:(/confirm)|/messages(?:/([A-Za-z0-9_-]+))?)?", path
         )
         if not match:
             raise Problem(404)
-        route_id, message_id = match.groups()
+        route_id, confirm, message_id = match.groups()
         route = self.store.route(route_id)
         supplied = env.get("HTTP_AUTHORIZATION", "").removeprefix("Bearer ")
         if route is None or not hmac.compare_digest(route["secret"], digest(supplied)):
             raise Problem(404)
+        if confirm:
+            if method != "POST":
+                raise Problem(405)
+            return self.confirm(env, route)
         if "/messages" in path:
             if method == "GET" and message_id is None:
                 return self.reply(200, [row["id"] for row in self.store.messages(route_id)])
@@ -104,14 +109,36 @@ class Application:
             active = json.loads(self.body(env))["active"]
             if not isinstance(active, bool):
                 raise Problem(400)
-            if active and route["delivered"] and not route["active"]:
-                self.verify_device(route)
             self.store.update(route_id, active)
             return self.reply(204)
         elif method == "DELETE":
             self.store.delete(route_id)
             return self.reply(204)
         raise Problem(405)
+
+    def register(self, token, key_id):
+        """Only the phone receives the confirmation, so knowing its token is not enough."""
+        confirmation = secrets.token_urlsafe(32)
+        route = self.store.create(token, key_id, confirmation)
+        sent = False
+        try:
+            sent = self.apns.challenge({"id": route["id"], "token": token}, confirmation)
+        finally:
+            if not sent:
+                self.store.delete(route["id"])
+        if not sent:
+            raise Problem(410)
+        return self.reply(201, route)
+
+    def confirm(self, env, route):
+        supplied = json.loads(self.body(env))["confirmation"]
+        if not isinstance(supplied, str):
+            raise Problem(400)
+        expected = route["confirmation"]
+        if expected is None or not hmac.compare_digest(expected, digest(supplied)):
+            raise Problem(403)
+        self.store.confirm(route["id"])
+        return self.reply(204)
 
     def push(self, env, route_id):
         route = self.store.route(route_id)
@@ -138,12 +165,6 @@ class Application:
                 self.store.delete(route_id)
                 raise Problem(410)
         return self.reply(201)
-
-    def verify_device(self, route):
-        """An active route holds its quota slot for days, so Apple has to know the device."""
-        if not self.apns.knows(route):
-            self.store.delete(route["id"])
-            raise Problem(410)
 
     def count_alert(self, route_id):
         minute = int(time.time() // 60)

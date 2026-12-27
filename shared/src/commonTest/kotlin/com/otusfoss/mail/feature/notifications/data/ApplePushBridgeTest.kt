@@ -33,9 +33,11 @@ class ApplePushBridgeTest {
                 ) { followRedirects = false }
             val bridge = ApplePushBridge("https://push.example", http)
             assertEquals(route, bridge.register("token", "key"))
+            bridge.confirm(route, "pushed-secret")
             bridge.active(route, true)
             bridge.delete(route)
-            assertEquals(listOf("/v1/routes", "/v1/routes/${route.id}", "/v1/routes/${route.id}"), requests)
+            val managed = "/v1/routes/${route.id}"
+            assertEquals(listOf("/v1/routes", "$managed/confirm", managed, managed), requests)
             http.close()
         }
 

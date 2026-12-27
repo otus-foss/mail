@@ -294,7 +294,8 @@ subscriptions; on iOS it unregisters from APNs and revokes the bridge routes. So
   the device. That app's server, which the user configured there, receives the encrypted notices
   from the JMAP server. Mail itself contacts no new host.
 - **Apple Push (iOS).** The app registers its APNs device token, a random route per login, and a
-  key id with the bridge at `OtusPushBridgeURL` in the app's Info.plist. It polls the bridge for
+  key id with the bridge at `OtusPushBridgeURL` in the app's Info.plist, and sends back the secret
+  the bridge then pushes to that token, which confirms the route. It polls the bridge for
   verification pushes, renews routes on foreground and background refresh, and revokes them on
   Off or account removal
   ([`ApplePushBridge.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/notifications/data/ApplePushBridge.kt),
@@ -305,7 +306,7 @@ subscriptions; on iOS it unregisters from APNs and revokes the bridge routes. So
   default; an empty URL leaves Apple Push unavailable. iOS itself contacts Apple to register for
   APNs. See [Apple push](apple-push.md).
 - **The bridge contacts Apple.** `push_bridge/` is a server, not part of the app. It sends a
-  generic alert to `api.push.apple.com` or `api.sandbox.push.apple.com` with an opaque message id
+  silent push with the confirmation secret for each new route, and a generic alert to `api.push.apple.com` or `api.sandbox.push.apple.com` with an opaque message id
   ([`apns.py`](../push_bridge/apns.py)).
 
 ## Nightly updates
