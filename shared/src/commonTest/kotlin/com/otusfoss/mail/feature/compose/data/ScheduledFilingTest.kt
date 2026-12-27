@@ -63,6 +63,16 @@ class ScheduledFilingTest {
         }
 
     @Test
+    fun aServerThatRepeatsItsFirstPageEndsTheFiling() =
+        runTest {
+            val copies = mapOf("a" to setOf("se"), "b" to setOf("se"))
+            val submissions = listOf(pending("a", NOW + 2.days), pending("b", NOW + 2.days))
+            val server = FakeSubmissionServer(copies, submissions, submissionLimit = 1, ignoresPosition = true)
+            server.file(scheduled = "sc")
+            assertEquals(mapOf("a" to moved("se", "sc")), server.updates.toMap())
+        }
+
+    @Test
     fun aScheduledCopyMakesTheScheduledFolderWhenThereIsNone() =
         runTest {
             val server = FakeSubmissionServer(mapOf("web" to setOf("dr")), listOf(pending("web", NOW + 2.days)))

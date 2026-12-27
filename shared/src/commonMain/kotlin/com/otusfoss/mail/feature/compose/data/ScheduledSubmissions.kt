@@ -56,6 +56,9 @@ internal class PendingCopies(
             .associate { it.id to it.boxes }
     }
 
+    /** The submissions on this page. */
+    fun ids(response: JmapResponse): List<String> = response[pending].ids
+
     /** Where the next page of submissions starts; null when this one was the last. */
     fun next(response: JmapResponse): Int? {
         val page = response[pending]
@@ -101,13 +104,16 @@ internal suspend fun MailAccount.laterScheduled(
     now: Instant,
 ): Map<String, Set<String>> {
     val found = mutableMapOf<String, Set<String>>()
+    val read = mutableSetOf<String>()
     var next = from
     while (next != null) {
         val at = next
         lateinit var page: PendingCopies
         val response = connection.send { page = pendingCopies(id, most, at) }
         found += page.scheduled(response, now)
-        next = page.next(response)
+        // A server that ignores the position repeats its rows, so a page without a new one ends the list.
+        val isNew = read.addAll(page.ids(response))
+        next = page.next(response).takeIf { isNew }
     }
     return found
 }

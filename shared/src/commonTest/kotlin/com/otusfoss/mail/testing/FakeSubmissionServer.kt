@@ -28,14 +28,16 @@ internal data class FakeSubmission(
  * A server for filing scheduled mail. Each email in [copies] is in the mailboxes it maps to and has
  * `$draft` when it is in [drafts]. It answers `Email/query` by mailbox and `notKeyword`, follows
  * back-references, and records the `Email/set` updates in [updates]. `EmailSubmission/query` stops
- * at [submissionLimit] when set. `Mailbox/set` gives a new folder the id `made`, and refuses
- * creations and updates when [refuseFolders] is true.
+ * at [submissionLimit] when set, and starts at the first one each time when [ignoresPosition] is
+ * true. `Mailbox/set` gives a new folder the id `made`, and refuses creations and updates when
+ * [refuseFolders] is true.
  */
 internal class FakeSubmissionServer(
     private val copies: Map<String, Set<String>>,
     private val submissions: List<FakeSubmission> = emptyList(),
     private val drafts: Set<String> = emptySet(),
     private val submissionLimit: Int? = null,
+    private val ignoresPosition: Boolean = false,
     private val refuseFolders: Boolean = false,
 ) {
     val calls = mutableListOf<String>()
@@ -88,7 +90,7 @@ internal class FakeSubmissionServer(
 
     private fun submissionQuery(arguments: JsonObject): JsonObject {
         val text = arguments.getValue("filter").toString()
-        val from = arguments["position"]?.jsonPrimitive?.int ?: 0
+        val from = arguments["position"]?.jsonPrimitive?.int?.takeUnless { ignoresPosition } ?: 0
         val matching =
             submissions.indices.filter { index ->
                 val submission = submissions[index]
