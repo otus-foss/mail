@@ -281,7 +281,9 @@ whether the sender can be trusted.
 
     An outing is asked before this (`Outings.kt`): a class, a club or a group goes somewhere on one
     day, and the mail tells its reader where to be, what to bring, or when they are back. The hour
-    is the one of setting off ("Besammlung um 8.15 Uhr", "départ à 9h"). Without that it is news,
+    is the one of setting off ("Besammlung um 8.15 Uhr", "départ à 9h"), never that of coming back
+    ("returns at 15:30", "ist um 16 Uhr zurück"), and two hours of setting off beside the day give
+    none. Without that it is news,
     and an advert, a trip that is off or in doubt, and one the mail names no group for give nothing.
 13. **Event labels.** "When", with a colon or as a table's cell, and its likes give only a day after
     the arrival, and only where a visit is named: in the subject, in the first three lines, or on a

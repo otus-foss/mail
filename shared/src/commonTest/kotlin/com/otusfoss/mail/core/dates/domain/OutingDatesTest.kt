@@ -40,6 +40,34 @@ class OutingDatesTest {
         )
 
     @Test
+    fun theHourOfComingBackIsNoStart() =
+        check(
+            tuesday(
+                "museum",
+                "Year 4 visits the museum on Friday 22 January and returns at 15:30.\n" +
+                    "Meet at the school gate at 8:15. Please bring a packed lunch.",
+                AT_QUARTER_PAST,
+            ),
+            tuesday(
+                "return only",
+                "Year 3 goes to the farm on Friday 22 January, back at 16:00. Please bring a packed lunch.",
+                "Event 2027-01-22",
+            ),
+            tuesday(
+                "zurück",
+                "Die Klasse 4b geht am Freitag, 22. Januar ins Museum und ist um 16 Uhr zurück.\n" +
+                    "Bitte ein Znüni mitnehmen.",
+                "Event 2027-01-22",
+            ),
+            tuesday(
+                "two hours",
+                "The Year 3 trip is on Friday 22 January at 14:00.\nThe Year 3 trip is on Friday 22 January " +
+                    "at 16:00.\nPlease bring a packed lunch.",
+                "Event 2027-01-22",
+            ),
+        )
+
+    @Test
     fun newsAdvertsAndOutingsInDoubtAreNone() =
         check(
             tuesday("paper", "Die Klasse 4b fährt am Freitag, 22. Januar nach Bern, berichtet die Zeitung."),
