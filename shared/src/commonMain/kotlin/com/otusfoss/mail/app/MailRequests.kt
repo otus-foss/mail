@@ -39,6 +39,23 @@ class MailRequests internal constructor(
         row = RowRequest(page, OpenRequest(id) { row = null })
     }
 
+    /** The email a page's list is asked to find, then open. */
+    internal var sought: SoughtMail? by mutableStateOf(null)
+        private set
+
+    /** Asks the list on [page] to open the row that holds [mail] once it has loaded it. */
+    internal fun openListed(
+        page: MailPage,
+        mail: AlertedMail,
+    ) {
+        sought = SoughtMail(page, mail)
+    }
+
+    /** Marks [found] as looked for, unless a newer request replaced it meanwhile. */
+    internal fun looked(found: SoughtMail) {
+        if (sought === found) sought = null
+    }
+
     /** Opens the email [emailId] of the login [loginId], as tapping its notification asks. */
     fun openMessage(
         loginId: String,
@@ -70,6 +87,12 @@ class MailRequests internal constructor(
 internal class RowRequest(
     val page: MailPage,
     val opening: OpenRequest,
+)
+
+/** The email [mail] that the list on [page] is asked to find and open. */
+internal class SoughtMail(
+    val page: MailPage,
+    val mail: AlertedMail,
 )
 
 /** A notification's message to open, or with [reply] to answer. */

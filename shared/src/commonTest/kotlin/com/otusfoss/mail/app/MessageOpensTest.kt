@@ -1,5 +1,6 @@
 package com.otusfoss.mail.app
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.mail.core.dates.data.testSuffixes
@@ -34,6 +35,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -125,6 +127,32 @@ class MessageOpensTest {
 
             val reply = assertIs<ComposeRequest.Reply>(assertIs<MailPage.Compose>(page).request)
             assertEquals("ruby@example.org", reply.original.from.address)
+        }
+
+    @Test
+    fun moreFromOpensAMailTheListHoldsThereAndAnyOtherOnTheSendersPage() =
+        runTest {
+            val scene = scene()
+            var shown: MailPage? = null
+            val navigation = MailNavigation({ shown = it }, mutableStateOf(null)) {}
+            val open = scene.row("second")
+
+            scene.states.openSenderMail(open, "first", scene.feed, MailPage.Inbox, navigation)
+            assertEquals(
+                MailPage.Inbox,
+                scene.states.requests.row
+                    ?.page,
+            )
+            assertNull(shown)
+
+            scene.states.openSenderMail(open, "archived", scene.feed, MailPage.Inbox, navigation)
+            assertEquals("lee@example.org", assertIs<MailPage.PersonMail>(shown).address)
+            assertEquals(
+                "archived",
+                scene.states.requests.sought
+                    ?.mail
+                    ?.emailId,
+            )
         }
 
     /** A conversation of two mails in the loaded Inbox: Ruby wrote first, then Lee. */

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
+import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MessageActions
@@ -95,6 +96,7 @@ internal class ReadWiring(
         own: OwnAddresses,
         sorted: Boolean,
         scheduled: ScheduledActions,
+        openSenderMail: (MailMessage, String) -> Unit,
         onCompose: (ComposeRequest) -> Unit,
     ): ReadContext =
         ReadContext(
@@ -121,7 +123,7 @@ internal class ReadWiring(
                     categories.takeIf { sorted },
                     ReadSender(
                         services.blocks,
-                        ReadSenderMail(services.senderMails, services.requests::openMessage),
+                        ReadSenderMail(services.senderMails, openSenderMail),
                     ),
                     services.deliveries,
                     services.invites,
@@ -165,7 +167,11 @@ internal fun rememberReadContext(
 ): ReadContext {
     val scheduled = rememberScheduledActions(states, navigation, page)
     return remember(states, feed, own, sorted) {
-        states.reading.context(feed, personSheet(states, feed, navigation, page), own, sorted, scheduled) {
+        val person = personSheet(states, feed, navigation, page)
+        val open = { from: MailMessage, emailId: String ->
+            states.openSenderMail(from, emailId, feed, page, navigation)
+        }
+        states.reading.context(feed, person, own, sorted, scheduled, open) {
             navigation.go(MailPage.Compose(it, parent = page))
         }
     }

@@ -16,8 +16,7 @@ import com.otusfoss.mail.feature.read.domain.SenderMail
 /**
  * The newest other conversations from the open page's sender, under a header that folds. It starts
  * unfolded on a message without files, which leaves the panel room for it, and is absent while the
- * sender has no other mail. A tap closes this page and opens that mail the way a notification
- * does.
+ * sender has no other mail. A tap closes this page and opens that mail.
  */
 @Composable
 internal fun ReadMoreMail(room: ReadRoom) {
@@ -48,7 +47,7 @@ internal fun ReadMoreMail(room: ReadRoom) {
         onToggle = { unfolded = !unfolded },
         onOpen = { index ->
             room.parts.close()
-            senderMail.open(page.location.accountId, mails[index].emailId)
+            senderMail.open(page, mails[index].emailId)
         },
     )
 }

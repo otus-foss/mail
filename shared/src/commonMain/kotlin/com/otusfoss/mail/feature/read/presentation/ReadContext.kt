@@ -162,10 +162,10 @@ class ReadSender(
     val mail: ReadSenderMail? = null,
 )
 
-/** A sender's other mail: [find] looks it up, and [open] opens one of them by its login and email id. */
+/** A sender's other mail: [find] looks it up, and [open] opens the one with an email id from the open mail [from]. */
 class ReadSenderMail(
     val find: SenderMails,
-    val open: (loginId: String, emailId: String) -> Unit,
+    val open: (from: MailMessage, emailId: String) -> Unit,
 )
 
 /**

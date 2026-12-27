@@ -80,6 +80,7 @@ class ReadWiringTest {
             own = OwnAddresses(emptyMap()),
             sorted = false,
             scheduled = ScheduledActions({}, {}, {}),
+            openSenderMail = { _, _ -> },
             onCompose = {},
         )
     }
