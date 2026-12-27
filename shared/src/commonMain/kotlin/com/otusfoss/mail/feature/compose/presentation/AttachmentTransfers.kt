@@ -48,6 +48,9 @@ internal class AttachmentTransfers(
 
     val pickedFiles: Map<String, PickedFile> get() = picked.toMap()
 
+    /** Whether an upload still runs or waits for its turn. */
+    val busy: Boolean get() = jobs.values.any { it.isActive }
+
     fun keep(
         id: String,
         file: PickedFile,

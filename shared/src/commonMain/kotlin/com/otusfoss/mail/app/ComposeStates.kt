@@ -20,6 +20,7 @@ import com.otusfoss.mail.feature.compose.presentation.HeldEdits
 import com.otusfoss.mail.feature.compose.presentation.OutgoingMail
 import com.otusfoss.mail.feature.compose.presentation.ScheduledChanges
 import com.otusfoss.mail.feature.compose.presentation.SenderNamesState
+import com.otusfoss.mail.feature.compose.presentation.stillAttachesTo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
@@ -36,12 +37,19 @@ internal class ComposeStates(
     private val ownAvatars: OwnAvatarsState,
     dates: () -> DateFormatter,
 ) {
+    // The editors that may still bring a file to their draft, after their page closed too.
+    private var editors = emptyList<ComposeState>()
+
     /**
      * A draft for [request] from the account it names, or else the first one; null without
      * accounts. Every account can send it. Reply all leaves out the account's sign-in and sending
-     * addresses. Sending records the address it went from, which later drafts offer first.
+     * addresses. Sending records the address it went from, which later drafts offer first. A saved
+     * draft whose editor still uploads a file opens in that editor.
      */
-    fun draft(request: ComposeRequest): ComposeState? {
+    fun draft(request: ComposeRequest): ComposeState? =
+        editors.firstOrNull { it.stillAttachesTo(request) } ?: newDraft(request)
+
+    private fun newDraft(request: ComposeRequest): ComposeState? {
         val all = accounts.accounts
         val account = all.firstOrNull { it.id == request.accountId } ?: all.firstOrNull() ?: return null
         return ComposeState(
@@ -69,7 +77,7 @@ internal class ComposeStates(
                 },
             ),
             onSent = { from -> behavior.updateWrite { it.sentFrom(from.address) } },
-        )
+        ).also { editor -> editors = editors.filter { it.attachments.busy } + editor }
     }
 
     /** Every address's signature, for Settings › Mail behavior › Signatures. */

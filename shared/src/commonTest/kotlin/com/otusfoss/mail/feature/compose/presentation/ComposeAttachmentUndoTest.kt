@@ -17,6 +17,8 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -69,6 +71,31 @@ class ComposeAttachmentUndoTest {
                     .single()
                     .uploadedTo("b"),
             )
+        }
+
+    @Test
+    fun aSavedCopyStillTakingAFileOpensInTheSameEditor() =
+        runTest {
+            val held = CompletableDeferred<Unit>()
+            val uploads =
+                AttachmentUploads { account, _, _ ->
+                    held.await()
+                    Result.success(AttachmentBlob(account, "blob"))
+                }
+            val first = compose(uploads)
+            first.attachments.attach()
+            runCurrent()
+            first.close()
+            runCurrent()
+            val copy = assertNotNull(first.stored)
+            val opened = ComposeRequest.Resume(copy, ComposeRequest.New("a"), asSaved = true)
+            val other = opened.copy(draft = copy.copy(emailId = "other"))
+            assertTrue(first.stillAttachesTo(opened))
+            assertFalse(first.stillAttachesTo(other))
+
+            held.complete(Unit)
+            runCurrent()
+            assertFalse(first.stillAttachesTo(opened.copy(draft = assertNotNull(first.stored))))
         }
 
     @Test

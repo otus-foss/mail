@@ -54,6 +54,9 @@ class ComposeAttachments(
 
     internal val firstBlobs: FirstBlobs get() = transfers.firstBlobs
 
+    /** Whether a file is still on its way to the server. */
+    internal val busy: Boolean get() = transfers.busy
+
     /** A closed composer must not publish upload results into a later editing session. */
     fun stop() = transfers.stop()
 

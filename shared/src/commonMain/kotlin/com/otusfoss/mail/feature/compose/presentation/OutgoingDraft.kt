@@ -84,5 +84,14 @@ fun ComposeState.reopening(): ComposeRequest.Resume {
     )
 }
 
+/**
+ * Whether this editor still brings files to the stored copy [request] opens. That copy then opens
+ * in this editor, since a second one would save without the file, and this one with its older text.
+ */
+internal fun ComposeState.stillAttachesTo(request: ComposeRequest): Boolean {
+    val opened = (request as? ComposeRequest.Resume)?.takeIf { it.asSaved }?.draft?.key
+    return opened != null && attachments.busy && stored?.key == opened
+}
+
 /** [reopening] once any save in progress has ended, so it opens the copy saved last. */
 suspend fun ComposeState.reopeningSaved(): ComposeRequest.Resume = saving.withLock { reopening() }
