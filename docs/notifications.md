@@ -160,7 +160,8 @@ names it, or when the topmost `Delivered-To` or `X-Original-To` header does, whi
 list mail. A [reminder's](reminders.md#notifications) alert reads the same headers. Offline it
 reads the device's copy, which lacks them, and then counts as sent to any address, so every choice
 that hides applies. A wildcard identity such as `*@example.org` covers every address of its domain that has
-no choice of its own. Its row on the Notifications page says how many have a setting of their own,
+no choice of its own. The sheet of such an address says **Same as \*@example.org** while the
+wildcard has a choice, and **Same as account** otherwise. Its row on the Notifications page says how many have a setting of their own,
 and says nothing while none do.
 
 `PreviewChoices` keys an address's choice by login id and address, and only that login's mail

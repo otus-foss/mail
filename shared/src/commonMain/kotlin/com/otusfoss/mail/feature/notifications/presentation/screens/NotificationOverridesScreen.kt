@@ -23,6 +23,7 @@ import com.otusfoss.mail.feature.notifications.presentation.NotificationSettings
 import com.otusfoss.mail.feature.notifications.presentation.PreviewTarget
 import com.otusfoss.mail.feature.notifications.presentation.addresses
 import com.otusfoss.mail.feature.notifications.presentation.description
+import com.otusfoss.mail.feature.notifications.presentation.sameLabel
 import com.otusfoss.mail.feature.notifications.presentation.short
 import com.otusfoss.mail.feature.notifications.presentation.title
 
@@ -78,7 +79,7 @@ fun NotificationOverridesScreen(
             ),
             row = {
                 it?.let { choice -> ChoiceRow(choice.title, choice.description) }
-                    ?: ChoiceRow(target.same, "Currently ${inherited.short}")
+                    ?: ChoiceRow(previews.sameLabel(target, accounts), "Currently ${inherited.short}")
             },
             onSelect = { choice ->
                 state.choosePreviews { target.apply(it, choice) }
