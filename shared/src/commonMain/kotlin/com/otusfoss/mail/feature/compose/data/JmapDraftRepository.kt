@@ -95,7 +95,7 @@ internal class JmapDraftRepository(
             val email = draft.copy(messageId = messageId).toEmail(drafts, html)
             val result =
                 try {
-                    copies.files.create(account, CREATION_ID, email)
+                    copies.files.create(account, CREATION_ID, email, draft)
                 } catch (refusal: JmapException.MethodError) {
                     throw refusal
                 } catch (error: JmapException) {

@@ -7,8 +7,11 @@ import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.SetResult
 import com.otusfoss.core.jmap.downloadStream
 import com.otusfoss.core.jmap.jmapCallOr
+import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
+import com.otusfoss.mail.core.messages.domain.Draft
+import com.otusfoss.mail.core.messages.domain.DraftAttachment
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.io.Buffer
@@ -18,6 +21,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 /**
  * The newest blob ids of files in stored drafts. A server may name a file by the message that holds
@@ -25,24 +31,30 @@ import kotlinx.serialization.json.JsonPrimitive
  * it opened the draft with, so each save, send, and download asks here what the file is called now.
  * They are kept by login and by the id Write holds, for as long as the process runs.
  */
-internal class DraftFiles {
+internal class DraftFiles(
+    private val now: () -> Instant = { Clock.System.now() },
+) {
     private val lock = Mutex()
     private val newest = mutableMapOf<FileKey, String>()
 
-    /** The blob ids each held send was stored with, by the login and the copy's Email id. */
-    private val held = mutableMapOf<Pair<String, String>, List<String>>()
+    /** What each held send was stored with, by the login and the copy's Email id. */
+    private val held = mutableMapOf<Pair<String, String>, HeldFiles>()
 
-    /** Creates [email] as [creationId] with the newest ids of its files. */
+    /** Creates [email], made of [draft], as [creationId] with the newest ids of its files. */
     suspend fun create(
         account: MailAccount,
         creationId: String,
         email: JsonObject,
+        draft: Draft,
     ): SetResult {
         val ids = newestOf(account, email.blobIds())
-        val result = account.create(creationId, email.swapped(ids))
+        var result = account.create(creationId, email.swapped(ids))
         // Another device may have deleted the newest copy, and the ids Write holds may still work.
-        val isGone = ids.isNotEmpty() && result.notCreated[creationId]?.type == "blobNotFound"
-        return if (isGone) account.create(creationId, email) else result
+        if (ids.isNotEmpty() && result.missesFiles(creationId)) result = account.create(creationId, email)
+        if (!result.missesFiles(creationId)) return result
+        // A restart forgets the newest ids, but the copy this one replaces still holds the files.
+        val stored = account.idsInReplacedCopy(draft)
+        return if (stored.isEmpty()) result else account.create(creationId, email.swapped(stored))
     }
 
     /**
@@ -68,16 +80,22 @@ internal class DraftFiles {
     }
 
     /**
-     * Remembers what [email] was stored as [copy] with, for [learnHeld]. A held send asks the server
-     * nothing more, since Undo waits for it to return.
+     * Remembers what [email] was stored as [copy] with, for [learnHeld], until well after the server
+     * sends it at [release]. A held send asks the server nothing more, since Undo waits for it to
+     * return.
      */
     suspend fun hold(
         account: MailAccount,
         email: JsonObject,
         copy: String,
+        release: Instant,
     ) {
         val sent = email.blobIds()
-        if (sent.isNotEmpty()) lock.withLock { held[account.login.id to copy] = sent }
+        lock.withLock {
+            // A send that went can no longer be canceled, so nothing asks for its files.
+            held.values.removeAll { now() > it.release + KEPT_AFTER_RELEASE }
+            if (sent.isNotEmpty()) held[account.login.id to copy] = HeldFiles(sent, release)
+        }
     }
 
     /** [learn]s the ids of the files in [copy], a held send that became a draft again. */
@@ -85,7 +103,7 @@ internal class DraftFiles {
         account: MailAccount,
         copy: String,
     ) {
-        lock.withLock { held.remove(account.login.id to copy) }?.let { learn(account, it, copy) }
+        lock.withLock { held.remove(account.login.id to copy) }?.let { learn(account, it.blobIds, copy) }
     }
 
     /** Downloads the file Write knows as [blobId], by its newest id or else by that one. */
@@ -114,17 +132,53 @@ internal class DraftFiles {
         }
 
     /** The blob ids of the files in the Email [copy], in their order; null when the server did not answer. */
-    private suspend fun MailAccount.filesIn(copy: String): List<String>? =
+    private suspend fun MailAccount.filesIn(copy: String): List<String>? = partsIn(copy)?.mapNotNull { it.blobId }
+
+    /** The files of the Email [copy], in their order; null when the server did not answer. */
+    private suspend fun MailAccount.partsIn(copy: String): List<EmailBodyPart>? =
         jmapCallOr(null) { connection.call(GetMethod(EmailType, id, JmapIds.Of(listOf(copy)), PROPERTIES, ARGUMENTS)) }
             ?.list
             ?.flatMap { it.attachments.orEmpty() }
-            ?.mapNotNull { it.blobId }
+
+    /** What [draft]'s files are called in the copy it replaces, by the id it holds for them. */
+    private suspend fun MailAccount.idsInReplacedCopy(draft: Draft): Map<String, String> {
+        val parts = draft.emailId?.let { partsIn(it) } ?: return emptyMap()
+        return (draft.attachments + draft.signature.images).idsAmong(parts)
+    }
 
     private companion object {
         val PROPERTIES = listOf("id", "receivedAt", "attachments")
-        val ARGUMENTS = mapOf("bodyProperties" to JsonArray(listOf(JsonPrimitive(BLOB_ID))))
+        val ARGUMENTS =
+            mapOf("bodyProperties" to JsonArray(listOf(BLOB_ID, "name", "type", "size", "cid").map(::JsonPrimitive)))
     }
 }
+
+/**
+ * The id in [parts] of each file they hold beyond doubt: an inline one by its Content-ID, another
+ * by its name, type, and size, where as many files as parts share them, in their order.
+ */
+private fun List<DraftAttachment>.idsAmong(parts: List<EmailBodyPart>): Map<String, String> {
+    val byCid = parts.associateBy { it.cid }
+    val byLooks = parts.filter { it.cid == null }.groupBy { Triple(it.name.orEmpty(), it.type, it.size) }
+    val (inline, files) = partition { it.inline }
+    val named =
+        files.groupBy { Triple(it.name, it.type, it.size) }.flatMap { (looks, alike) ->
+            byLooks[looks]?.takeIf { it.size == alike.size }?.let(alike::zip).orEmpty()
+        }
+    return (inline.map { it to byCid[it.cid] } + named)
+        .mapNotNull { (file, part) -> file.blob?.blobId?.let { old -> part?.blobId?.let { old to it } } }
+        .toMap()
+}
+
+private fun SetResult.missesFiles(creationId: String): Boolean = notCreated[creationId]?.type == "blobNotFound"
+
+private class HeldFiles(
+    val blobIds: List<String>,
+    val release: Instant,
+)
+
+/** Room for a server that sends late, or a device clock that runs ahead of it. */
+private val KEPT_AFTER_RELEASE = 1.hours
 
 /** A file by the [blobId] Write holds for it in the account of [loginId]; servers share no ids. */
 private data class FileKey(

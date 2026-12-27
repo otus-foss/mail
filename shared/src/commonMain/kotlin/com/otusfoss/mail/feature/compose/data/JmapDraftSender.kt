@@ -37,6 +37,7 @@ import com.otusfoss.mail.core.messages.domain.sendingAs
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.serialization.SerializationException
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Sends a draft with `EmailSubmission/set` (RFC 8621, section 7.5). One request stores the draft
@@ -117,7 +118,7 @@ class JmapDraftSender internal constructor(
             draft
                 .toEmail(folder, inlineImages(draft.htmlContent(), copies.images))
                 .let { if (time is SendTime.Scheduled) it.sendingAt(time.at) else it }
-        val created = copies.files.create(this, EMAIL, email)
+        val created = copies.files.create(this, EMAIL, email, draft)
         val creationFailure = created.notCreated[EMAIL]
         if (creationFailure != null) failSend(creationFailure.toSendFailure())
         val copy = created.createdId(EMAIL) ?: failSend(SendFailure.Mail(MailFailure.ServerProblem))
@@ -134,7 +135,7 @@ class JmapDraftSender internal constructor(
         val refusal = submitted.notCreated[SUBMISSION]
         if (refusal != null) refused(copy, refusal.toSendFailure())
         val submissionId = submitted.createdId(SUBMISSION) ?: failSend(SendFailure.Mail(MailFailure.ServerProblem))
-        if (time != SendTime.Now) copies.files.hold(this, email, copy)
+        time.release?.let { copies.files.hold(this, email, copy, it) }
         return SentMessage(draft.accountId, copy, submissionId, route.drafts, route.identityId, sentId = route.sent)
     }
 
@@ -241,6 +242,15 @@ class JmapDraftSender internal constructor(
         const val EMAIL = "draft"
     }
 }
+
+/** When the server sends a message it holds; null for one that goes at once. */
+private val SendTime.release: Instant?
+    get() =
+        when (this) {
+            SendTime.Now -> null
+            is SendTime.Held -> at
+            is SendTime.Scheduled -> at
+        }
 
 /** The identity that sends as [from], and the folders the sent copy moves between. */
 private suspend fun MailAccount.route(

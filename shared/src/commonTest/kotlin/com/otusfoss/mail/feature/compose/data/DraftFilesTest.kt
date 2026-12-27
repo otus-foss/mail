@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.compose.data
 import com.otusfoss.mail.core.files.MAX_ATTACHMENT_BYTES
 import com.otusfoss.mail.core.files.UploadException
 import com.otusfoss.mail.core.files.UploadFailure
+import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftAttachment
@@ -16,10 +17,13 @@ import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.composeMail
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 /** Saving and sending a draft whose files the server names by the stored copy they are in. */
@@ -132,6 +136,42 @@ class DraftFilesTest {
             server.copies -= first
             val file = AttachmentBlob("ada", "opened-0")
             assertContentEquals("u1".encodeToByteArray(), mail.uploads.download(file, "text/plain", 10).getOrThrow())
+        }
+
+    @Test
+    fun aSendAfterARestartFindsTheFilesInTheCopyItReplaces() =
+        runTest {
+            val sized = opened.copy(attachments = opened.attachments.map { it.copy(size = 2) })
+            val first = mail.drafts.save(sized).getOrThrow()
+            // A new process remembers no ids, and the draft still holds those of the copy the save destroyed.
+            val restarted = composeMail(adaConnections(BLOB_SESSION, adaLogins(bo), server.blobs, api = server::answer))
+            assertTrue(restarted.sender.send(sized.copy(emailId = first), answered = null, SendTime.Now).isSuccess)
+        }
+
+    @Test
+    fun aRestartDoesNotGuessWhichOfTwoFilesThatLookTheSameWasKept() =
+        runTest {
+            val twins = opened.attachments.map { it.copy(name = "scan.pdf", size = 2) }
+            val first = mail.drafts.save(opened.copy(attachments = twins)).getOrThrow()
+            val restarted = composeMail(adaConnections(BLOB_SESSION, adaLogins(bo), server.blobs, api = server::answer))
+            val oneRemoved = opened.copy(emailId = first, attachments = twins.takeLast(1))
+            assertTrue(restarted.sender.send(oneRemoved, answered = null, SendTime.Now).isFailure)
+        }
+
+    @Test
+    fun aHeldSendsFilesAreForgottenOnceItCanNoLongerBeCanceled() =
+        runTest {
+            val account = adaConnections(BLOB_SESSION, api = server::answer).mailAccount("ada")!!
+            val email = buildJsonObject { put("blobId", "u1") }
+            var now = Instant.parse("2026-11-02T08:00:00Z")
+            val files = DraftFiles { now }
+            files.hold(account, email, "opened", release = now)
+            now += 2.hours
+            files.hold(account, email, "next", release = now)
+
+            files.learnHeld(account, "opened")
+
+            assertEquals(0, server.fileReads)
         }
 
     @Test
