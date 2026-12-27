@@ -45,6 +45,15 @@ internal class FakeContactServer {
         log += ++state to id
     }
 
+    /** Keeps [card] under [id] as written, to stand for a card some other app wrote. */
+    fun putRaw(
+        id: String,
+        card: String,
+    ) {
+        cards = cards + (id to Json.parseToJsonElement(card).jsonObject)
+        log += ++state to id
+    }
+
     fun destroy(id: String) {
         cards = cards - id
         log += ++state to id
