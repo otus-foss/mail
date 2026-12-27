@@ -317,7 +317,8 @@ whether the sender can be trusted.
     rescheduled", "Terminverschiebung").
 
     A day someone booked, paid, or must change by is no visit, and neither is the day a booking was
-    confirmed or, without a time, the day the mail arrived. An event's time is read from right after
+    confirmed or, without a time, the day the mail arrived. The hour of a call ("please call us at
+    08:00") in a clause without the date is not the visit's. An event's time is read from right after
     its date, for a trip or a sentence also from before it, or from the "Time" row under a "Date" or
     an "Appointment" row. In French, "à 14 heures" and "à 8 heures 30" are hours, as "14h" is. Hours
     without "à" count an amount, as does "heures de", "heures avant", or "heures à l'avance", and "à

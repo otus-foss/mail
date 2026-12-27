@@ -69,4 +69,19 @@ class VisitDatesTest {
                 "Event 2027-01-29",
             ),
         )
+
+    @Test
+    fun theHourOfACallIsNotTheVisits() =
+        check(
+            tuesday(
+                "call us",
+                "Your appointment is on 28 January 2027, please call us at 08:00 to confirm.",
+                "Event 2027-01-28",
+            ),
+            tuesday(
+                "anrufen",
+                "Ihr Termin ist am 28. Januar 2027, bitte rufen Sie uns um 8 Uhr an.",
+                "Event 2027-01-28",
+            ),
+        )
 }
