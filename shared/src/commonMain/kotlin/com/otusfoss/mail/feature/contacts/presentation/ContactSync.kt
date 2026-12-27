@@ -3,7 +3,6 @@ package com.otusfoss.mail.feature.contacts.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.otusfoss.core.jscontact.Card
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
@@ -14,8 +13,7 @@ import com.otusfoss.mail.feature.contacts.domain.ContactWriteException
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
 import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
 import com.otusfoss.mail.feature.contacts.domain.afterSent
-import com.otusfoss.mail.feature.contacts.domain.enqueue
-import com.otusfoss.mail.feature.contacts.domain.isHeld
+import com.otusfoss.mail.feature.contacts.domain.enqueueAll
 import com.otusfoss.mail.feature.contacts.domain.rekey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -23,35 +21,21 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-private val ContactEdit.dependsOn: String? get() = (this as? ContactEdit.Delete)?.waitsFor
-
-/** Whether the server has refused neither this change nor the one it waits for. */
-internal fun ContactEdit.isReady(refused: Map<String, ContactWriteFailure>): Boolean =
-    id !in refused && !isHeld(refused)
-
-/** The changes ready to send, in order, that are not about the card of one of [passed], nor wait for one of them. */
-private fun List<ContactEdit>.readyToSend(
-    refused: Map<String, ContactWriteFailure>,
-    passed: List<ContactEdit>,
-): Sequence<ContactEdit> =
-    asSequence()
-        .filter { edit -> edit.isReady(refused) && passed.none { it.key == edit.key || it.id == edit.dependsOn } }
-
 /**
  * How many changes a flush sends between two saves of the queue, so a large import does not
  * rewrite the whole queue for each card.
  */
-internal const val SAVE_BATCH = 50
+internal const val SAVE_BATCH = 250
 
-/** How [ContactSync] tells the contact list about a change the server accepted. */
+/** How [ContactSync] tells the contact list about the changes the server accepted. */
 internal typealias SentChange = ((ContactsSnapshot) -> ContactsSnapshot) -> Unit
 
 /**
  * The device's contact data, kept in [store]: changes waiting for the server, cards shown as one,
- * and duplicate pairs dismissed. Changes go to [repository] one at a time, in order. Offline, the
- * rest wait for the next [flush]; a change the server refuses stays in [refused] until the user
- * saves it elsewhere or drops it, and so does each delete that waits for it. A change that fails
- * without a clear answer is passed over for that flush and set aside as
+ * and duplicate pairs dismissed. Changes go to [repository] in order, and new cards or deletes that
+ * follow each other share a request. Offline, the rest wait for the next [flush]; a change the server
+ * refuses stays in [refused] until the user saves it elsewhere or drops it, and so does each delete
+ * that waits for it. A change that fails without a clear answer is passed over for that flush and set aside as
  * [ContactWriteFailure.Failing] after [MAX_TRIES] tries, so one bad card does not hold up the rest.
  * A flush saves the queue once per [SAVE_BATCH] changes and once at the end, not per change.
  */
@@ -75,14 +59,11 @@ internal class ContactSync(
 
     private val sending = Mutex()
 
-    // The change on its way to the server, which a new change must not join.
-    private var inFlight: String? = null
+    // The changes on their way to the server, which a new change must not join.
+    private var inFlight = emptySet<String>()
 
     private val tries = FailedTries()
-
-    // The changes of the current batch, and its new cards first kept as sent when it began.
-    private var batch = emptySet<String>()
-    private var firstTries = emptySet<String>()
+    private val groups = ContactGroups()
 
     init {
         reload()
@@ -108,16 +89,17 @@ internal class ContactSync(
         flushed: () -> Unit = {},
         sent: SentChange,
     ) {
-        edits = changes.fold(edits) { queued, edit -> enqueue(queued, edit, inFlight) }
+        edits = enqueueAll(edits, changes, inFlight)
         save()
         scope.launch { flush(flushed, sent) }
     }
 
     /**
      * Sends every waiting change it can. It stops at the first one that finds no connection, and
-     * after [MAX_UNCLEAR] changes in a row fail without a clear answer, which looks like the server
-     * rather than those cards. A change that failed so is passed over, with the changes that need it.
-     * [sent] runs for each change the server accepted, and [flushed] once at the end when there was one.
+     * after [MAX_UNCLEAR] requests in a row fail without a clear answer, which looks like the server
+     * rather than those cards. A change that failed so is passed over, with the changes that need it;
+     * a group that did goes again one change at a time. [sent] runs for each request the server
+     * accepted a change of, and [flushed] once at the end when there was one.
      */
     suspend fun flush(
         flushed: () -> Unit = {},
@@ -128,93 +110,77 @@ internal class ContactSync(
             var passed = emptyList<ContactEdit>()
             var unclearInARow = 0
             var sentAny = false
-            var next = edits.readyToSend(refused, passed).firstOrNull()
+            var outcome: SendOutcome? = null
             try {
-                while (next != null && unclearInARow < MAX_UNCLEAR) {
-                    if (next.id !in batch) startBatch(passed)
-                    val outcome = sendOne(next, sent)
-                    if (outcome == SendOutcome.Offline) break
-                    if (outcome == SendOutcome.Unclear) passed = passed + next
+                while (outcome != SendOutcome.Offline && unclearInARow < MAX_UNCLEAR) {
+                    val next = edits.readyToSend(refused, passed).firstOrNull() ?: break
+                    if (next !in groups) {
+                        val batch = edits.readyToSend(refused, passed).take(SAVE_BATCH).toList()
+                        edits = groups.start(batch, edits)
+                        save()
+                    }
+                    val group = groups.next(edits.readyToSend(refused, passed))
+                    outcome = send(group, sent)
+                    if (outcome == SendOutcome.Unclear && group.size == 1) passed = passed + group
                     sentAny = sentAny || outcome == SendOutcome.Sent
                     unclearInARow = if (outcome == SendOutcome.Unclear) unclearInARow + 1 else 0
-                    next = edits.readyToSend(refused, passed).firstOrNull()
                 }
             } finally {
-                if (batch.isNotEmpty()) save()
-                batch = emptySet()
-                firstTries = emptySet()
+                if (!groups.isEmpty) save()
+                groups.end()
             }
             if (sentAny) flushed()
         }
     }
 
     /**
-     * Saves the queue with the next [SAVE_BATCH] changes' new cards kept as sent, so a lost answer
-     * to any of them is looked into on the next try, even after a restart.
+     * Sends [group] in one request. A change the server refuses is kept aside, and so is a single one
+     * that failed [MAX_TRIES] times without a clear answer. A larger group that fails is split.
      */
-    private fun startBatch(passed: List<ContactEdit>) {
-        val next = edits.readyToSend(refused, passed).take(SAVE_BATCH).toList()
-        batch = next.map { it.id }.toSet()
-        firstTries =
-            next
-                .filter { it is ContactEdit.Create && it.sent == null }
-                .map { it.id }
-                .toSet()
-        edits = edits.map { if (it is ContactEdit.Create && it.id in firstTries) it.copy(sent = it.card) else it }
-        save()
+    private suspend fun send(
+        group: List<ContactEdit>,
+        sent: SentChange,
+    ): SendOutcome {
+        inFlight = group.ids()
+        val failure =
+            try {
+                return settle(repository.send(group, groups, waiting = edits), sent)
+            } catch (error: ContactWriteException) {
+                error.failure
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                // Anything else, such as an unreadable reply, fails without a clear answer rather than crashing.
+                ContactWriteFailure.Failing
+            } finally {
+                inFlight = emptySet()
+            }
+        refused = refused + groups.failed(group, failure, tries).associateWith { failure }
+        return failure.outcome
     }
 
     /**
-     * Sends [edit] and moves its key, and any link to it, to the server's id for a new card. A
-     * refused change is kept aside; one that keeps failing without a clear answer is too, after
-     * [MAX_TRIES] tries.
+     * Takes the changes the server accepted out of the queue, and moves the keys of new cards, and
+     * any links to them, to the server's ids. A refused change is kept aside.
      */
-    private suspend fun sendOne(
-        edit: ContactEdit,
+    private fun settle(
+        answers: GroupAnswers,
         sent: SentChange,
-    ): SendOutcome =
-        try {
-            inFlight = edit.id
-            val created =
-                when (edit) {
-                    is ContactEdit.Create -> {
-                        repository.createOnce(
-                            edit,
-                            tried = edit.sent?.takeIf { edit.id !in firstTries },
-                            waiting = edits,
-                        )
-                    }
-
-                    is ContactEdit.Update -> {
-                        repository.sendUpdate(edit)
-                    }
-
-                    is ContactEdit.Delete -> {
-                        repository.sendDelete(edit)
-                    }
-                }
-            edits = edits.filterNot { it.id == edit.id }
-            tries.keep(edits)
-            if (created != null) {
-                renamed = renamed + (edit.key to created)
-                edits = rekey(edits, edit.key, created)
-                links = ContactLinks(links.sets.map { set -> set.map { if (it == edit.key) created else it }.toSet() })
-            }
-            sent { it.copy(cards = afterSent(it.cards, edit, created)) }
-            SendOutcome.Sent
-        } catch (error: ContactWriteException) {
-            if (tries.setsAside(edit.id, error.failure)) refused = refused + (edit.id to error.failure)
-            error.failure.outcome
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            // Anything else, such as an unreadable reply, fails without a clear answer rather than crashing.
-            val failing = ContactWriteFailure.Failing
-            if (tries.setsAside(edit.id, failing)) refused = refused + (edit.id to failing)
-            SendOutcome.Unclear
-        } finally {
-            inFlight = null
+    ): SendOutcome {
+        refused = refused + answers.refused
+        if (answers.accepted.isEmpty()) return SendOutcome.Answered
+        val ids = answers.accepted.ids()
+        val created = answers.created
+        edits = edits.mapNotNull { if (it.id in ids) answers.updates[it.id] else it }
+        tries.keep(edits)
+        if (created.isNotEmpty()) {
+            renamed = renamed + created
+            edits = rekey(edits, created)
+            links = ContactLinks(links.sets.map { set -> set.map { created[it] ?: it }.toSet() })
         }
+        sent { it.copy(cards = afterSent(it.cards, answers.accepted, created)) }
+        return SendOutcome.Sent
+    }
 
     /** Drops every waiting change of [key], refused or not, and the deletes that wait for them. */
     fun drop(key: CardKey) {
@@ -252,35 +218,4 @@ internal class ContactSync(
                 )
         }
     }
-}
-
-private suspend fun ContactRepository.sendUpdate(edit: ContactEdit.Update): CardKey? {
-    update(edit.key, edit.before, edit.after)
-    return null
-}
-
-private suspend fun ContactRepository.sendDelete(edit: ContactEdit.Delete): CardKey? {
-    delete(listOf(edit.key))
-    return null
-}
-
-/**
- * Creates [edit]'s card, unless a try whose answer was lost stored it already: that card then takes
- * the changes made since, and is the new card. [tried] is the card an earlier batch sent; null on
- * the first try. The lookup skips the cards of the other [waiting] edits.
- */
-private suspend fun ContactRepository.createOnce(
-    edit: ContactEdit.Create,
-    tried: Card?,
-    waiting: List<ContactEdit>,
-): CardKey {
-    val earlier =
-        tried?.let { card ->
-            findCreated(edit.book, card, ignore = waiting.filter { it.id != edit.id }.map { it.key }.toSet())
-        }
-    if (tried != null && earlier != null) {
-        update(earlier, tried, edit.card)
-        return earlier
-    }
-    return create(edit.book, edit.card)
 }

@@ -5,13 +5,10 @@ import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapConnection
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
-import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.SetMethod
-import com.otusfoss.core.jmap.contacts.ContactCardFilter
 import com.otusfoss.core.jmap.contacts.ContactCardType
 import com.otusfoss.core.jmap.contacts.cardPatch
 import com.otusfoss.core.jmap.contacts.toCreation
-import com.otusfoss.core.jmap.getFound
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.jscontact.Card
@@ -21,6 +18,7 @@ import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
+import com.otusfoss.mail.feature.contacts.domain.ContactAnswer
 import com.otusfoss.mail.feature.contacts.domain.ContactRepository
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteException
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
@@ -31,7 +29,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.put
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Address books and cards over JMAP (RFC 9610). Each login may hold contacts in several JMAP
@@ -63,44 +61,33 @@ internal class JmapContactRepository(
 
     override suspend fun create(
         book: BookKey,
-        card: Card,
-    ): CardKey {
-        val result =
-            write(book.loginId) { connection ->
-                connection.call(
-                    SetMethod(
-                        ContactCardType,
-                        book.accountId,
-                        create = mapOf(NEW_CARD to card.copy(addressBookIds = mapOf(book.bookId to true)).toCreation()),
-                    ),
-                )
+        cards: List<Card>,
+    ): List<ContactAnswer> =
+        write(book.loginId) { connection ->
+            val session = connection.session()
+            val creations =
+                cards.asSequence().map { it.copy(addressBookIds = mapOf(book.bookId to true)).toCreation() }
+            val named = session.fitting(creations, session.setBatch).mapIndexed { at, card -> "$NEW_CARD$at" to card }
+            val result = connection.call(SetMethod(ContactCardType, book.accountId, create = named.toMap()))
+            named.map { (name, _) ->
+                result.createdId(name)?.let { ContactAnswer(CardKey(book.loginId, book.accountId, it)) }
+                    ?: ContactAnswer(refusal = refusal(result.notCreated[name]?.type.orEmpty()))
             }
-        val error = result.firstError
-        if (error != null) throw refused(error.type)
-        val id = result.createdId(NEW_CARD) ?: throw ContactWriteException(ContactWriteFailure.Refused)
-        return CardKey(book.loginId, book.accountId, id)
-    }
+        }
 
     override suspend fun findCreated(
         book: BookKey,
-        card: Card,
+        cards: List<Card>,
         ignore: Set<CardKey>,
-    ): CardKey? {
-        val uid = card.uid ?: return null
-        val found =
-            try {
-                write(book.loginId) { it.cardsWithUid(book, uid) }
-            } catch (refusal: ContactWriteException) {
-                // A server that cannot look cards up by uid gets the create again, as it would have.
-                // Without an answer the create waits instead, since the card may be there.
-                if (refusal.failure in setOf(ContactWriteFailure.Offline, ContactWriteFailure.Failing)) throw refusal
-                emptyList()
-            }
-        return found
-            .mapNotNull { it.id }
-            .map { CardKey(book.loginId, book.accountId, it) }
-            .firstOrNull { it !in ignore }
-    }
+    ): List<CardKey?>? =
+        try {
+            write(book.loginId) { it.createdCards(book, cards, ignore) }
+        } catch (refusal: ContactWriteException) {
+            // A server that cannot look a card up by uid gets the create again, as it would have.
+            // Without an answer the create waits instead, since the card may be there.
+            if (refusal.failure in setOf(ContactWriteFailure.Offline, ContactWriteFailure.Failing)) throw refusal
+            if (cards.size == 1) listOf(null) else null
+        }
 
     override suspend fun update(
         key: CardKey,
@@ -117,15 +104,19 @@ internal class JmapContactRepository(
         if (error != null) throw refused(error.type)
     }
 
-    override suspend fun delete(keys: List<CardKey>) {
-        keys.groupBy { it.loginId to it.accountId }.forEach { (place, cards) ->
+    override suspend fun delete(keys: List<CardKey>): List<ContactAnswer> {
+        val account = keys.first()
+        return write(account.loginId) { connection ->
+            val session = connection.session()
+            val ids = session.fitting(keys.asSequence().map { JsonPrimitive(it.cardId) }, session.setBatch)
+            val destroy = ids.map { it.content }
             val result =
-                write(place.first) { connection ->
-                    connection.call(SetMethod(ContactCardType, place.second, destroy = cards.map { it.cardId }))
-                }
+                connection.call(SetMethod(ContactCardType, account.accountId, destroy = destroy.distinct()))
             // A card someone else already removed is gone either way.
-            val error = result.notDestroyed.values.firstOrNull { it.type != NOT_FOUND }
-            if (error != null) throw refused(error.type)
+            destroy.map { id ->
+                val error = result.notDestroyed[id]?.takeIf { it.type != NOT_FOUND }
+                ContactAnswer(refusal = error?.let { refusal(it.type) })
+            }
         }
     }
 
@@ -193,18 +184,6 @@ internal class JmapContactRepository(
         const val NEW_CARD = "new"
         const val NOT_FOUND = "notFound"
     }
-}
-
-/** The cards in [book] with [uid] (RFC 9610, section 3.3). */
-private suspend fun JmapConnection.cardsWithUid(
-    book: BookKey,
-    uid: String,
-): List<Card> {
-    val filter = ContactCardFilter(inAddressBook = book.bookId, uid = uid).toFilter()
-    return request {
-        val query = call(QueryMethod(ContactCardType, book.accountId, filter))
-        getFound(query, ContactCardType)
-    }.list
 }
 
 private fun snapshot(
