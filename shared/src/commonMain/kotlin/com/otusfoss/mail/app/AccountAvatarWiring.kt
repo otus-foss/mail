@@ -63,7 +63,7 @@ suspend fun MailServices.accountPicture(
     id: String,
     behavior: MailBehaviorState,
 ): ByteArray? {
-    val account = accounts.accounts().firstOrNull { it.id == id } ?: return null
+    val account = accounts.account(id) ?: return null
     return account.ownAddresses
         .firstOrNull()
         ?.let { ownAvatars(behavior::avatarOptions).avatar(id, it, account.name) }
