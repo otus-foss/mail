@@ -167,7 +167,9 @@ jobs:
   comment:
     # A fork's pull request gets a read-only token, so it skips this job, which writes to the pull request.
     needs: report
-    if: needs.report.outputs.pr != '' && github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      needs.report.outputs.pr != '' && (github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     permissions:
       pull-requests: write
