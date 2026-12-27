@@ -135,8 +135,8 @@ main button. In Fixed mode it shows the shared layout, and every action except S
 is disabled there. Attach picks files; it is disabled where the platform has no picker, which
 is iOS for now. Send is enabled once the draft has a From address, at least one recipient, also one
 still typed in its line, and every attached file uploaded to its account. A chosen send time that
-the From account cannot hold, as after switching accounts, disables Send until the panel's
-**Send later** row changes it. The main button reads "Send" over the recipient's first
+the From account cannot hold, as after switching accounts, disables Send until it is changed, from
+the line above the bar or the panel's **Send later** row. The main button reads "Send" over the recipient's first
 name, with their avatar at the start. For several it shows the first two avatars and a count, such as
 "4 people". Accessibility services read it as "Send, to Grace Hopper".
 
@@ -160,6 +160,9 @@ bar's height, then its width, with the content blurred while the width changes.
 One line can stand above the bar while the keyboard is down (`ComposeBarLines`). While there is no
 address to send from because an account could not be asked for its addresses, it says "Couldn't load
 your addresses" with **Retry**, which asks every account again; the line leaves while that runs.
+Otherwise, while the chosen send time is further ahead than the From account holds mail, it says
+"This account can't send that late" with **Change time**, which opens the Send later sheet, or with
+**Remove time** where the account cannot schedule at all. There is no line while that limit loads.
 Otherwise it names the first file that keeps the mail from going out, "Budget.xlsx couldn't upload" with **Retry** or "Video.mov is too
 large" with **Remove**. Otherwise it shows once a reminder is set, "3 files, reminds Fri Nov 6" or
 "Reminds Fri Nov 6 if no reply", and opens the panel. While the keyboard hides the line, screen

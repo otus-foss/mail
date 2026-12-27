@@ -34,7 +34,7 @@ class ComposeState(
     services: ComposeServices,
     private val scope: CoroutineScope,
     val request: ComposeRequest,
-    private val origin: ComposeOrigin,
+    internal val origin: ComposeOrigin,
     private val onSent: (MailSender) -> Unit = {},
     private val saveDelayMillis: Long = SAVE_DELAY_MILLIS,
     internal val onUnsaved: ComposeState.(kept: Boolean) -> Unit = {},
@@ -113,24 +113,15 @@ class ComposeState(
     val reminder =
         DraftReminder((request as? ComposeRequest.Resume)?.replyWait, { sendAt }, origin.now)
 
-    /** How far ahead the draft's account may schedule it, in seconds; 0 hides Schedule send. */
-    val maxDelaySeconds: Long get() = delayLimits[draft.accountId] ?: 0L
+    /** How far ahead the draft's account may schedule it, in seconds; null while that loads. */
+    internal val delayLimit: Long? get() = delayLimits[draft.accountId]
+
+    /** [delayLimit], or 0 until it is known, which hides Schedule send. */
+    val maxDelaySeconds: Long get() = delayLimit ?: 0L
 
     /** The signature the draft goes out with: its From address's, or a resumed copy's until that is known. */
     val signature: Signature
         get() = if (signatureOn) identities.signatureOf(draft.from) ?: request.resumedSignature else Signature()
-
-    /**
-     * Whether Send can run: the draft has an address to send from, someone to go to, as a chip or
-     * still typed, no line of people left unfinished, its files uploaded, and a time its account can hold.
-     */
-    val canSend: Boolean
-        get() =
-            draft.from != null &&
-                draft.withTyped(recipients).recipients.isNotEmpty() &&
-                recipients.unfinished.isEmpty() &&
-                draft.attachments.all { it.uploadedTo(draft.accountId) } &&
-                origin.canHold(sendAt, delayLimits[draft.accountId])
 
     /** Whether the user has written anything the draft did not start with. */
     val edited: Boolean

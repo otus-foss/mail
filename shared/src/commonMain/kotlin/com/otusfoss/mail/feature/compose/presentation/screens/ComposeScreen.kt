@@ -51,6 +51,7 @@ import com.otusfoss.mail.feature.compose.presentation.HeaderField
 import com.otusfoss.mail.feature.compose.presentation.RecipientField
 import com.otusfoss.mail.feature.compose.presentation.SendQuestion
 import com.otusfoss.mail.feature.compose.presentation.canRemind
+import com.otusfoss.mail.feature.compose.presentation.canSend
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeBottom
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeContent
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeDetails

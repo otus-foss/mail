@@ -65,7 +65,7 @@ internal fun ComposeBottom(
         )
     Column {
         Column(Modifier.dimmedWith(room.expansion)) {
-            ComposeBarLines(state, room, shown = !keyboardUp)
+            ComposeBarLines(state, room, shown = !keyboardUp, onSchedule)
             if (thread != null && !keyboardUp) {
                 Box(Modifier.padding(bottom = ActionBarTokens.gap)) {
                     ReplyThreadStrip(thread) { showingThread = true }
