@@ -51,9 +51,17 @@ class MessageExtrasTest {
         assertEquals(listOf("b-report", "b-invite", "b-mail", "b-photo", "b-logo"), carried.map { it.blobId })
         assertEquals(listOf("report.pdf", "", "", "beach.jpg", "logo.png"), carried.map { it.name })
         assertEquals(
-            listOf("report.pdf", "Attachment", "Attachment"),
+            listOf("report.pdf", "Attachment", "Attachment", "beach.jpg"),
             full.files("""<img src="cid:logo@x">""").map { it.name },
-            "Read keeps naming them",
+            "Read keeps naming them, and lists the photo it does not draw",
         )
+    }
+
+    @Test
+    fun aFileTheHtmlLinksToByCidStaysAFile() {
+        val ticket = report.copy(cid = "ticket")
+        val linked = email.copy(attachments = listOf(ticket))
+
+        assertEquals(listOf("report.pdf"), linked.files("""<a href="cid:ticket">Ticket</a>""").map { it.name })
     }
 }

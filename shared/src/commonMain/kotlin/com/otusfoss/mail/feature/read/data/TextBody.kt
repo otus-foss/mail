@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.messages.data.textBodyValues
 import com.otusfoss.mail.core.messages.data.toMessageHtml
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageContent
+import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.domain.displayText
 import com.otusfoss.mail.core.messages.domain.isVerified
 import com.otusfoss.mail.core.newsletters.data.listName
@@ -40,12 +41,17 @@ internal fun EmailObject.toMessageContent(
     val shown = text.displayText()
     val htmlText = htmlBeside(html, onLink)
     val sources = listOfNotNull(shown, htmlText)
+    // A blank alternative gives way to the one that has something to show.
+    val words = shown.ifBlank { htmlText?.displayText().orEmpty() }
+    val page = html?.takeUnless { shown.isNotBlank() && htmlText?.isBlank() == true && !it.drawsSomething() }
     return MessageContent(
-        text = shown,
-        truncated = values.drop(maxOf(lastText, 0)).any { it.isTruncated },
-        html = html,
-        attachments = files(html?.html),
-        forwardFiles = forwardFiles(html?.html),
+        text = words,
+        truncated =
+            values.drop(maxOf(lastText, 0)).any { it.isTruncated } ||
+                (words != shown && html?.truncated == true),
+        html = page,
+        attachments = files(page?.html),
+        forwardFiles = forwardFiles(page?.html),
         unsubscribe = unsubscribe(),
         deliveredTo = deliveredAddresses,
         listName = listName(listId),
@@ -73,6 +79,9 @@ internal fun EmailObject.toMessageContent(
     )
 }
 
+/** Whether a page without words still shows an image or another thing. */
+private fun MessageHtml.drawsSomething(): Boolean = DRAWN.containsMatchIn(html)
+
 private fun MutableList<Parcel>.readTrackingButton(
     address: String,
     label: String,
@@ -85,3 +94,5 @@ private fun MutableList<Parcel>.readTrackingButton(
 /** Marks where a cut-off part stops when more of the body follows it. */
 private const val GAP_NOTE = "[Part of the message is missing here.]"
 private const val MAX_TRACKING_PARTS = 16
+private val DRAWN =
+    Regex("""<(?:img|svg|video|audio|object|embed|canvas)\b|url\(|\sbackground=""", RegexOption.IGNORE_CASE)

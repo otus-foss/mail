@@ -7,31 +7,38 @@ import com.otusfoss.mail.core.messages.domain.UNNAMED_FILE
 import com.otusfoss.mail.core.messages.domain.displayLine
 
 /**
- * The message's files: its `attachments` (RFC 8621, section 4.1.4) without the images [html]
- * shows by `cid:`, since those render in the body. Parts the server cannot download are left out.
+ * The message's files: its [fileParts] without the images [html] shows by `cid:`, since those render
+ * in the body. Parts the server cannot download are left out.
  */
 internal fun EmailObject.files(html: String?): List<MailAttachment> {
     val shown = cidReferences(html)
-    return attachments
-        .orEmpty()
-        .filterNot { it.cid?.lowercase() in shown }
+    return fileParts()
+        .filterNot { it.isImage && it.cid?.lowercase() in shown }
         .mapNotNull { part -> part.blobId?.let { part.toAttachment(it) } }
         .map { it.copy(name = it.name.ifBlank { UNNAMED_FILE }) }
 }
 
 /**
  * What a forward of the message attaches: every file, then the images its body shows, since a
- * forward quotes the text alone. Images a mixed body shows between its text, which RFC 8621 leaves
- * out of `attachments`, come too. A part without a name keeps none.
+ * forward quotes the text alone. A part without a name keeps none.
  */
 internal fun EmailObject.forwardFiles(html: String?): List<MailAttachment> {
     val shown = cidReferences(html)
-    val media = (textBody.orEmpty() + htmlBody.orEmpty()).filter { it.isMedia }
-    return (attachments.orEmpty() + media)
-        .distinctBy { it.partId ?: it.blobId }
+    return fileParts()
         .sortedBy { it.cid?.lowercase() in shown }
         .mapNotNull { part -> part.blobId?.let { part.toAttachment(it) } }
 }
+
+/**
+ * The `attachments` (RFC 8621, section 4.1.4) and the images a mixed body shows between its text,
+ * which the server leaves out of them and the page does not draw.
+ */
+private fun EmailObject.fileParts(): List<EmailBodyPart> =
+    (attachments.orEmpty() + (textBody.orEmpty() + htmlBody.orEmpty()).filter { it.isMedia })
+        .distinctBy { it.partId ?: it.blobId }
+
+private val EmailBodyPart.isImage: Boolean
+    get() = type?.startsWith("image/", ignoreCase = true) == true
 
 /** Whether the part is an image, sound, or video, which a body may show between its text. */
 private val EmailBodyPart.isMedia: Boolean

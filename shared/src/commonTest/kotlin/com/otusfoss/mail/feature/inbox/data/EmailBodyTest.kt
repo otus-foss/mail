@@ -10,6 +10,7 @@ import com.otusfoss.mail.feature.read.data.toMessageContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -63,6 +64,26 @@ class EmailBodyTest {
                 deliveredTo = listOf(listOf(EmailAddress(email = "alias@otus.example"))),
             )
         assertEquals(listOf("alias@otus.example"), email.toMessageContent().deliveredTo)
+    }
+
+    /** A message with a [plain] and an [html] version of its body. */
+    private fun alternatives(
+        plain: String,
+        html: String,
+    ): MessageContent =
+        EmailObject(
+            id = "e1",
+            receivedAt = "2026-10-01T12:00:00Z",
+            textBody = listOf(EmailBodyPart("t", type = "text/plain")),
+            htmlBody = listOf(EmailBodyPart("h", type = "text/html")),
+            bodyValues = mapOf("t" to EmailBodyValue(plain), "h" to EmailBodyValue(html)),
+        ).toMessageContent()
+
+    @Test
+    fun aBlankAlternativeGivesWayToTheOtherOne() {
+        assertEquals("See you at nine", alternatives("\n", "<p>See you at nine</p>").text)
+        assertNull(alternatives("See you at nine", "<p> </p>").html)
+        assertNotNull(alternatives("See you at nine", "<img src=\"cid:flyer\">").html)
     }
 
     @Test
