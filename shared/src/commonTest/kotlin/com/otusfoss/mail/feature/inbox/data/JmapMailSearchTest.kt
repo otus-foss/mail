@@ -136,23 +136,35 @@ class JmapMailSearchTest {
             assertEquals(2, sends.count(MailScope.AllMail, MailQuery()))
         }
 
+    /** A search for 100 of 75 emails on a server that answers with 50 at most, and reads each query as [read]. */
+    private suspend fun searchCapped(read: (String) -> String = { it }): InboxSnapshot {
+        val many = FakeMailServer(folders, (1..75).joinToString { emailAt("m$it", it % 24) })
+        val capped =
+            mailSource(
+                adaConnections { body ->
+                    if ("Email/query" !in body) return@adaConnections many.answer(body)
+                    many
+                        .answer(read(body).replace("\"limit\":100", "\"limit\":50"))
+                        .replace("\"queryState\":", "\"limit\":50,\"queryState\":")
+                },
+            )
+        return capped.search(MailScope.AllMail, MailQuery(), InboxSearch("Hi"), 100)
+    }
+
     @Test
     fun theSearchGoesPastTheServersOwnLimit() =
         runTest {
-            val many = FakeMailServer(folders, (1..75).joinToString { emailAt("m$it", it % 24) })
-            val capped =
-                mailSource(
-                    adaConnections { body ->
-                        if ("Email/query" !in body) return@adaConnections many.answer(body)
-                        many
-                            .answer(body.replace("\"limit\":100", "\"limit\":50"))
-                            .replace("\"queryState\":", "\"limit\":50,\"queryState\":")
-                    },
-                )
+            val found = searchCapped()
 
-            val next = capped.search(MailScope.AllMail, MailQuery(), InboxSearch("Hi"), 100)
+            assertEquals(75 to false, found.messages.size to found.hasMore)
+        }
 
-            assertEquals(75 to false, next.messages.size to next.hasMore)
+    @Test
+    fun aServerThatRepeatsItsFirstRowsEndsTheSearch() =
+        runTest {
+            val found = searchCapped { it.replace("\"position\":50", "\"position\":0") }
+
+            assertEquals(50 to false, found.messages.size to found.hasMore)
         }
 
     @Test

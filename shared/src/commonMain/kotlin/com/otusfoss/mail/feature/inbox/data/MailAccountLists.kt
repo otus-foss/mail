@@ -100,8 +100,10 @@ internal class MailAccountLists(
             val arguments = collapse + ("position" to JsonPrimitive(ids.size))
             val found =
                 connection.call(QueryMethod(EmailType, accountId, filter, receivedOrder(sort), asked, arguments))
-            ids = (ids + found.ids).distinct()
-            full = found.ids.isNotEmpty() && found.ids.size >= (found.limit?.toInt()?.coerceAtMost(asked) ?: asked)
+            val more = (ids + found.ids).distinct()
+            // A server that ignores the position repeats its rows, so an answer without a new one ends the list.
+            full = more.size > ids.size && found.ids.size >= (found.limit?.toInt()?.coerceAtMost(asked) ?: asked)
+            ids = more
         } while (full && ids.size < page)
         return Listing(ids, hasMore = full)
     }
