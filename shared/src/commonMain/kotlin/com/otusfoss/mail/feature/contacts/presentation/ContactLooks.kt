@@ -60,6 +60,10 @@ internal fun ContactBook.rowLabel(): ContactRowLabel? = if (isShared) ContactRow
 /** Whose a book is, to tell books of the same name apart: "Shared by Jordan", or the login it comes from. */
 internal fun ContactBook.owner(): String = sharedBy?.let { "Shared by $it" } ?: loginName
 
+/** The book's name, with whose it is while another of [books] has the same one. */
+internal fun ContactBook.title(books: List<ContactBook>): String =
+    if (books.any { it.key != key && it.name == name }) "$name · ${owner()}" else name
+
 /** A birthday such as "9 December" or "9 December 1906". */
 internal fun PartialDate.text(): String {
     val name = month?.let { Month.entries.getOrNull(it.toInt() - 1)?.fullName }
