@@ -37,25 +37,44 @@ internal class WaitingDraftShelf(
      * cancelled meanwhile still finishes it, so memory and the store never disagree.
      */
     suspend fun change(edit: (Map<String, WaitingDraft>) -> Map<String, WaitingDraft>) {
-        withContext(NonCancellable) {
-            lock.withLock {
-                val edited = edit(held())
-                drafts = edited
-                store?.let { saving -> withContext(io) { saving.write(edited) } }
-            }
+        changeWith(edit) {
+            write(it)
+            true
         }
     }
 
-    /** Keeps [draft] under [id], and asks the platform to store it once the network is back. */
+    /**
+     * Keeps [draft] under [id], and asks the platform to store it once the network is back. False
+     * when the device could not store it, so it lasts only as long as the process, or with
+     * [onlyStored] is not kept at all.
+     */
     suspend fun keep(
         id: String,
         draft: Draft,
         discarded: Boolean = false,
-    ): String {
-        change { it + (id to WaitingDraft(id, draft, now().toEpochMilliseconds(), discarded)) }
+        onlyStored: Boolean = false,
+    ): Boolean {
+        val entry = WaitingDraft(id, draft, now().toEpochMilliseconds(), discarded)
+        val stored = changeWith({ it + (id to entry) }, onlyStored) { commit(it) }
         wake(now())
-        return id
+        return stored
     }
+
+    private suspend fun changeWith(
+        edit: (Map<String, WaitingDraft>) -> Map<String, WaitingDraft>,
+        onlyStored: Boolean = false,
+        save: DeviceStore<String, WaitingDraft>.(Map<String, WaitingDraft>) -> Boolean,
+    ): Boolean =
+        withContext(NonCancellable) {
+            lock.withLock {
+                val before = held()
+                val edited = edit(before)
+                drafts = edited
+                val stored = store?.let { saving -> withContext(io) { saving.save(edited) } } != false
+                if (!stored && onlyStored) drafts = before
+                stored
+            }
+        }
 
     /** The draft that waited under [id] no longer waits; the server holds it as [emailId], if any. */
     suspend fun arrive(

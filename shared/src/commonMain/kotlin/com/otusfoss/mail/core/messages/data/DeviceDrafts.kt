@@ -74,7 +74,7 @@ class DeviceDrafts(
                 ).then { server.save(copy.copy(emailId = it)) }
             when {
                 result.isUnreachable -> {
-                    Result.success(wait(draft, copy, waiting))
+                    wait(draft, copy, waiting, otherwise = result)
                 }
 
                 result.isSuccess -> {
@@ -94,7 +94,7 @@ class DeviceDrafts(
     override suspend fun keep(draft: Draft): String =
         turns.of(draft.accountId).withLock {
             val waiting = draft.emailId?.let { shelf.all()[it] }?.takeUnless { it.discarded }
-            wait(draft, draft.copy(emailId = shelf.serverCopy(draft.emailId, waiting)), waiting)
+            wait(draft, draft.copy(emailId = shelf.serverCopy(draft.emailId, waiting)), waiting).getOrThrow()
         }
 
     override suspend fun discard(
@@ -127,16 +127,20 @@ class DeviceDrafts(
 
     /**
      * Keeps [copy], which names the server's copy [draft] replaces, under [waiting]'s id or a new
-     * one, and returns that id.
+     * one, and returns that id. For a save, which counts as made only once the device stored the
+     * draft, [otherwise] is returned when it could not, and nothing is kept.
      */
     private suspend fun wait(
         draft: Draft,
         copy: Draft,
         waiting: WaitingDraft?,
-    ): String {
-        val kept = shelf.keep(waiting?.id ?: newId(), copy.withoutUnuploaded())
-        follower.follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), kept)
-        return kept
+        otherwise: Result<String>? = null,
+    ): Result<String> {
+        val id = waiting?.id ?: newId()
+        val stored = shelf.keep(id, copy.withoutUnuploaded(), onlyStored = otherwise != null)
+        if (!stored && otherwise != null) return otherwise
+        follower.follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), id)
+        return Result.success(id)
     }
 
     /** Sends [due] in order; true when the server could not be reached. */
