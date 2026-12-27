@@ -27,9 +27,6 @@ import kotlinx.coroutines.sync.withLock
  */
 internal const val SAVE_BATCH = 250
 
-/** How many new cards go together after a larger request with them may have been too slow. */
-internal const val RETRY_BATCH = 25
-
 /** How [ContactSync] tells the contact list about the changes the server accepted. */
 internal typealias SentChange = ((ContactsSnapshot) -> ContactsSnapshot) -> Unit
 

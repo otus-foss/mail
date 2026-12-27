@@ -153,12 +153,16 @@ class ContactSyncGroupsTest {
 
             server.beforeRequest = {}
             sync.flush {}
-            assertEquals(MAX_UNCLEAR + 2, server.requests.size, "Once it works, one lookup and one request")
+            assertEquals(
+                MAX_UNCLEAR + 1 + names.size,
+                server.requests.size,
+                "Once it works, one lookup, then each card",
+            )
             assertEquals(names.toList(), server.names)
         }
 
     @Test
-    fun aLostAnswerIsLookedUpInOneRequestAndTheMissingCardsGoTogether() =
+    fun aLostAnswerIsLookedUpInOneRequestAndOnlyTheMissingCardsGoAgain() =
         runTest {
             server.beforeAnswer = {
                 server.cards.keys.removeAll { key -> server.cards[key]?.title in setOf("Ada", "Grace") }
@@ -169,7 +173,7 @@ class ContactSyncGroupsTest {
             server.beforeAnswer = {}
             var shown = ContactsSnapshot(emptyList(), emptyList(), hasContacts = true)
             sync.flush { shown = it(shown) }
-            assertEquals(listOf("find Ada, Grace, Alan", "create Ada, Grace"), server.requests.drop(1))
+            assertEquals(listOf("find Ada, Grace, Alan", "create Ada", "create Grace"), server.requests.drop(1))
             assertEquals(server.cards.keys, shown.cards.map { it.key }.toSet())
             assertTrue(sync.edits.isEmpty())
         }
@@ -242,17 +246,13 @@ class ContactSyncGroupsTest {
         }
 
     @Test
-    fun aBatchThatNeverGetsThroughGoesAgainInSmallerOnes() =
+    fun aBatchThatNeverGetsThroughGoesAgainOneByOne() =
         runTest {
-            server.beforeRequest = {
-                if (it.startsWith("create") && it.count { c -> c == ',' } >= RETRY_BATCH) {
-                    throw failure(ContactWriteFailure.Offline)
-                }
-            }
+            server.beforeRequest = { if (it == "create Ada, Grace") throw failure(ContactWriteFailure.Offline) }
             val sync = sync(server)
-            send(sync, creates(*Array(2 * RETRY_BATCH) { "Card $it" }))
+            send(sync, creates("Ada", "Grace"))
             sync.flush {}
-            assertEquals(2 * RETRY_BATCH, server.cards.size)
+            assertEquals(listOf("Ada", "Grace"), server.names)
         }
 
     private fun contact(

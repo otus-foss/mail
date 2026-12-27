@@ -16,9 +16,6 @@ internal class ContactGroups {
     // The new cards the server is known not to hold. Any other one may be there after a lost answer.
     private var absent = emptySet<String>()
 
-    // New cards that did not get through before, so they go in groups of RETRY_BATCH.
-    private var retried = emptySet<String>()
-
     private var askedAlone = emptySet<String>()
     private var sentAlone = emptySet<String>()
 
@@ -42,7 +39,6 @@ internal class ContactGroups {
     fun end() {
         saved = emptySet()
         absent = emptySet()
-        retried = emptySet()
         askedAlone = emptySet()
         sentAlone = emptySet()
     }
@@ -57,7 +53,6 @@ internal class ContactGroups {
         if (first.id in alone) return listOf(first)
         return ready
             .takeWhile { it.id == first.id || (it in this && it.id !in alone && it.joins(first)) }
-            .take(if (first.id in retried) RETRY_BATCH else SAVE_BATCH)
             .toList()
     }
 
@@ -78,10 +73,10 @@ internal class ContactGroups {
             }
         }
 
-    /** The server does not hold [creates], so they can go. */
+    /** The server does not hold [creates], so they can go: one at a time, as together they may have been too slow. */
     fun notStored(creates: List<ContactEdit>) {
         absent = absent + creates.ids()
-        retried = retried + creates.ids()
+        sentAlone = sentAlone + creates.ids()
     }
 
     /** The queue was read again, so any of its new cards may have been sent since it was saved. */

@@ -297,7 +297,7 @@ deletes in one account. A request holds at most 250 changes, the server's `maxOb
 200 kB or the server's `maxSizeRequest`, so a slow connection can finish it within the 30 seconds a
 request has. The queue is saved before each batch, and each card gets its own answer. When an
 answer is lost, one query looks for all of the batch's cards by uid, and the missing ones go
-again, 25 at a time. A server that cannot answer that query in full is asked for one card at a time. A
+again, one at a time. A server that cannot answer that query in full is asked for one card at a time. A
 batch that fails or is refused as a whole says nothing about its cards, so they go one at a time
 for the rest of that flush, and the failure counts as a try for none of them.
 
