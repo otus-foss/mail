@@ -43,7 +43,8 @@ Every account talks to one JMAP server (RFC 8620), at the address typed on the s
   session URL. Plain `http://` is refused. There is no DNS SRV or autoconfig lookup. Source:
   [`JmapServerAddress.kt`](https://github.com/otus-foss/core/blob/main/accounts/src/commonMain/kotlin/com/otusfoss/core/accounts/domain/JmapServerAddress.kt).
 - **When:** on the sign-in page, half a second after the typed address stops changing and looks
-  like a host, a request without credentials asks whether it answers like a JMAP server. Then at
+  like a host, a request without credentials asks whether it answers like a JMAP server, without
+  following a redirect to another host. Then at
   sign-in, on every inbox, folder, search, read, send, contact, and rule action, when
   [Subscriptions](subscriptions.md) opens or is pulled down, and
   in the background: the Android check about every 15 minutes
@@ -122,10 +123,11 @@ turns to `Email/query`.
 ### Other hosts the session names
 
 The session's `apiUrl`, `downloadUrl`, and `uploadUrl` may sit on another origin, and the session
-URL may redirect. `JmapClient` follows redirects itself and sends credentials only to the session
-URL's origin and to origins the user approved on the sign-in page. A redirect or `apiUrl`
-elsewhere stops before credentials are sent. At sign-in, a blob URL on an unapproved origin also
-stops. Source:
+URL may redirect. `JmapClient` follows redirects itself, and only to the session URL's origin and to
+origins the user approved on the sign-in page. A redirect or `apiUrl` elsewhere stops before anything
+is sent there, with or without credentials, and the sign-in page asks first. So a server whose address
+redirects to another host offers sign-in in the browser only when that host is typed. At sign-in, a
+blob URL on an unapproved origin also stops. Source:
 [`JmapClient.kt`](https://github.com/otus-foss/core/blob/main/jmap/src/commonMain/kotlin/com/otusfoss/core/jmap/JmapClient.kt),
 [`AccountsState.kt`](https://github.com/otus-foss/core/blob/main/accounts/src/commonMain/kotlin/com/otusfoss/core/accounts/presentation/AccountsState.kt).
 
