@@ -26,12 +26,12 @@ internal fun rememberShipmentInbox(
     enabled: Boolean,
 ): ShipmentInbox {
     if (!enabled) return ShipmentInbox(messages, look)
-    val candidates =
-        remember(messages, look.junk) {
-            messages.filter {
-                it.canGroupShipment() && it.mayHaveShipment(look.junk[it.location.accountId].orEmpty())
-            }
+    val junk = look.junk
+    val parcels =
+        remember(junk) {
+            ParcelCandidates { it.canGroupShipment() && it.mayHaveShipment(junk[it.location.accountId].orEmpty()) }
         }
+    val candidates = remember(messages, parcels) { parcels.among(messages) }
     val shipments =
         candidates.associate { message ->
             val shipment =
@@ -43,6 +43,29 @@ internal fun rememberShipmentInbox(
     return remember(messages, shipments, look) {
         ShipmentInbox(messages.groupShipments(shipments), look.copy(inboxShipments = shipments))
     }
+}
+
+/**
+ * Finds the rows that [mayBeParcel] accepts. Asking it searches a row's text for many words, so a row
+ * keeps its answer until it changes or leaves the list.
+ */
+internal class ParcelCandidates(
+    private val mayBeParcel: (MailMessage) -> Boolean,
+) {
+    private var judged = emptyMap<String, JudgedRow>()
+
+    fun among(messages: List<MailMessage>): List<MailMessage> {
+        val rows = messages.map { row -> JudgedRow(row, judged[row.id]?.answerFor(row) ?: mayBeParcel(row)) }
+        judged = rows.associateBy { it.row.id }
+        return rows.filter { it.mayBeParcel }.map { it.row }
+    }
+}
+
+private class JudgedRow(
+    val row: MailMessage,
+    val mayBeParcel: Boolean,
+) {
+    fun answerFor(other: MailMessage): Boolean? = mayBeParcel.takeIf { row == other }
 }
 
 @Composable
