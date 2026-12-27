@@ -44,7 +44,7 @@ class JmapMessageBodiesTest {
                 requests += body
                 """{"methodResponses": [["Email/get", {"state": "e", "list": [$email]}, "c0"]]}"""
             }
-        return JmapMessageBodies(connections, cache, parsing, trackForwards = trackForwards)
+        return JmapMessageBodies(connections, cache, parsing = parsing, trackForwards = trackForwards)
     }
 
     private val opened = OPENED_MESSAGE

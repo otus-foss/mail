@@ -60,10 +60,10 @@ import kotlin.coroutines.CoroutineContext
 class JmapMessageBodies(
     private val connections: JmapConnections,
     private val cache: MailCache = InMemoryMailCache(),
+    private val domains: AvatarDomainResolver = PublicSuffixDomainResolver(),
     private val parsing: CoroutineContext = Dispatchers.Default,
     private val trackForwards: Boolean = false,
     private val saving: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
-    private val domains: AvatarDomainResolver = PublicSuffixDomainResolver(),
     /** Told of the bodies just saved in an account's cache, on [saving]. */
     private val bodiesSaved: suspend (account: MailCache, loginId: String, emails: List<EmailObject>) -> Unit =
         { _, _, _ -> },
