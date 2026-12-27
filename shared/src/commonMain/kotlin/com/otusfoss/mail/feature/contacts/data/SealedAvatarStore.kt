@@ -68,10 +68,7 @@ internal class SealedAvatarStore(
     private fun contextOf(key: AvatarCacheKey) = "avatar:${key.account.orEmpty()} ${key.value}"
 }
 
-/**
- * Room for the 500 photos the contact list shows at 256 KB each. With less room than they need, each
- * start would push photos out just before it reads them, and download them all again.
- */
+/** Room for the 500 photos the contact list shows at 256 KB each. */
 private const val MAX_PHOTO_BYTES = 128L * 1024 * 1024
 
 /** Twice what the contact list shows, so replaced photos do not push out the ones still in use. */

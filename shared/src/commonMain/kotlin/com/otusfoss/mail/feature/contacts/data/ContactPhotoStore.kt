@@ -19,6 +19,7 @@ import kotlin.time.Clock
  */
 internal class ContactPhotoStore(
     private val files: AvatarStore,
+    private val nowMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : LoginLifecycle {
     private val lock = Mutex()
 
@@ -43,11 +44,8 @@ internal class ContactPhotoStore(
         bytes: ByteArray,
         removed: Int?,
     ) = lock.withLock {
-        if (removals[key.account] == removed &&
-            key !in unused
-        ) {
-            files.write(key, StoredAvatar(AvatarImage(bytes), now()))
-        }
+        val wanted = removals[key.account] == removed && key !in unused
+        if (wanted) files.write(key, StoredAvatar(AvatarImage(bytes), created = keepingEarlier()))
     }
 
     /** Drops the photos that [before] shows and [now] no longer does, as after a card or its photo went. */
@@ -62,7 +60,7 @@ internal class ContactPhotoStore(
             unused = unused - shown + dropped
             dropped
                 .filter { files.read(it)?.image != null }
-                // An empty record replaces the photo. The oldest records go first once the folder is full.
+                // An empty record replaces the photo, and is the first to go once the folder is full.
                 .forEach { files.write(it, StoredAvatar(image = null, created = 0)) }
         }
     }
@@ -80,7 +78,12 @@ internal class ContactPhotoStore(
             }
         }
 
-    private fun now() = Clock.System.now().toEpochMilliseconds()
+    /**
+     * A full folder drops the records created longest ago. Counting down makes that the photo just
+     * written, so the ones already kept stay. Otherwise photos that do not all fit would push each
+     * other out, and every start would download them all.
+     */
+    private fun keepingEarlier() = Long.MAX_VALUE - nowMillis()
 }
 
 /** JMAP ids hold no space (RFC 8620, section 1.2), so one parts the account from the blob. */

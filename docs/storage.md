@@ -209,7 +209,7 @@ and the system may empty them when space runs low; the photos are then downloade
 - A photo is kept by login, account, and blob id. A changed photo has a new blob id, and a blob's
   bytes never change (RFC 8620, section 6), so a kept photo needs no check with the server.
 - Each contact sync drops the photos of cards that changed theirs or are gone. Past a limit, the
-  photos kept longest go first.
+  photos already kept stay, and only those that do not fit are downloaded again at the next start.
 - A download that fails or drops keeps nothing. A disk that is full keeps nothing either, and the
   photo still shows.
 - Removing an account deletes its photos, and a download that ends after that is not kept.

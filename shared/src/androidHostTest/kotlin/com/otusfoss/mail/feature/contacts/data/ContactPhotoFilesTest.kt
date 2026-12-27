@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.contacts.data
 
+import com.otusfoss.core.avatar.FileAvatarStore
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.storage.KeyLife
@@ -116,6 +117,21 @@ class ContactPhotoFilesTest {
             photosIn().let { first -> blobs.forEach { first.shown(it) } }
             val next = photosIn()
             assertEquals(0, blobs.count { next.shown(it).second })
+        }
+
+    @Test
+    fun photosThatDoNotAllFitKeepTheOnesAlreadyThere() =
+        runTest {
+            val blobs = List(6) { "b$it" }
+            var now = 0L
+
+            suspend fun downloads(): List<String> {
+                val photos = ContactPhotoStore(FileAvatarStore(folder.path, maxEntries = 4), nowMillis = { now++ })
+                return blobs.filter { photos.shown(it).second }
+            }
+
+            assertEquals(blobs, downloads())
+            repeat(2) { assertEquals(listOf("b4", "b5"), downloads()) }
         }
 
     private companion object {
