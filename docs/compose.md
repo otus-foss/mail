@@ -551,7 +551,8 @@ when nothing waits to be filed:
   counts as gone only when the server's answer was not cut short at its limit.
 - A copy in Scheduled whose every send was canceled, in Mail or another client, goes back to
   Drafts as a draft.
-- A copy that still has `$draft` stays, since Mail may not have submitted it yet.
+- A copy that still has `$draft` stays, since Mail may not have submitted it yet, also when
+  another client's submission of it is pending.
 
 Scheduled lists each email on its own row, not one per conversation, and the filter panel counts
 it the same way. Rows in Scheduled cannot be selected. Tapping one opens it in Read, where the bar

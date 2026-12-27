@@ -14,6 +14,7 @@ import com.otusfoss.core.jmap.getFound
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailSubmissionType
 import com.otusfoss.mail.core.mail.EmailType
+import com.otusfoss.mail.core.mail.Keywords
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.messages.data.boxes
 import com.otusfoss.mail.core.messages.domain.SERVER_SPARE
@@ -28,12 +29,16 @@ import kotlin.time.Instant
 
 /** Pending [submissions] and the [copies] they send, called in one request; see [pendingCopies]. */
 internal class PendingCopies(
+    private val pending: JmapCall<QueryResult>,
+    private val from: Int,
+    private val most: Int,
     private val submissions: JmapCall<GetResult<JsonObject>>,
     private val copies: JmapCall<GetResult<EmailObject>>,
 ) {
     /**
      * The mailboxes of each copy, by email id, whose submission goes later than [now] plus
-     * [UNDO_HOLD], so a send Mail holds for Undo does not count.
+     * [UNDO_HOLD], so a send Mail holds for Undo does not count. A copy still marked `$draft`, as
+     * another client may leave it, stays a draft.
      */
     fun scheduled(
         response: JmapResponse,
@@ -47,21 +52,64 @@ internal class PendingCopies(
                 .toSet()
         return response[copies]
             .list
-            .filter { it.id in later }
+            .filter { it.id in later && Keywords.DRAFT !in it.keywords }
             .associate { it.id to it.boxes }
+    }
+
+    /** Where the next page of submissions starts; null when this one was the last. */
+    fun next(response: JmapResponse): Int? {
+        val page = response[pending]
+        val full = page.ids.size >= (page.limit ?: most.toLong())
+        return (from + page.ids.size).takeIf { full && page.ids.isNotEmpty() }
     }
 }
 
-/** Calls for the submissions of [accountId] that are pending (RFC 8621, section 7) and the copies they send. */
-internal fun JmapRequestBuilder.pendingCopies(accountId: String): PendingCopies {
+/**
+ * Calls for the submissions of [accountId] that are pending (RFC 8621, section 7) and the copies
+ * they send, at most [most] of them, the server's `maxObjectsInGet`, from position [from] on.
+ */
+internal fun JmapRequestBuilder.pendingCopies(
+    accountId: String,
+    most: Int,
+    from: Int = 0,
+): PendingCopies {
     val pending =
-        call(QueryMethod(EmailSubmissionType, accountId, filterCondition("undoStatus", JsonPrimitive(PENDING))))
+        call(
+            QueryMethod(
+                EmailSubmissionType,
+                accountId,
+                filterCondition("undoStatus", JsonPrimitive(PENDING)),
+                limit = most,
+                extra = if (from == 0) emptyMap() else mapOf("position" to JsonPrimitive(from)),
+            ),
+        )
     val submissions = getFound(pending, EmailSubmissionType, listOf("emailId", "sendAt"))
     val copies = JmapIds.Result(submissions.resultOf("/list/*/emailId"))
     return PendingCopies(
+        pending,
+        from,
+        most,
         submissions,
-        call(GetMethod(EmailType, accountId, copies, listOf("id", "mailboxIds", "receivedAt"))),
+        call(GetMethod(EmailType, accountId, copies, listOf("id", "mailboxIds", "keywords", "receivedAt"))),
     )
+}
+
+/** [PendingCopies.scheduled] of the pages after the first, which starts [from]; none when null. */
+internal suspend fun MailAccount.laterScheduled(
+    from: Int?,
+    most: Int,
+    now: Instant,
+): Map<String, Set<String>> {
+    val found = mutableMapOf<String, Set<String>>()
+    var next = from
+    while (next != null) {
+        val at = next
+        lateinit var page: PendingCopies
+        val response = connection.send { page = pendingCopies(id, most, at) }
+        found += page.scheduled(response, now)
+        next = page.next(response)
+    }
+    return found
 }
 
 /** What became of a copy's send, by its submissions; the first that fits wins. */
@@ -86,6 +134,19 @@ internal enum class SendState {
  */
 internal suspend fun MailAccount.sendStates(emailIds: List<String>): Map<String, SendState>? {
     if (emailIds.isEmpty()) return emptyMap()
+    val most = connection.session().getBatch
+    // Half as many emails as one get takes, since an email may have more than one submission.
+    val pages = emailIds.chunked(maxOf(most / 2, 1)).map { statesOf(it, most) }
+    return pages
+        .filterNotNull()
+        .takeIf { it.size == pages.size }
+        ?.fold(emptyMap()) { all, states -> all + states }
+}
+
+private suspend fun MailAccount.statesOf(
+    emailIds: List<String>,
+    most: Int,
+): Map<String, SendState>? {
     lateinit var found: JmapCall<QueryResult>
     lateinit var submissions: JmapCall<GetResult<JsonObject>>
     val response =
@@ -96,11 +157,14 @@ internal suspend fun MailAccount.sendStates(emailIds: List<String>): Map<String,
                         EmailSubmissionType,
                         id,
                         filterCondition("emailIds", JsonArray(emailIds.map(::JsonPrimitive))),
+                        limit = most,
                     ),
                 )
             submissions = getFound(found, EmailSubmissionType, listOf("emailId", "undoStatus"))
         }
-    val cutShort = response[found].isCutShort
+    val query = response[found]
+    // This query names a limit, so the server only says one when it applied another.
+    val cutShort = query.ids.size >= (query.limit ?: most.toLong())
     return response[submissions]
         .list
         .mapNotNull { submission ->

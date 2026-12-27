@@ -98,21 +98,25 @@ internal suspend fun MailAccount.fileScheduled(
     var unsentScheduled: JmapCall<QueryResult>? = null
     var unsentDrafts: JmapCall<QueryResult>? = null
     lateinit var pending: PendingCopies
+    val most = connection.session().getBatch
     val response =
         connection.send {
             unsentScheduled = scheduled?.let { call(unsentIn(it)) }
             unsentDrafts = drafts?.let { call(unsentIn(it)) }
-            pending = pendingCopies(id)
+            pending = pendingCopies(id, most)
         }
     val inScheduled = unsentScheduled.idsIn(response)
     val inDrafts = unsentDrafts.idsIn(response)
     val states = sendStates((inScheduled + inDrafts).toList())
-    val misfiled = folders.misfiled(pending.scheduled(response, now))
+    val later = pending.scheduled(response, now) + laterScheduled(pending.next(response), most, now)
+    val misfiled = folders.misfiled(later)
     val target = scheduled ?: misfiled.takeIf { it.isNotEmpty() }?.let { makeFolder() }
     val filed = target?.let { to -> misfiled.mapValues { (_, from) -> move(from, to) } }.orEmpty()
     // The states were read last, so a send that ended meanwhile goes where they say.
     val moves = filed + folders.ended(states, inScheduled, inDrafts)
-    if (moves.isNotEmpty()) connection.call(SetMethod(EmailType, id, update = moves))
+    moves.entries.chunked(connection.session().setBatch).forEach { batch ->
+        connection.call(SetMethod(EmailType, id, update = batch.associate { it.toPair() }))
+    }
 }
 
 /**

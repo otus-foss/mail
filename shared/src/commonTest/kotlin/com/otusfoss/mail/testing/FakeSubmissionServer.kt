@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -71,7 +72,7 @@ internal class FakeSubmissionServer(
     ): JsonObject? =
         when (method) {
             "Email/query" -> query(emailsMatching(arguments.getValue("filter").jsonObject))
-            "EmailSubmission/query" -> submissionQuery(arguments.getValue("filter").jsonObject)
+            "EmailSubmission/query" -> submissionQuery(arguments)
             "EmailSubmission/get" -> list(arguments.ids().map(::submission))
             "Email/get" -> list(arguments.ids().filter { it in copies }.map(::copy))
             "Mailbox/set" -> folderSet(arguments)
@@ -85,14 +86,15 @@ internal class FakeSubmissionServer(
         return copies.filter { (id, boxes) -> box in boxes && !(withoutDraft && id in drafts) }.keys.toList()
     }
 
-    private fun submissionQuery(filter: JsonObject): JsonObject {
-        val text = filter.toString()
+    private fun submissionQuery(arguments: JsonObject): JsonObject {
+        val text = arguments.getValue("filter").toString()
+        val from = arguments["position"]?.jsonPrimitive?.int ?: 0
         val matching =
             submissions.indices.filter { index ->
                 val submission = submissions[index]
                 if ("undoStatus" in text) submission.undoStatus == "pending" else "\"${submission.emailId}\"" in text
             }
-        val found = submissionLimit?.let(matching::take) ?: matching
+        val found = matching.drop(from).let { rest -> submissionLimit?.let(rest::take) ?: rest }
         return query(found.map { "s$it" }, limit = submissionLimit)
     }
 
@@ -111,6 +113,7 @@ internal class FakeSubmissionServer(
             put("id", id)
             put("mailboxIds", JsonObject(copies.getValue(id).associateWith { JsonPrimitive(true) }))
             put("receivedAt", "2026-11-10T11:00:00Z")
+            if (id in drafts) put("keywords", buildJsonObject { put("\$draft", true) })
         }
 
     private fun folderSet(arguments: JsonObject): JsonObject {
