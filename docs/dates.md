@@ -306,7 +306,9 @@ Many senders use no such word at all. A later mail also takes the visit back whe
   day but the named one goes (`Withdrawal.except`). So does a visit that is put off when the
   sentence says when the sender comes instead ("on décale … : je viendrai le 26 mai", `PutOff.kt`;
   "I'll email you on Friday" says no such thing).
-  A deadline, an offer, a question, and a second visit ("your next one") replace nothing;
+  A deadline, an offer ("we could see you on …"), a question, and a second visit ("your next one")
+  replace nothing. An hour beside the day counts only when the mail speaks of a visit or a move, since
+  an invoice is "now online" at an hour too;
 - **shows two weak signs** (`WeakSigns.kt`): an apology, somebody ill, something broken, a refund, a
   "no" near a day, talk of another day, a promise to be in touch. One alone says little. At least
   one of the two has to be of the visit itself, so "sorry, the card machine is broken" leaves it.

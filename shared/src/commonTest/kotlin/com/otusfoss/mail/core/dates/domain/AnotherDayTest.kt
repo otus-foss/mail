@@ -36,6 +36,25 @@ class AnotherDayTest {
             "Could we now meet on 4 February at 10?",
         ).forEach { assertEquals(emptyList(), replacedBy(it), it) }
 
+    @Test
+    fun aDayOnlyOfferedReplacesNothing() =
+        listOf(
+            "We could see you on 4 February at 10:00 instead.",
+            "We might now meet on 4 February at 10:00.",
+        ).forEach { assertEquals(emptyList(), replacedBy(it), it) }
+
+    @Test
+    fun aClockAloneNeedsAVisitOrAMove() {
+        val notice = "Your invoice is now available online as of 4 February at 10:00."
+
+        assertEquals(emptyList(), replacedBy(notice))
+        assertEquals(
+            listOf(LocalDate(2027, 2, 4)),
+            replacedBy("We've moved your appointment. It's now 4 February at 10."),
+        )
+        assertEquals(listOf(LocalDate(2027, 2, 4)), replacedBy("We can't make it. See you 4 February instead."))
+    }
+
     private fun replacedBy(text: String): List<LocalDate> =
         withdrawals("Hello", listOf(text), LocalDate(2027, 1, 12)).mapNotNull { it.except }
 }

@@ -27,20 +27,12 @@ private fun newDayOf(
     return all
         .takeIf { moves }
         .orEmpty()
-        .filterNot { ONLY_POSSIBLE.containsMatchIn(it.words) || TAKEN_BY_NOW.containsMatchIn(it.words) }
         .let { daysReplaced(it, context.arrived) }
         .mapNotNull { it.except }
         .singleOrNull()
         // "Your flight on 12 February is now cancelled" names its day anew and gives none.
         ?.takeUnless { saysOff(context.subject, lines, context.arrived).takes(setOf(it)) }
 }
-
-private fun speaksOfMeeting(sentence: String): Boolean =
-    MEETS.containsMatchIn(sentence) ||
-        comesAnotherDay(sentence) ||
-        AGREED_ANEW.containsMatchIn(sentence) ||
-        THE_READERS_OWN.containsMatchIn(sentence) ||
-        saysItIsGivenUp(sentence)
 
 private fun DateLine.mentionOfNewDay(
     day: Set<LocalDate>,
@@ -50,17 +42,3 @@ private fun DateLine.mentionOfNewDay(
     val start = minOf(sentence(date.range).first, date.range.first)
     return mention(date, Cue(DateKind.Event, start until date.range.first, anew = true), follows = false, context)
 }
-
-/** "Your appointment is on 9 February but is now full" speaks of the day that stood. */
-private val TAKEN_BY_NOW =
-    foldedRegex(
-        """(?<![\p{L}])(?:full|fully booked|booked out|sold out|ausgebucht|ausverkauft|complet|complète|""" +
-            """completo|esaurito)(?![\p{L}])""",
-    )
-
-/** "I could see you on Tuesday instead" offers a day and gives none. */
-private val ONLY_POSSIBLE =
-    foldedRegex(
-        """(?<![\p{L}])(?:can|could|$MAY_VERB|might|kann|können|könnte[nt]?|peut|pouvons|pourrait|pourrions|""" +
-            """può|posso|possiamo|potrei|potremmo)(?![\p{L}])""",
-    )

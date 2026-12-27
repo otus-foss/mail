@@ -15,9 +15,12 @@ internal fun daysReplaced(
     arrived: LocalDate,
 ): List<Withdrawal> {
     val agreed by lazy { sentences.any { AGREED_ANEW.containsMatchIn(it.words) } }
+    // The time of a sign-in or an invoice is "now" too, so a clock alone needs a visit or a move.
+    val visit by lazy { sentences.any { speaksOfMeeting(it.words) || putsItOff(it.words) } }
     return sentences
         .filter { it.days.isNotEmpty() }
-        .filter { givesAnotherDay(it.words) { agreed } }
+        .filterNot { ONLY_POSSIBLE.containsMatchIn(it.words) || TAKEN_BY_NOW.containsMatchIn(it.words) }
+        .filter { givesAnotherDay(it.words, { agreed }, { visit }) }
         .filterNot { saysTheReadersStands(listOf(it)) || callsOffItsDay(it, arrived) }
         .mapNotNull { it.days.singleOrNull() }
         .mapNotNull { possibleDays(it.date, arrived, DateKind.Event)?.singleOrNull() }
@@ -38,14 +41,39 @@ internal fun mayGiveAnotherDay(text: String): Boolean =
 private fun givesAnotherDay(
     sentence: String,
     agreed: () -> Boolean,
+    visit: () -> Boolean,
 ): Boolean =
     (ANEW.containsMatchIn(sentence) || agreed()) &&
-        (MEETS.containsMatchIn(sentence) || NAMES_AN_HOUR.containsMatchIn(sentence) || comesAnotherDay(sentence)) &&
+        (
+            MEETS.containsMatchIn(sentence) || comesAnotherDay(sentence) ||
+                (NAMES_AN_HOUR.containsMatchIn(sentence) && visit())
+        ) &&
         !sentence.endsWith('?') &&
         !sentence.isSupposed() &&
         !AN_OFFER.containsMatchIn(sentence) &&
         !BY_THEN.containsMatchIn(sentence) &&
         !AS_WELL.containsMatchIn(sentence)
+
+internal fun speaksOfMeeting(sentence: String): Boolean =
+    MEETS.containsMatchIn(sentence) ||
+        comesAnotherDay(sentence) ||
+        AGREED_ANEW.containsMatchIn(sentence) ||
+        THE_READERS_OWN.containsMatchIn(sentence) ||
+        saysItIsGivenUp(sentence)
+
+/** "Your appointment is on 9 February but is now full" speaks of the day that stood. */
+private val TAKEN_BY_NOW =
+    foldedRegex(
+        """(?<![\p{L}])(?:full|fully booked|booked out|sold out|ausgebucht|ausverkauft|complet|complète|""" +
+            """completo|esaurito)(?![\p{L}])""",
+    )
+
+/** "I could see you on Tuesday instead" offers a day and gives none. "I can't" offers nothing. */
+private val ONLY_POSSIBLE =
+    foldedRegex(
+        """(?<![\p{L}])(?:can(?!')|could|$MAY_VERB|might|kann|können|könnte[nt]?|peut|pouvons|pourrait|pourrions|""" +
+            """può|posso|possiamo|potrei|potremmo)(?![\p{L}])""",
+    )
 
 /** "That works for me. So it's Thursday 11 February at 11", "we had to make a change to your visit". */
 internal val AGREED_ANEW =
