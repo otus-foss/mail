@@ -184,7 +184,8 @@ internal fun InboxEmptyState(
         }
         return
     }
-    if (!hasMessages && status.notice != null) {
+    // A search or filter can match nothing only because an account did not answer.
+    if (status.notice != null && (!hasMessages || filtered)) {
         EmptyState(
             "Couldn't load mail",
             status.notice,

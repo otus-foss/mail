@@ -141,6 +141,17 @@ class InboxScreenTest {
     }
 
     @Test
+    fun searchResultsNameAnAccountThatDidNotAnswer() {
+        showFixtures { InboxStatus(connected = true, notice = "Couldn't reach Ada.") }
+        compose.openSearch()
+        compose.searchField().performTextInput("nothing matches")
+        compose.searchField().performImeAction()
+        compose.waitForIdle()
+        compose.onNodeWithText("Couldn't load mail").assertIsDisplayed()
+        compose.onNodeWithText("No matching mail").assertDoesNotExist()
+    }
+
+    @Test
     fun searchInputSurvivesActivityRecreation() {
         compose.openSearchResults()
         compose.searchField().performTextInput("saved query")
