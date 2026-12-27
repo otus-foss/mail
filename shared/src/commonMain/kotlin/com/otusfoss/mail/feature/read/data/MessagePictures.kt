@@ -35,9 +35,9 @@ internal class MessagePictures(
     private val savedAccountId: String?,
     private val kept: EmbeddedPictures?,
 ) : PictureLoader {
-    /** Whether a picture came from the server, so the kept ones may need room. */
+    /** The mail account a picture was downloaded from; null while none was. */
     @Volatile
-    var downloaded = false
+    var downloadedFrom: String? = null
         private set
 
     private val lock = Mutex()
@@ -67,7 +67,7 @@ internal class MessagePictures(
             server.turns.withPermit {
                 account.connection.download(account.id, blobId, type, maxBytes, name ?: "image").bytes
             }
-        downloaded = true
+        downloadedFrom = account.id
         kept?.keep(pictureKey(loginId, account.id, blobId), bytes)
         return bytes
     }

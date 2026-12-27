@@ -168,9 +168,15 @@ class JmapMessageBodies(
     ): MessageContent =
         jmapCallOr(content) {
             cache.withAccount(loginId) { account ->
-                val loader = MessagePictures(connections, loginId, account.bodyAccount(loginId), pictures)
+                val savedAccountId = account.bodyAccount(loginId)
+                val loader = MessagePictures(connections, loginId, savedAccountId, pictures)
                 val inlined = content.withInlineImages(parts, loader)
-                if (loader.downloaded) saving.launch { pictures?.fitBudget() }
+                loader.downloadedFrom?.let { accountId ->
+                    saving.launch {
+                        if (accountId != savedAccountId) account.keepBodyAccount(loginId, accountId)
+                        pictures?.fitBudget()
+                    }
+                }
                 inlined
             }
         }
@@ -240,13 +246,25 @@ class JmapMessageBodies(
     }
 }
 
-/** The mail account the saved bodies came from, known without asking the server. */
+/** The mail account the saved bodies and pictures came from, known without asking the server. */
 private suspend fun MailCache.bodyAccount(loginId: String): String? =
     try {
         value(loginId, BODY_ACCOUNT)
     } catch (expected: CacheStorageException) {
         null
     }
+
+/** Names [accountId] for bodies a release saved without it, so their pictures are found offline too. */
+private suspend fun MailCache.keepBodyAccount(
+    loginId: String,
+    accountId: String,
+) {
+    try {
+        write(loginId) { putValue(BODY_ACCOUNT, accountId) }
+    } catch (expected: CacheStorageException) {
+        // The next download tries again.
+    }
+}
 
 /** The cached value that names the account of the saved bodies. */
 private const val BODY_ACCOUNT = "body-account"
