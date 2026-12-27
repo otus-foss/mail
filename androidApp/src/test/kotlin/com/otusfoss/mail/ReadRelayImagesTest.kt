@@ -143,6 +143,8 @@ class ReadRelayImagesTest {
 
         override suspend fun forget(loginId: String) = true
 
+        override suspend fun restore(loginId: String) = Unit
+
         override suspend fun forgetAllBut(savedLogins: suspend () -> Collection<String>?) = true
     }
 

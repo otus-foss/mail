@@ -34,12 +34,15 @@ internal class DeviceAccountData(
     private val io: CoroutineContext,
     private val behavior: () -> MailBehaviorState? = { null },
     private val images: suspend (String) -> Unit = {},
+    private val imagesKept: suspend (String) -> Unit = {},
 ) : LoginLifecycle {
     override suspend fun removing(loginId: String) {
         push?.forget(loginId)
         images(loginId)
         outbox.settle()
     }
+
+    override suspend fun removeFailed(loginId: String) = imagesKept(loginId)
 
     override suspend fun removed(loginId: String) {
         outbox.forget(loginId)

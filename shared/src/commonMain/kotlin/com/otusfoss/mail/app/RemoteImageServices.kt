@@ -87,4 +87,7 @@ class RemoteImageServices internal constructor(
      * catches those.
      */
     internal suspend fun forget(loginId: String): Boolean = prefetcher.forget(loginId)
+
+    /** Keeps images for [loginId] again, when its removal stopped and it stays signed in. */
+    internal suspend fun restore(loginId: String) = downloads.restore(loginId)
 }

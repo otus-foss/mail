@@ -144,9 +144,10 @@ class MailServices(
         JmapOwnAvatars(connections, avatars, options)
 
     private val accountServices by lazy {
+        val images: suspend (String) -> Unit = { remoteImages.forget(it) }
         val device =
-            DeviceAccountData(stores, outbox, instantPush, host.alerts, io, host.savedBehavior) {
-                remoteImages.forget(it)
+            DeviceAccountData(stores, outbox, instantPush, host.alerts, io, host.savedBehavior, images) {
+                remoteImages.restore(it)
             }
         val followers =
             listOf(changes, compose.drafts, folderChanges, reminders.kept, device, accountCache) +

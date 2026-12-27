@@ -37,6 +37,9 @@ interface RemoteImageCache {
      */
     suspend fun forget(loginId: String): Boolean
 
+    /** Reads and keeps images for [loginId] again, when the removal that [forget] was part of stopped. */
+    suspend fun restore(loginId: String)
+
     /**
      * Deletes the images of every login but those [savedLogins] names, such as those a removal left
      * because it could not delete them, at the next start. [savedLogins] is read under the same lock

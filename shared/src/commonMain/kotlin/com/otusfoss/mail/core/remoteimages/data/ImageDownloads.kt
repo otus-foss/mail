@@ -74,6 +74,10 @@ class ImageDownloads(
     /** Deletes [loginId]'s images, and refuses later writes for it; false when some files stayed. */
     suspend fun forget(loginId: String): Boolean = cache?.forget(loginId) ?: true
 
+    suspend fun restore(loginId: String) {
+        cache?.restore(loginId)
+    }
+
     /** Writes each image of one fetch as it finishes, once, and counts the bytes read. */
     private inner class Keeper(
         private val loginId: String,

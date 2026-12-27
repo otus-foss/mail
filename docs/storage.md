@@ -181,6 +181,7 @@ networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract
 - Removing an account must call `forget`, which deletes the login's folder, entry by entry, and
   returns false when some file stayed, so the caller can try again. From then on, for the rest of
   the process, the login reads as empty and keeps nothing, even if the same login is added again.
+  A removal that stops while the login stays saved lifts this with `restore`.
   Each write also asks whether the login still exists, under the same lock as `forget`, so a
   download that finishes after the removal cannot bring the folder back, even after a restart.
   `forgetAllBut` deletes the folders of logins that no longer exist, reading the saved logins under

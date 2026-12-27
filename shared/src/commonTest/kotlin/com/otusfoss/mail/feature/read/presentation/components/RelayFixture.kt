@@ -154,6 +154,8 @@ internal class RelayFixture {
 
         override suspend fun bytes(loginId: String) = 0L
 
+        override suspend fun restore(loginId: String) = Unit
+
         override suspend fun forget(loginId: String) = true
 
         override suspend fun forgetAllBut(savedLogins: suspend () -> Collection<String>?) = true
