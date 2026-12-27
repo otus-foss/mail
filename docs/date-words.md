@@ -523,7 +523,7 @@ rule with its notice ("24 hours", "vorher", "without a deposit"), a denial, or a
 the reader's visit is not affected.
 
 What a sentence calls off can also be something else (`AnotherVisit.kt`): an older visit ("your last
-appointment"), somebody else's ("den Termin von Herrn Meier", "has cancelled his lesson"), an
+appointment", but not "your last appointment on 12 March", which names the one that is off), somebody else's ("den Termin von Herrn Meier", "has cancelled his lesson"), an
 option, an extra, a booking fee or the shuttle bus, the sender's train, or only the room, which
 leaves the day. A visit next door or in the neighbouring house is a neighbour's, while a fire next
 door is only the reason. A "request for a cot" is what was asked on top of the booking, while

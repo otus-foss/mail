@@ -37,7 +37,10 @@ private val AN_OLDER_ONE =
         """(?<![\p{L}])(?:(?:last|previous|letzte[rnms]?|vorherige[rnms]?|derni(?:er|ere)|scors[oa]|""" +
             """ultim[oa]) (?:appointment|""" +
             """booking|class|lesson|session|termin|kurs|buchung|rendez-vous|cours|reservation|seance|""" +
-            """appuntamento|prenotazione|lezione)|""" +
+            """appuntamento|prenotazione|lezione)""" +
+            // "Your last class on 12 March" is the class of that day.
+            """(?! (?:(?:on|of|am|vom|le|du|il|del) )?(?:(?:\p{L}{2,9}(?:day|tag|di)|mittwoch|dimanche|sabato|""" +
+            """domenica),? )?(?:(?:the|den) )?(?:\d|$MONTH(?![\p{L}])))|""" +
             """(?:rendez-vous précédent|appuntamento precedente)|""" +
             """(?:yesterday|last (?:week|month|night|\p{L}{3,6}day))'s|gestrige[nrsm]?)(?![\p{L}])""",
     )
