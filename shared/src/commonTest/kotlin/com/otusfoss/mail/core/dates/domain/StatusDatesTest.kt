@@ -63,4 +63,28 @@ class StatusDatesTest {
             ),
             DateCase("a paid bill alone stays paid", "Status: Paid\nDue date: 29 January 2027"),
         )
+
+    @Test
+    fun aPartPaymentLeavesTheRowDue() =
+        check(
+            *listOf("Part paid", "Paid in part", "50% paid", "Zum Teil bezahlt", "Payée en partie")
+                .map { status ->
+                    DateCase(
+                        status,
+                        table("Invoice|Due date|Status", "88213|29 January 2027|$status", "88214|5 February 2027|Open"),
+                        "Due 2027-01-29",
+                    )
+                }.toTypedArray(),
+        )
+
+    @Test
+    fun aDashBeforeTheNextLabelEndsAStatus() =
+        check(
+            DateCase(
+                "one line for each item",
+                "Invoice 1 - Status: Paid - Due date: 29 January 2027\n" +
+                    "Invoice 2 - Status: Open - Due date: 5 February 2027",
+                "Due 2027-02-05",
+            ),
+        )
 }

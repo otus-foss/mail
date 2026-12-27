@@ -411,10 +411,11 @@ whether the sender can be trusted.
 
     Of a table that sets "Before" beside "Now", only the "Now" column is read (`FormerColumns.kt`).
 
-    A status (`Statuses.kt`) speaks of its own row. A row is left out when its "Status" cell, or a
+    A status (`Statuses.kt`) speaks of its own row, and a "Status:" ends where a dash leads to the
+    next label. A row is left out when its "Status" cell, or a
     cell that is one such word, says paid, complete, refunded, or cancelled, and "not paid" or
-    "open" keeps it. Where a mail lists one item as "Status: Paid" and another as "Status: Open",
-    the settled line is not read at all.
+    "open" or a part payment ("part paid", "50% paid") keeps it. Where a mail lists one item as
+    "Status: Paid" and another as "Status: Open", the settled line is not read at all.
 16. **Doubts.** These give nothing:
     - an offer in the date's sentence, also something the reader would get for paying early;
     - a due date beside money that comes in or is taken without the reader, a moved deadline, or
@@ -476,15 +477,16 @@ takes back a date only when it states why. Paid, cancelled, ended, and nothing o
 check (`Statement.kt`). These state nothing:
 
 - a question, also one without a question mark ("Wurde die Rechnung bezahlt");
-- anything asked, wished, allowed, or still to come before the fact ("please make sure", "bis",
-  "veuillez", "receipt to follow", "kann kostenlos storniert werden");
+- anything asked, wished, hoped, allowed, or still to come before the fact ("please make sure",
+"bis", "veuillez", "receipt to follow", "kann kostenlos storniert werden");
 - a condition or a rule ("if", "sobald", "au cas où", "when", "es sei denn", "außer eine Vorstellung
   fällt aus", a cancellation policy);
 - anyone's case ("a booking that is cancelled", "passengers whose flight");
 - a part of the whole ("partly paid", "£50.00 is missing").
 
 A condition reaches over the rest of its sentence, a wish over its clause, so "Your booking is
-cancelled, please call us" is stated.
+cancelled, please call us" is stated. A condition after a comma that closes the sentence
+("cancelled, if you do not pay the deposit") holds the fact back too, unless it leads to a request.
 
 ## When a sender calls a visit off
 

@@ -53,7 +53,12 @@ internal fun visitsOff(
 }
 
 private fun isOffInTheSubject(words: String): Boolean =
-    !isOffForAnother(words) && (saysInASubject(words) || movesAVisit(words))
+    !isOffForAnother(words) && !isOfAnOrderOrBill(words) && (saysInASubject(words) || movesAVisit(words))
+
+/** "Order cancelled" and "Invoice cancelled" take no visit with them. */
+private fun isOfAnOrderOrBill(words: String): Boolean =
+    (ORDER_WORDS.containsMatchIn(words) || OWED_MONEY.containsMatchIn(words)) &&
+        !namesABooking(ORDER_WORDS.replace(words, " "))
 
 private fun callsAVisitOff(
     sentence: String,

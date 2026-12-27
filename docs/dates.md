@@ -273,8 +273,8 @@ call-off names its day or names none. "The July day was called off" takes only a
 day stands in the clause that calls it off, where one does. A day the sentence says stays, moves to,
 or was cancelled on is not it, and two named days give two. A day without a year is read as the
 finder reads it, and a day gone by is another day. Without a day it can mean, every event goes. In a
-later mail, one leg of a trip goes only by its day, a cancelled order takes no visit, and a mail
-that ends a plan takes none by its subject.
+later mail, one leg of a trip goes only by its day, a cancelled order or bill takes no visit, and a
+mail that ends a plan takes none by its subject.
 
 **In doubt, the older date goes** (`InDoubt.kt`). A conversation must not show a date that may be
 gone, and a sender has more ways to say so than any list holds. So in a later mail a sentence with a

@@ -51,4 +51,16 @@ class VisitOffTest {
             "Your appointment is on 12 March.",
         ).forEach { assertFalse(off(it), it) }
     }
+
+    @Test
+    fun aCancelledOrderOrBillInTheSubjectTakesNoVisit() {
+        assertFalse(off("See attached.", subject = "Order cancelled"))
+        assertFalse(off("See attached.", subject = "Invoice cancelled"))
+    }
+
+    @Test
+    fun aConditionAfterACommaLeavesTheVisit() {
+        assertFalse(off("Your appointment is cancelled, if you do not pay the deposit."))
+        assertTrue(off("Your appointment is cancelled, if you have questions please call us."))
+    }
 }

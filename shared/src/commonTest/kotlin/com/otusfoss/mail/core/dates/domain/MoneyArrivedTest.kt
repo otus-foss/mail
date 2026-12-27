@@ -178,6 +178,12 @@ class MoneyArrivedTest {
         billTakenBack("Ihre Zahlung über CHF 84.17 ist bei uns eingegangen.")
     }
 
+    @Test
+    fun aHopeOrAConditionThatClosesTheSentenceIsNoPayment() {
+        billStays("I hope your invoice has been paid.", "Your invoice is paid, if the transfer goes through.")
+        billTakenBack("Your invoice has been paid.")
+    }
+
     private fun takesTheBillBack(text: String): Boolean =
         withdrawals("Hello", listOf(text), LocalDate(2027, 1, 12)).any { it.kind == DateKind.Due }
 
