@@ -144,6 +144,7 @@ internal class ListStates(
                 behavior::avatarOptions,
                 mailScope,
                 dates,
+                services.host.networkReturns,
                 recent,
                 ownSearch,
             )

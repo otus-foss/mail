@@ -22,6 +22,7 @@ import com.otusfoss.mail.feature.inbox.domain.MailSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -38,6 +39,7 @@ class InboxFeedState(
     private val avatarOptions: () -> AvatarOptions = { avatarOptions(websiteIcons = true) },
     defaultScope: MailScope = MailScope.Inbox,
     private val dates: () -> DateFormatter = { DateFormatter() },
+    networkReturns: StateFlow<Int>? = null,
     recent: RecentLists = RecentLists(),
     private val ownSearch: InboxSearch? = null,
 ) : EditedList {
@@ -96,6 +98,7 @@ class InboxFeedState(
 
     /** Shown when some accounts could not be loaded; messages from the others remain. */
     val notice: String? get() = notices.shown
+    private val nextPage = NextPage(source, networkReturns)
     private var job: Job? = null
     private var request = 0
     private var autoPages = 0
@@ -193,17 +196,15 @@ class InboxFeedState(
     /** Loads more of what the server finds, then the next page of each mailbox that has more. */
     fun loadMore() = if (lists && !search.hasMore) listMore() else search.more(mailScope, query)
 
-    /** Does nothing while a load of the same rows runs. */
+    /** Does nothing while a load of the same rows runs, but ends the wait of a next page; see [NextPage]. */
     private fun listMore() {
+        if (listLoadingMore) nextPage.askNow()
         if (!listHasMore || listLoading || listLoadingMore) return
         listLoadingMore = true
-        start(onEnd = { listLoadingMore = false }) { source.more(it.scope, it.query) }
+        start(onEnd = { listLoadingMore = false }) { nextPage.load(it, messages.size) }
     }
 
-    /**
-     * Replaces any running load with [fetch], whose snapshot shows only while it is the newest
-     * load; a fetch that has none shows its own. [onEnd] runs when it ends, unless a newer load replaced it.
-     */
+    /** Replaces any running load with [fetch], which gives null when it shows its own. [onEnd] runs unless replaced. */
     private fun start(
         onEnd: () -> Unit,
         fetch: suspend CoroutineScope.(FeedLoad) -> InboxSnapshot?,
@@ -293,8 +294,6 @@ class InboxFeedState(
             isCurrent: () -> Boolean,
         ) = avatars.resolve(found, avatarOptions(), isCurrent) { edit -> rows.messages = messages.map(edit) }
 
-        override fun storageFailed(storage: InboxStorage) {
-            notices.show(storage.notice)
-        }
+        override fun storageFailed(storage: InboxStorage) = notices.show(storage.notice)
     }
 }
