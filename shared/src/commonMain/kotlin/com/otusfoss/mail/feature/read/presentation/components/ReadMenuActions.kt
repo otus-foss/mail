@@ -130,11 +130,11 @@ internal class ReadMenuActions(
 
             is ReadMenuEntry.WhyCategory -> {
                 val label = "Why is this in ${entry.category.label}?"
-                sheetItem(label, Res.drawable.symbol_all_inbox, ReadSheet.Category, sorted)
+                sheetItem(label, Res.drawable.symbol_all_inbox, ReadSheet.Category(row.sender), sorted)
             }
 
             ReadMenuEntry.CategorizeSender -> {
-                sheetItem("Categorize sender", Res.drawable.symbol_label, ReadSheet.Category, sorted)
+                sheetItem("Categorize sender", Res.drawable.symbol_label, ReadSheet.Category(page.sender), sorted)
             }
         }
 

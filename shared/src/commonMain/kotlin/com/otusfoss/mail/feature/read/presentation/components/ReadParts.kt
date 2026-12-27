@@ -182,8 +182,8 @@ internal fun ReadSheets(
             PeopleSheet(sheet.people, onPick = { state.sheet = ReadSheet.Person(it) }, onDismiss = dismiss)
         }
 
-        ReadSheet.Category -> {
-            read.services.categories?.let { CategorySheet(row, it, dismiss) }
+        is ReadSheet.Category -> {
+            read.services.categories?.let { CategorySheet(row, it, sheet.sender, dismiss) }
         }
 
         is ReadSheet.Date -> {

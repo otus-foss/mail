@@ -40,8 +40,10 @@ sealed interface ReadSheet {
         val people: List<Participant>,
     ) : ReadSheet
 
-    /** Why the Inbox shows the conversation where it does, and where its sender's mail goes. */
-    data object Category : ReadSheet
+    /** Why the Inbox shows the conversation where it does, and where [sender]'s mail goes. */
+    data class Category(
+        val sender: MailSender,
+    ) : ReadSheet
 
     /** Where the date on the line came from, and what can be done with it. */
     data class Date(
