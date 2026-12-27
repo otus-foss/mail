@@ -28,7 +28,10 @@ and `--serve` starts the server and waits, without tests.
 | `cyrus` | The Cyrus IMAP test server, as a Docker container. | 127.0.0.1:38280 |
 
 Each run starts from an empty server with made-up `example.org` accounts, and removes its server
-or container at the end. The script writes one line per test to
+or container at the end. A container's name is shared by every checkout on the machine, so a second
+run of the same server stops with Docker's "name is already in use". After a run that was killed,
+remove its container with `docker rm -f otus-live-james` or `otus-live-cyrus`. The script writes one
+line per test to
 `build/live-servers/<server>/results.txt`, next to the server's log. It exits with 1 when a test
 failed. A test that fails because of a server or app bug stays failing.
 

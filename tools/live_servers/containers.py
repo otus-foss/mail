@@ -6,6 +6,7 @@ the machine. The images are pinned by digest.
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import shlex
@@ -54,9 +55,19 @@ for my $user (@ARGV) {
 """
 
 
+@functools.cache
+def _needs_docker_group() -> bool:
+    """Whether only the docker group reaches Docker. Rootless Docker and contexts need neither."""
+    return (
+        not os.access("/var/run/docker.sock", os.W_OK)
+        and shutil.which("sg") is not None
+        and subprocess.run(["docker", "version"], capture_output=True).returncode != 0
+    )
+
+
 def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess:
     command = ["docker", *args]
-    if not os.access("/var/run/docker.sock", os.W_OK):
+    if _needs_docker_group():
         command = ["sg", "docker", "-c", shlex.join(command)]
     return subprocess.run(command, check=check, capture_output=True, text=True)
 
@@ -67,17 +78,20 @@ class Container:
 
     def __init__(self, work: Path) -> None:
         self.work = work / self.name
-        self.container = f"otus-live-{self.name}"
 
     def __enter__(self) -> Container:
         shutil.rmtree(self.work, ignore_errors=True)
         self.work.mkdir(parents=True)
         isolated = "com.docker.network.bridge.enable_ip_masquerade=false"
         docker("network", "create", "--opt", isolated, NETWORK, check=False)
-        docker("rm", "-f", self.container, check=False)
-        options = ["--name", self.container, "--network", NETWORK, *self.options()]
+        options = ["--name", f"otus-live-{self.name}", "--network", NETWORK, *self.options()]
+        # A taken name fails here, so another run's container is never stopped.
+        created = docker("create", *options, self.image, check=False)
+        if created.returncode:
+            raise RuntimeError(created.stderr.strip())
+        self.container = created.stdout.strip()
         try:
-            docker("run", "-d", *options, self.image)
+            docker("start", self.container)
             self.provision()
         except BaseException:
             # Python skips __exit__ when __enter__ fails.

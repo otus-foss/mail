@@ -34,7 +34,8 @@ class LiveServerCleanupTests(unittest.TestCase):
 
         def docker(*args, check=True):
             commands.append(args)
-            return subprocess.CompletedProcess(args, 0, stdout="why it failed", stderr="")
+            output = {"create": "c0ffee\n", "logs": "why it failed"}.get(args[0], "")
+            return subprocess.CompletedProcess(args, 0, stdout=output, stderr="")
 
         with (
             patch.object(containers, "docker", docker),
@@ -43,11 +44,46 @@ class LiveServerCleanupTests(unittest.TestCase):
         ):
             self.fail("The server did not start")
 
-        started = next(index for index, command in enumerate(commands) if command[0] == "run")
+        started = commands.index(("start", "c0ffee"))
         after = commands[started + 1 :]
-        self.assertIn(("rm", "-f", "otus-live-failing"), after)
+        self.assertIn(("rm", "-f", "c0ffee"), after)
         self.assertIn(("network", "rm", containers.NETWORK), after)
         self.assertEqual("why it failed", (self.work / "failing/server.log").read_text())
+
+    def test_a_second_run_leaves_the_first_ones_container_alone(self):
+        commands = []
+
+        def docker(*args, check=True):
+            commands.append(args)
+            taken = args[0] == "create"
+            return subprocess.CompletedProcess(args, int(taken), stdout="", stderr="name in use")
+
+        with (
+            patch.object(containers, "docker", docker),
+            self.assertRaisesRegex(RuntimeError, "name in use"),
+            FailingContainer(self.work),
+        ):
+            self.fail("The server did not start")
+
+        self.assertEqual(["network", "create"], [command[0] for command in commands])
+
+    def test_docker_runs_directly_where_the_daemon_answers_without_the_group(self):
+        ran = []
+
+        def run(command, **_):
+            ran.append(command)
+            return subprocess.CompletedProcess(command, 0)
+
+        containers._needs_docker_group.cache_clear()
+        self.addCleanup(containers._needs_docker_group.cache_clear)
+        with (
+            patch.object(containers.os, "access", return_value=False),
+            patch.object(containers.shutil, "which", return_value="/usr/bin/sg"),
+            patch.object(containers.subprocess, "run", run),
+        ):
+            containers.docker("ps")
+
+        self.assertEqual(["docker", "ps"], ran[-1])
 
     def test_a_stalwart_that_never_answers_is_stopped(self):
         process = MagicMock()
