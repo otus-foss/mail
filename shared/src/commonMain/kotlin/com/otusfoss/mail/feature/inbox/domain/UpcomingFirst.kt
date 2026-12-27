@@ -3,8 +3,8 @@ package com.otusfoss.mail.feature.inbox.domain
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.RowPlacement
-import com.otusfoss.mail.core.messages.domain.lastReceived
-import com.otusfoss.mail.core.messages.domain.listedAt
+import com.otusfoss.mail.core.messages.domain.lastMoment
+import com.otusfoss.mail.core.messages.domain.listedMoment
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
 
@@ -24,9 +24,9 @@ internal fun MailDate.placement(
     shows: MailDate? = null,
 ): RowPlacement = RowPlacement(day.atTime(time ?: MIDNIGHT), upcoming = true, dated, shows, wholeDay = time == null)
 
-internal val newestFirst = compareByDescending<MailMessage> { it.listedAt }
+internal val newestFirst = compareByDescending<MailMessage> { it.listedMoment }
 
 private val soonestFirst =
-    compareBy<MailMessage>({ it.placedBy?.at }, { it.placedBy?.wholeDay != true }).thenByDescending { it.lastReceived }
+    compareBy<MailMessage>({ it.placedBy?.at }, { it.placedBy?.wholeDay != true }).thenByDescending { it.lastMoment }
 
 private val MIDNIGHT = LocalTime(0, 0)

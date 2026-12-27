@@ -141,6 +141,26 @@ class ConversationsTest {
     }
 
     @Test
+    fun theNewerRowLeadsInTheHourTheClockShowsTwice() {
+        val zurich = TimeZone.of("Europe/Zurich")
+
+        fun arrived(
+            id: String,
+            at: String,
+        ): MailMessage {
+            val email = email(id, 1, "inbox").copy(threadId = id, receivedAt = at)
+            return email
+                .toMessage(MailLocation("inbox", "Ada", "ada", "ada@example.org", mailboxId = "inbox"), zurich)
+                .inConversation(email, emptyList(), "inbox", view, zurich)
+        }
+        // 02:55 before the clock is set back, then 02:05 after it.
+        val earlier = arrived("before", "2026-10-25T00:55:00Z")
+        val later = arrived("after", "2026-10-25T01:05:00Z")
+
+        assertEquals(listOf("ada/after", "ada/before"), listOf(earlier, later).mergedByThread().map { it.id })
+    }
+
+    @Test
     fun aRowKnowsEveryEmailOfItsThread() {
         val message = row(second, listOf(first, second, reply, deleted))
         assertEquals(listOf("e2", "e1"), message.conversation!!.members.map { it.emailId }, "Actions stay on these")

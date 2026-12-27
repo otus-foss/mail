@@ -4,7 +4,7 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.isDated
-import com.otusfoss.mail.core.messages.domain.listedAt
+import com.otusfoss.mail.core.messages.domain.listedMoment
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.drop
@@ -87,6 +87,6 @@ private fun Reminder.hasLeft(row: MailMessage): Boolean =
 private fun List<MailMessage>.withinLoaded(loaded: InboxSnapshot): List<MailMessage> {
     // A row on top for its date can be far older than the loaded pages, and says nothing about them.
     val rows = loaded.messages.filterNot { it.isDated }
-    val end = rows.minOfOrNull { it.listedAt }.takeIf { loaded.hasMore } ?: return this
-    return filter { it.isDated || it.listedAt >= end }
+    val end = rows.minOfOrNull { it.listedMoment }.takeIf { loaded.hasMore } ?: return this
+    return filter { it.isDated || it.listedMoment >= end }
 }

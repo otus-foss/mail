@@ -12,11 +12,11 @@ import com.otusfoss.mail.core.messages.domain.FiledEmail
 import com.otusfoss.mail.core.messages.domain.MailConversation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
-import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.ReplyState
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
-import com.otusfoss.mail.core.messages.domain.lastReceived
+import com.otusfoss.mail.core.messages.domain.lastMoment
+import com.otusfoss.mail.core.messages.domain.moment
 import com.otusfoss.mail.core.messages.domain.threadKey
 import kotlinx.datetime.TimeZone
 
@@ -53,6 +53,7 @@ internal fun MailMessage.inConversation(
                     last.from?.firstOrNull().toSender(location.accountId),
                     last.to.orEmpty().map { it.toSender(location.accountId) },
                     receivedAt(last.receivedTime, zone),
+                    last.receivedTime,
                 ),
             senders =
                 counted
@@ -111,13 +112,13 @@ internal fun List<MailMessage>.mergedByThread(): List<MailMessage> =
     groupBy { it.threadKey }
         .values
         .map { rows -> rows.reduce(::merge) }
-        .sortedByDescending { it.lastReceived.sortKey }
+        .sortedByDescending { it.lastMoment }
 
 private fun merge(
     first: MailMessage,
     second: MailMessage,
 ): MailMessage {
-    val (kept, other) = if (second.received.sortKey > first.received.sortKey) second to first else first to second
+    val (kept, other) = if (second.moment > first.moment) second to first else first to second
     val conversation = kept.conversation ?: return kept
     val members = (conversation.members + other.conversation?.members.orEmpty()).distinctBy { it.emailId }
     val emails =
@@ -157,10 +158,7 @@ private fun merge(
 private fun latest(
     kept: MailConversation,
     other: MailConversation?,
-): MailConversation = other?.takeIf { it.last.received.sortKey > kept.last.received.sortKey } ?: kept
-
-private val ReceivedAt.sortKey: String
-    get() = "${date}T$time"
+): MailConversation = other?.takeIf { it.last.moment > kept.last.moment } ?: kept
 
 internal val EmailObject.boxes: Set<String>
     get() = mailboxIds.filterValues { it }.keys

@@ -77,6 +77,7 @@ data class ThreadEmail(
     val sender: MailSender,
     val to: List<MailSender>,
     val received: ReceivedAt,
+    val arrived: Instant? = null,
 )
 
 /**

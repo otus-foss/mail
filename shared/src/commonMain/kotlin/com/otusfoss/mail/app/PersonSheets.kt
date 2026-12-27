@@ -7,6 +7,7 @@ import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.lastMoment
 import com.otusfoss.mail.core.messages.domain.lastReceived
 import com.otusfoss.mail.core.messages.domain.threadKey
 import com.otusfoss.mail.core.messages.domain.within
@@ -80,7 +81,7 @@ internal fun List<MailMessage>.newestFrom(address: String): List<MailMessage> {
                     key
             }
         }.distinctBy { it.threadKey }
-        .sortedByDescending { it.lastReceived }
+        .sortedByDescending { it.lastMoment }
         .take(RECENT_SHOWN)
 }
 
