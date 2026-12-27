@@ -12,8 +12,8 @@ import com.otusfoss.mail.core.text.foldedRegex
 /** Whether this folded sentence states one of these three, or tells the reader to stay away. */
 internal fun saysSenderCallsOff(sentence: String): Boolean {
     val said = ASKS_AFTERWARDS.replace(sentence, "")
-    return !NOT_THIS_ONE.containsMatchIn(said) &&
-        (saysMustCallOff(said) || saysCannotKeep(said) || saysHadToGo(said) || saysStayAway(said))
+    return (saysMustCallOff(said) || saysCannotKeep(said) || saysHadToGo(said) || saysStayAway(said)) &&
+        !NOT_THIS_ONE.containsMatchIn(said)
 }
 
 /** "Do not come on 11 March, we are closed". Without the closing it may only say not to come by car. */
@@ -61,9 +61,9 @@ internal fun namesOurs(sentence: String): Boolean =
 
 /** "Your appointment has had to be cancelled": the visit is the subject. */
 private fun saysHadToGo(sentence: String): Boolean =
-    namesABooking(sentence) &&
+    HAD_TO_GO.findAll(sentence).any { sentence.states(it.factRange()) } &&
         !A_RULE_FOR_THE_READER.containsMatchIn(sentence) &&
-        HAD_TO_GO.findAll(sentence).any { sentence.states(it.factRange()) }
+        namesABooking(sentence)
 
 /**
  * Whether "wir" or "ich" stands in the clause of [match]: German puts the sender anywhere, but not into
