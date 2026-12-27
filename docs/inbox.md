@@ -238,6 +238,8 @@ the open message's **More actions** menu show them; see [action bar](action-bar.
   read and `$flagged` for the flag. Other keywords are untouched; turning a mark off removes the
   keyword. The open message shows the change at once. If the server refuses, the mark goes back.
   Changing the read mark refreshes the folder unread counts.
+- A conversation's flag offers **Unflag** only when an email the row lists has it, since marks reach
+  only those. A flag elsewhere in the thread still shows on the row.
 - A selection and **Mark all read** mark their messages together: one `Email/set` call per
   account for at most `maxObjectsInSet` messages, capped at 256. Only the messages the server
   refuses go back, and the folder counts refresh once.

@@ -262,6 +262,15 @@ fun MailMessage.inFolder(
     return copy(location = location.copy(mailboxIds = folders))
 }
 
+/**
+ * Whether [flag] is on for an email that marking this row changes. A row also shows the flag of an email
+ * the list does not hold, which marking the row leaves as it is.
+ */
+internal fun MailMessage.listedHasFlag(flag: MessageFlag): Boolean {
+    val listed = conversation?.members?.takeIf { flag == MessageFlag.Flagged && it.isNotEmpty() }
+    return listed?.any { flag in it.flags } ?: hasFlag(flag)
+}
+
 /** Whether [flag] is currently on for this message. */
 fun MailMessage.hasFlag(flag: MessageFlag): Boolean =
     when (flag) {
