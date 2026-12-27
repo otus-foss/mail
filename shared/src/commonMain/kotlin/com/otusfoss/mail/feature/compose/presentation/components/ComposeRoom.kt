@@ -50,6 +50,9 @@ internal class ComposeRoom(
     /** How far down the page its files start, in pixels. */
     var filesTop = 0
 
+    /** Whether the page asks for a link's address. */
+    var linking by mutableStateOf(false)
+
     fun toggle() = if (expansion.expanded) expansion.collapse() else expansion.expandTo(GROWN_EXPANDED_STOP)
 
     /** Brings the panel back and scrolls to the files under the text. */

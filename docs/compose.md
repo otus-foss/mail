@@ -136,6 +136,10 @@ list, Numbered list, Link, and Clear formatting, with a round Send beside the ro
 place. When the formats do not fit after it, they scroll sideways and fade out at both ends. Link asks for a web address, or removes the link the cursor
 is in.
 
+The row needs the on-screen keyboard. A hardware keyboard formats with Ctrl or Cmd and B (bold), I
+(italic), K (link), Shift+8 (bulleted list), Shift+7 (numbered list), or backslash (clear formatting).
+The signature and template editors take the same keys.
+
 While text is selected, the row shows only Bold, Italic, Link, and Clear formatting, next to Send.
 Attach and the two list buttons shrink away, and the formats scroll back to their
 start. They return once the selection ends. Clear formatting removes bold, italic, and links from

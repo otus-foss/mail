@@ -51,7 +51,6 @@ internal fun ComposeBottom(
     onSchedule: () -> Unit,
     room: ComposeRoom,
 ) {
-    var linking by remember { mutableStateOf(false) }
     val now = mailToday().atTime(0, 0)
     val at = state.sendAt?.let { LocalDateFormatter.current.presetTimeLabel(it, now) }
     var showingThread by remember { mutableStateOf(false) }
@@ -73,9 +72,9 @@ internal fun ComposeBottom(
                 }
             }
         }
-        Bottom(state, actions, keyboardUp, subject, at) { linking = true }
+        Bottom(state, actions, keyboardUp, subject, at) { room.linking = true }
     }
-    if (linking) LinkSheet(state.body.selectedText, state.body::addLink) { linking = false }
+    if (room.linking) LinkSheet(state.body.selectedText, state.body::addLink) { room.linking = false }
     if (showingThread && thread != null) ThreadSheet(thread) { showingThread = false }
     val question = state.attachments.cleaning.question
     if (question != null) PhotoCleaningSheet(question, state.attachments.cleaning::answer)

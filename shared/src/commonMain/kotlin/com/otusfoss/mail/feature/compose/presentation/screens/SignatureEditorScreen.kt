@@ -24,6 +24,7 @@ import com.otusfoss.core.designsystem.mail.compose.components.EditableImage
 import com.otusfoss.core.designsystem.mail.compose.components.FormattingBar
 import com.otusfoss.core.designsystem.mail.compose.components.ResizableImage
 import com.otusfoss.core.designsystem.mail.compose.components.RichTextBody
+import com.otusfoss.core.designsystem.mail.compose.components.formattingKeys
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarMorph
 import com.otusfoss.core.designsystem.shared.input.elements.isKeyboardUp
@@ -89,7 +90,7 @@ fun SignatureEditorScreen(
                 )
                 Column(Modifier.pageSideInset()) {
                     SignatureNotice(signatures)
-                    SignatureText(editor)
+                    SignatureText(editor) { linking = true }
                 }
             }
         }
@@ -126,9 +127,16 @@ private fun SignatureCopy(
 
 /** The text, and the images under it. */
 @Composable
-private fun SignatureText(editor: SignatureEditorState) {
+private fun SignatureText(
+    editor: SignatureEditorState,
+    onLink: () -> Unit,
+) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PageTokens.rowGap)) {
-        RichTextBody(editor.text, placeholder = "Write your signature")
+        RichTextBody(
+            editor.text,
+            placeholder = "Write your signature",
+            Modifier.formattingKeys(editor.text, onLink),
+        )
         editor.images.forEachIndexed { index, image ->
             SignatureImageView(editor, index, image)
         }
