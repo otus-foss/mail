@@ -3,10 +3,11 @@ package com.otusfoss.mail.core.text
 import com.otusfoss.mail.core.messages.domain.BIDI_CONTROLS
 
 /**
- * The lines with something on them in this text's first [maxChars] characters, as a finder of codes
- * or dates reads them: any script's digits read as 0 to 9, every space and dash is a plain one, runs
- * of spaces are one, and invisible characters, direction characters and links go. A line longer than
- * [MAX_LINE] comes in pieces, since Android's regular expressions may copy their input each time.
+ * The lines with something on them in this text's first [maxChars] characters, as a finder of codes or
+ * dates reads them: any script's digits read as 0 to 9, every space and dash is a plain one, runs of
+ * spaces are one, an accent typed apart joins its letter, and invisible characters, direction
+ * characters and links go. A line longer than [MAX_LINE] comes in pieces, since Android's regular
+ * expressions may copy their input each time.
  */
 internal fun String.plainLines(maxChars: Int): List<String> = plainRows(maxChars).map { it.text }
 
@@ -18,6 +19,7 @@ internal fun String.plainRows(maxChars: Int): List<PlainRow> {
         // A stand-in that is no space, so that a link taken out ends no cell.
         .replace(take(maxChars), LINK)
         .plainCharactersAndTabs()
+        .composed()
         .lines()
         .flatMap { line -> cutOnce.getOrPut(line) { line.rows() } }
         .filter { it.text.isNotEmpty() }

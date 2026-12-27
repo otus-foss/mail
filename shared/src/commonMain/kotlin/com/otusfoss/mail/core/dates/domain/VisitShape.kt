@@ -136,7 +136,7 @@ private fun DateLine.isTheOnlyDayAhead(
  * comes of it.
  */
 private val DAY_PART =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])\p{L}{0,12}(?:vormittag|nachmittag|morgens|abends|in the (?:morning|afternoon)|""" +
             """dans la (?:matinee|apres-midi)|in mattinata|nel pomeriggio|""" +
             """um (?:halb|viertel)(?: vor| nach)? \p{L}+|""" +

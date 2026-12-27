@@ -40,6 +40,18 @@ class UmlautSpellingDatesTest {
         )
 
     @Test
+    fun accentsSentAsCharactersOfTheirOwn() =
+        check(
+            tuesday("German", "Zahlbar bis 15. Ma\u0308rz 2027.", "Due 2027-03-15"),
+            tuesday("French", "Due date: 15 fe\u0301vrier 2027", "Due 2027-02-15"),
+            tuesday(
+                "midday",
+                "Alors on se retrouve le vendredi 29 janvier à midi devant la porte.",
+                "Event 2027-01-29",
+            ),
+        )
+
+    @Test
     fun aRenewal() =
         check(
             *spellings("Ihr Abonnement verlängert sich am 29.01.2027.", "Renewal 2027-01-29").toTypedArray(),
