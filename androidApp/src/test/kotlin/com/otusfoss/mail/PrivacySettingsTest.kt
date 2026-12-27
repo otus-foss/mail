@@ -77,7 +77,7 @@ class PrivacySettingsTest {
         assertEquals(listOf("grace@example.org"), behavior.behavior.read.allowedSenders)
         compose.onNodeWithContentDescription("Remove grace@example.org").performClick()
         compose
-            .onNodeWithText("No allowed senders yet. Show a mail's images, then tap Always.")
+            .onNodeWithText("No allowed senders yet. Open a mail's More actions, then choose Always show images.")
             .assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("0 senders").assertIsDisplayed()
