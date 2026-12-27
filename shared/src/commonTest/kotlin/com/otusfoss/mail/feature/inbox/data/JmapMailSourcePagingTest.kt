@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.DateFilter
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
@@ -78,5 +79,23 @@ class JmapMailSourcePagingTest {
             val (anchored, reloaded) = server.calls("Email/query").takeLast(2)
             assertEquals(JsonPrimitive("m2"), anchored["anchor"])
             assertEquals(JsonPrimitive(4), reloaded["limit"])
+        }
+
+    @Test
+    fun aNextPageDropsNoneOfTheOtherListsOnScreen() =
+        runTest {
+            val folders =
+                """{"id": "a", "name": "Inbox", "role": "inbox"}""" +
+                    (1..40).joinToString("") { """, {"id": "f$it", "name": "Folder $it"}""" }
+            val emails =
+                (1..50).joinToString { emailAt("in$it", 5) } + ", " + emailAt("older", 1) +
+                    (1..40).joinToString("") { ", " + emailAt("m$it", 8, "f$it") }
+            val source = FakeMailServer(folders, emails).source(adaLogins())
+            val scope = MailScope.Roles(listOf(MailboxRole.Inbox), ownFolders = true)
+            assertEquals(90, source.messages(scope).messages.size)
+
+            val next = source.more(scope, MailQuery())
+
+            assertEquals(91 to false, next.messages.size to next.hasMore)
         }
 }

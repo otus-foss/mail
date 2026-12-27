@@ -2,7 +2,10 @@ package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.mail.core.cache.CacheKind
+import com.otusfoss.mail.core.cache.CacheWrite
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.merged
@@ -15,11 +18,13 @@ import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.INBOX_AND_RECEIPTS
 import com.otusfoss.mail.testing.adaLogins
+import com.otusfoss.mail.testing.at
 import com.otusfoss.mail.testing.connections
 import com.otusfoss.mail.testing.emailAt
 import com.otusfoss.mail.testing.emailWriter
 import com.otusfoss.mail.testing.id
 import com.otusfoss.mail.testing.source
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -29,6 +34,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -80,6 +86,39 @@ class OfflineChangesTest {
             )
             assertEquals(JsonPrimitive(true), server.calls("Email/set").single().patchOf("m1")["keywords/\$seen"])
             assertTrue(changes.saved.isEmpty())
+        }
+
+    @Test
+    fun aListClosedRightAfterItsSyncSavedStillShowsWhatWaits() =
+        runTest {
+            var closing = false
+            val closed =
+                object : MailCache by cache {
+                    override suspend fun write(
+                        loginId: String,
+                        changes: CacheWrite.() -> Unit,
+                    ) {
+                        cache.write(loginId, changes)
+                        val saved = cache.read(loginId, CacheKind.Email, listOf("m1"))["m1"]
+                        // Only once the sync has saved the server's copy, which is still unread.
+                        if (!closing || saved == null || "\$seen" in saved) return
+                        closing = false
+                        throw CancellationException("The list closed")
+                    }
+                }
+            val waits = EmailChangeQueue(server.connections(store), closed, changes.typed)
+            val list = server.source(store, closed, queue = waits)
+            val message = list.messages(MailScope.Inbox, MailQuery()).messages.single()
+            server.refusedUpdates = setOf("m1")
+            server.updateRefusal = "rateLimit"
+            emailWriter(server.connections(store), closed, waits).mark(listOf(message), MessageFlag.Read, on = true)
+            server.update("m1") { it.at("keywords/\$flagged", JsonPrimitive(true)) }
+            closing = true
+
+            assertFailsWith<CancellationException> { list.messages(MailScope.Inbox, MailQuery()) }
+
+            val row = list.cached(MailScope.Inbox, MailQuery()).messages.single()
+            assertFalse(row.attributes.unread)
         }
 
     @Test

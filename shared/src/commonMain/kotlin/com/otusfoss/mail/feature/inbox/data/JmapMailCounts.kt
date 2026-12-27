@@ -1,9 +1,11 @@
 package com.otusfoss.mail.feature.inbox.data
 
+import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.JmapFilter
 import com.otusfoss.core.jmap.QueryMethod
+import com.otusfoss.core.jmap.QueryResult
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.mailAccount
@@ -28,19 +30,27 @@ internal class JmapMailCounts(
     private val zone: () -> TimeZone,
     private val clock: Clock,
 ) {
-    /** Sums each of [logins]' totals; null when none could be counted. */
+    /**
+     * Sums each of [logins]' totals; null when none could be counted. [instead] may count a login
+     * whose server finds nothing.
+     */
     suspend fun count(
         logins: List<JmapLogin>,
         scope: MailScope,
         query: MailQuery,
+        instead: suspend (loginId: String) -> Long? = { null },
     ): Long? {
         val now = clock.now()
         val totals =
             coroutineScope {
                 logins
                     .mapNotNull { login -> emailConditions(query, login.id, now, zone())?.let { login to it } }
-                    .map { (login, conditions) -> async { countLogin(login, scope, query, conditions) } }
-                    .awaitAll()
+                    .map { (login, conditions) ->
+                        async {
+                            val total = countLogin(login, scope, query, conditions)
+                            if (total == 0L) instead(login.id) ?: total else total
+                        }
+                    }.awaitAll()
             }
         return totals.filterNotNull().takeIf { it.isNotEmpty() || totals.isEmpty() }?.sum()
     }
@@ -57,11 +67,19 @@ internal class JmapMailCounts(
             if (chosen.isEmpty()) {
                 0L
             } else {
-                val conversations = chosen.any { it.listsConversations }
-                val filter = mailFilter(chosen.map { it.id }, conditions)
-                account.connection
-                    .call(QueryMethod(EmailType, account.id, filter, limit = 0, extra = count(conversations)))
-                    .total
+                lateinit var queries: List<JmapCall<QueryResult>>
+                // A query collapses conversations in all of its folders or in none, as a search does.
+                val response =
+                    account.connection.send {
+                        queries =
+                            chosen.groupBy { it.listsConversations }.map { (conversations, together) ->
+                                val filter = mailFilter(together.map { it.id }, conditions)
+                                call(
+                                    QueryMethod(EmailType, account.id, filter, limit = 0, extra = count(conversations)),
+                                )
+                            }
+                    }
+                queries.mapNotNull { response[it].total }.takeIf { it.size == queries.size }?.sum()
             }
         } catch (expected: JmapException) {
             // A login that cannot be counted leaves the others' sum.

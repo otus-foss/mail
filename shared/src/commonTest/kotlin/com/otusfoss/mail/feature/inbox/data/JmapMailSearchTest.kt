@@ -1,14 +1,25 @@
 package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.mail.MailFailure
+import com.otusfoss.mail.core.mailbox.Mailboxes
+import com.otusfoss.mail.core.messages.data.DeviceDrafts
+import com.otusfoss.mail.core.messages.data.EmailChangeQueue
+import com.otusfoss.mail.core.messages.data.WaitingMail
+import com.otusfoss.mail.core.messages.domain.Draft
+import com.otusfoss.mail.core.messages.domain.DraftFailure
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.testing.ADA_LOGIN
+import com.otusfoss.mail.testing.FakeDrafts
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.adaLogins
+import com.otusfoss.mail.testing.connections
 import com.otusfoss.mail.testing.emailAt
+import com.otusfoss.mail.testing.mailSource
 import com.otusfoss.mail.testing.source
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
@@ -109,5 +120,57 @@ class JmapMailSearchTest {
             val found = both.search(MailScope.AllMail, MailQuery(), InboxSearch(query = "lake"), limit = 50)
             assertEquals(listOf("m1", "m2", "m3"), found.ids)
             assertEquals(listOf("Grace"), found.unavailable.map { it.name })
+        }
+
+    @Test
+    fun everyScheduledSendOfAConversationIsFoundAndCounted() =
+        runTest {
+            val boxes =
+                """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "sc", "name": "Scheduled", "role": "scheduled"}"""
+            val second = emailAt("s2", 10, "sc").replace("t-s2", "t-s1")
+            val sends = FakeMailServer(boxes, emailAt("s1", 9, "sc") + ", " + second).source(adaLogins())
+
+            val found = sends.search(MailScope.AllMail, MailQuery(), InboxSearch("Hi"), 50)
+
+            assertEquals(listOf("s2", "s1"), found.ids)
+            assertEquals(2, sends.count(MailScope.AllMail, MailQuery()))
+        }
+
+    @Test
+    fun theSearchGoesPastTheServersOwnLimit() =
+        runTest {
+            val many = FakeMailServer(folders, (1..75).joinToString { emailAt("m$it", it % 24) })
+            val capped =
+                mailSource(
+                    adaConnections { body ->
+                        if ("Email/query" !in body) return@adaConnections many.answer(body)
+                        many
+                            .answer(body.replace("\"limit\":100", "\"limit\":50"))
+                            .replace("\"queryState\":", "\"limit\":50,\"queryState\":")
+                    },
+                )
+
+            val next = capped.search(MailScope.AllMail, MailQuery(), InboxSearch("Hi"), 100)
+
+            assertEquals(75 to false, next.messages.size to next.hasMore)
+        }
+
+    @Test
+    fun theCopyAWaitingDraftReplacesIsNotFound() =
+        runTest {
+            val saves = FakeDrafts().apply { failure = DraftFailure.Mail(MailFailure.Unreachable) }
+            val drafts = DeviceDrafts(saves, store = null)
+            val boxes =
+                """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "d", "name": "Drafts", "role": "drafts"}"""
+            val reply = emailAt("old", 9, "d").replace("t-old", "t-m1")
+            val remote = FakeMailServer(boxes, emailAt("m1", 8) + ", " + reply)
+            val connections = remote.connections(adaLogins())
+            val queue = EmailChangeQueue(connections, cache, store = null)
+            val mail = JmapMailSource(connections, cache, WaitingMail(queue, drafts), Mailboxes(cache))
+            drafts.save(Draft(ADA_LOGIN.id, emailId = "old", subject = "Hi updated", body = "more")).getOrThrow()
+
+            val found = mail.search(MailScope.AllMail, MailQuery(), InboxSearch("Hi"), 50)
+
+            assertEquals(listOf("m1"), found.ids)
         }
 }

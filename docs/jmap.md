@@ -60,8 +60,13 @@ Otherwise its count is the same query with `limit: 0`, `calculateTotal: true`, a
 `collapseThreads`, one per login, summed; each panel session reads each login's mailboxes once.
 A typed search is one `Email/query` per login: the scope's mailboxes joined with `OR`, the applied
 filters' conditions, and one `text`, `subject`, or `body` condition per word, so words can match
-different fields. It asks for no `calculateTotal`; a full page means there may be more. How words
-match is the server's choice (RFC 8621, section 4.4.1).
+different fields. It asks for no `calculateTotal`; a full page means there may be more, and when the
+server answers with fewer rows than asked for, the search asks on from there. How words match is the
+server's choice (RFC 8621, section 4.4.1).
+
+`collapseThreads` covers a whole query, so Scheduled, which lists each send, has a search and a count
+query of its own beside the other folders. While a draft waits on the device, Drafts is searched on
+its own too, and the server copy it replaces or discards is left out of the results.
 The From and To lines also search beyond the loaded rows as the user types: `Email/query` with a `from`, or `to` and
 `cc`, text condition and `collapseThreads`, the newest 20, then each distinct address, plus the
 address book's contacts.

@@ -1,16 +1,26 @@
 package com.otusfoss.mail.feature.inbox.data
 
+import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.messages.domain.TypeFacet
+import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.adaLogins
+import com.otusfoss.mail.testing.at
 import com.otusfoss.mail.testing.connections
+import com.otusfoss.mail.testing.emailAt
+import com.otusfoss.mail.testing.mailSource
+import com.otusfoss.mail.testing.source
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -41,5 +51,30 @@ class JmapMailCountsTest {
         runTest {
             assertEquals(2, count(MailScope.Role(MailboxRole.Scheduled)))
             assertEquals(1, count(MailScope.Inbox))
+        }
+
+    @Test
+    fun eachAccountWhoseServerIgnoresHeadersCountsItsNewslettersItself() =
+        runTest {
+            val work = JmapLogin("work", "https://work.example.org/.well-known/jmap", "ada@example.org", "Work")
+            val logins = adaLogins(work)
+            val cache = InMemoryMailCache()
+            val own = FakeMailServer("""{"id": "a", "name": "Inbox", "role": "inbox"}""", emailAt("m1", 9))
+            val other = FakeMailServer("""{"id": "b", "name": "Inbox", "role": "inbox"}""", emailAt("m1", 9, "b"))
+            own.ignoresHeaders = true
+            listOf("ada" to own, "work" to other).forEach { (login, mail) ->
+                mail.update("m1") { it.at(LIST_ID_PROPERTY, JsonPrimitive("<news.example.org>")) }
+                mail.source(logins, cache).messages(MailScope.Inbox, MailQuery(logins = setOf(login)))
+            }
+            val both =
+                mailSource(
+                    adaConnections(store = logins) { body ->
+                        if ("\"inMailbox\":\"b\"" in body) other.answer(body) else own.answer(body)
+                    },
+                    cache,
+                )
+            val newsletters = MailQuery(InboxFilters(types = setOf(TypeFacet.Newsletters)))
+
+            assertEquals(2, both.count(MailScope.Inbox, newsletters))
         }
 }

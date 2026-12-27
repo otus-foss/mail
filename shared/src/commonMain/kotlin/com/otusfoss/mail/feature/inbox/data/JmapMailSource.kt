@@ -81,10 +81,11 @@ class JmapMailSource(
         query: MailQuery,
     ): Long? {
         if (query.filters.clientOnly) return deviceCount(scope, query)
-        val total = counts.count(connections.loginsReading(scope), scope, query)
-        // A server that ignores `header` conditions finds no newsletters, so the device counts them; see cachedPages.
         val newsletters = TypeFacet.Newsletters in query.filters.types
-        return if (total == 0L && newsletters) deviceCount(scope, query) ?: total else total
+        return counts.count(connections.loginsReading(scope), scope, query) { loginId ->
+            // A server may ignore `header` conditions and find no newsletters; the device counts them, see cachedPages.
+            if (newsletters) deviceCount(scope, query.copy(logins = setOf(loginId))) else null
+        }
     }
 
     override suspend fun cached(

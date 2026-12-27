@@ -17,6 +17,7 @@ import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 import com.otusfoss.mail.core.storage.DeviceStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -86,9 +87,12 @@ class EmailChangeQueue(
     ): T =
         locks.of(loginId).withLock {
             send(loginId)
-            val result = sync()
-            cache.show(loginId, pending(loginId))
-            result
+            try {
+                sync()
+            } finally {
+                // Also when the list closed meanwhile, since the sync may have saved the server's copies.
+                withContext(NonCancellable) { cache.show(loginId, pending(loginId)) }
+            }
         }
 
     /**

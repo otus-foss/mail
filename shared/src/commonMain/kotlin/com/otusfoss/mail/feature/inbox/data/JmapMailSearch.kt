@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.toMailFailure
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.ListingPage
 import com.otusfoss.mail.core.messages.data.ServerSites
@@ -45,7 +46,7 @@ internal class JmapMailSearch(
     ): InboxSnapshot {
         val answers = coroutineScope { logins.map { login -> async { answer(login, asked) } }.awaitAll() }
         return answers
-            .mapNotNull { it.page }
+            .flatMap { it.pages }
             .toSnapshot(asked.query, answers.mapNotNull { it.failure }, logins.count { asked.query.reads(it.id) })
     }
 
@@ -62,21 +63,32 @@ internal class JmapMailSearch(
         }
     }
 
-    /** What [login] finds; null when the scope reads none of its mailboxes. */
+    /** What [login] finds; nothing when the scope reads none of its mailboxes. */
     private suspend fun page(
         login: JmapLogin,
         asked: ServerSearch,
         conditions: List<JmapFilter>,
         view: CachedView,
-    ): ListingPage<ListedRow>? {
+    ): List<ListingPage<ListedRow>> {
         val account = connections.mailAccount(login)
         val folders = mailboxes.of(account)
         val chosen = asked.scope.chosen(folders, login.id, asked.query)
-        if (chosen.isEmpty()) return null
-        val filter = mailFilter(chosen.map { it.id }, conditions + asked.search.conditions(view.zone))
+        if (chosen.isEmpty()) return emptyList()
+        // The server still holds the copies that waiting drafts replace or discard.
+        val replaced = waiting.draftsOf(login.id).mapNotNull { it.draft.emailId }.toSet()
+        // A query collapses conversations in all of its folders or in none, so those that list each email
+        // ask apart. So does Drafts while it holds a replaced copy, which would stand for its conversation.
+        val queries =
+            chosen.groupBy {
+                it.listsConversations to (replaced.isNotEmpty() && it.role == MailboxRole.Drafts)
+            }
         return cache.withAccount(login.id) { kept ->
-            val listing = found(account, kept, filter, asked, conversations = chosen.any { it.listsConversations })
-            kept.foundPage(login, folders, chosen, asked.query, listing, view)
+            queries.values.map { together ->
+                val filter = mailFilter(together.map { it.id }, conditions + asked.search.conditions(view.zone))
+                val listing = found(account, kept, filter, asked, together.first().listsConversations)
+                val current = listing.copy(ids = listing.ids - replaced)
+                kept.foundPage(login, folders, chosen, asked.query, current, view)
+            }
         }
     }
 
@@ -109,6 +121,6 @@ internal class ServerSearch(
 
 /** What one login found, or why it could not be asked; neither when the search reads none of its mail. */
 private class SearchAnswer(
-    val page: ListingPage<ListedRow>? = null,
+    val pages: List<ListingPage<ListedRow>> = emptyList(),
     val failure: UnavailableAccount? = null,
 )
