@@ -230,4 +230,16 @@ class InboxFiltersTest {
                     ),
             )
     }
+
+    @Test
+    fun editingFoldersWithoutDefaultsKeepsASearchOfAllFolders() {
+        val view = InboxFilters(allFolders = true)
+
+        fun InboxFilters.picked(edit: (InboxFilters) -> InboxFilters) =
+            edit(withDefaultFolders(emptySet())).withoutDefaultFolders(emptySet())
+
+        val spam = view.picked { it.withBin(MailboxRole.Junk, on = true) }
+        assertTrue(spam.allFolders)
+        assertEquals(view, spam.picked { it.withBin(MailboxRole.Junk, on = false) })
+    }
 }

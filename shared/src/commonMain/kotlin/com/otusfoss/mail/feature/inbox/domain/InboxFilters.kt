@@ -167,8 +167,11 @@ fun InboxFilters.withDefaultFolders(defaults: Set<FolderRef>): InboxFilters =
  */
 fun InboxFilters.withoutDefaultFolders(defaults: Set<FolderRef>): InboxFilters =
     when {
-        defaults.isEmpty() -> copy(allFolders = false)
+        // Without defaults the picker cannot turn all folders on, so a saved view's choice stays.
+        defaults.isEmpty() -> this
+
         folders == defaults -> copy(folders = emptySet(), allFolders = false)
+
         else -> copy(allFolders = folders.isEmpty())
     }
 
