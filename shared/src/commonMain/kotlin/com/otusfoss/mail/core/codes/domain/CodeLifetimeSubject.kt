@@ -58,8 +58,12 @@ private fun namesTheCode(
     return subject.namesLifetimeCode() || (subject.text in PRONOUNS && aboutCode)
 }
 
+// "Your email code" is the code; "your email is" and "the email expires" speak of the mail.
 private val ABOUT_THE_MAIL =
-    Regex("""^[^\p{L}]*(?:this|diese|dieses|cette|ce|questa|questo) (?:e-?mail|mail|message|nachricht)(?![\p{L}])""")
+    Regex(
+        """^[^\p{L}]*(?:(?:this|diese|dieses|cette|ce|questa|questo) (?:e-?mail|mail|message|nachricht)(?![\p{L}])|""" +
+            """(?:the|your) e-?mail(?= *$| (?:is|will|expires|remains|stays)(?![\p{L}])))""",
+    )
 
 private val CODE_AND_LINK =
     Regex(

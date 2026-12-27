@@ -50,7 +50,7 @@ private fun rememberShipment(
     message: MailMessage,
     look: RowLook,
 ): Shipment? {
-    val code = remember(message.subject, message.preview, message.body) { message.previewCode() }
+    val code = remember(message.subject, message.preview, message.body, message.hasListId) { message.previewCode() }
     if (code != null) return null
     val preview =
         remember(message.sender, message.subject, message.preview, message.body) {

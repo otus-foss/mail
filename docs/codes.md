@@ -31,14 +31,16 @@ one, after removing copies of the same code.
    your Facebook code"), or up to two after a word that asks to type it ("Enter 482913"). A word
    for another kind of number, such as "order", "Rechnung", or "número", between them rules it
    out. A shape also counts alone on its line, the way a code set in large type comes out, when
-   the nearer of the two lines above or the line below names a code. That line may mention a card
-   or a phone too, as "Use this code to authorize your card transaction:" does, but a line that
-   names only another kind of number rules it out.
+   the nearer of the two lines above names a code, or, when neither names a code or another kind of
+   number, the line below does. A naming line may mention a card or a phone too, as "Use this code
+   to authorize your card transaction:" does, but a line above that names only another kind of
+   number rules it out.
 
 The words are in `CodeVocabulary.kt`, in English, German, French, Spanish, Portuguese, and Dutch.
 "Code" also counts at the end of a compound ("Bestätigungscode", "verificatiecode"). Letters
 glued to digits, as in "CODE2026", are no word. Postcodes, QR codes, promo codes, and the like do
-not count, nor does "code" after such a word or before "postal" or "de descuento". A code that
+not count, nor does "code" after such a word or before "postal" or "de descuento". "Card", "sort",
+and "Kunden" rule out only the "code" after them, as in "gift card code". A code that
 could be a booking's reference, such as "ABC123", needs a word that is not about a booking or a
 confirmation, since "Confirmation code: ABC123" is usually a flight. Two groups of capitals with a
 dash ("DJZ-TLX") are no reference, so "confirmation code" names them.
@@ -61,7 +63,7 @@ says nothing about the code or names two different lifetimes, also of other thin
   a new code, and words about its arrival or a wrong entry rule them out.
 - The code must be what the lifetime speaks of: a code word, a PIN or a one-time password, "it"
   after a sentence about the code, or no subject at all ("Valid for 10 minutes"). A ticket, a pass,
-  a reservation, an offer, the mail itself ("This email is valid for"), or a link that works for a
+  a reservation, an offer, the mail itself ("This email is valid for", "The email is valid for"), or a link that works for a
   while gives the code no lifetime. "The code and link" speak of the code. A sentence that only
   warns ("Do not share it with anyone") may stand between the code and its lifetime. A warning about
   a link ("Do not share this link") moves on to the link, so an "it" after it is not the code. The

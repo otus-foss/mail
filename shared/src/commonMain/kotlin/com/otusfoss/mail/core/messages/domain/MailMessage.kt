@@ -41,6 +41,8 @@ data class MailMessage(
     val bodyTruncated: Boolean = false,
     /** The server's short plain-text preview of the message. The list loads it in place of the full body. */
     val preview: String = "",
+    /** A mailing list sent it, by its `List-Id`; such mail never carries a sign-in code. */
+    val hasListId: Boolean = false,
     /** The thread this row stands for; null for supplied messages, which list one by one. */
     val conversation: MailConversation? = null,
     /** The Inbox category the device sorted the row's email into, with why; null when it has not. */

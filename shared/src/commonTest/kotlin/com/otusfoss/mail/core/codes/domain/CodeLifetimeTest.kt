@@ -41,6 +41,15 @@ class CodeLifetimeTest {
         )
 
     @Test
+    fun theLifetimeOfTheMailIsNotTheCodes() =
+        check(
+            Lifetime("the email is", "The email is valid for 5 days.", null),
+            Lifetime("your email expires", "Your email expires in 5 days.", null),
+            Lifetime("sent to your email", "The code we sent to your email is valid for 10 minutes.", 10.minutes),
+            Lifetime("the email code", "The email code is valid for 10 minutes.", 10.minutes),
+        )
+
+    @Test
     fun otherLanguages() =
         check(
             Lifetime("German gültig für", "Der Code ist gültig für 10 Minuten.", 10.minutes),

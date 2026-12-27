@@ -81,6 +81,12 @@ internal val NOT_CODES =
         "indicação",
     )
 
+/**
+ * Words that make a "code" after them no one-time code, as in "gift card code", "sort code", or
+ * "Kundencode". After it they may only say what the code is for, so they rule out nothing there.
+ */
+internal val NOT_CODES_BEFORE = setOf("card", "sort", "kunden")
+
 /** Words that end in "code" and name no code at all. */
 internal val NOT_CODE_WORDS = setOf("decode", "decodes", "encode", "encodes", "unicode", "opcode", "opcodes", "barcode")
 

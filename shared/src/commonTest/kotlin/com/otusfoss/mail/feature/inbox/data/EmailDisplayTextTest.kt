@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.inbox.data
 
+import com.otusfoss.mail.core.codes.domain.previewCode
 import com.otusfoss.mail.core.mail.EmailAddress
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
@@ -12,6 +13,7 @@ import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 
 class EmailDisplayTextTest {
     private val hostile =
@@ -34,6 +36,15 @@ class EmailDisplayTextTest {
         assertEquals("Your account is locked", message.subject)
         assertEquals("Line one\nLine two", message.body)
         assertEquals(listOf("invoicefdp.exe", "Attachment"), message.attributes.attachments)
+    }
+
+    @Test
+    fun aRowOfListMailOffersNoSignInCode() {
+        val mail = hostile.copy(subject = "Security tips", preview = "Your verification code is 482913.")
+        val place = MailLocation("Inbox", "Ada", "work")
+
+        assertEquals("482913", mail.toMessage(place, TimeZone.UTC).previewCode()?.value)
+        assertNull(mail.copy(listId = "<news.example.org>").toMessage(place, TimeZone.UTC).previewCode())
     }
 
     @Test
