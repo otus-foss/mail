@@ -30,8 +30,12 @@ internal class NewsletterServer {
     /** The request after which the network is down; null for never. */
     var dropsAfter: Int? = null
 
-    /** The most ids one `Email/query` gives, which it then names (RFC 8620, section 5.5). */
+    /** The most ids one `Email/query` gives, which it names (RFC 8620, section 5.5) unless it cuts [silently]. */
     var maxIds = Int.MAX_VALUE
+    var silently = false
+
+    /** Whether `Email/query` counts its results when asked to. */
+    var counts = true
 
     /** The states `Email/changes` still knows, and the one the mail is in now. */
     val states = mutableSetOf("e")
@@ -63,10 +67,12 @@ internal class NewsletterServer {
         queries += arguments
         val position = arguments["position"]?.jsonPrimitive?.int ?: 0
         val limit = arguments.getValue("limit").jsonPrimitive.int
-        val found = matching(arguments.getValue("filter").jsonObject).drop(position).take(minOf(limit, maxIds))
+        val matching = matching(arguments.getValue("filter").jsonObject)
+        val found = matching.drop(position).take(minOf(limit, maxIds))
         val ids = JsonArray(found.map { it.getValue("id") })
-        val cut = if (limit > maxIds) """, "limit": $maxIds""" else ""
-        return """{"accountId": "d333333", "ids": $ids, "position": $position$cut}""" to found
+        val cut = if (limit > maxIds && !silently) """, "limit": $maxIds""" else ""
+        val total = if (counts && "calculateTotal" in arguments) """, "total": ${matching.size}""" else ""
+        return """{"accountId": "d333333", "ids": $ids, "position": $position$cut$total}""" to found
     }
 
     private fun emails(

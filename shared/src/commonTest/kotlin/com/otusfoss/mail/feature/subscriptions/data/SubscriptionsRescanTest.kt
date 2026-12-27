@@ -1,77 +1,16 @@
 package com.otusfoss.mail.feature.subscriptions.data
 
-import com.otusfoss.core.avatar.AvatarDomainResolver
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
-import com.otusfoss.mail.core.cache.MailCache
-import com.otusfoss.mail.core.mailbox.Mailboxes
-import com.otusfoss.mail.core.messages.data.ServerSites
-import com.otusfoss.mail.feature.subscriptions.domain.SubscriptionLoad
-import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.plus
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
-import kotlin.time.Instant
 
 /** Loads after the first, each compared with a scan that starts from nothing. */
-class SubscriptionsRescanTest {
-    private val server = NewsletterServer().apply { ignoresHeaders = true }
-    private val cache = InMemoryMailCache()
-    private var now = Instant.parse("2026-12-22T00:00:00Z")
-    private val clock =
-        object : Clock {
-            override fun now() = now
-        }
-    private val domains = AvatarDomainResolver { host -> host.split('.').takeLast(2).joinToString(".") }
-
-    private suspend fun load(cache: MailCache = this.cache): SubscriptionLoad =
-        JmapSubscriptions(
-            server.connections(),
-            cache,
-            Mailboxes(cache),
-            ServerSites(domains),
-            domains,
-            clock,
-        ) { TimeZone.UTC }.load().last()
-
-    private suspend fun assertSameAsAFirstLoad() = assertEquals(load(InMemoryMailCache()).rows(), load().rows())
-
-    private fun SubscriptionLoad.rows() =
-        found.map { row ->
-            listOf(
-                row.key,
-                row.name,
-                row.addresses,
-                row.leavable?.message?.emailId,
-                row.mails.map { it.message.emailId },
-            )
-        }
-
-    /** Mail [number], as many days back as its number up to a year; every third is a newsletter. */
-    private fun mail(
-        number: Int,
-        id: String = "m$number",
-        daysAgo: Int = number % 360,
-        box: String = "a",
-    ) = newsletterMail(
-        id = id,
-        day = LocalDate(2026, 12, 21).plus(-daysAgo, DateTimeUnit.DAY).toString(),
-        from = "n${number % 7}@example.org",
-        name = "News ${number % 7}",
-        leave = "https://example.org/$number".takeIf { number % 3 == 0 },
-        box = box,
-    )
-
-    private fun remove(id: String) = server.emails.removeAll { "\"id\": \"$id\"" in it }
-
+class SubscriptionsRescanTest : RescanFixture() {
     @Test
     fun aSecondLoadReadsNoMailAgain() =
         runTest {
@@ -163,52 +102,6 @@ class SubscriptionsRescanTest {
         }
 
     @Test
-    fun aServerThatCutsTheIdsIsAskedForTheRest() =
-        runTest {
-            server.emails += (0 until 250).map { mail(it) }
-            load()
-            server.maxIds = 60
-            assertSameAsAFirstLoad()
-        }
-
-    @Test
-    fun aServerWithHeaderConditionsIsAskedForNewslettersOnly() =
-        runTest {
-            server.ignoresHeaders = false
-            server.emails += (0 until 250).map { mail(it) }
-            load()
-            server.requests = 0
-            assertSameAsAFirstLoad()
-            server.requests = 0
-            load()
-            assertEquals(1, server.requests)
-        }
-
-    @Test
-    fun idsThatNameOtherMailAreReadAgain() =
-        runTest {
-            server.emails += (0 until 160).map { mail(it) }
-            load()
-            // Set up again: the ids start over, and the server happens to know the old state.
-            server.emails.clear()
-            server.emails += (0 until 160).map { mail(it + 1, id = "m$it") }
-            assertSameAsAFirstLoad()
-        }
-
-    @Test
-    fun aForgottenStateReadsAllMailAgain() =
-        runTest {
-            server.emails += (0 until 160).map { mail(it) }
-            load()
-            server.states.clear()
-            server.changed()
-            server.read.clear()
-            load()
-            assertEquals(160, server.read.size)
-            assertSameAsAFirstLoad()
-        }
-
-    @Test
     fun aScanCutOffInTheMiddleIsNotKept() =
         runTest {
             server.emails += (0 until 250).map { mail(it) }
@@ -250,6 +143,28 @@ class SubscriptionsRescanTest {
         }
 
     @Test
+    fun aReleaseFromBeforeTheKeptScanMayRunInBetween() =
+        runTest {
+            server.emails += (0 until 200).map { mail(it) }
+            load()
+            remove("m0")
+            server.emails += listOf(mail(201, "new", daysAgo = 0), mail(202, "plain", daysAgo = 0))
+            server.changed()
+            // That release replaces the newsletters and leaves the kept scan, which it does not know.
+            val older = InMemoryMailCache().also { load(it) }
+            val rows = older.readAll("ada", CacheKind.Newsletter)
+            cache.write("ada") {
+                clear(CacheKind.Newsletter)
+                rows.forEach { (id, json) -> put(CacheKind.Newsletter, id, json) }
+            }
+            server.read.clear()
+            assertSameAsAFirstLoad()
+            server.read.clear()
+            load()
+            assertEquals(emptyList(), server.read)
+        }
+
+    @Test
     fun randomHistoriesGiveWhatAFirstLoadGives() =
         runTest {
             repeat(60) { seed ->
@@ -257,6 +172,9 @@ class SubscriptionsRescanTest {
                 val kept = InMemoryMailCache()
                 server.emails.clear()
                 server.ignoresHeaders = random.nextInt(4) > 0
+                server.maxIds = if (random.nextBoolean()) 100 + random.nextInt(60) else Int.MAX_VALUE
+                server.silently = random.nextBoolean()
+                server.counts = random.nextBoolean()
                 var next = 0
                 repeat(8) {
                     repeat(random.nextInt(90)) { server.emails += mail(next++, daysAgo = random.nextInt(380)) }

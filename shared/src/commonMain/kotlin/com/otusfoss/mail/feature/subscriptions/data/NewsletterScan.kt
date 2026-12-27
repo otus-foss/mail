@@ -36,6 +36,7 @@ internal class NewsletterScan(
     private val since: Instant,
 ) {
     private val limit = minOf(PAGE, account.session.getBatch)
+    private val most = limit * MAX_PAGES
 
     /**
      * Gives [onPage] each page's emails and whether more follow. Returns the `Email` state the
@@ -61,7 +62,8 @@ internal class NewsletterScan(
      * What [read] would find, asking only for ids and for the emails that [last] did not read.
      * Null when [last] fits in one page, which [read] gets in no more requests, or when its ids may
      * name other mail by now, such as after the server was set up again: the server no longer knows
-     * its state, or gives one of its emails another date.
+     * its state, or gives one of its emails another date. Also null when the server gives no full
+     * list of ids.
      */
     suspend fun readNew(last: LastScan): LastScan? {
         if (last.received.size <= limit) return null
@@ -81,23 +83,30 @@ internal class NewsletterScan(
             }?.takeIf { last.names(it.list) }?.state
         val listed = unlessRefused { response[query] }?.takeIf { it.ids.isNotEmpty() }
         val conditions = FROM_A_LIST.takeIf { listed != null }
-        return state?.let { last.updated(it, ids(conditions, listed ?: idPage(conditions, position = 0))) }
+        val ids = state?.let { unlessRefused { ids(conditions, listed ?: idPage(conditions, position = 0)) } }
+        return ids?.let { last.updated(state, it) }
     }
 
-    /** The ids of all pages from the [first] on. A server may cut one shorter, as in [page]. */
+    /**
+     * The ids of all pages from the [first] on, up to as many pages as [read] takes. The server's
+     * total also tells of a page it cut without naming the limit; without a total, only an empty
+     * page is the end. Null when the ids end before the total.
+     */
     private suspend fun ids(
         conditions: JmapFilter?,
         first: QueryResult,
-    ): List<String> {
+    ): List<String>? {
         val ids = first.ids.toMutableList()
         var page = first
         repeat(MAX_PAGES - 1) {
-            val cut = page.limit?.let { page.ids.size >= it } ?: false
-            if (page.ids.isEmpty() || !cut || ids.size >= limit * MAX_PAGES) return ids
-            page = idPage(conditions, ids.size)
-            ids += page.ids
+            val end = minOf(page.total ?: Long.MAX_VALUE, most.toLong())
+            if (page.ids.isNotEmpty() && ids.size < end) {
+                page = idPage(conditions, ids.size)
+                ids += page.ids
+            }
         }
-        return ids
+        val endedEarly = page.ids.isEmpty() && ids.size < (page.total ?: 0)
+        return ids.takeUnless { endedEarly }
     }
 
     /**
@@ -137,14 +146,15 @@ internal class NewsletterScan(
     private fun idQuery(
         conditions: JmapFilter?,
         position: Int,
-    ) = query(conditions, position, limit * MAX_PAGES - position)
+    ) = query(conditions, position, most - position, mapOf("calculateTotal" to JsonPrimitive(true)))
 
     private fun query(
         conditions: JmapFilter?,
         position: Int,
         limit: Int,
+        arguments: Map<String, JsonPrimitive> = emptyMap(),
     ): QueryMethod {
-        val extra = mapOf("position" to JsonPrimitive(position))
+        val extra = arguments + ("position" to JsonPrimitive(position))
         return QueryMethod(EmailType, account.id, filter(conditions), NEWEST_FIRST, limit, extra)
     }
 

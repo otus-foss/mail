@@ -34,7 +34,8 @@ range, reads the ones it does not know, and drops the ones that are gone. On suc
 load of 2,000 mails takes 2 requests instead of 21. A scan that fails halfway keeps the one before it.
 A last scan of one page or less is read in full, since that takes no more requests.
 Everything is read again when the ids may no longer name the same mail: the server does not know the
-kept `Email` state, or one of up to 20 kept mails it is asked about has another date. The same goes
+kept `Email` state, or one of up to 20 kept mails it is asked about has another date. It is also
+read again when the server counts more mail than it gives ids for. The same goes
 for a release that reads other properties.
 
 The result is kept in the [mail cache](storage.md), so the page shows it at once and offline, and
