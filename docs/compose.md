@@ -151,7 +151,8 @@ bar's height, then its width, with the content blurred while the width changes.
 One line can stand above the bar while the keyboard is down (`ComposeBarLines`). It names the first file
 that keeps the mail from going out, "Budget.xlsx couldn't upload" with **Retry** or "Video.mov is too
 large" with **Remove**. Otherwise it shows once a reminder is set, "3 files, reminds Fri Nov 6" or
-"Reminds Fri Nov 6 if no reply", and opens the panel.
+"Reminds Fri Nov 6 if no reply", and opens the panel. While the keyboard hides the line, screen
+readers still hear why a file keeps the mail from going out.
 
 Send without a subject asks first: **Send** or **Add subject**, which puts the cursor in Subject.
 
