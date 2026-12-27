@@ -14,11 +14,12 @@ internal fun ImageBytes.isHeif(): Boolean {
  * zeros, and its top-level `uuid` boxes, where some cameras keep XMP, turned into empty `free`
  * boxes. Overwriting keeps every box size and item offset, so the pixels and their rotation, which
  * HEIF stores apart from EXIF, stay readable. A file with a movie box, whose tracks may carry
- * metadata of their own, or with a metadata item the cleaner cannot place, is [MalformedImage].
+ * metadata of their own, with the video of a motion photo (`mpvd`), which holds its own place, or
+ * with a metadata item the cleaner cannot place, is [MalformedImage].
  */
 internal fun heifWithoutMetadata(image: ImageBytes): ByteArray {
     val boxes = image.boxes(0, image.size)
-    if (boxes.any { it.type == "moov" }) malformed()
+    if (boxes.any { it.type == "moov" || it.type == "mpvd" }) malformed()
     val meta = boxes.firstOrNull { it.type == "meta" } ?: malformed()
     val children = image.boxes(meta.content + FULL_BOX_HEADER, meta.end)
     val items = children.firstOrNull { it.type == "iinf" }?.let { image.metadataItems(it) }.orEmpty()

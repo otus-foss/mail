@@ -9,6 +9,22 @@ import kotlin.random.Random
 val PickedFile.cleanable: Boolean get() = type.lowercase() in CLEANABLE_TYPES
 
 /**
+ * This file under the image type its first bytes show, when the picker named no type or only a
+ * general one, so such a photo is still [cleanable]. A file that cannot be read stays as it is.
+ */
+suspend fun PickedFile.typedByContent(): PickedFile {
+    val general = type.isBlank() || type == GENERIC_TYPE || type == "*/*" || type.startsWith("image/")
+    if (cleanable || !general) return this
+    val shown =
+        try {
+            imageType(read())
+        } catch (expected: UploadException) {
+            null
+        }
+    return if (shown == null) this else PickedFile(name, shown, size) { read(it) }
+}
+
+/**
  * This photo without its metadata, see [withoutImageMetadata], under a random name that keeps
  * only its extension, so recipients learn neither where, when, nor with what it was taken. A
  * photo whose metadata cannot be told apart fails to read rather than going with it.
@@ -27,6 +43,7 @@ fun PickedFile.cleaned(): PickedFile {
 
 private val CLEANABLE_TYPES =
     setOf("image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif", "image/avif")
+private const val GENERIC_TYPE = "application/octet-stream"
 private const val NAME_DIGITS = 8
 private const val MAX_EXTENSION = 4
 private const val HEX = 16

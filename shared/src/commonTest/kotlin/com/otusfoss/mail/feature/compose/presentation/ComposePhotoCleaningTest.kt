@@ -90,4 +90,13 @@ class ComposePhotoCleaningTest {
             assertEquals("PXL_20261012_134501.jpg", photoName())
             assertContentEquals(photoBytes, uploaded.first())
         }
+
+    @Test
+    fun aPhotoWhoseTypeThePickerDidNotNameIsCleanedByItsBytes() =
+        runTest {
+            val unnamed = PickedFile("IMG_home.jpg", "application/octet-stream", 10) { photoBytes }
+            val cleaned = PhotoCleaningQuestion { PhotoCleaning.Always }.cleanedAsChosen(listOf(unnamed, document))
+            assertEquals(listOf("image/jpeg", "application/pdf"), cleaned.map { it.type })
+            assertContentEquals(cleanBytes, cleaned.first().read())
+        }
 }

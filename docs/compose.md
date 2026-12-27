@@ -198,8 +198,9 @@ EXIF, with GPS position, capture time, and camera model, plus XMP, IPTC, comment
 data, while pixels, color profiles, and a JPEG's orientation stay; in HEIF and AVIF the EXIF and
 XMP items are overwritten with zeros, so offsets and the image's rotation stay as they were) and under a random name such as
 `photo-3f9a2c41.jpg`. A photo cut off part way, as by an interrupted write, loses its metadata
-too and ends where its data does. One too damaged to tell its metadata apart, or an animated HEIF or AVIF, says "Couldn't
-upload" rather than going with it. **Ask each time**, the default, shows a sheet when photos are picked, with
+too and ends where its data does. So do content credentials and JFXX thumbnails. A photo the picker
+names no type for is known by its first bytes. One too damaged to tell its metadata apart, an animated HEIF or AVIF, or a HEIF motion photo, says
+"Couldn't upload" rather than going with it. **Ask each time**, the default, shows a sheet when photos are picked, with
 **Remove details** checked; closing it removes them too. **Always remove details** and **Keep
 details** attach without asking. Other files, such as GIF, attach unchanged. A file larger than this limit
 says "File is too large"; any other failure says "Couldn't upload", and tapping the chip

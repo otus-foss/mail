@@ -128,4 +128,21 @@ class ImageMetadataTest {
         assertNull(withoutImageMetadata(cut), "A cut file is never passed off as cleaned")
         assertEquals(0, withoutImageMetadata(ByteArray(0))?.size)
     }
+
+    @Test
+    fun contentCredentialsAndThumbnailsGoFromAPngAWebpAndAJpeg() {
+        val start = signature + chunk("IHDR", "size")
+        val pixels = chunk("IDAT", "pixels")
+        assertContentEquals(start + pixels, withoutImageMetadata(start + chunk("caBX", "signer") + pixels))
+
+        fun webpChunk(type: String) = type.encodeToByteArray() + bytes(2, 0, 0, 0, 7, 7)
+
+        fun webp(body: ByteArray) =
+            "RIFF".encodeToByteArray() + bytes(body.size + 4, 0, 0, 0) + "WEBP".encodeToByteArray() + body
+        val signed = webp(webpChunk("VP8 ") + webpChunk("C2PA"))
+        assertContentEquals(webp(webpChunk("VP8 ")), withoutImageMetadata(signed))
+
+        val thumbnail = segment(0xE0, "JFXX".encodeToByteArray() + bytes(0, 0x10, 9, 9))
+        assertContentEquals(jpeg(jfif, tables, scan), withoutImageMetadata(jpeg(jfif, thumbnail, tables, scan)))
+    }
 }

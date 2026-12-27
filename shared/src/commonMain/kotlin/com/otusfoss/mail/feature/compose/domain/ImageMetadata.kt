@@ -24,6 +24,18 @@ fun withoutImageMetadata(bytes: ByteArray): ByteArray? =
         null
     }
 
+/** The type of the image [bytes] hold among those [withoutImageMetadata] cleans, or null. */
+internal fun imageType(bytes: ByteArray): String? {
+    val image = ImageBytes(bytes)
+    return when {
+        image.isJpeg() -> "image/jpeg"
+        image.isPng() -> "image/png"
+        image.isWebp() -> "image/webp"
+        image.isHeif() -> "image/heif"
+        else -> null
+    }
+}
+
 private fun ImageBytes.isJpeg() = size >= JPEG_SIGNATURE_BYTES && u8(0) == JPEG_MARKER && u8(1) == JPEG_START
 
 private fun ImageBytes.isPng() =
