@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.folders.presentation
 
 import com.otusfoss.core.designsystem.mail.folders.components.RuleChipLine
 import com.otusfoss.core.designsystem.mail.folders.components.RuleChipValue
+import com.otusfoss.mail.core.text.sizeText
 import com.otusfoss.mail.feature.folders.domain.Condition
 import com.otusfoss.mail.feature.folders.domain.isSubject
 
@@ -43,7 +44,7 @@ private fun Condition.Attachment.attachmentValue(): RuleChipValue =
     )
 
 private fun Condition.Size.sizeValue(): RuleChipValue =
-    words(faint(if (over) "over " else "under "), lit(bytes.sizeText()))
+    words(faint(if (over) "over " else "under "), lit(sizeText(bytes)))
 
 private fun Condition.When.whenText(): String =
     listOfNotNull(
@@ -58,13 +59,6 @@ private fun Condition.When.whenText(): String =
         range?.let { "${if (outside) "outside " else ""}${it.start} to ${it.end}" },
     ).joinToString(" ").ifEmpty { "Any time" }
 
-private fun Long.sizeText(): String =
-    when {
-        this >= MB -> "${this / MB} MB"
-        this >= KB -> "${this / KB} KB"
-        else -> "$this bytes"
-    }
-
 /** How a negated condition reads where plain "not" in front would be clumsy, such as "doesn't contain". */
 private fun Condition.negatedValue(): RuleChipValue? =
     when (this) {
@@ -77,5 +71,3 @@ private fun Condition.negatedValue(): RuleChipValue? =
 private fun RuleChipValue.negated(): RuleChipValue = RuleChipValue(listOf(faint("not ")) + segments)
 
 private const val DAY_LETTERS = 3
-private const val KB = 1024L
-private const val MB = KB * KB

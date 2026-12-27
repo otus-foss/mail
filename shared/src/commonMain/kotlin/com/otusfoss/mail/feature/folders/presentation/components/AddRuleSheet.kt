@@ -60,7 +60,7 @@ fun AddRuleSheet(
             UiAction(if (start.editing == null) "Add" else "Save", enabled = chosen != null, onClick = {
                 when {
                     deleting -> actions.onDelete?.invoke()
-                    chosen != null -> actions.onSave(FolderRule(chosen), moveExisting && (existing ?: 0) > 0)
+                    chosen != null -> actions.onSave(FolderRule(chosen), moveExisting && existing.movable)
                 }
             }),
         leadingAction =
@@ -92,7 +92,7 @@ fun AddRuleSheet(
                 RuleSuggestionList(suggestions, chosen) { picked = it }
                 chosen?.let { RulePreview(folderName, it) }
             }
-            MoveExistingSwitch(existing, moveExisting, Modifier.sheetRowInset()) { moveExisting = it }
+            MoveExistingSwitch(existing.shown, moveExisting, Modifier.sheetRowInset()) { moveExisting = it }
         }
     }
 }

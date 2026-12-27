@@ -6,10 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_content_copy
@@ -31,7 +27,7 @@ import com.otusfoss.mail.feature.folders.presentation.RuleFolders
 import org.jetbrains.compose.resources.DrawableResource
 
 /** The actions the Rules page offers, with icon and help; each needs [needs] filled before it can be added. */
-internal enum class ActionKind(
+enum class ActionKind(
     val label: String,
     val needs: ActionInput,
     val icon: DrawableResource,
@@ -70,22 +66,36 @@ internal enum class ActionKind(
     ),
 }
 
-internal enum class ActionInput { Nothing, Folder, Text }
+enum class ActionInput { Nothing, Folder, Text }
+
+/** What the sheet of one action holds before Add or Save: the picked [kind] and the typed [text]. */
+data class ActionForm(
+    val kind: ActionKind,
+    val text: String,
+) {
+    companion object {
+        /** The form of [action], or of a new one. */
+        fun of(action: RuleAction?): ActionForm =
+            ActionForm(action?.kind ?: ActionKind.FileInto, action?.text.orEmpty())
+    }
+}
 
 /**
- * Picks or edits one action. A folder, Mark read, or Flag saves with its tap; a label or an address
- * is typed, so it has a done action. [onDelete] is null for a new action.
+ * Picks or edits one action, keeping what the user picks in [form] through [onForm]. A folder,
+ * Mark read, or Flag saves with its tap; a label or an address is typed, so it has a done action.
+ * [onDelete] is null for a new action.
  */
 @Composable
 internal fun ActionSheet(
     start: RuleAction?,
+    form: ActionForm,
+    onForm: (ActionForm) -> Unit,
     folders: RuleFolders,
     onSave: (RuleAction) -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    var kind by remember { mutableStateOf(start?.kind ?: ActionKind.FileInto) }
-    var text by remember { mutableStateOf(start?.text.orEmpty()) }
+    val (kind, text) = form
     val typed = kind.typed(text.trim())
     SheetFrame(
         if (start == null) "Add action" else "Action",
@@ -107,7 +117,7 @@ internal fun ActionSheet(
         ) {
             Column(Modifier.sheetInset(), verticalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
                 ChipRow(ActionKind.entries, kind, { it.label }, { chipSymbol(it.icon) }) {
-                    kind = it
+                    onForm(form.copy(kind = it))
                     it.instant?.let(onSave)
                 }
                 HelpLine(kind.label, listOf(kind.help), kind.examples)
@@ -115,7 +125,7 @@ internal fun ActionSheet(
                     InputField(
                         if (kind == ActionKind.Label) "Label" else "Address",
                         text,
-                        { text = it },
+                        { onForm(form.copy(text = it)) },
                         placeholder = if (kind == ActionKind.Label) "ci" else "me@example.org",
                         kind = if (kind == ActionKind.Forward) InputKind.Email else InputKind.Text,
                     )

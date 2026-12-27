@@ -9,6 +9,7 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.feature.folders.domain.MailRule
 import com.otusfoss.mail.feature.folders.domain.filing
+import com.otusfoss.mail.feature.folders.presentation.components.ActionForm
 
 /**
  * The rule a page's editor has open, and what saving and deleting it does. The editor closes at
@@ -108,7 +109,9 @@ sealed interface RulePart {
         val form: ConditionForm? = null,
     ) : RulePart
 
+    /** [form] is what the user picked so far, or null while it is as the rule has it. */
     data class Action(
         val index: Int,
+        val form: ActionForm? = null,
     ) : RulePart
 }

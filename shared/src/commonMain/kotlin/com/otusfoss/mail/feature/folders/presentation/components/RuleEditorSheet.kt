@@ -69,7 +69,7 @@ internal fun RuleEditorSheet(
                 if (deleting) {
                     onDelete?.invoke()
                 } else if (rule != null) {
-                    onSave(rule, open.moveExisting && (existing ?: 0) > 0)
+                    onSave(rule, open.moveExisting && existing.movable)
                 }
             },
         leadingAction =
@@ -95,7 +95,7 @@ internal fun RuleEditorSheet(
                 val notes = listOfNotNull(note, check.text())
                 EditorBody(draft, folders::name, notes, { open.draft = it }, { open.part = it })
             }
-            MoveExistingSwitch(existing, open.moveExisting, Modifier.sheetRowInset()) { open.moveExisting = it }
+            MoveExistingSwitch(existing.shown, open.moveExisting, Modifier.sheetRowInset()) { open.moveExisting = it }
         }
         // Opened from the editor's content, a part's sheet shows as a page of this one.
         open.part?.let { PartSheet(it, open, folders, suggest) }
@@ -131,8 +131,11 @@ private fun PartSheet(
 
         is RulePart.Action -> {
             val at = editing.index
+            val action = draft.actions.getOrNull(at)
             ActionSheet(
-                draft.actions.getOrNull(at),
+                action,
+                editing.form ?: ActionForm.of(action),
+                onForm = { open.part = editing.copy(form = it) },
                 folders,
                 onSave = { save(draft.copy(actions = draft.actions.replacedAt(at, it))) },
                 onDelete =
