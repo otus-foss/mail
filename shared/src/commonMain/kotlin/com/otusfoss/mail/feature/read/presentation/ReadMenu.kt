@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.messages.domain.isOwn
 import com.otusfoss.mail.core.messages.domain.otherReply
 import com.otusfoss.mail.core.messages.domain.replyAction
 import com.otusfoss.mail.core.messages.domain.shownName
+import com.otusfoss.mail.core.messages.presentation.actions.waitsInScheduled
 import com.otusfoss.mail.core.messages.presentation.detail
 import com.otusfoss.mail.feature.read.domain.Participant
 
@@ -85,7 +86,7 @@ sealed interface ReadMenuEntry {
 
     data object Print : ReadMenuEntry
 
-    /** Deletes only the page's message; offered on older pages of a conversation. */
+    /** Deletes only the page's message; offered on older pages of a conversation, unless it waits to be sent. */
     data object DeleteThisMessage : ReadMenuEntry
 
     /** Shows remote images in all mail from the sender. [sender] names them where no heading does. */
@@ -178,7 +179,8 @@ private fun ReadPage.messageEntries(): List<ReadMenuEntry> =
         category?.let { add(ReadMenuEntry.WhyCategory(it.category)) }
         add(ReadMenuEntry.Print)
         if (imagesBlocked && !newsletter && !fromUser) add(ReadMenuEntry.AlwaysShowImages(senderName))
-        if (thread && index > 0) add(ReadMenuEntry.DeleteThisMessage)
+        // Deleting a mail that waits to be sent would leave its send running.
+        if (thread && index > 0 && !message.waitsInScheduled) add(ReadMenuEntry.DeleteThisMessage)
         if (!thread) peopleEntry?.let(::add)
     }
 
