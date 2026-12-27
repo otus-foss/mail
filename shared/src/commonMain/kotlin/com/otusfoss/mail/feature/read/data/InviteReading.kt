@@ -26,7 +26,8 @@ internal fun InviteLookup.invite(
     now: LocalDateTime,
     zone: TimeZone,
 ): Invite? {
-    val current = file.current
+    val current = file.invitedDate(file.current)
+    val before = file.stored?.takeIf { file.brings }?.let(file::invitedDate)
     val stored = file.stored
     val time = current.time(zone)
     val target = calendar
@@ -34,7 +35,7 @@ internal fun InviteLookup.invite(
     val kind =
         when {
             file.cancelled -> InviteKind.Cancelled
-            time.end < now && !current.repeats -> InviteKind.Over
+            time.end < now && !file.current.repeats -> InviteKind.Over
             file.asksForAnswer -> InviteKind.Invitation
             else -> InviteKind.Event
         }
@@ -43,7 +44,7 @@ internal fun InviteLookup.invite(
         current.title.displayLine(),
         current.place?.displayLine(),
         time,
-        movedFrom = stored?.takeIf { file.brings }?.time(zone)?.takeIf { it.start != time.start },
+        movedFrom = before?.time(zone)?.takeIf { it.start != time.start },
         elsewhere = current.elsewhere(time, zone),
         repeat = current.repeat(),
         organizer = current.organizerName(),
