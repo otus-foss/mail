@@ -45,7 +45,8 @@ internal class RuleScripts(
         scriptId: String,
     ): String? {
         val scripts = list(account)
-        if (!support.runsBesideReply(scripts.list)) return null
+        // Another app started a script of its own, which stays.
+        if (!support.runsBesideReply(scripts.list) || scripts.list.runsOther(scriptId)) return null
         // Planned as if the script ran, also when the server just stopped it.
         val running = scripts.list.map { it.copy(isActive = it.id == scriptId) }
         val planned = planScript(running, support) { download(account, it, support) }
@@ -54,7 +55,7 @@ internal class RuleScripts(
         val runs =
             when {
                 planned == null || target == null -> false
-                planned.includedManaged -> target.isActive || activate(account, target.id)
+                planned.includedManaged -> target.isActive || activate(account, target.id, replacing = scriptId)
                 else -> storeWithManaged(account, support, scripts.state, planned.copy(target = target))
             }
         return target?.id.takeIf { runs }
@@ -71,11 +72,19 @@ internal class RuleScripts(
         return built is BuiltScript.Ready && !built.editedElsewhere && store(account, built) == RuleOutcome.Saved
     }
 
-    /** Has the server run the stored script [scriptId] in place of the one that runs now. */
+    /**
+     * Has the server run the stored script [scriptId] in place of the one that runs now, unless that
+     * is a script with rules other than [replacing], which another app has started meanwhile.
+     */
     suspend fun activate(
         account: MailAccount,
         scriptId: String,
-    ): Boolean = account.connection.call(scriptActivation(account.id, scriptId)).firstError == null
+        replacing: String = scriptId,
+    ): Boolean {
+        val scripts = list(account)
+        if (scripts.list.runsOther(replacing)) return false
+        return account.connection.call(scriptActivation(account.id, scriptId, scripts.state)).firstError == null
+    }
 
     /** Saves the rules [edit] makes from the current ones, read again so no caller can skip the guards. */
     suspend fun write(
@@ -174,6 +183,9 @@ internal class RuleScripts(
         val SCRIPT_PROPERTIES = listOf("id", "name", "blobId", "isActive")
     }
 }
+
+private fun List<SieveScriptObject>.runsOther(scriptId: String): Boolean =
+    runningRules.let { it != null && it.id != scriptId }
 
 private suspend fun download(
     account: MailAccount,

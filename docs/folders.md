@@ -473,6 +473,8 @@ include first, even without any rules in it. `SieveRulesBesideReply` does this t
 and never replaces a block from a newer Mail or one edited elsewhere. A block that already has the
 include is not written again. After the reply is on, Mail reads the scripts once more. If the rules
 stopped, it starts them again, and if it can't, it turns the reply off and starts them without it.
+It never starts them over a script with rules that another app started meanwhile, and each
+activation names the state the scripts were read in.
 
 ### Migration from the old Rules page
 

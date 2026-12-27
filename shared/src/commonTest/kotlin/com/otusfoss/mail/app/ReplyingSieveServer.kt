@@ -50,6 +50,9 @@ internal class ReplyingSieveServer {
 
     /** Runs before a `SieveScript/set` is answered, such as to change the scripts on another device. */
     var beforeStore: () -> Unit = {}
+
+    /** Runs once the reply was turned on, such as to start another app's script. */
+    var afterReplyOn: () -> Unit = {}
     private var state = 1
     private var uploaded = ""
 
@@ -156,6 +159,7 @@ internal class ReplyingSieveServer {
         changes += if (on) "reply on" else "reply off"
         if (on) {
             replyTurnedOn()
+            afterReplyOn()
         } else if (running == REPLY) {
             running = null
         }

@@ -59,6 +59,9 @@ server that has rules running and can't run both, because it lacks `include` or 
 script `vacation`, keeps the switch off with "Your folder rules would stop". Accounts without Sieve
 or without a running script only need the reply itself.
 
+Another app may start a script of its own while the reply is being saved. Mail then leaves that
+script running, turns the reply off again, and reports that it could not save.
+
 ## Checks
 
 - `OutOfOfficeReplyTest`, `ReplyObjectsTest`: when replies go out, ended replies, days and time
