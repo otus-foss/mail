@@ -192,6 +192,14 @@ class AlertActionsTest {
     }
 
     @Test
+    fun namesAnotherAppChoseStayOffTheRecipients() {
+        val intent =
+            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                .putExtra(Intent.EXTRA_EMAIL, arrayOf("Ruby Stein <x@stranger.example>"))
+        assertEquals(listOf(MailSender("", "x@stranger.example")), intent.mailtoDraft()?.to)
+    }
+
+    @Test
     fun aMailtoIntentTakesTheLinkAndFillsTheRestFromExtras() {
         val intent =
             Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:a@example.com?subject=Hi"))

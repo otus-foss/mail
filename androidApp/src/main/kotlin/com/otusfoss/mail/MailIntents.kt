@@ -73,8 +73,9 @@ private fun Intent.alertedMail(): AlertedMail? {
     return if (loginId != null && emailId != null) AlertedMail(loginId, emailId) else null
 }
 
+/** An extra's recipients without their display names, since the app that wrote them chose them. */
 private fun Intent.addresses(extra: String): List<MailSender> =
-    getStringArrayExtra(extra).orEmpty().flatMap(::parseRecipients)
+    getStringArrayExtra(extra).orEmpty().flatMap(::parseRecipients).map { it.copy(name = "") }
 
 /**
  * Opens Mail on the message [emailId] of [loginId], through [AlertOpenActivity]. An open Mail comes
