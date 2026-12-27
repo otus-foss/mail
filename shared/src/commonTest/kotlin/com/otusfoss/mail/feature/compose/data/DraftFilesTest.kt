@@ -115,6 +115,23 @@ class DraftFilesTest {
         }
 
     @Test
+    fun anImageComesFromTheKeptPicturesAndAnyOtherFileFromTheServer() =
+        runTest {
+            val asked = mutableListOf<String>()
+            val keeping =
+                composeMail(
+                    adaConnections(BLOB_SESSION, adaLogins(bo), server.blobs, api = server::answer),
+                    keptPicture = { blob, _ -> Result.success(byteArrayOf(7)).also { asked += blob.blobId } },
+                ).uploads
+            val image = keeping.download(AttachmentBlob("ada", "opened-0"), "image/png", 10).getOrThrow()
+            val text = keeping.download(AttachmentBlob("ada", "opened-1"), "text/plain", 10).getOrThrow()
+
+            assertContentEquals(byteArrayOf(7), image)
+            assertContentEquals("u2".encodeToByteArray(), text)
+            assertEquals(listOf("opened-0"), asked)
+        }
+
+    @Test
     fun aDownloadIsBoundedByTheLimitOfAnAttachmentAlone() =
         runTest {
             val file = AttachmentBlob("ada", "opened-0")

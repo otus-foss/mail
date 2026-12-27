@@ -185,11 +185,13 @@ class MailServices(
     }
     internal val trackForwards: Boolean get() = host.trackForwards
     internal val bodies: MessageBodies by lazy {
-        val pictures = stores.cipher?.let { EmbeddedPictures(stores.downloads, retention, it) }
         JmapMessageBodies(connections, cache, pictures, trackForwards = trackForwards, bodiesSaved = dates::bodiesSaved)
     }
+    private val pictures by lazy { stores.cipher?.let { EmbeddedPictures(stores.downloads, retention, it) } }
     private val compose: JmapComposeMail by lazy {
-        JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox, reminders.kept)
+        val waiting = stores.waiting.drafts
+        val kept = pictures?.let { it::draftPicture }
+        JmapComposeMail(connections, mailboxes, changes, cache, waiting, host.wakeOutbox, reminders.kept, kept)
     }
     internal val drafts: DeviceDrafts get() = compose.drafts
     internal val sender: DraftSender get() = compose.sender

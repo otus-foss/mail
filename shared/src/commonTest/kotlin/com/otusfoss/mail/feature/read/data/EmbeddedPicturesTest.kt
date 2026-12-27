@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.files.DownloadFolderException
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.files.StoredEntry
 import com.otusfoss.mail.core.files.StoredKey
+import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -81,6 +82,35 @@ class EmbeddedPicturesTest {
 
             pictures().keep(key, bytes)
             assertContentEquals(bytes, pictures().read(key))
+        }
+
+    @Test
+    fun aDraftPictureIsDownloadedOncePerBlobAndLeavesWithItsAccount() =
+        runTest {
+            var downloads = 0
+
+            suspend fun draw(blobId: String) =
+                pictures()
+                    .draftPicture(AttachmentBlob("ada", blobId)) { Result.success(byteArrayOf((++downloads).toByte())) }
+                    .getOrThrow()
+
+            draw("b-first")
+            assertContentEquals(byteArrayOf(1), draw("b-first"))
+            assertContentEquals(byteArrayOf(2), draw("b-replaced"))
+
+            AttachmentRetention(folder).forget("ada")
+            assertContentEquals(byteArrayOf(3), draw("b-first"))
+        }
+
+    @Test
+    fun aDraftPictureThatFailedOrIsTooLargeToShowIsNotKept() =
+        runTest {
+            val blob = AttachmentBlob("ada", "b-draft")
+            val large = ByteArray(MAX_INLINE_BYTES.toInt() + 1)
+
+            assertTrue(pictures().draftPicture(blob) { Result.failure(IllegalStateException()) }.isFailure)
+            assertContentEquals(large, pictures().draftPicture(blob) { Result.success(large) }.getOrThrow())
+            assertTrue(folder.entries().isEmpty())
         }
 
     @Test
