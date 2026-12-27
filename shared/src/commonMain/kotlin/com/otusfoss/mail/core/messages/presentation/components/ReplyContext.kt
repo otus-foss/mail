@@ -9,12 +9,15 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.isOwn
+import com.otusfoss.mail.core.messages.domain.original
 import com.otusfoss.mail.core.messages.domain.otherPeople
+import com.otusfoss.mail.core.messages.domain.replyRecipients
 import com.otusfoss.mail.core.messages.domain.shownName
 
 /**
  * Who [primary] writes to, shown beside it: the sender for Reply, everyone for Reply all, and the
- * message's recipients for Follow up. None of them is one of the user's [own] addresses.
+ * message's recipients for Follow up. None of them is one of the user's [own] addresses. A reply
+ * that goes to another address than the sender's shows that address instead.
  */
 internal fun replyContext(
     message: MailMessage,
@@ -22,12 +25,42 @@ internal fun replyContext(
     own: OwnAddresses,
 ): BarContext? {
     val everyone = message.otherPeople(own)
+    val all = primary == MailAction.ReplyAll
     return when {
-        primary == MailAction.FollowUp -> peopleContext(message.others(own, message.to + message.cc))
-        primary == MailAction.ReplyAll && everyone.size > 1 -> peopleContext(everyone)
-        primary == MailAction.Reply || primary == MailAction.ReplyAll -> personContext(message.sender)
-        else -> null
+        primary == MailAction.FollowUp -> {
+            peopleContext(message.others(own, message.to + message.cc))
+        }
+
+        primary != MailAction.Reply && !all -> {
+            null
+        }
+
+        else -> {
+            message.elsewhereContext(all, own)
+                ?: if (all && everyone.size > 1) peopleContext(everyone) else personContext(message.sender)
+        }
     }
+}
+
+/**
+ * The first address a reply goes to that isn't the sender's, and how many more get it. The address
+ * stands for itself, because its name is whatever the mail claims. Null while there is none.
+ */
+private fun MailMessage.elsewhereContext(
+    all: Boolean,
+    own: OwnAddresses,
+): BarContext? {
+    val original = original()
+    val fromSelf = isOwn(own, sender)
+    val recipients = { replyAll: Boolean -> original.replyRecipients(replyAll, fromSelf) { isOwn(own, it) } }
+    val senderKey = EmailAddressKey(sender.address)
+    val first = recipients(false).to.firstOrNull { EmailAddressKey(it.address) != senderKey } ?: return null
+    val more = recipients(all).run { to.size + cc.size } - 1
+    val avatar = chipAvatar(null, "", first.address)
+    val token = if (more > 0) BarToken.People(avatar, more + 1) else BarToken.Person(avatar)
+    val spoken = "to ${first.address}" + if (more > 0) " and $more more" else ""
+    // The domain tells the most about where a reply goes.
+    return BarContext(first.address, token, spoken, keepsEnd = true)
 }
 
 private fun peopleContext(people: List<MailSender>): BarContext? =

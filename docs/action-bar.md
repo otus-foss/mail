@@ -115,6 +115,11 @@ is a reply, its shell names who the reply goes to:
   "3 people" beside them. The count covers the sender, To, and Cc, each address once, without the
   account's own address. With one person, it shows that person as Reply does.
 
+A reply can go somewhere else than the sender's address, such as to a Reply-To. The shell then
+shows the first such address instead of a name or photo, because the mail chooses both. It shows
+the address's initials, and a "+" count of the draft's further recipients. Accessibility services
+read "Reply, to billing@example.net and 1 more". The draft asks the same rule for its recipients.
+
 Mail from a discussion list offers **Reply** to the sender in **More actions** when the bar's reply
 goes to the list. A newsletter, whose only reply goes to the sender, offers none.
 

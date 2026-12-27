@@ -12,8 +12,8 @@ import com.otusfoss.mail.core.messages.domain.accountId
 import com.otusfoss.mail.core.messages.domain.matching
 import com.otusfoss.mail.core.messages.domain.original
 import com.otusfoss.mail.core.messages.domain.recipientText
+import com.otusfoss.mail.core.messages.domain.replyRecipients
 import com.otusfoss.mail.core.messages.domain.shownName
-import com.otusfoss.mail.core.messages.domain.unlessPosingAs
 
 /**
  * The draft this request starts in [accountId]: a new message as the request fills it in, a reply
@@ -114,18 +114,11 @@ private fun OriginalMessage.reply(
     own: Set<EmailAddressKey>,
     fromSelf: Boolean = EmailAddressKey(from.address) in own,
 ): Draft {
-    val primary = if (fromSelf) to else replyTo.ifEmpty { listOf(from) }.map { it.unlessPosingAs(from) }
-    val recipients = if (all && !fromSelf) primary + to else primary
-    val kept =
-        (recipients + if (all) cc else emptyList())
-            .distinctBy { EmailAddressKey(it.address) }
-            // Mail without a From header still has a sender, with no address.
-            .filterNot { it.address.isBlank() || EmailAddressKey(it.address) in own }
-    val toAddresses = recipients.map { EmailAddressKey(it.address) }.toSet()
+    val recipients = replyRecipients(all, fromSelf) { EmailAddressKey(it.address) in own }
     return Draft(
         accountId,
-        to = kept.filter { EmailAddressKey(it.address) in toAddresses },
-        cc = kept.filterNot { EmailAddressKey(it.address) in toAddresses },
+        to = recipients.to,
+        cc = recipients.cc,
         subject = subject.prefixed(REPLY_PREFIX, replyPattern),
         quote = replyBody(),
         inReplyTo = messageIds,
