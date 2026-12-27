@@ -191,7 +191,7 @@ internal class InviteCardState(
         effects.launch {
             saving.withLock {
                 val went = turn == newest && save()
-                val now = if (went || turn != newest) null else changedMeanwhile()
+                val now = if (went || turn != newest) null else invites.changedSince(saved, source)
                 when {
                     went -> keep(edit(saved), done, shows = turn == newest)
                     turn != newest -> overtaken()
@@ -212,10 +212,6 @@ internal class InviteCardState(
         done(now)
     }
 
-    /** The invite as it is now, when the event moved or was called off since the card showed it. */
-    private suspend fun changedMeanwhile(): Invite? =
-        invites.find(source)?.takeIf { it.time != saved.time || it.kind != saved.kind }
-
     /** Takes back a refused change. An event that changed meanwhile shows as it is [now], which says why. */
     private fun goBack(
         now: Invite?,
@@ -229,3 +225,9 @@ internal class InviteCardState(
 
     private fun failed(text: String) = effects.toasts.show(ToastMessage(text))
 }
+
+/** The invite in [source] as it is now, when the event moved or was called off since it was [seen]. */
+private suspend fun Invites.changedSince(
+    seen: Invite,
+    source: InviteFile,
+): Invite? = find(source)?.takeIf { it.time != seen.time || it.kind != seen.kind }
