@@ -19,6 +19,9 @@ class FakeContactBooks(
     /** When set, requests about contacts fail as they do without a connection. */
     var offline = false
 
+    /** The `update` patches of every `ContactCard/set`, which are answered but not applied. */
+    val updates = mutableListOf<JsonObject>()
+
     /** Jordan's account in Ada's session. */
     val sharedAccount: String get() = if (studio.isEmpty()) "" else STUDIO_ACCOUNT
 
@@ -35,6 +38,7 @@ class FakeContactBooks(
             "AddressBook/changes", "ContactCard/changes" -> null
             "ContactCard/query" -> buildJsonObject { put("ids", cards.map { it.id }.toJsonArray()) }
             "ContactCard/get" -> listResult("c1", cards.filter { arguments.ids()?.contains(it.id) ?: true })
+            "ContactCard/set" -> buildJsonObject { updates += arguments.getValue("update").jsonObject }
             else -> null
         }
     }
@@ -98,4 +102,11 @@ class FakeContactBooks(
 
 /** The methods a [FakeContactBooks] answers. */
 internal val CONTACT_METHODS =
-    setOf("AddressBook/get", "AddressBook/changes", "ContactCard/query", "ContactCard/get", "ContactCard/changes")
+    setOf(
+        "AddressBook/get",
+        "AddressBook/changes",
+        "ContactCard/query",
+        "ContactCard/get",
+        "ContactCard/changes",
+        "ContactCard/set",
+    )
