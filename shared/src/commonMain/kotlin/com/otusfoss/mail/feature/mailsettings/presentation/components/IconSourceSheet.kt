@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.avatar.IconSource
 import com.otusfoss.core.avatar.bulwarkBase
+import com.otusfoss.core.designsystem.shared.input.elements.HideOverlayWindows
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.input.elements.InputKind
 import com.otusfoss.core.designsystem.shared.input.elements.InputNote
@@ -49,6 +50,7 @@ private fun BulwarkAddress(
     draft: String,
     onChange: (String) -> Unit,
 ) {
+    HideOverlayWindows()
     val unusable = draft.isNotBlank() && bulwarkBase(draft) == null
     InputField(
         "Bulwark address",
