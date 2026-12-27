@@ -100,6 +100,7 @@ internal class OutgoingMail(
                 onClose = { sentToast() },
                 durationMillis = hold,
                 swipeAction = send,
+                fixedDuration = true,
             ),
         )
     }
