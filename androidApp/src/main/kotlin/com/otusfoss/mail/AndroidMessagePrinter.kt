@@ -9,6 +9,7 @@ import android.print.PageRange
 import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -55,6 +56,18 @@ class AndroidMessagePrinter : MessagePrinter {
                     view: WebView,
                     request: WebResourceRequest,
                 ): Boolean = true
+
+                /** Android closes the app unless each view of an ended drawing process says it copes. */
+                override fun onRenderProcessGone(
+                    page: WebView,
+                    detail: RenderProcessGoneDetail,
+                ): Boolean {
+                    if (loading === page) {
+                        loading = null
+                        page.destroy()
+                    }
+                    return true
+                }
 
                 override fun onPageFinished(
                     page: WebView,
