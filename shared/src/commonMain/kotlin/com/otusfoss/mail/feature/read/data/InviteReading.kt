@@ -19,6 +19,8 @@ import com.otusfoss.mail.feature.read.domain.InviteKind
 import kotlinx.datetime.IllegalTimeZoneException
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /** The event the card is about: the date the user is invited to, or the whole event. */
 internal val InviteLookup.shown: CalendarEvent get() = file.invitedDate(file.current)
@@ -28,7 +30,7 @@ internal val InviteLookup.shown: CalendarEvent get() = file.invitedDate(file.cur
  * its time does not read or no calendar can take it.
  */
 internal fun InviteLookup.invite(
-    now: LocalDateTime,
+    now: Instant,
     zone: TimeZone,
 ): Invite? {
     val current = shown
@@ -40,7 +42,7 @@ internal fun InviteLookup.invite(
     val kind =
         when {
             file.cancelled -> InviteKind.Cancelled
-            time.end < now && !file.current.repeats -> InviteKind.Over
+            current.isOver(now, zone) && !file.current.repeats -> InviteKind.Over
             file.asksForAnswer -> InviteKind.Invitation
             else -> InviteKind.Event
         }
@@ -94,6 +96,19 @@ internal fun InviteLookup.dayEvents(
 }
 
 internal fun CalendarEvent.time(zone: TimeZone): EventTime? = period(zone)?.let { EventTime(it.start, it.end, allDay) }
+
+/**
+ * Whether this event ended before [now]. Whole days and a time without a zone are on the clock of
+ * [zone]. Any other ends at a moment, which a local end cannot name when that hour comes twice.
+ */
+private fun CalendarEvent.isOver(
+    now: Instant,
+    zone: TimeZone,
+): Boolean {
+    val clock = if (timeZone == null || allDay) zone else TimeZone.UTC
+    val end = period(clock)?.end ?: return false
+    return end < now.toLocalDateTime(clock)
+}
 
 /** The event's own clock when it reads differently from the device's, [time], in [zone]. */
 private fun CalendarEvent.elsewhere(

@@ -26,7 +26,6 @@ import com.otusfoss.mail.feature.read.domain.InviteFile
 import com.otusfoss.mail.feature.read.domain.InviteKind
 import com.otusfoss.mail.feature.read.domain.Invites
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -47,7 +46,7 @@ class JmapInvites(
             val account = account(source) ?: return null
             val lookup = account.lookup(source) ?: return null
             val here = zone()
-            val invite = lookup.invite(now().toLocalDateTime(here), here) ?: return null
+            val invite = lookup.invite(now(), here) ?: return null
             if (invite.time.allDay) return invite
             // An invite can be answered without its day, so a server that cannot list one still shows it.
             val day = jmapCallOr(null) { account.eventsOn(invite.time.start.date, invite.time.end.date, here) }

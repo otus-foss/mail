@@ -175,6 +175,19 @@ class JmapInviteRulesTest {
                 conditions.firstNotNullOfOrNull { one -> one[bound]?.jsonPrimitive?.content }
             }
 
+    @Test
+    fun anEventStillRunningInTheHourThatComesTwiceIsNotOver() =
+        runTest {
+            // Ends at 1:45 UTC, shown as 2:45 after the clocks went back. At 0:55 UTC it is 2:55 before that.
+            val server = FakeCalendarServer(fileEvent(start = "2027-10-31T02:15:00", duration = "PT1H30M"))
+            val running =
+                JmapInvites(server.connections, { Instant.parse("2027-10-31T00:55:00Z") }) {
+                    TimeZone.of("Europe/Zurich")
+                }
+
+            assertEquals(InviteKind.Event, running.find(source("ruby@example.org"))?.kind)
+        }
+
     private companion object {
         const val NEWER = """"sequence":1,"""
     }
