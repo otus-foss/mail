@@ -131,7 +131,7 @@ class JmapNewMailChecker(
         // a login too far behind starts again from now, as one whose state the server forgot. Any of
         // its alerts may have changed, so each is looked at.
         val pages =
-            account.emailChangePages(since, MAX_CHANGES, upTo = MAX_BEHIND)
+            account.emailChangePages(since, MAX_CHANGES)
                 ?: return startFromNow(account, mailboxes.handledAlerts(account, showing, alertRules))
         val listed = pages.flatMap { it.created + it.updated + it.destroyed }.toSet()
         // Mail listed as created has an alert when a check posted it and could not save its state.
@@ -220,11 +220,8 @@ class JmapNewMailChecker(
     )
 
     private companion object {
-        /** The changes of an everyday check, which its pages are sized to. */
-        const val MAX_CHANGES = 10_000
-
         /** Changes are only ids, so a check reads them all up to this many, to reach the newest mail. */
-        const val MAX_BEHIND = 200_000
+        const val MAX_CHANGES = 50_000
 
         /** After a long time offline, only the latest messages are worth a notification. */
         const val MAX_FETCHED = 50
