@@ -81,8 +81,9 @@ whether the sender can be trusted.
    bitten um Geduld bis". In every language, what a request wants kept, left free, or done by nobody
    goes on until the day and is not due on it. A paper needed back, "ich ersuche um" and an Italian
    command with its object ("rispediscilo") ask. "You can pay …" after a question instructs and
-   answers nothing. A purpose ("so the kitchen can order") belongs to nothing that is asked, and a
-   request does not reach past a semicolon. A parted German verb may end past a comma ("bis Freitag
+   answers nothing. A purpose ("so the kitchen can order", and any "so that") belongs to nothing that
+   is asked, and a request does not reach past a semicolon, in either order. "Pay for your order"
+   speaks of an order that is placed and lures nobody. A parted German verb may end past a comma ("bis Freitag
    wieder mit"). A questionnaire counts when the mail says what cannot happen without it, or asks to
    have it handed back and seeks no opinion and offers no prize. These ask nothing:
    - "please note that" and its likes, and a day until which the sender stays closed;

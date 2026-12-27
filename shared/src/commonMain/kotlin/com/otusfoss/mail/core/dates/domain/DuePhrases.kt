@@ -152,7 +152,7 @@ private val AMOUNT = wholeWords(listOf("amount due", "balance due"))
 /** What before "by" or "bis" makes it a booking, an offer's end or a period. */
 private val NO_DEADLINE =
     wholeWords(
-        listOf("order", "book", "buy", "bestellen(?: sie)?", "commandez", "ordina", "gültig", "valid") +
+        listOf(TO_ORDER, "book", "buy", "bestellen(?: sie)?", "commandez", "ordina", "gültig", "valid") +
             listOf("valable", "valido", "geöffnet", "open") +
             listOf("zeitraum", "period", "periode", "periodo"),
     )
