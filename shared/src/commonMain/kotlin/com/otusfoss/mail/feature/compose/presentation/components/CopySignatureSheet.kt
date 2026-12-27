@@ -1,6 +1,9 @@
 package com.otusfoss.mail.feature.compose.presentation.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.shared.controls.components.SegmentedToggle
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
+import com.otusfoss.core.designsystem.shared.controls.elements.fadeEdges
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
@@ -73,13 +77,16 @@ internal fun CopySignatureSheet(
             color = OtusColors.text2,
             fontSize = TypeScale.label,
         )
-        others.forEach { identity ->
-            val chosen = if (direction == FROM) source?.key == identity.key else identity.key in targets
-            SignatureCopyRow(identity, chosen, multiple = direction == TO) {
-                if (direction == TO) {
-                    targets = if (identity.key in targets) targets - identity.key else targets + identity.key
-                } else {
-                    source = identity
+        val scroll = rememberScrollState()
+        Column(Modifier.weight(1f, fill = false).fadeEdges(scroll).verticalScroll(scroll)) {
+            others.forEach { identity ->
+                val chosen = if (direction == FROM) source?.key == identity.key else identity.key in targets
+                SignatureCopyRow(identity, chosen, multiple = direction == TO) {
+                    if (direction == TO) {
+                        targets = if (identity.key in targets) targets - identity.key else targets + identity.key
+                    } else {
+                        source = identity
+                    }
                 }
             }
         }
