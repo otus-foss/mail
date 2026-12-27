@@ -16,11 +16,11 @@ on:
 permissions:
   contents: read
 
-# Each kind of event gets its own group. Most events start a run that skips every job, such as an
-# unlabeled push, and that run must not cancel a real one started by another kind of event. Runs on
-# main never cancel each other, so every merge gets its own result.
+# Each kind of event and each label gets its own group. Many events start a run that skips every job,
+# such as an unrelated label, and that run must not cancel a real one. Each push to main has its own
+# group too, because a group keeps only one waiting run.
 concurrency:
-  group: quality-${{ github.workflow }}-${{ github.ref }}-${{ github.event.action }}
+  group: quality-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || github.event.action }}-${{ github.event.label.name }}
   cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:

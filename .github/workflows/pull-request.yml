@@ -10,9 +10,10 @@ on:
 permissions:
   contents: read
 
-# Each kind of event gets its own group, so a run that skips everything cannot cancel a real one.
+# Each kind of event and each label gets its own group, so a run that skips everything cannot cancel
+# a real one.
 concurrency:
-  group: pull-request-${{ github.event.pull_request.number }}-${{ github.event.action }}
+  group: pull-request-${{ github.event.pull_request.number }}-${{ github.event.action }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 jobs:
