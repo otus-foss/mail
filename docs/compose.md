@@ -90,7 +90,7 @@ tap on it brings the panel back. The bar stays bright, so the user can send from
   into the text to edit, with the cursor behind it, and Backspace in an empty line removes the
   last chip. A save counts an address that is still text, so a draft closed while one is being
   edited keeps it. Typing two or more characters suggests people from JMAP contacts and from the From
-  and To of the account's newest matching mail (`JmapAddressBook`). Write loads both lists when it
+  and To of the account's newest matching mail outside Trash and Spam (`JmapAddressBook`). Write loads both lists when it
   opens, so the first letters find people at once. Lists older than five minutes still answer
   while new ones load. The suggestions end above the formatting bar and scroll. With a hardware
   keyboard, the arrow keys mark one, Enter or Tab adds it, and Escape closes the list. The people

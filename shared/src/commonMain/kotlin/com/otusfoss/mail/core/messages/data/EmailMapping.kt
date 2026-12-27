@@ -87,6 +87,12 @@ internal fun EmailAddress?.toSender(accountId: String): MailSender {
     return MailSender(this?.name?.displayLine()?.ifBlank { null } ?: address, address, accountId)
 }
 
+/** A sender read outside a row, as of a contact card, cleaned as a row's is. A missing name stays blank. */
+internal fun cleanSender(
+    name: String?,
+    address: String,
+): MailSender = MailSender(name.orEmpty().displayLine(), address.displayAddress())
+
 private fun MailSender.withBrand(
     authenticationResults: List<String>?,
     serverSite: String,

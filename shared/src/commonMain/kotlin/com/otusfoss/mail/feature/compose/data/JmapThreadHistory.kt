@@ -8,7 +8,8 @@ import com.otusfoss.mail.core.mail.receivedTime
 import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.data.threadEmails
-import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.data.toSender
+import com.otusfoss.mail.core.messages.domain.displayText
 import com.otusfoss.mail.feature.compose.domain.ThreadHistory
 import com.otusfoss.mail.feature.compose.domain.ThreadMessage
 import kotlinx.datetime.TimeZone
@@ -44,15 +45,13 @@ class JmapThreadHistory(
             .sortedByDescending { received.getValue(it.id) }
     }
 
-    private fun EmailObject.threadMessage(): ThreadMessage {
-        val sender = from?.firstOrNull()
-        return ThreadMessage(
+    private fun EmailObject.threadMessage(): ThreadMessage =
+        ThreadMessage(
             id,
-            MailSender(sender?.name.orEmpty().ifBlank { sender?.email.orEmpty() }, sender?.email.orEmpty()),
+            from?.firstOrNull().toSender(accountId = ""),
             receivedTime.toLocalDateTime(zone()).date,
-            preview,
+            preview.displayText(),
         )
-    }
 
     private companion object {
         val PROPERTIES = listOf("id", "from", "receivedAt", "preview", "keywords")

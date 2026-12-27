@@ -201,7 +201,7 @@ class MailServices(
     internal val outbox: MailOutbox get() = outgoing.outbox
     internal val identities: JmapIdentities by lazy { JmapIdentities(connections) }
     internal val threads: ThreadHistory by lazy { JmapThreadHistory(connections) }
-    internal val addressBook: AddressBook by lazy { JmapAddressBook(connections) }
+    internal val addressBook: AddressBook by lazy { JmapAddressBook(connections, mailboxes) }
     internal val contacts: ContactRepository by lazy { JmapContactRepository(connections, cache) }
 
     /** Each login's recent mail, for the people the user deals with most. */

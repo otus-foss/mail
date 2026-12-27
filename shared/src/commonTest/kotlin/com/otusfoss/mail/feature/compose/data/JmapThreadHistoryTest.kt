@@ -45,6 +45,16 @@ class JmapThreadHistoryTest {
         }
 
     @Test
+    fun hiddenAndReversingCharactersDoNotShow() =
+        runTest {
+            val hidden = email("m3", "Grace \u202EHopper", "2026-10-11T09:00:00Z", "Can we\u202E move it?")
+
+            val message = history(hidden).earlier("ada", "m3").single()
+
+            assertEquals("Grace Hopper" to "Can we move it?", message.sender.name to message.preview)
+        }
+
+    @Test
     fun timesWithAndWithoutFractionsCompareAsInstants() =
         runTest {
             val emails =

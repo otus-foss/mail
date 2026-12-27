@@ -33,7 +33,7 @@ internal suspend fun MailAccount.contactCardsOrNull(limit: Int): List<MailSender
                 card.emails
                     .orEmpty()
                     .values
-                    .map { MailSender(card.name?.full.orEmpty(), it.address) }
+                    .map { cleanSender(card.name?.full, it.address) }
             }
         }
     } catch (expected: JmapException) {
