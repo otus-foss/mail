@@ -18,5 +18,5 @@ branch's name, else the one named after the pull request's base, else `main`. co
 the checkout needs no key.
 
 The `nightly` workflow publishes a signed APK of `main` each night that Mail or Core changes; see
-[nightly builds](nightly.md). The `quality` workflow also builds the release APK and comments its
-size against the latest nightly. Dependabot also updates the APNs bridge's base image.
+[nightly builds](nightly.md). The `quality` workflow also builds the unsigned nightly APK and comments
+the size of its files against the latest nightly's. Dependabot also updates the APNs bridge's base image.

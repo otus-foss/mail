@@ -60,7 +60,8 @@ This checks the Kotlin sources and platform bindings; it does not link or run th
 
 The `quality` workflow's `check` job runs `checkAll` as four parallel jobs: `checkTooling`,
 `checkAndroidBuild`, and `checkTests` in two shards that split the test classes by name. A fifth
-job builds the release APK, and the `apk-size` job comments its size against the latest nightly.
+job builds the unsigned nightly APK, and the `apk-size` job compares the compressed size of its files
+with the latest nightly's, leaving out the signature and the changelog.
 The `ios` job runs Swift formatting and lint plus a simulator build on macOS 15 with Xcode 26.3;
 Compose Multiplatform links symbols from the iOS 26 SDK, so Xcode 16 cannot link the app. The
 simulator build verifies compilation without device signing and targets `arm64`, matching the
