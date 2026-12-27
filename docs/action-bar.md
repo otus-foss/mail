@@ -86,9 +86,11 @@ than the link opens, a tap or a hold shows "This link opens another site" with b
   whose text has a web address of another site among other words, as in "Sign in at
   companya.example now".
 
-Email and phone links open at once. The check does not see letters of other scripts that look like
-Latin ones, text that the markup shows in reverse, or text hidden in a way that Core's rule does not
-read.
+A tapped email address or phone number opens at once. A page that goes to one without a tapped link
+shows the **Link** sheet first, as does a tapped one with neither text nor a picture. On an iPhone,
+which reports only tapped links, such a page opens nothing, and every tapped mail or phone link
+opens at once. The check does not see letters of other scripts that look like Latin ones, text that
+the markup shows in reverse, or text hidden in a way that Core's rule does not read.
 
 The bar shows the **Open message** layout. **More actions** opens a menu in sections: what acts on
 the page's own message (the other reply, Forward, Mark read or unread, Flag, View details, Print),
