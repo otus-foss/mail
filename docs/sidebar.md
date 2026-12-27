@@ -18,7 +18,7 @@ that zone, so pages need no extra wiring.
   the chip rail, stay with those controls. Subpages do not swipe it open, because their chevron
   means "Back". On Android gesture navigation, a swipe starting at the very screen edge is the
   system back gesture.
-- It opens from the leading edge to 336 dp. On a narrower screen it shrinks so at least 56 dp of
+- It opens from the leading edge to 340 dp. On a narrower screen it shrinks so at least 56 dp of
   the page stays visible. It is flush with the top, leading, and bottom screen edges, with square
   corners and a `strokeBgDark` stroke on the trailing edge only; its content is padded clear of
   the system bars and cutouts. The page stays visible beside it under a scrim. RTL mirrors the
@@ -138,14 +138,13 @@ are its account's server counts.
 
 ## Calendar
 
-The component is app-independent, but it lives in the Mail repository. Calendar does not yet have
-`Symbol`, the icon set, Figtree, or `PanelTokens`, and cross-repository library distribution is
-undecided. Calendar adoption therefore needs either that decision or a deliberate copy.
+The sidebar is Core's `Sidebar`, and Calendar uses it too. Reuse it instead of copying it; see
+Core's [design system guide](https://github.com/otus-foss/core/blob/main/docs/designsystem.md).
 
 ## Checks
 
 `SidebarNavigationTest` covers opening from the chevron, the header with the scope and Settings,
-hiding the keyboard when it opens from search, the 336 dp width, navigating to Settings and back
+hiding the keyboard when it opens from search, the 340 dp width, navigating to Settings and back
 with preserved inbox state, scrim dismissal, back dismissal, swiping open on and above the context
 panel (but not on the message list), and swiping closed. `SidebarEditTest` covers choosing an
 account and an address in "Show mail from", the header and counts that follow, the address filter

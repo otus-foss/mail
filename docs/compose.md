@@ -658,4 +658,5 @@ setting and dropping its reminder on each way a send can end, `ReminderToastsTes
 `JmapReplyLookupTest` finding a reply, `RemindIfNoReplyScreenTest` the menu row, sheet, and line above the bar,
 `ComposePanelTest` the grown panel, its rows, and the line that opens it,
 `OutgoingMailTest` the Undo window on the server and on the device, sending early with a swipe, and turning it off, `OfflineUndoTest` Undo and the swipe without a network, `HeldOutboxTest` Undo and the swipe finished after a restart, `SendNowAgainTest` sending a held message early a second time, `UndoSendSettingTest` the delay setting, Retry, and undoing a scheduled message, the list, the editor with its size list,
-and the copy sheet. Their screenshots of each state are written to `androidApp/build/reports/compose/`.
+and the copy sheet. Their screenshots of each state are compared with
+`androidApp/src/test/screenshots/compose/`.

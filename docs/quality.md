@@ -92,6 +92,7 @@ go to `build/reports/kover/htmlCoverage/` and `build/reports/kover/reportCoverag
 ## Context-panel tests
 
 Run `./gradlew :androidApp:testDebugUnitTest` for local Android UI checks. Native-graphics
-screenshots are written to `androidApp/build/reports/context-panel/`; physical-device testing is
-still required. Inbox matching tests run via `:shared:testAndroidHostTest`, also included in
-`checkAll` and CI. Inbox UI screenshots are written to `androidApp/build/reports/inbox/`.
+screenshots are compared with `androidApp/src/test/screenshots/`, and `-Proborazzi.record` writes
+new ones; physical-device testing is still required. Inbox matching tests run via
+`:shared:testAndroidHostTest`, also included in
+`checkAll` and CI.
