@@ -105,11 +105,12 @@ the part stops. When the cut is at the end, the message has `bodyTruncated`: the
 only its start was loaded, and a reply or forward ends the quoted text with "[The rest of the
 original message is not included.]".
 
-When an `htmlBody` part is `text/html`, the reader shows the HTML body instead of the text; otherwise
-it keeps the text body. Plain parts between HTML parts keep their line breaks, and parts without a
-value, such as inline `cid:` images, are left out. A failed load also keeps the text body. The body
-shows as soon as it is read, from the device or the server, and shows again with its inline `cid:`
-images once they download.
+When an `htmlBody` part is `text/html`, the reader shows the HTML body instead of the text;
+otherwise it keeps the text body. Plain parts between HTML parts keep their line breaks, and parts
+without a value, such as inline `cid:` images, are left out. A cut HTML part is marked like a cut
+text part, and the open message says above the HTML that only its start was loaded. A failed load
+also keeps the text body. The body shows as soon as it is read, from the device or the server, and
+shows again with its inline `cid:` images once they download.
 
 Drafts (`JmapComposeMail`, RFC 8621 sections 2, 4.6, and 6) live in the mail account:
 

@@ -142,7 +142,7 @@ internal fun MessageText(
         val note =
             when {
                 body is PageBody.Failed -> "Couldn't load the full message."
-                content?.truncated == true -> "Only the start of this message was loaded."
+                content?.truncated == true -> CUT_NOTE
                 else -> null
             }
         PlainBody(text, note, quotes, room.insets, scroll.list, preview)
@@ -266,7 +266,10 @@ private fun QuoteLevelText.shown(showPerson: (address: String) -> (() -> Unit)?)
         header?.fullDate.orEmpty(),
     )
 
-private val textSide = PageTokens.pageInset + PageTokens.textInset
+internal val textSide = PageTokens.pageInset + PageTokens.textInset
+
+/** Says that the server sent only the start of the message. */
+internal const val CUT_NOTE = "Only the start of this message was loaded."
 
 private const val LINES = "lines"
 private const val BODY = "body"
