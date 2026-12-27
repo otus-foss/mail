@@ -30,7 +30,7 @@ import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.core.messages.presentation.components.presetTimeLabel
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
-import com.otusfoss.mail.feature.compose.presentation.recipients
+import com.otusfoss.mail.feature.compose.presentation.sendsTo
 import kotlinx.datetime.atTime
 
 /**
@@ -144,7 +144,7 @@ private fun sendDescription(
     state: ComposeState,
     at: String?,
 ): String {
-    val people = state.draft.recipients
+    val people = state.sendsTo
     val send = at?.let { "Send $it," } ?: "Send"
     val first = people.firstOrNull() ?: return send
     return if (people.size == 1) "$send to ${first.shownName}" else "$send to ${people.size} people"
@@ -165,6 +165,6 @@ private fun ComposeBar(
     MailActionBar(
         actions.barFor(ActionBarPlace.Compose, role = null, ActionSubject(actions = null, draft = subject)::offer),
         onAction = { it.run() },
-        context = sendContext(state.draft.recipients, state.sendAt, LocalDateFormatter.current),
+        context = sendContext(state.sendsTo, state.sendAt, LocalDateFormatter.current),
     )
 }

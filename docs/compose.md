@@ -74,6 +74,13 @@ compose session.
 Delivered-To is not read yet, so a reply to mail that reached the account through an alias that
 is not in To or Cc falls back to the account's first identity.
 
+An identity can carry a Bcc (RFC 8621, section 6). A new message, reply, reply all, follow-up, or
+forward starts with it in the Bcc line, which is open so it shows before Send. Another From address
+takes out what the last one filled in and puts in its own, and keeps what the user added. An address
+the user removed does not come back while From stays the same. The filled-in Bcc is not something the
+user wrote: leaving the page saves no draft for it, and it alone does not enable Send. A saved draft,
+a scheduled mail, and a page brought back, such as by Undo, keep their own Bcc.
+
 ### The page
 
 `ComposeScreen` follows the "Write" boards. It opens over the page it came from, and Back or the

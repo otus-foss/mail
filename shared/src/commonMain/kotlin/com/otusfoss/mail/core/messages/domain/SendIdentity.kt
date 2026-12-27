@@ -4,7 +4,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * An address an account may send from: a JMAP Identity (RFC 8621, section 6). [sender] carries the
- * account in its `accountKey`. Each identity has one signature, as plain text and as HTML.
+ * account in its `accountKey`. Each identity has one signature, as plain text and as HTML, and the
+ * [bcc] a new message from it starts with.
  */
 @Serializable
 data class SendIdentity(
@@ -12,6 +13,7 @@ data class SendIdentity(
     val sender: MailSender,
     val textSignature: String = "",
     val htmlSignature: String = "",
+    val bcc: List<MailSender> = emptyList(),
 ) {
     val accountId: String get() = sender.accountKey
     val key: SendIdentityKey get() = SendIdentityKey(accountId, id)

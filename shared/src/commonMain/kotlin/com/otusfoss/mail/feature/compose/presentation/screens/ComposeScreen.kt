@@ -89,6 +89,7 @@ fun ComposeScreen(
     ComposeEffects(state)
     val room = rememberComposeRoom()
     val copies = retain(state) { CopyLines(state) }
+    LaunchedEffect(state.draft.bcc, state.draft.from) { copies.followBcc() }
     var asking by remember { mutableStateOf(emptyList<SendQuestion>()) }
     var sheet by remember { mutableStateOf<ComposeSheet?>(null) }
     val discard = { exits.discarded(state.discard()) }

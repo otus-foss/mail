@@ -53,6 +53,9 @@ class ComposeState(
     var draft by mutableStateOf(start)
         internal set
 
+    /** What From fills into Bcc; null for a resumed draft, which keeps its own. */
+    internal val identityBcc = IdentityBcc(start.bcc).takeUnless { request is ComposeRequest.Resume }
+
     /** The body as the user formats it; [followBody] copies each change into [draft]. */
     val body = RichText(start.html.ifEmpty { start.body.plainHtml() })
 
@@ -181,6 +184,7 @@ class ComposeState(
 
     fun edit(change: (Draft) -> Draft) {
         draft = change(draft)
+        identityBcc?.keep(draft.bcc)
         scheduleSave()
     }
 
@@ -194,6 +198,7 @@ class ComposeState(
         byUser: Boolean = true,
     ) {
         if (byUser) fromChosen = true
+        fillBcc(identity)
         val kept = copies.idIn(identity.accountId)
         edit { it.copy(from = identity.sender, accountId = identity.accountId, emailId = kept) }
     }

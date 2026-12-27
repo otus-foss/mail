@@ -49,7 +49,14 @@ internal fun ComposeState.offer(
     if (draft.from == null || chosen != null) {
         val mine = drafts.offered(found, request, draft.accountId, closed)
         val identity = request.identityAmong(mine, chosen, fromChosen, origin.recentFrom)
-        if (identity != null && identity.sender != draft.from) chooseFrom(identity, byUser = false)
+        when {
+            identity == null -> Unit
+
+            identity.sender != draft.from -> chooseFrom(identity, byUser = false)
+
+            // The server's answer can bring a Bcc that the kept identity did not have.
+            else -> fillBcc(identity)
+        }
     }
     scope.launch { addressBook.prepare(draft.accountId) }
 }

@@ -227,12 +227,17 @@ class JmapDraftRepositoryTest {
                     check("Identity/get" in body && "urn:ietf:params:jmap:submission" in body)
                     """{"methodResponses": [["Identity/get", {"state": "i", "list": [
                         {"id": "i1", "name": "Ada Lovelace", "email": "ada@example.org"},
-                        {"id": "i2", "name": "", "email": "team@example.org"}]}, "c0"]]}"""
+                        {"id": "i2", "name": "", "email": "team@example.org",
+                         "bcc": [{"email": "archive@example.org"}]}]}, "c0"]]}"""
                 }.identities("ada")
             assertEquals(
                 listOf(
                     SendIdentity("i1", MailSender("Ada Lovelace", "ada@example.org", "ada")),
-                    SendIdentity("i2", MailSender("team@example.org", "team@example.org", "ada")),
+                    SendIdentity(
+                        "i2",
+                        MailSender("team@example.org", "team@example.org", "ada"),
+                        bcc = listOf(MailSender("", "archive@example.org")),
+                    ),
                 ),
                 identities,
             )

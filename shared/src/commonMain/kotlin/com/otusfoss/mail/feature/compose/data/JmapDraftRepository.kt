@@ -21,6 +21,7 @@ import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.core.mail.toMailFailure
+import com.otusfoss.mail.core.messages.data.cleanSender
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftException
 import com.otusfoss.mail.core.messages.domain.DraftFailure
@@ -94,6 +95,7 @@ internal class JmapDraftRepository(
                             MailSender(it.name.ifBlank { it.email }, it.email, accountId),
                             it.textSignature,
                             it.htmlSignature,
+                            it.bcc.orEmpty().map { person -> cleanSender(person.name, person.email) },
                         )
                     }
             }.orEmpty()
@@ -194,7 +196,7 @@ internal class JmapDraftRepository(
         }
 
     private companion object {
-        val IDENTITY_PROPERTIES = listOf("id", "name", "email", "textSignature", "htmlSignature")
+        val IDENTITY_PROPERTIES = listOf("id", "name", "email", "textSignature", "htmlSignature", "bcc")
         const val CREATION_ID = "draft"
     }
 }
